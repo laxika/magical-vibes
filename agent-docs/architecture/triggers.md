@@ -911,16 +911,17 @@ card's. Delayed graveyard returns use `CardIdSetPredicate` with entry versions.
   ability about an object acts on it and chooses nothing (CR 603.7c). The resolution's "that player" stands in for a
   target only as `put` judges an event's object.
 - Reflexive "that player" (Dokuchi Silencer, CR 603.12) is the creating entry's triggering player: the combat damage
-  matcher gives a non-targeted "you may" entry the damaged player, `DiscardCardThenEffectHandler` gives `DiscardFollowUp`
-  `withTriggeringPlayer`, the target is validated with it (`validateActivatedAbilityTargeting`'s triggering-player
+  matcher gives a non-targeted "you may" entry the damaged player, a `QueueReflexiveAbilityEffect` record copies it from its
+  maker, the target is validated with it (`validateActivatedAbilityTargeting`'s triggering-player
   overload) and `MayAbilityTriggerTarget.withTriggeringPlayer` passes it on. Triggered modals and the reflexive effects
   (`QueueReflexiveAbilityEffect`) reuse it the same way.
 - No value is bound into a reflexive effect or picked by effect class: a number paid on resolution is the record's X
   (`XValue`, `CardManaValueEqualsXPredicate`); what the preceding action determined ("that much", a die roll, a revealed
   card's mana value, excess damage) is the event value (`EventValue`, `CardManaValueEqualsEventValuePredicate`,
   `CardManaValueAtMostEventValuePredicate`, `PermanentManaValueAtMostEventValuePredicate` via `FilterContext.eventValue`);
-  a creature sacrificed as a cost has `SacrificedPermanentPower`, one a step of the maker sacrificed `AmountThisWay.sacrificedPower()` (a `QueueReflexiveAbilityEffect` record carries its maker's step results); a discarded card is the record's snapshot
-  (`LastDiscardedCardManaValue`, `LastDiscardedCardTypeCount`, carried by `carryTriggerRecord`).
+  a creature sacrificed as a cost has `SacrificedPermanentPower`, one a step of the maker sacrificed `AmountThisWay.sacrificedPower()` (a `QueueReflexiveAbilityEffect` record carries its maker's step results); a discarded card is read from the maker's DISCARD step
+  (`AmountThisWay.discardedManaValue()`, `CardTypesAmongCardsDiscardedThisWay` as the event value), or, for a discard
+  follow-up's record, its snapshot (`LastDiscardedCardManaValue`).
   `QueueReflexiveAbilityEffect` has no "event value as X". A random "that player" or "the tapped creature" is set on the
   record through `QueueReflexiveAbilityEffectHandler.resolve(gameData, entry, queueEffect, recordSetup)`, and targets are
   written with `PermanentControlledByTriggeringPlayerPredicate` / `PermanentPowerAtMostTriggeringPermanentPowerPredicate`.

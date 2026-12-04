@@ -2,10 +2,14 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardCardThenEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -17,10 +21,10 @@ public class ShriekTreblemaker extends Card {
 
     public ShriekTreblemaker() {
         addTrigger(Triggers.precombatMainPhase(ActivePlayer.YOU), new MayEffect(
-                new DiscardCardThenEffect(
-                        null,
-                        new CantBlockThisTurnEffect(Subjects.target()),
-                        "a card"),
+                SequenceEffect.of(
+                        new DiscardEffect(1, Subjects.you()),
+                        new ConditionalEffect(HappenedThisWay.discarded(), new QueueReflexiveAbilityEffect(
+                                new CantBlockThisTurnEffect(Subjects.target())))),
                 "Discard a card to have target creature unable to block this turn?"));
 
         addTrigger(Triggers.creatureDies(ObjectRelation.OPPONENT_CONTROLS),

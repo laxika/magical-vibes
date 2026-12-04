@@ -54,17 +54,6 @@ public class GrantEffectToTargetEffectHandler implements NormalEffectHandlerBean
             return;
         }
 
-        if (e.subject() instanceof PermanentSubject.Source) {
-            // A spell's "put a card onto the battlefield, then it gains ...": the put handler records the permanent as
-            // the entry's target, and the spell has no source permanent (Terminal Velocity).
-            Permanent source = subjectResolutionService.permanent(gameData, entry, effect,
-                    entry.getSourcePermanentId() == null ? Subjects.target() : Subjects.source());
-            if (source != null) {
-                grantTo(gameData, entry, e, source);
-            }
-            return;
-        }
-
         if (!(e.subject() instanceof PermanentSubject.Target)) {
             // Found once, as the effect resolves (CR 611.2c).
             for (Permanent permanent : subjectResolutionService.permanents(gameData, entry, effect, e.subject())) {

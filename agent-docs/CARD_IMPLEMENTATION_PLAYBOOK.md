@@ -86,7 +86,7 @@ public class ExampleCard extends Card {
 
 - Upkeep sacrifice-unless-discard (any card):
   - `addTrigger(Triggers.upkeep(ActivePlayer.YOU), new MayEffect(new DiscardEffect(1, Subjects.you()), prompt, new SacrificeSelfEffect()))` ("unless" is "you may … If you don't", CR 118.12a)
-  - For a reflexive post-discard effect, wrap `DiscardCardThenEffect.withDiscardedManaValueAsX(thenEffect)` instead; target filters on `thenEffect` receive the discarded card's mana value as X.
+  - For a reflexive post-discard effect ("when you discard a card this way"), the may wraps `SequenceEffect.of(new DiscardEffect(1, you()), new ConditionalEffect(HappenedThisWay.discarded(), QueueReflexiveAbilityEffect.withEventValue(thenEffect, AmountThisWay.discardedManaValue())))`; `thenEffect`'s target filters read the discarded card's mana value as the event value (`PermanentManaValueAtMostEventValuePredicate`, Argentum Masticore).
   - Use `DiscardEffect.matching(1, Subjects.you(), filter)` to restrict to a kind of card
   - Example: `magical-vibes-card/r/src/main/java/com/github/laxika/magicalvibes/cards/r/RazormaneMasticore.java`
 

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SpelunkingTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Draws a card and gains 4 life when a Cave is put onto the battlefield")
     void drawsAndGainsLifeWhenPuttingACaveOntoTheBattlefield() {
         HiddenNursery cave = new HiddenNursery();
         harness.setHand(player1, List.of(new Spelunking(), cave));
@@ -32,7 +34,6 @@ class SpelunkingTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
         harness.handleListChoice(player1, "Untapped");
 
         harness.assertLife(player1, 24);
@@ -41,6 +42,7 @@ class SpelunkingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining to put a land keeps it in hand and gains no life")
     void decliningTheLandDropDoesNotGainLife() {
         harness.setHand(player1, List.of(new Spelunking(), new Forest()));
         harness.setLibrary(player1, List.of(new BaskingCapybara()));
@@ -57,6 +59,7 @@ class SpelunkingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Putting a land that is not a Cave gains no life")
     void puttingANonCaveLandDoesNotGainLife() {
         harness.setHand(player1, List.of(new Spelunking(), new Forest()));
         harness.setLibrary(player1, List.of(new BaskingCapybara()));
@@ -67,13 +70,13 @@ class SpelunkingTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
 
         harness.assertLife(player1, 20);
         harness.assertOnBattlefield(player1, "Forest");
     }
 
     @Test
+    @DisplayName("Lands you control enter untapped")
     void controlledLandsEnterUntapped() {
         harness.addToBattlefield(player1, new RootMaze());
         harness.setHand(player1, List.of(new Spelunking(), new Forest()));
@@ -85,7 +88,6 @@ class SpelunkingTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
         harness.handleListChoice(player1, "Untapped");
 
         Permanent forest = findPermanent(player1, "Forest");
@@ -93,6 +95,7 @@ class SpelunkingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land put onto the battlefield tapped with a stun counter enters untapped and keeps the counter")
     void landPutOntoTheBattlefieldTappedWithAStunCounterEntersUntappedAndKeepsTheCounter() {
         harness.addToBattlefield(player1, new Spelunking());
         Permanent forest = new Permanent(new Forest());
@@ -106,6 +109,7 @@ class SpelunkingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Cave drawn by the enter ability can be put onto the battlefield")
     void canPutTheCaveDrawnByTheEnterAbilityOntoTheBattlefield() {
         harness.setLibrary(player1, List.of(new HiddenNursery()));
         harness.castFromHand(player1, new Spelunking(), "{2}{G}");
@@ -113,7 +117,6 @@ class SpelunkingTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
         harness.handleListChoice(player1, "Untapped");
 
         harness.assertOnBattlefield(player1, "Hidden Nursery");
@@ -123,6 +126,7 @@ class SpelunkingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Cave chosen to enter tapped still gains 4 life")
     void choosingTappedCaveEntryStillGainsLife() {
         harness.setHand(player1, List.of(new Spelunking(), new HiddenNursery()));
         harness.setLibrary(player1, List.of(new BaskingCapybara()));
@@ -133,7 +137,6 @@ class SpelunkingTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
         harness.handleListChoice(player1, "Tapped");
 
         harness.assertLife(player1, 24);
@@ -141,6 +144,7 @@ class SpelunkingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's Cave still enters tapped")
     void opponentsCaveStillEntersTapped() {
         harness.addToBattlefield(player1, new Spelunking());
         harness.setHand(player2, List.of(new HiddenNursery()));
@@ -154,6 +158,7 @@ class SpelunkingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no land card in hand nothing is put onto the battlefield and no life is gained")
     void drawingANonlandWithNoLandInHandDoesNotGainLife() {
         harness.setLibrary(player1, List.of(new BaskingCapybara()));
         harness.castFromHand(player1, new Spelunking(), "{2}{G}");
@@ -169,6 +174,7 @@ class SpelunkingTest extends BaseCardTest {
 
 
     @Test
+    @DisplayName("A Cave that enters as a Mountain under Blood Moon gains no life")
     void caveEnteringAsAMountainUnderBloodMoonDoesNotGainLife() {
         harness.addToBattlefield(player2, new BloodMoon());
         harness.setHand(player1, List.of(new Spelunking(), new HiddenNursery()));
@@ -180,10 +186,31 @@ class SpelunkingTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
 
         harness.assertOnBattlefield(player1, "Hidden Nursery");
         harness.assertLife(player1, 20);
+    }
+
+    @Test
+    @DisplayName("With several land cards in hand the chosen one is put onto the battlefield")
+    void choosesWhichLandToPut() {
+        Forest forest = new Forest();
+        HiddenNursery cave = new HiddenNursery();
+        harness.setHand(player1, List.of(new Spelunking(), forest, cave));
+        harness.setLibrary(player1, List.of(new BaskingCapybara()));
+        addManaForSpelunking();
+
+        harness.castEnchantment(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(cave.getId()));
+        harness.handleListChoice(player1, "Untapped");
+
+        harness.assertOnBattlefield(player1, "Hidden Nursery");
+        harness.assertInHand(player1, "Forest");
+        harness.assertLife(player1, 24);
     }
 
     private void addManaForSpelunking() {

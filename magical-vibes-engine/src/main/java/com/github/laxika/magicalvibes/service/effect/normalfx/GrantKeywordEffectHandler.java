@@ -124,13 +124,9 @@ public class GrantKeywordEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        // "It gains haste" after a spell's "put a card onto the battlefield, then": the put handler records the
-        // permanent as the entry's target, and the spell has no source permanent (Terminal Velocity). A target may
-        // cover several permanents when the effect is bound to a target group (Blades of Velis Vel: "up to two
-        // target creatures"); the bandmates and the tokens just created are several too.
-        PermanentSubject recipientsSubject = subject instanceof PermanentSubject.Source
-                && entry.getSourcePermanentId() == null ? Subjects.target() : subject;
-        List<Permanent> recipients = subjectResolutionService.permanents(gameData, entry, effect, recipientsSubject);
+        // A target may cover several permanents when the effect is bound to a target group (Blades of Velis Vel: "up
+        // to two target creatures"); the bandmates and the tokens just created are several too.
+        List<Permanent> recipients = subjectResolutionService.permanents(gameData, entry, effect, subject);
 
         Map<Permanent, Set<Keyword>> grants = new LinkedHashMap<>();
         for (Permanent target : recipients) {

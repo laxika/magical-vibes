@@ -67,8 +67,9 @@ import java.util.Set;
  * step how many cards they discarded ("each player discards their hand, then draws that many cards", evaluated for
  * each player), and {@link Stat#MOST_BY_A_PLAYER} over either the most any one player has ("the greatest number of
  * cards a player discarded this way", Windfall). A discard step's {@code cardFilter} count is "for each land card
- * discarded this way" ({@link #discardedCards}) and its {@link Stat#POWER} "that card's power" ({@link #discardedPower()}),
- * each discarded card as it is now wherever it went.
+ * discarded this way" ({@link #discardedCards}), its {@link Stat#POWER} "that card's power" ({@link #discardedPower()})
+ * and its {@link Stat#MANA_VALUE} "that card's mana value" ({@link #discardedManaValue()}), each discarded card as it is
+ * now wherever it went.
  *
  * <p>{@code includesUnremoved} ({@link #includingUnremoved()}) widens a count over a destroy step that records its
  * departures to every permanent its instruction applied to, those that weren't destroyed (indestructible, regenerated,
@@ -147,7 +148,7 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
                 && !removal && kind != StepKind.EXILE && kind != StepKind.RETURN && kind != StepKind.REVEAL
                 && !(stat == Stat.MANA_VALUE && (kind == StepKind.MILL || kind == StepKind.CHOOSE
                 || kind == StepKind.SEARCH))
-                && !(stat == Stat.POWER && kind == StepKind.DISCARD)) {
+                && !((stat == Stat.POWER || stat == Stat.MANA_VALUE) && kind == StepKind.DISCARD)) {
             throw new IllegalArgumentException(
                     "Only a sacrifice, destroy, exile or return step records last-known " + stat + ": " + kind);
         }
@@ -334,6 +335,15 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
      */
     public static AmountThisWay discardedPower() {
         return new AmountThisWay(StepKind.DISCARD, Stat.POWER);
+    }
+
+    /**
+     * "Damage equal to that card's mana value" after "when you discard a card this way" (Narset of the Ancient Way,
+     * Argentum Masticore): the total mana value of the cards the most recent discard step discarded, each as it is now
+     * wherever it went.
+     */
+    public static AmountThisWay discardedManaValue() {
+        return new AmountThisWay(StepKind.DISCARD, Stat.MANA_VALUE);
     }
 
     /** "For each card exiled from their hand this way": the exile step's cards that came from a hand. */

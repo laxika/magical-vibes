@@ -10,20 +10,19 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyBecomeArtifactCreatureEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.EnumSet;
 import java.util.Set;
-import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
 public class PerpetuallyBecomeArtifactCreatureEffectHandler implements NormalEffectHandlerBean {
 
-    private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
+    private final SubjectResolutionService subjectResolutionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -33,18 +32,13 @@ public class PerpetuallyBecomeArtifactCreatureEffectHandler implements NormalEff
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var change = (PerpetuallyBecomeArtifactCreatureEffect) effect;
-        UUID targetId = entry.targetsForEffect(effect).stream()
-                .findFirst()
-                .orElse(entry.getTargetId());
-        if (targetId == null) {
-            return;
+        for (Permanent target : subjectResolutionService.permanents(gameData, entry, effect, change.subject())) {
+            perpetuallyBecomeArtifactCreature(gameData, target, change);
         }
+    }
 
-        Permanent target = gameQueryService.findPermanentById(gameData, targetId);
-        if (target == null) {
-            return;
-        }
-
+    private void perpetuallyBecomeArtifactCreature(GameData gameData, Permanent target,
+                                                   PerpetuallyBecomeArtifactCreatureEffect change) {
         Card modifiedCard = target.getCard().createRuntimeCopy();
         // CR 205.1b: "becomes an artifact creature" retains all of the object's prior card types.
         Set<CardType> retainedTypes = EnumSet.of(CardType.ARTIFACT);

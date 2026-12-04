@@ -2,10 +2,16 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.amount.LastDiscardedCardTypeCount;
+import com.github.laxika.magicalvibes.model.amount.CardTypesAmongCardsDiscardedThisWay;
+import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardCardThenEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -13,13 +19,12 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class MountVelusManticore extends Card {
 
     public MountVelusManticore() {
-        // At the beginning of combat on your turn, you may discard a card. When you do, this
-        // creature deals X damage to any target, where X is the number of card types the discarded
-        // card has.
         addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), new MayEffect(
-                new DiscardCardThenEffect(null,
-                        DealDamageEffect.toAnyTarget(new LastDiscardedCardTypeCount()),
-                        "a card"),
+                SequenceEffect.of(
+                        new DiscardEffect(1, Subjects.you()),
+                        new ConditionalEffect(HappenedThisWay.discarded(), QueueReflexiveAbilityEffect.withEventValue(
+                                DealDamageEffect.toAnyTarget(new EventValue()),
+                                new CardTypesAmongCardsDiscardedThisWay()))),
                 "Discard a card to deal damage to any target?"));
     }
 }

@@ -6,39 +6,32 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardCardThenEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
 import java.util.List;
 import java.util.Set;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "MH1", collectorNumber = "145")
 @CardRegistration(set = "2X2", collectorNumber = "123")
 public class SeasonedPyromancer extends Card {
 
     public SeasonedPyromancer() {
-        CreateTokenEffect elemental = new CreateTokenEffect(
-                "Elemental", 1, 1, CardColor.RED, List.of(CardSubtype.ELEMENTAL), Set.of(), Set.of());
-
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
-                new DiscardCardThenEffect(
-                        null, elemental, "a card",
-                        new CardNotPredicate(new CardTypePredicate(CardType.LAND)),
-                        false, Subjects.you(), true),
-                new DiscardCardThenEffect(
-                        null, elemental, "a card",
-                        new CardNotPredicate(new CardTypePredicate(CardType.LAND)),
-                        false, Subjects.you(), true),
-                new DrawCardEffect(2)
+                new DiscardEffect(2, Subjects.you()),
+                new DrawCardEffect(2),
+                new CreateTokenEffect(
+                        AmountThisWay.discardedCards(new CardNotPredicate(new CardTypePredicate(CardType.LAND))),
+                        "Elemental", 1, 1, CardColor.RED, List.of(CardSubtype.ELEMENTAL), Set.of(), Set.of())
         ));
 
         addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(

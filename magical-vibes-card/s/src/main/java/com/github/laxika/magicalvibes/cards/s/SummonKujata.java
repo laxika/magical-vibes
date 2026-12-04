@@ -3,15 +3,18 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
-import com.github.laxika.magicalvibes.model.amount.LastDiscardedCardManaValue;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardCardThenEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
 import java.util.List;
 
 @CardRegistration(set = "FIC", collectorNumber = "61")
@@ -29,10 +32,10 @@ public class SummonKujata extends Card {
                 new SagaChapterTargetGroup(TargetFilters.creature(), 0, 3)));
 
         addTrigger(Triggers.chapter(3),
-                new DiscardCardThenEffect(
-                        null,
-                        DealDamageEffect.to(Subjects.eachOpponent(), new LastDiscardedCardManaValue()),
-                        "a card"),
+                new DiscardEffect(1, Subjects.you()),
+                new ConditionalEffect(HappenedThisWay.discarded(), QueueReflexiveAbilityEffect.withEventValue(
+                        DealDamageEffect.to(Subjects.eachOpponent(), new EventValue()),
+                        AmountThisWay.discardedManaValue())),
                 new DrawCardEffect(2));
     }
 }

@@ -5,11 +5,15 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.effect.DiscardCardThenEffect;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.EarthbendTargetLandEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -17,22 +21,20 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
 import java.util.List;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 @CardRegistration(set = "TLA", collectorNumber = "246")
 public class TophHardheadedTeacher extends Card {
 
     public TophHardheadedTeacher() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                new DiscardCardThenEffect(
-                        null,
-                        ReturnTargetCardsFromGraveyardToHandEffect.exactlyOneForTriggeredAbility(
-                                new CardAnyOfPredicate(List.of(
-                                        new CardTypePredicate(CardType.INSTANT),
-                                        new CardTypePredicate(CardType.SORCERY)))),
-                        "a card", null, true, Subjects.you(), true),
+                SequenceEffect.of(
+                        new DiscardEffect(1, Subjects.you()),
+                        new ConditionalEffect(HappenedThisWay.discarded(),
+                                ReturnTargetCardsFromGraveyardToHandEffect.exactlyOneForTriggeredAbility(
+                                        new CardAnyOfPredicate(List.of(
+                                                new CardTypePredicate(CardType.INSTANT),
+                                                new CardTypePredicate(CardType.SORCERY)))))),
                 "Discard a card to return target instant or sorcery card from your graveyard to your hand?"));
 
         target(TargetFilters.landYouControl()).addTrigger(Triggers.youCastSpell()

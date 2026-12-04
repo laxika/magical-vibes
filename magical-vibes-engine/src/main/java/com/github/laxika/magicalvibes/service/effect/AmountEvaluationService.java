@@ -188,7 +188,6 @@ import com.github.laxika.magicalvibes.model.amount.ImprintedCreatureToughness;
 import com.github.laxika.magicalvibes.model.amount.LandsEnteredBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.amount.LandsMatchingImprintedName;
 import com.github.laxika.magicalvibes.model.amount.LastDiscardedCardManaValue;
-import com.github.laxika.magicalvibes.model.amount.LastDiscardedCardTypeCount;
 import com.github.laxika.magicalvibes.model.amount.LastMilledCardColorSymbols;
 import com.github.laxika.magicalvibes.model.amount.LifeGainedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.LifeLostThisTurn;
@@ -1073,10 +1072,6 @@ public class AmountEvaluationService {
                     ctx.stackEntry() != null && ctx.stackEntry().getDiscardedCardSnapshot() != null
                             ? gameData.manaValueOf(ctx.stackEntry().getDiscardedCardSnapshot())
                             : gameData.lastDiscardedCardManaValue;
-            case LastDiscardedCardTypeCount ignored ->
-                    ctx.stackEntry() != null && ctx.stackEntry().getDiscardedCardSnapshot() != null
-                            ? cardTypeCount(ctx.stackEntry().getDiscardedCardSnapshot())
-                            : gameData.lastDiscardedCardTypes.size();
             case GreatestDiscardedCardManaValue ignored ->
                     gameData.greatestDiscardedCardManaValue;
             case LastMilledCardColorSymbols a ->
@@ -1214,7 +1209,7 @@ public class AmountEvaluationService {
      * and filtered count read the cards it recorded, found in the public zone they went to (CR 701.17c), and its
      * {@code IN_GRAVEYARD} count only those of them now in a graveyard. A step counted per player (a
      * payment, a shuffle, a discard) reads the amount's controller's part, or the greatest part any player has; a
-     * discard step's power totals the discarded cards as each is now, wherever it went. A choice step's times chosen is
+     * discard step's power and mana value total the discarded cards as each is now, wherever it went. A choice step's times chosen is
      * how many of its choices were of the permanent the amount is evaluated against.
      */
     private int amountThisWay(GameData gameData, AmountContext ctx, AmountThisWay thisWay) {
@@ -1259,7 +1254,8 @@ public class AmountEvaluationService {
         if (!thisWay.manaColors().isEmpty()) {
             return results.outcome(StepKind.PAY_MANA).manaOf(thisWay.manaColors());
         }
-        if (thisWay.kind() == StepKind.DISCARD && thisWay.stat() == AmountThisWay.Stat.POWER) {
+        if (thisWay.kind() == StepKind.DISCARD && (thisWay.stat() == AmountThisWay.Stat.POWER
+                || thisWay.stat() == AmountThisWay.Stat.MANA_VALUE)) {
             StepOutcome discarded = results.outcome(StepKind.DISCARD);
             return Math.max(0, exiledStat(gameData, entry, discarded, thisWay.stat(), discarded.objectIds()));
         }
@@ -1498,16 +1494,6 @@ public class AmountEvaluationService {
     }
 
     /** The chosen number of the first permanent created earlier in the resolving entry; 0 if none. */
-    /** The number of card types {@code card} has, its additional types among them. */
-    private static int cardTypeCount(Card card) {
-        java.util.Set<CardType> types = java.util.EnumSet.noneOf(CardType.class);
-        if (card.getType() != null) {
-            types.add(card.getType());
-        }
-        types.addAll(card.getAdditionalTypes());
-        return types.size();
-    }
-
     private int chosenNumberOnCreatedPermanent(GameData gameData, AmountContext ctx) {
         if (ctx.stackEntry() == null) return 0;
         for (UUID permanentId : ctx.stackEntry().getCreatedPermanentIds()) {

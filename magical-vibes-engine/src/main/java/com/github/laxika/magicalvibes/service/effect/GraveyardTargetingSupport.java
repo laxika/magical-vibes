@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardCardThenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardWithConditionalBonusEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
@@ -54,13 +53,6 @@ public class GraveyardTargetingSupport {
                     if (nested != null) {
                         return nested;
                     }
-                }
-            }
-            if (targetEffect instanceof DiscardCardThenEffect discardThen
-                    && discardThen.thenEffect() != null) {
-                Target nested = findTarget(List.of(discardThen.thenEffect()));
-                if (nested != null) {
-                    return nested;
                 }
             }
             if (targetEffect instanceof RollD20Effect rollD20) {

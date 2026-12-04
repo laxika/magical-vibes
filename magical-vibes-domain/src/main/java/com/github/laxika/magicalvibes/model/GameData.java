@@ -2633,8 +2633,6 @@ public class GameData {
     public int lastDiscardedCardManaValue;
     /** Greatest mana value among cards discarded by the current discard effect. */
     public int greatestDiscardedCardManaValue;
-    /** Card types of the most recently discarded card, including additional card types. */
-    public Set<CardType> lastDiscardedCardTypes = Set.of();
 
     /** Counts colored mana symbols on the most recently milled card. */
     public final Map<ManaColor, Integer> lastMilledCardColorSymbols = new ConcurrentHashMap<>();
@@ -6990,14 +6988,6 @@ public class GameData {
         if (card != null) {
             lastDiscardedCardManaValue = manaValueOf(card);
             greatestDiscardedCardManaValue = Math.max(greatestDiscardedCardManaValue, lastDiscardedCardManaValue);
-            EnumSet<CardType> cardTypes = EnumSet.noneOf(CardType.class);
-            if (card.getType() != null) {
-                cardTypes.add(card.getType());
-            }
-            cardTypes.addAll(card.getAdditionalTypes());
-            lastDiscardedCardTypes = Set.copyOf(cardTypes);
-        } else {
-            lastDiscardedCardTypes = Set.of();
         }
         if (card != null && !card.isToken()) {
             cardsDiscardedOrCycledThisTurn.computeIfAbsent(playerId, ignored -> ConcurrentHashMap.newKeySet())
@@ -10633,7 +10623,6 @@ public class GameData {
         copy.discardEventCards.addAll(this.discardEventCards);
         copy.lastDiscardedCardManaValue = this.lastDiscardedCardManaValue;
         copy.greatestDiscardedCardManaValue = this.greatestDiscardedCardManaValue;
-        copy.lastDiscardedCardTypes = Set.copyOf(this.lastDiscardedCardTypes);
         copy.lastMilledCardColorSymbols.putAll(this.lastMilledCardColorSymbols);
         copy.pendingRevealedPowerCostCards.putAll(this.pendingRevealedPowerCostCards);
         copy.pendingDiscardedCostCards.putAll(this.pendingDiscardedCostCards);

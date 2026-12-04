@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -115,7 +114,6 @@ public class DiscardEffectHandler implements NormalEffectHandlerBean {
         // spell reads this discard only, and stays 0 when nothing is discarded (empty hand).
         gameData.lastDiscardedCardManaValue = 0;
         gameData.greatestDiscardedCardManaValue = 0;
-        gameData.lastDiscardedCardTypes = Set.of();
 
         // Source-relative amounts (e.g. CountersOnSource for Shrine of Limitless Power) use the
         // live source permanent when still on the battlefield, else the last-known snapshot

@@ -5,20 +5,26 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.amount.LastDiscardedCardManaValue;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.AwardRestrictedManaOfColorsEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardCardThenEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
 import java.util.List;
 
 @CardRegistration(set = "IKO", collectorNumber = "195")
@@ -41,14 +47,17 @@ public class NarsetOfTheAncientWay extends Card {
                 List.of(
                         new DrawCardEffect(1),
                         new MayEffect(
-                                new DiscardCardThenEffect(
-                                        null,
-                                        DealDamageEffect.toTargetCreatureOrPlaneswalker(new LastDiscardedCardManaValue()),
-                                        "a card",
-                                        new CardNotPredicate(new CardTypePredicate(CardType.LAND))),
+                                SequenceEffect.of(
+                                        new DiscardEffect(1, Subjects.you()),
+                                        new ConditionalEffect(
+                                                HappenedThisWay.toACard(StepKind.DISCARD,
+                                                        new CardNotPredicate(new CardTypePredicate(CardType.LAND))),
+                                                QueueReflexiveAbilityEffect.withEventValue(
+                                                        DealDamageEffect.toTargetCreatureOrPlaneswalker(new EventValue()),
+                                                        AmountThisWay.discardedManaValue()))),
                                 "Discard a card?")
                 ),
-                "\u22122: Draw a card, then you may discard a card. When you discard a nonland card this way, Narset deals damage equal to that card's mana value to target creature or planeswalker."
+                "−2: Draw a card, then you may discard a card. When you discard a nonland card this way, Narset deals damage equal to that card's mana value to target creature or planeswalker."
         ));
 
         addActivatedAbility(new ActivatedAbility(
@@ -58,7 +67,7 @@ public class NarsetOfTheAncientWay extends Card {
                                 .withFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
                                 DealDamageEffect.toAnyTarget(2)),
                         "Whenever you cast a noncreature spell, this emblem deals 2 damage to any target.")),
-                "\u22126: You get an emblem with \"Whenever you cast a noncreature spell, this emblem deals 2 damage to any target.\""
+                "−6: You get an emblem with \"Whenever you cast a noncreature spell, this emblem deals 2 damage to any target.\""
         ));
     }
 }

@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.DiscardGreatestManaValueCardE
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -60,7 +59,6 @@ public class DiscardGreatestManaValueCardEffectHandler implements NormalEffectHa
         gameData.discardCausedByOpponent = !playerId.equals(entry.getControllerId());
         gameData.lastDiscardedCardManaValue = 0;
         gameData.greatestDiscardedCardManaValue = 0;
-        gameData.lastDiscardedCardTypes = Set.of();
         playerInteractionSupport.resolveDiscardCards(gameData, playerId, 1, validIndices);
     }
 }

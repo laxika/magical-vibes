@@ -74,7 +74,6 @@ class TonyStarkTest extends BaseCardTest {
         advanceToBeginningOfCombat();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
 
         Permanent enteredEquipment = battlefieldPermanentFor(equipment);
         assertThat(enteredEquipment.getAttachedTo()).isEqualTo(ironMan.getId());
@@ -89,7 +88,6 @@ class TonyStarkTest extends BaseCardTest {
         advanceToBeginningOfCombat();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
 
         Permanent enteredArtifact = battlefieldPermanentFor(artifact);
         assertThat(enteredArtifact.getAttachedTo()).isNull();

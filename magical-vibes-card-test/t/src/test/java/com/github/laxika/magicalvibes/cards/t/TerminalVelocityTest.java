@@ -26,18 +26,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 class TerminalVelocityTest extends BaseCardTest {
 
     @Test
-    @DisplayName("Offers artifact and creature cards in hand")
+    @DisplayName("Offers artifact and creature cards in hand and grants the abilities to the chosen one only")
     void offersArtifactsAndCreatures() {
-        harness.setHand(player1, List.of(new TerminalVelocity(), new Mountain(), new GrizzlyBears(), new Ornithopter()));
+        GrizzlyBears bears = new GrizzlyBears();
+        Ornithopter ornithopter = new Ornithopter();
+        harness.setHand(player1, List.of(new TerminalVelocity(), new Mountain(), bears, ornithopter));
         addMana();
 
         harness.castSorcery(player1, 0, 0);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandChoice.class);
-        assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices())
-                .containsExactly(1, 2);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(bears.getId(), ornithopter.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+
+        assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Grizzly Bears"), Keyword.HASTE)).isTrue();
+        harness.assertInHand(player1, "Ornithopter");
     }
 
     @Test
@@ -50,7 +56,6 @@ class TerminalVelocityTest extends BaseCardTest {
         harness.castSorcery(player1, 0, 0);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
 
         Permanent elemental = findPermanent(player1, "Air Elemental");
         assertThat(gqs.hasKeyword(gd, elemental, Keyword.HASTE)).isTrue();
@@ -90,7 +95,6 @@ class TerminalVelocityTest extends BaseCardTest {
         harness.castSorcery(player1, 0, 0);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
 
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castInstant(player1, 0, harness.getPermanentId(player1, "Air Elemental"));
@@ -114,7 +118,6 @@ class TerminalVelocityTest extends BaseCardTest {
         harness.castSorcery(player1, 0, 0);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
@@ -134,7 +137,6 @@ class TerminalVelocityTest extends BaseCardTest {
         harness.castSorcery(player1, 0, 0);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
         harness.assertOnBattlefield(player1, "Mind Stone");
 
         harness.passUntil(TurnStep.END_STEP);
@@ -156,7 +158,6 @@ class TerminalVelocityTest extends BaseCardTest {
         harness.castSorcery(player1, 0, 0);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
 
         harness.addMana(player2, ManaColor.BLUE, 8);
         harness.castInstant(player2, 0, 5, harness.getPermanentId(player1, "Air Elemental"));

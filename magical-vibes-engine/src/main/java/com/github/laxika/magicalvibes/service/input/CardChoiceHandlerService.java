@@ -774,7 +774,7 @@ public class CardChoiceHandlerService {
         }
         if (!validIndices.contains(cardIndex)) {
             // Invalid index (e.g. player clicked "Decline" sending -1) — re-prompt the discard choice
-            // Preserve filtered validIndices/prompt (e.g. DiscardCardThenEffect land-only discard).
+            // Preserve filtered validIndices/prompt (e.g. a land-only discard).
             log.warn("Game {} - {} sent invalid discard card index {}, re-prompting", gameData.id, player.getUsername(), cardIndex);
             if (discardChoice.stopAfterDiscardingPredicate() != null) {
                 playerInputService.beginDiscardChoice(gameData, player.getId(), discardChoice.validIndices(),
@@ -1289,7 +1289,7 @@ public class CardChoiceHandlerService {
         // Self-discard triggers (e.g. Guerrilla Tactics) are processed after the rummage draw above;
         // a triggered ability is put on the stack only at the next priority point (CR 603.3).
 
-        // Push "if you do" rider after a filtered discard (DiscardCardThenEffect / Pack Guardian)
+        // Push the "if you do" rider of a discard follow-up
         CardEffect selectedThenEffect = followUp.thenEffect();
         if (discardedCard != null && gameData.pendingEffectResolutionEntry != null
                 && gameData.pendingEffectResolutionEntry.getDiscardedCardSnapshot() == null) {
@@ -1388,10 +1388,6 @@ public class CardChoiceHandlerService {
             // "That card's mana value" and its card types are the discarded card's as it was discarded, whatever is
             // discarded before the ability resolves.
             record.setDiscardedCardSnapshot(discardedCard.createCardCopy());
-            if (followUp.thenEffectUsesDiscardedManaValue()) {
-                // X is the discarded card's mana value, for its target as for its effect.
-                record.setXValue(gameData.manaValueOf(discardedCard));
-            }
         }
         return record;
     }

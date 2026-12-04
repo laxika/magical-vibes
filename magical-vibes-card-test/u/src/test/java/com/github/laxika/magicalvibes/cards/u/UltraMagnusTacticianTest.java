@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -23,15 +24,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 class UltraMagnusTacticianTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Attacking puts an artifact creature card onto the battlefield tapped and attacking and converts at end of combat")
     void attackPutsArtifactCreatureTappedAndAttackingAndConvertsAtEndOfCombat() {
         Permanent magnus = addCreatureReady(player1, new UltraMagnusTactician());
-        harness.setHand(player1, List.of(new Ornithopter()));
+        Ornithopter offered = new Ornithopter();
+        harness.setHand(player1, List.of(offered));
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
-        harness.handleCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player1, List.of(offered.getId()));
 
         Permanent ornithopter = findPermanent(player1, "Ornithopter");
         assertThat(ornithopter.isTapped()).isTrue();
@@ -46,13 +49,14 @@ class UltraMagnusTacticianTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Choosing no card does not convert Ultra Magnus")
     void decliningAttackTriggerDoesNotConvert() {
         Permanent magnus = addCreatureReady(player1, new UltraMagnusTactician());
         harness.setHand(player1, List.of(new Ornithopter()));
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
         harness.passUntil(TurnStep.POSTCOMBAT_MAIN);
 
         assertThat(magnus.isTransformed()).isFalse();
@@ -60,6 +64,7 @@ class UltraMagnusTacticianTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Armored Carrier grants indestructible but does not convert below total power 8")
     void armoredCarrierGrantsIndestructibleButDoesNotConvertBelowFormidablePower() {
         Permanent magnus = castConvertedUltraMagnus();
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
@@ -73,6 +78,7 @@ class UltraMagnusTacticianTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Armored Carrier converts when attacking creatures have total power 8 or greater")
     void armoredCarrierConvertsWhenAttackingCreaturesHaveTotalPowerAtLeastEight() {
         Permanent magnus = castConvertedUltraMagnus();
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
@@ -89,6 +95,7 @@ class UltraMagnusTacticianTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Formidable checks the total power as the ability resolves, after a pump in response")
     void formidableChecksPowerAfterAResponseIncreasesIt() {
         Permanent magnus = castConvertedUltraMagnus();
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
@@ -107,6 +114,7 @@ class UltraMagnusTacticianTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Formidable does not convert after an attacker dies in response")
     void formidableDoesNotConvertAfterAnAttackerDiesInResponse() {
         Permanent magnus = castConvertedUltraMagnus();
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
@@ -127,6 +135,7 @@ class UltraMagnusTacticianTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no artifact creature card in hand Ultra Magnus does not convert")
     void attackWithNoArtifactCreatureInHandDoesNotConvert() {
         Permanent magnus = addCreatureReady(player1, new UltraMagnusTactician());
         harness.setHand(player1, List.of(new GrizzlyBears()));
@@ -140,6 +149,7 @@ class UltraMagnusTacticianTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The granted indestructible excludes nonattackers and ends at end of turn")
     void indestructibleExcludesNonattackersAndExpiresAtEndOfTurn() {
         Permanent magnus = castConvertedUltraMagnus();
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());

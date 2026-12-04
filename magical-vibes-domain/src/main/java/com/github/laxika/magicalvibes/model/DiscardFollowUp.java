@@ -25,8 +25,6 @@ import java.util.UUID;
  *                                          [matching] card. When you do, [effect]")
  * @param thenEffectCondition               the discarded card must also match it for {@code thenEffect}
  * @param thenEffectTargetId                a pre-bound permanent reference kept for the reflexive effect
- * @param thenEffectUsesDiscardedManaValue  the discarded card's mana value is X while choosing and resolving a
- *                                          targeted reflexive effect
  * @param thenEffectSourcePermanentId       the source permanent of the entry that asked for the discard
  * @param thenEffectSourcePermanentSnapshot that source as it last existed
  * @param thenEffectEventValue              the asking entry's event value, kept for the reflexive effect
@@ -46,7 +44,7 @@ public record DiscardFollowUp(int rummageDrawCount,
                               int eachPlayerAmount,
                               boolean targetOpponentsDiscardThenDraw,
                               Card thenEffectSourceCard, CardEffect thenEffect, CardPredicate thenEffectCondition,
-                              UUID thenEffectTargetId, boolean thenEffectUsesDiscardedManaValue,
+                              UUID thenEffectTargetId,
                               UUID thenEffectSourcePermanentId, Permanent thenEffectSourcePermanentSnapshot,
                               int thenEffectEventValue, UUID thenEffectTriggeringPlayerId,
                               boolean resolveThenDuringSameResolution,
@@ -149,13 +147,6 @@ public record DiscardFollowUp(int rummageDrawCount,
         return b.build();
     }
 
-    /** The reflexive ability's X is the discarded card's mana value, for its target as for its effect. */
-    public DiscardFollowUp withDiscardedManaValueAsX() {
-        Builder b = toBuilder();
-        b.thenEffectUsesDiscardedManaValue = true;
-        return b.build();
-    }
-
     /**
      * The same follow-up for a reflexive ability whose trigger event was about {@code playerId} ("destroy target
      * creature that player controls", Dokuchi Silencer): the reflexive target is chosen with that player as the
@@ -212,7 +203,6 @@ public record DiscardFollowUp(int rummageDrawCount,
         b.thenEffect = thenEffect;
         b.thenEffectCondition = thenEffectCondition;
         b.thenEffectTargetId = thenEffectTargetId;
-        b.thenEffectUsesDiscardedManaValue = thenEffectUsesDiscardedManaValue;
         b.thenEffectSourcePermanentId = thenEffectSourcePermanentId;
         b.thenEffectSourcePermanentSnapshot = thenEffectSourcePermanentSnapshot;
         b.thenEffectEventValue = thenEffectEventValue;
@@ -240,7 +230,6 @@ public record DiscardFollowUp(int rummageDrawCount,
         private CardEffect thenEffect;
         private CardPredicate thenEffectCondition;
         private UUID thenEffectTargetId;
-        private boolean thenEffectUsesDiscardedManaValue;
         private UUID thenEffectSourcePermanentId;
         private Permanent thenEffectSourcePermanentSnapshot;
         private int thenEffectEventValue;
@@ -258,7 +247,7 @@ public record DiscardFollowUp(int rummageDrawCount,
                     eachPlayerAmount,
                     targetOpponentsDiscardThenDraw,
                     thenEffectSourceCard, thenEffect, thenEffectCondition,
-                    thenEffectTargetId, thenEffectUsesDiscardedManaValue,
+                    thenEffectTargetId,
                     thenEffectSourcePermanentId, thenEffectSourcePermanentSnapshot,
                     thenEffectEventValue, thenEffectTriggeringPlayerId,
                     resolveThenDuringSameResolution,

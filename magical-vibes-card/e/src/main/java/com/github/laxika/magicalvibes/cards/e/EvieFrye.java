@@ -6,11 +6,15 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.MayChoicePlayer;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.effect.DiscardCardThenEffect;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MakeCreatureUnblockableEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
@@ -21,7 +25,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-
 import java.util.List;
 
 @CardRegistration(set = "ACR", collectorNumber = "19")
@@ -48,11 +51,10 @@ public class EvieFrye extends Card {
                 "{1}",
                 List.of(
                         new DrawCardEffect(),
-                        new DiscardCardThenEffect(
-                                null,
-                                new MakeCreatureUnblockableEffect(OWN_CREATURE),
-                                "a card",
-                                new CardTypePredicate(CardType.CREATURE))),
+                        new DiscardEffect(1, Subjects.you()),
+                        new ConditionalEffect(
+                                HappenedThisWay.toACard(StepKind.DISCARD, new CardTypePredicate(CardType.CREATURE)),
+                                new QueueReflexiveAbilityEffect(new MakeCreatureUnblockableEffect(OWN_CREATURE)))),
                 "{1}, {T}: Draw a card, then discard a card. When you discard a creature card this way, target creature you control can't be blocked this turn."));
     }
 }

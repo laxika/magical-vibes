@@ -341,6 +341,30 @@ class ResolutionScratchpadAmountTest {
     }
 
     @Test
+    @DisplayName("A discard step totals the mana value of the cards it discarded")
+    void discardStepTotalsManaValue() {
+        Card land = new Card();
+        land.setType(CardType.LAND);
+        Card sorcery = new Card();
+        sorcery.setType(CardType.SORCERY);
+        sorcery.setManaCost("{3}{R}");
+        entry.recordStep(StepKind.DISCARD, StepOutcome.NONE);
+        entry.addToStep(StepKind.DISCARD, discarded(land));
+        entry.addToStep(StepKind.DISCARD, discarded(sorcery));
+        when(gameQueryService.findCardById(gd, land.getId())).thenReturn(land);
+        when(gameQueryService.findCardById(gd, sorcery.getId())).thenReturn(sorcery);
+
+        assertThat(evaluate(AmountThisWay.discardedManaValue())).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("A discard step records no toughness")
+    void discardedToughnessIsRefused() {
+        assertThatThrownBy(() -> new AmountThisWay(StepKind.DISCARD, AmountThisWay.Stat.TOUGHNESS))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     @DisplayName("The card types among the cards discarded this way count each card wherever it went")
     void cardTypesAmongDiscardedCardsReadTheDiscardStep() {
         Card artifactCreature = new Card();

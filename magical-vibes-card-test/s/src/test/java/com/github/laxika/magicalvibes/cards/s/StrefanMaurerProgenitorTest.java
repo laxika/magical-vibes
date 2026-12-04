@@ -55,8 +55,8 @@ class StrefanMaurerProgenitorTest extends BaseCardTest {
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(strefan)));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class)).isNotNull();
-        harness.handleCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
+        putVampireFromHand();
 
         assertThat(findPermanents(player1, "Blood")).isEmpty();
         Permanent vampire = findPermanent(player1, "Captivating Vampire");
@@ -145,7 +145,7 @@ class StrefanMaurerProgenitorTest extends BaseCardTest {
         attackWith(strefan);
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
-        harness.handleCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(findPermanents(player1, "Blood")).isEmpty();
         harness.assertInHand(player1, "Captivating Vampire");
@@ -183,7 +183,7 @@ class StrefanMaurerProgenitorTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultiplePermanentsChosen(player1, List.of(blood.get(0).getId(), blood.get(2).getId()));
         resolveAllTriggers();
-        harness.handleCardChosen(player1, 0);
+        putVampireFromHand();
 
         assertThat(findPermanents(player1, "Blood")).containsExactly(blood.get(1), blood.get(3));
         harness.assertOnBattlefield(player1, "Captivating Vampire");
@@ -198,7 +198,7 @@ class StrefanMaurerProgenitorTest extends BaseCardTest {
         attackWith(strefan);
         harness.handleMayAbilityChosen(player1, true);
         resolveAllTriggers();
-        harness.handleCardChosen(player1, 0);
+        putVampireFromHand();
         Permanent vampire = findPermanent(player1, "Captivating Vampire");
         assertThat(gqs.hasKeyword(gd, vampire, Keyword.INDESTRUCTIBLE)).isTrue();
 
@@ -261,5 +261,9 @@ class StrefanMaurerProgenitorTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.passUntil(player1, TurnStep.END_STEP);
         resolveAllTriggers();
+    }
+
+    private void putVampireFromHand() {
+        harness.handleMultipleCardsChosen(player1, List.of(gd.playerHands.get(player1.getId()).getFirst().getId()));
     }
 }

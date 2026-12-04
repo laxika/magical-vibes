@@ -26,7 +26,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.amount.LastDiscardedCardManaValue;
 import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenThenEffect;
@@ -37,7 +36,9 @@ import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardCardThenEffect;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
@@ -103,9 +104,6 @@ class ReflexiveRouteRecordTest extends BaseCardTest {
             "dyingPermanentManaValue", "linkedExiledCardId", "attachedPermanentSnapshot", "sourceGraveyardEntryVersion",
             "sourcePermanentSnapshot", "xValue", "alternateCost", "producedManaColors");
 
-    private static final Set<String> DISCARDED_CARD_FIELDS =
-            Set.of("triggeringCardId", "triggeringCardGraveyardEntryVersion");
-
     private static final List<Field> RECORD_FIELDS = Arrays.stream(StackEntry.class.getDeclaredFields())
             .filter(field -> !Modifier.isStatic(field.getModifiers()) && !field.isSynthetic())
             .filter(field -> RECORD_FIELD_NAME.matcher(field.getName()).matches()
@@ -122,8 +120,9 @@ class ReflexiveRouteRecordTest extends BaseCardTest {
                 new ConditionalEffect(HappenedThisWay.atLeast(StepKind.EXILE, 2), new QueueReflexiveAbilityEffect(effect)))),
         DRAW_THEN(effect -> SequenceEffect.of(new DrawCardEffect(1),
                 new ConditionalEffect(HappenedThisWay.drew(), new QueueReflexiveAbilityEffect(effect)))),
-        DISCARD_THEN(effect -> new DiscardCardThenEffect(
-                new CardTypePredicate(CardType.CREATURE), effect, "a creature card")),
+        DISCARD_THEN(effect -> SequenceEffect.of(
+                DiscardEffect.matching(1, Subjects.you(), new CardTypePredicate(CardType.CREATURE)),
+                new ConditionalEffect(HappenedThisWay.discarded(), new QueueReflexiveAbilityEffect(effect)))),
         BOUNCE_THEN(effect -> SequenceEffect.of(
                 ReturnPermanentControlledByPlayerToHandEffect.controller(new PermanentIsCreaturePredicate(), "creature"),
                 new ConditionalEffect(HappenedThisWay.returned(), new QueueReflexiveAbilityEffect(effect)))),
@@ -295,9 +294,10 @@ class ReflexiveRouteRecordTest extends BaseCardTest {
         Map<String, String> expected = record(parent);
         Map<String, String> actual = record(entry);
         if (continuation == Continuation.DISCARD_THEN) {
-            // "That card" of a "when you do" after a discard is the card discarded, on every route.
-            assertThat(entry.getTriggeringCardId()).as("the card discarded").isEqualTo(inHand.getId());
-            DISCARDED_CARD_FIELDS.forEach(expected::remove);
+            // "That card" of a "when you do" after a discard is the card discarded, on every route: the reflexive
+            // ability carries the discard step of the resolution that made it.
+            assertThat(entry.getResolutionResults().outcome(StepKind.DISCARD).objectIds()).as("the card discarded")
+                    .containsExactly(inHand.getId());
         }
         if (continuation == Continuation.CREATE_TOKEN_ABOUT_THAT_TOKEN) {
             // "That token" is the permanent the reflexive ability acts for; everything else is the maker's record.
@@ -496,8 +496,10 @@ class ReflexiveRouteRecordTest extends BaseCardTest {
         fixture.setManaCost("{1}");
         fixture.setPower(2);
         fixture.setToughness(2);
-        fixture.addTrigger(Triggers.dealsCombatDamageToPlayer(), new DiscardCardThenEffect(
-                null, DealDamageEffect.toAnyTarget(new LastDiscardedCardManaValue()), "a card"));
+        fixture.addTrigger(Triggers.dealsCombatDamageToPlayer(), SequenceEffect.of(
+                new DiscardEffect(1, Subjects.you()),
+                new ConditionalEffect(HappenedThisWay.discarded(), QueueReflexiveAbilityEffect.withEventValue(
+                        DealDamageEffect.toAnyTarget(new EventValue()), AmountThisWay.discardedManaValue()))));
         harness.setHand(player1, List.of(new GrizzlyBears()));
         Permanent source = addCreatureReady(player1, fixture);
         source.setAttacking(true);

@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CipherEncodeEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardCardThenEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
@@ -327,15 +326,6 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
             // the discard is a cost of "if you do", CR 118.12, paid only in full, CR 118.3), so no discard choice is
             // offered and "if you don't" applies. A random discard, or a discard by "that player" from a nontargeting
             // combat damage trigger, is still asked (CR 603.5).
-            gameData.resolvingMayEffectFromStack = false;
-            insertElseEffect(entry, e);
-            return;
-        }
-        if (optionalAction instanceof DiscardCardThenEffect discardThen
-                && discardThen.player() instanceof PlayerSubject.You
-                && countDiscardable(gameData, entry, entry.getControllerId(), discardThen.filter()) == 0) {
-            // "You may discard a [kind] card. When you do, ..." and "Sacrifice this unless you discard a card": with
-            // nothing that could be discarded, the choice isn't offered and any penalty happens (CR 118.12a, 608.2d).
             gameData.resolvingMayEffectFromStack = false;
             insertElseEffect(entry, e);
             return;

@@ -26,8 +26,8 @@ import java.util.Objects;
  * @param subject              which permanents receive the ability: {@link Subjects#target()} (the chosen target),
  *                             {@code withCreaturesSharingAColor(target())} ("target creature and each other creature
  *                             that shares a color with it gain ...", Incite Hysteria), {@link Subjects#source()} (the
- *                             source permanent, or for a spell the permanent it put onto the battlefield, Terminal
- *                             Velocity), {@link Subjects#attached()} (the permanent the source Aura is attached to,
+ *                             source permanent), {@code returnedThisResolution()} (the permanent a put onto the
+ *                             battlefield put there, Terminal Velocity), {@link Subjects#attached()} (the permanent the source Aura is attached to,
  *                             re-derived at resolution without targeting — the Genju cycle's granted "whenever this
  *                             creature deals damage" ability), or any other subject that doesn't target, found once as
  *                             the effect resolves (CR 611.2c)

@@ -121,12 +121,10 @@ class ChainOfPlasmaTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Accepting with no cards to discard creates no copy")
-    void acceptingWithNoCardsToDiscardCreatesNoCopy() {
+    @DisplayName("With no cards to discard the player is not asked and no copy is made")
+    void noCardsToDiscardCreatesNoCopy() {
         harness.setHand(player2, List.of());
         castAt(player2.getId());
-
-        harness.handleMayAbilityChosen(player2, true);
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(17);
         assertThat(gd.interaction.activeInteraction()).isNull();

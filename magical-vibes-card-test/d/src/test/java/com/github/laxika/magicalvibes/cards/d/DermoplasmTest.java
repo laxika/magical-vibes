@@ -5,10 +5,10 @@ import com.github.laxika.magicalvibes.cards.c.ChromeshellCrab;
 import com.github.laxika.magicalvibes.cards.u.UndercoverCrocodelf;
 import com.github.laxika.magicalvibes.cards.z.ZoeticCavern;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class DermoplasmTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Puts the only creature card with a morph ability onto the battlefield and returns Dermoplasm to hand")
     void putsCreatureWithMorphOntoBattlefieldAndReturnsDermoplasm() {
         harness.setHand(player1, List.of(new Dermoplasm(), new AvenEnvoy(), new ChromeshellCrab()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -36,10 +37,6 @@ class DermoplasmTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.HandCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.HandCardChoice.class);
-        assertThat(choice.validIndices()).containsExactly(1);
-        harness.handleCardChosen(player1, 1);
 
         harness.assertOnBattlefield(player1, "Chromeshell Crab");
         harness.assertInHand(player1, "Dermoplasm");
@@ -47,6 +44,7 @@ class DermoplasmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature card without a morph ability is not offered and Dermoplasm stays")
     void doesNotOfferCreatureWithoutMorphAbility() {
         harness.setHand(player1, List.of(new Dermoplasm(), new AvenEnvoy()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -72,6 +70,7 @@ class DermoplasmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining keeps the creature card in hand and Dermoplasm on the battlefield")
     void mayDeclinePuttingCreatureOntoBattlefield() {
         harness.setHand(player1, List.of(new Dermoplasm(), new ChromeshellCrab()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -95,6 +94,7 @@ class DermoplasmTest extends BaseCardTest {
 
     @Test
     @CardUsed(ZoeticCavern.class)
+    @DisplayName("A noncreature card with a morph ability is not offered")
     void doesNotOfferNonCreatureWithMorphAbility() {
         harness.setHand(player1, List.of(new Dermoplasm(), new ZoeticCavern()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -121,6 +121,7 @@ class DermoplasmTest extends BaseCardTest {
 
     @Test
     @CardUsed(UndercoverCrocodelf.class)
+    @DisplayName("A creature card with disguise instead of morph is not offered")
     void doesNotOfferCreatureWithDisguiseInsteadOfMorph() {
         harness.setHand(player1, List.of(new Dermoplasm(), new UndercoverCrocodelf()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
@@ -143,6 +144,7 @@ class DermoplasmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The put creature enters face up, untapped, without its turned-face-up trigger")
     void enteringFaceUpDoesNotTriggerTheInsertedCreaturesTurnFaceUpAbility() {
         harness.addToBattlefield(player2, new AvenEnvoy());
         harness.setHand(player1, List.of(new Dermoplasm(), new ChromeshellCrab()));
@@ -158,7 +160,6 @@ class DermoplasmTest extends BaseCardTest {
         harness.turnFaceUp(player1, gd.playerBattlefields.get(player1.getId()).indexOf(dermoplasm));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
 
         Permanent crab = findPermanent(player1, "Chromeshell Crab");
         assertThat(crab.isFaceDown()).isFalse();
@@ -171,6 +172,7 @@ class DermoplasmTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Accepting with no card to put does not return Dermoplasm")
     void acceptingWithAnEmptyHandDoesNotReturnDermoplasm() {
         harness.setHand(player1, List.of(new Dermoplasm()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);

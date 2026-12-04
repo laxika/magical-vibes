@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -33,9 +32,6 @@ class NickFurySpymasterTest extends BaseCardTest {
             declareAttackers(player1, List.of(0));
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);
-
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
-            harness.handleCardChosen(player1, 0);
         });
 
         Permanent entered = findPermanent(player1, "Grizzly Bears");
@@ -53,16 +49,18 @@ class NickFurySpymasterTest extends BaseCardTest {
         harness.setHand(player1, List.of(new CrawWurm(), new GrizzlyBears()));
         harness.setLibrary(player1, List.of(new Forest()));
 
-        declareAttackers(player1, List.of(0));
-        harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(player1, List.of(0));
+            harness.passBothPriorities();
+            harness.handleMayAbilityChosen(player1, true);
+        });
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandCardChoice.class);
-        assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices())
-                .containsExactly(1);
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.assertInHand(player1, "Craw Wurm");
     }
 
     @Test
+    @DisplayName("Declining to put a creature still draws the card")
     void decliningCreatureStillDraws() {
         addCreatureReady(player1, new NickFurySpymaster());
         GrizzlyBears creature = new GrizzlyBears();
@@ -79,6 +77,7 @@ class NickFurySpymasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Another creature attacking alone triggers while Nick Fury stays back")
     void anotherCreatureAttackingAloneTriggersWhileNickStaysBack() {
         addCreatureReady(player1, new NickFurySpymaster());
         addCreatureReady(player1, new GrizzlyBears());
@@ -94,6 +93,7 @@ class NickFurySpymasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two attacking creatures do not trigger the ability")
     void twoDeclaredAttackersDoNotTrigger() {
         addCreatureReady(player1, new NickFurySpymaster());
         addCreatureReady(player1, new GrizzlyBears());
@@ -110,6 +110,7 @@ class NickFurySpymasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The creature card just drawn can enter attacking and does not trigger another draw")
     void freshlyDrawnCreatureCanEnterAndDoesNotTriggerAnotherDraw() {
         Permanent nick = addCreatureReady(player1, new NickFurySpymaster());
         GrizzlyBears drawn = new GrizzlyBears();
@@ -121,7 +122,6 @@ class NickFurySpymasterTest extends BaseCardTest {
             declareAttackers(List.of(0));
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);
-            harness.handleCardChosen(player1, 0);
         });
 
         Permanent entered = findPermanent(player1, "Grizzly Bears");
@@ -136,6 +136,7 @@ class NickFurySpymasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The entering creature's controller chooses what it attacks")
     void enteringCreatureAllowsChoosingADifferentDefendingTarget() {
         addCreatureReady(player1, new NickFurySpymaster());
         harness.enterBattlefieldAndReturn(player2, new JaceBeleren());
@@ -146,7 +147,6 @@ class NickFurySpymasterTest extends BaseCardTest {
             declareAttackers(List.of(0));
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);
-            harness.handleCardChosen(player1, 0);
         });
 
         assertThat(gd.interaction.isAwaitingInput())

@@ -23,17 +23,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 class KavaronConsumedTest extends BaseCardTest {
 
     @Test
-    @DisplayName("Offers artifact and creature cards in hand")
+    @DisplayName("Offers artifact and creature cards in hand and puts only the chosen one")
     void offersArtifactAndCreatureCards() {
-        harness.setHand(player1, List.of(new KavaronConsumed(), new GrizzlyBears(), new SolRing()));
+        GrizzlyBears bears = new GrizzlyBears();
+        SolRing solRing = new SolRing();
+        harness.setHand(player1, List.of(new KavaronConsumed(), bears, solRing));
         addMana();
 
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.HandChoice.class);
-        assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).validIndices())
-                .containsExactly(0, 1);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(bears.getId(), solRing.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(solRing.getId()));
+
+        harness.assertOnBattlefield(player1, "Sol Ring");
+        harness.assertInHand(player1, "Grizzly Bears");
     }
 
     @Test
@@ -44,7 +50,6 @@ class KavaronConsumedTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
 
         Permanent chosen = findPermanent(player1, "Sol Ring");
         assertThat(gqs.isArtifact(gd, chosen)).isTrue();
@@ -111,7 +116,6 @@ class KavaronConsumedTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
 
         Permanent chosen = findPermanent(player1, "Grizzly Bears");
         assertThat(gqs.isArtifact(gd, chosen)).isTrue();
@@ -130,7 +134,6 @@ class KavaronConsumedTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
 
         Permanent chosen = findPermanent(player1, "Sythis, Harvest's Hand");
         assertThat(gqs.isArtifact(gd, chosen)).isTrue();
