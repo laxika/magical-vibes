@@ -68,6 +68,7 @@ class DeeprootWayfinderTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The land return is offered while the surveil trigger is still resolving")
     void landReturnContinuesDuringOriginalAbilityResolution() {
         Card land = new Forest();
         harness.setLibrary(player1, List.of(land));
@@ -80,7 +81,8 @@ class DeeprootWayfinderTest extends BaseCardTest {
                 () -> harness.handleMayAbilityChosen(player1, true));
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(land);
-        assertThat(gd.stack).isEmpty();
+        // The trigger stays on the stack until it finishes resolving (CR 608.2n).
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Deeproot Wayfinder");
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleGraveyardCardChosen(player1, 0);

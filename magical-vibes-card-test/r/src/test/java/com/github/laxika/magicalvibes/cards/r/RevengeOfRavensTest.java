@@ -129,7 +129,9 @@ class RevengeOfRavensTest extends BaseCardTest {
     void attackingBattleDoesNotTrigger() {
         setUpAttack(new Permanent(new TuinvaleTreefolk()));
         Permanent battle = harness.addToBattlefieldAndReturn(player2, new InvasionOfZendikar());
-        battle.setCounterCount(CounterType.DEFENSE, 3);
+        // More defense than the 6-power attacker deals, so the battle isn't defeated: a defeated Siege's
+        // trigger (CR 310.12b) stays on the stack while its controller chooses whether to cast it (CR 608.2n).
+        battle.setCounterCount(CounterType.DEFENSE, 7);
         battle.setProtectorPlayerId(player1.getId());
         harness.addToBattlefield(player2, new RevengeOfRavens());
         harness.forceActivePlayer(player2);
