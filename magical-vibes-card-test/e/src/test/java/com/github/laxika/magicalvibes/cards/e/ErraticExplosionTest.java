@@ -14,12 +14,14 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @CardUsed({ErraticExplosion.class, Forest.class, GlorySeeker.class, Island.class, Shock.class})
 class ErraticExplosionTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Deals damage equal to the first nonland card's mana value and bottoms every revealed card in the order chosen")
     void dealsDamageEqualToFirstNonlandManaValueAndBottomsAllRevealedCards() {
         Card forest = new Forest();
         Card glorySeeker = new GlorySeeker();
@@ -42,6 +44,7 @@ class ErraticExplosionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can deal the damage to a creature and bottoms a single revealed card without asking")
     void canDealDamageToACreatureAndBottomASingleRevealedCard() {
         Permanent target = addCreatureReady(player2, new GlorySeeker());
         Card revealed = new ErraticExplosion();
@@ -58,6 +61,7 @@ class ErraticExplosionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A library of only lands deals no damage and bottoms every revealed card")
     void putsAllCardsOnBottomWithoutDamageWhenNoNonlandIsRevealed() {
         Card forest = new Forest();
         Card island = new Island();
@@ -79,6 +83,7 @@ class ErraticExplosionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty library deals no damage")
     void emptyLibraryDealsNoDamage() {
         harness.setLibrary(player1, List.of());
         harness.setHand(player1, List.of(new ErraticExplosion()));
@@ -91,6 +96,7 @@ class ErraticExplosionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Stops at the first nonland card and puts the revealed cards below the unrevealed ones")
     void stopsAtFirstNonlandAndPutsRevealedCardsBelowUnrevealedCards() {
         Card forest = new Forest();
         Card firstNonland = new GlorySeeker();
@@ -117,6 +123,7 @@ class ErraticExplosionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't resolve, reveal or reorder when its target becomes illegal")
     void doesNotRevealOrReorderWhenItsTargetBecomesIllegal() {
         Permanent target = addCreatureReady(player2, new GlorySeeker());
         Card forest = new Forest();

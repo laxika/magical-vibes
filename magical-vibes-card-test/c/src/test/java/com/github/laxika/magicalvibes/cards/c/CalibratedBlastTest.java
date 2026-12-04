@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @CardUsed({CalibratedBlast.class, DarkmossBridge.class, MistvaultBridge.class, OrnithopterOfParadise.class})
@@ -29,6 +30,7 @@ class CalibratedBlastTest extends BaseCardTest {
 
 
     @Test
+    @DisplayName("Deals damage equal to the first nonland card's mana value and puts every revealed card on the bottom")
     void dealsDamageEqualToFirstNonlandManaValueAndRandomizesRevealedCardsToBottom() {
         DarkmossBridge firstLand = new DarkmossBridge();
         MistvaultBridge secondLand = new MistvaultBridge();
@@ -48,6 +50,7 @@ class CalibratedBlastTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The reflexive damage can be aimed at a creature")
     void dealsDamageToAnyTargetCreature() {
         Permanent target = addCreatureReady(player2, new OrnithopterOfParadise());
         harness.setLibrary(player1, List.of(new OrnithopterOfParadise()));
@@ -63,6 +66,7 @@ class CalibratedBlastTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A library of only lands deals no damage and makes no reflexive ability")
     void dealsNoDamageWhenTheLibraryHasNoNonlandCard() {
         DarkmossBridge firstLand = new DarkmossBridge();
         MistvaultBridge secondLand = new MistvaultBridge();
@@ -80,6 +84,7 @@ class CalibratedBlastTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cast with flashback, it deals the damage and is exiled")
     void flashbackDealsDamageAndExilesCalibratedBlast() {
         harness.setGraveyard(player1, List.of(new CalibratedBlast()));
         harness.setLibrary(player1, List.of(new OrnithopterOfParadise()));
@@ -97,6 +102,7 @@ class CalibratedBlastTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The reflexive damage can't be aimed at a land")
     void cannotTargetALand() {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new DarkmossBridge());
         harness.setLibrary(player1, List.of(new OrnithopterOfParadise()));
@@ -111,6 +117,7 @@ class CalibratedBlastTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty library makes no reflexive ability")
     void emptyLibraryResolvesWithoutCreatingADamageTrigger() {
         harness.setLibrary(player1, List.of());
         harness.setHand(player1, List.of(new CalibratedBlast()));
@@ -126,6 +133,7 @@ class CalibratedBlastTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Bottoms only the revealed cards and puts the damage on the stack after the spell resolves")
     void bottomsOnlyRevealedCardsAndLeavesDamagePendingAfterSpellResolution() {
         DarkmossBridge revealedLand = new DarkmossBridge();
         OrnithopterOfParadise revealedNonland = new OrnithopterOfParadise();
