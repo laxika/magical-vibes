@@ -3,9 +3,11 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBarbarians;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.b.Bloodbriar;
+import com.github.laxika.magicalvibes.cards.h.Humble;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.s.SongOfTheDryads;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -236,5 +238,21 @@ class FloodedWoodlandsTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Forest");
         harness.assertNotInGraveyard(player1, "Forest");
+    }
+
+    @Test
+    @CardUsed({FloodedWoodlands.class, BalduvianBears.class, Humble.class})
+    @DisplayName("A green creature that lost all its abilities still can't attack without a land, since the cost isn't its ability")
+    void greenCreatureWithoutAbilitiesIsStillCharged() {
+        harness.addToBattlefield(player2, new FloodedWoodlands());
+        Permanent bears = addCreatureReady(player1, new BalduvianBears());
+        harness.setHand(player1, List.of(new Humble()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+
+        assertThatThrownBy(() -> declareAttackers(player1, List.of(0)))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(bears.isAttacking()).isFalse();
     }
 }

@@ -26,7 +26,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreaturesCantAttackControllerUnlessPredicateEffect;
 import com.github.laxika.magicalvibes.model.effect.CreaturesCantAttackUnlessDefendingPlayerActedLastTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CreaturesCantAttackUnlessPredicateEffect;
-import com.github.laxika.magicalvibes.model.effect.CreaturesCantAttackUnlessSacrificeEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedCreatureCantAttackOrBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.GoadStatusEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
@@ -618,7 +617,6 @@ public class AttackLegalityService {
 
     private boolean isCantAttackDueToGlobalRestriction(GameData gameData, Permanent creature) {
         boolean[] restricted = {false};
-        UUID creatureController = gameData.findControllerOf(creature);
         gameData.forEachPermanent((playerId, permanent) -> {
             if (permanent.isFaceDown() || gameQueryService.hasLostPrintedAbilities(gameData, permanent)) {
                 return;
@@ -637,15 +635,6 @@ public class AttackLegalityService {
                             .withSourceControllerId(playerId)
                             .withSourceCardId(permanent.getOriginalCard().getId());
                     if (predicateEvaluationService.matchesPermanentPredicate(creature, restriction.globallyCantAttackOrBlock(), context)) {
-                        restricted[0] = true;
-                    }
-                } else if (effect instanceof CreaturesCantAttackUnlessSacrificeEffect restriction) {
-                    // Flooded Woodlands: matching creatures can't be declared at all unless their
-                    // controller controls enough permanents to pay the sacrifice for this one attacker.
-                    // The whole-declaration total is checked in CombatAttackService.declareAttackers.
-                    if (predicateEvaluationService.matchesPermanentPredicate(gameData, creature, restriction.attackerPredicate())
-                            && countMatching(gameData, creatureController, restriction.sacrificeFilter())
-                            < restriction.countPerAttacker()) {
                         restricted[0] = true;
                     }
                 }
@@ -672,25 +661,6 @@ public class AttackLegalityService {
             }
         }
         return restricted[0];
-    }
-
-    /**
-     * Counts the permanents the given player controls that match {@code filter}. Used to check that a
-     * sacrifice-to-attack cost can be paid.
-     */
-    private int countMatching(GameData gameData, UUID playerId, PermanentPredicate filter) {
-        List<Permanent> battlefield = playerId == null ? null : gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) {
-            return 0;
-        }
-        int count = 0;
-        for (Permanent permanent : battlefield) {
-            if (predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, filter)
-                    && !gameQueryService.cantBeChosenToSacrifice(gameData, permanent, filter)) {
-                count++;
-            }
-        }
-        return count;
     }
 
     /**

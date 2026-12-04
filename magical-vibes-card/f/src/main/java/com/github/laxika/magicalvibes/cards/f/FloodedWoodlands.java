@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.effect.CreaturesCantAttackUnlessSacrificeEffect;
+import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessPaysEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -16,14 +17,11 @@ import java.util.Set;
 public class FloodedWoodlands extends Card {
 
     public FloodedWoodlands() {
-        // Green creatures can't attack unless their controller sacrifices a land of their choice
-        // for each green creature they control that's attacking.
-        addStaticEffect(new CreaturesCantAttackUnlessSacrificeEffect(
+        addStaticEffect(CantAttackOrBlockUnlessPaysEffect.creaturesPaying(
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentColorInPredicate(Set.of(CardColor.GREEN)))),
-                1,
-                new PermanentIsLandPredicate(),
-                "a land"));
+                SacrificePermanentCost.of(1, new PermanentIsLandPredicate(), "a land"),
+                CantAttackOrBlockUnlessPaysEffect.Side.ATTACK));
     }
 }

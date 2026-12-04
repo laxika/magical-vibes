@@ -11,7 +11,9 @@ import com.github.laxika.magicalvibes.cards.b.Brainwash;
 import com.github.laxika.magicalvibes.cards.d.DuelingGrounds;
 import com.github.laxika.magicalvibes.cards.e.Errantry;
 import com.github.laxika.magicalvibes.cards.e.EkunduCyclops;
+import com.github.laxika.magicalvibes.cards.e.ExaltedDragon;
 import com.github.laxika.magicalvibes.cards.f.FearOfMissingOut;
+import com.github.laxika.magicalvibes.cards.f.FloodedWoodlands;
 import com.github.laxika.magicalvibes.cards.f.FloodtideSerpent;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FormOfTheDragon;
@@ -856,6 +858,41 @@ class CombatAttackServiceTest extends BaseCardTest {
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Not enough permanents to return to hand (2 required)");
             harness.assertOnBattlefield(player1, "Glorious Anthem");
+        }
+
+        @Test
+        @CardUsed({ExaltedDragon.class, FloodedWoodlands.class})
+        @DisplayName("A creature's own sacrifice cost and another permanent's sacrifice cost share the same lands")
+        void ownAndImposedSacrificeCostsArePooled() {
+            Permanent dragon = addCreatureReady(player1, new ExaltedDragon());
+            Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+            harness.addToBattlefield(player2, new FloodedWoodlands());
+            harness.addToBattlefield(player1, new Forest());
+
+            assertThat(service().canPayNonManaAttackCosts(gd, player1.getId(), List.of(index(dragon)))).isTrue();
+            assertThat(service().canPayNonManaAttackCosts(gd, player1.getId(), List.of(index(bears)))).isTrue();
+            assertThat(service().canPayNonManaAttackCosts(gd, player1.getId(),
+                    List.of(index(dragon), index(bears)))).isFalse();
+
+            harness.addToBattlefield(player1, new Forest());
+
+            assertThat(service().canPayNonManaAttackCosts(gd, player1.getId(),
+                    List.of(index(dragon), index(bears)))).isTrue();
+        }
+
+        @Test
+        @CardUsed({ExaltedDragon.class})
+        @DisplayName("A declaration whose sacrifice costs can't all be paid is rejected")
+        void declarationThatCantPayItsSacrificeCostsIsRejected() {
+            Permanent first = addCreatureReady(player1, new ExaltedDragon());
+            Permanent second = addCreatureReady(player1, new ExaltedDragon());
+            harness.addToBattlefield(player1, new Forest());
+            enterDeclareAttackers();
+
+            assertThatThrownBy(() -> declare(List.of(index(first), index(second))))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Not enough permanents to sacrifice to attack (2 required)");
+            harness.assertOnBattlefield(player1, "Forest");
         }
     }
 }

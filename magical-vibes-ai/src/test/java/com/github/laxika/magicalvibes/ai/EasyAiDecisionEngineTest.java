@@ -242,6 +242,8 @@ class EasyAiDecisionEngineTest {
 
         Mockito.lenient().when(combatAttackService.getMaximumAttackers(
                 any(GameData.class), any(UUID.class))).thenReturn(Integer.MAX_VALUE);
+        Mockito.lenient().when(combatAttackService.canPayNonManaAttackCosts(
+                any(GameData.class), any(UUID.class), any())).thenReturn(true);
         Mockito.lenient().doAnswer(invocation -> {
             java.util.function.Supplier<?> queries = invocation.getArgument(1);
             return queries.get();

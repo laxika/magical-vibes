@@ -22,19 +22,27 @@ import java.util.Objects;
  *   <li>{@code cost} is a {@link TapMultiplePermanentsCost} (attack or block: "unless you tap an untapped creature you
  *       control not declared as an attacking or blocking creature this combat", Hollow Warrior; a creature declared
  *       this combat can never pay it) or a {@link ReturnPermanentToHandCost} the controller's own permanents pay
- *       (attack only: "unless you return an enchantment you control to its owner's hand", Floodtide Serpent). Both are
- *       validated, and the attackers and blockers that can't pay them are left out of the choices, by
- *       {@code CombatCostPaymentService}, which pays them at declaration.</li>
+ *       (attack only: "unless you return an enchantment you control to its owner's hand", Floodtide Serpent), or a
+ *       {@link SacrificePermanentCost} of an exact count (attack only: "unless you sacrifice two Islands",
+ *       Leviathan). Each is validated, and the attackers and blockers that can't pay them are left out of the choices,
+ *       by {@code CombatCostPaymentService}, which pays them at declaration.</li>
  * </ul>
+ *
+ * <p>With {@code creatures} the effect is not the creature's own ability but a rule its source permanent imposes on
+ * every creature matching it, whoever controls them ("Green creatures can't attack unless their controller sacrifices
+ * a land of their choice for each green creature they control that's attacking", Flooded Woodlands): each matching
+ * attacker adds the cost once, it is read only from the source's static effects, and a creature losing its abilities
+ * doesn't escape it. Only a non-mana cost has this form.
  *
  * @param amount         the generic mana to pay, evaluated with the creature as the source; {@code null} with a
  *                       {@code cost}
  * @param cost           the non-mana cost to pay; {@code null} with an {@code amount}
  * @param side           whether attacking, blocking or both cost it
  * @param attackerFilter for a mana block cost, the attackers whose blocking costs it; {@code null} for every attacker
+ * @param creatures      the creatures the source's rule charges; {@code null} for the creature that has the effect
  */
 public record CantAttackOrBlockUnlessPaysEffect(DynamicAmount amount, CostEffect cost, Side side,
-                                                PermanentPredicate attackerFilter)
+                                                PermanentPredicate attackerFilter, PermanentPredicate creatures)
         implements AttackCostEffect, BlockCostEffect {
 
     /** Which declarations the cost applies to. */
@@ -58,6 +66,9 @@ public record CantAttackOrBlockUnlessPaysEffect(DynamicAmount amount, CostEffect
         if (attackerFilter != null && (side != Side.BLOCK || cost != null)) {
             throw new IllegalArgumentException("Only a mana block cost names the attackers it applies to");
         }
+        if (creatures != null && cost == null) {
+            throw new IllegalArgumentException("Only a non-mana cost is charged to every matching creature");
+        }
         if (cost instanceof TapMultiplePermanentsCost tap) {
             if (!(tap.count() instanceof Fixed)) {
                 throw new IllegalArgumentException("A combat tap cost taps a fixed number of permanents");
@@ -66,6 +77,10 @@ public record CantAttackOrBlockUnlessPaysEffect(DynamicAmount amount, CostEffect
             if (side != Side.ATTACK || toHand.anyController() || toHand.anyNumber()) {
                 throw new IllegalArgumentException("A combat return cost is an attack cost of the payer's own permanents");
             }
+        } else if (cost instanceof SacrificePermanentCost sacrifice) {
+            if (side != Side.ATTACK || !sacrifice.exactCount() || sacrifice.optional() || sacrifice.excludeSource()) {
+                throw new IllegalArgumentException("A combat sacrifice cost is an attack cost of an exact count");
+            }
         } else if (cost != null) {
             throw new IllegalArgumentException("No declaration payment for " + cost.getClass().getSimpleName());
         }
@@ -73,7 +88,7 @@ public record CantAttackOrBlockUnlessPaysEffect(DynamicAmount amount, CostEffect
 
     /** "This creature can't attack or block unless you pay {@code amount}." */
     public CantAttackOrBlockUnlessPaysEffect(DynamicAmount amount) {
-        this(amount, null, Side.ATTACK_OR_BLOCK, null);
+        this(amount, null, Side.ATTACK_OR_BLOCK, null, null);
     }
 
     public CantAttackOrBlockUnlessPaysEffect(int amount) {
@@ -82,21 +97,40 @@ public record CantAttackOrBlockUnlessPaysEffect(DynamicAmount amount, CostEffect
 
     /** "This creature can't attack unless you pay {@code amount}." */
     public static CantAttackOrBlockUnlessPaysEffect attacking(DynamicAmount amount) {
-        return new CantAttackOrBlockUnlessPaysEffect(amount, null, Side.ATTACK, null);
+        return new CantAttackOrBlockUnlessPaysEffect(amount, null, Side.ATTACK, null, null);
     }
 
     /** "This creature can't block [attackers matching {@code attackerFilter}] unless you pay {@code amount}." */
     public static CantAttackOrBlockUnlessPaysEffect blocking(DynamicAmount amount, PermanentPredicate attackerFilter) {
-        return new CantAttackOrBlockUnlessPaysEffect(amount, null, Side.BLOCK, attackerFilter);
+        return new CantAttackOrBlockUnlessPaysEffect(amount, null, Side.BLOCK, attackerFilter, null);
     }
 
     /** "This creature can't [attack / block / attack or block] unless you [non-mana {@code cost}]." */
     public static CantAttackOrBlockUnlessPaysEffect paying(CostEffect cost, Side side) {
-        return new CantAttackOrBlockUnlessPaysEffect(null, Objects.requireNonNull(cost, "cost"), side, null);
+        return new CantAttackOrBlockUnlessPaysEffect(null, Objects.requireNonNull(cost, "cost"), side, null, null);
     }
 
-    /** Whether declaring the creature on {@code attacking}'s side costs this non-mana {@link #cost()}. */
+    /**
+     * "{@code creatures} can't [attack / block] unless their controller [non-mana {@code cost}] for each of them",
+     * imposed by the source permanent on every matching creature (Flooded Woodlands).
+     */
+    public static CantAttackOrBlockUnlessPaysEffect creaturesPaying(PermanentPredicate creatures, CostEffect cost,
+                                                                    Side side) {
+        return new CantAttackOrBlockUnlessPaysEffect(null, Objects.requireNonNull(cost, "cost"), side, null,
+                Objects.requireNonNull(creatures, "creatures"));
+    }
+
+    /** Whether declaring the creature that has this effect on {@code attacking}'s side costs its non-mana {@link #cost()}. */
     public boolean nonManaCostOf(boolean attacking) {
+        return creatures == null && chargesSide(attacking);
+    }
+
+    /** Whether this source's rule charges a matching creature declared on {@code attacking}'s side its non-mana cost. */
+    public boolean chargesCreaturesOn(boolean attacking) {
+        return creatures != null && chargesSide(attacking);
+    }
+
+    private boolean chargesSide(boolean attacking) {
         return cost != null && (attacking ? side.attacks() : side.blocks());
     }
 

@@ -396,9 +396,10 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   APNAP order, a new mutable list.
 - `EachPlayerPaysAnyManaEffect(startingWithYou, PlayerSubject payers, Resource)` / `.byYou(Resource)` (`lifeExactly` went in U3c): Resource `MANA`, `X_MANA`, `ENERGY`, `LIFE`, "pay any amount" at resolution; records PAY_MANA / PAY_ENERGY / PAY_LIFE,
   read by `AmountThisWay.manaPaid()` / `energyPaid()` / `lifePaid()`.
-- Static combat taxes: `CantAttackOrBlockUnlessPaysEffect(amount, Side, attackerFilter)` / `.attacking(amount)` / `.blocking(amount,
+- Static combat taxes: `CantAttackOrBlockUnlessPaysEffect(amount, cost, Side, attackerFilter, creatures)` / `.attacking(amount)` / `.blocking(amount,
   attackerFilter)` (unfiltered block cost once per blocker, filtered per matching attacker; CR 508.1h, 509.1d), `.paying(CostEffect, Side)` for a
-  non-mana cost (`TapMultiplePermanentsCost`, `ReturnPermanentToHandCost`) paid at declaration by `CombatCostPaymentService`; `RequirePaymentToAttackEffect`
+  non-mana cost (`TapMultiplePermanentsCost`, `ReturnPermanentToHandCost`, `SacrificePermanentCost`) paid at declaration by `CombatCostPaymentService`,
+  `.creaturesPaying(creatures, cost, Side)` for one a permanent imposes on every matching creature; `RequirePaymentToAttackEffect`
   / `RequirePaymentToBlockEffect` floated on players, `AmountsFixedWhenFloatedEffect.withAmountsFixed` (CR 608.2h), judged for the attacked
   player or planeswalker's controller (CR 506.2a, 508.5), `.includingAttacksOnBattles()`; `getGlobalBlockManaTax`.
 - Other costs: `PayLifeCost(DynamicAmount)` / `PayLifeCost.x()`, `PayEnergyCost(DynamicAmount)` / `.x()`, `fixedAmount()`

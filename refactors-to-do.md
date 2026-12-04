@@ -293,7 +293,9 @@ C20 built a ransom read from the object a "for each [object] … unless" asks ab
 object's mana cost as it is asked) and had `SacrificeSelfEffect` sacrifice a chosen set by each controller, folding Tariff. C49
 built a choice paid for (`ChoosePermanentsEffect.payingForEach` / `eachChoosesWhichToPayFor`, `AmountThisWay.notPaidFor()`),
 folding Fade Away, Killing Wave and Feather. C50 gave `CantAttackOrBlockUnlessPaysEffect` a non-mana cost object paid at declaration
-by `CombatCostPaymentService`, folding Hollow Warrior and Floodtide Serpent. Left by missing piece: May's cost combinators and
+by `CombatCostPaymentService`, folding Hollow Warrior and Floodtide Serpent. C51 paid the sacrifice attack costs the same way
+(`paying(SacrificePermanentCost …, ATTACK)`, `creaturesPaying` for a cost another permanent imposes), deleting
+`CantAttackUnlessSacrificeEffect`, `CreaturesCantAttackUnlessSacrificeEffect` and `AttackSacrificeCostService`. Left by missing piece: May's cost combinators and
 the alternative-cost choices (Boulder Jockey, Mariposa Military Base, Channel, Rescuer Sphinx, Redirect Lightning, Dream
 Halls, Amazing Spider-Man); the rest are one card each.
 

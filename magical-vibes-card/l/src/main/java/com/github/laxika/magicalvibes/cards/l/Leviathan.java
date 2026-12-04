@@ -4,11 +4,11 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
-import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessEffect;
-import com.github.laxika.magicalvibes.model.effect.CantAttackUnlessSacrificeEffect;
+import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.DoesntUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -44,10 +44,7 @@ public class Leviathan extends Card {
                 "You may sacrifice two Islands. If you do, untap this creature."
         ));
 
-        // Leviathan can't attack unless you sacrifice two Islands (paid as attackers are declared):
-        // the legality gate (control enough to pay) plus the actual sacrifice cost.
-        addStaticEffect(CantAttackOrBlockUnlessEffect.attack(
-                new ControlsPermanentCount(2, islands), "you sacrifice two Islands"));
-        addStaticEffect(new CantAttackUnlessSacrificeEffect(2, islands, "two Islands"));
+        addStaticEffect(CantAttackOrBlockUnlessPaysEffect.paying(
+                SacrificePermanentCost.of(2, islands, "Islands"), CantAttackOrBlockUnlessPaysEffect.Side.ATTACK));
     }
 }

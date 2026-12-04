@@ -141,7 +141,6 @@ public class CombatAttackService {
     private final CombatTriggerService combatTriggerService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final PlayerInputService playerInputService;
-    private final com.github.laxika.magicalvibes.service.effect.AttackSacrificeCostService attackSacrificeCostService;
     private final CombatCostPaymentService combatCostPaymentService;
     private final GraveyardTargetingService graveyardTargetingService;
     private final com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport;
@@ -210,7 +209,7 @@ public class CombatAttackService {
 
     /**
      * Returns whether the given attacker group can pay every non-mana attack cost in the declaration together
-     * (creatures to tap, permanents to return to hand).
+     * (creatures to tap, permanents to return to hand or sacrifice).
      */
     public boolean canPayNonManaAttackCosts(GameData gameData, UUID playerId, List<Integer> attackerIndices) {
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
@@ -609,9 +608,6 @@ public class CombatAttackService {
             return CombatResult.AUTO_PASS_ONLY;
         }
 
-        // Flooded Woodlands: the sacrifice cost is per matching attacker, so the whole declaration
-        // must be affordable together, not just each attacker on its own.
-        attackSacrificeCostService.validateGlobalSacrificeAttackCosts(gameData, playerId, attackerIndices);
         List<Permanent> selectedAttackers = attackerIndices.stream().map(battlefield::get).toList();
         combatCostPaymentService.validateAttackCosts(gameData, playerId, selectedAttackers);
 
@@ -1113,7 +1109,7 @@ public class CombatAttackService {
         // (Floodtide Serpent) additional attack costs.
         // Done last so all index-based combat bookkeeping is complete; the cost services use the
         // attacker snapshot because paying one cost can remove permanents from the battlefield.
-        attackSacrificeCostService.paySacrificeAttackCosts(gameData, playerId, declaredAttackers);
+        combatCostPaymentService.payAttackSacrificeCosts(gameData, playerId, declaredAttackers);
         combatCostPaymentService.payAttackReturnCosts(gameData, playerId, declaredAttackers);
 
         if (!gameData.interaction.isAwaitingInput() && !gameData.pendingMayAbilities.isEmpty()) {
@@ -1437,11 +1433,8 @@ public class CombatAttackService {
      * creature to tap, permanents to sacrifice or permanents to return to hand.
      */
     private boolean requiresNonManaAttackCost(GameData gameData, UUID playerId, Permanent creature) {
-        if (gameQueryService.getCreatureAttackTax(gameData, creature) > 0
-                || combatCostPaymentService.hasAttackCost(gameData, creature)) {
-            return true;
-        }
-        return attackSacrificeCostService.hasSacrificeAttackCost(gameData, playerId, creature);
+        return gameQueryService.getCreatureAttackTax(gameData, creature) > 0
+                || combatCostPaymentService.hasAttackCost(gameData, creature);
     }
 
     /**

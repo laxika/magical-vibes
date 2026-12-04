@@ -363,7 +363,7 @@ covers:
 - `AbilityActivationService`: `sacrificePermanentAsCost`, ON_SACRIFICE abilities, graveyard-activated
   sacrifice costs
 - `ActivatedAbilityExecutionService` (batched activation sacrifices, `SacrificeSourceEquipmentCost`)
-- `AttackSacrificeCostService`
+- `CombatCostPaymentService` (then `AttackSacrificeCostService`)
 - `SequencePermanentSacrificeCostHandler`
 
 Keep `AdditionalSpellCostService`'s rule: validate before anything is paid. Mana abilities that
@@ -888,7 +888,7 @@ Steps add notes here for later steps, under their number.
   exceptions). Spells will need their own replay record for the same reason.
 - **Left for the next run(s)** (still on the allowlist): `SpellCastingService` (all eight callers: `paySingleSacrificeCost`
   and the other spell sacrifice costs), `AbilityActivationService.sacrificePermanentAsCost` (graveyard abilities, which
-  sacrifice as each permanent is chosen), `AttackSacrificeCostService.sacrificeMatching` and
+  sacrifice as each permanent is chosen), `CombatCostPaymentService.sacrificeMatching` and
   `SequencePermanentSacrificeCostHandler` (`performSimultaneousRemovals` for graveyard sequence costs), plus the six
   non-cost callers step 11 listed (they belong to step 13). Spells are the hard part: `playCardInternalImpl` (about 4,000
   lines, 39 parameters) removes the card from hand, pays commander tax and buyback discards *before* its per-type
@@ -949,7 +949,7 @@ Steps add notes here for later steps, under their number.
   `paySacrificeCostForFreeCast`, cast during a resolution) and morph (`payMorphSacrificeCost`). Plus, unchanged
   from the first part: `AbilityActivationService.sacrificePermanentAsCost` (graveyard abilities sacrifice as each
   permanent is chosen, so they need the "choose all, sacrifice together after" shape `pendingActivationCostSacrificeIds`
-  gives permanents), `AttackSacrificeCostService.sacrificeMatching` (its auto path, one at a time) and
+  gives permanents), `CombatCostPaymentService.sacrificeMatching` (its auto path, one at a time) and
   `SequencePermanentSacrificeCostHandler` (`performSimultaneousRemovals`), and the six non-cost callers for step 13.
 - Tests: `BoneSplintersTest.sacrificeCostAsksTheDeathReplacementBeforePayment` is now `@FailOnLegacyDepartureFallback`
   and also asserts that the stack is empty, the card is still in hand and the mana unpaid while the question is open.
@@ -972,7 +972,7 @@ Steps add notes here for later steps, under their number.
   Edge of Autumn's cycling, ...) and the forced payment of an attack sacrifice cost (Exalted Dragon, Leviathan,
   Flooded Woodlands, Reclamation) ask the CR 616.1 question of every permanent they sacrifice before any of them
   leaves. Off the ratchet allowlist (now 6 callers, all step 13's non-cost callers):
-  `AbilityActivationService.sacrificePermanentAsCost` (deleted) and `AttackSacrificeCostService.sacrificeMatching`.
+  `AbilityActivationService.sacrificePermanentAsCost` (deleted) and `CombatCostPaymentService.sacrificeMatching`.
   `SequencePermanentSacrificeCostHandler` no longer removes anything itself (its `performSimultaneousRemovals` path and
   `PermanentRemovalService` constructor argument are gone).
 - Graveyard and hand abilities now use the "choose all, sacrifice together after" shape of a permanent's ability: every

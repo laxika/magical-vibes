@@ -1556,7 +1556,7 @@ public abstract class AiDecisionEngine {
 
     /**
      * Keeps an ordered subset whose declaration-wide non-mana attack costs (creatures to tap, permanents to
-     * return) can be paid.
+     * return or sacrifice, including those another permanent charges, Flooded Woodlands) can be paid.
      * Required attackers are considered first so an optional attacker cannot consume the creature
      * needed to pay a required attacker's cost.
      */
@@ -1568,12 +1568,8 @@ public abstract class AiDecisionEngine {
 
         UUID attackingPlayerId = activeDecisionPlayerId(gameData);
         List<Permanent> battlefield = gameData.playerBattlefields.get(attackingPlayerId);
-        if (battlefield == null || request.attackerIndices().stream()
-                .filter(index -> index >= 0 && index < battlefield.size())
-                .map(battlefield::get)
-                .flatMap(permanent -> permanent.getCard().getStaticEffects().stream())
-                .noneMatch(effect -> effect instanceof CantAttackOrBlockUnlessPaysEffect unlessPays
-                        && unlessPays.nonManaCostOf(true))) {
+        if (battlefield == null
+                || combatAttackService.canPayNonManaAttackCosts(gameData, attackingPlayerId, request.attackerIndices())) {
             return request;
         }
 
