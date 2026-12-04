@@ -750,8 +750,6 @@ public class PermanentChoiceHandlerService {
             triggerHandler.handleChosenPermanentAttackTarget(gameData, permanentId, chosenAttackTarget);
         } else if (context instanceof PermanentChoiceContext.ReselectAttackingCreatureTarget reselectAttackTarget) {
             triggerHandler.handleReselectAttackingCreatureTarget(gameData, permanentId, reselectAttackTarget);
-        } else if (context instanceof PermanentChoiceContext.ExileReturnAttackTarget erat) {
-            triggerHandler.handleExileReturnAttackTarget(gameData, permanentId, erat);
         } else if (context instanceof PermanentChoiceContext.EntersTriggerTarget ett) {
             triggerHandler.handleEntersTrigger(gameData, permanentId, ett);
         } else if (context instanceof PermanentChoiceContext.StackedModalTriggerTarget stackedModalTarget) {

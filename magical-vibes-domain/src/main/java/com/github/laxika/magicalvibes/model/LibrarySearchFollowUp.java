@@ -189,7 +189,6 @@ public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToG
      */
     public record SecondBoundedPick(CardType type, boolean restToGraveyard, CardSubtype subtype,
                                     List<CardSubtype> remainingSubtypes, boolean randomRest,
-                                    List<CardType> remainingTypes,
                                     LibrarySearchDestination destination,
                                     CardPredicate predicate,
                                     String prompt,
@@ -200,26 +199,17 @@ public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToG
 
         public SecondBoundedPick(CardType type, boolean restToGraveyard, CardSubtype subtype,
                                  List<CardSubtype> remainingSubtypes, boolean randomRest,
-                                 List<CardType> remainingTypes, LibrarySearchDestination destination) {
-            this(type, restToGraveyard, subtype, remainingSubtypes, randomRest, remainingTypes,
-                    destination, null, null, List.of());
-        }
-
-        public SecondBoundedPick(CardType type, boolean restToGraveyard, CardSubtype subtype,
-                                 List<CardSubtype> remainingSubtypes, boolean randomRest,
-                                 List<CardType> remainingTypes) {
-            this(type, restToGraveyard, subtype, remainingSubtypes, randomRest, remainingTypes,
-                    LibrarySearchDestination.HAND, null, null, List.of());
+                                 LibrarySearchDestination destination) {
+            this(type, restToGraveyard, subtype, remainingSubtypes, randomRest, destination, null, null, List.of());
         }
 
         public SecondBoundedPick {
             remainingSubtypes = List.copyOf(remainingSubtypes);
-            remainingTypes = List.copyOf(remainingTypes);
             remainingPredicatePicks = List.copyOf(remainingPredicatePicks);
         }
 
         public SecondBoundedPick(CardType type, boolean restToGraveyard) {
-            this(type, restToGraveyard, null, List.of(), false, List.of());
+            this(type, restToGraveyard, null, List.of(), false, LibrarySearchDestination.HAND);
         }
 
         public static SecondBoundedPick subtype(CardSubtype subtype, List<CardSubtype> remaining,
@@ -229,13 +219,7 @@ public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToG
 
         public static SecondBoundedPick subtype(CardSubtype subtype, List<CardSubtype> remaining,
                                                 boolean randomRest, LibrarySearchDestination destination) {
-            return new SecondBoundedPick(null, false, subtype, remaining, randomRest, List.of(), destination);
-        }
-
-        /** The next card-type pick in a dynamic one-per-type flow. */
-        public static SecondBoundedPick cardType(CardType type, List<CardType> remaining) {
-            return new SecondBoundedPick(type, false, null, List.of(), true,
-                    remaining, LibrarySearchDestination.HAND);
+            return new SecondBoundedPick(null, false, subtype, remaining, randomRest, destination);
         }
 
         public static SecondBoundedPick terminal(boolean randomRest) {
@@ -243,7 +227,7 @@ public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToG
         }
 
         public static SecondBoundedPick terminal(boolean randomRest, LibrarySearchDestination destination) {
-            return new SecondBoundedPick(null, false, null, List.of(), randomRest, List.of(), destination);
+            return new SecondBoundedPick(null, false, null, List.of(), randomRest, destination);
         }
 
         public static SecondBoundedPick predicate(CardPredicate predicate, String prompt,
@@ -256,8 +240,8 @@ public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToG
                                                   boolean randomRest,
                                                   LibrarySearchDestination destination,
                                                   List<PredicatePick> remainingPredicatePicks) {
-            return new SecondBoundedPick(null, false, null, List.of(), randomRest, List.of(),
-                    destination, predicate, prompt, remainingPredicatePicks);
+            return new SecondBoundedPick(null, false, null, List.of(), randomRest, destination, predicate, prompt,
+                    remainingPredicatePicks);
         }
     }
 
@@ -646,16 +630,8 @@ public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToG
                                                               boolean randomRest,
                                                               LibrarySearchDestination destination) {
         return new LibrarySearchFollowUp(null, null, null, null,
-                new SecondBoundedPick(type, restToGraveyard, null, List.of(), randomRest, List.of(), destination),
+                new SecondBoundedPick(type, restToGraveyard, null, List.of(), randomRest, destination),
                 null, List.of(), null, null);
-    }
-
-    /** Begins the next one-card pick for each remaining card type, with random bottoming at the end. */
-    public static LibrarySearchFollowUp forCardTypeBoundedPick(List<CardType> types) {
-        if (types.isEmpty()) {
-            return forBoundedPick(SecondBoundedPick.terminal(true));
-        }
-        return forBoundedPick(SecondBoundedPick.cardType(types.getFirst(), types.subList(1, types.size())));
     }
 
     /** Begins a bounded subtype-pick flow, optionally randomizing the cards left on the bottom. */

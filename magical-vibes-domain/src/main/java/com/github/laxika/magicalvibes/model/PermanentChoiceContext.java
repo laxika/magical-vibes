@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
-import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -999,15 +998,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
     /** {@code ReselectAttackingCreatureAttackTargetEffect}: choose a new player or permanent for the attacking creature to attack. */
     record ReselectAttackingCreatureTarget(UUID permanentId) implements PermanentChoiceContext {}
-
-    /** Meandering Towershell: choose the opponent or opposing planeswalker it attacks on return. */
-    record ExileReturnAttackTarget(PendingExileReturn pending, List<PendingExileReturn> remaining)
-            implements PermanentChoiceContext {
-
-        public ExileReturnAttackTarget {
-            remaining = List.copyOf(remaining);
-        }
-    }
 
     /** Targeted "whenever a permanent enters" trigger (e.g. Reaper King — "Whenever another Scarecrow
      *  you control enters, destroy target permanent."). The controller chooses the target when the

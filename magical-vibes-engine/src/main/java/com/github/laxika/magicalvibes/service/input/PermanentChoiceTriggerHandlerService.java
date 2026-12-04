@@ -352,12 +352,6 @@ public class PermanentChoiceTriggerHandlerService {
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
-    public void handleExileReturnAttackTarget(GameData gameData, UUID attackTargetId,
-                                               PermanentChoiceContext.ExileReturnAttackTarget context) {
-        turnProgressionService.completePendingExileReturnAttackTarget(gameData, attackTargetId, context);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
     public void handleEntersTrigger(GameData gameData, UUID permanentId, PermanentChoiceContext.EntersTriggerTarget ett) {
         Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
         boolean isExiledCardTarget = target == null

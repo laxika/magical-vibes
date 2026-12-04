@@ -124,7 +124,7 @@ class ActivationLimitAbilityIdentityTest extends BaseCardTest {
         card.setPower(1);
         card.setToughness(1);
         card.addActivatedAbility(new ActivatedAbility(false, null,
-                List.of(new ReturnSourceCardFromExileToBattlefieldEffect(true, false)),
+                List.of(new ReturnSourceCardFromExileToBattlefieldEffect(true)),
                 "Return this card from exile to the battlefield tapped.").withZones(AbilityZones.EXILE));
         card.addActivatedAbility(new ActivatedAbility(false, null,
                 List.of(new GainLifeEffect(2)), "Gain 2 life."));

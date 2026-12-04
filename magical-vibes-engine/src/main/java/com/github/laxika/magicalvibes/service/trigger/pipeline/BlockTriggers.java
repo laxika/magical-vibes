@@ -954,7 +954,8 @@ public class BlockTriggers {
 
     /**
      * "When a [filter] creature you control attacks and isn't blocked" of the face-up cards the attacking player owns
-     * in exile (Senu), for each unblocked attacker its filter admits.
+     * in exile (Senu), for each unblocked attacker its filter admits. Its entry records the card's exile stay, so
+     * "put it onto the battlefield" ({@code Subjects.sourceCard()}) finds it only while it hasn't left exile since.
      */
     private void exileUnblocked(GameData gameData, UUID activeId, List<Permanent> unblocked) {
         if (unblocked.isEmpty()) {
@@ -966,6 +967,8 @@ public class BlockTriggers {
                 continue;
             }
             Card card = exiled.card();
+            // "This card" of the ability is the card in the exile it triggered in, not a new object (CR 400.7).
+            long exileStay = gameData.exileEntryVersionsOf(List.of(card.getId())).get(card.getId());
             ConditionContext context = ConditionContext.forCard(card, activeId);
             List<TriggeredAbility> abilities = triggerIndex.cardAbilities(gameData, card).stream()
                     .filter(ability -> TriggerMatcher.combatCondition(ability, watched, Zone.EXILE) != null)
@@ -988,6 +991,7 @@ public class BlockTriggers {
                                 entry.setNonTargeting(true);
                                 entry.setAttackedTargetId(attacker.getAttackTarget());
                                 entry.setTriggeringPermanentId(attacker.getId());
+                                entry.setSourceExileEntryVersion(exileStay);
                             }), card, "'s unblocked-attacker ability triggers.");
                 }
             }

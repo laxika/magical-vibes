@@ -107,10 +107,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
-import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
-import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GraveyardTransformedReturnService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
@@ -124,7 +121,6 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityS
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.battlefield.SagaChapterService;
-import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import org.junit.jupiter.api.BeforeEach;
@@ -175,13 +171,7 @@ class StepTriggerServiceTest {
     private PermanentRemovalService permanentRemovalService;
 
     @Mock
-    private AuraAttachmentService auraAttachmentService;
-
-    @Mock
     private LifeSupport lifeSupport;
-
-    @Mock
-    private BattlefieldEntryService battlefieldEntryService;
 
     @Mock
     private GraveyardTransformedReturnService graveyardTransformedReturnService;
@@ -193,9 +183,6 @@ class StepTriggerServiceTest {
     private TriggeredAbilityQueueService triggeredAbilityQueueService;
 
     @Mock
-    private CreatureControlService creatureControlService;
-
-    @Mock
     private GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport;
 
     @Mock
@@ -205,8 +192,6 @@ class StepTriggerServiceTest {
     private AmountEvaluationService amountEvaluationService;
     @Mock
     private SagaChapterService sagaChapterService;
-    @Mock
-    private EffectResolutionService effectResolutionService;
 
     @Test
     void drawStepTriggersOnlyActivePlayersPaymentObligations() {
@@ -256,19 +241,15 @@ class StepTriggerServiceTest {
                 gameLogService,
                 playerInputService,
                 permanentRemovalService,
-                auraAttachmentService,
                 lifeSupport,
-                battlefieldEntryService,
                 graveyardTransformedReturnService,
                 graveyardService,
                 triggeredAbilityQueueService,
                 triggerTargetCollector,
                 targetLegalityService,
-                creatureControlService,
                 etbTokenTargetService,
                 amountEvaluationService,
-                sagaChapterService,
-                effectResolutionService);
+                sagaChapterService);
         TriggeredAbilityStackService stackService = new TriggeredAbilityStackService(new ConditionEvaluationService(gameQueryService, predicateEvaluationService),
                 gameQueryService,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.GraveyardTargetingSupport.class),

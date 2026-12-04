@@ -54,14 +54,37 @@ class SenuKeenEyedProtectorTest extends BaseCardTest {
         exileSenu(exiledSenu);
         Permanent attacker = addCreatureReady(player1, new ShayCormac());
 
-        declareAttackers(List.of(battlefieldIndex(attacker)));
-        harness.passBothPriorities();
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
+            declareAttackers(List.of(battlefieldIndex(attacker)));
+            harness.passBothPriorities();
+            resolveAllTriggers();
 
-        Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
-                .filter(permanent -> permanent.getCard().getId().equals(exiledSenu.getId()))
-                .findFirst().orElseThrow();
-        assertThat(returned.isAttackedThisTurn()).isTrue();
-        assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(exiledSenu);
+            Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
+                    .filter(permanent -> permanent.getCard().getId().equals(exiledSenu.getId()))
+                    .findFirst().orElseThrow();
+            assertThat(returned.isAttacking()).isTrue();
+            assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(exiledSenu);
+        });
+    }
+
+    @Test
+    @DisplayName("Senu enters untapped and attacking, and its return is not a declared attack")
+    void returnedSenuEntersUntappedAndAttacking() {
+        SenuKeenEyedProtector exiledSenu = new SenuKeenEyedProtector();
+        exileSenu(exiledSenu);
+        Permanent attacker = addCreatureReady(player1, new ShayCormac());
+
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> {
+            declareAttackers(List.of(battlefieldIndex(attacker)));
+            harness.passBothPriorities();
+            resolveAllTriggers();
+
+            Permanent returned = findPermanent(player1, "Senu, Keen-Eyed Protector");
+            assertThat(returned.isTapped()).isFalse();
+            assertThat(returned.isAttacking()).isTrue();
+            assertThat(returned.getAttackTarget()).isEqualTo(player2.getId());
+            assertThat(returned.getAttacksThisTurn()).isZero();
+        });
     }
 
     @Test

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.f.FrostwebSpider;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredIsland;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -210,6 +211,32 @@ class VanishIntoMemoryTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
         harness.assertOnBattlefield(player2, "Frostweb Spider");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("An exiled token draws by its power but never returns, so nothing is discarded")
+    void exiledTokenDrawsButNeverReturnsOrDiscards() {
+        Card tokenCard = new FrostwebSpider();
+        tokenCard.setToken(true);
+        tokenCard.setTokenCard(true);
+        Permanent token = harness.addToBattlefieldAndReturn(player2, tokenCard);
+        harness.setHand(player1, List.of(new VanishIntoMemory(), new SnowCoveredIsland(),
+                new SnowCoveredIsland(), new SnowCoveredIsland()));
+        addVanishMana();
+        int libraryBefore = gd.playerDecks.get(player1.getId()).size();
+
+        harness.castInstant(player1, 0, token.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(libraryBefore - 1);
+        int handBefore = gd.playerHands.get(player1.getId()).size();
+
+        harness.withAutoStop(TurnStep.UPKEEP, () -> {
+            advanceToUpkeep(player1);
+            harness.passBothPriorities();
+            harness.assertNotOnBattlefield(player2, "Frostweb Spider");
+            assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore);
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        });
     }
 
     private void addVanishMana() {

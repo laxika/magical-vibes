@@ -3130,12 +3130,6 @@ public class LibraryChoiceHandlerService
                                 spec.remainingSubtypes().subList(1, spec.remainingSubtypes().size()),
                                 spec.randomRest(), spec.destination()));
             }
-            if (!spec.remainingTypes().isEmpty()) {
-                return startSecondBoundedPick(gameData, controllerId, lookedAtCards, accumulatedCards,
-                        LibrarySearchFollowUp.SecondBoundedPick.cardType(
-                                spec.remainingTypes().getFirst(),
-                                spec.remainingTypes().subList(1, spec.remainingTypes().size())));
-            }
             return false;
         }
 
@@ -3164,8 +3158,6 @@ public class LibraryChoiceHandlerService
         } else if (spec.subtype() != null) {
             nextFollowUp = LibrarySearchFollowUp.forSubtypeBoundedPick(
                     spec.remainingSubtypes(), spec.randomRest(), spec.destination());
-        } else if (!spec.remainingTypes().isEmpty()) {
-            nextFollowUp = LibrarySearchFollowUp.forCardTypeBoundedPick(spec.remainingTypes());
         } else if (spec.randomRest()) {
             nextFollowUp = LibrarySearchFollowUp.forBoundedPick(
                     LibrarySearchFollowUp.SecondBoundedPick.terminal(true, spec.destination()));

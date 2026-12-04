@@ -1117,12 +1117,6 @@ public class GameData {
     /** One element of {@link #parkedOuterResolutions}. */
     public record ParkedResolution(StackEntry entry, int index, StackEntry nested) {
     }
-    /**
-     * "If you don't" effect of the hand-card choice currently open for a "you may put a card from your hand
-     * onto the battlefield; if you don't, ..." effect (Origin of the Avengers). It resolves when the player
-     * declines the choice and is dropped once the choice is answered.
-     */
-    public StackEntry handCardChoiceDeclineEntry;
     /** Votes collected while a voting spell or ability is resolving, keyed by its controller. */
     public final Map<UUID, Map<UUID, Set<String>>> votingChoicesByController = new ConcurrentHashMap<>();
     /**
@@ -10180,8 +10174,6 @@ public class GameData {
                 : new StackEntry(this.resolvingEntry);
         copy.pendingEffectResolutionIndex = this.pendingEffectResolutionIndex;
         copy.resolutionOrdinal = this.resolutionOrdinal;
-        copy.handCardChoiceDeclineEntry = this.handCardChoiceDeclineEntry != null
-                ? new StackEntry(this.handCardChoiceDeclineEntry) : null;
         this.votingChoicesByController.forEach((controllerId, choicesByPlayer) -> {
             Map<UUID, Set<String>> choicesCopy = new LinkedHashMap<>();
             choicesByPlayer.forEach((playerId, choices) ->

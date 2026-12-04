@@ -343,11 +343,12 @@ delayed abilities about their permanents whose effect is the verb over `Subjects
 `PendingExileReturns` payload: every scheduled exile return is a `PendingExileReturns.returnAtNext` / `exiledNow` ability
 whose effects are the put verbs over `cardsThisWay(EXILE)`; "tapped and attacking" is
 `PutCardsOntoBattlefieldEffect.enteringTappedAndAttacking()` (CR 508.4) and Vanish into Memory's discard
-`DiscardEffect(AmountThisWay.returnedToughness(), you())`, which unblocked its record
-(`ExileTargetCreatureDrawPowerReturnAtControllerUpkeepDiscardToughnessEffect`, ledger `step-9` with the fold). Left on the
-older path: `ReturnSourceCardFromExileToBattlefieldEffect`'s attacking return still goes through
-`StepTriggerService.resolvePendingExileReturn`, and `PendingExileReturn`'s toughness-discard and can't-be-blocked fields
-are set by no producer any more (`StepTriggerService` still reads them).
+`DiscardEffect(AmountThisWay.returnedToughness(), you())`. C46 cleaned up after them: Senu's "put it onto the battlefield
+attacking" is `PutCardsOntoBattlefieldEffect(sourceCard()).enteringAttacking()`, Vanish into Memory is `ExileTargetPermanentEffect`
++ `DrawCardEffect(AmountThisWay.exiledPower(), you())` + `RegisterDelayedStepTriggerEffect.aboutExiled(your upkeep, put,
+discard)`, and `StepTriggerService`'s scheduled-return path and the `PendingExileReturn` fields only it read are gone.
+`PendingExileReturn` now carries only the until-leaves and until-monarch returns (`PermanentRemovalService`); its
+counter, haste, additional-card and attach-to-primary fields are set by no producer any more but are still read there.
 
 - `ChosenNameSpellCastTriggerEffect`: the triage's RegisterDelayedControllerSpellCastTriggerEffect.nextThisTurn(CardHasSourceChosenNamePredicate) reads the Saga's chosen name at cast time and finds none once Medomai's Prophecy left.
 - `CreateTokenAndLinkToSourceEffect`: the token step records CREATE_TOKEN, but the source link and the per-token delayed triggers have no step over createdThisResolution().

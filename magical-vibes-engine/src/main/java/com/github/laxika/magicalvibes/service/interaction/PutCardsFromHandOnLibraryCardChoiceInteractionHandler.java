@@ -6,11 +6,9 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.HandToLibraryPlacement;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
-import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -32,9 +30,6 @@ public class PutCardsFromHandOnLibraryCardChoiceInteractionHandler
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final InputCompletionService inputCompletionService;
     private final GameLogService gameLogService;
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private EffectResolutionService effectResolutionService;
 
     @Override
     public Class<PendingInteraction.PutCardsFromHandOnLibraryCardChoice> handledType() {
@@ -91,15 +86,6 @@ public class PutCardsFromHandOnLibraryCardChoiceInteractionHandler
 
         inOneBatch(gameData, () -> putOnLibrary(gameData, player, validated,
                 interaction.placement() == HandToLibraryPlacement.TOP));
-        if (interaction.thenEffect() != null && interaction.thenEffectSourceCard() != null) {
-            Card sourceCard = interaction.thenEffectSourceCard();
-            StackEntry followUp = StackEntry.carrier(sourceCard,
-                    player.getId(),
-                    sourceCard.getName() + "'s effect",
-                    List.of(interaction.thenEffect())
-            );
-            resolveFollowUp(gameData, followUp);
-        }
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
@@ -110,30 +96,6 @@ public class PutCardsFromHandOnLibraryCardChoiceInteractionHandler
             moves.run();
         } finally {
             gameData.rulesEvents.endBatch();
-        }
-    }
-
-    /**
-     * Resolves the "then" effect inside the resolution of the spell or ability that opened this
-     * prompt. That spell is parked in {@code pendingEffectResolutionEntry} until its remaining
-     * effects finish and it leaves the stack, so the follow-up must not end the parked resolution.
-     */
-    private void resolveFollowUp(GameData gameData, StackEntry followUp) {
-        StackEntry parked = gameData.pendingEffectResolutionEntry;
-        int parkedIndex = gameData.pendingEffectResolutionIndex;
-        if (parked == null) {
-            effectResolutionService.resolveEffects(gameData, followUp);
-            return;
-        }
-        gameData.effectResolutionDepth++;
-        try {
-            effectResolutionService.resolveEffects(gameData, followUp);
-        } finally {
-            gameData.effectResolutionDepth--;
-        }
-        if (gameData.pendingEffectResolutionEntry == null) {
-            gameData.pendingEffectResolutionEntry = parked;
-            gameData.pendingEffectResolutionIndex = parkedIndex;
         }
     }
 

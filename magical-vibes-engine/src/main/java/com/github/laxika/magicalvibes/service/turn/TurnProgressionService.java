@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.PowerUpAbilitiesCantBeActivatedEffect;
 import com.github.laxika.magicalvibes.model.effect.ExtraTurnSkipReplacementEffect;
@@ -1416,14 +1415,6 @@ public class TurnProgressionService {
             return;
         }
         autoPassService.resolveAutoPass(gameData, this::advanceStep);
-    }
-
-    public void completePendingExileReturnAttackTarget(GameData gameData, UUID attackTargetId,
-                                                        PermanentChoiceContext.ExileReturnAttackTarget context) {
-        stepTriggerService.resolvePendingExileReturnAttackTarget(gameData, attackTargetId, context);
-        if (!gameData.interaction.isAwaitingInput()) {
-            combatService.handleDeclareAttackersStep(gameData);
-        }
     }
 
     public void applyCleanupResets(GameData gameData) {

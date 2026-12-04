@@ -3983,9 +3983,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * immediately. The {@link #putRequiredCardOnLibrary} factory models a mandatory single-card
      * choice.
      *
-     * <p>{@code thenEffect}, if set, is resolved from {@code thenEffectSourceCard} once the cards are
-     * on the library ("put a card from your hand on top of your library. If you do, …").
-     *
      * <p>When {@code swapWithLibraryTop} is {@code true} the chosen cards are set aside instead,
      * that many cards are moved from the top of the library into the hand, and the set-aside cards
      * then go back on top through a {@link LibraryReorder} "in any order" prompt (Scroll Rack).
@@ -3994,8 +3991,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     record PutCardsFromHandOnLibraryCardChoice(UUID playerId, java.util.List<UUID> validCardIds,
                                                java.util.List<Card> cards, int minCount, int maxCount,
                                                HandToLibraryPlacement placement,
-                                               Card thenEffectSourceCard,
-                                               com.github.laxika.magicalvibes.model.effect.CardEffect thenEffect,
                                                boolean swapWithLibraryTop)
             implements PendingInteraction {
 
@@ -4009,22 +4004,14 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                 java.util.List<UUID> validCardIds, java.util.List<Card> cards, int maxCount,
                 HandToLibraryPlacement placement) {
             return new PutCardsFromHandOnLibraryCardChoice(playerId, validCardIds, cards, 0, maxCount, placement,
-                    null, null, false);
+                    false);
         }
 
         public static PutCardsFromHandOnLibraryCardChoice putExactlyOnLibrary(UUID playerId,
                 java.util.List<UUID> validCardIds, java.util.List<Card> cards, int count,
                 HandToLibraryPlacement placement) {
             return new PutCardsFromHandOnLibraryCardChoice(playerId, validCardIds, cards, count, count, placement,
-                    null, null, false);
-        }
-
-        public static PutCardsFromHandOnLibraryCardChoice putOnLibraryThenEffect(UUID playerId,
-                java.util.List<UUID> validCardIds, java.util.List<Card> cards, int count,
-                HandToLibraryPlacement placement, Card sourceCard,
-                com.github.laxika.magicalvibes.model.effect.CardEffect thenEffect) {
-            return new PutCardsFromHandOnLibraryCardChoice(playerId, validCardIds, cards, count,
-                    count, placement, sourceCard, thenEffect, false);
+                    false);
         }
 
         /** "Put a card from your hand on top of your library" (mandatory when the hand is nonempty). */
@@ -4032,7 +4019,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                 java.util.List<UUID> validCardIds, java.util.List<Card> cards,
                 HandToLibraryPlacement placement) {
             return new PutCardsFromHandOnLibraryCardChoice(playerId, validCardIds, cards, 1, 1, placement,
-                    null, null, false);
+                    false);
         }
 
         /**
@@ -4043,7 +4030,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         public static PutCardsFromHandOnLibraryCardChoice swapWithLibraryTop(UUID playerId,
                 java.util.List<UUID> validCardIds, java.util.List<Card> cards) {
             return new PutCardsFromHandOnLibraryCardChoice(playerId, validCardIds, cards, 0, cards.size(),
-                    HandToLibraryPlacement.TOP, null, null, true);
+                    HandToLibraryPlacement.TOP, true);
         }
 
         @Override

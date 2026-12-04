@@ -7,8 +7,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnSourceCardFromExileToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -31,6 +32,6 @@ public class SenuKeenEyedProtector extends Card {
         addTrigger(new TriggerCondition(Triggers.creatureYouControlAttacksUnblocked()
                         .withFilter(new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY)), AbilityZones.EXILE),
                 TriggerOptions.DEFAULT,
-                new ReturnSourceCardFromExileToBattlefieldEffect(false, true));
+                new PutCardsOntoBattlefieldEffect(Subjects.sourceCard()).enteringAttacking());
     }
 }

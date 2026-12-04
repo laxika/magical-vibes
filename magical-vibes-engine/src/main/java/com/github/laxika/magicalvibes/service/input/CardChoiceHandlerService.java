@@ -73,7 +73,6 @@ import com.github.laxika.magicalvibes.service.effect.DelayedExiledCardReturns;
 import com.github.laxika.magicalvibes.service.effect.EffectHandler;
 import com.github.laxika.magicalvibes.service.effect.EffectHandlerRegistry;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
-import com.github.laxika.magicalvibes.service.effect.GraveyardTargetingSupport;
 import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
@@ -177,7 +176,6 @@ public class CardChoiceHandlerService {
 
     private final com.github.laxika.magicalvibes.service.target.TargetLegalityService targetLegalityService;
 
-    private final GraveyardTargetingSupport graveyardTargetingSupport;
 
     private final com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService triggeredAbilityStackService;
 
@@ -410,9 +408,7 @@ public class CardChoiceHandlerService {
         CardPredicate entryCounterCondition = null;
         CardEffect thenEffect = null;
         CardPredicate thenCondition = null;
-        StackEntry declineEntry = null;
         if (active instanceof PendingInteraction.HandCardChoice hc) {
-            declineEntry = gameData.handCardChoiceDeclineEntry;
             choicePlayerId = hc.playerId();
             validIndices = hc.validIndices();
             targetId = null;
@@ -482,7 +478,6 @@ public class CardChoiceHandlerService {
         }
 
         gameData.interaction.clearAwaitingInput();
-        gameData.handCardChoiceDeclineEntry = null;
 
         // "Put any number of … cards from your hand onto the battlefield" is one event (CR 603.6a):
         // every pick waits in hand until the player stops, then all of them enter together.
@@ -496,11 +491,6 @@ public class CardChoiceHandlerService {
         if (cardIndex == -1) {
             gameLogService.append(gameData, GameLog.putsNoCardOntoBattlefield(player.getUsername()));
             log.info("Game {} - {} declines to put a card onto the battlefield", gameData.id, player.getUsername());
-
-            // "If you don't, ..." (Origin of the Avengers): declining the choice resolves the else effect.
-            if (declineEntry != null) {
-                effectResolutionService.resolveEffects(gameData, declineEntry);
-            }
 
             // "If you don't, exile this creature." (Evershrike) — declining exiles the source permanent.
             if (exileSourceIfDeclinedId != null) {
@@ -1375,31 +1365,24 @@ public class CardChoiceHandlerService {
             // "When you do" is an ability of its own (CR 603.12): it records what the resolving entry was about and
             // the card discarded, and goes on the stack through the stack door, which chooses its targets as it goes
             // there (CR 603.3d).
-            boolean resolvedForEachPlayer = followUp.eachPlayerControllerId() != null;
-            if (resolvedForEachPlayer && !choosesAsItGoesOnTheStack(thenEffect)) {
-                // The follow-up of an each-player discard is resolved here, for that effect's controller, as it was.
-                effectResolutionService.resolveEffects(gameData, discardFollowUpRecord(gameData, sourceCard,
-                        followUp.eachPlayerControllerId(), thenEffect, discardedCard, followUp));
-            } else {
-                StackEntry record = discardFollowUpRecord(gameData, sourceCard, playerId, thenEffect, discardedCard,
-                        followUp);
-                if (hasPreboundTarget) {
-                    // The object the effect that asked for the discard named, which the ability acts on.
-                    record.setTargetId(followUp.thenEffectTargetId());
-                    StackEntry resolvingEntry = gameData.pendingEffectResolutionEntry;
-                    if (resolvingEntry != null && resolvingEntry.getCard() == sourceCard) {
-                        // A back face cast from a DFC is still the front card physically (e.g. "return
-                        // this spell to its owner's hand" must find the front card in the graveyard).
-                        record.setPhysicalCard(resolvingEntry.getPhysicalCard());
-                    }
-                    record.setNonTargeting(true);
-                    triggeredAbilityStackService.putDelayed(gameData, record);
-                } else {
-                    triggeredAbilityStackService.putMade(gameData, record);
+            StackEntry record = discardFollowUpRecord(gameData, sourceCard, playerId, thenEffect, discardedCard,
+                    followUp);
+            if (hasPreboundTarget) {
+                // The object the effect that asked for the discard named, which the ability acts on.
+                record.setTargetId(followUp.thenEffectTargetId());
+                StackEntry resolvingEntry = gameData.pendingEffectResolutionEntry;
+                if (resolvingEntry != null && resolvingEntry.getCard() == sourceCard) {
+                    // A back face cast from a DFC is still the front card physically (e.g. "return
+                    // this spell to its owner's hand" must find the front card in the graveyard).
+                    record.setPhysicalCard(resolvingEntry.getPhysicalCard());
                 }
-                log.info("Game {} - {} discard-then rider pushed for {}",
-                        gameData.id, player.getUsername(), sourceCard.getName());
+                record.setNonTargeting(true);
+                triggeredAbilityStackService.putDelayed(gameData, record);
+            } else {
+                triggeredAbilityStackService.putMade(gameData, record);
             }
+            log.info("Game {} - {} discard-then rider pushed for {}",
+                    gameData.id, player.getUsername(), sourceCard.getName());
         }
 
         resumeRemainingEffectsAfterDiscard(gameData);
@@ -1436,12 +1419,6 @@ public class CardChoiceHandlerService {
             }
         }
         return record;
-    }
-
-    /** Whether {@code effect} chooses a target, a target group or a graveyard card as its ability goes on the stack. */
-    private boolean choosesAsItGoesOnTheStack(CardEffect effect) {
-        return effect.targetGroup() >= 0 || effect.targetSpec().declaredTarget() != null
-                || graveyardTargetingSupport.findTarget(List.of(effect)) != null;
     }
 
     private void copyDiscardFollowUpContext(GameData gameData, StackEntry entry, Card discardedCard,

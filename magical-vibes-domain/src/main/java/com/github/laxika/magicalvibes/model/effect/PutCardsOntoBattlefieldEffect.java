@@ -52,7 +52,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
      *                 counter and a lifelink counter on it"); see {@link EntryCounter}
      * @param tappedIf a card type: one that enters as a permanent of it enters tapped ("if a land enters this way, it
      *                 enters tapped"); {@code null} for none
-     * @param attacking whether it enters attacking ("tapped and attacking"): its controller chooses the player,
+     * @param attacking whether it enters attacking ("attacking", "tapped and attacking"): its controller chooses the player,
      *                 planeswalker or battle it attacks as it enters, and it was never declared as an attacker
      *                 (CR 508.4); a noncreature permanent, or one entering under the control of a player who isn't
      *                 attacking, enters but isn't attacking (CR 506.3a, 506.3b)
@@ -291,8 +291,17 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
      * controller chooses as it enters (CR 508.4).
      */
     public PutCardsOntoBattlefieldEffect enteringTappedAndAttacking() {
+        return enteringTapped().enteringAttacking();
+    }
+
+    /**
+     * These cards entering attacking, untapped unless the effect says otherwise ("put it onto the battlefield
+     * attacking"): each one that enters as a creature under the attacking player's control attacks the player,
+     * planeswalker or battle its controller chooses as it enters (CR 508.4).
+     */
+    public PutCardsOntoBattlefieldEffect enteringAttacking() {
         EnteringAs as = enteringAs();
-        return new PutCardsOntoBattlefieldEffect(cards, true, controller,
+        return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
                 new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), as.host(),
                         as.exiledIfItLeaves(), as.entryCounters(), as.tappedIf(), true));
     }

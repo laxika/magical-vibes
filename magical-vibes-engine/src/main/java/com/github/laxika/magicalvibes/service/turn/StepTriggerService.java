@@ -1,10 +1,6 @@
 package com.github.laxika.magicalvibes.service.turn;
-import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
-import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
-import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
@@ -12,19 +8,14 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityR
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest.TriggerRecord;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.model.Emblem;
-import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.Dungeon;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.rules.StepEvent;
@@ -33,7 +24,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.model.effect.VentureIntoDungeonEffect;
-import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MaySkipDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.ResolveRadCountersEffect;
@@ -46,16 +36,10 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.model.effect.DrawDuringEachOpponentsDrawStepEffect;
-import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
-import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
-import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.GraveyardTransformedReturnService;
-import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -68,10 +52,8 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -105,22 +87,15 @@ public class StepTriggerService {
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final PermanentRemovalService permanentRemovalService;
-    private final AuraAttachmentService auraAttachmentService;
-    @Autowired
-    @Lazy
-    private BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     private final LifeSupport lifeSupport;
-    private final BattlefieldEntryService battlefieldEntryService;
     private final GraveyardTransformedReturnService graveyardTransformedReturnService;
     private final GraveyardService graveyardService;
     private final TriggeredAbilityQueueService triggeredAbilityQueueService;
     private final TriggerTargetCollector triggerTargetCollector;
     private final TargetLegalityService targetLegalityService;
-    private final CreatureControlService creatureControlService;
     private final ETBTokenTargetService etbTokenTargetService;
     private final AmountEvaluationService amountEvaluationService;
     private final SagaChapterService sagaChapterService;
-    private final EffectResolutionService effectResolutionService;
 
     public StepTriggerService(DrawService drawService,
                               GameQueryService gameQueryService,
@@ -129,19 +104,15 @@ public class StepTriggerService {
                               GameLogService gameLogService,
                               PlayerInputService playerInputService,
                               PermanentRemovalService permanentRemovalService,
-                              AuraAttachmentService auraAttachmentService,
                               LifeSupport lifeSupport,
-                              BattlefieldEntryService battlefieldEntryService,
                               GraveyardTransformedReturnService graveyardTransformedReturnService,
                               GraveyardService graveyardService,
                               TriggeredAbilityQueueService triggeredAbilityQueueService,
                               TriggerTargetCollector triggerTargetCollector,
                               @Lazy TargetLegalityService targetLegalityService,
-                              CreatureControlService creatureControlService,
                               @Lazy ETBTokenTargetService etbTokenTargetService,
                               AmountEvaluationService amountEvaluationService,
-                              @Lazy SagaChapterService sagaChapterService,
-                              @Lazy EffectResolutionService effectResolutionService) {
+                              @Lazy SagaChapterService sagaChapterService) {
         this.drawService = drawService;
         this.gameQueryService = gameQueryService;
         this.predicateEvaluationService = predicateEvaluationService;
@@ -149,19 +120,15 @@ public class StepTriggerService {
         this.gameLogService = gameLogService;
         this.playerInputService = playerInputService;
         this.permanentRemovalService = permanentRemovalService;
-        this.auraAttachmentService = auraAttachmentService;
         this.lifeSupport = lifeSupport;
-        this.battlefieldEntryService = battlefieldEntryService;
         this.graveyardTransformedReturnService = graveyardTransformedReturnService;
         this.graveyardService = graveyardService;
         this.triggeredAbilityQueueService = triggeredAbilityQueueService;
         this.triggerTargetCollector = triggerTargetCollector;
         this.targetLegalityService = targetLegalityService;
-        this.creatureControlService = creatureControlService;
         this.etbTokenTargetService = etbTokenTargetService;
         this.amountEvaluationService = amountEvaluationService;
         this.sagaChapterService = sagaChapterService;
-        this.effectResolutionService = effectResolutionService;
     }
 
     /**
@@ -628,293 +595,6 @@ public class StepTriggerService {
             sagaChapterService.putChapterAbility(gameData, saga, card, activePlayerId, newLoreCount, false);
         }
         sagaChapterService.beginChapterChoices(gameData);
-    }
-
-    /** Applies the scheduled return and obtains an attack choice when necessary. */
-    public void resolvePendingExileReturn(GameData gameData, PendingExileReturn pending) {
-        processPendingExileReturns(gameData, List.of(pending));
-    }
-
-    public void resolvePendingExileReturnAttackTarget(GameData gameData, UUID attackTargetId,
-                                                       PermanentChoiceContext.ExileReturnAttackTarget context) {
-        Set<UUID> validTargets = validExileReturnAttackTargets(gameData, context.pending().controllerId());
-        UUID resolvedTarget = validTargets.contains(attackTargetId)
-                ? attackTargetId
-                : validTargets.stream().findFirst().orElse(null);
-        returnPendingExileCard(gameData, context.pending(), resolvedTarget);
-        processPendingExileReturns(gameData, context.remaining());
-    }
-
-    private void processPendingExileReturns(GameData gameData, List<PendingExileReturn> pendingReturns) {
-        for (int i = 0; i < pendingReturns.size(); i++) {
-            PendingExileReturn pending = pendingReturns.get(i);
-            if (pending.returnAttacking()) {
-                Set<UUID> validTargets = validExileReturnAttackTargets(gameData, pending.controllerId());
-                if (validTargets.size() > 1) {
-                    List<PendingExileReturn> remaining = pendingReturns.subList(i + 1, pendingReturns.size());
-                    gameData.interaction.setPermanentChoiceContext(
-                            new PermanentChoiceContext.ExileReturnAttackTarget(pending, remaining));
-                    // What a creature put onto the battlefield attacking attacks is a game rule's choice
-                    // (CR 508.4), so a planeswalker that can't be chosen is still offered.
-                    playerInputService.beginRuleAnyTargetChoice(
-                            gameData,
-                            pending.controllerId(),
-                            validTargets.stream().filter(id -> !gameData.playerIds.contains(id)).toList(),
-                            validTargets.stream().filter(gameData.playerIds::contains).toList(),
-                            gameData.interaction.permanentChoiceContext(),
-                            "Choose an opponent or opposing planeswalker for " + pending.card().getName()
-                                    + " to attack.");
-                    return;
-                }
-                returnPendingExileCard(gameData, pending, validTargets.stream().findFirst().orElse(null));
-            } else {
-                returnPendingExileCard(gameData, pending, null);
-            }
-        }
-    }
-
-    private Set<UUID> validExileReturnAttackTargets(GameData gameData, UUID controllerId) {
-        Set<UUID> validTargets = new LinkedHashSet<>();
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            if (controllerId.equals(playerId)) {
-                continue;
-            }
-            validTargets.add(playerId);
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) {
-                continue;
-            }
-            for (Permanent permanent : battlefield) {
-                if (permanent.getCard().hasType(CardType.PLANESWALKER)) {
-                    validTargets.add(permanent.getId());
-                }
-            }
-        }
-        return validTargets;
-    }
-
-    /**
-     * An Aura returning from exile without an attachment chosen by its effect is attached as its owner
-     * chooses (CR 303.4f). With no legal object or player to enchant, it remains in exile (CR 303.4g).
-     */
-    private void beginAuraReturnChoice(GameData gameData, Card auraCard, UUID ownerId) {
-        List<UUID> permanentTargets = new ArrayList<>();
-        gameData.forEachPermanent((ignored, candidate) -> {
-            if (auraAttachmentService.canEnchant(gameData, auraCard, ownerId, candidate)) {
-                permanentTargets.add(candidate.getId());
-            }
-        });
-        List<UUID> playerTargets = auraCard.isEnchantPlayer()
-                ? gameData.orderedPlayerIds.stream()
-                .filter(playerId -> auraAttachmentService.canEnchantPlayer(gameData, auraCard, ownerId, playerId))
-                .toList()
-                : List.of();
-        if (permanentTargets.isEmpty() && playerTargets.isEmpty()) {
-            log.info("Game {} - {} has no legal object to enchant and stays in exile", gameData.id,
-                    auraCard.getName());
-            return;
-        }
-        if (!gameData.removeFromExile(auraCard.getId())) {
-            return;
-        }
-        gameData.interaction.setPendingAuraCard(auraCard);
-        if (playerTargets.isEmpty()) {
-            playerInputService.beginRulePermanentChoice(gameData, ownerId, permanentTargets,
-                    gameData.interaction.permanentChoiceContext(),
-                    "Choose a permanent for " + auraCard.getName() + " to enchant.");
-        } else {
-            playerInputService.beginRuleAnyTargetChoice(gameData, ownerId, permanentTargets, playerTargets,
-                    gameData.interaction.permanentChoiceContext(),
-                    "Choose a permanent or player for " + auraCard.getName() + " to enchant.");
-        }
-    }
-
-    private void returnPendingExileCard(GameData gameData, PendingExileReturn pending, UUID attackTargetId) {
-        UUID controllerId = pending.controllerId();
-        if (pending.card().isAura() && !pending.card().hasType(CardType.CREATURE)
-                && pending.cardsToAttachToPrimary().isEmpty() && pending.additionalCards().isEmpty()) {
-            beginAuraReturnChoice(gameData, pending.card(), controllerId);
-            return;
-        }
-
-        List<Card> cards = new ArrayList<>();
-        cards.add(pending.card());
-        cards.addAll(pending.additionalCards());
-
-        if (pending.cardsToAttachToPrimary().isEmpty()) {
-            // CR 303.4f/303.4g: an Aura returning without an attachment chosen by the effect picks a host
-            // among the permanents already on the battlefield (not those returning with it) and stays
-            // in exile when none can be enchanted.
-            List<BattlefieldEntryCard> returningAuras = new ArrayList<>();
-            for (Card card : cards) {
-                ExiledCardEntry exiled = gameData.findExiledCard(card.getId());
-                if (exiled != null && card.isAura() && !card.isEnchantZone() && !card.hasType(CardType.CREATURE)) {
-                    returningAuras.add(new BattlefieldEntryCard(
-                            pending.returnControllerByCardId().getOrDefault(card.getId(), controllerId),
-                            exiled.ownerId(), card, Zone.EXILE, null).withTapped(pending.returnTapped()));
-                }
-            }
-            if (!returningAuras.isEmpty()) {
-                List<UUID> auraIds = returningAuras.stream().map(entry -> entry.card().getId()).toList();
-                cards.removeIf(card -> auraIds.contains(card.getId()));
-                battlefieldEntryBatchSupport.begin(gameData, returningAuras);
-            }
-        }
-
-        List<Card> returningCards;
-        if (pending.cardsToAttachToPrimary().isEmpty()) {
-            returningCards = cards.stream()
-                    .filter(card -> !gameQueryService.cantEnterFaceUp(card) && gameData.removeFromExile(card.getId()))
-                    .toList();
-        } else {
-            if (gameQueryService.cantEnterFaceUp(pending.card()) || !gameData.removeFromExile(pending.card().getId())) {
-                log.info("Game {} - delayed attached return skipped because its primary card is no longer in exile",
-                        gameData.id);
-                return;
-            }
-            List<Card> returned = new ArrayList<>();
-            returned.add(pending.card());
-            // Auras attached to the primary card can only enter attached to a creature; when the
-            // primary card returns as a noncreature they stay in exile.
-            if (pending.card().hasType(CardType.CREATURE)) {
-                for (Card additional : pending.additionalCards()) {
-                    if (!gameQueryService.cantEnterFaceUp(additional) && gameData.removeFromExile(additional.getId())) {
-                        returned.add(additional);
-                    }
-                }
-            }
-            returningCards = returned;
-        }
-        if (returningCards.isEmpty()) {
-            log.info("Game {} - delayed return skipped because its cards are no longer in exile", gameData.id);
-            return;
-        }
-
-        Set<CardType> enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
-        List<Permanent> simultaneouslyEntered = new ArrayList<>();
-        List<Permanent> returnedPermanents = new ArrayList<>();
-        List<UUID> returnedControllerIds = new ArrayList<>();
-        Permanent primaryPermanent = null;
-        for (Card card : returningCards) {
-            Permanent perm = new Permanent(card);
-            boolean returningAttachment = pending.cardsToAttachToPrimary().contains(card.getId());
-            if ((pending.returnTapped() && !returningAttachment)
-                    || (pending.returnLandsTapped() && card.hasType(CardType.LAND))) {
-                perm.tap();
-            }
-            if (pending.returnAttacking() && attackTargetId != null && !returningAttachment) {
-                perm.setAttacking(true);
-                perm.setAttackTarget(attackTargetId);
-            }
-            if (pending.returnCantBeBlockedUntilEndOfCombat()
-                    && card.getId().equals(pending.card().getId())) {
-                gameData.addFloatingEffect(new FloatingContinuousEffect(
-                        UUID.randomUUID(), card.getName(), null, controllerId,
-                        new GrantEffectEffect(new CantBeBlockedEffect(), Subjects.target()),
-                        perm.getId(), null, null, Duration.UNTIL_END_OF_COMBAT, 0));
-            }
-            boolean isCreature = card.hasType(CardType.CREATURE)
-                    || (pending.plusOnePlusOneCountersOnlyOnCreatures() && gameQueryService.isCreature(
-                    gameData, perm, pending.returnControllerByCardId().getOrDefault(card.getId(), controllerId)));
-            // The return's counters join the permanent's other entry counters as one event (CR 122.6).
-            if (pending.plusOnePlusOneCounters() > 0
-                    && (!pending.plusOnePlusOneCountersOnlyOnCreatures() || isCreature)) {
-                perm.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, pending.plusOnePlusOneCounters());
-            }
-            if (pending.loyaltyCountersOnPlaneswalkers() > 0 && card.hasType(CardType.PLANESWALKER)
-                    && card.getLoyalty() != null) {
-                perm.enterWithCounters(CounterType.LOYALTY,
-                        card.getLoyalty() + pending.loyaltyCountersOnPlaneswalkers());
-            }
-            if (pending.counterTypeOnReturn() != null && pending.counterAmountOnReturn() > 0) {
-                perm.enterWithCounters(pending.counterTypeOnReturn(), pending.counterAmountOnReturn());
-            }
-            pending.countersOnReturn().forEach((counterType, count) -> {
-                if (count > 0) {
-                    perm.enterWithCounters(counterType, count);
-                }
-            });
-            perm.setEnteredFromExile(true);
-            if (pending.grantHaste()) {
-                gameData.addEffectOnPermanent(pending.card().getName(), null, controllerId, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), perm.getId(), Duration.UNTIL_END_OF_TURN);
-            }
-            if (card.getId().equals(pending.card().getId())) {
-                primaryPermanent = perm;
-            }
-            boolean attachToPrimary = primaryPermanent != null
-                    && pending.cardsToAttachToPrimary().contains(card.getId());
-            UUID cardControllerId = attachToPrimary && card.getOwnerId() != null
-                    ? card.getOwnerId()
-                    : pending.returnControllerByCardId().getOrDefault(card.getId(), controllerId);
-            if (attachToPrimary) {
-                perm.setAttachedTo(primaryPermanent.getId());
-            }
-            var cardTypeChoice = returningCards.size() == 1
-                    ? card.getStaticEffects().stream()
-                    .filter(com.github.laxika.magicalvibes.model.effect.ChooseCardTypeOnEnterEffect.class::isInstance)
-                    .map(com.github.laxika.magicalvibes.model.effect.ChooseCardTypeOnEnterEffect.class::cast)
-                    .filter(choice -> !choice.lookAtOpponentHand())
-                    .findFirst().orElse(null)
-                    : null;
-            if (cardTypeChoice != null) {
-                // "As this enters, choose a card type" is made before the permanent enters; the choice
-                // handler puts the prepared permanent onto the battlefield (Stenn, Paranoid Partisan).
-                playerInputService.beginCardTypeOnEnterChoice(
-                        gameData, cardControllerId, card, cardTypeChoice.excludedTypes(), perm);
-                return;
-            }
-            battlefieldEntryService.putPermanentOntoBattlefield(
-                    gameData, cardControllerId, perm, enterTappedTypes, simultaneouslyEntered);
-            simultaneouslyEntered.add(perm);
-            returnedPermanents.add(perm);
-            returnedControllerIds.add(cardControllerId);
-            String playerName = gameData.playerIdToName.get(cardControllerId);
-            String attackText = pending.returnAttacking() && attackTargetId != null
-                    ? " tapped and attacking" : "";
-            gameLogService.append(gameData,
-                    GameLog.cardThen(card, " returns to the battlefield" + attackText + " under "
-                            + playerName + "'s control."));
-            log.info("Game {} - {} returns from exile for {}", gameData.id, card.getName(), playerName);
-        }
-        for (int i = 0; i < returningCards.size(); i++) {
-            Card card = returningCards.get(i);
-            UUID cardControllerId = returnedControllerIds.get(i);
-            battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, cardControllerId, card, null, false);
-        }
-        if (primaryPermanent != null && !pending.cardsToAttachToPrimary().isEmpty()) {
-            creatureControlService.recomputeControl(gameData, primaryPermanent);
-        }
-
-        if (pending.discardControllerCardsEqualToReturnedToughness()
-                && pending.followUpSourceCard() != null
-                && pending.timingControllerId() != null) {
-            int returnedIndex = -1;
-            for (int i = 0; i < returningCards.size(); i++) {
-                if (returningCards.get(i).getId().equals(pending.card().getId())) {
-                    returnedIndex = i;
-                    break;
-                }
-            }
-            if (returnedIndex >= 0) {
-                Permanent returned = returnedPermanents.get(returnedIndex);
-                if (gameQueryService.isCreature(gameData, returned)) {
-                    int discardCount = Math.max(0, gameQueryService.getEffectiveToughness(gameData, returned));
-                    if (discardCount > 0) {
-                        StackEntry discardEntry = StackEntry.carrier(
-                                pending.followUpSourceCard(),
-                                pending.timingControllerId(),
-                                pending.followUpSourceCard().getName() + "'s delayed trigger — discard "
-                                        + discardCount + " cards",
-                                new ArrayList<>(List.of(new DiscardEffect(
-                                        discardCount, Subjects.you()))));
-                        discardEntry.setNonTargeting(true);
-                        gameLogService.append(gameData,
-                                GameLog.cardThen(pending.followUpSourceCard(), "'s delayed trigger discards cards."));
-                        effectResolutionService.resolveEffects(gameData, discardEntry);
-                    }
-                }
-            }
-        }
     }
 
     /**
