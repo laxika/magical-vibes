@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
@@ -53,6 +54,13 @@ public class PutCardsOntoBattlefieldEffectHandler implements NormalEffectHandler
         var enteringAs = put.entering() == null ? null : put.entering().withCounterCount(
                 put.entering().counter() == null ? 0 : Math.max(0, amountEvaluationService.evaluate(
                         gameData, put.entering().counters(), AmountContext.forStackEntry(entry, null))));
+        if (enteringAs != null && enteringAs.attackRestriction() != null) {
+            // "Attacking that player": the player is worked out once, as the effect is applied (CR 508.4).
+            var restriction = enteringAs.attackRestriction();
+            enteringAs = enteringAs.withAttackSide(new AttackTargetRestriction.Side(
+                    subjectResolutionService.player(gameData, entry, put, restriction.player()),
+                    restriction.planeswalkersTheyControl()));
+        }
         var host = enteringAs == null ? null : enteringAs.host();
         List<UUID> hosts = host == null ? null : host.permanents() != null
                 ? subjectResolutionService.permanents(gameData, entry, put, host.permanents()).stream()

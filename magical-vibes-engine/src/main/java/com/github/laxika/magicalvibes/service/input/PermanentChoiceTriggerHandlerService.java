@@ -292,7 +292,8 @@ public class PermanentChoiceTriggerHandlerService {
             token.setAttackTarget(attackTargetId);
         }
         List<UUID> remaining = context.tokenIds().subList(1, context.tokenIds().size());
-        if (createdTokenAttackTargetsHandler.chooseAttackTargets(gameData, context.controllerId(), remaining)) {
+        if (createdTokenAttackTargetsHandler.chooseAttackTargets(gameData, context.controllerId(), remaining,
+                context.side())) {
             return;
         }
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);

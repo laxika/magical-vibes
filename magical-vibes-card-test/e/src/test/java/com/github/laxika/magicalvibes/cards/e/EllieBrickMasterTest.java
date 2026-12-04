@@ -2,8 +2,10 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
+import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -16,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({EllieBrickMaster.class, GrizzlyBears.class, GiantGrowth.class})
+@CardUsed({EllieBrickMaster.class, GrizzlyBears.class, GiantGrowth.class, JaceBeleren.class})
 class EllieBrickMasterTest extends BaseCardTest {
 
     @Test
@@ -102,5 +104,25 @@ class EllieBrickMasterTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Cordyceps Infected")).isEmpty();
         assertThat(findPermanents(player2, "Cordyceps Infected")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The token attacks that opponent, not a planeswalker they control, with no choice (CR 508.4)")
+    void tokenAttacksThatOpponentNotTheirPlaneswalker() {
+        harness.addToBattlefield(player1, new EllieBrickMaster());
+        addCreatureReady(player1, new GrizzlyBears());
+        Permanent jace = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
+        jace.setCounterCount(CounterType.LOYALTY, 3);
+
+        harness.withAutoStop(TurnStep.DECLARE_ATTACKERS, () -> {
+            declareAttackers(List.of(1));
+            resolveAllTriggers();
+        });
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(findPermanents(player1, "Cordyceps Infected")).singleElement().satisfies(token -> {
+            assertThat(token.isAttacking()).isTrue();
+            assertThat(token.getAttackTarget()).isEqualTo(player2.getId());
+        });
     }
 }

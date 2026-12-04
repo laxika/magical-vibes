@@ -516,23 +516,6 @@ class SpecializedInteractionAiStrategiesTest {
     }
 
     @Test
-    void targetedHandBattlefieldChoiceChoosesHighestManaValueEligibleCard() throws Exception {
-        UUID opponentId = UUID.randomUUID();
-        Card cheap = card("Cheap", "{1}");
-        Card expensive = card("Expensive", "{5}");
-        Card invalid = card("Invalid", "{9}");
-        gameData.playerHands.put(opponentId, new ArrayList<>(List.of(cheap, expensive, invalid)));
-
-        new TargetedHandBattlefieldChoiceAiStrategy().answer(
-                new PendingInteraction.TargetedHandBattlefieldChoice(
-                        aiPlayerId, opponentId, List.of(0, 1), "Choose a card.", true, true, true, null),
-                context);
-
-        assertThat(capturedAnswer())
-                .isEqualTo(new InteractionAnswer.CardIndexChosen(1));
-    }
-
-    @Test
     @DisplayName("A life bid is passed with 0, whatever the prize")
     void lifeBidPassesTheBid() throws Exception {
         new LifeBidChoiceAiStrategy().answer(
@@ -583,7 +566,6 @@ class SpecializedInteractionAiStrategiesTest {
                 PendingInteraction.ExileNonlandCardFromTargetHandOrGraveyardChoice.class,
                 PendingInteraction.ExiledCardMayPlayChoice.class,
                 PendingInteraction.OutsideGameCardChoice.class,
-                PendingInteraction.TargetedHandBattlefieldChoice.class,
                 PendingInteraction.LifeBidChoice.class,
                 PendingInteraction.TargetLibraryDestinationChoice.class,
                 PendingInteraction.PutCardFromHandOrGraveyardChoice.class);

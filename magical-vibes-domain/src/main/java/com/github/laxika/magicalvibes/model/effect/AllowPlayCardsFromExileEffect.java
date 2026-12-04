@@ -41,12 +41,18 @@ import java.util.Objects;
  * @param castOnly               "you may cast that card": a land card gets no permission (Hurl Through Hell's ruling)
  * @param warped                 the cards were exiled by warp's delayed triggered ability ({@link #afterWarp}): each
  *                               is a warped card for as long as it stays in that exile (CR 702.185a)
+ * @param playLimit              "you may play one of those cards": the cards' permissions share that many plays in all,
+ *                               a play through another permission using none of them; {@code 0} for no limit
+ * @param graveyardToo           with {@code castOnly}, "until end of turn, you may cast a spell from among those cards"
+ *                               of milled cards: a card the subject finds in a graveyard may be cast from there this
+ *                               turn too (CR 701.17c), sharing {@code playLimit} with those in exile
  */
 public record AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration, boolean freeCast,
                                             boolean anyManaType, boolean exileInsteadOfGraveyard,
                                             Condition playCondition, boolean ownerPlays, boolean laterExiles,
                                             boolean asThoughAnyColor, boolean ownersOnYourClock,
-                                            boolean castOnly, boolean warped)
+                                            boolean castOnly, boolean warped, int playLimit,
+                                            boolean graveyardToo)
         implements CardEffect {
 
     public AllowPlayCardsFromExileEffect {
@@ -66,6 +72,26 @@ public record AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration
         if (ownersOnYourClock && !ownerPlays) {
             throw new IllegalArgumentException("Only a permission its owners hold can last on your clock");
         }
+        if (playLimit < 0) {
+            throw new IllegalArgumentException("A play limit is not negative: " + playLimit);
+        }
+        if (playLimit > 0 && (laterExiles || Duration.WHILE_SOURCE_CONTROLLED.equals(duration))) {
+            throw new IllegalArgumentException("A shared play limit covers the cards found as the effect applies");
+        }
+        if (graveyardToo && (!castOnly || !Duration.UNTIL_END_OF_TURN.equals(duration) || playLimit > 1
+                || ownerPlays || freeCast || anyManaType || exileInsteadOfGraveyard || playCondition != null)) {
+            throw new IllegalArgumentException("Only a plain this-turn cast permission of yours, for one spell or "
+                    + "every spell, reaches a graveyard");
+        }
+    }
+
+    public AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration, boolean freeCast,
+                                         boolean anyManaType, boolean exileInsteadOfGraveyard,
+                                         Condition playCondition, boolean ownerPlays, boolean laterExiles,
+                                         boolean asThoughAnyColor, boolean ownersOnYourClock,
+                                         boolean castOnly, boolean warped) {
+        this(cards, duration, freeCast, anyManaType, exileInsteadOfGraveyard, playCondition, ownerPlays, laterExiles,
+                asThoughAnyColor, ownersOnYourClock, castOnly, warped, 0, false);
     }
 
     public AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration, boolean freeCast, boolean anyManaType,
@@ -125,19 +151,22 @@ public record AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration
     /** "… without paying its mana cost." */
     public AllowPlayCardsFromExileEffect withoutPayingManaCost() {
         return new AllowPlayCardsFromExileEffect(cards, duration, true, anyManaType, exileInsteadOfGraveyard,
-                playCondition, ownerPlays, laterExiles, asThoughAnyColor, ownersOnYourClock, castOnly, warped);
+                playCondition, ownerPlays, laterExiles, asThoughAnyColor, ownersOnYourClock, castOnly, warped, playLimit,
+                graveyardToo);
     }
 
     /** "… and mana of any type can be spent to cast that spell." */
     public AllowPlayCardsFromExileEffect withAnyManaType() {
         return new AllowPlayCardsFromExileEffect(cards, duration, freeCast, true, exileInsteadOfGraveyard,
-                playCondition, ownerPlays, laterExiles, false, ownersOnYourClock, castOnly, warped);
+                playCondition, ownerPlays, laterExiles, false, ownersOnYourClock, castOnly, warped, playLimit,
+                graveyardToo);
     }
 
     /** "… and you may spend mana as though it were mana of any color to cast that spell" (not {C}, CR 107.4c). */
     public AllowPlayCardsFromExileEffect withManaAsThoughAnyColor() {
         return new AllowPlayCardsFromExileEffect(cards, duration, freeCast, true, exileInsteadOfGraveyard,
-                playCondition, ownerPlays, laterExiles, true, ownersOnYourClock, castOnly, warped);
+                playCondition, ownerPlays, laterExiles, true, ownersOnYourClock, castOnly, warped, playLimit,
+                graveyardToo);
     }
 
     /** How mana may be spent to cast a card this way. */
@@ -148,20 +177,23 @@ public record AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration
     /** "If that spell would be put into a graveyard, exile it instead." */
     public AllowPlayCardsFromExileEffect exilingInsteadOfGraveyard() {
         return new AllowPlayCardsFromExileEffect(cards, duration, freeCast, anyManaType, true, playCondition,
-                ownerPlays, laterExiles, asThoughAnyColor, ownersOnYourClock, castOnly, warped);
+                ownerPlays, laterExiles, asThoughAnyColor, ownersOnYourClock, castOnly, warped, playLimit,
+                graveyardToo);
     }
 
     /** "During any turn [condition], you may cast that card", "… as long as [condition]". */
     public AllowPlayCardsFromExileEffect playableOnlyIf(Condition condition) {
         return new AllowPlayCardsFromExileEffect(cards, duration, freeCast, anyManaType, exileInsteadOfGraveyard,
                 Objects.requireNonNull(condition, "condition"), ownerPlays, laterExiles, asThoughAnyColor,
-                ownersOnYourClock, castOnly, warped);
+                ownersOnYourClock, castOnly, warped, playLimit,
+                graveyardToo);
     }
 
     /** "Its owner may play it": each card's owner, not you, may play it. */
     public AllowPlayCardsFromExileEffect playableByOwner() {
         return new AllowPlayCardsFromExileEffect(cards, duration, freeCast, anyManaType, exileInsteadOfGraveyard,
-                playCondition, true, laterExiles, asThoughAnyColor, false, castOnly, warped);
+                playCondition, true, laterExiles, asThoughAnyColor, false, castOnly, warped, playLimit,
+                graveyardToo);
     }
 
     /**
@@ -170,13 +202,15 @@ public record AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration
      */
     public AllowPlayCardsFromExileEffect playableByEachOwnerOnYourClock() {
         return new AllowPlayCardsFromExileEffect(cards, duration, freeCast, anyManaType, exileInsteadOfGraveyard,
-                playCondition, true, laterExiles, asThoughAnyColor, true, castOnly, warped);
+                playCondition, true, laterExiles, asThoughAnyColor, true, castOnly, warped, playLimit,
+                graveyardToo);
     }
 
     /** "You may cast that card": a land card gets no permission. */
     public AllowPlayCardsFromExileEffect mayOnlyCast() {
         return new AllowPlayCardsFromExileEffect(cards, duration, freeCast, anyManaType, exileInsteadOfGraveyard,
-                playCondition, ownerPlays, laterExiles, asThoughAnyColor, ownersOnYourClock, true, warped);
+                playCondition, ownerPlays, laterExiles, asThoughAnyColor, ownersOnYourClock, true, warped, playLimit,
+                graveyardToo);
     }
 
     /**
@@ -185,6 +219,27 @@ public record AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration
      */
     public AllowPlayCardsFromExileEffect alsoCardsExiledLaterThisTurn() {
         return new AllowPlayCardsFromExileEffect(cards, duration, freeCast, anyManaType, exileInsteadOfGraveyard,
-                playCondition, ownerPlays, true, asThoughAnyColor, ownersOnYourClock, castOnly, warped);
+                playCondition, ownerPlays, true, asThoughAnyColor, ownersOnYourClock, castOnly, warped, playLimit,
+                graveyardToo);
+    }
+    /**
+     * "You may play one of those cards", "up to two of them": the cards' permissions share {@code limit} plays in all;
+     * playing one through another permission uses none of them.
+     */
+    public AllowPlayCardsFromExileEffect withPlayLimit(int limit) {
+        return new AllowPlayCardsFromExileEffect(cards, duration, freeCast, anyManaType, exileInsteadOfGraveyard,
+                playCondition, ownerPlays, laterExiles, asThoughAnyColor, ownersOnYourClock, castOnly, warped, limit,
+                graveyardToo);
+    }
+
+    /**
+     * "Until end of turn, you may cast a spell from among those cards" of milled cards: a card the subject finds in a
+     * graveyard may be cast from there this turn too (CR 701.17c), its permission sharing the play limit with the
+     * cards in exile.
+     */
+    public AllowPlayCardsFromExileEffect alsoFromGraveyard() {
+        return new AllowPlayCardsFromExileEffect(cards, duration, freeCast, anyManaType, exileInsteadOfGraveyard,
+                playCondition, ownerPlays, laterExiles, asThoughAnyColor, ownersOnYourClock, castOnly, warped, playLimit,
+                true);
     }
 }

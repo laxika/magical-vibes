@@ -101,7 +101,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.AttachAurasChoice, PendingInteraction.ReturnAurasFromGraveyardChoice,
         PendingInteraction.MultiPermanentChoice, PendingInteraction.MultiGraveyardChoice,
         PendingInteraction.ColorChoice, PendingInteraction.RevealedHandChoice,
-        PendingInteraction.TargetedHandBattlefieldChoice,
         PendingInteraction.RevealCardsDiscardChoice,
         PendingInteraction.AlternatingHandExileChoice,
         PendingInteraction.GraveyardChoice, PendingInteraction.GraveyardExileCostChoice,
@@ -2945,28 +2944,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.CardIndexPick(validIndices, optional);
-        }
-    }
-
-    /** Choose one matching card from a player's hand to put onto the battlefield. */
-    record TargetedHandBattlefieldChoice(UUID choosingPlayerId, UUID targetPlayerId,
-                                         java.util.List<Integer> validIndices, String prompt,
-                                         boolean enterTapped, boolean enterAttacking,
-                                         boolean returnToHandAtEndStep, UUID attackTargetId)
-            implements PendingInteraction {
-
-        public TargetedHandBattlefieldChoice {
-            validIndices = java.util.List.copyOf(validIndices);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return choosingPlayerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.CardIndexPick(validIndices, true);
         }
     }
 

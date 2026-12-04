@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
@@ -867,9 +868,12 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
     /**
      * Controller's choice of which player or planeswalker each token that entered attacking is attacking
-     * (CR 508.4); the first id in {@code tokenIds} is assigned by the next answer.
+     * (CR 508.4); the first id in {@code tokenIds} is assigned by the next answer, the rest chosen among what
+     * {@code side} leaves ({@code null} for anything).
      */
-    record TokenAttackTargetChoice(UUID controllerId, List<UUID> tokenIds) implements PermanentChoiceContext {
+    record TokenAttackTargetChoice(UUID controllerId, List<UUID> tokenIds,
+                                   AttackTargetRestriction.Side side)
+            implements PermanentChoiceContext {
         public TokenAttackTargetChoice {
             tokenIds = List.copyOf(tokenIds);
         }

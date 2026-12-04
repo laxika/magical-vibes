@@ -259,7 +259,7 @@ public class ReturnCardExiledWithSourceToBattlefieldEffectHandler implements Nor
                 gameData.id, card.getName(), sourceName);
         battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, controllerId, card, null, false);
         if (enterAttacking) {
-            attackTargetChooser.enteredAttacking(gameData, controllerId, List.of(permanent.getId()));
+            attackTargetChooser.enteredAttacking(gameData, controllerId, List.of(permanent.getId()), null);
         }
     }
 

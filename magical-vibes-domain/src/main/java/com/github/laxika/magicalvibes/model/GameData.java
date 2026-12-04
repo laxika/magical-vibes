@@ -9107,11 +9107,6 @@ public class GameData {
         addExiledCardCounters(card.getId(), CounterType.VOID, 1);
     }
 
-    public void addToExileWithDiscoveryCounter(UUID ownerId, Card card) {
-        addToExile(ownerId, card);
-        addExiledCardCounters(card.getId(), CounterType.DISCOVERY, 1);
-    }
-
     /** Adds a card to exile with a fetch counter and records the player whose ability exiled it. */
     public void addToExileWithFetchCounter(UUID ownerId, Card card, UUID exilerId) {
         addToExileWithFetchCounter(ownerId, card, null, exilerId);

@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfChosenCreatureEffect;
@@ -217,9 +218,21 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
                 ? controllerId : gameQueryService.findPermanentController(gameData, createdIds.getFirst());
         if (e.tappedAndAttacking() && tokenController.equals(gameData.activePlayerId)
                 && gameData.currentStep != null && gameData.currentStep.isCombatPhase()) {
-            attackTargetsHandler.createdTokensAttack(gameData, entry, tokenController, createdFromIndex, false);
+            attackTargetsHandler.createdTokensAttack(gameData, entry, tokenController, createdFromIndex, false,
+                    attackSide(gameData, entry, e));
         }
         entry.getCreatedPermanentIds().addAll(createdIds);
+    }
+
+    /**
+     * What the blueprint's attacking tokens may attack: the player its stated attack target names ("that's attacking
+     * that player"), worked out as the effect is applied, or {@code null} for their controller's choice (CR 508.4).
+     */
+    private AttackTargetRestriction.Side attackSide(GameData gameData, StackEntry entry, CreateTokenEffect e) {
+        AttackTargetRestriction restriction = e.attackTarget();
+        return restriction == null ? null : new AttackTargetRestriction.Side(
+                subjectResolutionService.player(gameData, entry, e, restriction.player()),
+                restriction.planeswalkersTheyControl());
     }
 
     /**
@@ -239,11 +252,14 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
                 List.of(), Set.of(), null, null, counters, false, e.exileAtEndStep(), false, attacks, false, false,
                 null, Set.of(), false, List.of(), List.of(), e.tapped() || e.tappedAndAttacking(), false,
                 new Fixed(1), e.exileAtEndOfCombat(), Set.of(), attacks);
+        // "A token that's attacking that player": the substitutes attack that player too.
+        AttackTargetRestriction.Side side = attacks ? attackSide(gameData, entry, e) : null;
+        UUID attackTargetId = side == null ? null : side.playerId();
         Set<Keyword> grantedKeywords = e.grantedKeywordsUntilEndOfTurn();
         if (grantedKeywords == null || grantedKeywords.isEmpty()) {
-            return SubstituteTokenInstructions.of(copyEffect);
+            return new SubstituteTokenInstructions(copyEffect, attackTargetId, null);
         }
-        return new SubstituteTokenInstructions(copyEffect, null, (game, tokens) -> tokens.forEach(token ->
+        return new SubstituteTokenInstructions(copyEffect, attackTargetId, (game, tokens) -> tokens.forEach(token ->
                 game.addEffectOnPermanent(entry, new GrantKeywordEffect(Set.copyOf(grantedKeywords), Subjects.target()),
                         token.getId(), Duration.UNTIL_END_OF_TURN)));
     }

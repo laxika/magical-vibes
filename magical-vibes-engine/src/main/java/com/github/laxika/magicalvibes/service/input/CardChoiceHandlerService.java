@@ -77,7 +77,6 @@ import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PerpetualCardPowerToughnessSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PlayerInteractionSupport;
@@ -152,7 +151,6 @@ public class CardChoiceHandlerService {
     private final PermanentCounterSupport permanentCounterSupport;
 
 
-    private final GraveyardReturnSupport graveyardReturnSupport;
 
     private final EquipSupport equipSupport;
 
@@ -1930,84 +1928,6 @@ public class CardChoiceHandlerService {
             case 2 -> "third";
             default -> (zeroBasedPosition + 1) + "th";
         };
-    }
-
-    /** Answers a choice to put one card from a target player's hand onto the battlefield. */
-    public void handleTargetedHandBattlefieldCardChosen(GameData gameData, Player player, int cardIndex) {
-        PendingInteraction.TargetedHandBattlefieldChoice choice =
-                gameData.interaction.activeInteraction(PendingInteraction.TargetedHandBattlefieldChoice.class);
-        if (choice == null || !player.getId().equals(choice.choosingPlayerId())) {
-            throw new IllegalStateException("Not your turn to choose");
-        }
-        if (cardIndex == -1) {
-            gameData.interaction.clearAwaitingInput();
-            inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-            return;
-        }
-        if (!choice.validIndices().contains(cardIndex)) {
-            throw new IllegalStateException("Invalid card index: " + cardIndex);
-        }
-
-        List<Card> targetHand = gameData.playerHands.get(choice.targetPlayerId());
-        if (targetHand == null || cardIndex >= targetHand.size()) {
-            throw new IllegalStateException("Invalid card index: " + cardIndex);
-        }
-
-        gameData.interaction.clearAwaitingInput();
-        Card chosenCard = targetHand.remove(cardIndex);
-        UUID originalOwnerId = chosenCard.getOwnerId() != null
-                ? chosenCard.getOwnerId() : choice.targetPlayerId();
-        Permanent permanent = new Permanent(chosenCard);
-        if (choice.enterTapped()) {
-            permanent.tap();
-        }
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, player.getId(), permanent);
-        if (choice.enterAttacking()) {
-            permanent.enterAttacking(true);
-            permanent.setAttackTarget(choice.attackTargetId());
-        }
-        if (!player.getId().equals(originalOwnerId)) {
-            graveyardReturnSupport.trackStolenCreature(
-                    gameData, permanent.getId(), player.getId(), originalOwnerId);
-        }
-        battlefieldEntryService.handleCreatureEnteredBattlefield(
-                gameData, player.getId(), chosenCard, null, false);
-        if (choice.returnToHandAtEndStep()) {
-            DelayedPermanentActions.scheduleForResolution(gameData, player.getId(), permanent,
-                    new DelayedPermanentAction(permanent.getId(),
-                            DelayedPermanentActionKind.RETURN_TO_HAND_AT_END_STEP),
-                    ActivePlayer.ANY);
-        }
-        gameLogService.append(gameData, GameLog.textCardText(
-                player.getUsername() + " puts ", chosenCard, " onto the battlefield under their control."));
-
-        if (choice.enterAttacking() && beginDefendingPlayerAttackTargetChoice(
-                gameData, player.getId(), choice.targetPlayerId(), permanent)) {
-            return;
-        }
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    /**
-     * "Attacking that player or a planeswalker they control" (Zara, Renegade Recruiter): the creature's controller
-     * chooses which (CR 508.4). With no planeswalker of that player there is no choice; returns whether one is asked.
-     */
-    private boolean beginDefendingPlayerAttackTargetChoice(GameData gameData, UUID controllerId, UUID defendingPlayerId,
-                                                           Permanent attacker) {
-        List<UUID> planeswalkerIds = gameData.playerBattlefields.getOrDefault(defendingPlayerId, List.of()).stream()
-                .filter(candidate -> gameQueryService.isPlaneswalker(gameData, candidate))
-                .map(Permanent::getId)
-                .toList();
-        if (planeswalkerIds.isEmpty() || !gameData.playerIds.contains(defendingPlayerId)) {
-            return false;
-        }
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.TokenAttackTargetChoice(controllerId, List.of(attacker.getId())));
-        playerInputService.beginRuleAnyTargetChoice(gameData, controllerId, planeswalkerIds, List.of(defendingPlayerId),
-                gameData.interaction.permanentChoiceContext(),
-                "Choose the player or planeswalker for " + FaceDownVisibility.publicName(gameData, attacker)
-                        + " to attack.");
-        return true;
     }
 
     /** The caster declines an optional revealed-hand choice (e.g. Vendilion Clique's "may"). */

@@ -23,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class LockeTreasureHunterTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Locke can't be blocked by a creature with greater power")
     void cannotBeBlockedByCreatureWithGreaterPower() {
         Permanent blocker = addCreatureReady(player2, new HillGiant());
         Permanent attacker = addReadyLocke();
@@ -33,6 +34,7 @@ class LockeTreasureHunterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Locke can be blocked by a creature with equal power")
     void canBeBlockedByCreatureWithEqualPower() {
         Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
         Permanent attacker = addReadyLocke();
@@ -44,6 +46,7 @@ class LockeTreasureHunterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Mug mills each player and creates a Treasure for a milled land")
     void mugsEachPlayerAndCreatesTreasureForAnyMilledLand() {
         Forest land = new Forest();
         Shock spell = new Shock();
@@ -61,6 +64,7 @@ class LockeTreasureHunterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only one milled spell may be cast from a graveyard, for its normal cost")
     void mayCastOneMilledSpellFromAnyPlayersGraveyardForItsNormalCost() {
         GrizzlyBears bears = new GrizzlyBears();
         Shock shock = new Shock();
@@ -87,6 +91,7 @@ class LockeTreasureHunterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only one Treasure when both players mill lands")
     void createsOnlyOneTreasureWhenBothPlayersMillLands() {
         harness.setLibrary(player1, List.of(new Forest()));
         harness.setLibrary(player2, List.of(new Forest()));
@@ -100,6 +105,7 @@ class LockeTreasureHunterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No Treasure when no land was milled")
     void createsNoTreasureWhenNeitherPlayerMillsALand() {
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
         harness.setLibrary(player2, List.of(new Shock()));
@@ -112,6 +118,7 @@ class LockeTreasureHunterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A milled land exiled instead of going to a graveyard still makes a Treasure")
     void createsTreasureWhenMilledLandIsExiledInsteadOfEnteringGraveyard() {
         Forest land = new Forest();
         harness.setLibrary(player1, List.of(new Shock()));
@@ -128,6 +135,7 @@ class LockeTreasureHunterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A milled spell exiled instead of going to a graveyard may be cast from exile")
     void mayCastMilledSpellFromExileWhenGraveyardEntryIsReplaced() {
         Shock shock = new Shock();
         harness.setLibrary(player1, List.of(new Forest()));
@@ -146,6 +154,7 @@ class LockeTreasureHunterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A milled creature follows normal timing: not in combat, but in a main phase")
     void cannotCastCreatureDuringCombatButCanCastItInMainPhase() {
         GrizzlyBears bears = new GrizzlyBears();
         harness.setLibrary(player1, List.of(bears));
@@ -168,6 +177,7 @@ class LockeTreasureHunterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A card already in a graveyard before the mill can't be cast")
     void cannotCastAnUnrelatedCardAlreadyInGraveyard() {
         Shock unrelated = new Shock();
         harness.setGraveyard(player1, List.of(unrelated));

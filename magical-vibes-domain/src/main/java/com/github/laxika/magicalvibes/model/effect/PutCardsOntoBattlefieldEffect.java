@@ -56,10 +56,14 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
      *                 planeswalker or battle it attacks as it enters, and it was never declared as an attacker
      *                 (CR 508.4); a noncreature permanent, or one entering under the control of a player who isn't
      *                 attacking, enters but isn't attacking (CR 506.3a, 506.3b)
+     * @param attackRestriction what it attacks when the effect says ("attacking that player or a planeswalker they
+     *                 control", CR 508.4); {@code null} for its controller's choice; only while {@code attacking}
+     * @param attackSide that restriction as the effect applied it (its player worked out once), or {@code null}
      */
     public record EnteringAs(FaceDown faceDown, CounterType counter, DynamicAmount counters, List<CardEffect> grants,
                              AttachedTo host, boolean exiledIfItLeaves, List<EntryCounter> entryCounters,
-                             CardType tappedIf, boolean attacking) {
+                             CardType tappedIf, boolean attacking, AttackTargetRestriction attackRestriction,
+                             AttackTargetRestriction.Side attackSide) {
 
         /** Nothing beyond its card: an entry batch member that stays under the control it was put under. */
         public static final EnteringAs NOTHING_ELSE = new EnteringAs(null, null, new Fixed(0), List.of(), null);
@@ -68,6 +72,17 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
             Objects.requireNonNull(counters, "counters");
             grants = List.copyOf(grants);
             entryCounters = entryCounters == null ? List.of() : List.copyOf(entryCounters);
+            if ((attackRestriction != null || attackSide != null) && !attacking) {
+                throw new IllegalArgumentException("Only a permanent entering attacking has a restricted attack target");
+            }
+        }
+
+        /** What it is as it enters, attacking what its controller chooses if {@code attacking}. */
+        public EnteringAs(FaceDown faceDown, CounterType counter, DynamicAmount counters, List<CardEffect> grants,
+                          AttachedTo host, boolean exiledIfItLeaves, List<EntryCounter> entryCounters,
+                          CardType tappedIf, boolean attacking) {
+            this(faceDown, counter, counters, grants, host, exiledIfItLeaves, entryCounters, tappedIf, attacking, null,
+                    null);
         }
 
         /** What it is as it enters, not attacking. */
@@ -92,7 +107,13 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         /** This, with its counter count worked out as {@code count}. */
         public EnteringAs withCounterCount(int count) {
             return new EnteringAs(faceDown, counter, new Fixed(count), grants, host, exiledIfItLeaves, entryCounters,
-                    tappedIf, attacking);
+                    tappedIf, attacking, attackRestriction, attackSide);
+        }
+
+        /** This, with its attack restriction applied as {@code side}. */
+        public EnteringAs withAttackSide(AttackTargetRestriction.Side side) {
+            return new EnteringAs(faceDown, counter, counters, grants, host, exiledIfItLeaves, entryCounters,
+                    tappedIf, attacking, attackRestriction, side);
         }
 
         /**
@@ -191,7 +212,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         EnteringAs as = enteringAs();
         return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
                 new EnteringAs(new FaceDown(power, toughness, types, subtypes), as.counter(), as.counters(), as.grants(),
-                        as.host(), as.exiledIfItLeaves(), as.entryCounters(), as.tappedIf(), as.attacking()));
+                        as.host(), as.exiledIfItLeaves(), as.entryCounters(), as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
     }
 
     /** These cards entering face down as 2/2 creatures (CR 708.2a). */
@@ -205,7 +226,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
                 new EnteringAs(new FaceDown(2, 2, Set.of(CardType.CREATURE), Set.of(), true), as.counter(),
                         as.counters(), as.grants(), as.host(), as.exiledIfItLeaves(), as.entryCounters(),
-                        as.tappedIf(), as.attacking()));
+                        as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
     }
 
     /** These cards each entering with {@code count} counters of that kind. */
@@ -221,7 +242,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         EnteringAs as = enteringAs();
         return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
                 new EnteringAs(as.faceDown(), counter, count, as.grants(), as.host(), as.exiledIfItLeaves(),
-                        as.entryCounters(), as.tappedIf(), as.attacking()));
+                        as.entryCounters(), as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
     }
 
     /** These cards each entering with these effects without a duration on it, each over {@code Subjects.target()}. */
@@ -229,7 +250,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         EnteringAs as = enteringAs();
         return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
                 new EnteringAs(as.faceDown(), as.counter(), as.counters(), List.of(grants), as.host(),
-                        as.exiledIfItLeaves(), as.entryCounters(), as.tappedIf(), as.attacking()));
+                        as.exiledIfItLeaves(), as.entryCounters(), as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
     }
 
     /** These Aura cards each entering attached to one of the permanents {@code hosts} names. */
@@ -246,7 +267,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         EnteringAs as = enteringAs();
         return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
                 new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), host, as.exiledIfItLeaves(),
-                        as.entryCounters(), as.tappedIf(), as.attacking()));
+                        as.entryCounters(), as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
     }
 
     /**
@@ -257,7 +278,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         EnteringAs as = enteringAs();
         return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
                 new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), as.host(), true,
-                        as.entryCounters(), as.tappedIf(), as.attacking()));
+                        as.entryCounters(), as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
     }
 
     /**
@@ -271,7 +292,7 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         entryCounters.add(new EntryCounter(counter, count, ifEntersAs));
         return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
                 new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), as.host(),
-                        as.exiledIfItLeaves(), entryCounters, as.tappedIf(), as.attacking()));
+                        as.exiledIfItLeaves(), entryCounters, as.tappedIf(), as.attacking(), as.attackRestriction(), as.attackSide()));
     }
 
     /**
@@ -282,7 +303,8 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         EnteringAs as = enteringAs();
         return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
                 new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), as.host(),
-                        as.exiledIfItLeaves(), as.entryCounters(), type, as.attacking()));
+                        as.exiledIfItLeaves(), as.entryCounters(), type, as.attacking(), as.attackRestriction(),
+                        as.attackSide()));
     }
 
     /**
@@ -303,7 +325,21 @@ public record PutCardsOntoBattlefieldEffect(CardSubject cards, boolean tapped, P
         EnteringAs as = enteringAs();
         return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
                 new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), as.host(),
-                        as.exiledIfItLeaves(), as.entryCounters(), as.tappedIf(), true));
+                        as.exiledIfItLeaves(), as.entryCounters(), as.tappedIf(), true, as.attackRestriction(),
+                        as.attackSide()));
+    }
+
+    /**
+     * These cards entering attacking what {@code restriction} names, untapped unless the effect says otherwise ("tapped
+     * and attacking that player or a planeswalker they control": {@code enteringTapped().attacking(...)}): the effect
+     * specifies what each one attacks (CR 508.4), its controller choosing only among what the restriction leaves.
+     */
+    public PutCardsOntoBattlefieldEffect attacking(AttackTargetRestriction restriction) {
+        EnteringAs as = enteringAs();
+        return new PutCardsOntoBattlefieldEffect(cards, tapped, controller,
+                new EnteringAs(as.faceDown(), as.counter(), as.counters(), as.grants(), as.host(),
+                        as.exiledIfItLeaves(), as.entryCounters(), as.tappedIf(), true,
+                        Objects.requireNonNull(restriction, "restriction"), null));
     }
 
     private EnteringAs enteringAs() {

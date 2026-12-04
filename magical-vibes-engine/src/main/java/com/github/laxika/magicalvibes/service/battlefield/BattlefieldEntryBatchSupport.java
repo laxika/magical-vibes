@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -32,6 +33,7 @@ import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -332,6 +334,7 @@ public class BattlefieldEntryBatchSupport {
     private void placeCards(GameData gameData, List<BattlefieldEntryCard> cards) {
         var enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
         List<Permanent> entered = new ArrayList<>();
+        Map<UUID, AttackTargetRestriction.Side> attackSides = new HashMap<>();
         graveyardService.beginGraveyardLeaveBatch(gameData);
         try {
             for (BattlefieldEntryCard candidate : cards) {
@@ -359,6 +362,9 @@ public class BattlefieldEntryBatchSupport {
                 }
                 if (gameQueryService.findPermanentController(gameData, permanent.getId()) != null) {
                     entered.add(permanent);
+                    if (candidate.entering() != null && candidate.entering().attackSide() != null) {
+                        attackSides.put(permanent.getId(), candidate.entering().attackSide());
+                    }
                     if (candidate.recordsStep() != null) {
                         recordEntry(gameData, candidate, permanent);
                     }
@@ -390,23 +396,28 @@ public class BattlefieldEntryBatchSupport {
             gameData.simultaneousCreatureEntryTriggers.clear();
         }
         askAsEntersChoicesInTurn(gameData, entered, alreadyCollectingEntries);
-        chooseEnteredAttackTargets(gameData, entered);
+        chooseEnteredAttackTargets(gameData, entered, attackSides);
     }
 
     /**
-     * Has the controller of each member that entered attacking choose what it attacks (CR 508.4): now, or, while
-     * another choice of the batch is open, in a step after the effect that put it there.
+     * Has the controller of each member that entered attacking choose what it attacks (CR 508.4), among what the
+     * effect's restriction leaves when it named one ({@code attackSides}, by permanent): now, or, while another choice
+     * of the batch is open, in a step after the effect that put it there.
      */
-    private void chooseEnteredAttackTargets(GameData gameData, List<Permanent> entered) {
-        Map<UUID, List<UUID>> attackingByController = new LinkedHashMap<>();
+    private void chooseEnteredAttackTargets(GameData gameData, List<Permanent> entered,
+                                            Map<UUID, AttackTargetRestriction.Side> attackSides) {
+        record Chooser(UUID controllerId, AttackTargetRestriction.Side side) {
+        }
+        Map<Chooser, List<UUID>> attackingByChooser = new LinkedHashMap<>();
         for (Permanent permanent : entered) {
             UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
             if (controllerId != null && permanent.isAttacking() && permanent.getAttackTarget() == null) {
-                attackingByController.computeIfAbsent(controllerId, id -> new ArrayList<>()).add(permanent.getId());
+                attackingByChooser.computeIfAbsent(new Chooser(controllerId, attackSides.get(permanent.getId())),
+                        chooser -> new ArrayList<>()).add(permanent.getId());
             }
         }
-        attackingByController.forEach((controllerId, permanentIds) ->
-                attackTargetChooser.enteredAttacking(gameData, controllerId, permanentIds));
+        attackingByChooser.forEach((chooser, permanentIds) -> attackTargetChooser.enteredAttacking(
+                gameData, chooser.controllerId(), permanentIds, chooser.side()));
     }
 
     /**

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTriggeringPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -34,6 +33,6 @@ public class SoaringLightbringer extends Card {
                 List.of(CardSubtype.GLIMMER), Set.of(), Set.of(CardType.ENCHANTMENT),
                 true, false, List.of(), List.of(), false, false, false, 0, Set.of());
         addTrigger(Triggers.youAttackPlayer(),
-                new CreateTokenForTriggeringPlayerEffect(glimmerToken));
+                glimmerToken.attacking(Subjects.defendingPlayer()));
     }
 }

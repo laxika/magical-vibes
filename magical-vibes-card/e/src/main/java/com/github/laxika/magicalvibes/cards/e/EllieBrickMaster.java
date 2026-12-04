@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForTriggeringPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -18,6 +18,6 @@ public class EllieBrickMaster extends Card {
                 1, "Cordyceps Infected", 1, 1, CardColor.BLACK,
                 List.of(CardSubtype.FUNGUS, CardSubtype.ZOMBIE), true);
         addTrigger(Triggers.playerAttacksOneOfYourOpponents(),
-                new CreateTokenForTriggeringPlayerEffect(cordycepsInfected));
+                cordycepsInfected.forController(Subjects.triggeringPlayer()).attacking(Subjects.defendingPlayer()));
     }
 }

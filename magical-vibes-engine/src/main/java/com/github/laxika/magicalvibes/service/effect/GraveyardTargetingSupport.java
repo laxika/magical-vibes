@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardWithConditionalBonusEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetCardFromGraveyardWithDiscoveryCounterMayPlayThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAbilityToGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantUnearthToTargetCreatureCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
@@ -100,10 +99,6 @@ public class GraveyardTargetingSupport {
                         : exile.exactTargetCount() ? exile.count() : Math.min(1, exile.count());
                 return new Target(exile.filter(), scope, "to exile", exile.count(), minTargets);
             }
-        }
-        if (effect instanceof ExileTargetCardFromGraveyardWithDiscoveryCounterMayPlayThisTurnEffect discovery) {
-            return new Target(discovery.filter(), GraveyardSearchScope.ALL_GRAVEYARDS,
-                    "to exile", 1, 0);
         }
         if (effect instanceof CastCardEffect cast
                 && cast.cards() instanceof CardSubject.TargetCard castTarget) {

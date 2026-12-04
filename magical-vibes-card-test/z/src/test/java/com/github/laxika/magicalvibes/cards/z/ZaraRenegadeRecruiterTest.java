@@ -32,12 +32,12 @@ class ZaraRenegadeRecruiterTest extends BaseCardTest {
         declareAttackers(List.of(0));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.TargetedHandBattlefieldChoice.class);
-        assertThat(((PendingInteraction.TargetedHandBattlefieldChoice) gd.interaction.activeInteraction()).attackTargetId())
-                .isEqualTo(player2.getId());
-        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> harness.handleCardChosen(player1, 0));
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.validCardIds()).containsExactly(creature.getId());
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
+                () -> harness.handleMultipleCardsChosen(player1, List.of(creature.getId())));
 
         Permanent bears = findPermanent(player1, "Grizzly Bears");
         assertThat(bears.isTapped()).isTrue();
@@ -58,8 +58,7 @@ class ZaraRenegadeRecruiterTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
         harness.passUntil(TurnStep.END_STEP);
         resolveAllTriggers();
@@ -69,29 +68,29 @@ class ZaraRenegadeRecruiterTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Declining leaves the defending player's hand unchanged")
+    @DisplayName("Choosing no card leaves the defending player's hand unchanged")
     void decliningLeavesDefendingHandUnchanged() {
         addZaraReady();
         harness.setHand(player2, List.of(new GrizzlyBears()));
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         harness.assertInHand(player2, "Grizzly Bears");
     }
 
     @Test
-    @DisplayName("Does not choose a noncreature card from the defending player's hand")
+    @DisplayName("Offers no noncreature card from the defending player's hand")
     void doesNotChooseNoncreatureCard() {
         addZaraReady();
         harness.setHand(player2, List.of(new Forest()));
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
         harness.assertNotOnBattlefield(player1, "Forest");
         harness.assertInHand(player2, "Forest");
     }
@@ -111,14 +110,14 @@ class ZaraRenegadeRecruiterTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Declining recruitment still looks at the defending player's hand")
+    @DisplayName("Choosing no card still looks at the defending player's hand")
     void decliningStillLooksAtHand() {
         addZaraReady();
         harness.setHand(player2, List.of(new GrizzlyBears()));
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(harness.getConn1().getMessagesContaining("REVEAL_HAND"))
                 .anyMatch(message -> message.contains("Grizzly Bears"));
@@ -135,7 +134,6 @@ class ZaraRenegadeRecruiterTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
@@ -151,8 +149,8 @@ class ZaraRenegadeRecruiterTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> harness.handleCardChosen(player1, 1));
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
+                () -> harness.handleMultipleCardsChosen(player1, List.of(creature.getId())));
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertInHand(player2, "Forest");
@@ -170,8 +168,8 @@ class ZaraRenegadeRecruiterTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS, () -> harness.handleCardChosen(player1, 0));
+        harness.withAutoStop(TurnStep.DECLARE_BLOCKERS,
+                () -> harness.handleMultipleCardsChosen(player1, List.of(creature.getId())));
         harness.passUntil(TurnStep.END_STEP);
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -196,8 +194,7 @@ class ZaraRenegadeRecruiterTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -222,8 +219,7 @@ class ZaraRenegadeRecruiterTest extends BaseCardTest {
 
         declareAttackers(List.of(0));
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(clone.getId()));
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
             harness.handleMayAbilityChosen(player1, true);
         }

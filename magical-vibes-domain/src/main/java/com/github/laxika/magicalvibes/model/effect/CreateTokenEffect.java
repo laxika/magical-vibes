@@ -47,13 +47,47 @@ public record CreateTokenEffect(
         List<CreateTokenEffect> simultaneousTokens,
         boolean attackingUntapped,
         String manaCost,
-        PlayerSubject controller
+        PlayerSubject controller,
+        AttackTargetRestriction attackTarget
 ) implements TokenCreatingEffect {
 
     public CreateTokenEffect {
         simultaneousTokens = List.copyOf(simultaneousTokens);
         manaCost = manaCost == null ? "" : manaCost;
         controller = controller == null ? Subjects.you() : controller;
+        if (attackTarget != null && (!tappedAndAttacking || attackTarget.planeswalkersTheyControl())) {
+            throw new IllegalArgumentException("Only a token created attacking has a stated attack target, a player");
+        }
+    }
+
+    /** Compatibility constructor for a blueprint whose attacking tokens attack what their controller chooses. */
+    public CreateTokenEffect(CardType primaryType, DynamicAmount amount, String tokenName,
+            DynamicAmount power, DynamicAmount toughness, CardColor color, Set<CardColor> colors,
+            List<CardSubtype> subtypes, Set<Keyword> keywords, Set<CardType> additionalTypes,
+            boolean tappedAndAttacking, boolean tapped, List<Ability> tokenEffects,
+            List<ActivatedAbility> tokenAbilities, boolean exileAtEndOfCombat, boolean exileAtEndStep,
+            boolean legendary, int initialPlusOnePlusOneCounters,
+            Set<Keyword> grantedKeywordsUntilEndOfTurn, Set<CardSupertype> supertypes,
+            TargetFilter tokenTargetFilter, boolean investigate, List<CreateTokenEffect> simultaneousTokens,
+            boolean attackingUntapped, String manaCost, PlayerSubject controller) {
+        this(primaryType, amount, tokenName, power, toughness, color, colors, subtypes, keywords,
+                additionalTypes, tappedAndAttacking, tapped, tokenEffects, tokenAbilities, exileAtEndOfCombat,
+                exileAtEndStep, legendary, initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn,
+                supertypes, tokenTargetFilter, investigate, simultaneousTokens, attackingUntapped, manaCost,
+                controller, null);
+    }
+
+    /**
+     * Copy of this attacking blueprint whose tokens attack only {@code player} ("a tapped token that's attacking that
+     * player", "that's attacking that opponent"): the effect specifies what they attack (CR 508.4).
+     */
+    public CreateTokenEffect attacking(PlayerSubject player) {
+        return new CreateTokenEffect(primaryType, amount, tokenName, power, toughness, color, colors,
+                subtypes, keywords, additionalTypes, tappedAndAttacking, tapped, tokenEffects,
+                tokenAbilities, exileAtEndOfCombat, exileAtEndStep, legendary,
+                initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn, supertypes, tokenTargetFilter,
+                investigate, simultaneousTokens, attackingUntapped, manaCost, controller,
+                AttackTargetRestriction.player(player));
     }
 
     /** Compatibility constructor for a blueprint whose tokens the effect's controller creates. */
@@ -83,7 +117,8 @@ public record CreateTokenEffect(
                 subtypes, keywords, additionalTypes, tappedAndAttacking, tapped, tokenEffects,
                 tokenAbilities, exileAtEndOfCombat, exileAtEndStep, legendary,
                 initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn, supertypes, tokenTargetFilter,
-                investigate, simultaneousTokens, attackingUntapped, manaCost, tokenController);
+                investigate, simultaneousTokens, attackingUntapped, manaCost, tokenController,
+                attackTarget);
     }
 
     @Override
@@ -116,7 +151,8 @@ public record CreateTokenEffect(
                 subtypes, keywords, additionalTypes, tappedAndAttacking, tapped, tokenEffects,
                 tokenAbilities, exileAtEndOfCombat, exileAtEndStep, legendary,
                 initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn, supertypes, tokenTargetFilter,
-                investigate, simultaneousTokens, attackingUntapped, newManaCost, controller);
+                investigate, simultaneousTokens, attackingUntapped, newManaCost, controller,
+                attackTarget);
     }
 
     /** Compatibility constructor for a single token blueprint. */
@@ -172,12 +208,12 @@ public record CreateTokenEffect(
                 subtypes, keywords, additionalTypes, tappedAndAttacking, tapped, tokenEffects,
                 tokenAbilities, exileAtEndOfCombat, exileAtEndStep, legendary,
                 initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn, supertypes, tokenTargetFilter,
-                investigate, simultaneousTokens, true, manaCost, controller);
+                investigate, simultaneousTokens, true, manaCost, controller, attackTarget);
     }
 
     /** Other token profiles created simultaneously by this same instruction. */
     public CreateTokenEffect withSimultaneousTokens(List<CreateTokenEffect> otherTokens) {
-        return new CreateTokenEffect(primaryType, amount, tokenName, power, toughness, color, colors, subtypes, keywords, additionalTypes, tappedAndAttacking, tapped, tokenEffects, tokenAbilities, exileAtEndOfCombat, exileAtEndStep, legendary, initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn, supertypes, tokenTargetFilter, investigate, otherTokens, attackingUntapped, manaCost, controller);
+        return new CreateTokenEffect(primaryType, amount, tokenName, power, toughness, color, colors, subtypes, keywords, additionalTypes, tappedAndAttacking, tapped, tokenEffects, tokenAbilities, exileAtEndOfCombat, exileAtEndStep, legendary, initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn, supertypes, tokenTargetFilter, investigate, otherTokens, attackingUntapped, manaCost, controller, attackTarget);
     }
 
     @Override
@@ -261,7 +297,7 @@ public record CreateTokenEffect(
                 subtypes, keywords, additionalTypes, tappedAndAttacking, tapped, tokenEffects,
                 tokenAbilities, exileAtEndOfCombat, exileAtEndStep, legendary,
                 initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn, supertypes,
-                tokenTargetFilter, newInvestigate, List.of(), attackingUntapped, manaCost, controller);
+                tokenTargetFilter, newInvestigate, List.of(), attackingUntapped, manaCost, controller, attackTarget);
     }
     /**
      * Copy with the token target filter: an Aura token's enchant restriction ("enchant creature"), or the
@@ -272,7 +308,7 @@ public record CreateTokenEffect(
                 subtypes, keywords, additionalTypes, tappedAndAttacking, tapped, tokenEffects,
                 tokenAbilities, exileAtEndOfCombat, exileAtEndStep, legendary,
                 initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn, supertypes,
-                newTokenTargetFilter, investigate, simultaneousTokens, attackingUntapped, manaCost, controller);
+                newTokenTargetFilter, investigate, simultaneousTokens, attackingUntapped, manaCost, controller, attackTarget);
     }
 
     /**
@@ -284,7 +320,7 @@ public record CreateTokenEffect(
                 colors, subtypes, keywords, additionalTypes, tappedAndAttacking, tapped, tokenEffects,
                 tokenAbilities, exileAtEndOfCombat, exileAtEndStep, legendary,
                 initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn, supertypes, tokenTargetFilter, investigate,
-                simultaneousTokens, attackingUntapped, manaCost, controller);
+                simultaneousTokens, attackingUntapped, manaCost, controller, attackTarget);
     }
 
     /** Copy of this blueprint with a different (already-evaluated) token count, all other fields preserved. */
@@ -292,7 +328,7 @@ public record CreateTokenEffect(
         return new CreateTokenEffect(primaryType, new Fixed(newAmount), tokenName, power, toughness, color,
                 colors, subtypes, keywords, additionalTypes, tappedAndAttacking, tapped, tokenEffects,
                 tokenAbilities, exileAtEndOfCombat, exileAtEndStep, legendary,
-                initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn, supertypes, tokenTargetFilter, investigate, List.of(), attackingUntapped, manaCost, controller);
+                initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn, supertypes, tokenTargetFilter, investigate, List.of(), attackingUntapped, manaCost, controller, attackTarget);
     }
 
     /** Copy of this blueprint with a different number of initial +1/+1 counters. */
@@ -300,7 +336,7 @@ public record CreateTokenEffect(
         return new CreateTokenEffect(primaryType, amount, tokenName, power, toughness, color,
                 colors, subtypes, keywords, additionalTypes, tappedAndAttacking, tapped, tokenEffects,
                 tokenAbilities, exileAtEndOfCombat, exileAtEndStep, legendary, newCount,
-                grantedKeywordsUntilEndOfTurn, supertypes, tokenTargetFilter, investigate, List.of(), attackingUntapped, manaCost, controller);
+                grantedKeywordsUntilEndOfTurn, supertypes, tokenTargetFilter, investigate, List.of(), attackingUntapped, manaCost, controller, attackTarget);
     }
 
     /** Copy of this blueprint with a different tapped state, all other fields preserved. */
@@ -308,7 +344,7 @@ public record CreateTokenEffect(
         return new CreateTokenEffect(primaryType, amount, tokenName, power, toughness, color,
                 colors, subtypes, keywords, additionalTypes, tappedAndAttacking, newTapped, tokenEffects,
                 tokenAbilities, exileAtEndOfCombat, exileAtEndStep, legendary,
-                initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn, supertypes, tokenTargetFilter, investigate, List.of(), attackingUntapped, manaCost, controller);
+                initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn, supertypes, tokenTargetFilter, investigate, List.of(), attackingUntapped, manaCost, controller, attackTarget);
     }
 
     /**
@@ -320,7 +356,7 @@ public record CreateTokenEffect(
         return new CreateTokenEffect(primaryType, amount, tokenName, new Fixed(newPower), new Fixed(newToughness),
                 color, colors, subtypes, keywords, additionalTypes, tappedAndAttacking, tapped, tokenEffects,
                 tokenAbilities, exileAtEndOfCombat, exileAtEndStep, legendary,
-                initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn, supertypes, tokenTargetFilter, investigate, List.of(), attackingUntapped, manaCost, controller);
+                initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn, supertypes, tokenTargetFilter, investigate, List.of(), attackingUntapped, manaCost, controller, attackTarget);
     }
 
     /** Copy of this blueprint with a different token name. */
@@ -328,7 +364,7 @@ public record CreateTokenEffect(
         return new CreateTokenEffect(primaryType, amount, newTokenName, power, toughness,
                 color, colors, subtypes, keywords, additionalTypes, tappedAndAttacking, tapped, tokenEffects,
                 tokenAbilities, exileAtEndOfCombat, exileAtEndStep, legendary,
-                initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn, supertypes, tokenTargetFilter, investigate, List.of(), attackingUntapped, manaCost, controller);
+                initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn, supertypes, tokenTargetFilter, investigate, List.of(), attackingUntapped, manaCost, controller, attackTarget);
     }
 
     /**
@@ -340,7 +376,7 @@ public record CreateTokenEffect(
         return new CreateTokenEffect(primaryType, amount, tokenName, power, toughness, color, colors, subtypes,
                 keywords, additionalTypes, tappedAndAttacking, tapped, newTokenEffects, tokenAbilities,
                 exileAtEndOfCombat, exileAtEndStep, legendary,
-                initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn, supertypes, tokenTargetFilter, investigate, List.of(), attackingUntapped, manaCost, controller);
+                initialPlusOnePlusOneCounters, grantedKeywordsUntilEndOfTurn, supertypes, tokenTargetFilter, investigate, List.of(), attackingUntapped, manaCost, controller, attackTarget);
     }
 
     /** Canonical shape with a dynamic token count and printed power/toughness */

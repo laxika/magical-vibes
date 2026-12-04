@@ -60,7 +60,6 @@ public final class AiInteractionStrategies {
         register(new KohExiledCreatureChoiceAiStrategy());
         register(new LudevicCopyChoiceAiStrategy());
         register(new WordOfCommandCardChoiceAiStrategy());
-        register(new TargetedHandBattlefieldChoiceAiStrategy());
         register(new ExiledCardMayPlayChoiceAiStrategy());
         register(new CommanderReturnChoiceAiStrategy());
         register(new CommanderReplacementChoiceAiStrategy());

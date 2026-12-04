@@ -298,7 +298,12 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   copying card), "that card" over `triggeringCards()`; `withCounters(kind, DynamicAmount)` worked out once before any card moves (CR 608.2h); `withEntryCounter(kind, n, ifEntersAs)` for "an additional
   +1/+1 counter if it enters as a creature" or several kinds, `enteringTappedIf(LAND)` for "if a land enters this way, it enters tapped",
   `enteringAttacking()` / `enteringTappedAndAttacking()` for "attacking" / "tapped and attacking" (its controller chooses
-  what it attacks as it enters, CR 508.4; Senu's "put it onto the battlefield attacking" over `sourceCard()`);
+  what it attacks as it enters, CR 508.4; Senu's "put it onto the battlefield attacking" over `sourceCard()`), and
+  `.attacking(AttackTargetRestriction)` when the effect says what it attacks ("tapped and attacking that player or a planeswalker
+  they control": `AttackTargetRestriction.playerOrTheirPlaneswalkers(defendingPlayer())`, the player worked out as the step applies,
+  its `Side` carried on `EnteringAs` to the batch's attack-target choice; Zara, Renegade Recruiter, entry 16 C81). A token created
+  "tapped and attacking that player" is `CreateTokenEffect.attacking(player)` (Combat Calligrapher, Soaring Lightbringer); both go
+  through `ChooseAttackTargetsForCreatedTokensEffectHandler.chooseAttackTargets(..., side)`;
   a later step names the returned permanent with `returnedThisResolution()` and reads its toughness on the battlefield with
   `AmountThisWay.returnedToughness()` ("if you do, discard cards equal to that creature's toughness").
 - `DrawCardEffect` (run D): `eachEvaluatedFor(amount, players)` reads each drawing player's own number, all fixed before the first draw
@@ -596,7 +601,11 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `untilYourNextEndStep`, `untilYourNextTurn`, `alsoCardsExiledLaterThisTurn()` (CR 611.2c); `playableByOwner()` (the owner's
   clock), `playableByEachOwnerOnYourClock()` (the owner holds it, the duration counts your turns: Rocco, Memory Vessel, entry 16
   C31), `mayOnlyCast()` (no land card), `playableOnlyIf`, `withAnyManaType` / `withManaAsThoughAnyColor`, `withoutPayingManaCost`,
-  `exilingInsteadOfGraveyard`); `ExileTopCardMayPlayThisTurnEffect` (`fromLibraryOf`, `until`, `playableBy`, `choosingOne`, `upTo`,
+  `exilingInsteadOfGraveyard`, `withPlayLimit(n)` for "you may play one of those cards": the granted permissions are one
+  quota group, a play through another permission using none; `alsoFromGraveyard()` with `mayOnlyCast()` for "until end of turn,
+  you may cast a spell from among those cards" of milled cards, a card found in a graveyard getting a this-turn cast permission
+  sharing the quota, CR 701.17c: Locke's Mug, entry 16 C81). "Those cards" of two exiles ("exile it. If you do, exile the top
+  card of your library", Flameskull) is one EXILE result: `RepeatEffect.addingUp(new Fixed(1), EXILE, SequenceEffect.of(...))`; `ExileTopCardMayPlayThisTurnEffect` (`fromLibraryOf`, `until`, `playableBy`, `choosingOne`, `upTo`,
   `mayOnlyCast`); `PlayFromAmongExiledCardsEffect`; `AllowCastFromTopOfLibraryEffect` (CR 118.9), `AllowCastMatchingCardsFromGraveyardThisTurnEffect`,
   `AllowCastTargetCardFromGraveyardThisTurnEffect` (CR 716.3); `SpendAnyManaTypeToCastEffect`, `SpendManaAsAnyColorEffect`,
   `SpendManaAsAnyColorForActivatedAbilitiesEffect`.

@@ -192,8 +192,6 @@ public class InteractionPromptProjectionRegistry {
                 this::projectRemoveTimeCounterCostChoice);
         register(PendingInteraction.ColorChoice.class, this::projectColorChoice);
         register(PendingInteraction.RevealedHandChoice.class, this::projectRevealedHandChoice);
-        register(PendingInteraction.TargetedHandBattlefieldChoice.class,
-                this::projectTargetedHandBattlefieldChoice);
         register(PendingInteraction.RevealCardsDiscardChoice.class,
                 this::projectRevealCardsDiscardChoice);
         register(PendingInteraction.AlternatingHandExileChoice.class,
@@ -1264,14 +1262,6 @@ public class InteractionPromptProjectionRegistry {
         return InteractionPromptMessage.cardIndexPick(
                 cardViews(gameData.playerHands.getOrDefault(interaction.targetPlayerId(), List.of())),
                 interaction.validIndices(), interaction.prompt(), false);
-    }
-
-    private InteractionPromptMessage projectTargetedHandBattlefieldChoice(
-            GameData gameData, PendingInteraction.TargetedHandBattlefieldChoice interaction) {
-        List<CardView> cardViews =
-                cardViews(gameData.playerHands.getOrDefault(interaction.targetPlayerId(), List.of()));
-        return InteractionPromptMessage.cardIndexPick(
-                cardViews, interaction.validIndices(), interaction.prompt(), true);
     }
 
     private InteractionPromptMessage projectAlternatingHandExileChoice(

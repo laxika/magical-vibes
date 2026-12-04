@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
+import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseAttackTargetsForCreatedTokensEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -44,17 +45,18 @@ public class ChooseAttackTargetsForCreatedTokensEffectHandler implements NormalE
      */
     public void createdTokensAttack(GameData gameData, StackEntry entry, UUID controllerId, int createdFromIndex,
                                     boolean sacrificeAtEndStep) {
-        createdTokensAttack(gameData, entry, controllerId, createdFromIndex, sacrificeAtEndStep, null);
+        createdTokensAttack(gameData, entry, controllerId, createdFromIndex, sacrificeAtEndStep,
+                (AttackTargetRestriction.Side) null);
     }
 
     /**
-     * As {@link #createdTokensAttack(GameData, StackEntry, UUID, int, boolean)}, but when {@code attackTargetId}
-     * is set every created creature token attacks that player or permanent without a choice.
+     * As {@link #createdTokensAttack(GameData, StackEntry, UUID, int, boolean)}, each created token attacking only what
+     * {@code side} leaves ("a tapped token that's attacking that player"), or anything when it is {@code null}.
      */
     public void createdTokensAttack(GameData gameData, StackEntry entry, UUID controllerId, int createdFromIndex,
-                                    boolean sacrificeAtEndStep, UUID attackTargetId) {
+                                    boolean sacrificeAtEndStep, AttackTargetRestriction.Side side) {
         var step = new ChooseAttackTargetsForCreatedTokensEffect(controllerId, createdFromIndex, sacrificeAtEndStep,
-                attackTargetId);
+                side);
         if (entry.getResolvingEffectIndex() >= 0) {
             entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(step));
         } else {
@@ -65,17 +67,19 @@ public class ChooseAttackTargetsForCreatedTokensEffectHandler implements NormalE
     /**
      * Chooses the attack targets of {@code permanentIds}, put onto the battlefield attacking by an effect (CR 508.4): now,
      * or, while another prompt of the resolution is open (the entering card's copy choice), in a step spliced after the
-     * effect resolving now, so the choice isn't skipped. Returns whether a prompt is pending.
+     * effect resolving now, so the choice isn't skipped; among only what {@code side} leaves when the effect specified
+     * it. Returns whether a prompt is pending.
      */
-    public boolean enteredAttacking(GameData gameData, UUID controllerId, List<UUID> permanentIds) {
+    public boolean enteredAttacking(GameData gameData, UUID controllerId, List<UUID> permanentIds,
+                                    AttackTargetRestriction.Side side) {
         if (!gameData.interaction.isAwaitingInput()) {
-            return chooseAttackTargets(gameData, controllerId, permanentIds);
+            return chooseAttackTargets(gameData, controllerId, permanentIds, side);
         }
         StackEntry entry = gameData.resolvingEntry != null ? gameData.resolvingEntry
                 : gameData.pendingEffectResolutionEntry;
         if (entry != null && entry.getResolvingEffectIndex() >= 0) {
             entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(
-                    ChooseAttackTargetsForCreatedTokensEffect.forEnteredAttacking(controllerId, permanentIds)));
+                    ChooseAttackTargetsForCreatedTokensEffect.forEnteredAttacking(controllerId, permanentIds, side)));
         }
         return false;
     }
@@ -90,7 +94,7 @@ public class ChooseAttackTargetsForCreatedTokensEffectHandler implements NormalE
                         Permanent permanent = gameQueryService.findPermanentById(gameData, id);
                         return permanent != null && permanent.isAttacking() && permanent.getAttackTarget() == null;
                     })
-                    .toList());
+                    .toList(), step.side());
             return;
         }
         List<UUID> createdIds = entry.getCreatedPermanentIds();
@@ -112,28 +116,31 @@ public class ChooseAttackTargetsForCreatedTokensEffectHandler implements NormalE
                 attackingTokenIds.add(token.getId());
             }
         }
-        if (step.attackTargetId() != null) {
-            for (UUID tokenId : attackingTokenIds) {
-                gameQueryService.findPermanentById(gameData, tokenId).setAttackTarget(step.attackTargetId());
-            }
-            return;
-        }
-        chooseAttackTargets(gameData, controllerId, attackingTokenIds);
+        chooseAttackTargets(gameData, controllerId, attackingTokenIds, step.side());
     }
 
     /**
      * Assigns each creature in {@code tokenIds} put onto the battlefield attacking (a token, or a card an effect returns
      * attacking) its attack target in turn (CR 508.4): one with a single defending player, planeswalker or battle to
      * attack attacks it, one with none isn't attacking (CR 508.4a), and the first one with a choice prompts
-     * {@code controllerId} through {@link PermanentChoiceContext.TokenAttackTargetChoice}.
-     * Returns whether a prompt is pending.
+     * {@code controllerId} through {@link PermanentChoiceContext.TokenAttackTargetChoice}. With a {@code side} the
+     * effect specified, only that player, if they are an opponent, and, when it says so, the planeswalkers they control
+     * may be attacked. Returns whether a prompt is pending.
      */
-    public boolean chooseAttackTargets(GameData gameData, UUID controllerId, List<UUID> tokenIds) {
+    public boolean chooseAttackTargets(GameData gameData, UUID controllerId, List<UUID> tokenIds,
+                                       AttackTargetRestriction.Side side) {
         List<UUID> opponentIds = gameData.orderedPlayerIds.stream()
-                .filter(playerId -> !playerId.equals(controllerId)).toList();
+                .filter(playerId -> !playerId.equals(controllerId))
+                .filter(playerId -> side == null || playerId.equals(side.playerId()))
+                .toList();
         List<UUID> permanentTargetIds = new ArrayList<>();
         gameData.forEachPermanent((playerId, permanent) -> {
-            if ((gameQueryService.isPlaneswalker(gameData, permanent) && opponentIds.contains(playerId))
+            if (side != null) {
+                if (side.planeswalkersTheyControl() && opponentIds.contains(playerId)
+                        && gameQueryService.isPlaneswalker(gameData, permanent)) {
+                    permanentTargetIds.add(permanent.getId());
+                }
+            } else if ((gameQueryService.isPlaneswalker(gameData, permanent) && opponentIds.contains(playerId))
                     || (gameQueryService.isBattle(gameData, permanent)
                     && opponentIds.contains(permanent.getProtectorPlayerId()))) {
                 permanentTargetIds.add(permanent.getId());
@@ -153,7 +160,7 @@ public class ChooseAttackTargetsForCreatedTokensEffectHandler implements NormalE
                 continue;
             }
             gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.TokenAttackTargetChoice(
-                    controllerId, tokenIds.subList(i, tokenIds.size())));
+                    controllerId, tokenIds.subList(i, tokenIds.size()), side));
             playerInputService.beginRuleAnyTargetChoice(gameData, controllerId, permanentTargetIds, opponentIds,
                     gameData.interaction.permanentChoiceContext(),
                     "Choose the player, planeswalker, or battle for " + FaceDownVisibility.publicName(gameData, token)
