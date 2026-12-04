@@ -410,6 +410,15 @@ public class CopySupport {
         copy.setSacrificedColorCount(source.getSacrificedColorCount());
         // ... and the permanents its costs tapped or exiled ("the creature tapped to pay this spell's additional cost").
         copy.setChosenCostPermanentIds(source.getChosenCostPermanentIds());
+        // ... the creatures that convoked it and the permanent chosen for it, how its targets were chosen (their filter,
+        // their groups' sizes, none at all), and the object that deals its damage.
+        copy.setConvokeCreatureIds(source.getConvokeCreatureIds());
+        copy.setChosenPermanentId(source.getChosenPermanentId());
+        copy.setTargetFilter(source.getTargetFilter());
+        copy.setTargetGroupSizes(List.copyOf(source.getTargetGroupSizes()));
+        copy.setPrimaryTargetStoredSeparately(source.isPrimaryTargetStoredSeparately());
+        copy.setNonTargeting(source.isNonTargeting());
+        copy.setDamageSourceCard(source.getDamageSourceCard());
         copy.setKicked(source.isKicked());
         copy.setGiftPromised(source.isGiftPromised());
         copy.setAlternativeCost(source.getAlternativeCost());

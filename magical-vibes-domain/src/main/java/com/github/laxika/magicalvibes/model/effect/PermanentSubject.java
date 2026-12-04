@@ -225,7 +225,8 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
      * "Target spell", read inside {@code controllerOf} ("that spell's controller"): the spell the stack entry targets,
      * which is no permanent, so it names no permanent on the battlefield. Its controller is read from the stack while
      * the spell is there, else as the resolving effect last saw it (countered or removed by an earlier step). It does
-     * not declare the target; the effect that reads it does.
+     * not declare the target; the effect that reads it does. Also the stack object {@link CopySpellOrAbilityEffect}
+     * copies ("copy target spell or ability").
      */
     record TargetSpell() implements PermanentSubject {
 
@@ -255,7 +256,8 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
      * "That spell or ability", read inside {@code controllerOf}: the spell or ability a trigger event was about (it
      * became the target of it, it was cast), as it is on the stack, else as it last existed there (CR 608.2h). It is
      * no permanent, so it names no permanent on the battlefield. A duplicate of it ("conjure a duplicate of that card")
-     * is of the spell's card.
+     * is of the spell's card. Also the stack object {@link CopySpellOrAbilityEffect} copies ("copy that spell or
+     * ability").
      */
     record TriggeringSpell() implements PermanentSubject {
 

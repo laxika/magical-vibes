@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.trigger.AbilityTrigger;
-import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellOrAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -33,7 +33,7 @@ public class ChandrasRegulator extends Card {
                         .withStackEntryFilter(new StackEntryAllOfPredicate(List.of(
                                 new StackEntryCardTypeInPredicate(Set.of(CardType.PLANESWALKER)),
                                 new StackEntrySubtypeInPredicate(Set.of(CardSubtype.CHANDRA))))),
-                UnlessPaysEffect.youMayPay("{1}", new CopyTriggeringSpellOrAbilityEffect())
+                UnlessPaysEffect.youMayPay("{1}", CopySpellOrAbilityEffect.triggering())
                         .withPrompt("Pay {1} to copy that ability?"));
 
         // {1}, {T}, Discard a Mountain card or a red card: Draw a card.

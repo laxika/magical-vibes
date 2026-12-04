@@ -18,7 +18,7 @@ import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
-import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellOrAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.MayPayLifeForColorlessManaUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
@@ -431,7 +431,7 @@ public abstract class BaseCardTest {
     protected boolean copiesSpell(StackEntry entry, String spellName) {
         return entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY
                 && entry.getEffectsToResolve().stream().anyMatch(effect -> effect instanceof CopyTriggeringSpellEffect
-                || effect instanceof CopyTriggeringSpellOrAbilityEffect)
+                || effect instanceof CopySpellOrAbilityEffect)
                 && entry.getTriggeringCardSnapshot() != null
                 && (spellName == null || entry.getTriggeringCardSnapshot().getName().equals(spellName));
     }

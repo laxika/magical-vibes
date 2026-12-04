@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellOrAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -25,6 +25,6 @@ public class RepeatedReverberation extends Card {
                         new CardTypePredicate(CardType.INSTANT), new CardTypePredicate(CardType.SORCERY))))),
                 new TriggerCondition(Triggers.youActivateAbility().withKind(AbilityTrigger.AbilityKind.LOYALTY))),
                 TriggerOptions.DEFAULT,
-                List.of(new EffectRegistration(new CopyTriggeringSpellOrAbilityEffect().withCopies(2))))));
+                List.of(new EffectRegistration(CopySpellOrAbilityEffect.triggering().withCopies(2))))));
     }
 }

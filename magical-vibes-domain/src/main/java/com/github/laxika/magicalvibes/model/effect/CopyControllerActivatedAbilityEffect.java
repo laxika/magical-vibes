@@ -13,9 +13,9 @@ import java.util.UUID;
  *
  * <p>Built by the engine, never by a card: the copies the mana that copies the ability it is spent on makes
  * ({@code SpellTriggers}), {@code CopyControllerAllSpellsAndAbilitiesEffectHandler} ("copy all other activated and
- * triggered abilities you control"), and {@code CopyTriggeringSpellOrAbilityEffectHandler}, which resolves a card's
- * "copy that ability" through it, of a triggered ability too, even after it has left the stack. A card writes "copy
- * that ability" as {@link CopyTriggeringSpellOrAbilityEffect}.</p>
+ * triggered abilities you control"), and {@code CopySpellOrAbilityEffectHandler}, which copies an ability a card's
+ * "copy that ability" or "copy target ... ability" names through it, of a triggered ability too, even after it has
+ * left the stack. A card writes "copy that ability" as {@link CopySpellOrAbilityEffect#triggering()}.</p>
  *
  * @param abilitySnapshot    snapshot of the ability as it was on the stack
  * @param ability            the activated ability that was activated (for retargeting the copy), or {@code null}

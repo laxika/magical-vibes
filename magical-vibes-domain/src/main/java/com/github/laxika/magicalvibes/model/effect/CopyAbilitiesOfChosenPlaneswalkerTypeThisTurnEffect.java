@@ -21,6 +21,6 @@ public record CopyAbilitiesOfChosenPlaneswalkerTypeThisTurnEffect() implements C
     public TriggeredAbility delayedAbility(CardSubtype type) {
         return new TriggeredAbility(Triggers.youActivateAbility().withSource(new PermanentAllOfPredicate(List.of(
                 new PermanentIsPlaneswalkerPredicate(), new PermanentHasSubtypePredicate(type)))),
-                new CopyTriggeringSpellOrAbilityEffect());
+                CopySpellOrAbilityEffect.triggering());
     }
 }

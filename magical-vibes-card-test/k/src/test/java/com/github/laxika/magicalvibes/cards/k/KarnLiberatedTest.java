@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.cards.m.MutagenicGrowth;
 import com.github.laxika.magicalvibes.cards.n.NumbingDose;
 import com.github.laxika.magicalvibes.cards.p.PorcelainLegionnaire;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellOrAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.trigger.AbilityTrigger;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -320,7 +320,7 @@ class KarnLiberatedTest extends BaseCardTest {
             karn.setCounterCount(CounterType.LOYALTY, 14);
             gd.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.nextThisTurn(player1.getId(),
                     new GrizzlyBears(), new TriggeredAbility(Triggers.youActivateNonManaAbility()
-                            .withKind(AbilityTrigger.AbilityKind.EXHAUST), new CopyTriggeringSpellOrAbilityEffect()),
+                            .withKind(AbilityTrigger.AbilityKind.EXHAUST), CopySpellOrAbilityEffect.triggering()),
                     null));
             gd.temporaryGlobalTriggeredAbilities.add(new TemporaryGlobalTriggeredAbility(player2.getId(),
                     new GrizzlyBears(), RegisterDelayedControllerSpellCastTriggerEffect.nextThisTurn(

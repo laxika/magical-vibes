@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.AwardRestrictedManaEffect;
-import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellOrAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.trigger.AbilityTrigger;
@@ -30,7 +30,7 @@ public class PitAutomaton extends Card {
                 "{2}",
                 List.of(RegisterGlobalTriggeredAbilityEffect.nextThisTurn(new TriggeredAbility(
                         Triggers.youActivateNonManaAbility().withKind(AbilityTrigger.AbilityKind.EXHAUST),
-                        new CopyTriggeringSpellOrAbilityEffect()))),
+                        CopySpellOrAbilityEffect.triggering()))),
                 "{2}, {T}: When you next activate an exhaust ability that isn't a mana ability this turn, copy it."
                         + " You may choose new targets for the copy."
         ));

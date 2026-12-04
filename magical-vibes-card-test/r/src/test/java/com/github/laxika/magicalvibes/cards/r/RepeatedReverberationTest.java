@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellOrAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -80,7 +80,7 @@ class RepeatedReverberationTest extends BaseCardTest {
         assertThat(gd.stack).filteredOn(entry -> entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY
                 && entry.getCard().getName().equals("Repeated Reverberation")).singleElement()
                 .satisfies(entry -> assertThat(entry.getEffectsToResolve()).singleElement()
-                        .isEqualTo(new CopyTriggeringSpellOrAbilityEffect().withCopies(2)));
+                        .isEqualTo(CopySpellOrAbilityEffect.triggering().withCopies(2)));
     }
 
     @Test

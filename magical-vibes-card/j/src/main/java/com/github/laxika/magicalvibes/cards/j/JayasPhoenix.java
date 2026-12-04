@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellOrAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -24,7 +24,7 @@ public class JayasPhoenix extends Card {
         addTrigger(Triggers.dealsCombatDamageToPlayerOrPlaneswalker(),
                 RegisterGlobalTriggeredAbilityEffect.nextThisTurn(new TriggeredAbility(
                         Triggers.youActivateAbility().withKind(AbilityTrigger.AbilityKind.LOYALTY),
-                        new CopyTriggeringSpellOrAbilityEffect())));
+                        CopySpellOrAbilityEffect.triggering())));
         addTrigger(new TriggerCondition(Triggers.youCastSpell()
                         .withFilter(new CardTypePredicate(CardType.PLANESWALKER)), AbilityZones.GRAVEYARD),
                 TriggerOptions.DEFAULT,

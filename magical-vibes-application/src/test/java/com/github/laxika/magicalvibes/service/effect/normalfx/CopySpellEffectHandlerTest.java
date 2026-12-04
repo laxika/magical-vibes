@@ -294,6 +294,33 @@ class CopySpellEffectHandlerTest {
             }
 
             @Test
+            @DisplayName("Copy keeps the decisions made for the original: its convoking creatures, chosen permanent and target groups")
+            void copyKeepsTheDecisionsMadeForTheOriginal() {
+                Card counselCard = createSpellCard("Counsel of the Soratami", List.of());
+                StackEntry targetEntry = spellEntry(counselCard, player1Id, StackEntryType.SORCERY_SPELL,
+                        List.of(), null);
+                UUID convoker = UUID.randomUUID();
+                UUID chosen = UUID.randomUUID();
+                targetEntry.setConvokeCreatureIds(List.of(convoker));
+                targetEntry.setChosenPermanentId(chosen);
+                targetEntry.setTargetGroupSizes(List.of(1, 0));
+                targetEntry.setPrimaryTargetStoredSeparately(true);
+                gd.stack.add(targetEntry);
+
+                Card twincastCard = createCard("Twincast");
+                StackEntry twincastEntry = copySpellTriggerEntry(twincastCard, player2Id, counselCard.getId());
+
+                copySpellHandler.resolve(gd, twincastEntry, new CopySpellEffect());
+
+                StackEntry copyEntry = gd.stack.getLast();
+                assertThat(copyEntry.isCopy()).isTrue();
+                assertThat(copyEntry.getConvokeCreatureIds()).containsExactly(convoker);
+                assertThat(copyEntry.getChosenPermanentId()).isEqualTo(chosen);
+                assertThat(copyEntry.getTargetGroupSizes()).containsExactly(1, 0);
+                assertThat(copyEntry.isPrimaryTargetStoredSeparately()).isTrue();
+            }
+
+            @Test
             @DisplayName("Copy description is 'Copy of <spell name>'")
             void copyDescriptionPrefixed() {
                 Card boomerangCard = createSpellCard("Boomerang", List.of());

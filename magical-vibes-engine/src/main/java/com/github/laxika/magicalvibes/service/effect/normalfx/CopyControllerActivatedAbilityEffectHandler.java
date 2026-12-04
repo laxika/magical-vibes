@@ -20,8 +20,9 @@ import org.springframework.stereotype.Component;
 /**
  * Resolves {@link CopyControllerActivatedAbilityEffect}: a copy of the snapshotted activated or triggered ability on
  * the stack (CR 707.10) for its controller. {@link #copy} is the one way an ability is copied, for the card-made copies
- * ({@code CopyTargetActivatedOrTriggeredAbilityEffectHandler}) and a card's "copy that ability"
- * ({@link com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellOrAbilityEffect}, through its handler) too.
+ * ({@code CopyTargetActivatedOrTriggeredAbilityEffectHandler}) and a card's "copy that spell or ability"
+ * ({@link com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect}, through
+ * {@link CopySpellOrAbilityEffectHandler#copy}) too.
  */
 @Slf4j
 @Component
@@ -65,13 +66,6 @@ public class CopyControllerActivatedAbilityEffectHandler implements NormalEffect
         Card copyCard = original.getCard() == null ? null : copySupport.createCopyCard(original.getCard());
         StackEntry copyEntry = copySupport.createCopyStackEntry(original, copyCard, copyControllerId,
                 original.getTargetId());
-        copyEntry.setTargetFilter(original.getTargetFilter());
-        copyEntry.setDamageSourceCard(original.getDamageSourceCard());
-        copyEntry.setTargetGroupSizes(original.getTargetGroupSizes());
-        copyEntry.setPrimaryTargetStoredSeparately(original.isPrimaryTargetStoredSeparately());
-        copyEntry.setConvokeCreatureIds(original.getConvokeCreatureIds());
-        copyEntry.setNonTargeting(original.isNonTargeting());
-        copyEntry.setChosenPermanentId(original.getChosenPermanentId());
 
         copySupport.addCopyToStack(gameData, copyEntry);
 

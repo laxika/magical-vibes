@@ -23,7 +23,7 @@ copies now wait in `GameData.stagedSpellCopies` until the decision is made
 (`CopySupport.addCopyToStack(..., retargetPrompt)` and `commitDecidedStagedCopies`, called from the
 `InputCompletionService` epilogue). Ability copies still go straight onto the stack first and are then
 retargeted there: `CopyAbilityRetargetHandler`, `CopyActivatedAbilityRetargetHandler`,
-`CopyTriggeredAbilityRetargetHandler`, the ability path of `CopyTargetSpellOrAbilityEffectHandler`, and the
+`CopyTriggeredAbilityRetargetHandler`, `CopyControllerActivatedAbilityEffectHandler.copy` (every ability copy, `CopySpellOrAbilityEffectHandler`'s too), and the
 ability per-target (psychic-battle) prompts. Becomes-target triggers such as ward (CR 702.21a) can
 therefore fire for the copy's original targets even when it is retargeted.
 
@@ -39,7 +39,7 @@ In magical-vibes, extend the spell-copy staging from CopySupport (stagedSpellCop
 addCopyToStack with a retargetPrompt, commitDecidedStagedCopies) to copies of activated and triggered
 abilities, so an ability copy enters the stack only after its controller decides its targets (CR 707.10c;
 verify with get_rule). Cover CopyAbilityRetargetHandler, CopyActivatedAbilityRetargetHandler,
-CopyTriggeredAbilityRetargetHandler, the ability path of CopyTargetSpellOrAbilityEffectHandler and the
+CopyTriggeredAbilityRetargetHandler, CopyControllerActivatedAbilityEffectHandler.copy (every ability copy) and the
 ability psychic-battle prompts. Commit triggers (ability-copy triggers, becomes-target triggers for the
 final targets only) must fire when the copy enters the stack. Add tests (copy absent from the stack while
 the prompt is pending; ward on a retargeted-away original target doesn't trigger), update tests that read

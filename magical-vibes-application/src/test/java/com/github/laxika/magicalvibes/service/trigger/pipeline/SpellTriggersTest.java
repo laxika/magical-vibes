@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellOrAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
@@ -298,7 +298,7 @@ class SpellTriggersTest {
         Card maker = createCard("Jaya's Phoenix");
         TemporaryGlobalTriggeredAbility next = TemporaryGlobalTriggeredAbility.nextThisTurn(player1Id, maker,
                 new TriggeredAbility(Triggers.youActivateAbility().withKind(AbilityTrigger.AbilityKind.LOYALTY),
-                        new CopyTriggeringSpellOrAbilityEffect()), null);
+                        CopySpellOrAbilityEffect.triggering()), null);
         gd.temporaryGlobalTriggeredAbilities.add(next);
         when(triggerIndex.delayedAbilities(gd))
                 .thenAnswer(invocation -> List.copyOf(gd.temporaryGlobalTriggeredAbilities));

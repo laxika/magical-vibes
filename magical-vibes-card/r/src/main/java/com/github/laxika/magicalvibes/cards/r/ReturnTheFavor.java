@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.ChangeTargetOfTargetSpellWithSingleTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.CopyTargetSpellOrAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.filter.StackEntryIsSingleTargetPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicate;
@@ -28,7 +28,7 @@ public class ReturnTheFavor extends Card {
         addSpellEffect(ChooseOneEffect.oneOrMore(List.of(
                 new ChooseOneEffect.ChooseOneOption(
                         "Copy target instant spell, sorcery spell, activated ability, or triggered ability",
-                        new CopyTargetSpellOrAbilityEffect(copyTypes),
+                        CopySpellOrAbilityEffect.target(copyTypes),
                         new StackEntryPredicateTargetFilter(
                                 copyTypes, "Target must be an instant or sorcery spell or an ability.")),
                 new ChooseOneEffect.ChooseOneOption(

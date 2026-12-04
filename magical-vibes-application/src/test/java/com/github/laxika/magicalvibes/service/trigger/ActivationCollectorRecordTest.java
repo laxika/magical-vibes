@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellOrAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -87,7 +87,7 @@ class ActivationCollectorRecordTest extends BaseCardTest {
     @DisplayName("An ability that copies the activated ability and one that doesn't record the activation alike")
     void everyActivationAbilityRecordsTheActivation() {
         watcher("Plain Watcher", Triggers.youActivateNonManaAbility(), new GainLifeEffect(1));
-        watcher("Copy Watcher", Triggers.youActivateNonManaAbility(), new CopyTriggeringSpellOrAbilityEffect());
+        watcher("Copy Watcher", Triggers.youActivateNonManaAbility(), CopySpellOrAbilityEffect.triggering());
         Permanent source = pinger();
 
         activate(source, player2.getId());

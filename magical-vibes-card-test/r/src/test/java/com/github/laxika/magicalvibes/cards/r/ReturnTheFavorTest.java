@@ -110,6 +110,7 @@ class ReturnTheFavorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The redirect mode moves an Aura spell onto a new permanent to enchant")
     void redirectsAuraSpell() {
         Permanent original = addReadyPyromancer();
         Permanent replacement = addReadyPyromancer();
@@ -134,6 +135,7 @@ class ReturnTheFavorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A copy of an opponent's instant is yours and can get a new target while the original keeps its own")
     void choosesNewTargetForInstantCopyWithoutChangingOriginal() {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
@@ -156,6 +158,7 @@ class ReturnTheFavorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The redirect mode changes the target of an activated ability")
     void redirectsActivatedAbility() {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
@@ -175,6 +178,7 @@ class ReturnTheFavorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The copy mode copies a sorcery spell with its target")
     void copiesSorcerySpell() {
         harness.setLife(player2, 20);
         LavaAxe axe = new LavaAxe();

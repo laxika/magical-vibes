@@ -779,7 +779,7 @@ Matchers record the event whatever the effects are; effects read it as they reso
   `ConditionContext.triggeringSpell`; `ColorsSpentToCast` reads `colorsSpentToCast` (CR 608.2h).
 - `CopyTriggeringSpellEffect` (`permanentSpellCopiesAreTokens()`, `withGrantedKeywords`, `withoutSupertypes`,
   `asAdditionally`, `withCopies`; `CopyControllerCastSpellEffectHandler`); copy-for-each (Mirrorwing Dragon, Precursor
-  Golem, Hive Mind, Glimmervoid Basin) via `CopySupport.triggeringSpell`. `CopyTriggeringSpellOrAbilityEffect` (Bill
+  Golem, Hive Mind, Glimmervoid Basin) via `CopySupport.triggeringSpell`. `CopySpellOrAbilityEffect` (Bill
   Potts, Rings of Brighthearth, Illusionist's Bracers) behind the printed "you may". Thousand-Year Storm:
   `withCopies(new SpellsCastBeforeTriggeringSpellThisTurn(filter))` up to `triggeringSpellCastIndex`; storm
   (`CopyTriggeringSpellEffect.storm()`, CR 702.40a) up to `triggeringSpellTurnCastIndex`; "copy this spell" entries record

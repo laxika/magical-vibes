@@ -23,7 +23,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DrawReplacementKind;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PlayerCounterType;
-import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellOrAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.LegacyWordSupport;
@@ -4801,7 +4801,7 @@ public class ChoiceHandlerService {
     /**
      * Whether {@code card} has a "whenever you activate an ability [of a planeswalker of the chosen type], copy that
      * ability" ability (Leori, Sparktouched Hunter): an activation trigger whose effect is
-     * {@link CopyTriggeringSpellOrAbilityEffect}. A chosen type until end of turn registers it as a delayed copy.
+     * {@link CopySpellOrAbilityEffect}. A chosen type until end of turn registers it as a delayed copy.
      */
     private void handlePersistentManaColorChosen(GameData gameData, Player player, String colorName,
                                                  List<String> options,

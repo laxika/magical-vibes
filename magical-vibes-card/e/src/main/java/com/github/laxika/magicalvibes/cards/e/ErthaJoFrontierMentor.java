@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellOrAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
@@ -29,7 +29,7 @@ public class ErthaJoFrontierMentor extends Card {
         addTrigger(Triggers.youActivateNonManaAbility().withStackEntryFilter(new StackEntryAnyOfPredicate(List.of(
                         new StackEntryTargetsPermanentPredicate(new PermanentIsCreaturePredicate()),
                         new StackEntryTargetsAnyPlayerPredicate()))),
-                new CopyTriggeringSpellOrAbilityEffect());
+                CopySpellOrAbilityEffect.triggering());
     }
 
     private static CreateTokenEffect mercenaryToken() {

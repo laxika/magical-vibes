@@ -8,7 +8,7 @@ import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
-import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellOrAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterGlobalTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.filter.CardHasXInManaCostPredicate;
@@ -41,7 +41,7 @@ public class MagusLuceaKane extends Card {
                                         .withKind(AbilityTrigger.AbilityKind.WITH_X_IN_COST))),
                                 TriggerOptions.DEFAULT,
                                 List.of(new EffectRegistration(
-                                        new CopyTriggeringSpellOrAbilityEffect().permanentSpellCopiesAreTokens()))))),
+                                        CopySpellOrAbilityEffect.triggering().permanentSpellCopiesAreTokens()))))),
                 "{T}: Add {C}{C}. When you next cast a spell with {X} in its mana cost or activate an ability with {X} in its activation cost this turn, copy that spell or ability. You may choose new targets for the copy."
         ));
     }

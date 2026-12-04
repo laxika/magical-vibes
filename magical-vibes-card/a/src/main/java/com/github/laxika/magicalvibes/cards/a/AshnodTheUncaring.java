@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.trigger.AbilityTrigger;
-import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellOrAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -23,6 +23,6 @@ public class AshnodTheUncaring extends Card {
                         .withSource(new PermanentAnyOfPredicate(List.of(
                                 new PermanentIsArtifactPredicate(), new PermanentIsCreaturePredicate())))
                         .withPayment(AbilityTrigger.ActivationPayment.SACRIFICE),
-                new MayEffect(new CopyTriggeringSpellOrAbilityEffect(), "Copy that ability?"));
+                new MayEffect(CopySpellOrAbilityEffect.triggering(), "Copy that ability?"));
     }
 }

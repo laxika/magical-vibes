@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellOrAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryAllOfPredicate;
@@ -35,6 +35,6 @@ public class BillPotts extends Card {
                         Triggers.youCastSpell().withFilter(instantOrSorcery).withStackEntryFilter(targetsOnlyBill),
                         Triggers.youActivateAbility().withStackEntryFilter(targetsOnlyBill)),
                 TriggerOptions.DEFAULT.withLimit(TriggerLimit.ONCE_EACH_TURN),
-                new CopyTriggeringSpellOrAbilityEffect());
+                CopySpellOrAbilityEffect.triggering());
     }
 }

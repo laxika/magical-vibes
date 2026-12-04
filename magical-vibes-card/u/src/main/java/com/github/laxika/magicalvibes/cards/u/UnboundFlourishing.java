@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.u;
 
 import com.github.laxika.magicalvibes.model.trigger.AbilityTrigger;
-import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellOrAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -35,6 +35,6 @@ public class UnboundFlourishing extends Card {
                 new CopyTriggeringSpellEffect());
 
         addTrigger(Triggers.youActivateAbility().withKind(AbilityTrigger.AbilityKind.WITH_X_IN_COST),
-                new CopyTriggeringSpellOrAbilityEffect());
+                CopySpellOrAbilityEffect.triggering());
     }
 }
