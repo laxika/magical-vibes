@@ -505,7 +505,7 @@ This index has been split into smaller files for faster lookup. Each file is und
 | each opponent chooses a creature tied for greatest power to exile, then spell mastery deals each opponent damage equal to that creature's power | `o/OlRinsSearingLight.java`: `ChoosePermanentsEffect.eachChoosesOne` + `ExileTargetPermanentEffect(thisWay(CHOOSE))` + `DealDamageEffect.eachEvaluatedFor(AmountThisWay.exiledPower().controlledByYou(), eachOpponent())` |
 | chosen creature type, reveal until matching creature count, put matches onto battlefield | the creature-type step + the reveal-until step + put + shuffle |
 | encore, graveyard self-exile and token copies that must attack each opponent | `ExileSelfFromGraveyardCost` + `CreateTokenCopiesOfSourceAttackingOpponentsEffect` in a sorcery-speed graveyard ability |
-| destroy target creature, then create two half-sized token copies | `DestroyTargetCreatureAndCreateTokenCopiesEffect` |
+| destroy target creature, then create two half-sized token copies | `s/SawInHalf.java`: destroy step + `CreateTokenCopyOfTargetPermanentEffect` over `departedThisWay(DESTROY)` with `withPowerToughness(DynamicAmount, DynamicAmount)` |
 | cast-time X doubling, copy X spells or abilities | CARD_PATTERNS_PERMANENTS_STATIC.md |
 | hand exile + token copy | CARD_PATTERNS_PERMANENTS_ARTIFACTS.md |
 | token enters, target another player to copy it, once-per-turn conditional draw | `l/LucyMacLeanPositivelyArmed.java` + `CreateTokenCopyOfEnteringTokenForTargetPlayerEffect` |

@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.condition.AnyPlayerControlsPermanentCount;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentAndCreateTokenCopyEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
@@ -30,6 +31,7 @@ public class NemesisTrap extends Card {
                 false));
 
         target(TargetFilters.attackingCreature())
-                .addSpellEffect(new ExileTargetPermanentAndCreateTokenCopyEffect());
+                .addSpellEffect(new ExileTargetPermanentEffect())
+                .addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect().exiledAtNextEndStep());
     }
 }

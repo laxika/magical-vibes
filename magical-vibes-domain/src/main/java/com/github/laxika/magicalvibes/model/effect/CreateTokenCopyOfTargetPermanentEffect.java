@@ -98,9 +98,13 @@ public record CreateTokenCopyOfTargetPermanentEffect(
      * @param startingLoyalty the copy's loyalty, or {@code null} for the copied one
      * @param withoutEffects  the copied effects of these classes the copy doesn't have
      * @param withoutKeywords the copied keywords the copy doesn't have
+     * @param basePower       the copy's power measured as the effect resolves ("except their power is half that
+     *                        creature's power", Saw in Half), or {@code null}; set with {@code baseToughness}
+     * @param baseToughness   the copy's toughness measured as the effect resolves, or {@code null}
      */
     public record CopyExceptions(boolean noManaCost, Integer startingLoyalty,
-                                 Set<Class<? extends CardEffect>> withoutEffects, Set<Keyword> withoutKeywords) {
+                                 Set<Class<? extends CardEffect>> withoutEffects, Set<Keyword> withoutKeywords,
+                                 DynamicAmount basePower, DynamicAmount baseToughness) {
 
         /** No exception beyond the flat components. */
         public static final CopyExceptions NONE = new CopyExceptions(false, null, Set.of(), Set.of());
@@ -108,11 +112,26 @@ public record CreateTokenCopyOfTargetPermanentEffect(
         public CopyExceptions {
             withoutEffects = withoutEffects == null ? Set.of() : Set.copyOf(withoutEffects);
             withoutKeywords = withoutKeywords == null ? Set.of() : Set.copyOf(withoutKeywords);
+            if ((basePower == null) != (baseToughness == null)) {
+                throw new IllegalArgumentException("A measured power and toughness are set together");
+            }
+        }
+
+        /** Exceptions with no power and toughness measured as the effect resolves. */
+        public CopyExceptions(boolean noManaCost, Integer startingLoyalty,
+                              Set<Class<? extends CardEffect>> withoutEffects, Set<Keyword> withoutKeywords) {
+            this(noManaCost, startingLoyalty, withoutEffects, withoutKeywords, null, null);
         }
 
         /** Whether these change nothing. */
         public boolean isNone() {
-            return !noManaCost && startingLoyalty == null && withoutEffects.isEmpty() && withoutKeywords.isEmpty();
+            return !noManaCost && startingLoyalty == null && withoutEffects.isEmpty() && withoutKeywords.isEmpty()
+                    && basePower == null;
+        }
+
+        /** Whether the copy's power and toughness are measured as the effect resolves. */
+        public boolean measuresPowerToughness() {
+            return basePower != null;
         }
     }
 
@@ -491,13 +510,29 @@ public record CreateTokenCopyOfTargetPermanentEffect(
     /** This copy effect, "except it has no mana cost" (embalm, eternalize). */
     public CreateTokenCopyOfTargetPermanentEffect withoutManaCost() {
         return withExceptions(new CopyExceptions(true, exceptions.startingLoyalty(), exceptions.withoutEffects(),
-                exceptions.withoutKeywords()));
+                exceptions.withoutKeywords(), exceptions.basePower(), exceptions.baseToughness()));
     }
 
     /** This copy effect, "except it has starting loyalty {@code loyalty}". */
     public CreateTokenCopyOfTargetPermanentEffect withStartingLoyalty(int loyalty) {
         return withExceptions(new CopyExceptions(exceptions.noManaCost(), loyalty, exceptions.withoutEffects(),
-                exceptions.withoutKeywords()));
+                exceptions.withoutKeywords(), exceptions.basePower(), exceptions.baseToughness()));
+    }
+
+    /**
+     * This copy effect, "except their power is half that creature's power and their toughness is half its toughness"
+     * (Saw in Half): the copy's power and toughness, part of its copiable values (CR 707.9b), measured as the effect
+     * resolves, so an amount reading the copied permanent reads it as it last existed (CR 608.2h).
+     */
+    public CreateTokenCopyOfTargetPermanentEffect withPowerToughness(DynamicAmount power, DynamicAmount toughness) {
+        return withExceptions(new CopyExceptions(exceptions.noManaCost(), exceptions.startingLoyalty(),
+                exceptions.withoutEffects(), exceptions.withoutKeywords(), power, toughness));
+    }
+
+    /** This copy effect with its power and toughness measured as it resolves replaced by {@code power}/{@code toughness}. */
+    public CreateTokenCopyOfTargetPermanentEffect withMeasuredPowerToughness(int power, int toughness) {
+        return withExceptions(new CopyExceptions(exceptions.noManaCost(), exceptions.startingLoyalty(),
+                exceptions.withoutEffects(), exceptions.withoutKeywords())).withPowerToughness(power, toughness);
     }
 
     /**
@@ -507,7 +542,7 @@ public record CreateTokenCopyOfTargetPermanentEffect(
     public CreateTokenCopyOfTargetPermanentEffect without(Set<Class<? extends CardEffect>> effects,
                                                           Set<Keyword> keywords) {
         return withExceptions(new CopyExceptions(exceptions.noManaCost(), exceptions.startingLoyalty(), effects,
-                keywords));
+                keywords, exceptions.basePower(), exceptions.baseToughness()));
     }
 
     /** This copy effect with {@code newExceptions} as its copy exceptions beyond the flat components. */

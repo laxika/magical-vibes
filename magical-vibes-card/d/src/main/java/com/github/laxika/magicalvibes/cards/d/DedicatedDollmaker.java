@@ -5,8 +5,10 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentAndCreateTokenCopyEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -18,6 +20,7 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @CardRegistration(set = "YWOE", collectorNumber = "2")
@@ -34,8 +37,11 @@ public class DedicatedDollmaker extends Card {
 
         target(otherNonlandNontokenPermanent, 0, 1)
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        ExileTargetPermanentAndCreateTokenCopyEffect.forTargetController(
-                                Set.of(CardType.ARTIFACT), true));
+                        SequenceEffect.of(
+                                new ExileTargetPermanentEffect(),
+                                new CreateTokenCopyOfTargetPermanentEffect(List.of(), Set.of(CardType.ARTIFACT),
+                                        null, null, Map.of(), false, false, false, false, false, true, null,
+                                        Set.of()).notLegendary()));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

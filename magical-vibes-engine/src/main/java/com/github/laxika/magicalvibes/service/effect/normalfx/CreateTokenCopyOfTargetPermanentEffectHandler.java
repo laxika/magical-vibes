@@ -58,7 +58,7 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        var copyEffect = (CreateTokenCopyOfTargetPermanentEffect) effect;
+        var copyEffect = measurePowerToughness(gameData, entry, (CreateTokenCopyOfTargetPermanentEffect) effect);
         PermanentSubject subject = copyEffect.subject();
         if (subject instanceof PermanentSubject.Source) {
             resolveSourceCopies(gameData, entry, copyEffect);
@@ -90,6 +90,23 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
             default -> subjectResolutionService.permanentIds(gameData, entry, effect, subject);
         };
         resolveCopies(gameData, entry, copyEffect, targetIds);
+    }
+
+    /**
+     * {@code copyEffect} with the power and toughness its copy exception measures as it resolves (CR 707.9b, 608.2h)
+     * fixed: "half that creature's power" is read once, before any token is created.
+     */
+    private CreateTokenCopyOfTargetPermanentEffect measurePowerToughness(
+            GameData gameData, StackEntry entry, CreateTokenCopyOfTargetPermanentEffect copyEffect) {
+        if (!copyEffect.exceptions().measuresPowerToughness()) {
+            return copyEffect;
+        }
+        Permanent sourcePermanent = entry.getSourcePermanentId() == null
+                ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
+        AmountContext context = AmountContext.forStackEntry(entry, sourcePermanent);
+        return copyEffect.withMeasuredPowerToughness(
+                amountEvaluationService.evaluate(gameData, copyEffect.exceptions().basePower(), context),
+                amountEvaluationService.evaluate(gameData, copyEffect.exceptions().baseToughness(), context));
     }
 
     /**
@@ -237,10 +254,11 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
         if (entry == null) {
             throw new IllegalStateException("No effect is waiting for a creature choice");
         }
-        CreateTokenCopyOfTargetPermanentEffect copyEffect = entry.getEffectsToResolve().stream()
-                .filter(CreateTokenCopyOfTargetPermanentEffect.class::isInstance)
-                .map(CreateTokenCopyOfTargetPermanentEffect.class::cast)
-                .findFirst().orElseThrow();
+        CreateTokenCopyOfTargetPermanentEffect copyEffect = measurePowerToughness(gameData, entry,
+                entry.getEffectsToResolve().stream()
+                        .filter(CreateTokenCopyOfTargetPermanentEffect.class::isInstance)
+                        .map(CreateTokenCopyOfTargetPermanentEffect.class::cast)
+                        .findFirst().orElseThrow());
         if (!triggeringPermanentIds(gameData, entry, copyEffect).contains(chosenPermanentId)
                 || gameQueryService.findPermanentById(gameData, chosenPermanentId) == null) {
             throw new IllegalStateException("Choose a creature that entered");
@@ -481,21 +499,26 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
     }
 
     /**
-     * The card a token copy of {@code permanentId}, which has left the battlefield, copies: the one the entry recorded
-     * as it last existed, else, for a permanent the effect doesn't target, the last-known snapshot the game kept of it
-     * (CR 608.2h).
+     * The card a token copy of {@code permanentId}, which has left the battlefield, copies: its copiable values as it
+     * last existed there (CR 608.2h, 707.2), read from the departure snapshot the game kept of it the way a permanent
+     * on the battlefield is read ({@link #copySourceFor}), so a face-down one copies as its face-down characteristics
+     * (CR 708.2), a bestowed one as the creature it is printed as, and its copy effects are included while its
+     * counters, Auras and other effects are not; else the card the entry recorded of it. A target counts only when
+     * this resolution moved it (the entry recorded it): one that left before is an illegal target.
      */
     private Card lastKnownCopySource(GameData gameData, StackEntry entry, CreateTokenCopyOfTargetPermanentEffect effect,
                                      UUID permanentId) {
-        Card lastKnownCard = PermanentCopierService.lastKnownCardToCopy(gameData, entry, permanentId,
-                entry.lastKnownPermanentCard(permanentId));
-        if (lastKnownCard != null || effect.subject() instanceof PermanentSubject.Target) {
-            return lastKnownCard;
+        Card recorded = entry.lastKnownPermanentCard(permanentId);
+        if (recorded == null && effect.subject() instanceof PermanentSubject.Target) {
+            return null;
         }
-        return gameData.departedPermanentSnapshots.values().stream()
-                .filter(departed -> permanentId.equals(departed.getId()))
+        Permanent departed = gameData.departedPermanentSnapshots.values().stream()
+                .filter(snapshot -> permanentId.equals(snapshot.getId()))
                 .findFirst()
-                .map(permanentCopierService::copiableCard)
                 .orElse(null);
+        if (departed != null) {
+            return copySourceFor(departed);
+        }
+        return PermanentCopierService.lastKnownCardToCopy(gameData, entry, permanentId, recorded);
     }
 }

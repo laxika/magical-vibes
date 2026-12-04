@@ -73,6 +73,7 @@ class SawInHalfTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creates no copies when a replacement exiles the creature instead of it dying")
     void doesNotCreateCopiesWhenCreatureIsExiledInsteadOfDying() {
         harness.addToBattlefield(player1, new LeylineOfTheVoid());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -87,6 +88,7 @@ class SawInHalfTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A face-down creature is copied as its face-down characteristics, halved")
     void copiesFaceDownCharacteristicsRatherThanUnderlyingCard() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Mountain());
         target.setFaceDown(2, 2, Set.of(CardType.CREATURE));
@@ -107,6 +109,7 @@ class SawInHalfTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creates no copies when the creature is indestructible")
     void doesNotCreateCopiesOfIndestructibleCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         PermanentGrants.keywordUntilEndOfTurn(gd, target, Keyword.INDESTRUCTIBLE);
@@ -118,6 +121,7 @@ class SawInHalfTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A token copy is copied with half of its own last-known power and toughness")
     void canDestroyTokenAndCopyItsPreviouslyOverriddenPowerAndToughness() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
@@ -136,6 +140,7 @@ class SawInHalfTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The copies have the halved power and toughness instead of a characteristic-defining ability")
     void copiesHaveFixedPowerAndToughnessInsteadOfCharacteristicDefiningAbility() {
         harness.setHand(player2, List.of(new Mountain(), new Mountain(), new Mountain()));
         Permanent target = harness.addToBattlefieldAndReturn(player2, new Maro());

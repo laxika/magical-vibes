@@ -1874,7 +1874,7 @@ Steps add notes here for later steps, under their number.
   Meditation).
 - **Left**: other handlers that count "destroyed this way" from `destroyBatchCollecting` (died only), not audited:
   `DestroyTargetPermanentsWithinTotalManaValue`, `DestroyTargetArtifactsThenConjurePerpetualCopiesIntoHand`,
-  `DestroyTargetCreatureAndCreateTokenCopies`, `DestroyTargetPermanentsThen` and other single-target "then" riders.
+  `DestroyTargetCreatureAndCreateTokenCopies` (since folded onto the DESTROY step, refactors entry 16 C41), `DestroyTargetPermanentsThen` and other single-target "then" riders.
   Orphaned Auras (`removeOrphanedAuras`, fifth part) still never ask. Everything in the fifteenth part's **Left**
   except the Mastery's noncreature question is unchanged.
 - Tests: new, failing with the old code: `RestInPeaceTest.destroyedArtifactsControllerChoosesRestInPeaceOverWheel`,

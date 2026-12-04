@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.b.BoonSatyr;
 import com.github.laxika.magicalvibes.cards.c.Cromat;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -17,10 +18,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({DedicatedDollmaker.class, Cromat.class, GrizzlyBears.class, Plains.class, Pacifism.class})
+@CardUsed({DedicatedDollmaker.class, BoonSatyr.class, Cromat.class, GrizzlyBears.class, Plains.class, Pacifism.class})
 class DedicatedDollmakerTest extends BaseCardTest {
 
     @Test
@@ -84,6 +87,7 @@ class DedicatedDollmakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiles nothing and copies nothing when there is no legal target")
     void entersWithoutExilingAnythingWhenThereAreNoLegalTargets() {
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Plains());
         Permanent token = harness.addToBattlefieldAndReturn(player1, tokenCard());
@@ -96,6 +100,32 @@ class DedicatedDollmakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A bestowed Aura is copied as the creature it is printed as (CR 707.2)")
+    void bestowedAuraIsCopiedAsCreature() {
+        Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player2, List.of(new BoonSatyr()));
+        harness.addMana(player2, ManaColor.GREEN, 5);
+        harness.castWithAlternateCost(player2, 0, bear.getId());
+        harness.passBothPriorities();
+        Permanent satyr = findPermanent(player2, "Boon Satyr");
+
+        harness.enterBattlefieldAndReturn(player1, new DedicatedDollmaker());
+        harness.handlePermanentChosen(player1, satyr.getId());
+        harness.passBothPriorities();
+
+        Permanent copy = findPermanents(player2, "Boon Satyr").stream()
+                .filter(permanent -> permanent.getCard().isToken())
+                .findFirst().orElseThrow();
+        assertThat(gqs.isCreature(gd, copy)).isTrue();
+        assertThat(copy.getCard().isAura()).isFalse();
+        assertThat(copy.getCard().hasType(CardType.ARTIFACT)).isTrue();
+        assertThat(copy.getAttachedTo()).isNull();
+    }
+
+    @Test
+    @DisplayName("An Aura copy enters attached to the creature its controller chooses")
     void auraCopyEntersAttachedToTheCreatureChosenByItsController() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent aura = harness.addToBattlefieldAndReturn(player2, new Pacifism());

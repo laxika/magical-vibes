@@ -74,7 +74,6 @@ class CardImmutabilityArchTest {
             "TokenCopySupport",        // assembles fresh token-copy cards for copy-effect handlers
             "GraveyardReturnSupport",
             "LivingWeaponEffectHandler",
-            "ExileDyingCreatureAndCreateSpiritTokenCopyEffectHandler", // decorates freshly assembled Spirit token-copy cards
             "MeldWithNamedCreatureEffectHandler", // stamps the set code on the fresh meld-result card it just instantiated
             "TurnFaceUpCopyService", // restores copy exceptions on the fresh runtime copy installed by PermanentCopierService
             "LudevicCopySupport", // decorates the fresh clone-copy card installed by PermanentCopierService
@@ -123,7 +122,6 @@ class CardImmutabilityArchTest {
             "CreateEmblemEffectHandler", // assembles and freezes the fresh emblem source card
             "EachPlayerDiscardsHandThenConjuresFromAdjacentPlayerLibraryEffectHandler", // stamps owner on fresh conjured copies
             "PayXManaConjureRandomCreatureWithManaValueAndCloakEffectHandler", // stamps the freshly created printing as conjured
-            "ReturnTargetCreatureToHandAndCreateTokenCopyEffectHandler", // assembles fresh face-down copiable values
             "ReturnTargetCreatureCardToHandAndPerpetuallyModifyEffectHandler", // perpetual changes on a fresh runtime copy
             "ChoiceHandlerService", // as-enters P/T form on a fresh runtime copy
             "PreEntryChoiceSupport", // effective-subtype snapshot of a devoured creature on a fresh copy

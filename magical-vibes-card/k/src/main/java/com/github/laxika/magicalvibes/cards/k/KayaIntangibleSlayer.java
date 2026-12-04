@@ -7,18 +7,25 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.condition.NotCondition;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerMayScryEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentAndCreateTokenCopyEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @CardRegistration(set = "ONE", collectorNumber = "205")
@@ -42,15 +49,15 @@ public class KayaIntangibleSlayer extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -3,
-                List.of(new ExileTargetPermanentAndCreateTokenCopyEffect(
-                        List.of(CardSubtype.SPIRIT),
-                        Set.of(CardType.CREATURE),
-                        Set.of(Keyword.FLYING),
-                        CardColor.WHITE,
-                        1,
-                        1,
-                        true
-                )),
+                List.of(
+                        new ExileTargetPermanentEffect(),
+                        // "If it wasn't an Aura": as it last existed on the battlefield, so a bestowed Aura isn't
+                        // copied (ruling).
+                        new ConditionalEffect(new NotCondition(HappenedThisWay.toA(StepKind.EXILE,
+                                new PermanentHasSubtypePredicate(CardSubtype.AURA))),
+                                new CreateTokenCopyOfTargetPermanentEffect(List.of(CardSubtype.SPIRIT),
+                                        Set.of(CardType.CREATURE), 1, 1, Map.of(), false, false, false, false,
+                                        false, false, CardColor.WHITE, Set.of(Keyword.FLYING)))),
                 "−3: Exile target creature or enchantment. If it wasn't an Aura, create a token that's a copy of it, "
                         + "except it's a 1/1 white Spirit creature with flying in addition to its other types.",
                 new PermanentPredicateTargetFilter(

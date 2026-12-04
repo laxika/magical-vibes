@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.a.AngelsFeather;
 import com.github.laxika.magicalvibes.cards.a.AuraOfSilence;
+import com.github.laxika.magicalvibes.cards.b.BoonSatyr;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -9,6 +10,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -23,7 +25,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({KayaIntangibleSlayer.class, AngelsFeather.class, AuraOfSilence.class,
+@CardUsed({KayaIntangibleSlayer.class, AngelsFeather.class, BoonSatyr.class, AuraOfSilence.class,
         GrizzlyBears.class, Pacifism.class})
 class KayaIntangibleSlayerTest extends BaseCardTest {
 
@@ -125,11 +127,29 @@ class KayaIntangibleSlayerTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(1);
         assertThat(token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
 
-        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
-        harness.clearPriorityPassed();
-        harness.passBothPriorities();
+        harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(token);
+    }
+
+    @Test
+    @DisplayName("-3 exiles a bestowed Aura without creating a copy, since it was an Aura as it last existed")
+    void minusThreeDoesNotCopyBestowedAura() {
+        Permanent kaya = addReadyKaya(4);
+        Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new BoonSatyr()));
+        harness.addMana(player1, ManaColor.GREEN, 5);
+        harness.castWithAlternateCost(player1, 0, bear.getId());
+        harness.passBothPriorities();
+        Permanent satyr = findPermanent(player1, "Boon Satyr");
+        int kayaIndex = gd.playerBattlefields.get(player1.getId()).indexOf(kaya);
+
+        harness.activateAbility(player1, kayaIndex, 2, null, satyr.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .anyMatch(card -> card.getName().equals("Boon Satyr"));
+        assertThat(findPermanents(player1, "Boon Satyr")).isEmpty();
     }
 
     @Test

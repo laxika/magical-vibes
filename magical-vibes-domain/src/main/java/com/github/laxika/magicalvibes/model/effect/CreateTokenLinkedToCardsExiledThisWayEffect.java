@@ -10,11 +10,20 @@ import java.util.Objects;
  * the resolution of the ability that created that token"). "It gains" is a {@code GrantEffectToTargetEffect} over
  * {@code Subjects.createdThisResolution()} after it, so a copy of the token doesn't have the ability (ruling).
  *
- * @param token the token to create
+ * <p>{@code token} is a {@link CreateTokenEffect}, or a {@link CreateTokenCopyOfTargetPermanentEffect} whose copy
+ * exception gives the ability (Hofri Ghostforge: "a copy of that creature, except … it has 'When this token leaves the
+ * battlefield, return the exiled card to its owner's graveyard'"): the ability is then part of the copy, so a copy of
+ * the token has it too, but only the created tokens are linked, so that copy returns nothing (CR 607.1, ruling). Every
+ * token the creation made is linked, a doubler's included (ruling).
+ *
+ * @param token the token creation, a {@link CreateTokenEffect} or {@link CreateTokenCopyOfTargetPermanentEffect}
  */
-public record CreateTokenLinkedToCardsExiledThisWayEffect(CreateTokenEffect token) implements CardEffect {
+public record CreateTokenLinkedToCardsExiledThisWayEffect(CardEffect token) implements CardEffect {
 
     public CreateTokenLinkedToCardsExiledThisWayEffect {
         Objects.requireNonNull(token, "token");
+        if (!(token instanceof CreateTokenEffect) && !(token instanceof CreateTokenCopyOfTargetPermanentEffect)) {
+            throw new IllegalArgumentException("A linked token is a CreateTokenEffect or a token copy: " + token);
+        }
     }
 }

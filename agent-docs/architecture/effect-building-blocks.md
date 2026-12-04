@@ -613,7 +613,10 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   permanent's copiable values from its departure snapshot, CR 707.2, 608.2h); `CopyCreatureCardInGraveyardOnEnterEffect`.
 - `CreateTokenCopyOfTargetPermanentEffect` (`forController(PlayerSubject)`, CR 111.2; `withSubject(departedThisWay(kind))`; `ofSource()`
   for the effect's own source, as it last existed or as the source card, with the `CopyExceptions` component for no mana cost,
-  a starting loyalty and left-off abilities, CR 707.9b; entry 16 P1),
+  a starting loyalty and left-off abilities, CR 707.9b; entry 16 P1; `withPowerToughness(DynamicAmount, DynamicAmount)`
+  measured as it resolves, Saw in Half; a permanent this resolution exiled, destroyed or returned is copied from its
+  departure snapshot as it last existed, so "exile/return target X. Create a token that's a copy of it" is the verb then
+  the copy on the same target, entry 16 C41; a linked copy is `CreateTokenLinkedToCardsExiledThisWayEffect(copy)`, Hofri),
   `CreateTokenCopyOfCardEffect.of`, `AddTokenCreationEffect` and `TokenCreationReplacementSupport.withEventModifiers` (CR 506.3);
   `CreateTokenEffect` investigate N times is N events (CR 701.16a).
   `CreateTokenCopyOfTargetPermanentEffectHandler.replaceFirstTokenCreation(gd, entry, amount)` (run T1): the Esix / Mirrormind Crown /
