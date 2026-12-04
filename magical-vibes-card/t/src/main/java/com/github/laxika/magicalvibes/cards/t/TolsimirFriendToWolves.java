@@ -1,12 +1,13 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.EnteringCreatureFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -34,6 +35,6 @@ public class TolsimirFriendToWolves extends Card {
                                         Triggers.CREATURE,
                                         new PermanentHasSubtypePredicate(CardSubtype.WOLF))),
                                 ObjectRelation.YOU_CONTROL),
-                        SequenceEffect.of(new GainLifeEffect(3), new EnteringCreatureFightsTargetCreatureEffect()));
+                        SequenceEffect.of(new GainLifeEffect(3), FightEffect.fightsTarget(Subjects.triggeringOrSource())));
     }
 }

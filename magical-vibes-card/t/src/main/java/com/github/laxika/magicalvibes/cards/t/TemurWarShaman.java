@@ -1,8 +1,9 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.EnteringCreatureFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.ManifestTopCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -19,7 +20,7 @@ public class TemurWarShaman extends Card {
         target(TargetFilters.creatureAnOpponentControls())
                 .addTrigger(Triggers.turnedFaceUp(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
                         new MayEffect(
-                                new EnteringCreatureFightsTargetCreatureEffect(),
+                                FightEffect.fightsTarget(Subjects.triggeringOrSource()),
                                 "Have it fight target creature you don't control?"));
     }
 }

@@ -34,7 +34,7 @@ import com.github.laxika.magicalvibes.model.effect.AttachTargetAuraToAnotherPerm
 import com.github.laxika.magicalvibes.model.effect.BoostTargetCreaturesByPositionEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyCreaturesBlockedByTargetWallThenReturnFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.EnteringCreatureFightsTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentMayPlayWithOpponentTaxEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilOpponentBecomesMonarchEffect;
 import com.github.laxika.magicalvibes.model.effect.FlipCoinWinEffect;
@@ -275,7 +275,7 @@ class TargetPolarityGuardTest {
                 gd, new AttachTargetAuraToAnotherPermanentOfSameTypeEffect(), aiPlayerId))
                 .isEqualTo(TargetPolarity.NEUTRAL);
         assertThat(classifier.classify(gd,
-                new MayEffect(new EnteringCreatureFightsTargetCreatureEffect(), "Fight?"), aiPlayerId))
+                new MayEffect(FightEffect.fightsTarget(Subjects.triggeringOrSource()), "Fight?"), aiPlayerId))
                 .isEqualTo(TargetPolarity.HARMFUL);
         assertThat(classifier.classify(gd,
                 new ExileTargetPermanentMayPlayWithOpponentTaxEffect(), aiPlayerId))

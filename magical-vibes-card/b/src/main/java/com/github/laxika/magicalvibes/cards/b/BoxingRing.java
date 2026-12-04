@@ -1,10 +1,11 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.EnteringCreatureFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentFoughtThisTurnPredicate;
@@ -32,7 +33,7 @@ public class BoxingRing extends Card {
         target(new PermanentPredicateTargetFilter(fightTarget,
                         "Target must be a creature an opponent controls with the same mana value"), 0, 1)
                 .addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
-                        new EnteringCreatureFightsTargetCreatureEffect(fightTarget));
+                        FightEffect.fightsTarget(Subjects.triggeringOrSource(), fightTarget));
 
         addActivatedAbility(new ActivatedAbility(
                 true,

@@ -1,10 +1,10 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.SourceFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -20,7 +20,7 @@ public class PredatoryUrge extends Card {
                 new ActivatedAbility(
                         true,
                         null,
-                        List.of(new SourceFightsTargetCreatureEffect(false)),
+                        List.of(FightEffect.dealingPowerDamageToEachOther()),
                         "{T}: This creature deals damage equal to its power to target creature. "
                                 + "That creature deals damage equal to its power to this creature.",
                         TargetFilters.creature()

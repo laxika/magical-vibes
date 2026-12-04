@@ -5,7 +5,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnedPermanentFightsTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
+import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -23,10 +28,12 @@ public class BackForMore extends Card {
                 .filter(new CardTypePredicate(CardType.CREATURE))
                 .targetGraveyard(true)
                 .build());
-        addSpellEffect(new ReturnedPermanentFightsTargetCreatureEffect(
-                new PermanentAllOfPredicate(List.of(
+        // "When you do, it fights up to one target creature you don't control": a reflexive ability (CR 603.12) whose
+        // fighter is the permanent the return put onto the battlefield.
+        addSpellEffect(new ConditionalEffect(new HappenedThisWay(StepKind.RETURN), QueueReflexiveAbilityEffect.of(
+                FightEffect.fightsTarget(Subjects.returnedThisResolution(), new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
-                        new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())
-                ))));
+                        new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())))),
+                true)));
     }
 }

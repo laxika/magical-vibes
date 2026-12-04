@@ -158,6 +158,25 @@ class SkyclaveApparitionTest extends BaseCardTest {
                 .noneMatch(permanent -> permanent.getCard().getName().equals("Illusion"));
     }
 
+    @Test
+    @DisplayName("A card that left exile before the Apparition leaves gives no one an Illusion")
+    void exiledCardThatLeftExileMeansNoIllusion() {
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
+        castAndResolveApparition();
+        harness.handlePermanentChosen(player1, bearsId);
+        harness.passBothPriorities();
+        gd.removeFromExile(gd.exiledCards.getFirst().card().getId());
+
+        destroyApparition(harness.getPermanentId(player1, "Skyclave Apparition"));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .noneMatch(permanent -> permanent.getCard().getName().equals("Illusion"));
+        assertThat(gd.playerBattlefields.get(player2.getId()))
+                .noneMatch(permanent -> permanent.getCard().getName().equals("Illusion"));
+    }
+
     private void castAndResolveApparition() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

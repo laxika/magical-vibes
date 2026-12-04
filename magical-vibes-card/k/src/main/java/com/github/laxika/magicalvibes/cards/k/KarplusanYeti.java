@@ -1,9 +1,9 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.SourceFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -20,7 +20,7 @@ public class KarplusanYeti extends Card {
     public KarplusanYeti() {
         addActivatedAbility(new ActivatedAbility(
                 true, null,
-                List.of(new SourceFightsTargetCreatureEffect(false)),
+                List.of(FightEffect.dealingPowerDamageToEachOther()),
                 "{T}: This creature deals damage equal to its power to target creature. "
                         + "That creature deals damage equal to its power to this creature.",
                 TargetFilters.creature()

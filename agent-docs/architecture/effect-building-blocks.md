@@ -621,7 +621,7 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 
 - Player damage is `DealDamageEffect.to(PlayerSubject, …)` (run Damage P; Typhoon's "equal to the number of [X] that player controls" is
   `eachEvaluatedFor(PermanentCount(filter, CONTROLLER), eachOpponent())`); another permanent dealing damage is the rider
-  `DealDamageEffect.dealtBy(dealers)` (`bite`, `targetCreatureToItself`, `toEachOther`; run Damage R); fight is `SourceFightsTargetCreatureEffect` (`FightSupport.fight`);
+  `DealDamageEffect.dealtBy(dealers)` (`bite`, `targetCreatureToItself`, `toEachOther`; run Damage R); fight is `FightEffect.fightsTarget(fighter)` (`FightSupport.fight`; fighter `source()`, `triggeringOrSource()`, `attachedCreature()`, `returnedThisResolution()`);
   "each of them fights a different one of those" is `EachFightsADifferentOneEffect(fighters, opponents)` (the controller pairs
   them, every fight at once through `FightSupport.fightTogether`: Ezuri's Predation).
 - `PreventDamageToRecipientsEffect` (static prevention: `to(...)`, `toYou()`, `toYouAnd(...)`, `toEveryone()`, `fromSpells()`,

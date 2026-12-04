@@ -21,9 +21,9 @@ import java.util.UUID;
 
 /**
  * Shared "two creatures fight" resolution (CR 701.14a): each of the two creatures deals damage
- * equal to its power to the other. Used by every fight flow — the targeted
- * {@code FightTargetsEffect} spell/ability path and the deferred Guild Feud upkeep flow, which
- * fights two creatures that were just put onto the battlefield.
+ * equal to its power to the other. Used by every fight flow — {@code FightEffect}, the two-target
+ * {@code FightTargetsEffect} spell/ability path, {@code EachFightsADifferentOneEffect} and the deferred Guild Feud
+ * upkeep flow, which fights two creatures that were just put onto the battlefield.
  */
 @Component
 @RequiredArgsConstructor
@@ -92,17 +92,6 @@ public class FightSupport {
             ActionEvents.fought(gameData, fight.one(), fight.oneControllerId());
             ActionEvents.fought(gameData, fight.other(), fight.otherControllerId());
         }
-    }
-
-    /** Has {@code first} and {@code second} deal damage equal to their power to each other, without fighting. */
-    public void dealPowerDamageToEachOther(GameData gameData, StackEntry entry, Permanent first, Permanent second) {
-        if (first == null || second == null) {
-            return;
-        }
-        int firstPower = gameQueryService.getPowerBasedDamage(gameData, first);
-        int secondPower = gameQueryService.getPowerBasedDamage(gameData, second);
-        dealMutualDamage(gameData, entry, first, second, firstPower);
-        dealMutualDamage(gameData, entry, second, first, secondPower);
     }
 
     private void dealMutualDamage(GameData gameData, StackEntry entry, Permanent source,

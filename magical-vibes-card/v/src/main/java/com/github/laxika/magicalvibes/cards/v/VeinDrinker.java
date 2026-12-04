@@ -1,11 +1,11 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.SourceFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -23,7 +23,7 @@ public class VeinDrinker extends Card {
         // using its last known power, and the target deals nothing back.
         addActivatedAbility(new ActivatedAbility(
                 true, "{R}",
-                List.of(new SourceFightsTargetCreatureEffect(false)),
+                List.of(FightEffect.dealingPowerDamageToEachOther()),
                 "{R}, {T}: This creature deals damage equal to its power to target creature. "
                         + "That creature deals damage equal to its power to this creature.",
                 TargetFilters.creature()

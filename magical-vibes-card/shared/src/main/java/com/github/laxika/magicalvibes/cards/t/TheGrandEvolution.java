@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -13,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.effect.SourceFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -45,7 +45,7 @@ public class TheGrandEvolution extends Card {
                         new ActivatedAbility(
                                 false,
                                 "{1}",
-                                List.of(new SourceFightsTargetCreatureEffect()),
+                                List.of(FightEffect.fightsTarget(Subjects.source())),
                                 "{1}: This creature fights target creature you don't control.",
                                 TargetFilters.creatureAnOpponentControls()),
                         Subjects.otherCreaturesYouControl(),

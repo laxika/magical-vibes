@@ -1,8 +1,8 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.EnchantedCreatureFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -29,6 +29,6 @@ public class PitilessFists extends Card {
                 .addStaticEffect(new StaticBoostEffect(2, 2, Subjects.attachedCreature()));
 
         target(TargetFilters.creatureAnOpponentControls(), 0, 1)
-                .addTrigger(Triggers.enters(ObjectRelation.THIS), new EnchantedCreatureFightsTargetCreatureEffect());
+                .addTrigger(Triggers.enters(ObjectRelation.THIS), FightEffect.fightsTarget(Subjects.attachedCreature()));
     }
 }

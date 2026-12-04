@@ -1,9 +1,10 @@
 package com.github.laxika.magicalvibes.cards.u;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SourceFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.condition.TwoOrMoreSpellsCastLastTurn;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -30,7 +31,7 @@ public class UlrichUncontestedAlpha extends Card {
                 )),
                 "Target must be a non-Werewolf creature you don't control"
         )).addTrigger(Triggers.transformsToBackFace(ObjectRelation.THIS), new MayEffect(
-                new SourceFightsTargetCreatureEffect(),
+                FightEffect.fightsTarget(Subjects.source()),
                 "Have Ulrich fight target creature?"
         ));
 

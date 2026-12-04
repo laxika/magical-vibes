@@ -1,8 +1,9 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.SourceFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.condition.TwoOrMoreSpellsCastLastTurn;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -24,7 +25,7 @@ public class NightfallPredator extends Card {
         // {R}, {T}: Nightfall Predator fights target creature.
         addActivatedAbility(new ActivatedAbility(
                 true, "{R}",
-                List.of(new SourceFightsTargetCreatureEffect()),
+                List.of(FightEffect.fightsTarget(Subjects.source())),
                 "{R}, {T}: Nightfall Predator fights target creature.",
                 TargetFilters.creature()
         ));

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -9,7 +11,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedSelfReturnTransformedEffect;
-import com.github.laxika.magicalvibes.model.effect.SourceFightsTargetCreatureEffect;
 
 import java.util.List;
 
@@ -23,7 +24,7 @@ public class GoldenGuardian extends Card {
                 false,
                 "{2}",
                 List.of(
-                        new SourceFightsTargetCreatureEffect(),
+                        FightEffect.fightsTarget(Subjects.source()),
                         new RegisterDelayedSelfReturnTransformedEffect()
                 ),
                 "{2}: This creature fights another target creature you control. When this creature dies this turn, return it to the battlefield transformed under your control.",

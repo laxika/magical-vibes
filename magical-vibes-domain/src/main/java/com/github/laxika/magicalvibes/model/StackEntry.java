@@ -811,10 +811,13 @@ public class StackEntry {
     /**
      * Gives this entry, a reflexive ability made by {@code resolving}'s resolution ("when you do, ..."), what the
      * earlier steps of that resolution did, so it can read "the sacrificed creature" (CR 603.12, 608.2h); a card those
-     * steps exiled from a graveyard it reads as it is in exile ({@link ResolutionResults#asReadByLaterAbility()}).
+     * steps exiled from a graveyard it reads as it is in exile ({@link ResolutionResults#asReadByLaterAbility()}), and
+     * "it" of "return target creature card ... When you do, it fights ..." is the permanent those steps returned to the
+     * battlefield ({@code Subjects.returnedThisResolution()}).
      */
     public void carryResolutionResultsFrom(StackEntry resolving) {
         resolutionResults = resolving.resolutionResults.asReadByLaterAbility();
+        returnedPermanentIds.addAll(resolving.returnedPermanentIds);
     }
 
     /**

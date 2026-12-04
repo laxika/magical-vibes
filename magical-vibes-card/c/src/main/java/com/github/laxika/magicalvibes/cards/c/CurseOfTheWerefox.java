@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -10,7 +11,6 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenAttachedToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.EnteringCreatureFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -30,9 +30,8 @@ public class CurseOfTheWerefox extends Card {
         target(TargetFilters.creatureYouControl())
                 .addSpellEffect(new CreateTokenAttachedToTargetEffect(monsterRoleToken()));
         addSpellEffect(new ConditionalEffect(HappenedThisWay.created(), QueueReflexiveAbilityEffect.aboutEntryTarget(
-                new EnteringCreatureFightsTargetCreatureEffect(
-                        new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate()),
-                        true))));
+                FightEffect.fightsTarget(Subjects.triggeringOrSource(),
+                        new PermanentNotPredicate(new PermanentControlledBySourceControllerPredicate())).upToOne())));
     }
 
     private static CreateTokenEffect monsterRoleToken() {

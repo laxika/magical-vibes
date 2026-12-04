@@ -1,12 +1,13 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.EnteringCreatureFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.FightTargetsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityToCastSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedControllerSpellCastTriggerEffect;
@@ -54,7 +55,7 @@ public class BloodrageAlpha extends Card {
                 WOLF_OR_WEREWOLF,
                 List.of(new GrantTriggeredAbilityToCastSpellEffect(
                         new TriggeredAbility(Triggers.enters(ObjectRelation.THIS),
-                        new EnteringCreatureFightsTargetCreatureEffect(CREATURE_YOU_DONT_CONTROL, true)))));
+                        FightEffect.fightsTarget(Subjects.triggeringOrSource(), CREATURE_YOU_DONT_CONTROL).upToOne()))));
 
         addTrigger(Triggers.enters(ObjectRelation.THIS), new ChooseOneAtTriggerTimeEffect(new ChooseOneEffect(List.of(
                 new ChooseOneEffect.ChooseOneOption(

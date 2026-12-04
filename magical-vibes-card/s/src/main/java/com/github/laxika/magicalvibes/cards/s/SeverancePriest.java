@@ -5,10 +5,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.amount.ImprintedCardManaValue;
+import com.github.laxika.magicalvibes.model.amount.TotalManaValueOfCardsExiledWithSource;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardsFromTargetHandEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenForImprintedCardOwnerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.HandChoiceDestination;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -31,8 +31,9 @@ public class SeverancePriest extends Card {
                         .withUpTo(true));
 
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
-                new CreateTokenForImprintedCardOwnerEffect(new CreateTokenEffect(
-                        "Spirit", new ImprintedCardManaValue(), new ImprintedCardManaValue(),
-                        CardColor.WHITE, List.of(CardSubtype.SPIRIT), Set.of(), Set.of())));
+                new CreateTokenEffect("Spirit", new TotalManaValueOfCardsExiledWithSource(),
+                        new TotalManaValueOfCardsExiledWithSource(), CardColor.WHITE, List.of(CardSubtype.SPIRIT),
+                        Set.of(), Set.of())
+                        .forController(Subjects.ownersOf(Subjects.exiledWithSource())));
     }
 }

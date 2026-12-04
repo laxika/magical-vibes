@@ -60,6 +60,22 @@ class SeverancePriestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A card that left exile before the Priest leaves gives no one a Spirit")
+    void exiledCardThatLeftExileMeansNoToken() {
+        Card exiled = new GrizzlyBears();
+        castAndResolveEtb(List.of(exiled));
+        harness.handleCardChosen(player1, 0);
+        gd.removeFromExile(exiled.getId());
+
+        destroyPriest();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .noneMatch(permanent -> permanent.getCard().getName().equals("Spirit"));
+        assertThat(gd.playerBattlefields.get(player2.getId()))
+                .noneMatch(permanent -> permanent.getCard().getName().equals("Spirit"));
+    }
+
+    @Test
     @DisplayName("If no card is exiled, leaving creates no token")
     void noExiledCardMeansNoToken() {
         castAndResolveEtb(List.of(new Forest()));

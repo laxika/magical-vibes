@@ -1,9 +1,10 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SourceFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.TributeEffect;
 import com.github.laxika.magicalvibes.model.effect.TributeNotPaidEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -29,7 +30,7 @@ public class NessianWildsRavager extends Card {
                 "Target must be another creature"
         )).addTrigger(Triggers.enters(ObjectRelation.THIS), new TributeNotPaidEffect(
                 new MayEffect(
-                        new SourceFightsTargetCreatureEffect(),
+                        FightEffect.fightsTarget(Subjects.source()),
                         "Have it fight another target creature?"
                 )
         ));

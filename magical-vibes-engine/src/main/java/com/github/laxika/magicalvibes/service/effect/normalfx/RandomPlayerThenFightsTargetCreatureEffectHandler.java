@@ -5,16 +5,28 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.RandomPlayerThenFightsTargetCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.SourceFightsTargetCreatureControlledByPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentControlledByTriggeringPlayerPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
 /** Resolves Strax's random-player reflexive fight ability. */
 @Component
 @RequiredArgsConstructor
 public class RandomPlayerThenFightsTargetCreatureEffectHandler implements NormalEffectHandlerBean {
+
+    /** "[This creature] fights another target creature that player controls": the reflexive ability's fight. */
+    private static final FightEffect FIGHT_ANOTHER_CREATURE_THAT_PLAYER_CONTROLS = FightEffect.fightsTarget(
+            Subjects.source(), new PermanentAllOfPredicate(List.of(
+                    new PermanentControlledByTriggeringPlayerPredicate(),
+                    new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate()))));
 
     private final QueueReflexiveAbilityEffectHandler queueReflexiveAbilityEffectHandler;
 
@@ -33,7 +45,7 @@ public class RandomPlayerThenFightsTargetCreatureEffectHandler implements Normal
                 ThreadLocalRandom.current().nextInt(gameData.orderedPlayerIds.size()));
         // "That player" of the reflexive ability is the player chosen at random, recorded as its triggering player.
         queueReflexiveAbilityEffectHandler.resolve(gameData, entry,
-                new QueueReflexiveAbilityEffect(new SourceFightsTargetCreatureControlledByPlayerEffect()),
+                new QueueReflexiveAbilityEffect(FIGHT_ANOTHER_CREATURE_THAT_PLAYER_CONTROLS),
                 record -> record.setTriggeringPlayerId(selectedPlayerId));
     }
 }

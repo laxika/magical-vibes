@@ -1,10 +1,11 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.EnteringCreatureFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantFlashToCardTypeThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityToCastSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -29,7 +30,7 @@ public class CherishedHatchling extends Card {
                 RegisterDelayedControllerSpellCastTriggerEffect.thisTurn(
                         new CardSubtypePredicate(CardSubtype.DINOSAUR), List.of(new GrantTriggeredAbilityToCastSpellEffect(
                         new TriggeredAbility(Triggers.enters(ObjectRelation.THIS),
-                        new MayEffect(new EnteringCreatureFightsTargetCreatureEffect(
+                        new MayEffect(FightEffect.fightsTarget(Subjects.triggeringOrSource(),
                                 new PermanentAllOfPredicate(List.of(
                                         new PermanentIsCreaturePredicate(),
                                         new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate())

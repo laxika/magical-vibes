@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -16,7 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.effect.SourceFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -52,7 +52,7 @@ public class GargantuanGorilla extends Card {
         // creature deals damage equal to its power to this creature. (fight mechanic)
         addActivatedAbility(new ActivatedAbility(
                 true, null,
-                List.of(new SourceFightsTargetCreatureEffect(false)),
+                List.of(FightEffect.dealingPowerDamageToEachOther()),
                 "{T}: This creature deals damage equal to its power to another target creature. "
                         + "That creature deals damage equal to its power to this creature.",
                 new PermanentPredicateTargetFilter(

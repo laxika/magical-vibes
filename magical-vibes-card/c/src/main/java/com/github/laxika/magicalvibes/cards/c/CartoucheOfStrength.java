@@ -1,9 +1,9 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.EnchantedCreatureFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
@@ -38,7 +38,7 @@ public class CartoucheOfStrength extends Card {
         // When this Aura enters, you may have enchanted creature fight target creature an opponent controls.
         target(TargetFilters.creatureAnOpponentControls())
                 .addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
-                        new EnchantedCreatureFightsTargetCreatureEffect(),
+                        FightEffect.fightsTarget(Subjects.attachedCreature()),
                         "Have enchanted creature fight target creature an opponent controls?"
                 ));
     }

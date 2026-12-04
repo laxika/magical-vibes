@@ -832,10 +832,8 @@ public class TargetPolarityClassifier {
 
             // Other harm: fights, steals, strips, debuffs, forced blocks.
             entry("DestroyAttachmentsOnTargetCreatureEffect", TargetPolarity.HARMFUL),
-            entry("EnchantedCreatureFightsTargetCreatureEffect", TargetPolarity.HARMFUL),
-            entry("EnteringCreatureFightsTargetCreatureEffect", TargetPolarity.HARMFUL),
             entry("FightTargetsEffect", TargetPolarity.HARMFUL),
-            entry("SourceFightsTargetCreatureEffect", TargetPolarity.HARMFUL),
+            entry("FightEffect", TargetPolarity.HARMFUL),
             // Perpetually granted by Traumatic Prank.
             entry("CantBlockEffect", TargetPolarity.HARMFUL),
             entry("GainControlOfTargetAuraEffect", TargetPolarity.HARMFUL),

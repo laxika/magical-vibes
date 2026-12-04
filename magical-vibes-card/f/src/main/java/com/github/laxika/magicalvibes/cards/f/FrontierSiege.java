@@ -1,12 +1,13 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseModeOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.EnteringCreatureFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.condition.SourceHasChosenMode;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -46,7 +47,7 @@ public class FrontierSiege extends Card {
                                 ObjectRelation.ANOTHER_YOU_CONTROL),
                         TriggerOptions.DEFAULT.withEventCondition(new SourceHasChosenMode(DRAGONS)),
                         new MayEffect(
-                                new EnteringCreatureFightsTargetCreatureEffect(),
+                                FightEffect.fightsTarget(Subjects.triggeringOrSource()),
                                 "Have that creature fight target creature you don't control?"));
     }
 }

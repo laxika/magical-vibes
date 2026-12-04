@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -8,7 +10,6 @@ import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfAndReturnTransformedEffect;
-import com.github.laxika.magicalvibes.model.effect.SourceFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
@@ -21,7 +22,7 @@ import java.util.List;
 public class IfritWardenOfInferno extends Card {
 
     public IfritWardenOfInferno() {
-        addTrigger(Triggers.chapter(1), new SourceFightsTargetCreatureEffect());
+        addTrigger(Triggers.chapter(1), FightEffect.fightsTarget(Subjects.source()));
         setSagaChapterTargetGroups(1, List.of(
                 new SagaChapterTargetGroup(new PermanentPredicateTargetFilter(
                         new PermanentAllOfPredicate(List.of(

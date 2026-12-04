@@ -1,11 +1,12 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SourceFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -35,7 +36,7 @@ public class SkophosMazeWarden extends Card {
                                 new PermanentNamedPredicate("Labyrinth of Skophos"),
                                 new PermanentControlledBySourceControllerPredicate()))),
                 new MayEffect(
-                        new SourceFightsTargetCreatureEffect(),
+                        FightEffect.fightsTarget(Subjects.source()),
                         "Have Skophos Maze-Warden fight that creature?"));
     }
 }

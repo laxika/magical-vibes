@@ -1,9 +1,9 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SourceFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -25,7 +25,7 @@ public class CyclopsGladiator extends Card {
                 "Target must be a creature the defending player controls"
         ))
                 .addTrigger(Triggers.attacks(), new MayEffect(
-                        new SourceFightsTargetCreatureEffect(false),
+                        FightEffect.dealingPowerDamageToEachOther(),
                         "Deal damage equal to power to target creature? That creature deals damage equal to its power back."
                 ));
     }

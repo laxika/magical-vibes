@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokensForExiledCardsWithSourceEffect;
+import com.github.laxika.magicalvibes.model.amount.TotalManaValueOfCardsExiledWithSource;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -41,9 +42,12 @@ public class SkyclaveApparition extends Card {
         ), 0, 1).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 new ExileTargetPermanentEffect().withSource());
 
+        // "The exiled card's owner creates an X/X ... where X is the mana value of the exiled card": each owner of a card
+        // exiled with it creates one token, sized by the total mana value of all those cards (the card's ruling).
         addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
-                new CreateTokensForExiledCardsWithSourceEffect(new CreateTokenEffect(
-                        "Illusion", 0, 0, CardColor.BLUE,
-                        List.of(CardSubtype.ILLUSION), Set.of(), Set.of())));
+                new CreateTokenEffect("Illusion", new TotalManaValueOfCardsExiledWithSource(),
+                        new TotalManaValueOfCardsExiledWithSource(), CardColor.BLUE,
+                        List.of(CardSubtype.ILLUSION), Set.of(), Set.of())
+                        .forController(Subjects.ownersOf(Subjects.exiledWithSource())));
     }
 }

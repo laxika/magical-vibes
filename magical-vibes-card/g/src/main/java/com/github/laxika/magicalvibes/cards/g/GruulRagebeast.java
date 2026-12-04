@@ -1,8 +1,9 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.EnteringCreatureFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -14,7 +15,7 @@ public class GruulRagebeast extends Card {
         // Whenever this creature or another creature you control enters, that creature fights
         // target creature an opponent controls.
         addTrigger(Triggers.enters(Triggers.CREATURE, ObjectRelation.YOU_CONTROL),
-                new EnteringCreatureFightsTargetCreatureEffect());
+                FightEffect.fightsTarget(Subjects.triggeringOrSource()));
         target(TargetFilters.creatureAnOpponentControls());
     }
 }

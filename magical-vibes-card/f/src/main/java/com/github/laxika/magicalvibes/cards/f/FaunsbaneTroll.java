@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.effect.FightEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
@@ -14,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.MarkTargetCreatureExileInsteadOfDieThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.effect.SourceFightsTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -45,7 +45,7 @@ public class FaunsbaneTroll extends Card {
                                         new PermanentAttachedToSourcePermanentPredicate())),
                                 "an Aura attached to this creature"),
                         new MarkTargetCreatureExileInsteadOfDieThisTurnEffect(),
-                        new SourceFightsTargetCreatureEffect()),
+                        FightEffect.fightsTarget(Subjects.source())),
                 "{1}, Sacrifice an Aura attached to this creature: This creature fights target creature "
                         + "you don't control. If that creature would die this turn, exile it instead. "
                         + "Activate only as a sorcery.",
