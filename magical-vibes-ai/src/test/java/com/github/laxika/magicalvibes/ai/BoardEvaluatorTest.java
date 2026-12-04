@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.m.MoraugFuryOfAkoum;
 import com.github.laxika.magicalvibes.cards.a.AbattoirGhoul;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.b.BaneslayerAngel;
@@ -1054,5 +1055,22 @@ class BoardEvaluatorTest {
             perm.setSummoningSick(false);
             return perm;
         }
+    }
+
+    @Test
+    @DisplayName("A lord whose boost is read from each creature scores each creature at its boost now")
+    void perCreatureLordBonusReadsEachCreature() {
+        gd.playerBattlefields.get(player1.getId()).clear();
+        gd.playerBattlefields.get(player2.getId()).clear();
+        Permanent moraug = new Permanent(new MoraugFuryOfAkoum());
+        Permanent bears = new Permanent(new GrizzlyBears());
+        gd.playerBattlefields.get(player1.getId()).add(moraug);
+        gd.playerBattlefields.get(player1.getId()).add(bears);
+        double beforeAttacking = evaluator.creatureThreatScore(gd, moraug, player1.getId(), player2.getId());
+
+        bears.setAttacksThisTurn(2);
+        double afterTwoAttacks = evaluator.creatureThreatScore(gd, moraug, player1.getId(), player2.getId());
+
+        assertThat(afterTwoAttacks - beforeAttacking).isCloseTo(6.0, org.assertj.core.data.Offset.offset(0.001));
     }
 }

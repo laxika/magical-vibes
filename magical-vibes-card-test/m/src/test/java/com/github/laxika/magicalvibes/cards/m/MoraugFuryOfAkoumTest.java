@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -15,6 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MoraugFuryOfAkoumTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Each creature you control gets +1/+0 for each time it has attacked this turn")
     void boostsEachCreatureByItsNumberOfAttacksThisTurn() {
         Permanent moraug = addCreatureReady(player1, new MoraugFuryOfAkoum());
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
@@ -40,6 +42,7 @@ class MoraugFuryOfAkoumTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Landfall in your main phase adds a combat that untaps your creatures")
     void landfallDuringMainPhaseAddsCombatAndUntapsControlledCreatures() {
         addCreatureReady(player1, new MoraugFuryOfAkoum());
         Permanent tappedBear = addCreatureReady(player1, new GrizzlyBears());
@@ -65,6 +68,7 @@ class MoraugFuryOfAkoumTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A precombat landfall combat is followed directly by the regular combat")
     void precombatLandfallCombatIsFollowedDirectlyByRegularCombat() {
         addCreatureReady(player1, new MoraugFuryOfAkoum());
         harness.forceActivePlayer(player1);
@@ -85,6 +89,7 @@ class MoraugFuryOfAkoumTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A postcombat landfall combat adds no main phase")
     void postcombatLandfallDoesNotAddAMainPhase() {
         Permanent moraug = addCreatureReady(player1, new MoraugFuryOfAkoum());
         moraug.tap();
@@ -106,6 +111,7 @@ class MoraugFuryOfAkoumTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Several landfalls add consecutive combats")
     void multipleLandfallsAddConsecutiveCombats() {
         Permanent moraug = addCreatureReady(player1, new MoraugFuryOfAkoum());
         harness.forceActivePlayer(player1);
@@ -132,6 +138,7 @@ class MoraugFuryOfAkoumTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land entering during combat does not trigger landfall")
     void landEnteringDuringCombatDoesNotTrigger() {
         addCreatureReady(player1, new MoraugFuryOfAkoum());
         harness.forceActivePlayer(player1);
@@ -146,6 +153,7 @@ class MoraugFuryOfAkoumTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land entering during the opponent's main phase does not trigger landfall")
     void landEnteringDuringOpponentsMainPhaseDoesNotTrigger() {
         addCreatureReady(player1, new MoraugFuryOfAkoum());
         harness.forceActivePlayer(player2);
@@ -159,6 +167,7 @@ class MoraugFuryOfAkoumTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's land does not trigger landfall")
     void opponentsLandDoesNotTriggerDuringControllersMainPhase() {
         addCreatureReady(player1, new MoraugFuryOfAkoum());
         harness.forceActivePlayer(player1);
@@ -172,6 +181,7 @@ class MoraugFuryOfAkoumTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counts attacks made before Moraug entered and stops boosting when it leaves")
     void countsAttacksBeforeMoraugEnteredAndStopsBoostingWhenItLeaves() {
         Permanent bear = addCreatureReady(player1, new GrizzlyBears());
         addCreatureReady(player2, new GrizzlyBears());

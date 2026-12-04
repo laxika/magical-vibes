@@ -42,7 +42,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.RegenerationEffect;
 import com.github.laxika.magicalvibes.model.effect.RemovalEffect;
 import com.github.laxika.magicalvibes.model.effect.RemovalKind;
-import com.github.laxika.magicalvibes.model.effect.StaticCreatureBoostEffect;
 import com.github.laxika.magicalvibes.networking.message.ActivateAbilityRequest;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.networking.message.DeclareAttackersRequest;
@@ -495,7 +494,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             if (gameData.baseManaCostOf(card) == null) continue;
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
 
-            CombatRelevance relevance = classifyCombatRelevance(card);
+            CombatRelevance relevance = classifyCombatRelevance(gameData, card);
             if (relevance == CombatRelevance.NON_COMBAT) continue;
 
             switch (relevance) {
@@ -524,20 +523,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 }
                 case PUMP -> {
                     if (attackers.isEmpty()) break;
-                    int totalBoost = 0;
-                    for (CardEffect effect : card.getStaticEffects()) {
-                        if (effect instanceof StaticCreatureBoostEffect boost && boost.powerBoost() > 0
-                                && GrantSubjectShapes.namesCreaturesYouControl(
-                                        boost.subject())) {
-                            for (Permanent attacker : attackers) {
-                                if (boost.filter() == null
-                                        || predicateEvaluationService.matchesPermanentPredicate(
-                                                gameData, attacker, boost.filter())) {
-                                    totalBoost += boost.powerBoost();
-                                }
-                            }
-                        }
-                    }
+                    int totalBoost = powerBoostToAttackers(gameData, card, attackers);
                     if (totalBoost >= 2) {
                         double value = spellEvaluator.estimateSpellValue(
                                 gameData, card, aiPlayer.getId());
@@ -630,7 +616,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             if (isInstantSpeedCard(card) || card.hasType(CardType.LAND)) continue;
             if (gameData.baseManaCostOf(card) == null) continue;
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
-            if (classifyCombatRelevance(card) != CombatRelevance.REMOVAL) continue;
+            if (classifyCombatRelevance(gameData, card) != CombatRelevance.REMOVAL) continue;
 
             for (Permanent blocker : blockers) {
                 if (!canEffectRemoveCreature(gameData, card, blocker)) continue;
@@ -681,20 +667,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             if (!isSpellCastable(gameData, card, virtualPool)) continue;
 
             // Check for static power boost effects (lord/anthem)
-            int totalBoost = 0;
-            for (CardEffect effect : card.getStaticEffects()) {
-                if (effect instanceof StaticCreatureBoostEffect boost && boost.powerBoost() > 0
-                        && GrantSubjectShapes.namesCreaturesYouControl(
-                                boost.subject())) {
-                    for (Permanent attacker : attackers) {
-                        if (boost.filter() == null
-                                || predicateEvaluationService.matchesPermanentPredicate(
-                                        gameData, attacker, boost.filter())) {
-                            totalBoost += boost.powerBoost();
-                        }
-                    }
-                }
-            }
+            int totalBoost = powerBoostToAttackers(gameData, card, attackers);
 
             if (totalBoost <= 0) continue;
 
@@ -903,10 +876,38 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
     }
 
     /**
+     * The power a lord or anthem creature card in hand would add to {@code attackers}: each of its static boosts over
+     * creatures you control, read for each attacker it reaches ({@link StaticBoostReading}), counting positive power
+     * boosts only.
+     */
+    private int powerBoostToAttackers(GameData gameData, Card card, List<Permanent> attackers) {
+        int totalBoost = 0;
+        for (CardEffect effect : card.getStaticEffects()) {
+            StaticBoostReading nominal = StaticBoostReading.of(amountEvaluationService, gameData, effect, null,
+                    aiPlayer.getId());
+            if (nominal == null || !GrantSubjectShapes.namesCreaturesYouControl(nominal.subject())) {
+                continue;
+            }
+            for (Permanent attacker : attackers) {
+                if (nominal.filter() != null && !predicateEvaluationService.matchesPermanentPredicate(
+                        gameData, attacker, nominal.filter())) {
+                    continue;
+                }
+                int power = StaticBoostReading.of(amountEvaluationService, gameData, effect, null,
+                        aiPlayer.getId(), attacker).powerBoost();
+                if (power > 0) {
+                    totalBoost += power;
+                }
+            }
+        }
+        return totalBoost;
+    }
+
+    /**
      * Classifies a sorcery-speed spell's combat relevance to determine whether it
      * should be cast precombat (affects the attack) or can wait until postcombat.
      */
-    private CombatRelevance classifyCombatRelevance(Card card) {
+    private CombatRelevance classifyCombatRelevance(GameData gameData, Card card) {
         for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
             if (isSingleEffectRemoval(effect)) return CombatRelevance.REMOVAL;
         }
@@ -918,9 +919,10 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             if (card.getKeywords().contains(Keyword.HASTE)) return CombatRelevance.HASTE_CREATURE;
 
             for (CardEffect effect : card.getStaticEffects()) {
-                if (effect instanceof StaticCreatureBoostEffect boost && boost.powerBoost() > 0
-                        && GrantSubjectShapes.namesCreaturesYouControl(
-                                boost.subject())) {
+                StaticBoostReading boost = StaticBoostReading.of(amountEvaluationService, gameData, effect, null,
+                        aiPlayer.getId());
+                if (boost != null && boost.powerBoost() > 0
+                        && GrantSubjectShapes.namesCreaturesYouControl(boost.subject())) {
                     return CombatRelevance.PUMP;
                 }
             }

@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.RemovalEffect;
 import com.github.laxika.magicalvibes.model.effect.RemovalKind;
-import com.github.laxika.magicalvibes.model.effect.StaticCreatureBoostEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
@@ -34,6 +33,7 @@ import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 
 import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -358,33 +358,32 @@ public class BoardEvaluator {
 
     /**
      * Calculates the bonus value of a permanent that acts as a lord/anthem source.
-     * Counts how many allied creatures benefit from each static boost and scores accordingly.
+     * Scores each allied creature a static boost reaches at the boost it gives that creature now
+     * ({@link StaticBoostReading}, the weights of creatureScore), and each keyword grant per creature.
      */
     private double lordBonus(GameData gameData, Permanent perm, UUID controllerId) {
         double bonus = 0;
         List<Permanent> controllerBattlefield = gameData.playerBattlefields.getOrDefault(controllerId, List.of());
 
         for (CardEffect effect : perm.getCard().getStaticEffects()) {
-            if (effect instanceof StaticCreatureBoostEffect boost) {
-                PermanentSubject subject = boost.subject();
-                if (!GrantSubjectShapes.namesAnthemSet(subject)) {
+            StaticBoostReading nominal = StaticBoostReading.of(amountEvaluationService, gameData, effect, perm,
+                    controllerId);
+            if (nominal != null) {
+                if (!GrantSubjectShapes.namesAnthemSet(nominal.subject())) {
                     continue;
                 }
-                int buffedCount = countBuffedCreatures(gameData, perm, controllerId, controllerBattlefield,
-                        boost.filter(), subject);
-                // Use same weights as creatureScore: power*3 + toughness*1.5
-                double perCreatureValue = boost.powerBoost() * 3.0 + boost.toughnessBoost() * 1.5;
-                if (boost.grantedKeywords() != null) {
-                    perCreatureValue += boost.grantedKeywords().size() * 3.0;
+                for (Permanent buffed : buffedCreatures(gameData, perm, controllerId, controllerBattlefield,
+                        nominal.filter(), nominal.subject())) {
+                    bonus += StaticBoostReading.of(amountEvaluationService, gameData, effect, perm, controllerId,
+                            buffed).perCreatureValue();
                 }
-                bonus += buffedCount * perCreatureValue;
             } else if (effect instanceof KeywordGrantingEffect grant) {
                 PermanentSubject subject = grant.subject();
                 if (!GrantSubjectShapes.namesAnthemSet(subject)) {
                     continue;
                 }
-                int buffedCount = countBuffedCreatures(gameData, perm, controllerId, controllerBattlefield,
-                        grant.filter(), subject);
+                int buffedCount = buffedCreatures(gameData, perm, controllerId, controllerBattlefield,
+                        grant.filter(), subject).size();
                 double perCreatureValue = grant.keywords().size() * 3.0;
                 bonus += buffedCount * perCreatureValue;
             }
@@ -393,21 +392,21 @@ public class BoardEvaluator {
     }
 
     /**
-     * How many of the controller's creatures the static ability's set names (the engine's static membership check,
-     * so an "other creatures" set leaves out the source) and its own filter matches.
+     * The controller's creatures the static ability's set names (the engine's static membership check, so an "other
+     * creatures" set leaves out the source) and its own filter matches.
      */
-    private int countBuffedCreatures(GameData gameData, Permanent source, UUID controllerId,
-                                     List<Permanent> battlefield,
-                                     com.github.laxika.magicalvibes.model.filter.PermanentPredicate filter,
-                                     PermanentSubject subject) {
-        int count = 0;
+    private List<Permanent> buffedCreatures(GameData gameData, Permanent source, UUID controllerId,
+                                            List<Permanent> battlefield,
+                                            com.github.laxika.magicalvibes.model.filter.PermanentPredicate filter,
+                                            PermanentSubject subject) {
+        List<Permanent> buffed = new ArrayList<>();
         FilterContext ctx = FilterContext.of(gameData);
         for (Permanent p : battlefield) {
             if (!gameQueryService.staticSubjectNames(gameData, source, controllerId, controllerId, p, subject)) continue;
             if (filter != null && !predicateEvaluationService.matchesPermanentPredicate(p, filter, ctx)) continue;
-            count++;
+            buffed.add(p);
         }
-        return count;
+        return buffed;
     }
 
     /**

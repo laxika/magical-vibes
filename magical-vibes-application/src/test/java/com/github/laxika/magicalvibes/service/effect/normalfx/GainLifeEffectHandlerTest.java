@@ -95,6 +95,38 @@ class GainLifeEffectHandlerTest {
         verify(lifeSupport).applyGainLife(gameData, thirdId, 3, null, entry.getCard(), entry.getEntryType());
     }
 
+    @Test
+    @DisplayName("Each target player's amount is evaluated with that player as its controller")
+    void eachTargetPlayerAmountIsEvaluatedForThatPlayer() {
+        DynamicAmount amount = new AmountThisWay(StepKind.DESTROY);
+        GainLifeEffect effect = new GainLifeEffect(amount, Subjects.targetPlayer());
+        when(subjectResolutionService.players(gameData, entry, effect, Subjects.targetPlayer()))
+                .thenReturn(List.of(controllerId, opponentId));
+        when(amountEvaluationService.evaluate(eq(gameData), eq(amount), evaluatedFor(controllerId))).thenReturn(2);
+        when(amountEvaluationService.evaluate(eq(gameData), eq(amount), evaluatedFor(opponentId))).thenReturn(5);
+
+        handler.resolve(gameData, entry, effect);
+
+        verify(lifeSupport).applyGainLife(gameData, controllerId, 2, null, entry.getCard(), entry.getEntryType());
+        verify(lifeSupport).applyGainLife(gameData, opponentId, 5, null, entry.getCard(), entry.getEntryType());
+    }
+
+    @Test
+    @DisplayName("With the amount for you, every target player gains the amount evaluated once for the controller")
+    void amountForYouIsEvaluatedOnceForTheController() {
+        DynamicAmount amount = new AmountThisWay(StepKind.DESTROY);
+        GainLifeEffect effect = new GainLifeEffect(amount, Subjects.targetPlayer()).withAmountForYou();
+        when(subjectResolutionService.players(gameData, entry, effect, Subjects.targetPlayer()))
+                .thenReturn(List.of(controllerId, opponentId));
+        when(amountEvaluationService.evaluate(eq(gameData), eq(amount), evaluatedFor(controllerId))).thenReturn(4);
+
+        handler.resolve(gameData, entry, effect);
+
+        verify(amountEvaluationService).evaluate(eq(gameData), eq(amount), any());
+        verify(lifeSupport).applyGainLife(gameData, controllerId, 4, null, entry.getCard(), entry.getEntryType());
+        verify(lifeSupport).applyGainLife(gameData, opponentId, 4, null, entry.getCard(), entry.getEntryType());
+    }
+
     private static AmountContext evaluatedFor(UUID playerId) {
         return argThat(context -> context != null && playerId.equals(context.controllerId()));
     }

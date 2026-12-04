@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
+import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
+import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.cards.c.CrystallineArmor;
+import com.github.laxika.magicalvibes.cards.h.HuntersFeast;
 import com.github.laxika.magicalvibes.model.amount.ChosenCreatureOrWarpedCardPower;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
@@ -43,6 +49,7 @@ import com.github.laxika.magicalvibes.cards.s.Stun;
 import com.github.laxika.magicalvibes.cards.w.WallOfFire;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -70,6 +77,7 @@ import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -1973,5 +1981,53 @@ class SpellEvaluatorTest {
                 new com.github.laxika.magicalvibes.cards.t.Tremor(), player1.getId());
 
         assertThat(withGroundCreature).isGreaterThan(empty);
+    }
+
+    @Nested
+    @DisplayName("Life gain for a target player")
+    class TargetPlayerLifeGain {
+
+        @Test
+        @DisplayName("Any number of target players gaining life scores as the AI's own gain")
+        void anyNumberOfTargetPlayersGainScoresOwnGain() {
+            assertThat(spellEvaluator.estimateSpellValue(gd, new HuntersFeast(), player1.getId())).isGreaterThan(0);
+        }
+
+        @Test
+        @DisplayName("A gain for target opponent is not scored as the AI's own gain")
+        void targetOpponentGainIsNotScored() {
+            double anyPlayer = spellEvaluator.estimateSpellValue(gd, targetPlayerGains(PlayerRelation.ANY),
+                    player1.getId());
+            double opponentOnly = spellEvaluator.estimateSpellValue(gd, targetPlayerGains(PlayerRelation.OPPONENT),
+                    player1.getId());
+
+            assertThat(anyPlayer).isGreaterThan(opponentOnly);
+        }
+
+        private Card targetPlayerGains(PlayerRelation relation) {
+            Card card = new Card();
+            card.setName("Test Gift of Life");
+            card.setType(CardType.SORCERY);
+            card.target(new PlayerPredicateTargetFilter(new PlayerRelationPredicate(relation), "player"))
+                    .addSpellEffect(new GainLifeEffect(5, Subjects.targetPlayer()));
+            return card;
+        }
+    }
+
+    @Test
+    @DisplayName("A dynamic Aura is valued at the boost it gives now")
+    void dynamicAuraValuedAtItsCurrentBoost() {
+        Permanent bears = new Permanent(new GrizzlyBears());
+        bears.setSummoningSick(false);
+        gd.playerBattlefields.get(player1.getId()).add(bears);
+        gd.playerBattlefields.get(player1.getId()).add(new Permanent(new Forest()));
+        double oneLand = spellEvaluator.estimateSpellValue(gd, new CrystallineArmor(), player1.getId());
+
+        for (int i = 0; i < 3; i++) {
+            gd.playerBattlefields.get(player1.getId()).add(new Permanent(new Forest()));
+        }
+        double fourLands = spellEvaluator.estimateSpellValue(gd, new CrystallineArmor(), player1.getId());
+
+        assertThat(fourLands).isGreaterThan(oneLand);
     }
 }

@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.ai.CombatDamageAssignmentHeuristic;
 import com.github.laxika.magicalvibes.ai.CombatSimulator;
 import com.github.laxika.magicalvibes.ai.SizeGatedRemovalPump;
 import com.github.laxika.magicalvibes.ai.SpellEvaluator;
+import com.github.laxika.magicalvibes.ai.StaticBoostReading;
 import com.github.laxika.magicalvibes.ai.TargetPolarity;
 import com.github.laxika.magicalvibes.ai.TargetPolarityClassifier;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -51,7 +52,6 @@ import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
-import com.github.laxika.magicalvibes.model.effect.StaticCreatureBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.TapAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
@@ -1732,8 +1732,8 @@ public class GameSimulator {
             }
             boolean isBeneficial = false;
             for (CardEffect effect : card.getStaticEffects()) {
-                if ((effect instanceof StaticCreatureBoostEffect boost
-                        && GrantSubjectShapes.namesAttachedCreature(boost.subject()))
+                PermanentSubject boosted = StaticBoostReading.boostSubject(effect);
+                if ((boosted != null && GrantSubjectShapes.namesAttachedCreature(boosted))
                         || (effect instanceof KeywordGrantingEffect grant
                         && GrantSubjectShapes.namesAttachedCreature(grant.subject()))) {
                     isBeneficial = true;

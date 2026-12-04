@@ -91,6 +91,7 @@ import com.github.laxika.magicalvibes.model.amount.CountersOnTargetPermanent;
 import com.github.laxika.magicalvibes.model.amount.CreatureCardsExiledWithSource;
 import com.github.laxika.magicalvibes.model.amount.CreatureCardsInGraveyardFromBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.amount.TimesSourceRegeneratedThisTurn;
+import com.github.laxika.magicalvibes.model.amount.TimesSourceAttacked;
 import com.github.laxika.magicalvibes.model.amount.TimesSourceMutated;
 import com.github.laxika.magicalvibes.model.amount.TimesSourceAbilityResolvedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.TokensCreatedThisTurn;
@@ -766,6 +767,9 @@ public class AmountEvaluationService {
             }
             case TimesSourceRegeneratedThisTurn ignored ->
                     ctx.sourcePermanent() == null ? 0 : ctx.sourcePermanent().getTimesRegeneratedThisTurn();
+            case TimesSourceAttacked attacked -> ctx.sourcePermanent() == null ? 0
+                    : attacked.wholeGame() ? ctx.sourcePermanent().getAttacksThisGame()
+                    : ctx.sourcePermanent().getAttacksThisTurn();
             case TokensCreatedThisTurn ignored ->
                     ctx.controllerId() == null ? 0
                             : gameData.tokensCreatedThisTurn.getOrDefault(ctx.controllerId(), 0);

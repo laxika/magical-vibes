@@ -38,7 +38,6 @@ import com.github.laxika.magicalvibes.model.condition.GiftPromised;
 import com.github.laxika.magicalvibes.model.effect.RegenerationEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.StaticCreatureBoostEffect;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastTimeCreatureTypeChoiceEffect;
@@ -46,6 +45,9 @@ import com.github.laxika.magicalvibes.model.effect.CastTargetInstantOrSorceryFro
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.KeywordGrantingEffect;
+import com.github.laxika.magicalvibes.model.effect.LifeGainEffect;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
+import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromOpponentGraveyardOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
@@ -162,6 +164,11 @@ class AiTargetSelector {
                     : legalTargets.validPlayerIds().getFirst();
         }
         if (allowedTargets.contains(TargetType.PLAYER) && !allowedTargets.contains(TargetType.PERMANENT)) {
+            // "Target player gains 7 life and draws two cards", "target player takes an extra turn": the AI's own gain.
+            if (card.getCastingCostsAndSpellEffects().stream().anyMatch(AiTargetSelector::benefitsItsTargetPlayer)
+                    && legalTargets.validPlayerIds().contains(aiPlayerId)) {
+                return aiPlayerId;
+            }
             if (opponentId != null
                     && !gameQueryService.playerHasShroud(gameData, opponentId)
                     && !gameQueryService.playerHasHexproof(gameData, opponentId)) {
@@ -206,8 +213,8 @@ class AiTargetSelector {
         boolean isBeneficial = false;
         if (card.isAura()) {
             for (CardEffect effect : card.getStaticEffects()) {
-                if ((effect instanceof StaticCreatureBoostEffect boost
-                        && GrantSubjectShapes.namesAttachedCreature(boost.subject()))
+                PermanentSubject boosted = StaticBoostReading.boostSubject(effect);
+                if ((boosted != null && GrantSubjectShapes.namesAttachedCreature(boosted))
                         || (effect instanceof KeywordGrantingEffect grant
                         && GrantSubjectShapes.namesAttachedCreature(grant.subject()))) {
                     isBeneficial = true;
@@ -797,7 +804,7 @@ class AiTargetSelector {
                     unavailable.addAll(chosen);
                     UUID player = pickPlayerTargetForGroup(
                             gameData, aiPlayerId, opponentId, st.getFilter(), groupEffects,
-                            unavailable, false);
+                            unavailable, false, chosen.size() >= effectiveMinTargets);
                     if (player == null) {
                         break;
                     }
@@ -814,7 +821,7 @@ class AiTargetSelector {
                 if (chosen.size() < effectiveMinTargets && wantsPlayer) {
                     UUID player = pickPlayerTargetForGroup(
                             gameData, aiPlayerId, opponentId, st.getFilter(), groupEffects,
-                            alreadyChosen, card.isAllowSharedTargets());
+                            alreadyChosen, card.isAllowSharedTargets(), false);
                     if (player != null
                             && !chosen.contains(player) && chosen.size() < effectiveMaxTargets) {
                         chosen.add(player);
@@ -945,13 +952,15 @@ class AiTargetSelector {
     }
 
     /**
-     * Picks a player target for a multi-target group. Targets self for beneficial effects
-     * (e.g. ExtraTurnEffect), opponent for harmful effects.
+     * Picks a player target for a multi-target group. Targets self for effects that benefit their target player
+     * ({@link #benefitsItsTargetPlayer}), opponent for harmful effects. {@code minimumMet} says the group already has
+     * its minimum: a beneficial group then takes no opponent ("any number of target players each gain 6 life" targets
+     * the AI alone).
      */
     private UUID pickPlayerTargetForGroup(GameData gameData, UUID aiPlayerId, UUID opponentId,
                                           TargetFilter groupFilter, List<CardEffect> effects,
-                                          Set<UUID> alreadyChosen, boolean allowSharedTargets) {
-        boolean isBeneficial = effects.stream().anyMatch(ExtraTurnEffect.class::isInstance);
+                                          Set<UUID> alreadyChosen, boolean allowSharedTargets, boolean minimumMet) {
+        boolean isBeneficial = effects.stream().anyMatch(AiTargetSelector::benefitsItsTargetPlayer);
 
         UUID preferred = isBeneficial ? aiPlayerId : opponentId;
         UUID fallback = isBeneficial ? opponentId : aiPlayerId;
@@ -961,12 +970,25 @@ class AiTargetSelector {
                 && (isBeneficial || !gameQueryService.playerHasHexproof(gameData, preferred))) {
             return preferred;
         }
+        if (isBeneficial && minimumMet) {
+            return null;
+        }
         if (isAvailablePlayerTarget(fallback, alreadyChosen, allowSharedTargets)
                 && isLegalPlayerTargetForGroup(gameData, aiPlayerId, fallback, groupFilter)
                 && (!isBeneficial || !gameQueryService.playerHasHexproof(gameData, fallback))) {
             return fallback;
         }
         return null;
+    }
+
+    /**
+     * Whether {@code effect} helps the player it targets, so the AI targets itself with it: an extra turn, or a life
+     * gain for a target player.
+     */
+    static boolean benefitsItsTargetPlayer(CardEffect effect) {
+        return effect instanceof ExtraTurnEffect
+                || effect instanceof LifeGainEffect gain && !gain.gainsNoLife()
+                && gain.lifeGainingPlayer() instanceof PlayerSubject.TargetPlayer;
     }
 
     private boolean isAvailablePlayerTarget(UUID playerId, Set<UUID> alreadyChosen,

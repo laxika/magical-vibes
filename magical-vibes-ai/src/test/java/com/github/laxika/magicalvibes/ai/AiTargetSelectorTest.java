@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.t.TimeWarp;
+import com.github.laxika.magicalvibes.cards.k.KissOfTheAmesha;
+import com.github.laxika.magicalvibes.cards.r.RewardTheFaithful;
+import com.github.laxika.magicalvibes.cards.h.HuntersFeast;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.g.GraftedGrowth;
 import com.github.laxika.magicalvibes.cards.g.GuffRewritesHistory;
@@ -2330,6 +2334,34 @@ class AiTargetSelectorTest {
 
             // Should pick Air Elemental (4 power > Marshal's 3 power)
             assertThat(target).isEqualTo(airElemental.getId());
+        }
+    }
+
+    @Nested
+    @DisplayName("Effects that help their target player")
+    class BeneficialPlayerTargets {
+
+        @Test
+        @DisplayName("Any number of target players each gaining life targets the AI alone")
+        void anyNumberOfTargetPlayersGainingLifeTargetsOnlyTheAi() {
+            assertThat(targetSelector.chooseMultiTargets(gd, new HuntersFeast(), aiPlayer.getId()))
+                    .containsExactly(aiPlayer.getId());
+            assertThat(targetSelector.chooseMultiTargets(gd, new RewardTheFaithful(), aiPlayer.getId()))
+                    .containsExactly(aiPlayer.getId());
+        }
+
+        @Test
+        @DisplayName("Target player gains life and draws: the AI targets itself")
+        void targetPlayerGainsLifeTargetsTheAi() {
+            assertThat(targetSelector.chooseTarget(gd, new KissOfTheAmesha(), aiPlayer.getId()))
+                    .isEqualTo(aiPlayer.getId());
+        }
+
+        @Test
+        @DisplayName("Target player takes an extra turn: the AI targets itself")
+        void extraTurnTargetsTheAi() {
+            assertThat(targetSelector.chooseTarget(gd, new TimeWarp(), aiPlayer.getId()))
+                    .isEqualTo(aiPlayer.getId());
         }
     }
 }

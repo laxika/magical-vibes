@@ -11,9 +11,9 @@ import java.util.Objects;
  * (Condemn) {@code Subjects.controllerOf(Subjects.target())}, "each opponent gains 10 life" (Aria of Flame)
  * {@code Subjects.eachOpponent()}. Several players gain in APNAP order.
  *
- * <p>The amount is evaluated once against the stack entry, except for a target player: then it is evaluated for each
- * target player with that player as both the amount's controller and its target ("target player gains X life, where X
- * is the greatest power among creatures they control"), and for {@link Subjects#eachPlayer()}: then each player's
+ * <p>The amount is evaluated once against the stack entry, except for a target player (unless {@code amountForYou}):
+ * then it is evaluated for each target player with that player as both the amount's controller and its target
+ * ("target player gains X life, where X is the greatest power among creatures they control"), and for {@link Subjects#eachPlayer()}: then each player's
  * amount is evaluated with that player as the amount's controller, every one fixed before the first gain ("the
  * controller of each of those artifacts gains life equal to its mana value" is
  * {@code AmountThisWay(DESTROY, MANA_VALUE).includingUnremoved().controlledByYou()}, Seeds of Innocence), one life-gain
@@ -25,12 +25,21 @@ import java.util.Objects;
  * target creature's power" (Dazzling Reflection, Predator's Rapport, Wall of Reverence). The amount reads the target as
  * the effect resolves; a target that is illegal by then makes the spell or ability not resolve (CR 608.2b). Leave it
  * {@code null} when another effect of the same spell declares the target the amount reads (Chastise's destroy).
+ *
+ * <p>{@code amountForYou} evaluates the amount once for the effect's controller even when the life goes to target
+ * players, so each of them gains the same amount: "any number of target players each gain life equal to the greatest
+ * mana value among permanents you control" (Reward the Faithful). Set it with {@link #withAmountForYou()}.
  */
 public record GainLifeEffect(DynamicAmount amount, PlayerSubject player,
-                             TargetPredicate declaredTarget) implements LifeGainEffect {
+                             TargetPredicate declaredTarget, boolean amountForYou) implements LifeGainEffect {
 
     public GainLifeEffect {
         Objects.requireNonNull(player, "player");
+    }
+
+    /** {@code player} gains {@code amount} life, where the amount may read a target this effect declares. */
+    public GainLifeEffect(DynamicAmount amount, PlayerSubject player, TargetPredicate declaredTarget) {
+        this(amount, player, declaredTarget, false);
     }
 
     /** {@code player} gains {@code amount} life. */
@@ -56,6 +65,11 @@ public record GainLifeEffect(DynamicAmount amount, PlayerSubject player,
     /** You gain {@code amount} life. */
     public GainLifeEffect(int amount) {
         this(new Fixed(amount));
+    }
+
+    /** This gain with its amount evaluated once for you, not for each target player. */
+    public GainLifeEffect withAmountForYou() {
+        return new GainLifeEffect(amount, player, declaredTarget, true);
     }
 
     @Override

@@ -49,7 +49,6 @@ import com.github.laxika.magicalvibes.model.effect.AllowPlayMatchingCardsFromGra
 import com.github.laxika.magicalvibes.model.effect.AirbendTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.BoardWipeEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.StaticCreatureBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreatureBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -82,6 +81,10 @@ import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PhaseOutEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
+import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
+import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -864,25 +867,50 @@ public class SpellEvaluator {
                 || gain.lifeGainingPlayer() instanceof PlayerSubject.ControllerOf(PermanentSubject.TargetSpell ignored);
     }
 
+    /**
+     * Whether the AI aims {@code gain}, a spell's life gain for a target player, at itself: the effect is bound to one
+     * of the spell's target groups and that group admits the AI's own player (no filter, or a player filter that
+     * doesn't ask for an opponent), so {@code AiTargetSelector} targets the AI with it ("any number of target players
+     * each gain 6 life", Hunters' Feast). A gain for "target opponent" (Fiery Justice) or in a mode stays unscored.
+     */
+    private static boolean gainsForSelfAsTarget(Card card, LifeGainEffect gain) {
+        if (!(gain.lifeGainingPlayer() instanceof PlayerSubject.TargetPlayer)
+                || !card.getCastingCostsAndSpellEffects().contains(gain)) {
+            return false;
+        }
+        int index = card.getEffectTargetIndex(gain);
+        if (index < 0 || index >= card.getTargetGroups().size()) {
+            return false;
+        }
+        TargetFilter filter = card.getTargetGroups().get(index).getFilter(false);
+        return filter == null || filter instanceof PlayerPredicateTargetFilter(
+                PlayerRelationPredicate(PlayerRelation relation), String ignored) && relation != PlayerRelation.OPPONENT;
+    }
+
+    /** Whether {@code gain} is scored as the AI's own life gain: for itself, or for a target player it aims at itself. */
+    private static boolean gainsForSelf(Card card, LifeGainEffect gain) {
+        return !gainsForTargetPlayer(gain) || gainsForSelfAsTarget(card, gain);
+    }
+
     private boolean hasLifeGainEffect(Card card) {
         for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
-            if (isLifeGainEffect(effect)) return true;
+            if (isLifeGainEffect(card, effect)) return true;
         }
         for (CardEffect effect : card.getOwnEntryEffects()) {
-            if (isLifeGainEffect(effect)) return true;
+            if (isLifeGainEffect(card, effect)) return true;
         }
         return false;
     }
 
-    private boolean isLifeGainEffect(CardEffect effect) {
+    private boolean isLifeGainEffect(Card card, CardEffect effect) {
         // A capability that reports Fixed(0) states a fact: this configuration gains no life. Reveal
         // effects carry the capability for the sake of their optional land rider, so a presence-only
         // check must read the amount or it would score every reveal as a lifegain spell.
-        if (effect instanceof LifeGainEffect gain) return !gain.gainsNoLife() && !gainsForTargetPlayer(gain);
+        if (effect instanceof LifeGainEffect gain) return !gain.gainsNoLife() && gainsForSelf(card, gain);
         if (effect instanceof ChooseOneEffect coe) {
             return coe.options().stream()
                     .flatMap(option -> option.effects().stream())
-                    .anyMatch(this::isLifeGainEffect);
+                    .anyMatch(optionEffect -> isLifeGainEffect(card, optionEffect));
         }
         return false;
     }
@@ -1178,7 +1206,7 @@ public class SpellEvaluator {
         }
 
         // Life — scaled by danger level: more valuable when AI is under pressure
-        if (effect instanceof LifeGainEffect gain && !gainsForTargetPlayer(gain)) {
+        if (effect instanceof LifeGainEffect gain && gainsForSelf(card, gain)) {
             int gainAmount = amountEvaluationService.evaluate(gameData, gain.lifeGainAmount(),
                     AmountContext.forEstimation(aiPlayerId));
             return gainAmount * 0.5 * lifeGainMultiplier(gameData, aiPlayerId, opponentId);
@@ -1254,9 +1282,9 @@ public class SpellEvaluator {
                         List<Permanent> aiBattlefield, List<Permanent> oppBattlefield) {
         double bonus = 0;
         bonus += sacrificeWithTokensBonus(gameData, card, aiBattlefield);
-        bonus += equipmentWithEvasionBonus(gameData, card, aiBattlefield);
+        bonus += equipmentWithEvasionBonus(gameData, card, aiPlayerId, aiBattlefield);
         bonus += deathTriggerWithSacOutletBonus(card, aiBattlefield);
-        bonus += anthemWithWideBoardBonus(gameData, card, aiBattlefield);
+        bonus += anthemWithWideBoardBonus(gameData, card, aiPlayerId, aiBattlefield);
         bonus += tokenMakerWithDeathTriggersBonus(gameData, card, aiPlayerId, aiBattlefield);
         return bonus;
     }
@@ -1309,14 +1337,16 @@ public class SpellEvaluator {
      * Equipment that grants P/T or keywords is more valuable when the AI controls evasive
      * creatures (flying, menace, cant-be-blocked, etc.) that can deliver the extra damage.
      */
-    private double equipmentWithEvasionBonus(GameData gameData, Card card, List<Permanent> aiBattlefield) {
+    private double equipmentWithEvasionBonus(GameData gameData, Card card, UUID aiPlayerId,
+                                             List<Permanent> aiBattlefield) {
         if (!card.getSubtypes().contains(CardSubtype.EQUIPMENT)) return 0;
 
         // Check if this equipment grants a meaningful P/T boost
         double equipBoost = 0;
         for (CardEffect effect : card.getStaticEffects()) {
-            if (effect instanceof StaticCreatureBoostEffect boost
-                    && GrantSubjectShapes.namesAttachedCreature(boost.subject())) {
+            StaticBoostReading boost = StaticBoostReading.of(amountEvaluationService, gameData, effect, null,
+                    aiPlayerId);
+            if (boost != null && GrantSubjectShapes.namesAttachedCreature(boost.subject())) {
                 equipBoost += boost.powerBoost() * 3.0 + boost.toughnessBoost() * 1.5;
             }
         }
@@ -1369,16 +1399,16 @@ public class SpellEvaluator {
      * Anthem/lord effects are more valuable the wider the board is.
      * If the AI already controls 3+ creatures, casting a lord/anthem is a bigger swing.
      */
-    private double anthemWithWideBoardBonus(GameData gameData, Card card, List<Permanent> aiBattlefield) {
+    private double anthemWithWideBoardBonus(GameData gameData, Card card, UUID aiPlayerId,
+                                            List<Permanent> aiBattlefield) {
         // Check if this card has an anthem/lord static boost
         double perCreatureBoost = 0;
         for (CardEffect effect : card.getStaticEffects()) {
-            if (effect instanceof StaticCreatureBoostEffect boost) {
+            StaticBoostReading boost = StaticBoostReading.of(amountEvaluationService, gameData, effect, null,
+                    aiPlayerId);
+            if (boost != null) {
                 if (GrantSubjectShapes.namesAnthemSet(boost.subject())) {
-                    perCreatureBoost += boost.powerBoost() * 3.0 + boost.toughnessBoost() * 1.5;
-                    if (boost.grantedKeywords() != null) {
-                        perCreatureBoost += boost.grantedKeywords().size() * 3.0;
-                    }
+                    perCreatureBoost += boost.perCreatureValue();
                 }
             } else if (effect instanceof KeywordGrantingEffect grant) {
                 if (GrantSubjectShapes.namesAnthemSet(grant.subject())) {
@@ -1461,8 +1491,9 @@ public class SpellEvaluator {
         boolean isBeneficial = false;
 
         for (CardEffect effect : card.getStaticEffects()) {
-            if (effect instanceof StaticCreatureBoostEffect boost
-                    && GrantSubjectShapes.namesAttachedCreature(boost.subject())) {
+            StaticBoostReading boost = StaticBoostReading.of(amountEvaluationService, gameData, effect, null,
+                    aiPlayerId);
+            if (boost != null && GrantSubjectShapes.namesAttachedCreature(boost.subject())) {
                 isBeneficial = true;
                 value += boost.powerBoost() * 2.0 + boost.toughnessBoost();
             }

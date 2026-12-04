@@ -24,7 +24,8 @@ import java.util.UUID;
  * Resolves {@link GainLifeEffect}: {@link SubjectResolutionService} finds who gains the life, and each of them gains it
  * in APNAP order, with the resolving card as the source of the life gain. The amount is evaluated once against the
  * stack entry (a source-relative amount reads the live source permanent, else its last-known snapshot); for a target
- * player it is evaluated for each target player, with that player as the amount's controller and target.
+ * player it is evaluated for each target player, with that player as the amount's controller and target, unless the
+ * effect evaluates it once for you ({@link GainLifeEffect#amountForYou()}).
  */
 @Component
 @RequiredArgsConstructor
@@ -51,7 +52,7 @@ public class GainLifeEffectHandler implements NormalEffectHandlerBean {
     }
 
     private void gainLife(GameData gameData, StackEntry entry, GainLifeEffect e, List<UUID> players) {
-        if (e.player() instanceof PlayerSubject.TargetPlayer) {
+        if (e.player() instanceof PlayerSubject.TargetPlayer && !e.amountForYou()) {
             AmountContext targetContext = AmountContext.forStackEntry(entry, null);
             for (UUID playerId : players) {
                 int amount = amountEvaluationService.evaluate(gameData, e.amount(),

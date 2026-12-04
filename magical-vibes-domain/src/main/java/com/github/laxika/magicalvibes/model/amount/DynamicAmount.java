@@ -247,6 +247,7 @@ public sealed interface DynamicAmount permits
         TargetPlayerPoisonCounters,
         TimesSourceRegeneratedThisTurn,
         TimesSourceMutated,
+        TimesSourceAttacked,
         TokensCreatedThisTurn,
         TargetManaValue,
         TargetPermanentColorCount,
