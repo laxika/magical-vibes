@@ -92,8 +92,8 @@ public class ExileTopCardOfOwnLibraryEffectHandler implements NormalEffectHandle
                         ? exiled.withAbilityLink(EXILE_ABILITY_LINK) : exiled);
             }
             gameData.setImprintedCard(entry.getCard(), topCard);
-        } else if (e.linkedToSource() && entry.getSourcePermanentId() != null) {
-            exileService.exileCard(gameData, playerId, topCard, entry.getSourcePermanentId());
+        } else if (e.linkedToSource() && linkedSourceId(entry) != null) {
+            exileService.exileCard(gameData, playerId, topCard, linkedSourceId(entry));
         } else if (e.faceDown()) {
             exileService.exileCardFaceDown(gameData, playerId, topCard, null, playerId);
         } else {
@@ -110,5 +110,16 @@ public class ExileTopCardOfOwnLibraryEffectHandler implements NormalEffectHandle
         gameLogService.append(gameData, GameLog.textCardText(playerName + " exiles ", topCard,
                 " from the top of their library."));
         log.info("Game {} - {} exiles {} from library top", gameData.id, playerName, topCard.getName());
+    }
+
+    /**
+     * The object a linked exile is "exiled with": the entry's source permanent, or, for an ability of a face-up plane or
+     * phenomenon in the command zone, that planar object (CR 607.2a).
+     */
+    private static UUID linkedSourceId(StackEntry entry) {
+        if (entry.getSourcePermanentId() != null) {
+            return entry.getSourcePermanentId();
+        }
+        return entry.getSourcePlanarObject() == null ? null : entry.getSourcePlanarObject().getId();
     }
 }

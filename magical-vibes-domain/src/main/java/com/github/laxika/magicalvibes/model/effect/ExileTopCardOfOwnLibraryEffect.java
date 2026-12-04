@@ -21,9 +21,10 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
  * @param count           how many cards each named player exiles, evaluated once as the effect resolves (with the
  *                        source as it is or last was); a library with fewer exiles what it has
  * @param linkedToSource  "exiled with this creature" without an imprint: each card is exiled with the source permanent
- *                        (the entry's, even after it left), which "when you play a card exiled with this creature"
- *                        and "you may play cards exiled with this enchantment" read (Voltaic Visionary, Pick Up the
- *                        Pace); {@code trackWithSource} links and also imprints
+ *                        (the entry's, even after it left), or with the face-up planar object whose ability this is,
+ *                        which "when you play a card exiled with this creature" and "you may play cards exiled with
+ *                        this enchantment" read (Voltaic Visionary, Pick Up the Pace, The Matrix of Time);
+ *                        {@code trackWithSource} links and also imprints
  * @param faceDown        "exiles the top card of their library face down" (CR 406.3): nobody may look at the card and
  *                        no line names it; neither tracked nor linked
  */
@@ -76,7 +77,7 @@ public record ExileTopCardOfOwnLibraryEffect(boolean trackWithSource, PlayerSubj
         return of(player, new Fixed(count));
     }
 
-    /** "Exile the top card of your library", exiled with the source permanent ({@link #linkedToSource}). */
+    /** "[Player] exiles the top card of their library", exiled with the source object ({@link #linkedToSource}). */
     public static ExileTopCardOfOwnLibraryEffect linkedToSource(PlayerSubject player) {
         return new ExileTopCardOfOwnLibraryEffect(false, player, new Fixed(1), true);
     }

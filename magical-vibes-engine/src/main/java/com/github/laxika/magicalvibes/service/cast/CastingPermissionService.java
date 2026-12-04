@@ -40,7 +40,6 @@ import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromTopOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayFromAmongExiledCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsExiledWithPlanarSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayFromAnyLibraryTopEffect;
 import com.github.laxika.magicalvibes.model.effect.CantCastAdditionalNonartifactSpellsEffect;
 import com.github.laxika.magicalvibes.model.effect.CantCastSpellTypeEffect;
@@ -2928,17 +2927,50 @@ public class CastingPermissionService {
         return false;
     }
 
+    /**
+     * Whether a face-up planar object grants {@code playerId} a "you may play cards exiled with this" permission over
+     * {@code entry}: the card was exiled with that object (its id in the entry's source field), which has an
+     * {@link AllowCastFromCardsExiledWithSourceEffect} among its static abilities, working from the command zone
+     * (CR 311.4). The planar controller is the permission's controller (CR 901.6). Once the object leaves, its id is no
+     * longer face up and the link ends. Only the permission's player, turn, owner, exiled-this-turn and card-filter
+     * options are read here; a permission with any other option grants nothing from a planar object.
+     */
     private boolean hasPlanarExilePlayPermission(GameData gameData, UUID playerId,
                                                   ExiledCardEntry entry) {
-        if (entry.faceDown() || entry.sourcePermanentId() == null || gameData.planechase == null
-                || !playerId.equals(gameData.activePlayerId)
-                || !playerId.equals(gameData.planechase.controllerId)) {
+        if (entry.faceDown() || entry.sourcePermanentId() == null || gameData.planechase == null) {
             return false;
         }
+        UUID planarControllerId = gameData.planechase.controllerId;
         return gameData.planechase.faceUp.stream()
                 .filter(planar -> planar.getId().equals(entry.sourcePermanentId()))
                 .flatMap(planar -> planar.getCard().getStaticEffects().stream())
-                .anyMatch(AllowPlayCardsExiledWithPlanarSourceEffect.class::isInstance);
+                .anyMatch(effect -> effect instanceof AllowCastFromCardsExiledWithSourceEffect permission
+                        && planarExilePermissionApplies(gameData, playerId, planarControllerId, permission, entry));
+    }
+
+    private boolean planarExilePermissionApplies(GameData gameData, UUID playerId, UUID planarControllerId,
+                                                 AllowCastFromCardsExiledWithSourceEffect permission,
+                                                 ExiledCardEntry entry) {
+        boolean readableFromPlanarObject = !permission.anyManaType() && permission.additionalCounterCost() == 0
+                && permission.manaValueLimit() == null && !permission.oncePerTurn()
+                && !permission.withoutPayingManaCost() && !permission.stashCounterOnly()
+                && !permission.collectionCounterOnly() && !permission.persistsAfterSourceLeaves()
+                && !permission.grantsFlash() && !permission.waterbendManaValue()
+                && permission.entryCounterType() == null && !permission.oneShot()
+                && !permission.payLifeEqualToManaValue() && !permission.fetchCounterOnly();
+        if (!readableFromPlanarObject) return false;
+        boolean mayAccess = switch (permission.accessScope()) {
+            case CONTROLLER, CONTROLLER_WITHOUT_CONTROL_CHANGE -> playerId.equals(planarControllerId);
+            case EXILER -> playerId.equals(entry.exilerId());
+            case ACTIVE_PLAYER -> playerId.equals(gameData.activePlayerId);
+        };
+        if (!mayAccess) return false;
+        if (permission.controllerTurnOnly() && !playerId.equals(gameData.activePlayerId)) return false;
+        if (permission.ownOnly() && !playerId.equals(entry.ownerId())) return false;
+        if (permission.notOwnedOnly() && playerId.equals(entry.ownerId())) return false;
+        if (permission.thisTurnOnly() && entry.exiledTurnNumber() != gameData.turnNumber) return false;
+        return permission.filter() == null
+                || predicateEvaluationService.matchesCardPredicate(entry.card(), permission.filter(), null, gameData);
     }
 
     /** Returns whether a temporary exile permission replaces a spell's mana cost with life. */

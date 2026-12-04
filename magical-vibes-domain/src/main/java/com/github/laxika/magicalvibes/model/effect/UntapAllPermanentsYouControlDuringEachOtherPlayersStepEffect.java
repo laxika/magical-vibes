@@ -9,9 +9,11 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  *
  * @param step    the step during which this applies (always UNTAP)
  * @param subject {@code controlledBy(you(), filter)} for every matching permanent the source's controller controls
- *                (Seedborn Muse, Unwinding Clock; an emblem's too), {@code attached()} for the permanent this Aura
- *                is attached to, whoever controls the Aura (Urban Burgeoning), or {@code source()} for the source
- *                permanent itself (Bender's Waterskin)
+ *                (Seedborn Muse, Unwinding Clock; an emblem's or a face-up plane's too), {@code allPermanents()} for
+ *                every permanent, which with the normal untap makes "all permanents untap during each player's untap
+ *                step" (Horizon Boughs), {@code attached()} for the permanent this Aura is attached to, whoever
+ *                controls the Aura (Urban Burgeoning), or {@code source()} for the source permanent itself (Bender's
+ *                Waterskin)
  */
 public record UntapAllPermanentsYouControlDuringEachOtherPlayersStepEffect(TurnStep step, PermanentSubject subject)
         implements CardEffect {
@@ -19,7 +21,9 @@ public record UntapAllPermanentsYouControlDuringEachOtherPlayersStepEffect(TurnS
     public UntapAllPermanentsYouControlDuringEachOtherPlayersStepEffect {
         boolean ownSet = subject instanceof PermanentSubject.ControlledBy set
                 && set.players() instanceof PlayerSubject.You;
-        if (!ownSet && !(subject instanceof PermanentSubject.Attached)
+        boolean everyPlayersSet = subject instanceof PermanentSubject.ControlledBy set
+                && set.players() instanceof PlayerSubject.Each each && each.relation() == PlayerSubject.Relation.ALL;
+        if (!ownSet && !everyPlayersSet && !(subject instanceof PermanentSubject.Attached)
                 && !(subject instanceof PermanentSubject.Source)) {
             throw new IllegalArgumentException("Unsupported subject for cross-player untap: " + subject);
         }

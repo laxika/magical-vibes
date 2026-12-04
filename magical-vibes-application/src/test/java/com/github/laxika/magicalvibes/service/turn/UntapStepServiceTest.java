@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.DoesntUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.DoesntUntapWithCounterEffect;
-import com.github.laxika.magicalvibes.model.effect.AllPermanentsUntapDuringEachPlayersUntapStepEffect;
 import com.github.laxika.magicalvibes.model.effect.MayNotUntapDuringUntapStepEffect;
 import com.github.laxika.magicalvibes.model.effect.StorageMatrixEffect;
 import com.github.laxika.magicalvibes.model.effect.UntapAllPermanentsYouControlDuringEachOtherPlayersStepEffect;
@@ -159,8 +158,10 @@ class UntapStepServiceTest {
     @DisplayName("A face-up plane untaps permanents on both battlefields during each player's untap step")
     void planarEffectUntapsAllPermanentsDuringEachUntapStep() {
         Card horizonBoughs = createCardWithName("Horizon Boughs");
-        horizonBoughs.addStaticEffect(new AllPermanentsUntapDuringEachPlayersUntapStepEffect());
+        horizonBoughs.addStaticEffect(new UntapAllPermanentsYouControlDuringEachOtherPlayersStepEffect(
+                TurnStep.UNTAP, Subjects.allPermanents()));
         gd.planechase = new PlanechaseState();
+        gd.planechase.controllerId = player1Id;
         gd.planechase.faceUp.add(new PlanarObject(horizonBoughs, gd.nextTimestamp()));
 
         Permanent playerOnePermanent = addPermanent(player1Id, createCardWithName("Player One Permanent"));
@@ -179,6 +180,25 @@ class UntapStepServiceTest {
 
         assertThat(playerOnePermanent.isTapped()).isFalse();
         assertThat(playerTwoPermanent.isTapped()).isFalse();
+        verify(gameLogService).append(gd, GameLog.text("Player2 untaps their permanents due to Horizon Boughs."));
+        verify(gameLogService).append(gd, GameLog.text("Player1 untaps their permanents due to Horizon Boughs."));
+    }
+
+    @Test
+    @DisplayName("A face-up plane's \"permanents you control\" untap reads the planar controller as \"you\"")
+    void planarOwnSetUntapsPlanarControllersPermanents() {
+        Card plane = createCardWithName("Untapping Plane");
+        plane.addStaticEffect(new UntapAllPermanentsYouControlDuringEachOtherPlayersStepEffect(TurnStep.UNTAP));
+        gd.planechase = new PlanechaseState();
+        gd.planechase.controllerId = player2Id;
+        gd.planechase.faceUp.add(new PlanarObject(plane, gd.nextTimestamp()));
+        Permanent planarControllers = addPermanent(player2Id, createCardWithName("Planar Controller's Permanent"));
+        planarControllers.tap();
+
+        sut.untapPermanents(gd, player1Id);
+
+        assertThat(planarControllers.isTapped()).isFalse();
+        verify(gameLogService).append(gd, GameLog.text("Player2 untaps their permanents due to Untapping Plane."));
     }
 
     @Test

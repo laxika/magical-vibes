@@ -497,6 +497,57 @@ class CastingPermissionServiceTest {
         }
     }
 
+    @Nested
+    @DisplayName("Cards exiled with a face-up plane")
+    class CardsExiledWithPlane {
+
+        private PlanarObject plane;
+
+        @BeforeEach
+        void putPlaneFaceUp() {
+            Card planeCard = new Card();
+            planeCard.addStaticEffect(new AllowCastFromCardsExiledWithSourceEffect(false, null, false, true, 0));
+            gd.planechase = new PlanechaseState();
+            gd.planechase.controllerId = player1Id;
+            plane = new PlanarObject(planeCard, gd.nextTimestamp());
+            gd.planechase.faceUp.add(plane);
+        }
+
+        @Test
+        @DisplayName("The planar controller may play a card exiled with the plane during their turn")
+        void planarControllerMayPlayLinkedCard() {
+            Card exiled = new Card();
+            gd.addToExile(player2Id, exiled, plane.getId());
+
+            assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, exiled.getId())).isTrue();
+            assertThat(svc.getCastableExiledCardIds(gd, player1Id)).contains(exiled.getId());
+            assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player2Id, exiled.getId())).isFalse();
+        }
+
+        @Test
+        @DisplayName("No card exiled with the plane may be played outside its controller's turn")
+        void noPermissionOnAnotherPlayersTurn() {
+            Card exiled = new Card();
+            gd.addToExile(player2Id, exiled, plane.getId());
+            gd.activePlayerId = player2Id;
+
+            assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, exiled.getId())).isFalse();
+        }
+
+        @Test
+        @DisplayName("A card exiled with another object or with a plane no longer face up gets no permission")
+        void unlinkedOrDepartedPlaneCardsGetNoPermission() {
+            Card unlinked = new Card();
+            gd.addToExile(player2Id, unlinked);
+            Card linked = new Card();
+            gd.addToExile(player2Id, linked, plane.getId());
+            gd.planechase.faceUp.clear();
+
+            assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, unlinked.getId())).isFalse();
+            assertThat(svc.hasCastFromExiledWithSourcePermission(gd, player1Id, linked.getId())).isFalse();
+        }
+    }
+
     @Test
     @DisplayName("stash counters grant turn-limited any-mana exile casting without source tracking")
     void stashCountersGrantExileCastingPermission() {

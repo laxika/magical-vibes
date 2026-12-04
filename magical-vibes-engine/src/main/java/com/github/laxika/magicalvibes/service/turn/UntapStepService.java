@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DoesntUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.DoesntUntapWithCounterEffect;
-import com.github.laxika.magicalvibes.model.effect.AllPermanentsUntapDuringEachPlayersUntapStepEffect;
 import com.github.laxika.magicalvibes.model.effect.MatchingPermanentsDoesntUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.MayNotUntapDuringUntapStepEffect;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -305,8 +304,6 @@ public class UntapStepService {
         gameLogService.append(gameData, GameLog.text(untapLog));
         log.info("Game {} - {} untaps their permanents", gameData.id, activePlayerName);
 
-        untapAllPermanentsDuringEachPlayersUntapStep(gameData, activePlayerId, restrictedPermanentIds);
-
         // Queue may-not-untap choices for tapped permanents with MayNotUntapDuringUntapStepEffect
         for (Permanent p : mayNotUntapPermanents) {
             gameData.pendingMayAbilities.add(new PendingMayAbility(
@@ -318,31 +315,6 @@ public class UntapStepService {
         }
 
         untapDuringOtherPlayersStep(gameData, activePlayerId, restrictedPermanentIds);
-    }
-
-    private void untapAllPermanentsDuringEachPlayersUntapStep(GameData gameData, UUID activePlayerId,
-                                                               Set<UUID> restrictedPermanentIds) {
-        if (!allPermanentsUntapDuringEachPlayersUntapStepApplies(gameData)) {
-            return;
-        }
-
-        gameData.forEachBattlefield((playerId, playerBattlefield) -> {
-            if (playerId.equals(activePlayerId)) {
-                return;
-            }
-            playerBattlefield.stream()
-                    .filter(permanent -> !restrictedPermanentIds.contains(permanent.getId()))
-                    .forEach(permanent -> tapUntapSupport.untapPermanent(gameData, permanent));
-        });
-    }
-
-    private boolean allPermanentsUntapDuringEachPlayersUntapStepApplies(GameData gameData) {
-        if (gameData.planechase == null) {
-            return false;
-        }
-        return gameData.planechase.faceUp.stream()
-                .anyMatch(object -> object.getCard().getStaticEffects().stream()
-                        .anyMatch(effect -> effect instanceof AllPermanentsUntapDuringEachPlayersUntapStepEffect));
     }
 
     /**
@@ -696,14 +668,21 @@ public class UntapStepService {
             return;
         }
         java.util.Map<UUID, Boolean> setPlayersUnfiltered = new java.util.HashMap<>();
+        java.util.Map<UUID, String> unfilteredSourceNames = new java.util.HashMap<>();
         for (CrossPlayerUntap untap : untaps) {
-            if (!(untap.effect().subject() instanceof PermanentSubject.ControlledBy set)
-                    || untap.controllerId().equals(activePlayerId)) {
+            if (!(untap.effect().subject() instanceof PermanentSubject.ControlledBy set)) {
                 continue;
             }
-            setPlayersUnfiltered.merge(untap.controllerId(), set.filter() instanceof PermanentTruePredicate,
-                    Boolean::logicalOr);
+            boolean unfiltered = set.filter() instanceof PermanentTruePredicate;
             for (Permanent permanent : namedBy(gameData, untap)) {
+                UUID controllerId = gameData.findControllerOf(permanent);
+                if (controllerId == null || controllerId.equals(activePlayerId)) {
+                    continue;
+                }
+                setPlayersUnfiltered.merge(controllerId, unfiltered, Boolean::logicalOr);
+                if (unfiltered) {
+                    unfilteredSourceNames.putIfAbsent(controllerId, untap.source().getCard().getName());
+                }
                 if (!restrictedPermanentIds.contains(permanent.getId())) {
                     tapUntapSupport.untapPermanent(gameData, permanent);
                 }
@@ -716,9 +695,10 @@ public class UntapStepService {
             }
             String playerName = gameData.playerIdToName.get(playerId);
             if (unfiltered) {
-                String seedbornLog = playerName + " untaps their permanents due to Seedborn Muse.";
-                gameLogService.append(gameData, GameLog.text(seedbornLog));
-                log.info("Game {} - {} untaps permanents due to Seedborn Muse", gameData.id, playerName);
+                String sourceName = unfilteredSourceNames.get(playerId);
+                String setLog = playerName + " untaps their permanents due to " + sourceName + ".";
+                gameLogService.append(gameData, GameLog.text(setLog));
+                log.info("Game {} - {} untaps permanents due to {}", gameData.id, playerName, sourceName);
             } else {
                 String filteredLog = playerName + " untaps some permanents during opponent's untap step.";
                 gameLogService.append(gameData, GameLog.text(filteredLog));
@@ -746,7 +726,7 @@ public class UntapStepService {
     }
 
     private List<Permanent> namedBy(GameData gameData, CrossPlayerUntap untap) {
-        return untap.emblem()
+        return untap.commandZone()
                 ? subjectResolutionService.permanents(gameData, untap.source(), untap.controllerId(),
                         untap.effect().subject())
                 : subjectResolutionService.permanents(gameData, untap.source(), untap.effect().subject());
@@ -765,13 +745,13 @@ public class UntapStepService {
             }
         });
         for (Emblem emblem : gameData.emblems) {
-            for (CardEffect effect : emblem.staticEffects()) {
-                if (effect instanceof UntapAllPermanentsYouControlDuringEachOtherPlayersStepEffect configuredEffect
-                        && configuredEffect.step() == step
-                        && configuredEffect.subject() instanceof PermanentSubject.ControlledBy) {
-                    result.add(new CrossPlayerUntap(new Permanent(emblem.sourceCard()), emblem.controllerId(),
-                            configuredEffect, true));
-                }
+            collectCommandZoneCrossPlayerUntaps(emblem.staticEffects(), emblem.sourceCard(), emblem.controllerId(),
+                    step, result);
+        }
+        if (gameData.planechase != null) {
+            for (PlanarObject plane : gameData.planechase.faceUp) {
+                collectCommandZoneCrossPlayerUntaps(plane.getCard().getStaticEffects(), plane.getCard(),
+                        gameData.planechase.controllerId, step, result);
             }
         }
         return result;
@@ -798,12 +778,32 @@ public class UntapStepService {
         }
     }
 
-    /** A cross-player untap ability, its source (an emblem's source card for an emblem) and its controller. */
+    /**
+     * The set-scoped cross-player untap abilities among the static abilities of an emblem or a face-up plane, which
+     * work from the command zone (CR 113.6p, 311.4); {@code controllerId} is the emblem's controller or the planar
+     * controller.
+     */
+    private void collectCommandZoneCrossPlayerUntaps(List<CardEffect> staticEffects, Card sourceCard,
+                                                     UUID controllerId, TurnStep step,
+                                                     List<CrossPlayerUntap> result) {
+        for (CardEffect effect : staticEffects) {
+            if (effect instanceof UntapAllPermanentsYouControlDuringEachOtherPlayersStepEffect configuredEffect
+                    && configuredEffect.step() == step
+                    && configuredEffect.subject() instanceof PermanentSubject.ControlledBy) {
+                result.add(new CrossPlayerUntap(new Permanent(sourceCard), controllerId, configuredEffect, true));
+            }
+        }
+    }
+
+    /**
+     * A cross-player untap ability, its source (the source card of an emblem or a plane as a stand-in permanent), its
+     * controller, and whether it works from the command zone.
+     */
     private record CrossPlayerUntap(
             Permanent source,
             UUID controllerId,
             UntapAllPermanentsYouControlDuringEachOtherPlayersStepEffect effect,
-            boolean emblem) {
+            boolean commandZone) {
     }
 
     /**
