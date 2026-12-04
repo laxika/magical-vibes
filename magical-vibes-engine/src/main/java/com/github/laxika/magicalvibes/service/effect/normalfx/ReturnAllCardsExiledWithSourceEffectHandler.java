@@ -56,20 +56,10 @@ public class ReturnAllCardsExiledWithSourceEffectHandler implements NormalEffect
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        resolve(gameData, entry, (ReturnAllCardsExiledWithSourceEffect) effect, null);
-    }
-
-    void returnAllCardsExiledWithSourceExcept(GameData gameData, StackEntry entry,
-                                              UUID excludedCardId) {
-        resolve(gameData, entry, new ReturnAllCardsExiledWithSourceEffect(), excludedCardId);
-    }
-
-    private void resolve(GameData gameData, StackEntry entry,
-                         ReturnAllCardsExiledWithSourceEffect returnEffect,
-                         UUID excludedCardId) {
+        var returnEffect = (ReturnAllCardsExiledWithSourceEffect) effect;
         List<ExiledCardEntry> toReturn = returnEffect.cards() != null
                 ? namedCardsInExile(gameData, entry, returnEffect)
-                : cardsExiledWithSource(gameData, entry, returnEffect, excludedCardId);
+                : cardsExiledWithSource(gameData, entry, returnEffect);
         if (toReturn != null) {
             returnCards(gameData, entry, returnEffect, toReturn);
         }
@@ -95,8 +85,7 @@ public class ReturnAllCardsExiledWithSourceEffectHandler implements NormalEffect
      * (CR 607.1, 707.7); {@code null} with no source.
      */
     private List<ExiledCardEntry> cardsExiledWithSource(GameData gameData, StackEntry entry,
-                                                        ReturnAllCardsExiledWithSourceEffect returnEffect,
-                                                        UUID excludedCardId) {
+                                                        ReturnAllCardsExiledWithSourceEffect returnEffect) {
         UUID sourcePermanentId = entry.getSourcePermanentId();
         if (sourcePermanentId == null && entry.getCard() != null) {
             sourcePermanentId = entry.getCard().getId();
@@ -118,8 +107,6 @@ public class ReturnAllCardsExiledWithSourceEffectHandler implements NormalEffect
 
         return gameData.exiledCards.stream()
                 .filter(e -> e.exiledWith(sourceId, entry.getCard()))
-                .filter(e -> excludedCardId == null
-                        || !excludedCardId.equals(e.card().getId()))
                 .filter(e -> returnEffect.filter() == null
                         || predicateEvaluationService.matchesCardPredicate(
                         e.card(), returnEffect.filter(), entry.getCard().getId(), gameData))

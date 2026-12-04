@@ -526,51 +526,6 @@ public class AnimationSupport {
         }
     }
 
-    private void animateChosen(GameData gameData, StackEntry entry, AnimatePermanentsEffect effect) {
-        if (entry.getChosenPermanentId() == null) {
-            return;
-        }
-        Permanent chosen = gameQueryService.findPermanentById(gameData, entry.getChosenPermanentId());
-        if (chosen == null) {
-            return;
-        }
-        AmountContext ctx = animationAmountContext(gameData, entry);
-        int power = effect.power() == null ? printedPower(chosen)
-                : amountEvaluationService.evaluate(gameData, effect.power(), ctx);
-        int toughness = effect.toughness() == null ? printedToughness(chosen)
-                : amountEvaluationService.evaluate(gameData, effect.toughness(), ctx);
-        animatePermanently(gameData, chosen, effect, power, toughness,
-                entry.getCard().getName(), entry.getSourcePermanentId(), entry.getControllerId());
-    }
-
-    /**
-     * Animates the chosen permanent like {@link #animateChosen} and also records the animation's card types
-     * on the chosen card's identity, so a "perpetually becomes" animation (Turbocharged Escape) follows the
-     * card through later zones, since perpetual effects apply to the card rather than the permanent object.
-     */
-    public void animateChosenPerpetually(GameData gameData, StackEntry entry, AnimatePermanentsEffect effect) {
-        animateChosen(gameData, entry, effect);
-        if (entry.getChosenPermanentId() == null) {
-            return;
-        }
-        Permanent chosen = gameQueryService.findPermanentById(gameData, entry.getChosenPermanentId());
-        if (chosen == null || chosen.getOriginalCard() == null) {
-            return;
-        }
-        Set<CardType> perpetualTypes = EnumSet.noneOf(CardType.class);
-        perpetualTypes.addAll(effect.grantedCardTypes());
-        if (effect.becomesCreature()) {
-            perpetualTypes.add(CardType.CREATURE);
-        }
-        gameData.perpetualCardTypes.merge(chosen.getOriginalCard().getId(), Set.copyOf(perpetualTypes),
-                (existing, added) -> {
-                    EnumSet<CardType> merged = EnumSet.noneOf(CardType.class);
-                    merged.addAll(existing);
-                    merged.addAll(added);
-                    return Set.copyOf(merged);
-                });
-    }
-
     /**
      * TARGET-less PERMANENT-duration animation of an already-identified permanent, for effects that
      * animate permanents they just created rather than targeted — Nissa, Worldwaker's ultimate

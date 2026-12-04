@@ -54,7 +54,7 @@ class SoldeviHereticTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("The opponent chooses whether to draw as the ability resolves, with nothing put on the stack")
+    @DisplayName("The opponent chooses whether to draw as the ability resolves, with no other ability put on the stack")
     void opponentChoosesAsTheAbilityResolves() {
         addHereticReady();
         harness.addToBattlefield(player2, new SoldeviHeretic());
@@ -64,9 +64,13 @@ class SoldeviHereticTest extends BaseCardTest {
         activate(targetId, player2);
         harness.passBothPriorities();
 
-        assertThat(gd.stack).isEmpty();
+        // The resolving ability stays on the stack until it finishes resolving (CR 608.2n).
+        assertThat(gd.stack).hasSize(1);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player2.getId());
+
+        harness.handleMayAbilityChosen(player2, false);
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test

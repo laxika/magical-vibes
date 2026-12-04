@@ -15,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MirrorOfLifeTrappingTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Exiles each cast creature and returns the creature exiled before it")
     void exilesCastCreaturesAndReturnsPreviouslyExiledCreatures() {
         Permanent mirror = castMirror();
         Card firstCard = new GrizzlyBears();
@@ -40,6 +41,7 @@ class MirrorOfLifeTrappingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger for a creature that entered without being cast")
     void doesNotExileCreatureThatEnteredWithoutBeingCast() {
         castMirror();
         Card creature = new GrizzlyBears();
@@ -53,6 +55,7 @@ class MirrorOfLifeTrappingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returns the earlier exiled creature even when the entering creature already left")
     void returnsPreviouslyExiledCreatureEvenWhenEnteringCreatureLeavesBeforeResolution() {
         castMirror();
         Card firstCard = new GrizzlyBears();
@@ -73,6 +76,7 @@ class MirrorOfLifeTrappingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A trigger resolving after the Mirror left still returns the old card and exiles the new creature")
     void pendingTriggerReturnsOldCardsAfterMirrorLeavesAndKeepsNewCreatureExiled() {
         Permanent mirror = castMirror();
         Card firstCard = new GrizzlyBears();
@@ -93,6 +97,7 @@ class MirrorOfLifeTrappingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiles an opponent's cast creature and returns it under its owner's control")
     void exilesOpponentsCastCreatureAndReturnsItToItsOwner() {
         Permanent mirror = castMirror();
         Card opposingCard = new GrizzlyBears();

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AspiringChampionTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Sacrifices itself, puts the first revealed creature card onto the battlefield and shuffles the rest back")
     void sacrificesItselfAndRevealsUntilCreature() {
         Permanent champion = addReadyCreature(new AspiringChampion());
         Card nonCreature = new Shock();
@@ -36,6 +38,7 @@ class AspiringChampionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Demon put onto the battlefield this way deals damage equal to its power to each opponent")
     void revealedDemonDealsItsPowerToEachOpponent() {
         Permanent champion = addReadyCreature(new AspiringChampion());
         Card demon = new DemonOfDeathsGate();
@@ -51,6 +54,7 @@ class AspiringChampionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A non-Demon creature put onto the battlefield deals no damage")
     void revealedNonDemonDoesNotDealAdditionalDamage() {
         Permanent champion = addReadyCreature(new AspiringChampion());
         harness.setLibrary(player1, List.of(new GrizzlyBears()));
@@ -62,6 +66,7 @@ class AspiringChampionTest extends BaseCardTest {
 
     @Test
     @CardUsed({AspiringChampion.class, PsychogenicProbe.class, SolRing.class})
+    @DisplayName("The library is shuffled even when the top card is the creature")
     void firstCardCreatureStillCausesLibraryShuffle() {
         Permanent champion = addReadyCreature(new AspiringChampion());
         Card creature = new AspiringChampion();
@@ -80,6 +85,7 @@ class AspiringChampionTest extends BaseCardTest {
 
     @Test
     @CardUsed({AspiringChampion.class, PsychogenicProbe.class})
+    @DisplayName("The library is shuffled even when the creature was its last card")
     void lastLibraryCardCreatureStillCausesShuffle() {
         Permanent champion = addReadyCreature(new AspiringChampion());
         harness.setLibrary(player1, List.of(new AspiringChampion()));
@@ -93,6 +99,7 @@ class AspiringChampionTest extends BaseCardTest {
 
     @Test
     @CardUsed({AspiringChampion.class, SolRing.class})
+    @DisplayName("With no creature card, every revealed card stays in the library")
     void libraryWithoutCreaturesIsReturnedAfterSacrifice() {
         Permanent champion = addReadyCreature(new AspiringChampion());
         Card first = new SolRing();
@@ -109,6 +116,7 @@ class AspiringChampionTest extends BaseCardTest {
 
     @Test
     @CardUsed({AspiringChampion.class})
+    @DisplayName("With an empty library it is still sacrificed and nothing else happens")
     void emptyLibraryStillSacrificesChampion() {
         Permanent champion = addReadyCreature(new AspiringChampion());
         harness.setLibrary(player1, List.of());
@@ -122,6 +130,7 @@ class AspiringChampionTest extends BaseCardTest {
 
     @Test
     @CardUsed({AspiringChampion.class, PsychogenicProbe.class})
+    @DisplayName("With an empty library the library is still shuffled")
     void emptyLibraryStillCausesShuffleAfterSacrifice() {
         Permanent champion = addReadyCreature(new AspiringChampion());
         harness.setLibrary(player1, List.of());
@@ -135,6 +144,7 @@ class AspiringChampionTest extends BaseCardTest {
 
     @Test
     @CardUsed({AspiringChampion.class})
+    @DisplayName("If it already left the battlefield it can't be sacrificed and nothing is revealed")
     void sourceLeavingBeforeResolutionDoesNotRevealCreature() {
         Permanent champion = addReadyCreature(new AspiringChampion());
         Card creature = new AspiringChampion();

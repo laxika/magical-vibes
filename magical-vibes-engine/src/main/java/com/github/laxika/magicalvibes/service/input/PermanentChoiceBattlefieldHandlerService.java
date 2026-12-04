@@ -70,7 +70,6 @@ import com.github.laxika.magicalvibes.service.effect.AuraCopyService;
 import com.github.laxika.magicalvibes.service.effect.LandEquilibriumSupport;
 import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.effect.entryfx.UpgradeSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.AnimationSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachOneOfEquipmentToCreatureSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachTargetAuraToAnotherPermanentWithSameControllerEffectHandler;
@@ -84,7 +83,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSelfAndReturn
 import com.github.laxika.magicalvibes.service.effect.normalfx.GainControlOfDefendingPlayerCreatureAndAttackEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.MayReturnPermanentToHandAndEnterWithCountersEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.OpponentChoosesPermanentToExileUntilSourceLeavesEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PopulateSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PreventCombatDamageByTargetCreatureIfSharesColorWithChosenPermanentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutCounterOnEitherTargetPermanentEffectHandler;
@@ -224,7 +222,6 @@ public class PermanentChoiceBattlefieldHandlerService {
     private final SacrificePermanentAndReturnTargetCardsFromGraveyardEffectHandler sacrificePermanentAndReturnHandler;
 
 
-    private final AnimationSupport animationSupport;
 
 
 
@@ -277,7 +274,6 @@ public class PermanentChoiceBattlefieldHandlerService {
     private final com.github.laxika.magicalvibes.service.effect.normalfx.TapAndChooseOpponentGainsControlOfSourceAndMatchingPermanentsEffectHandler tapAndChooseOpponentGainsControlHandler;
 
 
-    private final OpponentChoosesPermanentToExileUntilSourceLeavesEffectHandler opponentChoosesPermanentToExileUntilSourceLeavesEffectHandler;
 
     private final ExileChosenPermanentsEffectHandler exileChosenPermanentsHandler;
 
@@ -710,28 +706,12 @@ public class PermanentChoiceBattlefieldHandlerService {
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
-    public void handleChooseOpponentForPermanentExile(GameData gameData, UUID playerId,
-            PermanentChoiceContext.ChooseOpponentForPermanentExile context) {
-        opponentChoosesPermanentToExileUntilSourceLeavesEffectHandler.completeOpponentChoice(
-                gameData, playerId, context);
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
-    }
-
     public void handleChooseOpponentForSubtype(GameData gameData, UUID opponentId,
             PermanentChoiceContext.ChooseOpponentForSubtype context) {
         if (gameData.playerIds.contains(opponentId) && !opponentId.equals(context.controllerId())) {
             playerInputService.beginSubtypeChoice(gameData, opponentId, context.permanentId(),
                     context.allowedSubtypes(), context.landPlay());
         }
-    }
-
-    public void handleOpponentChoosesPermanentToExile(GameData gameData, UUID permanentId,
-            PermanentChoiceContext.OpponentChoosesPermanentToExile context) {
-        opponentChoosesPermanentToExileUntilSourceLeavesEffectHandler.completePermanentChoice(
-                gameData, permanentId, context);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
     public void handleExileChosenPermanents(GameData gameData, UUID permanentId,
@@ -761,17 +741,6 @@ public class PermanentChoiceBattlefieldHandlerService {
     }
 
 
-    public void handleAnimateChosenOwnPermanent(GameData gameData, UUID permanentId,
-            PermanentChoiceContext.AnimateChosenOwnPermanent context) {
-        StackEntry entry = gameData.pendingEffectResolutionEntry;
-        Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-        if (entry != null && target != null
-                && gameData.playerBattlefields.getOrDefault(context.controllerId(), List.of()).contains(target)) {
-            entry.setChosenPermanentId(permanentId);
-            animationSupport.animateChosenPerpetually(gameData, entry, context.animation());
-        }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
     public void handleLandEquilibriumSacrifice(
             GameData gameData, UUID permanentId, PermanentChoiceContext.LandEquilibriumSacrifice context) {
         Permanent target = gameQueryService.findPermanentById(gameData, permanentId);

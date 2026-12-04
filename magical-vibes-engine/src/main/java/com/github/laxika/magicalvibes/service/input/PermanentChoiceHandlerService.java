@@ -569,12 +569,8 @@ public class PermanentChoiceHandlerService {
             battlefieldHandler.handleTapAndChooseOpponentGainsControl(gameData, permanentId, chooseOpponent);
         } else if (context instanceof PermanentChoiceContext.ChooseOpponentForSelfFlicker chooseOpponent) {
             battlefieldHandler.handleChooseOpponentForSelfFlicker(gameData, permanentId, chooseOpponent);
-        } else if (context instanceof PermanentChoiceContext.ChooseOpponentForPermanentExile chooseOpponent) {
-            battlefieldHandler.handleChooseOpponentForPermanentExile(gameData, permanentId, chooseOpponent);
         } else if (context instanceof PermanentChoiceContext.ChooseOpponentForSubtype chooseOpponent) {
             battlefieldHandler.handleChooseOpponentForSubtype(gameData, permanentId, chooseOpponent);
-        } else if (context instanceof PermanentChoiceContext.OpponentChoosesPermanentToExile exileChoice) {
-            battlefieldHandler.handleOpponentChoosesPermanentToExile(gameData, permanentId, exileChoice);
         } else if (context instanceof PermanentChoiceContext.ExileChosenPermanents exileChoice) {
             battlefieldHandler.handleExileChosenPermanents(gameData, permanentId, exileChoice);
         } else if (context instanceof PermanentChoiceContext.AllureOfTheUnknownOpponentChoice allureChoice) {
@@ -583,8 +579,6 @@ public class PermanentChoiceHandlerService {
             chosenOpponentSupport.complete(gameData, permanentId, chooseOpponent);
         } else if (context instanceof PermanentChoiceContext.MemoriesReturningOpponentChoice memoriesChoice) {
             memoriesReturningEffectHandler.completeOpponentChoice(gameData, permanentId, memoriesChoice);
-        } else if (context instanceof PermanentChoiceContext.AnimateChosenOwnPermanent animateChoice) {
-            battlefieldHandler.handleAnimateChosenOwnPermanent(gameData, permanentId, animateChoice);
         } else if (context instanceof PermanentChoiceContext.GuidedPassageOpponentChoice guidedPassageChoice) {
             guidedPassageEffectHandler.completeOpponentChoice(gameData, permanentId, guidedPassageChoice);
         } else if (context instanceof PermanentChoiceContext.MausoleumTurnkeyOpponentChoice mausoleumTurnkeyChoice) {

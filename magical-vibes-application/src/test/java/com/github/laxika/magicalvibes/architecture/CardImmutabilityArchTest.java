@@ -80,7 +80,6 @@ class CardImmutabilityArchTest {
             "PerpetuallyBecomeOnlyCardTypeEffectHandler", // changes a fresh runtime copy
             "GrizzledHuntmasterEffectHandler", // stamps newly conjured copies
             "ReturnCardAndConjureOpponentGraveyardDuplicateEffectHandler", // decorates a newly conjured copy
-            "SacrificeTriggeringPermanentThenConjureDuplicateEffectHandler", // stamps a newly conjured copy
             "SeekLibraryAndPerpetuallyReduceSoughtCardEffectHandler", // changes a fresh runtime copy
             "VentureIntoDungeonEffectHandler", // assembles a fresh initiative source card
             "CardChoiceHandlerService", // applies perpetual changes to fresh runtime copies

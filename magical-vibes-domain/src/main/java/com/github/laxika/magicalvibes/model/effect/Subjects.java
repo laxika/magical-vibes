@@ -976,6 +976,15 @@ public final class Subjects {
         return TARGET_PLAYER_DECLARED_ELSEWHERE;
     }
 
+    /**
+     * The player targets of target group {@code group}, read without this effect declaring them: the ability's target
+     * filters declare them ("prevent the next 2 damage to target creature. Target opponent may draw a card",
+     * Soldevi Heretic, the opponent in group 1).
+     */
+    public static PlayerSubject targetPlayerDeclaredElsewhere(int group) {
+        return new PlayerSubject.TargetPlayer(group, false);
+    }
+
     /** "Each player". */
     public static PlayerSubject eachPlayer() {
         return EACH_PLAYER;

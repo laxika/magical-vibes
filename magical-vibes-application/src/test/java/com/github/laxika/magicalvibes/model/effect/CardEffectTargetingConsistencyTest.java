@@ -74,10 +74,9 @@ class CardEffectTargetingConsistencyTest {
             // activated ability's damage effect; it does not choose a second target.
             "TargetPermanentControllerGainsControlOfGrantingEquipmentEffect",
             // Pre-resolved: the opponent is read from a target the ability's own target filters
-            // declare (Phelddagrif, Soldevi Heretic), leaving the entry's first target slot free for
-            // a sibling effect on the same ability that does target.
-            "TargetOpponentCreatesTokenEffect",
-            "TargetOpponentMayDrawCardEffect"
+            // declare, leaving the entry's first target slot free for a sibling effect on the same
+            // ability that does target.
+            "TargetOpponentCreatesTokenEffect"
     );
 
     @Test

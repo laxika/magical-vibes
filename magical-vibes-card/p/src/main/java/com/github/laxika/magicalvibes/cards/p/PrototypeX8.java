@@ -6,9 +6,12 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
+import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantCardCharacteristicsEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeTriggeringPermanentThenConjureDuplicateEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentCastBySourceControllerThisTurnPredicate;
@@ -17,7 +20,6 @@ import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 @CardRegistration(set = "YEOE", collectorNumber = "24")
@@ -32,9 +34,9 @@ public class PrototypeX8 extends Card {
                                 Triggers.CREATURE,
                                 new PermanentCastBySourceControllerThisTurnPredicate())),
                         ObjectRelation.ANOTHER_YOU_CONTROL),
-                new SacrificeTriggeringPermanentThenConjureDuplicateEffect(
-                        new CreateTokenCopyOfTargetPermanentEffect(
-                                List.of(CardSubtype.ROBOT), Set.of(CardType.ARTIFACT),
-                                null, null, Map.of())));
+                SacrificeSelfEffect.ofTriggeringPermanent(),
+                ConjureCardsEffect.duplicateOf(Subjects.triggering(), ConjureDestination.ontoBattlefield()),
+                new PerpetuallyGrantCardCharacteristicsEffect(Set.of(CardType.ARTIFACT), Set.of(CardSubtype.ROBOT),
+                        List.of()).to(Subjects.cardsOf(Subjects.createdThisResolution())));
     }
 }

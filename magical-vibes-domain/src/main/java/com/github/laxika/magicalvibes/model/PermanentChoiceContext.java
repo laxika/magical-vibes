@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -373,11 +372,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
     }
 
-    /** The controller chooses the opponent who will choose a permanent to exile until the source leaves. */
-    record ChooseOpponentForPermanentExile(Card sourceCard, UUID sourcePermanentId,
-                                           UUID controllerId, PermanentPredicate filter)
-            implements PermanentChoiceContext {}
-
     /** The controller chooses the opponent who will choose a creature type as a permanent enters. */
     record ChooseOpponentForSubtype(UUID controllerId, UUID permanentId,
                                     List<CardSubtype> allowedSubtypes, boolean landPlay)
@@ -386,12 +380,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             allowedSubtypes = allowedSubtypes == null ? List.of() : List.copyOf(allowedSubtypes);
         }
     }
-
-    /** The chosen opponent chooses a matching permanent controlled by the source's controller to exile. */
-    record OpponentChoosesPermanentToExile(Card sourceCard, UUID sourcePermanentId,
-                                           UUID choosingPlayerId, UUID controllerId,
-                                           PermanentPredicate filter)
-            implements PermanentChoiceContext {}
 
     /** One answer of "exile a [filter] you control": {@code chosen} are the earlier choices' answers. */
     record ExileChosenPermanents(ExileChosenPermanentsEffect effect, List<UUID> chosen)
@@ -504,10 +492,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
     /** Resolution-time choice of a permanent controlled by the ability's controller to copy. */
     record ChosenPermanentCopyChoice(UUID controllerId, Card sourceCard, PermanentPredicate filter)
-            implements PermanentChoiceContext {}
-
-    /** The controller chooses one matching permanent for a permanent animation. */
-    record AnimateChosenOwnPermanent(AnimatePermanentsEffect animation, UUID controllerId)
             implements PermanentChoiceContext {}
 
     /**

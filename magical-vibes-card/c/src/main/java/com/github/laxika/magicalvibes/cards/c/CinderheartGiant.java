@@ -2,7 +2,10 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.DealDamageToRandomOpponentCreatureEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -10,7 +13,9 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class CinderheartGiant extends Card {
 
     public CinderheartGiant() {
-        // When this creature dies, it deals 7 damage to a creature an opponent controls chosen at random.
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new DealDamageToRandomOpponentCreatureEffect(7));
+        addTrigger(Triggers.dies(ObjectRelation.THIS),
+                ChoosePermanentsEffect.atRandom(1, Subjects.creaturesYourOpponentsControl(),
+                        "a creature an opponent controls"),
+                DealDamageEffect.to(Subjects.thisWay(StepKind.CHOOSE), 7));
     }
 }

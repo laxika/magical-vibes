@@ -8,8 +8,7 @@ import java.util.Objects;
  * {@code opponentMayDrawOnRegenerate} is Soldevi Sentry's rider: "When it regenerates this way, that
  * player may draw a card." The draw is owed only when the shield is actually spent, so it rides on
  * the shield (rider {@code OPPONENT_DRAW}, naming the opponent) rather than resolving with the
- * ability — a sibling {@code TargetOpponentMayDrawCardEffect} would hand over the card even if the
- * creature never regenerated.
+ * ability — a sibling "may draw" step would hand over the card even if the creature never regenerated.
  * <p>
  * {@code putMinusOneCounterOnRegenerate} is Matopi Golem's rider: "When it regenerates this way,
  * put a -1/-1 counter on it." Same shield-tagging pattern (rider {@code MINUS_ONE_COUNTER}).
