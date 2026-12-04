@@ -53,7 +53,7 @@ class BroodbirthViperTest extends BaseCardTest {
         assertThat(copy.getAttackTarget()).isEqualTo(player3.getId());
         assertThat(DelayedPermanentMoves.waiting(gd))
                 .anyMatch(action -> action.permanentId().equals(copy.getId())
-                        && action.kind() == DelayedPermanentActionKind.EXILE_TOKEN_AT_END_OF_COMBAT);
+                        && action.kind() == DelayedPermanentActionKind.EXILE_AT_END_OF_COMBAT);
 
         harness.withAutoStop(TurnStep.END_OF_COMBAT, () -> {
             for (int attempts = 0; gd.currentStep != TurnStep.END_OF_COMBAT && attempts < 16; attempts++) {
@@ -217,7 +217,7 @@ class BroodbirthViperTest extends BaseCardTest {
             assertThat(soldier.getAttackTarget()).isEqualTo(player3.getId());
         });
         List<UUID> exiledAtEndOfCombat = DelayedPermanentMoves.waiting(gd).stream()
-                .filter(action -> action.kind() == DelayedPermanentActionKind.EXILE_TOKEN_AT_END_OF_COMBAT)
+                .filter(action -> action.kind() == DelayedPermanentActionKind.EXILE_AT_END_OF_COMBAT)
                 .map(DelayedPermanentAction::permanentId).toList();
         assertThat(exiledAtEndOfCombat).containsAll(myriadCopies().stream().map(Permanent::getId).toList());
     }

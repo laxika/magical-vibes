@@ -1101,9 +1101,9 @@ public class GameData {
     public int pendingEffectResolutionIndex;
     /**
      * How many stack objects have begun to resolve this game: the identity of the resolution in progress, or of the
-     * last one. A {@code DelayedPermanentAction} whose delayed triggered abilities are grouped is stamped with it as
-     * it is scheduled ({@code DelayedPermanentAction#scheduledBy}), so the delayed triggered ability
-     * one resolution creates (CR 603.7a) is told from the one another resolution of the same source creates.
+     * last one. An engine-built delayed triggered ability that moves permanents is stamped with it as it is made
+     * ({@code DelayedReferents#madeByResolution}), so the delayed triggered ability one resolution creates (CR 603.7a)
+     * is told from the one another resolution of the same source creates.
      */
     public long resolutionOrdinal;
     /**

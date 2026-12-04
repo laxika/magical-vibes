@@ -243,13 +243,13 @@ public class PermanentControlSupport {
             if (tokenBlueprint.exileAtEndOfCombat()) {
                 DelayedPermanentActions.scheduleForResolution(gameData, controllerId, tokenPermanent,
                         new DelayedPermanentAction(tokenPermanent.getId(),
-                                DelayedPermanentActionKind.EXILE_TOKEN_AT_END_OF_COMBAT),
+                                DelayedPermanentActionKind.EXILE_AT_END_OF_COMBAT),
                         ActivePlayer.ANY);
             }
             if (tokenBlueprint.exileAtEndStep()) {
                 DelayedPermanentActions.scheduleForResolution(gameData, controllerId, tokenPermanent,
                         new DelayedPermanentAction(tokenPermanent.getId(),
-                                DelayedPermanentActionKind.EXILE_TOKEN_AT_END_STEP),
+                                DelayedPermanentActionKind.EXILE_AT_END_STEP),
                         ActivePlayer.ANY);
             }
 

@@ -991,7 +991,7 @@ public class TokenCopySupport {
                 // token changes control before the end step.
                 DelayedPermanentActions.schedule(gameData, entry,
                         new DelayedPermanentAction(tokenPermanent.getId(),
-                                DelayedPermanentActionKind.EXILE_TOKEN_AT_END_STEP),
+                                DelayedPermanentActionKind.EXILE_AT_END_STEP),
                         ActivePlayer.ANY);
             }
             if (effect.exileAtEndOfCombat()) {
@@ -1000,7 +1000,7 @@ public class TokenCopySupport {
                 // trigger keeps controlling it and remains its source, even if a token changes control.
                 DelayedPermanentActions.schedule(gameData, entry,
                         new DelayedPermanentAction(tokenPermanent.getId(),
-                                DelayedPermanentActionKind.EXILE_TOKEN_AT_END_OF_COMBAT),
+                                DelayedPermanentActionKind.EXILE_AT_END_OF_COMBAT),
                         ActivePlayer.ANY);
             }
             if (effect.sacrificeAtEndStep()) {

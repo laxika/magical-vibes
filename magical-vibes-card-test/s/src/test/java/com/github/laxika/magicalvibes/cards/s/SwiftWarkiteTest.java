@@ -43,7 +43,7 @@ class SwiftWarkiteTest extends BaseCardTest {
         assertThat(als.canAttack(gd, entered, gd.findControllerOf(entered))).isTrue();
         assertThat(DelayedPermanentMoves.waiting(gd))
                 .contains(new DelayedPermanentAction(
-                        entered.getId(), DelayedPermanentActionKind.RETURN_TO_HAND_AT_END_STEP).scheduledBy(gd.resolutionOrdinal));
+                        entered.getId(), DelayedPermanentActionKind.RETURN_TO_HAND_AT_END_STEP));
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();

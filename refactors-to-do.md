@@ -19,7 +19,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 352 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 351 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
 ledger steps `entry 16 F1` to `entry 16 F5`); and 16 step-10 lines stay on their own records. The retired effect merge
 plan's sibling merges are all done (the last, `TapCreatureCost`, ledger step `entry 16 M16`). One line each: the class or
@@ -328,7 +328,7 @@ Halls, Amazing Spider-Man); the rest are one card each.
 - `TransmuteArtifactSearchEffect`: cost-shape; would be SearchLibraryEffect(artifact, REVEAL_ONLY) + PutCardsOntoBattlefieldEffect(cardsThisWay(SEARCH, mana value <= the sacrificed artifact's)) + MayPayManaEffect.dynamic(difference) over the rest, but no card filter compares a mana value to …. Its engine-built `TransmuteArtifactSelectedCardEffect` and `TransmuteArtifactCardDispositionEffect` (ledger `unique`, entry 16 C2) go with it.
 - `WebSlingingEffect`: Amazing Spider-Man's text is a keyword grant (each legendary coloured spell you cast has web-slinging {G}{W}{U}, CR 702.188a), not a plain alternative cost: a cast using it is a web-slinging cast (Scarlet Spider's WebSlingingReturnedCreatureManaValue reads ….
 
-#### A delayed trigger shape (10)
+#### A delayed trigger shape (9)
 
 A one-shot "at end of combat / at the beginning of the next end step / cleanup step, [do X to it]" about the source, the
 attached or the triggering permanent (or a set found as it resolves) is `RegisterDelayedStepTriggerEffect.aboutSourceAtNext` /
@@ -338,8 +338,9 @@ C21 added `aboutConjured` (the conjured cards) and `aboutPutIntoHand` (the cards
 `PutCardsIntoHandEffect` now records one), each card in its stay, and folded Scalesoul Gnome, Spellchain Scatter, Kardum and
 Goblin Crash Pilot (whose reflexive damage reads the delayed entry's sacrifice). What is left needs another part: a delayed
 ability bound to a card exiled by a random pick, one about what a put step put from the command zone, an AI reader for a
-delayed put-into-hand, or the engine-built `DelayedPermanentActions` / `PendingExileReturns` payloads (still used by the
-engine-built delayed moves: unearth, tokens exiled at end step, warp, ...).
+delayed put-into-hand, or the engine-built `PendingExileReturns` payload. C42 made the engine-built delayed moves
+(`DelayedPermanentActions`: unearth, warp, blitz, tokens exiled or sacrificed at end step or end of combat, ...) ordinary
+delayed abilities about their permanents whose effect is the verb over `Subjects.triggeringAll()`.
 
 - `ChosenNameSpellCastTriggerEffect`: the triage's RegisterDelayedControllerSpellCastTriggerEffect.nextThisTurn(CardHasSourceChosenNamePredicate) reads the Saga's chosen name at cast time and finds none once Medomai's Prophecy left.
 - `CreateTokenAndLinkToSourceEffect`: the token step records CREATE_TOKEN, but the source link and the per-token delayed triggers have no step over createdThisResolution().
@@ -349,8 +350,7 @@ engine-built delayed moves: unearth, tokens exiled at end step, warp, ...).
 - `PutCommanderFromCommandZoneOntoBattlefieldEffect`: the command-zone subject exists; left: a delayed ability about what the put step put and a return-to-command-zone effect; one card (Hellkite Courser).
 - `PutLesserManaValueCreatureFromHandOrCommandZoneAndReturnAuraEffect`: one choice over two zones and a delayed return attached to what the put step put; one card (Next of Kin).
 - `RegisterDrawCardsAtNextUpkeepEffect`: Lodestone Bauble only (C8 moved the other 57 cards to `atNextTurnsUpkeep` + `ofThatPlayer`): `ofThatPlayer(ownersOf(targetGraveyardCards(...)))` names the targets' owner, but with zero targets its ruling still has a player chosen (the handler takes the controller), and no player subject falls back to another when the first names none; a player choice with zero graveyard targets would make it honest.
-- `ResolveDelayedPermanentActionEffect`: no card (engine-built payload of DelayedPermanentActions' delayed sacrifice, destroy and exile): goes with the delayed-mechanism unification onto RegisterDelayed* (5a's blocked rows).
-- `ResolvePendingExileReturnEffect`: no card (engine-built payload of PendingExileReturns, the exile-until returns; its exile-entry version is the stay check): goes with the delayed-mechanism unification onto RegisterDelayed*.
+- `ResolvePendingExileReturnEffect`: no card (engine-built payload of PendingExileReturns, the exile-until and "return at the beginning of the next X" returns of ~40 handlers; its exile-entry version is the stay check): C42 did the DelayedPermanentActions half; left is a delayed ability about the exiled cards (bound to their exile stays, the way `RegisterDelayedStepTriggerEffectHandler.exiled` binds them) whose effect is `PutCardsOntoBattlefieldEffect` over them, which first needs the return options `PendingExileReturn` carries and that verb lacks (return to hand or graveyard, attacking, haste, "can't be blocked", per-card controllers, counters on creatures / loyalty on planeswalkers, lands tapped, Auras attached to the primary card, Tawnos's Coffin's follow-up, the toughness discard), and the 46 `DelayedPermanentMoves.waitingExileReturns` test reads.
 
 #### Next-draw replacement payloads (DrawService) (5)
 

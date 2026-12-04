@@ -806,7 +806,9 @@ Steps add notes here for later steps, under their number.
   permanent among the recorded departures and do nothing. The continuation returns the exiled card of each sacrificed
   action (`PermanentRemovalService.returnExiledCardToBattlefield`, now public). `resolveDelayedPermanentAction` handles only
   the other moves (exile, hand, command zone, library top) and throws for SACRIFICE / DESTROY. Logs come from the step hooks,
-  so `DESTROY_AT_END_STEP`'s " is destroyed at end step." is now " is destroyed.".
+  so `DESTROY_AT_END_STEP`'s " is destroyed at end step." is now " is destroyed.". (Since refactors entry 16 C42 the
+  payload and its handler are gone: each such delayed ability is an ordinary one about its permanents whose effect is the
+  verb over `Subjects.triggeringAll()`, which departs them as one event.)
 - `DestroyCombatOpponentsOfTargetAtEndOfCombatEffectHandler`: all victims are one DESTROY batch through
   `StepDepartureSupport.depart` (Venomous Breath, Glyph of Doom, Gaze of the Gorgon, Kjeldoran Frostbeast).
 - Spinal Embrace (`SacrificeTargetPermanentAtEndStepAndGainLifeEqualToToughnessEffectHandler`): the delayed sacrifice is a
@@ -1333,8 +1335,8 @@ Steps add notes here for later steps, under their number.
     `@FailOnLegacyDepartureFallback`.
   - `CombatService` and `TriggerCollectionService` call no removal (the first part's grep matched a Javadoc
     mention and `removeOrphanedAuras`; that was already true before the first part). The end-of-combat sacrifices
-    and destroys are delayed triggers whose `SacrificeSelfEffect` / `ResolveDelayedPermanentActionEffect` steps
-    depart on the stack.
+    and destroys are delayed triggers whose `SacrificeSelfEffect` / `DestroyTargetPermanentEffect` steps depart on the
+    stack (the engine-built payload became those verbs in refactors entry 16 C42).
   - The `performSimultaneousRemovals` groups (Warp World, `ReturnTargetAndAttachedMatchingToHand`,
     `ExileAllPermanents`, `ExileCreaturesExceptThoseSharingConvokeCreatureType`,
     `ExileEachTargetPermanentThenRevealUntilSharedCardType`) only exile, bounce or put permanents into a library,

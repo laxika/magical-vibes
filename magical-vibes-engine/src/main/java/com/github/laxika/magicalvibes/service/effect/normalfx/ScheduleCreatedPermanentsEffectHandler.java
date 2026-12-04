@@ -22,7 +22,7 @@ public class ScheduleCreatedPermanentsEffectHandler implements NormalEffectHandl
         var scheduledController = schedule.controllerOnly() ? entry.getControllerId() : null;
         for (var permanentId : entry.getCreatedPermanentIds()) {
             DelayedPermanentActions.schedule(gameData, entry,
-                    new DelayedPermanentAction(permanentId, schedule.action(), false, null, !schedule.controllerOnly()),
+                    new DelayedPermanentAction(permanentId, schedule.action(), false, false, !schedule.controllerOnly()),
                     schedule.controllerOnly() ? ActivePlayer.YOU : ActivePlayer.ANY);
         }
     }

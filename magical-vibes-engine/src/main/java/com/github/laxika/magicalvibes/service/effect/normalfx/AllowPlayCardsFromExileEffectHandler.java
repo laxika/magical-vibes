@@ -62,6 +62,9 @@ public class AllowPlayCardsFromExileEffectHandler implements NormalEffectHandler
                 continue;
             }
             UUID cardId = located.card().getId();
+            if (permission.warped()) {
+                gameData.warpExileEntryVersions.put(cardId, gameData.exileEntryVersions.getOrDefault(cardId, 0L));
+            }
             UUID holderId = permission.ownerPlays() && located.ownerId() != null ? located.ownerId() : controllerId;
             // Whose turns and end steps the duration counts: the holder's, unless it stays the controller's.
             UUID clockId = permission.ownersOnYourClock() ? controllerId : holderId;

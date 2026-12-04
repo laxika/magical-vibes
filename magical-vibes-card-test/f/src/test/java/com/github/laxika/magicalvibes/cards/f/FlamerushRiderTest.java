@@ -67,7 +67,7 @@ class FlamerushRiderTest extends BaseCardTest {
                 .findFirst().orElseThrow();
         assertThat(DelayedPermanentMoves.waiting(gd))
                 .contains(new DelayedPermanentAction(copy.getId(),
-                        DelayedPermanentActionKind.EXILE_TOKEN_AT_END_OF_COMBAT).scheduledBy(gd.resolutionOrdinal));
+                        DelayedPermanentActionKind.EXILE_AT_END_OF_COMBAT));
 
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
 

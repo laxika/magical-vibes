@@ -44,7 +44,7 @@ class MirrorMockeryTest extends BaseCardTest {
         assertThat(copy.isAttackedThisTurn()).isFalse();
         assertThat(DelayedPermanentMoves.waiting(gd))
                 .anyMatch(action -> action.permanentId().equals(copy.getId())
-                        && action.kind() == DelayedPermanentActionKind.EXILE_TOKEN_AT_END_OF_COMBAT);
+                        && action.kind() == DelayedPermanentActionKind.EXILE_AT_END_OF_COMBAT);
     }
 
     @Test

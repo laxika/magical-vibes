@@ -15,8 +15,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
-import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -312,52 +310,6 @@ class PermanentRemovalServiceTest {
         lenient().when(gameQueryService.isArtifact(target)).thenReturn(false);
         when(graveyardService.addCardToGraveyard(eq(gd), eq(ownerId), any(Card.class), eq(Zone.BATTLEFIELD),
                 any(UUID.class), any(Permanent.class), eq(false))).thenReturn(true);
-    }
-
-    @Nested
-    @DisplayName("resolveDelayedPermanentAction")
-    class ResolveDelayedPermanentAction {
-
-        @Test
-        @DisplayName("Exile kind exiles the permanent and logs it")
-        void exileKindExiles() {
-            Permanent token = addPermanent(player1Id, createCreature("Token"));
-
-            prs.resolveDelayedPermanentAction(gd, new DelayedPermanentAction(token.getId(),
-                    DelayedPermanentActionKind.EXILE_TOKEN_AT_END_STEP));
-
-            assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(token);
-            verify(exileService).exileCard(gd, player1Id, token.getOriginalCard());
-            verify(gameLogService).append(eq(gd),
-                    argThat((GameLogEntry logEntry) -> logEntry.plainText().equals("Token token is exiled.")));
-        }
-
-        @Test
-        @DisplayName("Return-to-hand kind returns the permanent to its owner's hand")
-        void returnToHandKindMovesToHand() {
-            Permanent perm = addPermanent(player1Id, createCreature("Bouncy Creature"));
-
-            prs.resolveDelayedPermanentAction(gd, new DelayedPermanentAction(perm.getId(),
-                    DelayedPermanentActionKind.RETURN_TO_HAND_AT_END_STEP));
-
-            assertThat(gd.playerBattlefields.get(player1Id)).doesNotContain(perm);
-            assertThat(gd.playerHands.get(player1Id)).contains(perm.getOriginalCard());
-            verify(gameLogService).append(eq(gd),
-                    argThat((GameLogEntry logEntry) -> logEntry.plainText().equals("Bouncy Creature is returned to its owner's hand.")));
-        }
-
-        @Test
-        @DisplayName("Does nothing to a permanent that already left the battlefield")
-        void skipsMissingPermanents() {
-            Permanent bystander = addPermanent(player1Id, createCreature("Bystander"));
-
-            prs.resolveDelayedPermanentAction(gd, new DelayedPermanentAction(UUID.randomUUID(),
-                    DelayedPermanentActionKind.EXILE_AT_END_STEP));
-
-            assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(bystander);
-            verifyNoInteractions(exileService);
-            verify(gameLogService, never()).append(eq(gd), any(GameLogEntry.class));
-        }
     }
 
     @Nested

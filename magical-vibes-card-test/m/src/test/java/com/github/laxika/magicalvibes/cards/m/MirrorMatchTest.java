@@ -57,7 +57,7 @@ class MirrorMatchTest extends BaseCardTest {
         assertThat(copies).anyMatch(copy -> copy.getCard().getName().equals("Grizzly Bears")
                 && copy.isBlocking() && copy.getBlockingTargetIds().contains(grizzlyBears.getId()));
         assertThat(DelayedPermanentMoves.waiting(gd))
-                .allMatch(action -> action.kind() == DelayedPermanentActionKind.EXILE_TOKEN_AT_END_OF_COMBAT);
+                .allMatch(action -> action.kind() == DelayedPermanentActionKind.EXILE_AT_END_OF_COMBAT);
     }
 
     @Test
@@ -269,7 +269,7 @@ class MirrorMatchTest extends BaseCardTest {
         assertThat(soldiers.getFirst().getBlockingTargetIds()).containsExactly(attacker.getId());
 
         assertThat(DelayedPermanentMoves.waiting(gd))
-                .filteredOn(action -> action.kind() == DelayedPermanentActionKind.EXILE_TOKEN_AT_END_OF_COMBAT)
+                .filteredOn(action -> action.kind() == DelayedPermanentActionKind.EXILE_AT_END_OF_COMBAT)
                 .extracting(DelayedPermanentAction::permanentId)
                 .contains(soldiers.getFirst().getId());
     }

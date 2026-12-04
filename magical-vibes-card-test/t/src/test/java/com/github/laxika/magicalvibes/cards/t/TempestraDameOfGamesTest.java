@@ -44,7 +44,7 @@ class TempestraDameOfGamesTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(gqs.getEffectiveToughness(gd, target));
         assertThat(DelayedPermanentMoves.waiting(gd))
                 .contains(new DelayedPermanentAction(token.getId(),
-                        DelayedPermanentActionKind.SACRIFICE_AT_END_STEP).scheduledBy(gd.resolutionOrdinal));
+                        DelayedPermanentActionKind.SACRIFICE_AT_END_STEP));
     }
 
     @Test

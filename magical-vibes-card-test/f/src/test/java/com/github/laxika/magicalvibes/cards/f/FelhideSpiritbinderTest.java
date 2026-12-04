@@ -50,7 +50,7 @@ class FelhideSpiritbinderTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, token, Keyword.HASTE)).isTrue();
         assertThat(DelayedPermanentMoves.waiting(gd))
                 .contains(new DelayedPermanentAction(token.getId(),
-                        DelayedPermanentActionKind.EXILE_TOKEN_AT_END_STEP).scheduledBy(gd.resolutionOrdinal));
+                        DelayedPermanentActionKind.EXILE_AT_END_STEP));
     }
 
     @Test

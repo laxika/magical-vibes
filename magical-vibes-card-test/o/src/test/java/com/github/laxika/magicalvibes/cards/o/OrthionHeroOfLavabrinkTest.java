@@ -37,7 +37,7 @@ class OrthionHeroOfLavabrinkTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, token, Keyword.HASTE)).isTrue();
         assertThat(DelayedPermanentMoves.waiting(gd))
                 .contains(new DelayedPermanentAction(token.getId(),
-                        DelayedPermanentActionKind.SACRIFICE_AT_END_STEP).scheduledBy(gd.resolutionOrdinal));
+                        DelayedPermanentActionKind.SACRIFICE_AT_END_STEP));
     }
 
     @Test

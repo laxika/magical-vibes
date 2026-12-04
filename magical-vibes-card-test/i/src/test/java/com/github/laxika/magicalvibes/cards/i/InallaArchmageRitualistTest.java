@@ -39,7 +39,7 @@ class InallaArchmageRitualistTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, token, Keyword.HASTE)).isTrue();
         assertThat(DelayedPermanentMoves.waiting(gd))
                 .anyMatch(a -> a.permanentId().equals(token.getId())
-                        && a.kind() == DelayedPermanentActionKind.EXILE_TOKEN_AT_END_STEP);
+                        && a.kind() == DelayedPermanentActionKind.EXILE_AT_END_STEP);
     }
 
     @Test

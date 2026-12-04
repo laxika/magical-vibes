@@ -59,7 +59,7 @@ class FlameshadowConjuringTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, token, Keyword.HASTE)).isTrue();
         assertThat(DelayedPermanentMoves.waiting(gd))
                 .anyMatch(action -> action.permanentId().equals(token.getId())
-                        && action.kind() == DelayedPermanentActionKind.EXILE_TOKEN_AT_END_STEP);
+                        && action.kind() == DelayedPermanentActionKind.EXILE_AT_END_STEP);
     }
 
     @Test

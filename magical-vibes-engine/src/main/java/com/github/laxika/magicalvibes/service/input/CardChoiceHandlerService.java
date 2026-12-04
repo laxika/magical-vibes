@@ -2550,7 +2550,7 @@ public class CardChoiceHandlerService {
             } else {
                 DelayedPermanentActions.scheduleForResolution(gameData, playerId, permanent,
                         new DelayedPermanentAction(permanent.getId(),
-                                DelayedPermanentActionKind.SACRIFICE_AT_END_STEP, false, returnExiledSourceCardId),
+                                DelayedPermanentActionKind.SACRIFICE_AT_END_STEP, false, true, false),
                         ActivePlayer.ANY);
             }
         }

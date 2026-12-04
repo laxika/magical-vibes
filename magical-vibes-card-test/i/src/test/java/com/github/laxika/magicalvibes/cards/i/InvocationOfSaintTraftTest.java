@@ -55,7 +55,7 @@ class InvocationOfSaintTraftTest extends BaseCardTest {
                 .orElseThrow();
         assertThat(DelayedPermanentMoves.waiting(gd))
                 .anyMatch(action -> action.permanentId().equals(angel.getId())
-                        && action.kind() == DelayedPermanentActionKind.EXILE_TOKEN_AT_END_OF_COMBAT);
+                        && action.kind() == DelayedPermanentActionKind.EXILE_AT_END_OF_COMBAT);
 
         passThroughEndOfCombat();
 

@@ -1,18 +1,32 @@
 package com.github.laxika.magicalvibes.testutil;
 
+import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
-import com.github.laxika.magicalvibes.model.effect.ResolveDelayedPermanentActionEffect;
+import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
+import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.ResolvePendingExileReturnEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnTargetPlayerCommandersToCommandZoneEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
+import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * The permanent moves the delayed triggered abilities that wait for a step will make when it begins ("exile them at
- * the beginning of the next end step", "destroy it at end of combat"): one for each step of those abilities.
+ * the beginning of the next end step", "destroy it at end of combat"): one for each permanent such an ability is about,
+ * read from its verb (an exile, sacrifice, destroy, return to hand or to the command zone of
+ * {@code Subjects.triggeringAll()}) and its step.
  */
 public final class DelayedPermanentMoves {
 
@@ -21,12 +35,24 @@ public final class DelayedPermanentMoves {
 
     /** Every permanent move a waiting delayed ability will make, in the order the abilities were made. */
     public static List<DelayedPermanentAction> waiting(GameData gameData) {
-        return gameData.temporaryGlobalTriggeredAbilities.stream()
-                .flatMap(delayed -> delayed.ability().effects().stream())
-                .map(registration -> registration.effect())
-                .filter(ResolveDelayedPermanentActionEffect.class::isInstance)
-                .map(effect -> ((ResolveDelayedPermanentActionEffect) effect).action())
-                .toList();
+        List<DelayedPermanentAction> moves = new ArrayList<>();
+        for (TemporaryGlobalTriggeredAbility delayed : gameData.temporaryGlobalTriggeredAbilities) {
+            DelayedPermanentActionKind kind = kind(delayed);
+            if (kind == null) {
+                continue;
+            }
+            List<CardEffect> effects = effects(delayed);
+            boolean cannotBeRegenerated = effects.getFirst() instanceof DestroyTargetPermanentEffect destroy
+                    && destroy.cannotBeRegenerated();
+            boolean currentControllerSacrifices = effects.getFirst() instanceof SacrificeSelfEffect sacrifice
+                    && sacrifice.sacrificer() instanceof PlayerSubject.ControllerOf;
+            boolean returnsSource = effects.getFirst() instanceof SacrificeSelfEffect && effects.size() > 1;
+            for (UUID permanentId : delayed.referents().permanentIds()) {
+                moves.add(new DelayedPermanentAction(permanentId, kind, cannotBeRegenerated, returnsSource,
+                        currentControllerSacrifices));
+            }
+        }
+        return moves;
     }
 
     /** The waiting permanent moves of {@code kind}. */
@@ -38,7 +64,7 @@ public final class DelayedPermanentMoves {
     public static List<PendingExileReturn> waitingExileReturns(GameData gameData) {
         return gameData.temporaryGlobalTriggeredAbilities.stream()
                 .flatMap(delayed -> delayed.ability().effects().stream())
-                .map(registration -> registration.effect())
+                .map(EffectRegistration::effect)
                 .filter(ResolvePendingExileReturnEffect.class::isInstance)
                 .map(effect -> ((ResolvePendingExileReturnEffect) effect).pending())
                 .toList();
@@ -47,8 +73,51 @@ public final class DelayedPermanentMoves {
     /** The waiting delayed abilities that make at least one permanent move. */
     public static List<TemporaryGlobalTriggeredAbility> abilities(GameData gameData) {
         return gameData.temporaryGlobalTriggeredAbilities.stream()
-                .filter(delayed -> delayed.ability().effects().stream()
-                        .anyMatch(registration -> registration.effect() instanceof ResolveDelayedPermanentActionEffect))
+                .filter(delayed -> kind(delayed) != null)
                 .toList();
+    }
+
+    private static List<CardEffect> effects(TemporaryGlobalTriggeredAbility delayed) {
+        return delayed.ability().effects().stream().map(EffectRegistration::effect).toList();
+    }
+
+    /** The move {@code delayed} makes, read from its first verb and its step; {@code null} for none. */
+    private static DelayedPermanentActionKind kind(TemporaryGlobalTriggeredAbility delayed) {
+        if (delayed.ability().conditions().size() != 1
+                || !(delayed.ability().conditions().getFirst().trigger() instanceof StepTrigger step)) {
+            return null;
+        }
+        List<CardEffect> effects = effects(delayed);
+        if (effects.isEmpty()) {
+            return null;
+        }
+        DelayedPermanentActionKind.Op op = switch (effects.getFirst()) {
+            case ExileTargetPermanentEffect exile when aboutAll(exile.subject()) ->
+                    effects.size() > 1 && effects.get(1) instanceof AllowPlayCardsFromExileEffect permission
+                            && permission.warped()
+                            ? DelayedPermanentActionKind.Op.EXILE_WARPED : DelayedPermanentActionKind.Op.EXILE;
+            case SacrificeSelfEffect sacrifice when aboutAll(sacrifice.subject()) ->
+                    DelayedPermanentActionKind.Op.SACRIFICE;
+            case DestroyTargetPermanentEffect destroy when aboutAll(destroy.subject()) ->
+                    DelayedPermanentActionKind.Op.DESTROY;
+            case ReturnToHandEffect bounce when aboutAll(bounce.subject()) ->
+                    DelayedPermanentActionKind.Op.RETURN_TO_HAND;
+            case ReturnTargetPlayerCommandersToCommandZoneEffect commandZone when aboutAll(commandZone.subject()) ->
+                    DelayedPermanentActionKind.Op.RETURN_TO_COMMAND_ZONE;
+            default -> null;
+        };
+        if (op == null) {
+            return null;
+        }
+        for (DelayedPermanentActionKind kind : DelayedPermanentActionKind.values()) {
+            if (kind.op() == op && kind.moment() == step.moment()) {
+                return kind;
+            }
+        }
+        return null;
+    }
+
+    private static boolean aboutAll(PermanentSubject subject) {
+        return subject instanceof PermanentSubject.TriggeringAll;
     }
 }

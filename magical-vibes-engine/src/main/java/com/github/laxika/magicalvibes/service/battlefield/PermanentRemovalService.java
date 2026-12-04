@@ -44,8 +44,6 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.event.VisualCueType;
-import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
-import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.effect.ExileAllPermanentsUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.effect.AnimateNoncreatureArtifactsEffect;
@@ -1947,75 +1945,6 @@ public class PermanentRemovalService {
             removeOrphanedAuras(gameData);
         }
         return true;
-    }
-
-    /**
-     * Resolves one step of a delayed ability that moves a permanent without destroying or sacrificing it
-     * (exile, return to hand or the command zone, put on top of its library). A delayed sacrifice or destroy is a
-     * departure and is resolved by {@code ResolveDelayedPermanentActionEffectHandler}.
-     */
-    public void resolveDelayedPermanentAction(GameData gameData, DelayedPermanentAction action) {
-        DelayedPermanentActionKind kind = action.kind();
-        Permanent perm = gameQueryService.findPermanentById(gameData, action.permanentId());
-        if (perm == null) {
-            return;
-        }
-        if (kind.op() == DelayedPermanentActionKind.Op.EXILE
-                && !gameQueryService.delayedTriggeredAbilityCanMoveCreatureToken(gameData, perm)) {
-            return;
-        }
-        boolean completed = true;
-        switch (kind.op()) {
-            case EXILE -> {
-                Card exiledCard = perm.getOriginalCard();
-                completed = removePermanentToExile(gameData, perm);
-                if (completed && kind == DelayedPermanentActionKind.EXILE_WARPED_AT_END_STEP) {
-                    ExiledCardEntry exiled = gameData.findExiledCard(exiledCard.getId());
-                    if (exiled != null) {
-                        gameData.warpExileEntryVersions.put(exiled.card().getId(),
-                                gameData.exileEntryVersions.getOrDefault(exiled.card().getId(), 0L));
-                        // "You may cast this card from exile after this turn has ended" (CR 702.185a): the
-                        // permission begins as the next turn does and lasts as long as the card remains exiled.
-                        gameData.grantExilePlayPermission(exiled.card().getId(), exiled.ownerId(),
-                                Duration.AFTER_THIS_TURN);
-                    }
-                }
-            }
-            case RETURN_TO_HAND -> removePermanentToHand(gameData, perm);
-            case RETURN_TO_COMMAND_ZONE -> removePermanentToCommandZone(gameData, perm);
-            case SACRIFICE, DESTROY -> throw new IllegalArgumentException(
-                    "A delayed sacrifice or destroy departs as its resolution step: " + kind);
-        }
-        if (!completed) {
-            return;
-        }
-        gameLogService.append(gameData,
-                GameLog.builder().card(perm.getCard()).text(kind.logSuffix()).build());
-        log.info("Game {} - {}{}", gameData.id, perm.getCard().getName(), kind.logSuffix());
-        removeOrphanedAuras(gameData);
-    }
-
-    /**
-     * Returns an exiled card to the battlefield. CR 110.2a: it enters under the control of the player
-     * the effect instructs to put it there ({@code returningPlayerId}), falling back to its owner.
-     */
-    public void returnExiledCardToBattlefield(GameData gameData, UUID cardId, UUID returningPlayerId) {
-        if (cardId == null) {
-            return;
-        }
-        ExiledCardEntry exiled = gameData.findExiledCard(cardId);
-        if (exiled == null || gameQueryService.cantEnterFaceUp(exiled.card()) || !gameData.removeFromExile(cardId)) {
-            return;
-        }
-        Card card = exiled.card();
-        UUID ownerId = returningPlayerId != null ? returningPlayerId : exiled.ownerId();
-        Permanent permanent = new Permanent(card);
-        permanent.setEnteredFromExile(true);
-        battlefieldEntryService.putPermanentOntoBattlefield(gameData, ownerId, permanent);
-        gameLogService.append(gameData, GameLog.textCardText(
-                gameData.playerIdToName.get(ownerId) + " returns ", card,
-                " from exile to the battlefield."));
-        battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, ownerId, card, null, false);
     }
 
     /**

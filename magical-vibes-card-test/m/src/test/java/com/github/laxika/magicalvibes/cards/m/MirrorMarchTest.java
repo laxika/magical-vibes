@@ -50,7 +50,7 @@ class MirrorMarchTest extends BaseCardTest {
         assertThat(tokens).hasSize((int) wonFlips);
         assertThat(tokens).allSatisfy(token -> assertThat(gqs.hasKeyword(gd, token, Keyword.HASTE)).isTrue());
         assertThat(DelayedPermanentMoves.waiting(gd))
-                .filteredOn(action -> action.kind() == DelayedPermanentActionKind.EXILE_TOKEN_AT_END_STEP)
+                .filteredOn(action -> action.kind() == DelayedPermanentActionKind.EXILE_AT_END_STEP)
                 .hasSize((int) wonFlips);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
 

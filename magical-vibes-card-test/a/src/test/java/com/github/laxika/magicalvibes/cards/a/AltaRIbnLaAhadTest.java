@@ -65,7 +65,7 @@ class AltaRIbnLaAhadTest extends BaseCardTest {
         assertThat(gd.exiledCardsWithCounter(CounterType.MEMORY).keySet())
                 .containsExactlyInAnyOrder(graveyardAssassin.getId(), exiledAssassin.getId());
         assertThat(DelayedPermanentMoves.waiting(gd))
-                .allMatch(action -> action.kind() == DelayedPermanentActionKind.EXILE_TOKEN_AT_END_OF_COMBAT)
+                .allMatch(action -> action.kind() == DelayedPermanentActionKind.EXILE_AT_END_OF_COMBAT)
                 .hasSize(2);
     }
 
@@ -237,7 +237,7 @@ class AltaRIbnLaAhadTest extends BaseCardTest {
         chooseReplacement("Queen Allenal of Ruadach");
 
         assertThat(DelayedPermanentMoves.waiting(gd))
-                .filteredOn(action -> action.kind() == DelayedPermanentActionKind.EXILE_TOKEN_AT_END_OF_COMBAT)
+                .filteredOn(action -> action.kind() == DelayedPermanentActionKind.EXILE_AT_END_OF_COMBAT)
                 .hasSize(4);
     }
 

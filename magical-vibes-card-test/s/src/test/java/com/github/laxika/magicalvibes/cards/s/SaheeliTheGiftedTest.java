@@ -78,7 +78,7 @@ class SaheeliTheGiftedTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, copies.getFirst(), Keyword.HASTE)).isTrue();
         assertThat(DelayedPermanentMoves.waiting(gd))
                 .anyMatch(action -> action.permanentId().equals(copies.getFirst().getId())
-                        && action.kind() == DelayedPermanentActionKind.EXILE_TOKEN_AT_END_STEP);
+                        && action.kind() == DelayedPermanentActionKind.EXILE_AT_END_STEP);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -141,7 +141,7 @@ class SaheeliTheGiftedTest extends BaseCardTest {
         assertThat(tokenCopies("Ornithopter")).allMatch(copy -> gqs.hasKeyword(gd, copy, Keyword.HASTE));
         assertThat(DelayedPermanentMoves.waiting(gd))
                 .anyMatch(action -> action.permanentId().equals(soldier.getId())
-                        && action.kind() == DelayedPermanentActionKind.EXILE_TOKEN_AT_END_STEP);
+                        && action.kind() == DelayedPermanentActionKind.EXILE_AT_END_STEP);
     }
 
     private void activateMinusSevenWithQueenAndParallelLives() {

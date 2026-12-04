@@ -1480,26 +1480,27 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps the resolution that made a delayed move, so the copy's next resolution makes another")
     void deepCopyPreservesTheResolutionThatScheduledADelayedAction() {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         gd.resolutionOrdinal = 7;
         DelayedPermanentActions.scheduleOwn(gd, player1.getId(), bears, new DelayedPermanentAction(
-                bears.getId(), DelayedPermanentActionKind.EXILE_TOKEN_AT_END_STEP), ActivePlayer.ANY);
+                bears.getId(), DelayedPermanentActionKind.EXILE_AT_END_STEP), ActivePlayer.ANY);
 
         GameData copy = gd.simulationCopy();
 
         assertThat(copy.resolutionOrdinal).isEqualTo(7);
-        assertThat(DelayedPermanentMoves.waiting(copy)).hasSize(1)
-                .allSatisfy(action -> assertThat(action.schedulingResolution()).isEqualTo(7));
+        assertThat(DelayedPermanentMoves.abilities(copy)).singleElement()
+                .satisfies(delayed -> assertThat(delayed.referents().madeByResolution()).isEqualTo(7));
 
         copy.resolutionOrdinal++;
         DelayedPermanentActions.scheduleOwn(copy, player1.getId(), bears, new DelayedPermanentAction(
-                bears.getId(), DelayedPermanentActionKind.EXILE_TOKEN_AT_END_STEP), ActivePlayer.ANY);
+                bears.getId(), DelayedPermanentActionKind.EXILE_AT_END_STEP), ActivePlayer.ANY);
 
         assertThat(gd.resolutionOrdinal).isEqualTo(7);
-        assertThat(DelayedPermanentMoves.waiting(gd)).hasSize(1);
-        assertThat(DelayedPermanentMoves.waiting(copy)).last()
-                .satisfies(action -> assertThat(action.schedulingResolution()).isEqualTo(8));
+        assertThat(DelayedPermanentMoves.abilities(gd)).hasSize(1);
+        assertThat(DelayedPermanentMoves.abilities(copy)).hasSize(2).last()
+                .satisfies(delayed -> assertThat(delayed.referents().madeByResolution()).isEqualTo(8));
     }
 
     @Test

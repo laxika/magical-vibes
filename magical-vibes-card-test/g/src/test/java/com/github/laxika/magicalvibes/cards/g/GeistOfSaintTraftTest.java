@@ -146,7 +146,7 @@ class GeistOfSaintTraftTest extends BaseCardTest {
                 .findFirst().orElseThrow();
         assertThat(DelayedPermanentMoves.waiting(gd)).anySatisfy(action -> {
             assertThat(action.permanentId()).isEqualTo(angel.getId());
-            assertThat(action.kind()).isEqualTo(DelayedPermanentActionKind.EXILE_TOKEN_AT_END_OF_COMBAT);
+            assertThat(action.kind()).isEqualTo(DelayedPermanentActionKind.EXILE_AT_END_OF_COMBAT);
         });
     }
 
