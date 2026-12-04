@@ -5,9 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.MatchingCardsInHand;
-import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentThenEffect;
+import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.ThenEffectRecipient;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -20,15 +19,16 @@ import java.util.List;
 public class ImposeHierarchy extends Card {
 
     public ImposeHierarchy() {
+        // "Its controller's hand": TARGET_PLAYER reads the destroyed creature's last-known controller.
         target(new PermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentMaxManaValuePredicate(4)
                 )),
                 "Target must be a creature with mana value 4 or less"
-        )).addSpellEffect(new DestroyTargetPermanentThenEffect(
-                new GainLifeEffect(new MatchingCardsInHand(
-                        CountScope.TARGET_PLAYER, new CardTypePredicate(CardType.CREATURE))),
-                ThenEffectRecipient.TARGET_CONTROLLER_AS_TARGET));
+        ))
+                .addSpellEffect(new DestroyTargetPermanentEffect())
+                .addSpellEffect(new GainLifeEffect(new MatchingCardsInHand(
+                        CountScope.TARGET_PLAYER, new CardTypePredicate(CardType.CREATURE))));
     }
 }

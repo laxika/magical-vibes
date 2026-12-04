@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ManifestDreadEffect;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import lombok.RequiredArgsConstructor;
@@ -18,8 +19,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Resolves manifest dread for the source-linked exiled card's owner, an effect controller, or a targeted spell's
- * controller. A {@code StepKind.MANIFEST} step that pauses at its end: it records nothing as it begins, and the answer
+ * Resolves manifest dread for each player the effect's player subject names (one after another, the rest queued as
+ * steps after this one), a targeted spell's controller, or the source-linked exiled cards' owners. A {@code StepKind.MANIFEST} step that pauses at its end: it records nothing as it begins, and the answer
  * to its choice records the manifested permanent ("then put a +1/+1 counter on that creature" reads
  * {@code Subjects.thisWay(MANIFEST)}).
  */
@@ -29,6 +30,7 @@ public class ManifestDreadEffectHandler implements NormalEffectHandlerBean {
 
     private final LibraryRevealSupport libraryRevealSupport;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
+    private final SubjectResolutionService subjectResolutionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -51,8 +53,13 @@ public class ManifestDreadEffectHandler implements NormalEffectHandlerBean {
             if (libraryOwnerId == null) {
                 return;
             }
-        } else if (manifestDreadEffect.useControllerLibrary()) {
-            libraryOwnerId = entry.getControllerId();
+        } else if (manifestDreadEffect.player() != null) {
+            List<UUID> players = subjectResolutionService.players(gameData, entry, effect, manifestDreadEffect.player());
+            if (players.isEmpty()) {
+                return;
+            }
+            libraryOwnerId = players.getFirst();
+            queueOtherPlayers(entry, players.subList(1, players.size()));
         } else if (manifestDreadEffect.libraryOwnerId() != null) {
             libraryOwnerId = manifestDreadEffect.libraryOwnerId();
         } else {
@@ -68,12 +75,7 @@ public class ManifestDreadEffectHandler implements NormalEffectHandlerBean {
             libraryOwnerId = exiledCard.ownerId();
             // Each player who owns a card exiled with the source manifests dread in turn (2024-09-20 ruling
             // when the enters ability resolved more than once); the rest are queued after this effect.
-            List<CardEffect> otherOwners = findOtherOwners(gameData, sourcePermanentId, entry.getCard(), libraryOwnerId).stream()
-                    .<CardEffect>map(ownerId -> new ManifestDreadEffect(false, false, ownerId))
-                    .toList();
-            if (!otherOwners.isEmpty()) {
-                entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, otherOwners);
-            }
+            queueOtherPlayers(entry, findOtherOwners(gameData, sourcePermanentId, entry.getCard(), libraryOwnerId));
         }
 
         LibraryRevealSupport.TopCardsResult result = libraryRevealSupport.takeTopCardsFromLibrary(
@@ -88,6 +90,15 @@ public class ManifestDreadEffectHandler implements NormalEffectHandlerBean {
         interactionHandlerRegistry.begin(gameData, PendingInteraction.LibraryRevealChoice.manifestDread(
                 result.controllerId(), result.topCards(),
                 "Choose one of these cards to manifest. Put the other into your graveyard."));
+    }
+
+    /** Each of {@code players} manifests dread after this step, in order, as steps of their own. */
+    private static void queueOtherPlayers(StackEntry entry, List<UUID> players) {
+        if (!players.isEmpty()) {
+            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, players.stream()
+                    .<CardEffect>map(playerId -> new ManifestDreadEffect(null, false, playerId))
+                    .toList());
+        }
     }
 
     private List<UUID> findOtherOwners(GameData gameData, UUID sourcePermanentId, Card readingCard,

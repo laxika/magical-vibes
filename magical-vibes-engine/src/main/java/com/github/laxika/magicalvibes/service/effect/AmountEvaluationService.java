@@ -5060,12 +5060,6 @@ public class AmountEvaluationService {
         return controllerId;
     }
 
-    /**
-     * The player named by the target channel: the targeted player itself, or — when the target is a
-     * permanent (a targeted planeswalker) — that permanent's controller. Models the
-     * "that player or that planeswalker's controller" wordings (Goblin Lyre) with the same scope
-     * that plain "target player" effects use.
-     */
     /** The players among the entry's targets (its single target when it has no target list). See {@link CountScope#TARGET_PLAYERS}. */
     private static List<UUID> targetPlayerIds(AmountContext ctx) {
         if (ctx.targetIds() != null && !ctx.targetIds().isEmpty()) {
@@ -5074,12 +5068,23 @@ public class AmountEvaluationService {
         return ctx.targetPermanentId() == null ? List.of() : List.of(ctx.targetPermanentId());
     }
 
+    /**
+     * The player named by the target channel: the targeted player itself, or, when the target is a permanent (a
+     * targeted planeswalker), that permanent's controller; a targeted permanent an earlier step of the resolution
+     * removed is read as it last existed, its last-known controller (CR 608.2h: "you gain 1 life for each creature card
+     * in its controller's hand" after "destroy target creature"). Models the "that player or that planeswalker's
+     * controller" wordings (Goblin Lyre) with the same scope that plain "target player" effects use.
+     */
     private UUID targetPlayerId(GameData gameData, AmountContext ctx) {
         UUID targetId = ctx.targetPermanentId();
         if (targetId == null || gameData.playerIds.contains(targetId)) {
             return targetId;
         }
-        return gameQueryService.findPermanentController(gameData, targetId);
+        UUID controllerId = gameQueryService.findPermanentController(gameData, targetId);
+        if (controllerId == null && ctx.stackEntry() != null) {
+            return ctx.stackEntry().getRemovedPermanentControllers().get(targetId);
+        }
+        return controllerId;
     }
 
     /**

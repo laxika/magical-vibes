@@ -182,16 +182,12 @@ public class ShuffleTargetPermanentIntoLibraryEffectHandler implements NormalEff
         UUID thenControllerId = switch (shuffle.recipient()) {
             case TARGET_CONTROLLER -> targetControllerId;
             case TARGET_OWNER -> targetOwnerId;
-            case CONTROLLER, TARGET_CONTROLLER_AS_TARGET, TARGET_OWNER_AS_TARGET -> entry.getControllerId();
+            case CONTROLLER -> entry.getControllerId();
         };
         if (thenControllerId == null) {
             return;
         }
-        UUID thenTargetId = switch (shuffle.recipient()) {
-            case TARGET_CONTROLLER_AS_TARGET -> targetControllerId;
-            case TARGET_OWNER_AS_TARGET -> targetOwnerId;
-            default -> entry.getTargetId();
-        };
+        UUID thenTargetId = entry.getTargetId();
         StackEntry thenEntry = StackEntry.derivedFrom(entry, entry.getCard(), thenControllerId,
                 entry.getDescription(), List.of(shuffle.thenEffect()), thenTargetId,
                 entry.getSourcePermanentId());

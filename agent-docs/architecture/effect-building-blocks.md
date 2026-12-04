@@ -666,7 +666,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   measured as it resolves, Saw in Half; a permanent this resolution exiled, destroyed or returned is copied from its
   departure snapshot as it last existed, so "exile/return target X. Create a token that's a copy of it" is the verb then
   the copy on the same target, entry 16 C41; a linked copy is `CreateTokenLinkedToCardsExiledThisWayEffect(copy)`, Hofri),
-  `CreateTokenCopyOfCardEffect.of`, `AddTokenCreationEffect` and `TokenCreationReplacementSupport.withEventModifiers` (CR 506.3);
+  `CreateTokenCopyOfCardEffect.of` (its options' `forController(players)` names who creates a copy of a fixed card too:
+  "its controller creates a Mana Confluence token", entry 16 C74), `AddTokenCreationEffect` and `TokenCreationReplacementSupport.withEventModifiers` (CR 506.3);
   `CreateTokenEffect` investigate N times is N events (CR 701.16a).
   `CreateTokenCopyOfTargetPermanentEffectHandler.replaceFirstTokenCreation(gd, entry, amount)` (run T1): the Esix / Mirrormind Crown /
   Moonlit Meditation offer for a token copy, parked and answered on the re-run (target and source copies). The substitutes keep the

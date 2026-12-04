@@ -55,6 +55,24 @@ class CreateTokenCopyOfCardEffectHandlerTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, token)).isTrue();
     }
 
+    @Test
+    @DisplayName("A token copy of a fixed card is created by each player its token controller subject names")
+    void copyOfFixedCardIsCreatedByTheNamedPlayer() {
+        CardEffect copy = new CreateTokenCopyOfCardEffect(new GrizzlyBears(),
+                new CreateTokenCopyOfTargetPermanentEffect().forController(Subjects.eachOpponent()));
+        StackEntry entry = TestStackDoor.triggered(new GrizzlyBears(), player1.getId(), "Test ability", List.of(copy));
+        gd.stack.add(entry);
+        CreateTokenCopyOfCardEffectHandler handler =
+                GameTestEngineContext.get().getBean(CreateTokenCopyOfCardEffectHandler.class);
+        harness.inMutationScope(() -> handler.resolve(gd, entry, copy));
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(permanent -> permanent.getCard().isToken());
+        assertThat(gd.playerBattlefields.get(player2.getId()))
+                .filteredOn(permanent -> permanent.getCard().isToken())
+                .singleElement()
+                .satisfies(token -> assertThat(token.getCard().getName()).isEqualTo("Grizzly Bears"));
+    }
+
     private void resolveCopyOfExiledCards(Card exiled) {
         CardEffect copy = CreateTokenCopyOfCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE),
                 new CreateTokenCopyOfTargetPermanentEffect());

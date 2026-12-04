@@ -14,6 +14,9 @@ import java.util.List;
  *
  * <p>"Exile target creature card from a graveyard. Create a token that's a copy of it" is the exile step followed by
  * this effect over {@code Subjects.cardsThisWay(StepKind.EXILE)}: nothing is copied when nothing was exiled.
+ * The copies are created by each player {@code tokenCopyEffect.forController(players)} names, else by the effect's
+ * controller: "its controller creates a Mana Confluence token" after a destroy step is
+ * {@code forController(Subjects.controllerOf(Subjects.target()))} (Dwarven Confluencer).
  * {@code Subjects.targetCard(filter, scope)} copies the targeted graveyard card where it is ("a copy of target creature
  * card in your graveyard", Feldon of the Third Path); only then does this effect declare a target.
  *

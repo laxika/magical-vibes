@@ -6,8 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentThenEffect;
-import com.github.laxika.magicalvibes.model.effect.ThenEffectRecipient;
+import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -16,9 +15,10 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 public class RoilingTerrain extends Card {
 
     public RoilingTerrain() {
-        target(TargetFilters.land()).addSpellEffect(new DestroyTargetPermanentThenEffect(
-                DealDamageEffect.to(Subjects.targetPlayer(),
-                        new CardsInGraveyard(new CardTypePredicate(CardType.LAND), CountScope.TARGET_PLAYER)),
-                ThenEffectRecipient.TARGET_CONTROLLER_AS_TARGET));
+        target(TargetFilters.land())
+                .addSpellEffect(new DestroyTargetPermanentEffect())
+                .addSpellEffect(DealDamageEffect.eachEvaluatedFor(
+                        new CardsInGraveyard(new CardTypePredicate(CardType.LAND), CountScope.CONTROLLER),
+                        Subjects.controllerOf(Subjects.target())));
     }
 }

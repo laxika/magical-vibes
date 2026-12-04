@@ -11,11 +11,10 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyCombatOpponentAtEndOfCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentThenEffect;
-import com.github.laxika.magicalvibes.model.effect.EventStat;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
-import com.github.laxika.magicalvibes.model.effect.ThenEffectRecipient;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -62,12 +61,11 @@ public class DestroyCombatOpponentAtEndOfCombatEffectHandler implements NormalEf
             gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.atNextStep(
                     entry.getControllerId(), entry.getCard(),
                     new TriggeredAbility(Triggers.endOfCombat(),
-                            new DestroyTargetPermanentThenEffect(EventStat.NONE,
+                            new DestroyTargetPermanentEffect(destroyEffect.cannotBeRegenerated()),
+                            new ConditionalEffect(HappenedThisWay.destroyed(),
                                     RegisterDelayedStepTriggerEffect.aboutAtNext(Triggers.endStep(ActivePlayer.ANY),
                                             Subjects.triggering(),
-                                            new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE)),
-                                    ThenEffectRecipient.CONTROLLER, null, destroyEffect.cannotBeRegenerated(),
-                                    true)),
+                                            new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE)))),
                     entry.getSourcePermanentId(), targetId, null,
                     DelayedReferents.permanents(List.of(targetId))
                             .withTriggeringPermanent(entry.getTriggeringPermanentId())));

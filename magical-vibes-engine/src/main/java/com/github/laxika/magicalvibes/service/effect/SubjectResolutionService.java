@@ -1539,10 +1539,9 @@ public class SubjectResolutionService {
     }
 
     /**
-     * {@code predicate} with its target leaves bound to the entry's target permanent; with none, a
-     * {@link PermanentIsTargetCardPredicate} names the permanents of the cards a rider was handed in the entry's target
-     * cards (Public Execution's "each other creature that player controls" after the destruction, whose rider targets
-     * the player).
+     * {@code predicate} with its target leaves bound to the entry's target permanent (Public Execution's "each other
+     * creature that player controls" after the destruction); with none, a {@link PermanentIsTargetCardPredicate} names
+     * the permanents of the cards a rider was handed in the entry's target cards.
      */
     private PermanentPredicate bindTarget(Context ctx, PermanentPredicate predicate) {
         return switch (predicate) {

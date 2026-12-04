@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class UnwantedRemakeTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Destroys the creature and its controller manifests dread")
     void destroysCreatureAndItsControllerManifestsDread() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Card manifestedCard = new GrizzlyBears();
@@ -50,6 +52,7 @@ class UnwantedRemakeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a noncreature permanent")
     void cannotTargetNoncreaturePermanent() {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Mountain());
         harness.setHand(player1, List.of(new UnwantedRemake()));
@@ -61,6 +64,7 @@ class UnwantedRemakeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Destroying your own creature makes you manifest dread, and a manifested creature card turns face up for its mana cost")
     void canDestroyOwnCreatureAndTurnManifestedCreatureFaceUpForItsManaCost() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Card manifestedCard = new GrizzlyBears();
@@ -91,6 +95,7 @@ class UnwantedRemakeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With one card in its library the controller manifests it, and a noncreature card can't be turned face up")
     void canManifestNoncreatureFromOneCardLibraryButCannotTurnItFaceUp() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Card manifestedCard = new Forest();
@@ -114,6 +119,7 @@ class UnwantedRemakeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still destroys the creature when its controller's library is empty")
     void stillDestroysCreatureWhenItsControllersLibraryIsEmpty() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new UnwantedRemake()));
@@ -129,6 +135,7 @@ class UnwantedRemakeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing when the target left the battlefield before resolution")
     void doesNotManifestDreadWhenTargetHasLeftBattlefieldBeforeResolution() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Card manifestedCard = new Forest();
@@ -151,6 +158,7 @@ class UnwantedRemakeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An indestructible creature's controller still manifests dread")
     void controllerStillManifestsDreadWhenCreatureIsIndestructible() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new TyvarThePummeler());
         Permanent helper = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());

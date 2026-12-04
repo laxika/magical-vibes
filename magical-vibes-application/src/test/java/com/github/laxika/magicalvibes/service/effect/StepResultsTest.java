@@ -13,6 +13,10 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.effect.ManifestDreadEffect;
+import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.MatchingCardsInHand;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -718,6 +722,36 @@ class StepResultsTest extends BaseCardTest {
             assertThatThrownBy(() -> HappenedThisWay.died(StepKind.EXILE))
                     .isInstanceOf(IllegalArgumentException.class);
         }
+
+        @Test
+        @DisplayName("Impose Hierarchy: a target player count after the destroy step reads the destroyed creature's last-known controller")
+        void targetPlayerCountReadsTheDestroyedTargetsController() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.setHand(player2, List.of(new GrizzlyBears(), new Forest(), new HillGiant()));
+            harness.setHand(player1, List.of(new GrizzlyBears()));
+
+            resolve(player1, bears.getId(), null, new DestroyTargetPermanentEffect(),
+                    new GainLifeEffect(new MatchingCardsInHand(CountScope.TARGET_PLAYER, creatureCard)));
+
+            harness.assertInGraveyard(player2, "Grizzly Bears");
+            assertThat(gd.getLife(player1.getId())).isEqualTo(22);
+        }
+
+        @Test
+        @DisplayName("Break the Spell: \"if a permanent you controlled was destroyed this way\" reads the controller the destroy step recorded")
+        void destroyStepRecordsTheControllerItHad() {
+            Permanent yours = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent theirs = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+
+            resolve(player1, theirs.getId(), null, new DestroyTargetPermanentEffect(),
+                    new ConditionalEffect(HappenedThisWay.toAPlayer(StepKind.DESTROY, PlayerRelation.SELF),
+                            new GainLifeEffect(10)));
+            resolve(player1, yours.getId(), null, new DestroyTargetPermanentEffect(),
+                    new ConditionalEffect(HappenedThisWay.toAPlayer(StepKind.DESTROY, PlayerRelation.SELF),
+                            new GainLifeEffect(1)));
+
+            assertThat(gd.getLife(player1.getId())).isEqualTo(21);
+        }
     }
 
     @Nested
@@ -930,6 +964,49 @@ class StepResultsTest extends BaseCardTest {
 
             assertThat(entry.getResolutionResults().outcome(StepKind.MANIFEST).happened()).isFalse();
             assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        }
+
+        @Test
+        @DisplayName("Unwanted Remake: \"its controller manifests dread\" after the destroy step is the destroyed creature's controller")
+        void destroyedCreaturesControllerManifestsDread() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            Card kept = new HillGiant();
+            Card milled = new Forest();
+            harness.setLibrary(player2, List.of(kept, milled));
+
+            resolve(player1, bears.getId(), null, new DestroyTargetPermanentEffect(),
+                    ManifestDreadEffect.by(Subjects.controllerOf(Subjects.target())));
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class).playerId())
+                    .isEqualTo(player2.getId());
+            harness.handleMultipleCardsChosen(player2, List.of(kept.getId()));
+
+            assertThat(gd.playerBattlefields.get(player2.getId()))
+                    .anyMatch(permanent -> permanent.isFaceDown() && permanent.getCard().getId().equals(kept.getId()));
+            assertThat(gd.playerGraveyards.get(player2.getId())).contains(milled);
+        }
+
+        @Test
+        @DisplayName("Each player a manifest dread's subject names manifests dread in turn")
+        void eachNamedPlayerManifestsDreadInTurn() {
+            Card first = new GrizzlyBears();
+            Card second = new HillGiant();
+            harness.setLibrary(player1, List.of(first, new Forest()));
+            harness.setLibrary(player2, List.of(second, new Forest()));
+
+            resolve(player1, null, null, ManifestDreadEffect.by(Subjects.eachPlayer()));
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class).playerId())
+                    .isEqualTo(player1.getId());
+            harness.handleMultipleCardsChosen(player1, List.of(first.getId()));
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class).playerId())
+                    .isEqualTo(player2.getId());
+            harness.handleMultipleCardsChosen(player2, List.of(second.getId()));
+
+            assertThat(gd.playerBattlefields.get(player1.getId()))
+                    .anyMatch(permanent -> permanent.isFaceDown() && permanent.getCard().getId().equals(first.getId()));
+            assertThat(gd.playerBattlefields.get(player2.getId()))
+                    .anyMatch(permanent -> permanent.isFaceDown() && permanent.getCard().getId().equals(second.getId()));
         }
     }
 

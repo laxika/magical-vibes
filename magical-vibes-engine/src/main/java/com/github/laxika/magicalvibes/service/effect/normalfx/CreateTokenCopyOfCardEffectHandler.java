@@ -62,10 +62,11 @@ public class CreateTokenCopyOfCardEffectHandler implements NormalEffectHandlerBe
         if (sourceCard == null) {
             return;
         }
-        UUID tokenControllerId = tokenController(gameData, entry, options);
-        tokenCopySupport.createTokenCopiesWithCopyException(gameData, entry,
-                Collections.nCopies(copyCount, sourceCard),
-                sourcePermanent, tokenControllerId, options, creatureTypesInstead(copyEffect));
+        for (UUID tokenControllerId : tokenControllers(gameData, entry, copyEffect, options)) {
+            tokenCopySupport.createTokenCopiesWithCopyException(gameData, entry,
+                    Collections.nCopies(copyCount, sourceCard),
+                    sourcePermanent, tokenControllerId, options, creatureTypesInstead(copyEffect));
+        }
     }
 
     /**
@@ -96,8 +97,10 @@ public class CreateTokenCopyOfCardEffectHandler implements NormalEffectHandlerBe
             UUID attackTargetId = source == null ? entry.getAttackedTargetId() : source.getAttackTarget();
             attackTargetIds = attackTargetId == null ? null : List.of(attackTargetId);
         }
-        tokenCopySupport.createTokenCopies(gameData, entry, sourceCards, null,
-                tokenController(gameData, entry, options), options, attackTargetIds, creatureTypesInstead(copyEffect));
+        for (UUID tokenControllerId : tokenControllers(gameData, entry, copyEffect, options)) {
+            tokenCopySupport.createTokenCopies(gameData, entry, sourceCards, null,
+                    tokenControllerId, options, attackTargetIds, creatureTypesInstead(copyEffect));
+        }
     }
 
     /**
@@ -108,7 +111,19 @@ public class CreateTokenCopyOfCardEffectHandler implements NormalEffectHandlerBe
         return gameData.isExiledFaceDown(card.getId()) ? Card.namedRuntimePlaceholder("") : card;
     }
 
-    /** "That player creates": the target player or the target permanent's controller; else the effect's controller. */
+    /**
+     * Who creates the copies: each player the options' token controller subject names, in that order ("its controller
+     * creates a token that's a copy of [card]", read as the permanent last existed, CR 608.2h); else "that player
+     * creates", the target player or the target permanent's controller; else the effect's controller.
+     */
+    private List<UUID> tokenControllers(GameData gameData, StackEntry entry, CreateTokenCopyOfCardEffect copyEffect,
+                                        CreateTokenCopyOfTargetPermanentEffect options) {
+        if (options.tokenController() != null) {
+            return subjectResolutionService.players(gameData, entry, copyEffect, options.tokenController());
+        }
+        return List.of(tokenController(gameData, entry, options));
+    }
+
     private UUID tokenController(GameData gameData, StackEntry entry, CreateTokenCopyOfTargetPermanentEffect options) {
         if (options.createForTargetController() && entry.getTargetId() != null) {
             Permanent targetPermanent = gameQueryService.findPermanentById(gameData, entry.getTargetId());

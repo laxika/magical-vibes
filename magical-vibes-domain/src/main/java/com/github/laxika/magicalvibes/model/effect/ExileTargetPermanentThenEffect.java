@@ -3,8 +3,7 @@ package com.github.laxika.magicalvibes.model.effect;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 /**
- * "Exile target permanent, then [thenEffect]." The exile sibling of
- * {@link DestroyTargetPermanentThenEffect}: the targeted permanent is exiled and an existing
+ * "Exile target permanent, then [thenEffect]." The targeted permanent is exiled and an existing
  * {@code thenEffect} is resolved afterwards, reusing that effect's own handler.
  *
  * <p>The then-effect is routed to the right player by {@link #recipient()}: {@code CONTROLLER}

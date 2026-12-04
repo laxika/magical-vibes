@@ -10,7 +10,10 @@ public enum CountScope {
     /**
      * The single player targeted by the effect (read from the stack entry's target channel via
      * {@code AmountContext.targetPermanentId} — which, for player-targeting effects, holds the
-     * target player's id). Evaluates to nothing when there is no target.
+     * target player's id), or the controller of the targeted permanent; one an earlier step of the
+     * resolution removed is read by its last-known controller ("you gain 1 life for each creature card
+     * in its controller's hand" after "destroy target creature", Impose Hierarchy). Evaluates to
+     * nothing when there is no target.
      */
     TARGET_PLAYER,
     /**

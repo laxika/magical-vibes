@@ -61,6 +61,7 @@ class ImposeHierarchyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Destroys a creature with mana value exactly 4")
     void destroysCreatureWithManaValueExactlyFour() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         harness.setHand(player2, List.of(new GrizzlyBears()));
@@ -76,6 +77,7 @@ class ImposeHierarchyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Destroying your own creature counts the creature cards in your own hand")
     void canDestroyOwnCreatureAndCountsOwnHand() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new ImposeHierarchy(), new GrizzlyBears(), new Shock()));
@@ -91,6 +93,7 @@ class ImposeHierarchyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Gains no life when its controller has no creature cards in hand")
     void stillDestroysWhenControllerHasNoCreatureCardsInHand() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player2, List.of(new Shock(), new Forest()));
@@ -105,6 +108,7 @@ class ImposeHierarchyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Gains no life when the target is removed in response")
     void gainsNoLifeWhenTargetIsRemovedInResponse() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player2, List.of(new Shock(), new GrizzlyBears()));
@@ -123,6 +127,7 @@ class ImposeHierarchyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Destroys a creature that stops life gain before gaining life")
     void destroysLifeGainPreventingCreatureBeforeGainingLife() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new KnightOfDusksShadow());
         harness.setHand(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));

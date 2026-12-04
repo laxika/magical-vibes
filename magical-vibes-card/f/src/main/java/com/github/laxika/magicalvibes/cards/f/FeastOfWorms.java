@@ -3,11 +3,11 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentThenEffect;
-import com.github.laxika.magicalvibes.model.effect.EventStat;
+import com.github.laxika.magicalvibes.model.condition.TargetPermanentMatches;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.ThenEffectRecipient;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -21,17 +21,15 @@ import java.util.List;
 public class FeastOfWorms extends Card {
 
     public FeastOfWorms() {
-        // Destroy target land. If that land was legendary, its controller sacrifices another land
-        // of their choice. The legendary check is last-known information read before destruction;
-        // the sacrifice is routed to the destroyed land's controller. "Another" excludes the targeted
-        // land itself, which is gone if destroyed and is still a candidate only if it survived.
-        target(TargetFilters.land()).addSpellEffect(new DestroyTargetPermanentThenEffect(
-                EventStat.NONE,
-                new SacrificePermanentsEffect(1, new PermanentAllOfPredicate(List.of(
-                        new PermanentIsLandPredicate(),
-                        new PermanentNotPredicate(new PermanentIsTargetCardPredicate()))),
-                        Subjects.targetPlayer()),
-                ThenEffectRecipient.TARGET_CONTROLLER_AS_TARGET,
-                new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY)));
+        // "If that land was legendary" reads the land as it last existed; "another land" leaves out the targeted
+        // land, a candidate only if it survived the destruction.
+        target(TargetFilters.land())
+                .addSpellEffect(new DestroyTargetPermanentEffect())
+                .addSpellEffect(new ConditionalEffect(
+                        new TargetPermanentMatches(new PermanentHasSupertypePredicate(CardSupertype.LEGENDARY)),
+                        new SacrificePermanentsEffect(1, new PermanentAllOfPredicate(List.of(
+                                new PermanentIsLandPredicate(),
+                                new PermanentNotPredicate(new PermanentIsTargetCardPredicate()))),
+                                Subjects.controllerOf(Subjects.target()))));
     }
 }
