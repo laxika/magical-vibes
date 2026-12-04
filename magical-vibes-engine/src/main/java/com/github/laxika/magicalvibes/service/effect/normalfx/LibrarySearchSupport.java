@@ -1032,20 +1032,4 @@ public class LibrarySearchSupport {
         }
         return true;
     }
-
-    public void putHandOnTopOfLibrary(GameData gameData, List<Card> hand, List<Card> deck, String playerName) {
-        int handSize = hand.size();
-        if (handSize == 0) return;
-        for (int i = handSize - 1; i >= 0; i--) {
-            deck.addFirst(hand.get(i));
-        }
-        hand.clear();
-        String logMsg = playerName + " puts " + pluralCards(handSize)
-                + " from their hand on top of their library.";
-        gameLogService.append(gameData, GameLog.text(logMsg));
-    }
-
-    public static String pluralCards(int count) {
-        return count + " card" + (count != 1 ? "s" : "");
-    }
 }

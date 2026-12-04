@@ -196,11 +196,11 @@ class SettleTheWreckageTest extends BaseCardTest {
         harness.handleCardChosen(player2, -1);
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playersWhoSearchedLibraryThisTurn).contains(player2.getId());
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("Library is shuffled"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("library is shuffled"));
     }
 
     @Test
-    @DisplayName("Empty library — search resolves with shuffle message")
+    @DisplayName("Empty library — the player isn't asked to search when nothing watches searches")
     void emptyLibrary() {
         setupAttackingCreatures(player2, 1);
 
@@ -210,15 +210,10 @@ class SettleTheWreckageTest extends BaseCardTest {
         castSettleTheWreckage(player1, player2);
         harness.passBothPriorities(); // resolve Settle
 
-        // Creature is exiled
+        // Creature is exiled; searching an empty library finds nothing and shows nothing, so no choice is offered
         assertThat(exiledCardsOwnedBy(player2)).hasSize(1);
-        // The player may still search the empty library, and finds nothing
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MaySearchLibraryChoice.class).playerId()).isEqualTo(player2.getId());
-        harness.handleMayAbilityChosen(player2, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards()).isEmpty();
-        harness.handleCardChosen(player2, -1);
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(entry -> entry.contains("shuffled"));
+        assertThat(gd.playersWhoSearchedLibraryThisTurn).doesNotContain(player2.getId());
     }
 
     @Test

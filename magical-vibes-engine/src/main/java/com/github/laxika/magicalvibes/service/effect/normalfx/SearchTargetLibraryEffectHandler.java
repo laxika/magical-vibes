@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
-import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -18,6 +17,7 @@ import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,8 +28,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Resolves {@link SearchTargetLibraryEffect}: the controller searches the targeted player's library
- * for up to N matching cards and the per-card loop is driven by
+ * Resolves {@link SearchTargetLibraryEffect}: the searcher searches the library of the player its
+ * {@code libraryOwner} names (target player by default) for up to N matching cards and the per-card loop is driven by
  * {@link com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService} through the
  * effect's {@link LibrarySearchDestination}.
  */
@@ -42,6 +42,7 @@ public class SearchTargetLibraryEffectHandler implements NormalEffectHandlerBean
     private final LibrarySearchSupport librarySearchSupport;
     private final AmountEvaluationService amountEvaluationService;
     private final PredicateEvaluationService predicateEvaluationService;
+    private final SubjectResolutionService subjectResolutionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -50,21 +51,14 @@ public class SearchTargetLibraryEffectHandler implements NormalEffectHandlerBean
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        resolveForTargetPlayer(gameData, entry, (SearchTargetLibraryEffect) effect, entry.getTargetId(),
-                LibrarySearchFollowUp.NONE);
-    }
-
-    void resolveForTargetPlayer(GameData gameData, StackEntry entry, SearchTargetLibraryEffect effect,
-                                UUID targetPlayerId) {
-        resolveForTargetPlayer(gameData, entry, effect, targetPlayerId, LibrarySearchFollowUp.NONE);
-    }
-
-    void resolveForTargetPlayer(GameData gameData, StackEntry entry, SearchTargetLibraryEffect effect,
-                                UUID targetPlayerId, LibrarySearchFollowUp followUp) {
-        SearchTargetLibraryEffect e = effect;
+        SearchTargetLibraryEffect e = (SearchTargetLibraryEffect) effect;
         entry.recordStep(StepKind.SEARCH, StepOutcome.NONE);
+        UUID targetPlayerId = subjectResolutionService.player(gameData, entry, e, e.libraryOwner());
+        if (targetPlayerId == null) {
+            return;
+        }
         UUID controllerId = entry.getControllerId();
-        // The targeted player searches the library they own, which the caller names (the effect allows no other subject).
+        // A searcher other than you is the library's owner (the effect allows no other subject).
         UUID searcherId = e.searchPlayer() instanceof PlayerSubject.You ? controllerId : targetPlayerId;
         String searcherName = gameData.playerIdToName.get(searcherId);
         String targetName = gameData.playerIdToName.get(targetPlayerId);
@@ -86,7 +80,8 @@ public class SearchTargetLibraryEffectHandler implements NormalEffectHandlerBean
             return;
         }
 
-        CardPredicate filter = e.filter();
+        // "A card with the same name" as a target permanent or a card a step moved, read as the search begins.
+        CardPredicate filter = subjectResolutionService.bindCardSubjects(gameData, entry, e, e.filter());
         List<Card> candidates = filter == null
                 ? new ArrayList<>(begun.searchableCards(gameData))
                 : new ArrayList<>(begun.searchableCards(gameData).stream()
@@ -109,13 +104,12 @@ public class SearchTargetLibraryEffectHandler implements NormalEffectHandlerBean
         }
 
         LibrarySearchParams.Builder params = LibrarySearchParams.builder(searcherId, candidates)
-                .reveals(e.destination() == LibrarySearchDestination.HAND)
+                .reveals(e.destination() == LibrarySearchDestination.HAND && filter != null)
                 .targetPlayerId(targetPlayerId)
                 .remainingCount(count)
                 .canFailToFind(e.canFailToFind())
                 .destination(e.destination())
-                .filterPredicate(filter)
-                .followUp(followUp);
+                .filterPredicate(filter);
         if (filter instanceof CardNamedPredicate named) {
             params.filterCardName(named.cardName());
         }
@@ -150,9 +144,11 @@ public class SearchTargetLibraryEffectHandler implements NormalEffectHandlerBean
                     : subject + " to exile.";
             case EXILE_PLAYABLE_ANY_NUMBER -> subject + " to exile (any number).";
             case GRAVEYARD -> subject + " to put into their graveyard (" + count + " remaining).";
-            case HAND -> subject + (ownLibrary
-                    ? " to reveal and put it into your hand."
-                    : " to reveal and put it into their hand.");
+            case HAND -> filter == null
+                    ? subject + " to put into " + (ownLibrary ? "your" : "their") + " hand (" + count + " remaining)."
+                    : subject + (ownLibrary
+                            ? " to reveal and put it into your hand."
+                            : " to reveal and put it into their hand.");
             case BATTLEFIELD_UNDER_SEARCHER -> subject + " to put onto the battlefield under your control.";
             case CAST_WITHOUT_PAYING -> subject + " to cast without paying its mana cost.";
             default -> throw new IllegalStateException("Unsupported destination " + destination);

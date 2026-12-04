@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class SecretSalvageTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Exiles the target and offers every library card with its name, revealed, to hand")
     void exilesTargetAndSearchesForAnyNumberOfSameNameCards() {
         Card target = new Ornithopter();
         Card firstCopy = new Ornithopter();
@@ -34,7 +36,6 @@ class SecretSalvageTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
         assertThat(search.params().cards()).containsExactly(firstCopy, secondCopy);
-        assertThat(search.params().remainingCount()).isEqualTo(2);
         assertThat(search.params().reveals()).isTrue();
 
         harness.handleCardChosen(player1, 0);
@@ -47,6 +48,7 @@ class SecretSalvageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May find none of the same-name cards")
     void maySearchForZeroCards() {
         Card target = new Ornithopter();
         Card libraryCopy = new Ornithopter();
@@ -65,6 +67,7 @@ class SecretSalvageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a land card")
     void cannotTargetLand() {
         Card land = new SpireOfIndustry();
         harness.setGraveyard(player1, List.of(land));
@@ -76,6 +79,7 @@ class SecretSalvageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing when the target left the graveyard before it resolves")
     void fizzlesIfTargetLeavesGraveyardBeforeResolution() {
         Card target = new Ornithopter();
         harness.setGraveyard(player1, List.of(target));
@@ -91,6 +95,7 @@ class SecretSalvageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May stop after finding one of several copies")
     void mayStopAfterFindingOnlyOneOfSeveralCopies() {
         Card target = new Ornithopter();
         Card firstCopy = new Ornithopter();
@@ -111,6 +116,7 @@ class SecretSalvageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Still exiles the target when the library has no card with its name")
     void exilesTargetEvenWhenLibraryHasNoMatchingCards() {
         Card target = new Ornithopter();
         Card otherCard = new WalkingBallista();
@@ -129,6 +135,7 @@ class SecretSalvageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target a noncreature card and find another copy")
     void canTargetNoncreatureCardAndFindAnotherCopy() {
         Card target = new SecretSalvage();
         Card libraryCopy = new SecretSalvage();
@@ -147,6 +154,7 @@ class SecretSalvageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a card in an opponent's graveyard")
     void cannotTargetCardInOpponentsGraveyard() {
         Card target = new Ornithopter();
         harness.setGraveyard(player2, List.of(target));

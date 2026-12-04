@@ -8363,3 +8363,17 @@ PutCardsIntoLibraryEffectHandler,survivor,entry 16 C78,"entry 16 C78: records ea
 ReturnToHandEffectHandler,survivor,entry 16 C78,entry 16 C78: binds the amounts of a controlledBy set's filter as it resolves (CR 608.2h)
 AllowPlayCardsFromExileEffectHandler,survivor,entry 16 C78,entry 16 C78: binds the amounts of a cardsThisWay filter as it resolves (CR 608.2h)
 CantBeBlockedByCreaturesMatchingPredicateEffect,survivor,entry 16 C78,"entry 16 C78: its blocker predicate may hold an amount, bound with the restriction's source by BlockLegalityService as blockers are declared"
+SearchTargetLibraryEffect,survivor,entry 16 C79,"entry 16 C79: libraryOwner PlayerSubject (inLibraryOf; targetPlayer() by default, the only owner that declares the target); the filter's name-sharing predicates bound as the search begins; HAND reveals only with a filter"
+SearchTargetLibraryEffectHandler,survivor,entry 16 C79,"entry 16 C79: resolves the library owner through SubjectResolutionService and binds the filter (bindCardSubjects); resolveForTargetPlayer and its follow-up parameter deleted (no caller left); new SearchTargetLibraryEffectHandlerTest"
+MayEffectHandler,survivor,entry 16 C79,entry 16 C79: reads a SearchTargetLibraryEffect's library owner through its subject for the may-search check
+LibrarySearchSupport,survivor,entry 16 C79,entry 16 C79: putHandOnTopOfLibrary and pluralCards deleted (no caller left)
+SearchTargetPermanentControllerLibraryForSameNameToBattlefieldEffect,absorbed,entry 16 C79,"entry 16 C79: Mimeofacture: DeclareTargetEffect.of(permanent()) + SearchTargetLibraryEffect(1, CardSharesNameWithPermanentsPredicate(target()), BATTLEFIELD_UNDER_SEARCHER, true).inLibraryOf(controllerOf(target())); its TargetPolarityClassifier entry deleted"
+SearchTargetPermanentControllerLibraryForSameNameToBattlefieldEffectHandler,absorbed,entry 16 C79,entry 16 C79: deleted with its record
+ExileTargetNonlandCardFromGraveyardAndSearchSameNameEffect,absorbed,entry 16 C79,"entry 16 C79: Secret Salvage: ExileCardsEffect.oneTargetFromControllerGraveyard(nonland) + SearchLibraryEffect(CardsInLibrary(CONTROLLER), CardSharesNameWithCardsPredicate(cardsThisWay(EXILE)), HAND)"
+ExileTargetNonlandCardFromGraveyardAndSearchSameNameEffectHandler,absorbed,entry 16 C79,entry 16 C79: deleted with its record
+HeadGamesEffect,absorbed,entry 16 C79,"entry 16 C79: Head Games: PutCardsIntoLibraryEffect.onTop(cardsInHands(targetPlayer(), null)) (the opponent orders, CR 401.4) + SearchTargetLibraryEffect(AmountThisWay(PUT_INTO_LIBRARY), null, HAND, false).inLibraryOf(targetPlayerDeclaredElsewhere())"
+HeadGamesEffectHandler,absorbed,entry 16 C79,entry 16 C79: deleted with its record and HeadGamesEffectHandlerTest; its Leonin Arbiter unit case is covered by HeadGamesTest
+PutTargetPlayerHandOnLibraryThenSearchThatManyToHandEffect,absorbed,entry 16 C79,"entry 16 C79: Jester's Mask: the Head Games steps on the activated ability"
+PutTargetPlayerHandOnLibraryThenSearchThatManyToHandEffectHandler,absorbed,entry 16 C79,entry 16 C79: deleted with its record
+ExileTargetPlayerAttackingCreaturesAndSearchBasicLandsToBattlefieldTappedEffect,absorbed,entry 16 C79,"entry 16 C79: Settle the Wreckage: ExileTargetPermanentEffect(controlledBy(targetPlayerDeclaredElsewhere(), attacking creature)) + EachPlayerSearchesLibraryEffect.maySearch(targetPlayer(), basicLand(), AmountThisWay(EXILE), BATTLEFIELD_TAPPED)"
+ExileTargetPlayerAttackingCreaturesAndSearchBasicLandsToBattlefieldTappedEffectHandler,absorbed,entry 16 C79,entry 16 C79: deleted with its record

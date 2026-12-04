@@ -142,9 +142,11 @@ class TheHuntsmansRedemptionTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
-        assertThat(gd.stack).isEmpty();
+        // Only the chapter ability itself, still resolving (CR 608.2n): the search is no separate trigger.
+        assertThat(gd.stack).hasSize(1);
         harness.handleCardChosen(player1, 0);
         assertThat(gd.playerHands.get(player1.getId())).contains(land);
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test

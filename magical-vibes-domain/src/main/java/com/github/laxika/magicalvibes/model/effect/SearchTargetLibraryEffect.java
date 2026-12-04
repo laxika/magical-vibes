@@ -5,23 +5,31 @@ import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
+import java.util.Objects;
 import java.util.Set;
 
 /**
- * Search target player's library for up to {@code count} cards matching {@code filter} and move them
- * to {@code destination}, then that player shuffles. Targets a player — the target-library mirror of
- * {@link SearchLibraryEffect}, which searches the controller's own library.
+ * Search {@code libraryOwner}'s library for up to {@code count} cards matching {@code filter} and move them
+ * to {@code destination}, then that player shuffles. By default the library is target player's (this effect declares
+ * the player target) — the other-library mirror of {@link SearchLibraryEffect}, which searches the searcher's own
+ * library. {@code inLibraryOf} names another player: {@code targetPlayerDeclaredElsewhere()} when an earlier step
+ * declares the player ("target opponent puts the cards from their hand on top of their library. Search that player's
+ * library for that many cards", Head Games), {@code controllerOf(target())} beside a {@link DeclareTargetEffect}
+ * ("choose target permanent an opponent controls. Search that player's library", Mimeofacture).
  *
  * <p>A {@code null} filter is an unrestricted search (any card): every card in the library is a
- * candidate. Ordinary exile is face up; destinations that explicitly grant hidden play permission
+ * candidate, and one put into a hand is not revealed; a search for cards with a stated quality reveals what it puts
+ * into a hand. The filter's {@code CardSharesNameWithPermanentsPredicate} and {@code CardSharesNameWithCardsPredicate}
+ * are bound to what their subjects name as the search begins. Ordinary exile is face up; destinations that explicitly grant hidden play permission
  * handle their own face-down exile. A non-null filter narrows candidates and drives the prompt wording.
  *
  * <p>{@code canFailToFind} separates a search for a bare quantity ("three cards"), where the searcher
  * must find that many if they are there (CR 701.23d), from a search for cards with a stated quality or
  * an "up to" wording, neither of which obliges the searcher to find anything (CR 701.23b).
  *
- * <p>{@code searchPlayer} is who searches: {@code you()}, or the targeted player searching their own library
+ * <p>{@code searchPlayer} is who searches: {@code you()}, or the library's owner searching their own library
  * ({@code targetPlayerDeclaredElsewhere()}: this effect's own target spec declares the player).
+ * The count is evaluated as the search begins: "that many" is {@code AmountThisWay} over an earlier step.
  *
  * <p>Replaced the {@code SearchTargetLibraryFor*} family (cards-to-exile, cards-to-graveyard,
  * card-to-battlefield-under-your-control, and card-to-exile-with-play-permission). {@code CAST_WITHOUT_PAYING} is
@@ -32,7 +40,8 @@ public record SearchTargetLibraryEffect(DynamicAmount count,
                                         CardPredicate filter,
                                         LibrarySearchDestination destination,
                                         boolean canFailToFind,
-                                        PlayerSubject searchPlayer) implements CardEffect {
+                                        PlayerSubject searchPlayer,
+                                        PlayerSubject libraryOwner) implements CardEffect {
 
     /**
      * The destinations a target-library search knows how to reach. Anything else would fall through
@@ -58,6 +67,21 @@ public record SearchTargetLibraryEffect(DynamicAmount count,
             throw new IllegalArgumentException("SearchTargetLibraryEffect is searched by you() or by the targeted player"
                     + " (targetPlayerDeclaredElsewhere(), this effect declares the target)");
         }
+        Objects.requireNonNull(libraryOwner, "libraryOwner");
+    }
+
+    /** Target player's library, searched by {@code searchPlayer}. */
+    public SearchTargetLibraryEffect(DynamicAmount count, CardPredicate filter, LibrarySearchDestination destination,
+                                     boolean canFailToFind, PlayerSubject searchPlayer) {
+        this(count, filter, destination, canFailToFind, searchPlayer, Subjects.targetPlayer());
+    }
+
+    /**
+     * The same search of the library of the player {@code owner} names ("search that player's library"), who isn't
+     * this effect's target unless {@code owner} declares it.
+     */
+    public SearchTargetLibraryEffect inLibraryOf(PlayerSubject owner) {
+        return new SearchTargetLibraryEffect(count, filter, destination, canFailToFind, searchPlayer, owner);
     }
 
     /** Dynamic-count search with the controller as the searcher. */
@@ -81,6 +105,6 @@ public record SearchTargetLibraryEffect(DynamicAmount count,
 
     @Override
     public TargetSpec targetSpec() {
-        return TargetSpec.benign(TargetPredicates.player());
+        return libraryOwner.declaresTarget() ? TargetSpec.benign(TargetPredicates.player()) : TargetSpec.NONE;
     }
 }

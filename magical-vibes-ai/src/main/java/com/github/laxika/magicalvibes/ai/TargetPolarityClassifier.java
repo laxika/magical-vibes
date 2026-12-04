@@ -903,9 +903,6 @@ public class TargetPolarityClassifier {
             entry("PreventNextDamageToTargetAndAddToughnessCountersEffect", TargetPolarity.BENEFICIAL),
             entry("ReturnTargetCardOnDeathThisTurnEffect", TargetPolarity.BENEFICIAL),
 
-            // Mimeofacture copies a card named after the opposing permanent it targets.
-            entry("SearchTargetPermanentControllerLibraryForSameNameToBattlefieldEffect", TargetPolarity.HARMFUL),
-
             // Deliberately directionless: copies, color/type tweaks, symmetric moves — and
             // Polymorph/Shape Anew-style upgrades that are usually aimed at the AI's own
             // permanents (NEUTRAL keeps the own-battlefield-first fallback for them).

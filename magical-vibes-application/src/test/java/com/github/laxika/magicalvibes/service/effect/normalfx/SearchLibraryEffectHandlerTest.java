@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.effect.CantSearchLibrariesEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DistantMemoriesEffect;
-import com.github.laxika.magicalvibes.model.effect.HeadGamesEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.networking.SessionManager;
@@ -51,7 +50,7 @@ import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
 
 /**
  * Behavioural coverage for {@link SearchLibraryEffectHandler} (the merged library-search handler)
- * plus the {@link DistantMemoriesEffectHandler}/{@link HeadGamesEffectHandler} handlers that share
+ * plus the {@link DistantMemoriesEffectHandler} handler that shares
  * the {@link LibrarySearchSupport} plumbing (Leonin Arbiter prevention in particular).
  */
 @ExtendWith(MockitoExtension.class)
@@ -85,7 +84,6 @@ class SearchLibraryEffectHandlerTest {
     private UUID player2Id;
     private SearchLibraryEffectHandler searchLibraryHandler;
     private DistantMemoriesEffectHandler distantMemoriesHandler;
-    private HeadGamesEffectHandler headGamesHandler;
 
     @BeforeEach
     void setUp() {
@@ -123,7 +121,6 @@ class SearchLibraryEffectHandlerTest {
                 subjectResolutionService,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.aura.AuraAttachmentService.class));
         distantMemoriesHandler = new DistantMemoriesEffectHandler(drawService, gameLogService, support);
-        headGamesHandler = new HeadGamesEffectHandler(gameLogService, support);
     }
 
     private static Card createCard(String name) {
@@ -410,31 +407,6 @@ class SearchLibraryEffectHandlerTest {
 
         distantMemoriesHandler.resolve(gd, entry, new DistantMemoriesEffect());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
-        verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
-                logEntry.plainText().contains("prevented by Leonin Arbiter")));
-    }
-
-    @Test
-    @DisplayName("Leonin Arbiter prevents Head Games search but hand still goes to library")
-    void preventsHeadGamesSearchButHandMovesToLibrary() {
-        addArbiterToBattlefield(player1Id);
-
-        Card bear = createCard("Grizzly Bears");
-        gd.playerHands.get(player2Id).add(bear);
-
-        int deckSizeBefore = gd.playerDecks.get(player2Id).size();
-
-        HeadGamesEffect effect = new HeadGamesEffect();
-        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Head Games"),
-                player1Id, "Head Games", List.of(effect), 0, player2Id, null);
-
-        headGamesHandler.resolve(gd, entry, effect);
-
-        // Hand was moved to library even though search was prevented
-        assertThat(gd.playerHands.get(player2Id)).isEmpty();
-        assertThat(gd.playerDecks.get(player2Id)).hasSize(deckSizeBefore + 1);
-        // Search was prevented
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
                 logEntry.plainText().contains("prevented by Leonin Arbiter")));

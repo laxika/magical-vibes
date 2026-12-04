@@ -630,8 +630,11 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
                 UUID searcherId = subjectResolutionService.player(gameData, entry, search, search.searchPlayer());
                 yield searcherId == null ? null : new SearchedLibrary(searcherId, searcherId);
             }
-            case SearchTargetLibraryEffect search -> targetId == null ? null : new SearchedLibrary(
-                    search.searchPlayer() instanceof PlayerSubject.You ? controllerId : targetId, targetId);
+            case SearchTargetLibraryEffect search -> {
+                UUID ownerId = subjectResolutionService.player(gameData, entry, search, search.libraryOwner());
+                yield ownerId == null ? null : new SearchedLibrary(
+                        search.searchPlayer() instanceof PlayerSubject.You ? controllerId : ownerId, ownerId);
+            }
             case SearchTargetPlayerLibraryForNamedCardToHandEffect ignored ->
                     targetId == null ? null : new SearchedLibrary(targetId, targetId);
             case SearchLibraryForCardsToExileWithSourceEffect ignored -> new SearchedLibrary(controllerId, controllerId);

@@ -41,7 +41,8 @@ class DiscipleOfDeceitTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
-        assertThat(gd.stack).isEmpty();
+        // The inspired ability stays on the stack until it finishes resolving (CR 608.2n).
+        assertThat(gd.stack).hasSize(1);
 
         PendingInteraction.LibrarySearch librarySearch =
                 gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
@@ -51,6 +52,7 @@ class DiscipleOfDeceitTest extends BaseCardTest {
                 new InteractionAnswer.LibraryCardChosen(0));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(landInHand, searchTarget);
+        assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discarded);
         assertThat(gameLogContains("reveals")).isTrue();
         assertThat(gameLogContains("Library is shuffled.")).isTrue();

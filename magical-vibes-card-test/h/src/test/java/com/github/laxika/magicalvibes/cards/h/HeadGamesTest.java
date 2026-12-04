@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.p.PsychogenicProbe;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -29,8 +31,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({HeadGames.class, GrizzlyBears.class, Peek.class, Plains.class, Swamp.class,
         PsychogenicProbe.class, MindlockOrb.class, AvenMindcensor.class})
 class HeadGamesTest extends BaseCardTest {
-
-    // ===== Casting =====
 
     @Test
     @DisplayName("Casting puts it on the stack targeting a player")
@@ -66,8 +66,6 @@ class HeadGamesTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, player1.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
-
-    // ===== Resolving — opponent's hand goes on top of library, caster searches =====
 
     @Test
     @DisplayName("Resolving puts opponent's hand on top of library and starts library search")
@@ -180,8 +178,6 @@ class HeadGamesTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).extracting(Card::getId).containsExactly(swamp.getId());
     }
 
-    // ===== Empty hand edge case =====
-
     @Test
     @DisplayName("Resolving against empty hand shuffles library and does nothing else")
     void emptyHandShufflesAndDoesNothing() {
@@ -197,8 +193,9 @@ class HeadGamesTest extends BaseCardTest {
         // Opponent's hand is still empty
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
 
-        // Log should mention no cards in hand
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("no cards in hand"));
+        // The search for zero cards still happens, and the library is shuffled
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .anyMatch(log -> log.contains("library for no cards") && log.contains("shuffled"));
     }
 
     @Test
@@ -233,8 +230,6 @@ class HeadGamesTest extends BaseCardTest {
         assertThat(gd.getLife(player2.getId())).isEqualTo(18);
     }
 
-    // ===== Single card hand =====
-
     @Test
     @DisplayName("Resolving with a single card in hand requires one pick and finishes")
     void singleCardHandSinglePick() {
@@ -254,8 +249,6 @@ class HeadGamesTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
     }
-
-    // ===== Validation =====
 
     @Test
     @DisplayName("Wrong player cannot choose from library")
@@ -301,8 +294,6 @@ class HeadGamesTest extends BaseCardTest {
                 .hasMessageContaining("Cannot fail to find");
     }
 
-    // ===== Sorcery goes to graveyard =====
-
     @Test
     @DisplayName("Head Games goes to caster's graveyard after fully resolving")
     void goesToGraveyardAfterResolving() {
@@ -317,8 +308,6 @@ class HeadGamesTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player1, "Head Games");
     }
-
-    // ===== Cards not added to caster's hand =====
 
     @Test
     @DisplayName("Chosen cards go to opponent's hand, not caster's hand")
@@ -342,8 +331,6 @@ class HeadGamesTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
     }
 
-    // ===== Logging =====
-
     @Test
     @DisplayName("Hand-to-library step is logged")
     void handToLibraryIsLogged() {
@@ -354,7 +341,8 @@ class HeadGamesTest extends BaseCardTest {
 
         resolveHeadGames();
 
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("puts 2 cards from their hand on top of their library"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .anyMatch(log -> log.contains("puts 2 card(s) on top of their library"));
     }
 
     @Test
@@ -383,8 +371,6 @@ class HeadGamesTest extends BaseCardTest {
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("library is shuffled"));
     }
 
-    // ===== Multi-pick search cards update between picks =====
-
     @Test
     @DisplayName("Search cards are refreshed after each pick (chosen card no longer available)")
     void searchCardsRefreshAfterPick() {
@@ -404,8 +390,6 @@ class HeadGamesTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards()).hasSize(initialSearchSize - 1);
     }
 
-    // ===== Helpers =====
-
     @Test
     @CardUsed(AvenMindcensor.class)
     @DisplayName("Opponent chooses hand order before the caster searches the top four cards")
@@ -415,10 +399,38 @@ class HeadGamesTest extends BaseCardTest {
                 new Swamp(), new GrizzlyBears()));
         setupOpponentLibrary();
 
-        resolveHeadGames();
+        castHeadGames();
 
         assertThat(gd.interaction.activeInteraction()).isNotNull();
         assertThat(gd.interaction.activeInteraction().decidingPlayerId()).isEqualTo(player2.getId());
+    }
+
+    @Test
+    @DisplayName("The opponent's order of their hand on top of the library decides what the caster can reach")
+    void opponentsOrderDecidesWhatRestrictedSearchReaches() {
+        harness.addToBattlefield(player2, new AvenMindcensor());
+        Card bear = new GrizzlyBears();
+        Card peek = new Peek();
+        Card plains = new Plains();
+        Card swamp = new Swamp();
+        Card lastBear = new GrizzlyBears();
+        harness.setHand(player2, List.of(bear, peek, plains, swamp, lastBear));
+        setupOpponentLibrary();
+
+        castHeadGames();
+        var reorder = gd.interaction.activeInteraction(PendingInteraction.LibraryReorder.class);
+        assertThat(reorder.playerId()).isEqualTo(player2.getId());
+        int lastBearIndex = reorder.cards().indexOf(lastBear);
+        List<Integer> order = new ArrayList<>(IntStream.range(0, 5).boxed().toList());
+        order.remove(Integer.valueOf(lastBearIndex));
+        order.add(lastBearIndex);
+        gs.handleInteractionAnswer(gd, player2, new InteractionAnswer.CardOrder(order));
+
+        // Aven Mindcensor: only the top four of the library are searched; the card ordered fifth can't be found.
+        var search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search.params().playerId()).isEqualTo(player1.getId());
+        assertThat(search.params().remainingCount()).isEqualTo(4);
+        assertThat(search.params().cards()).hasSize(4).doesNotContain(lastBear);
     }
 
     @Test
@@ -457,7 +469,16 @@ class HeadGamesTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Head Games");
     }
 
+    /** Casts and resolves Head Games, the opponent keeping the order of the hand they put on top (CR 401.4). */
     private void resolveHeadGames() {
+        castHeadGames();
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.LibraryReorder reorder) {
+            gs.handleInteractionAnswer(gd, player2, new InteractionAnswer.CardOrder(
+                    IntStream.range(0, reorder.cards().size()).boxed().toList()));
+        }
+    }
+
+    private void castHeadGames() {
         harness.setHand(player1, List.of(new HeadGames()));
         harness.addMana(player1, ManaColor.BLACK, 5);
         harness.castAndResolveSorcery(player1, 0, player2.getId());

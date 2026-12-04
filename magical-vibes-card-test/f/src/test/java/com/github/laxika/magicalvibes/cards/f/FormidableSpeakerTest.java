@@ -39,7 +39,8 @@ class FormidableSpeakerTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(discard);
-        assertThat(gd.stack).isEmpty();
+        // The enters ability stays on the stack until its search finishes (CR 608.2n).
+        assertThat(gd.stack).hasSize(1);
 
         assertThat(harness.getGameData().interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.LibrarySearch.class);
