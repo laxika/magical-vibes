@@ -21,9 +21,9 @@ For an ETB that free-casts an instant from your graveyard, use
 CONTROLLERS_GRAVEYARD)).withoutPayingItsManaCost().exilingInsteadOfGraveyard()` as in `t/TorrentialGearhulk.java`.
 
 ETB Exploit plus an exploit trigger that uses the sacrificed creature's toughness uses
-`MayEffect(ExploitEffect)` on `Triggers.enters(ObjectRelation.THIS)` and
-`ReturnOpponentsCreaturesWithToughnessLessThanSacrificedEffect` on `Triggers.exploits()`, as in
-`p/ProfanerOfTheDead.java`.
+`MayEffect(ExploitEffect)` on `Triggers.enters(ObjectRelation.THIS)` and, on `Triggers.exploits()`,
+`new ReturnToHandEffect(controlledBy(eachOpponent(), creature AND PermanentStatAmountPredicate.lessThan(TOUGHNESS,
+new SacrificedPermanentToughness())))` (the exploited creature as it last existed), as in `p/ProfanerOfTheDead.java`.
 
 For an ETB that says "you may pay {X}. When you do, you may cast target instant or sorcery card with
 mana value X from a graveyard", see `h/HaloForager.java`: `MayEffect(SequenceEffect.of(

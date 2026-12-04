@@ -32,7 +32,7 @@ class KrakenOfTheStraitsTest extends BaseCardTest {
 
         assertThatThrownBy(() -> declareBlock(blocker, kraken))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("power too low");
+                .hasMessageContaining("cannot block");
     }
 
     @Test
@@ -91,7 +91,7 @@ class KrakenOfTheStraitsTest extends BaseCardTest {
 
         assertThatThrownBy(() -> declareBlock(blocker, kraken))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("power too low");
+                .hasMessageContaining("cannot block");
     }
 
     @Test
@@ -122,7 +122,7 @@ class KrakenOfTheStraitsTest extends BaseCardTest {
 
         assertThatThrownBy(() -> declareBlock(blocker, kraken))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("power too low");
+                .hasMessageContaining("cannot block");
     }
 
     private void declareBlock(Permanent blocker, Permanent attacker) {

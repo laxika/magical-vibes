@@ -44,7 +44,9 @@ import java.util.Set;
  * power, toughness and mana value of what it destroyed ("the total mana value of permanents destroyed this way",
  * Convert to Slime). An exile step records each exiled permanent's last controller, so {@code yours} also reads one:
  * "the total power of creatures they controlled that were exiled this way" (Oversimplify), "for each creature exiled
- * this way, its controller draws a card" (Martyr's Cry).
+ * this way, its controller draws a card" (Martyr's Cry); a card it exiled from any other zone is the amount's
+ * controller's when they own it: "the card you own exiled this way" after "each player exiles the top card of their
+ * library" (Triple Triad, {@link #manaValueExiledByYou()}).
  *
  * <p>A return to hand records each permanent as it last existed on the battlefield: "counters equal to that
  * creature's power" after "return another creature you control to its owner's hand" (First Responder, CR 608.2h). A
@@ -53,13 +55,22 @@ import java.util.Set;
  * returned to your hand this way" ({@link #cardsReturnedToYourHand()}, Paradoxical Outcome): the cards the step put into
  * the amount's controller's hand, each card of a melded permanent counted and a token, which is no card, not.
  *
- * <p>A card choice's {@link Stat#MANA_VALUE} ({@link #chosenManaValue()}) totals the chosen cards, each as it is now
- * wherever it went: a mana value doesn't change as a face-up card moves. A library search's
- * ({@link #searchedManaValue()}) totals the cards it found the same way.
+ * <p>A card choice's {@link Stat#MANA_VALUE} ({@link #chosenManaValue()}), {@link Stat#POWER} and {@link Stat#TOUGHNESS}
+ * ({@link #chosenToughness()}) total the chosen cards, each as it is now wherever it went: "you gain life equal to that
+ * creature card's toughness" of a card chosen from a revealed hand is read while it is still in that hand (Talara's
+ * Bane's ruling). A library search's ({@link #searchedManaValue()}) totals the cards it found the same way. A put into a
+ * library ({@link #putIntoLibraryPower()}) totals the cards it put there, a card put from a graveyard as the step
+ * recorded it there before it left (CR 608.2h: "damage equal to that card's power" is the power it had in the graveyard,
+ * Dead Reckoning's ruling), any other as it is now.
  *
  * <p>A mill step's {@link Stat#MANA_VALUE} is "the total mana value of cards milled this way" ({@link #milledManaValue()}),
  * or with a {@code cardFilter} "its mana value" of the matching cards milled this way ({@link #milledManaValue(CardPredicate)}),
- * each as it is in the public zone it went to (CR 701.17c): a card a replacement put into a hidden zone wasn't recorded.
+ * each as it is in the public zone it went to (CR 701.17c): a card a replacement put into a hidden zone wasn't recorded;
+ * its {@link Stat#POWER} and {@link Stat#TOUGHNESS} are read the same way.
+ *
+ * <p>{@link Aggregate#GREATEST} ({@link #greatest()}) reads the greatest of a power, toughness or mana value instead of
+ * their total: "the greatest mana value among the milled cards" ({@link #greatestMilledManaValue()}, Heretic's
+ * Punishment), 0 when the step recorded nothing.
  * A mill step's {@code cardFilter} count is "for each creature card milled this way" ({@link #milledCards}), a milled
  * card a replacement exiled instead included (CR 701.17c), and its {@link Stat#IN_GRAVEYARD} count "for each creature
  * card put into a graveyard this way" ({@link #milledIntoGraveyard}), only the milled cards now in a graveyard.
@@ -73,8 +84,8 @@ import java.util.Set;
  * each player), and {@link Stat#MOST_BY_A_PLAYER} over either the most any one player has ("the greatest number of
  * cards a player discarded this way", Windfall). A discard step's {@code cardFilter} count is "for each land card
  * discarded this way" ({@link #discardedCards}), its {@link Stat#POWER} "that card's power" ({@link #discardedPower()})
- * and its {@link Stat#MANA_VALUE} "that card's mana value" ({@link #discardedManaValue()}), each discarded card as it is
- * now wherever it went.
+ * and its {@link Stat#MANA_VALUE} "that card's mana value" ({@link #discardedManaValue()}) (its {@link Stat#TOUGHNESS}
+ * likewise), each discarded card as it is now wherever it went.
  *
  * <p>{@code includesUnremoved} ({@link #includingUnremoved()}) widens a count over a destroy step that records its
  * departures to every permanent its instruction applied to, those that weren't destroyed (indestructible, regenerated,
@@ -96,11 +107,25 @@ import java.util.Set;
  *                           them); {@code null} for all of them
  * @param manaColors         "for each {B} or {R} spent this way" ({@link #manaPaid(ManaColor...)}): only the mana of
  *                           these types a payment step paid counts; empty for all of it
+ * @param aggregate          how a power, toughness or mana value over several objects is read: their total or the
+ *                           greatest of them
  */
 public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter, boolean yours,
                             boolean includesUnremoved, boolean negativeKept, CardPredicate cardFilter,
-                            Set<ManaColor> manaColors)
+                            Set<ManaColor> manaColors, Aggregate aggregate)
         implements DynamicAmount {
+
+    /** How {@link AmountThisWay} reads a power, toughness or mana value over several objects. */
+    public enum Aggregate {
+        /** Their total: "the total mana value of cards milled this way", "that card's power" of one card. */
+        TOTAL,
+        /** The greatest of them: "the greatest mana value among the milled cards"; 0 over nothing. */
+        GREATEST
+    }
+
+    /** The kinds whose step records cards, a stat read from each card it recorded. */
+    private static final Set<StepKind> CARD_KINDS = Set.of(StepKind.MILL, StepKind.CHOOSE, StepKind.SEARCH,
+            StepKind.DISCARD, StepKind.PUT_INTO_LIBRARY);
 
     /** What {@link AmountThisWay} reads from the step. */
     public enum Stat {
@@ -150,17 +175,19 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(stat, "stat");
         manaColors = manaColors == null ? Set.of() : Set.copyOf(manaColors);
+        aggregate = aggregate == null ? Aggregate.TOTAL : aggregate;
         if (!manaColors.isEmpty() && (kind != StepKind.PAY_MANA || stat != Stat.AMOUNT || yours)) {
             throw new IllegalArgumentException("Only a mana payment step's amount is read by mana type: " + kind);
         }
         boolean removal = kind == StepKind.SACRIFICE || kind == StepKind.DESTROY;
-        if ((stat == Stat.POWER || stat == Stat.TOUGHNESS || stat == Stat.MANA_VALUE)
-                && !removal && kind != StepKind.EXILE && kind != StepKind.RETURN && kind != StepKind.REVEAL
-                && !(stat == Stat.MANA_VALUE && (kind == StepKind.MILL || kind == StepKind.CHOOSE
-                || kind == StepKind.SEARCH))
-                && !((stat == Stat.POWER || stat == Stat.MANA_VALUE) && kind == StepKind.DISCARD)) {
+        boolean objectStat = stat == Stat.POWER || stat == Stat.TOUGHNESS || stat == Stat.MANA_VALUE;
+        if (objectStat && !removal && kind != StepKind.EXILE && kind != StepKind.RETURN && kind != StepKind.REVEAL
+                && !CARD_KINDS.contains(kind)) {
             throw new IllegalArgumentException(
-                    "Only a sacrifice, destroy, exile or return step records last-known " + stat + ": " + kind);
+                    "Only a step that records the objects it acted on has their " + stat + ": " + kind);
+        }
+        if (aggregate == Aggregate.GREATEST && (!objectStat || negativeKept)) {
+            throw new IllegalArgumentException("Only a power, toughness or mana value has a greatest: " + stat);
         }
         if ((stat == Stat.DIED || stat == Stat.COLORS || filter != null) && !removal) {
             throw new IllegalArgumentException(
@@ -186,7 +213,7 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
         }
         if (cardFilter != null && kind != StepKind.REVEAL
                 && (kind != StepKind.EXILE && kind != StepKind.DISCARD || stat != Stat.AMOUNT || yours)
-                && (kind != StepKind.MILL || yours || stat != Stat.MANA_VALUE && stat != Stat.AMOUNT
+                && (kind != StepKind.MILL || yours || !objectStat && stat != Stat.AMOUNT
                 && stat != Stat.IN_GRAVEYARD)) {
             throw new IllegalArgumentException("Only an exile, discard or mill step's count, a mill step's mana value"
                     + " or a reveal step is filtered as cards: " + kind + " " + stat);
@@ -211,6 +238,13 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
         if (negativeKept && stat != Stat.POWER && stat != Stat.TOUGHNESS) {
             throw new IllegalArgumentException("Only a power or toughness can be negative: " + stat);
         }
+    }
+
+    /** The total of a stat. */
+    public AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter, boolean yours,
+                         boolean includesUnremoved, boolean negativeKept, CardPredicate cardFilter,
+                         Set<ManaColor> manaColors) {
+        this(kind, stat, filter, yours, includesUnremoved, negativeKept, cardFilter, manaColors, Aggregate.TOTAL);
     }
 
     /** The amount over every mana type. */
@@ -279,6 +313,15 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
      */
     public AmountThisWay keepingNegative() {
         return new AmountThisWay(kind, stat, filter, yours, includesUnremoved, true, cardFilter);
+    }
+
+    /**
+     * "The greatest mana value among the milled cards": the greatest of this power, toughness or mana value over what
+     * the step recorded, instead of their total.
+     */
+    public AmountThisWay greatest() {
+        return new AmountThisWay(kind, stat, filter, yours, includesUnremoved, negativeKept, cardFilter, manaColors,
+                Aggregate.GREATEST);
     }
 
     /**
@@ -413,6 +456,14 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
                 Objects.requireNonNull(filter, "filter"));
     }
 
+    /**
+     * "Deals damage ... equal to the greatest mana value among the milled cards" (Heretic's Punishment): the greatest
+     * mana value of the cards the most recent mill step milled; 0 when it milled none.
+     */
+    public static AmountThisWay greatestMilledManaValue() {
+        return milledManaValue().greatest();
+    }
+
     /** "Its mana value" after "if a card [with the chosen name] was milled this way": of the milled cards matching {@code filter}. */
     public static AmountThisWay milledManaValue(CardPredicate filter) {
         return new AmountThisWay(StepKind.MILL, Stat.MANA_VALUE, null, false, false, false,
@@ -536,11 +587,38 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
     }
 
     /**
+     * "You gain life equal to that creature card's toughness" after a card choice (Talara's Bane): the total toughness of
+     * the cards the most recent {@link StepKind#CHOOSE} step chose, each as it is now wherever it went; a card that isn't
+     * a creature has none (0).
+     */
+    public static AmountThisWay chosenToughness() {
+        return new AmountThisWay(StepKind.CHOOSE, Stat.TOUGHNESS);
+    }
+
+    /**
+     * "Damage equal to that card's power" after "put target creature card from your graveyard on top of your library"
+     * (Dead Reckoning): the total power of the cards the most recent {@link StepKind#PUT_INTO_LIBRARY} step put there, a
+     * card from a graveyard as it last existed there (CR 608.2h).
+     */
+    public static AmountThisWay putIntoLibraryPower() {
+        return new AmountThisWay(StepKind.PUT_INTO_LIBRARY, Stat.POWER);
+    }
+
+    /**
      * "You gain life equal to its mana value" after "search ... for a card and exile it" (Seek): the total mana value of
      * the cards the most recent {@link StepKind#SEARCH} step found, each as it is now wherever the search put it.
      */
     public static AmountThisWay searchedManaValue() {
         return new AmountThisWay(StepKind.SEARCH, Stat.MANA_VALUE);
+    }
+
+    /**
+     * "The card you own exiled this way" after "each player exiles the top card of their library" (Triple Triad): the
+     * mana value of the cards the most recent exile step exiled that the amount's controller owns (a permanent it
+     * exiled: controlled as it left).
+     */
+    public static AmountThisWay manaValueExiledByYou() {
+        return exiledManaValue().controlledByYou();
     }
 
     /** "The exiled card's mana value", "that card's mana value" after an exile step. */

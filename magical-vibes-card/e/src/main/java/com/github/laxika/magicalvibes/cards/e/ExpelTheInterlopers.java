@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseNumberAtResolutionEffec
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtLeastAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentStatAmountPredicate;
 
 import java.util.List;
 
@@ -20,6 +20,7 @@ public class ExpelTheInterlopers extends Card {
     public ExpelTheInterlopers() {
         addSpellEffect(new ChooseNumberAtResolutionEffect(0, 10));
         addSpellEffect(DestroyTargetPermanentEffect.all(new PermanentAllOfPredicate(List.of(
-                new PermanentIsCreaturePredicate(), new PermanentPowerAtLeastAmountPredicate(new XValue())))));
+                new PermanentIsCreaturePredicate(),
+                PermanentStatAmountPredicate.atLeast(PermanentStatAmountPredicate.Stat.POWER, new XValue())))));
     }
 }

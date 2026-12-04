@@ -52,6 +52,7 @@ class ProfanerOfTheDeadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exploiting itself still returns the opposing creatures")
     void sacrificingProfanerItselfStillReturnsOpposingCreatures() {
         harness.addToBattlefield(player1, new LlanowarElves());
         harness.addToBattlefield(player2, new GrizzlyBears());
@@ -69,6 +70,7 @@ class ProfanerOfTheDeadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The exploited toughness is as it last existed, counters included")
     void exploitedToughnessIncludesCountersBeforeLeavingBattlefield() {
         Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         sacrifice.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
@@ -85,6 +87,7 @@ class ProfanerOfTheDeadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returns the creatures of the exploiting controller's opponents")
     void bounceTriggerBelongsToProfanersControllerAtTimeOfExploit() {
         Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new AirElemental());
         harness.addToBattlefield(player1, new LlanowarElves());

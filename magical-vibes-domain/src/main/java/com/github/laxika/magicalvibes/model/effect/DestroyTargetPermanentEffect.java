@@ -185,7 +185,7 @@ public record DestroyTargetPermanentEffect(
 
     /**
      * "Destroy all creatures with power greater than target creature's power": the wipe over {@code filter}, whose
-     * amounts ({@code PermanentPowerAtLeastAmountPredicate} / {@code PermanentPowerAtMostAmountPredicate} over
+     * amounts ({@code PermanentStatAmountPredicate} over
      * {@code TargetPower}) read the target {@code target} declares.
      */
     public static DestroyTargetPermanentEffect readingTarget(PermanentPredicate filter, TargetPredicate target) {

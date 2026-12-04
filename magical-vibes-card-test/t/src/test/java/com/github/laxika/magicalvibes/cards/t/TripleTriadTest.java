@@ -55,6 +55,7 @@ class TripleTriadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A card played free this way can still pay its mandatory additional cost")
     void canPayMandatoryAdditionalManaCostForFreeSpell() {
         harness.addToBattlefield(player1, new TripleTriad());
         CardRef cards = setTopCards(new TripleTriad(), new LouisoixsSacrifice());
@@ -73,6 +74,7 @@ class TripleTriadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled card with greater mana value gets no permission, yours still does")
     void rejectsGreaterManaValueCardButAllowsOwnCard() {
         harness.addToBattlefield(player1, new TripleTriad());
         CardRef cards = setTopCards(new GrizzlyBears(), new HillGiant());
@@ -90,6 +92,7 @@ class TripleTriadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cards played this way follow normal timing")
     void cannotCastCreatureDuringUpkeep() {
         harness.addToBattlefield(player1, new TripleTriad());
         CardRef cards = setTopCards(new HillGiant(), new GrizzlyBears());
@@ -106,6 +109,7 @@ class TripleTriadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Your land is playable, another mana value 0 card is not lesser")
     void ownLandIsPlayableButDoesNotGrantPermissionForAnotherZeroManaValueCard() {
         harness.addToBattlefield(player1, new TripleTriad());
         CardRef cards = setTopCards(new Island(), new Island());
@@ -122,6 +126,7 @@ class TripleTriadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's lesser land can be played with a land play")
     void canPlayOpponentLandWithAvailableLandPlay() {
         harness.addToBattlefield(player1, new TripleTriad());
         CardRef cards = setTopCards(new TripleTriad(), new Island());
@@ -135,6 +140,7 @@ class TripleTriadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land played this way uses the land play limit")
     void cannotExceedLandPlayLimit() {
         harness.addToBattlefield(player1, new TripleTriad());
         CardRef cards = setTopCards(new TripleTriad(), new Island());
@@ -151,6 +157,7 @@ class TripleTriadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no card of yours exiled, no other card can be played")
     void emptyOwnLibraryStillExilesOpponentCardWithoutGrantingPermission() {
         harness.addToBattlefield(player1, new TripleTriad());
         Island opponentCard = new Island();
@@ -167,6 +174,7 @@ class TripleTriadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger in an opponent's upkeep")
     void doesNotTriggerDuringOpponentsUpkeep() {
         harness.addToBattlefield(player1, new TripleTriad());
         CardRef cards = setTopCards(new Island(), new Island());
@@ -180,6 +188,7 @@ class TripleTriadTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The permissions end with the turn while the cards stay exiled")
     void permissionsExpireAtEndOfTurnWhileCardsStayExiled() {
         harness.addToBattlefield(player1, new TripleTriad());
         CardRef cards = setTopCards(new Island(), new Island());

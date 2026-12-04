@@ -78,7 +78,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PerpetualCardPowerToughnessSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PlayerInteractionSupport;
@@ -152,7 +151,6 @@ public class CardChoiceHandlerService {
 
     private final PermanentCounterSupport permanentCounterSupport;
 
-    private final LifeSupport lifeSupport;
 
     private final GraveyardReturnSupport graveyardReturnSupport;
 
@@ -1678,7 +1676,7 @@ public class CardChoiceHandlerService {
             PendingInteraction.RevealedHandChoice nextInteraction = new PendingInteraction.RevealedHandChoice(
                     player.getId(), targetPlayerId, newValidIndices, remainingChoices,
                     discardMode, exileMode, chosenCards, null, prompt, revealedHandChoice.optional(),
-                    false, 0, choosableFilter, false, revealedHandChoice.shuffleIntoLibraryMode(),
+                    0, choosableFilter, false, revealedHandChoice.shuffleIntoLibraryMode(),
                     revealedHandChoice.grantPlayPermission(), revealedHandChoice.returnAtNextEndStep(),
                     revealedHandChoice.exilePlayOpponentTax(), revealedHandChoice.chosenCardCondition(),
                     revealedHandChoice.chosenCardThenEffect(), revealedHandChoice.libraryPosition());
@@ -1738,17 +1736,6 @@ public class CardChoiceHandlerService {
                     : appendCards(GameLog.builder().text(player.getUsername() + " keeps "), chosenCards)
                             .text(" in " + targetName + "'s hand.").build());
         } else if (discardMode) {
-            // Talara's Bane: the chooser gains life equal to the chosen card's toughness before discard.
-            if (revealedHandChoice.gainLifeToChooserEqualToChosenToughness()) {
-                int toughness = chosenCards.stream()
-                        .mapToInt(c -> {
-                            Integer effective = gameQueryService.getEffectiveCardToughness(gameData, c, targetPlayerId);
-                            return effective != null ? effective : 0;
-                        })
-                        .sum();
-                lifeSupport.applyGainLife(gameData, player.getId(), toughness);
-            }
-
             // Discard chosen cards to graveyard (or battlefield if replacement effect applies)
             List<Card> replacedCards = new ArrayList<>();
             List<Card> awaitingReplacementChoice = new ArrayList<>();

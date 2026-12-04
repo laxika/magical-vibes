@@ -21,7 +21,7 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtLeastAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentSharesCreatureTypeWithPermanentsPredicate;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -103,7 +103,8 @@ class DestroyTargetPermanentEffectTest extends BaseCardTest {
 
         resolve(player1, null, new DestroyTargetPermanentEffect(Subjects.controlledBy(Subjects.eachPlayer(),
                 new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),
-                        new PermanentPowerAtLeastAmountPredicate(new Fixed(3)))))));
+                        PermanentStatAmountPredicate.atLeast(PermanentStatAmountPredicate.Stat.POWER,
+                                new Fixed(3)))))));
 
         harness.assertNotOnBattlefield(player2, "Hill Giant");
         harness.assertOnBattlefield(player2, "Grizzly Bears");

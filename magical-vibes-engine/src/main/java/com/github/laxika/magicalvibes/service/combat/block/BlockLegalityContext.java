@@ -156,7 +156,6 @@ public final class BlockLegalityContext {
                          boolean ringBearerCantBeBlockedByGreaterPower,
                          boolean shadow,
                          boolean cantBeBlockedByLessPower,
-                         boolean cantBeBlockedByPowerLessThanIslandCount,
                          Set<CardColor> colors,
                          List<AttackerRestriction> pairRestrictions,
                          BlockDenial landwalkDenial,

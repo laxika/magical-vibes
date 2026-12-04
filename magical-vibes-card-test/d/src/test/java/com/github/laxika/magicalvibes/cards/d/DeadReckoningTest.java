@@ -53,6 +53,7 @@ class DeadReckoningTest extends BaseCardTest {
         gd.playerGraveyards.get(player1.getId()).clear();
         harness.passBothPriorities();
 
+        assertThat(gd.pendingMayAbilities).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).noneMatch(graveyardCreature::equals);
         assertThat(target.getMarkedDamage()).isZero();
     }
@@ -91,6 +92,7 @@ class DeadReckoningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining to put the card on top deals no damage")
     void mayDeclineReturningTheCreatureAndDealNoDamage() {
         Card graveyardCreature = new JagwaspSwarm();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new LeatherbackBaloth());
@@ -112,6 +114,7 @@ class DeadReckoningTest extends BaseCardTest {
 
     @Test
     @CardUsed({BoneyardWurm.class})
+    @DisplayName("Deals damage equal to the power the card had in the graveyard")
     void usesPowerInTheGraveyardBeforeMovingTheCard() {
         Card graveyardCreature = new BoneyardWurm();
         Card otherCreature = new JagwaspSwarm();
@@ -130,6 +133,7 @@ class DeadReckoningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target a creature card in an opponent's graveyard")
     void cannotTargetACreatureInOpponentsGraveyard() {
         Card graveyardCreature = new JagwaspSwarm();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new LeatherbackBaloth());
@@ -144,6 +148,7 @@ class DeadReckoningTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing and asks nothing when both targets left")
     void doesNothingWhenBothTargetsLeave() {
         Card graveyardCreature = new JagwaspSwarm();
         Permanent target = harness.addToBattlefieldAndReturn(player2, new LeatherbackBaloth());

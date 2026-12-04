@@ -108,7 +108,7 @@ class ResolutionScratchpadAmountTest {
     }
 
     @Test
-    @DisplayName("Only a sacrifice, destroy or exile step's last-known stats can be read")
+    @DisplayName("Only a step that records the objects it acted on has their stats")
     void statOfAnotherKindIsRefused() {
         assertThatThrownBy(() -> new AmountThisWay(StepKind.DRAW, AmountThisWay.Stat.POWER))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -358,10 +358,107 @@ class ResolutionScratchpadAmountTest {
     }
 
     @Test
-    @DisplayName("A discard step records no toughness")
-    void discardedToughnessIsRefused() {
-        assertThatThrownBy(() -> new AmountThisWay(StepKind.DISCARD, AmountThisWay.Stat.TOUGHNESS))
+    @DisplayName("A discard step totals the toughness of the cards it discarded")
+    void discardStepTotalsToughness() {
+        Card creature = new Card();
+        entry.recordStep(StepKind.DISCARD, StepOutcome.NONE);
+        entry.addToStep(StepKind.DISCARD, discarded(creature));
+        when(gameQueryService.findCardById(gd, creature.getId())).thenReturn(creature);
+        when(gameQueryService.getEffectiveCardToughness(gd, creature)).thenReturn(3);
+
+        assertThat(evaluate(new AmountThisWay(StepKind.DISCARD, AmountThisWay.Stat.TOUGHNESS))).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("The greatest mana value among the milled cards is the largest one, not their total")
+    void greatestMilledManaValueIsTheLargest() {
+        Card two = cardWithCost("{1}{R}");
+        Card five = cardWithCost("{4}{R}");
+        Card land = new Card();
+        entry.recordStep(StepKind.MILL, StepOutcome.ofObjects(List.of(two.getId(), five.getId(), land.getId()),
+                List.of(controllerId)));
+        when(gameQueryService.findCardById(gd, two.getId())).thenReturn(two);
+        when(gameQueryService.findCardById(gd, five.getId())).thenReturn(five);
+        when(gameQueryService.findCardById(gd, land.getId())).thenReturn(land);
+
+        assertThat(evaluate(AmountThisWay.greatestMilledManaValue())).isEqualTo(5);
+        assertThat(evaluate(AmountThisWay.milledManaValue())).isEqualTo(7);
+    }
+
+    @Test
+    @DisplayName("The greatest mana value of a mill step that milled nothing is zero")
+    void greatestOfNothingIsZero() {
+        entry.recordStep(StepKind.MILL, StepOutcome.NONE);
+
+        assertThat(evaluate(AmountThisWay.greatestMilledManaValue())).isZero();
+    }
+
+    @Test
+    @DisplayName("A mill step's power is read from each milled card as it is now")
+    void millStepReadsPower() {
+        Card creature = new Card();
+        entry.recordStep(StepKind.MILL, StepOutcome.ofObjects(List.of(creature.getId()), List.of(controllerId)));
+        when(gameQueryService.findCardById(gd, creature.getId())).thenReturn(creature);
+        when(gameQueryService.getEffectiveCardPower(gd, creature)).thenReturn(4);
+
+        assertThat(evaluate(new AmountThisWay(StepKind.MILL, AmountThisWay.Stat.POWER))).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Only a power, toughness or mana value has a greatest, and never one kept negative")
+    void greatestOfACountIsRefused() {
+        assertThatThrownBy(() -> new AmountThisWay(StepKind.MILL).greatest())
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> AmountThisWay.exiledPower().keepingNegative().greatest())
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("A card choice's toughness is the chosen card's as it is now, in the hand it was chosen from")
+    void chosenToughnessReadsTheChosenCard() {
+        Card creature = new Card();
+        entry.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(List.of(creature.getId()), List.of(controllerId)));
+        when(gameQueryService.findCardById(gd, creature.getId())).thenReturn(creature);
+        when(gameQueryService.getEffectiveCardToughness(gd, creature)).thenReturn(4);
+
+        assertThat(evaluate(AmountThisWay.chosenToughness())).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("A put into a library reads a card from a graveyard as the step recorded it there")
+    void putIntoLibraryPowerIsTheGraveyardPower() {
+        Card creature = new Card();
+        entry.recordStep(StepKind.PUT_INTO_LIBRARY, StepOutcome.ofObjects(List.of(creature.getId()),
+                List.of(controllerId)).withLastKnownCards(List.of(new LastKnownCardStats(creature.getId(), 6, 6,
+                3))));
+        when(gameQueryService.findCardById(gd, creature.getId())).thenReturn(creature);
+        when(gameQueryService.getEffectiveCardPower(gd, creature)).thenReturn(1);
+
+        assertThat(evaluate(AmountThisWay.putIntoLibraryPower())).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("The card you own exiled this way is a card from another zone its owner owns")
+    void manaValueExiledByYouReadsTheOwnersCard() {
+        UUID opponentId = UUID.randomUUID();
+        Card yours = cardWithCost("{2}{R}");
+        yours.setOwnerId(controllerId);
+        Card theirs = cardWithCost("{5}");
+        theirs.setOwnerId(opponentId);
+        entry.recordStep(StepKind.EXILE, StepOutcome.ofObjects(List.of(yours.getId(), theirs.getId()),
+                List.of(controllerId, opponentId)));
+        when(gameQueryService.findCardById(gd, yours.getId())).thenReturn(yours);
+        when(gameQueryService.findCardById(gd, theirs.getId())).thenReturn(theirs);
+
+        assertThat(evaluate(AmountThisWay.manaValueExiledByYou())).isEqualTo(3);
+        assertThat(amountEvaluationService.evaluate(gd, AmountThisWay.manaValueExiledByYou(),
+                AmountContext.forStackEntry(entry, null).withControllerId(opponentId))).isEqualTo(5);
+    }
+
+    private static Card cardWithCost(String manaCost) {
+        Card card = new Card();
+        card.setManaCost(manaCost);
+        return card;
     }
 
     @Test

@@ -2,14 +2,12 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.amount.TargetPower;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtLeastAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentStatAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -30,8 +28,8 @@ public class FellTheMighty extends Card {
         // Destroy all creatures with power greater than target creature's power.
         target(TargetFilters.creature()).addSpellEffect(DestroyTargetPermanentEffect.readingTarget(
                 new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),
-                        new PermanentPowerAtLeastAmountPredicate(
-                                new Sum(new TargetPower(true), new Fixed(1))))),
+                        PermanentStatAmountPredicate.greaterThan(PermanentStatAmountPredicate.Stat.POWER,
+                                new TargetPower(true)))),
                 TargetPredicates.creature()));
     }
 }

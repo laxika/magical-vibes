@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.LibraryBottomReorderRequest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -13,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleIntoLibraryEffect;
 import com.github.laxika.magicalvibes.service.OutsideGameCards;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService.LocatedCard;
@@ -45,6 +47,7 @@ public class PutCardsIntoLibraryEffectHandler implements NormalEffectHandlerBean
     private final PermanentRemovalService permanentRemovalService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final GameLogService gameLogService;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -62,6 +65,9 @@ public class PutCardsIntoLibraryEffectHandler implements NormalEffectHandlerBean
         List<UUID> movedIds = new ArrayList<>();
         List<UUID> revealedIds = entry.getResolutionResults().outcome(StepKind.REVEAL).objectIds();
         List<Card> planarCards = new ArrayList<>();
+        // "Damage equal to that card's power": a card from a graveyard as it last existed there (CR 608.2h).
+        List<LastKnownCardStats> asInGraveyard = gameQueryService.asInGraveyard(gameData, named.stream()
+                .filter(located -> located.zone() == Zone.GRAVEYARD).map(LocatedCard::card).toList());
         graveyardService.beginGraveyardLeaveBatch(gameData);
         try {
             for (LocatedCard located : named) {
@@ -113,7 +119,9 @@ public class PutCardsIntoLibraryEffectHandler implements NormalEffectHandlerBean
         }
         if (!movedIds.isEmpty()) {
             entry.recordStep(StepKind.PUT_INTO_LIBRARY,
-                    StepOutcome.ofObjects(movedIds, List.copyOf(byOwner.keySet())));
+                    StepOutcome.ofObjects(movedIds, List.copyOf(byOwner.keySet()))
+                            .withLastKnownCards(asInGraveyard.stream()
+                                    .filter(known -> movedIds.contains(known.cardId())).toList()));
         }
         String position = put.onTop() ? " on top of" : " on the bottom of";
         boolean asked = !planarCards.isEmpty() && intoPlanarDeck(gameData, entry, put, planarCards, position);

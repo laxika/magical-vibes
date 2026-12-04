@@ -43,6 +43,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
@@ -109,7 +110,9 @@ class ReturnToHandEffectHandlerTest {
                 predicateEvaluationService, org.mockito.Mockito.mock(TargetLegalityService.class));
         handler = new ReturnToHandEffectHandler(gameQueryService, gameLogService, gameOutcomeService,
                 permanentRemovalService, predicateEvaluationService, bounceSupport, playerInteractionSupport, lifeSupport,
-                subjectResolutionService);
+                subjectResolutionService,
+                new AmountEvaluationService(predicateEvaluationService,
+                        gameQueryService));
     }
 
     /** The mocked predicate service answers the Aura filter the way the real one does for these test cards. */

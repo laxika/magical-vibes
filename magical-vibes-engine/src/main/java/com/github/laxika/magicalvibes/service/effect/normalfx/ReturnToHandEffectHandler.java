@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayersLoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -24,6 +25,8 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
+import com.github.laxika.magicalvibes.service.effect.AmountContext;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.ArrayList;
@@ -57,6 +60,7 @@ public class ReturnToHandEffectHandler implements NormalEffectHandlerBean {
     private final PlayerInteractionSupport playerInteractionSupport;
     private final LifeSupport lifeSupport;
     private final SubjectResolutionService subjectResolutionService;
+    private final AmountEvaluationService amountEvaluationService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -263,7 +267,13 @@ public class ReturnToHandEffectHandler implements NormalEffectHandlerBean {
      * enough of the controller's nontoken permanents returned (Flood of Tears).
      */
     private void resolveBatch(GameData gameData, StackEntry entry, ReturnToHandEffect e, Consumer<Permanent> leaves) {
-        List<Permanent> toReturn = subjectResolutionService.permanents(gameData, entry, e, e.subject());
+        PermanentSubject set = e.subject();
+        if (set instanceof PermanentSubject.ControlledBy controlledBy) {
+            // "With toughness less than the exploited creature's toughness": the amount is fixed now (CR 608.2h).
+            set = Subjects.controlledBy(controlledBy.players(), amountEvaluationService.bindAmounts(gameData,
+                    controlledBy.filter(), AmountContext.forStackEntry(entry, null)));
+        }
+        List<Permanent> toReturn = subjectResolutionService.permanents(gameData, entry, e, set);
         toReturn.forEach(leaves);
         int returnedControlledNontokens = bounceAll(gameData, entry, toReturn);
         if (e.thenEffect() != null && returnedControlledNontokens >= e.minimumControlledNontokenCount()) {

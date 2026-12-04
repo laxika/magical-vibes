@@ -21,9 +21,6 @@ import com.github.laxika.magicalvibes.model.effect.EnchantedCreatureCantAttackOr
 import com.github.laxika.magicalvibes.model.effect.LandwalkIgnoredForBlockingEffect;
 import com.github.laxika.magicalvibes.model.effect.TappedBlockPermissionEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -33,6 +30,8 @@ import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityContext.
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityContext.AttackerRestriction;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.AmountContext;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.CombatCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectConditionResolver;
@@ -77,6 +76,7 @@ public class BlockLegalityService {
     private final StaticEffectConditionResolver staticEffectConditionResolver;
     private final BlockDenialMessageService blockDenialMessageService;
     private final CombatCostPaymentService combatCostPaymentService;
+    private final AmountEvaluationService amountEvaluationService;
 
     /**
      * Returns whether a complete blocker group can pay every non-mana block cost in the declaration
@@ -379,10 +379,6 @@ public class BlockLegalityService {
                 && gameQueryService.getEffectivePower(gameData, blocker) < gameQueryService.getEffectivePower(gameData, attacker)) {
             return BlockDenial.CANT_BE_BLOCKED_BY_LESS_POWER;
         }
-        if (atk.cantBeBlockedByPowerLessThanIslandCount()
-                && gameQueryService.getEffectivePower(gameData, blocker) < countIslandsControlledBy(gameData, attacker)) {
-            return BlockDenial.CANT_BE_BLOCKED_BY_LESS_POWER;
-        }
         for (BlockingRestrictionEffect restriction : blk.attackerFilterRestrictions()) {
             if (restriction.canBlockOnlyAttackersMatching() != null
                     && !predicateEvaluationService.matchesPermanentPredicate(
@@ -488,18 +484,22 @@ public class BlockLegalityService {
         for (AttackerRestriction attackerRestriction : restrictions) {
             BlockabilityRestrictionEffect restriction = attackerRestriction.effect();
             Permanent source = attackerRestriction.source();
+            UUID sourceControllerId = gameQueryService.findPermanentController(gameData, source.getId());
             FilterContext filterContext = FilterContext.of(gameData)
                     .withSourceCardId(source.getOriginalCard().getId())
-                    .withSourceControllerId(gameQueryService.findPermanentController(gameData, source.getId()))
+                    .withSourceControllerId(sourceControllerId)
                     .withSourcePermanentSnapshot(source)
                     .withSourcePermanentId(source.getId());
             if (restriction.blockableOnlyBy() != null
                     && !predicateEvaluationService.matchesPermanentPredicate(blocker, restriction.blockableOnlyBy(), filterContext)) {
                 return new BlockDenial(BlockDenial.Reason.ATTACKER_LIMITED_TO_BLOCKERS, restriction.blockableOnlyByDescription());
             }
+            // "Creatures with power less than the number of Islands you control": the count as blockers are
+            // declared (Kraken of the Straits' ruling).
             if (restriction.cantBeBlockedByCreaturesMatching() != null
-                    && predicateEvaluationService.matchesPermanentPredicate(
-                    blocker, restriction.cantBeBlockedByCreaturesMatching(), filterContext)) {
+                    && predicateEvaluationService.matchesPermanentPredicate(blocker,
+                    amountEvaluationService.bindAmounts(gameData, restriction.cantBeBlockedByCreaturesMatching(),
+                            AmountContext.forStaticEffect(source, sourceControllerId)), filterContext)) {
                 PermanentPredicate onlyIfDefenderControls =
                         restriction.cantBeBlockedByCreaturesMatchingOnlyIfDefenderControls();
                 if (onlyIfDefenderControls == null || defenderControls(context, onlyIfDefenderControls)) {
@@ -584,7 +584,6 @@ public class BlockLegalityService {
         boolean requiresAllDefendingCreaturesToBlock = false;
         List<AttackerRestriction> pairRestrictions = new ArrayList<>(2);
         boolean cantBeBlockedByLessPower = false;
-        boolean cantBeBlockedByPowerLessThanIslandCount = false;
         List<AttackerRestriction> restrictions = new ArrayList<>();
         GameQueryService.StaticBonus bonus = gameQueryService.computeStaticBonus(gameData, attacker);
         if (!attacker.isFaceDown() && !bonus.losesAllAbilities() && !bonus.losesAllNonManaAbilities()
@@ -648,9 +647,6 @@ public class BlockLegalityService {
             if (restriction.cantBeBlockedByCreaturesWithLessPower()) {
                 cantBeBlockedByLessPower = true;
             }
-            if (restriction.cantBeBlockedByCreaturesWithPowerLessThanIslandCount()) {
-                cantBeBlockedByPowerLessThanIslandCount = true;
-            }
             if (restriction.requiresAllDefendingCreaturesToBlock()) {
                 requiresAllDefendingCreaturesToBlock = true;
             }
@@ -693,7 +689,6 @@ public class BlockLegalityService {
                 gameQueryService.isRingBearer(gameData, attacker),
                 gameQueryService.hasKeyword(attacker, bonus, Keyword.SHADOW),
                 cantBeBlockedByLessPower,
-                cantBeBlockedByPowerLessThanIslandCount,
                 intimidate ? gameQueryService.getEffectiveColors(gameData, attacker) : Set.of(),
                 pairRestrictions,
                 landwalkDenial,
@@ -878,26 +873,6 @@ public class BlockLegalityService {
         return target != null && ownerId.equals(gameQueryService.findPermanentController(gameData, target.getId()));
     }
 
-    private int countIslandsControlledBy(GameData gameData, Permanent attacker) {
-        UUID controllerId = gameQueryService.findPermanentController(gameData, attacker.getId());
-        if (controllerId == null) {
-            return 0;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
-        if (battlefield == null) {
-            return 0;
-        }
-        PermanentPredicate island = new PermanentAllOfPredicate(List.of(
-                new PermanentIsLandPredicate(),
-                new PermanentHasSubtypePredicate(CardSubtype.ISLAND)));
-        int count = 0;
-        for (Permanent permanent : battlefield) {
-            if (predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, island)) {
-                count++;
-            }
-        }
-        return count;
-    }
 
     private boolean defenderControls(BlockLegalityContext context, Permanent source,
                                      PermanentPredicate predicate, boolean landsOnly) {

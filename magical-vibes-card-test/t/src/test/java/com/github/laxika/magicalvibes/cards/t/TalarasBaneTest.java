@@ -118,6 +118,7 @@ class TalarasBaneTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A multicolored green creature card can be chosen for its toughness")
     void multicoloredCreatureCanBeDiscardedForItsToughness() {
         harness.setHand(player2, List.of(new WistfulSelkie(), new ArchonOfJustice()));
         harness.setHand(player1, List.of(new TalarasBane()));
@@ -135,6 +136,7 @@ class TalarasBaneTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty hand asks for no choice and gains no life")
     void emptyHandDoesNotRequireAChoiceOrGainLife() {
         harness.setHand(player2, List.of());
         harness.setHand(player1, List.of(new TalarasBane()));

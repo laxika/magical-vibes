@@ -15,8 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtLeastAmountPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentStatAmountPredicate;
 
 import java.util.List;
 
@@ -31,8 +30,10 @@ public class LocalizedDestruction extends Card {
                 new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.controlledBy(Subjects.you(),
                         new PermanentAllOfPredicate(List.of(
                                 new PermanentIsCreaturePredicate(),
-                                new PermanentPowerAtLeastAmountPredicate(AmountThisWay.energyPaid()),
-                                new PermanentPowerAtMostAmountPredicate(AmountThisWay.energyPaid())))))));
+                                PermanentStatAmountPredicate.atLeast(PermanentStatAmountPredicate.Stat.POWER,
+                                        AmountThisWay.energyPaid()),
+                                PermanentStatAmountPredicate.atMost(PermanentStatAmountPredicate.Stat.POWER,
+                                        AmountThisWay.energyPaid())))))));
         addSpellEffect(DestroyTargetPermanentEffect.all(new PermanentIsCreaturePredicate()));
     }
 }

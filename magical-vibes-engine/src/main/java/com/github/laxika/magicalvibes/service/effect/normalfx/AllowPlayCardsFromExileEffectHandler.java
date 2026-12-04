@@ -9,9 +9,13 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.AmountContext;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -25,7 +29,8 @@ import java.util.UUID;
  * condition that must hold as the card is played). A permission for as long as the controller controls the source is
  * granted only while they control it, linked to that source. A permission that also covers the cards exiled with the
  * source later this turn leaves an {@link ExilePlayGrantBySource} on the source, which the exile service applies to each
- * card as it is exiled with it (CR 611.2c). It never prompts.
+ * card as it is exiled with it (CR 611.2c). An amount in a filter on a step's cards ("each other card exiled this way with
+ * lesser mana value than it", Triple Triad) is fixed as the effect applies (CR 608.2h). It never prompts.
  */
 @Component
 @RequiredArgsConstructor
@@ -33,6 +38,7 @@ public class AllowPlayCardsFromExileEffectHandler implements NormalEffectHandler
 
     private final SubjectResolutionService subjectResolutionService;
     private final GameQueryService gameQueryService;
+    private final AmountEvaluationService amountEvaluationService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -53,8 +59,14 @@ public class AllowPlayCardsFromExileEffectHandler implements NormalEffectHandler
                 return;
             }
         }
+        CardSubject cards = permission.cards();
+        if (cards instanceof CardSubject.CardsThisWay thisWay && thisWay.filter() != null) {
+            // "Each other card exiled this way with lesser mana value than it": the amount is fixed now (CR 608.2h).
+            cards = Subjects.cardsThisWay(thisWay.kind(), amountEvaluationService.bindAmounts(gameData,
+                    thisWay.filter(), AmountContext.forStackEntry(entry, null)));
+        }
         for (SubjectResolutionService.LocatedCard located
-                : subjectResolutionService.locatedCards(gameData, entry, permission, permission.cards())) {
+                : subjectResolutionService.locatedCards(gameData, entry, permission, cards)) {
             if (located.zone() != Zone.EXILE) {
                 continue;
             }

@@ -2634,9 +2634,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * applies when the countdown ends. {@code sourcePermanentId} tracks
      * exile-until-source-leaves effects (e.g. Kitesail Freebooter); matching the legacy
      * re-begin, it is not carried across picks. {@code optional} lets the caster decline (answer {@code cardIndex == -1}) even
-     * when a legal choice exists. {@code gainLifeToChooserEqualToChosenToughness} (discard mode
-     * only) makes the choosing player gain life equal to the chosen card's toughness before it is
-     * discarded (Talara's Bane). {@code followUpFilter}/{@code followUpPrompt} (optional) begin a
+     * when a legal choice exists. {@code followUpFilter}/{@code followUpPrompt} (optional) begin a
      * second single pick under a different {@link com.github.laxika.magicalvibes.model.filter.CardPredicate}
      * after the first pick completes (Distended Mindbender's dual MV bands) — skipped when no
      * remaining hand card matches. {@code declineFallbackDiscardCount} (discard mode, {@code > 0}
@@ -2653,7 +2651,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                               boolean discardMode, boolean exileMode,
                               java.util.List<Card> chosenCards, UUID sourcePermanentId,
                               String prompt, boolean optional,
-                              boolean gainLifeToChooserEqualToChosenToughness,
                               int declineFallbackDiscardCount,
                               com.github.laxika.magicalvibes.model.filter.CardPredicate choosableFilter,
                               boolean imprintOnSource,
@@ -2680,7 +2677,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   boolean discardMode, boolean exileMode,
                                   java.util.List<Card> chosenCards, UUID sourcePermanentId,
                                   String prompt, boolean optional,
-                                  boolean gainLifeToChooserEqualToChosenToughness,
                                   int declineFallbackDiscardCount,
                                   com.github.laxika.magicalvibes.model.filter.CardPredicate choosableFilter,
                                   boolean imprintOnSource,
@@ -2695,7 +2691,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   int libraryPosition) {
             this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
                     chosenCards, sourcePermanentId, prompt, optional,
-                    gainLifeToChooserEqualToChosenToughness, declineFallbackDiscardCount, choosableFilter,
+                    declineFallbackDiscardCount, choosableFilter,
                     imprintOnSource, shuffleIntoLibraryMode,
                     grantPlayPermission, returnAtNextEndStep, exilePlayOpponentTax, plot,
                     declineEffect, chosenCardCondition, chosenCardThenEffect, libraryPosition, false);
@@ -2706,7 +2702,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   boolean discardMode, boolean exileMode,
                                   java.util.List<Card> chosenCards, UUID sourcePermanentId,
                                   String prompt, boolean optional,
-                                  boolean gainLifeToChooserEqualToChosenToughness,
                                   int declineFallbackDiscardCount,
                                   com.github.laxika.magicalvibes.model.filter.CardPredicate choosableFilter,
                                   boolean imprintOnSource,
@@ -2718,7 +2713,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   CardEffect declineEffect) {
             this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
                     chosenCards, sourcePermanentId, prompt, optional,
-                    gainLifeToChooserEqualToChosenToughness, declineFallbackDiscardCount, choosableFilter,
+                    declineFallbackDiscardCount, choosableFilter,
                     imprintOnSource, shuffleIntoLibraryMode,
                     grantPlayPermission, returnAtNextEndStep, exilePlayOpponentTax, plot,
                     declineEffect, null, null, 0);
@@ -2729,7 +2724,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   boolean discardMode, boolean exileMode,
                                   java.util.List<Card> chosenCards, UUID sourcePermanentId,
                                   String prompt, boolean optional,
-                                  boolean gainLifeToChooserEqualToChosenToughness,
                                   int declineFallbackDiscardCount,
                                   com.github.laxika.magicalvibes.model.filter.CardPredicate choosableFilter,
                                   boolean imprintOnSource,
@@ -2740,7 +2734,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   int libraryPosition) {
             this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
                     chosenCards, sourcePermanentId, prompt, optional,
-                    gainLifeToChooserEqualToChosenToughness, declineFallbackDiscardCount, choosableFilter,
+                    declineFallbackDiscardCount, choosableFilter,
                     imprintOnSource, shuffleIntoLibraryMode,
                     grantPlayPermission, returnAtNextEndStep, exilePlayOpponentTax, false,
                     null, null, null, libraryPosition);
@@ -2751,7 +2745,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   boolean discardMode, boolean exileMode,
                                   java.util.List<Card> chosenCards, UUID sourcePermanentId,
                                   String prompt, boolean optional,
-                                  boolean gainLifeToChooserEqualToChosenToughness,
                                   int declineFallbackDiscardCount,
                                   com.github.laxika.magicalvibes.model.filter.CardPredicate choosableFilter,
                                   boolean imprintOnSource,
@@ -2761,7 +2754,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   int exilePlayOpponentTax) {
             this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
                     chosenCards, sourcePermanentId, prompt, optional,
-                    gainLifeToChooserEqualToChosenToughness, declineFallbackDiscardCount, choosableFilter,
+                    declineFallbackDiscardCount, choosableFilter,
                     imprintOnSource, shuffleIntoLibraryMode,
                     grantPlayPermission, returnAtNextEndStep, exilePlayOpponentTax, false, null,
                     null, null, 0);
@@ -2772,7 +2765,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   boolean discardMode, boolean exileMode,
                                   java.util.List<Card> chosenCards, UUID sourcePermanentId,
                                   String prompt, boolean optional,
-                                  boolean gainLifeToChooserEqualToChosenToughness,
                                   int declineFallbackDiscardCount,
                                   com.github.laxika.magicalvibes.model.filter.CardPredicate choosableFilter,
                                   boolean imprintOnSource,
@@ -2782,7 +2774,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   boolean plot) {
             this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
                     chosenCards, sourcePermanentId, prompt, optional,
-                    gainLifeToChooserEqualToChosenToughness, declineFallbackDiscardCount, choosableFilter,
+                    declineFallbackDiscardCount, choosableFilter,
                     imprintOnSource, shuffleIntoLibraryMode,
                     grantPlayPermission, returnAtNextEndStep, 0, plot, null, null, null, 0);
         }
@@ -2790,7 +2782,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         public RevealedHandChoice withDeclineEffect(CardEffect effect) {
             return new RevealedHandChoice(choosingPlayerId, targetPlayerId, validIndices, remainingCount,
                     discardMode, exileMode, chosenCards, sourcePermanentId, prompt,
-                    optional, gainLifeToChooserEqualToChosenToughness,
+                    optional,
                     declineFallbackDiscardCount, choosableFilter,
                     imprintOnSource, shuffleIntoLibraryMode,
                     grantPlayPermission, returnAtNextEndStep,
@@ -2801,7 +2793,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         public RevealedHandChoice withKeepInHand() {
             return new RevealedHandChoice(choosingPlayerId, targetPlayerId, validIndices, remainingCount,
                     discardMode, exileMode, chosenCards, sourcePermanentId, prompt,
-                    optional, gainLifeToChooserEqualToChosenToughness,
+                    optional,
                     declineFallbackDiscardCount, choosableFilter,
                     imprintOnSource, shuffleIntoLibraryMode,
                     grantPlayPermission, returnAtNextEndStep,
@@ -2814,7 +2806,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                 CardEffect thenEffect) {
             return new RevealedHandChoice(choosingPlayerId, targetPlayerId, validIndices, remainingCount,
                     discardMode, exileMode, chosenCards, sourcePermanentId, prompt,
-                    optional, gainLifeToChooserEqualToChosenToughness,
+                    optional,
                     declineFallbackDiscardCount, choosableFilter,
                     imprintOnSource, shuffleIntoLibraryMode,
                     grantPlayPermission, returnAtNextEndStep,
@@ -2826,7 +2818,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   boolean discardMode, boolean exileMode,
                                   java.util.List<Card> chosenCards, UUID sourcePermanentId,
                                   String prompt, boolean optional,
-                                  boolean gainLifeToChooserEqualToChosenToughness,
                                   int declineFallbackDiscardCount,
                                   com.github.laxika.magicalvibes.model.filter.CardPredicate choosableFilter,
                                   boolean imprintOnSource,
@@ -2838,7 +2829,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   CardEffect chosenCardThenEffect) {
             this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
                     chosenCards, sourcePermanentId, prompt, optional,
-                    gainLifeToChooserEqualToChosenToughness, declineFallbackDiscardCount, choosableFilter,
+                    declineFallbackDiscardCount, choosableFilter,
                     imprintOnSource, shuffleIntoLibraryMode,
                     grantPlayPermission, returnAtNextEndStep, exilePlayOpponentTax,
                     chosenCardCondition, chosenCardThenEffect, 0);
@@ -2849,7 +2840,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   boolean discardMode, boolean exileMode,
                                   java.util.List<Card> chosenCards, UUID sourcePermanentId,
                                   String prompt, boolean optional,
-                                  boolean gainLifeToChooserEqualToChosenToughness,
                                   int declineFallbackDiscardCount,
                                   com.github.laxika.magicalvibes.model.filter.CardPredicate choosableFilter,
                                   boolean imprintOnSource,
@@ -2862,7 +2852,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   int libraryPosition) {
             this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
                     chosenCards, sourcePermanentId, prompt, optional,
-                    gainLifeToChooserEqualToChosenToughness, declineFallbackDiscardCount, choosableFilter,
+                    declineFallbackDiscardCount, choosableFilter,
                     imprintOnSource, shuffleIntoLibraryMode,
                     grantPlayPermission, returnAtNextEndStep, exilePlayOpponentTax, false, null,
                     chosenCardCondition, chosenCardThenEffect, libraryPosition);
@@ -2873,7 +2863,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   boolean discardMode, boolean exileMode,
                                   java.util.List<Card> chosenCards, UUID sourcePermanentId,
                                   String prompt, boolean optional,
-                                  boolean gainLifeToChooserEqualToChosenToughness,
                                   int declineFallbackDiscardCount,
                                   com.github.laxika.magicalvibes.model.filter.CardPredicate choosableFilter,
                                   boolean imprintOnSource,
@@ -2882,7 +2871,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   boolean returnAtNextEndStep) {
             this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
                     chosenCards, sourcePermanentId, prompt, optional,
-                    gainLifeToChooserEqualToChosenToughness, declineFallbackDiscardCount, choosableFilter,
+                    declineFallbackDiscardCount, choosableFilter,
                     imprintOnSource, shuffleIntoLibraryMode,
                     grantPlayPermission, returnAtNextEndStep, 0);
         }
@@ -2892,14 +2881,13 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   boolean discardMode, boolean exileMode,
                                   java.util.List<Card> chosenCards, UUID sourcePermanentId,
                                   String prompt, boolean optional,
-                                  boolean gainLifeToChooserEqualToChosenToughness,
                                   int declineFallbackDiscardCount,
                                   com.github.laxika.magicalvibes.model.filter.CardPredicate choosableFilter,
                                   boolean imprintOnSource,
                                   boolean shuffleIntoLibraryMode) {
             this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
                     chosenCards, sourcePermanentId, prompt, optional,
-                    gainLifeToChooserEqualToChosenToughness, declineFallbackDiscardCount, choosableFilter,
+                    declineFallbackDiscardCount, choosableFilter,
                     imprintOnSource, shuffleIntoLibraryMode, false, false);
         }
 
@@ -2909,7 +2897,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   java.util.List<Card> chosenCards, UUID sourcePermanentId,
                                   String prompt, boolean optional) {
             this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
-                    chosenCards, sourcePermanentId, prompt, optional, false,
+                    chosenCards, sourcePermanentId, prompt, optional,
                     0, null, false, false, false, false);
         }
 
@@ -2918,22 +2906,10 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   boolean discardMode, boolean exileMode,
                                   java.util.List<Card> chosenCards, UUID sourcePermanentId,
                                   String prompt, boolean optional,
-                                  boolean gainLifeToChooserEqualToChosenToughness) {
-            this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
-                    chosenCards, sourcePermanentId, prompt, optional,
-                    gainLifeToChooserEqualToChosenToughness, 0, null, false, false);
-        }
-
-        public RevealedHandChoice(UUID choosingPlayerId, UUID targetPlayerId,
-                                  java.util.List<Integer> validIndices, int remainingCount,
-                                  boolean discardMode, boolean exileMode,
-                                  java.util.List<Card> chosenCards, UUID sourcePermanentId,
-                                  String prompt, boolean optional,
-                                  boolean gainLifeToChooserEqualToChosenToughness,
                                   int declineFallbackDiscardCount) {
             this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
                     chosenCards, sourcePermanentId, prompt, optional,
-                    gainLifeToChooserEqualToChosenToughness, declineFallbackDiscardCount, null, false, false);
+                    declineFallbackDiscardCount, null, false, false);
         }
 
         public RevealedHandChoice(UUID choosingPlayerId, UUID targetPlayerId,
@@ -2941,11 +2917,10 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   boolean discardMode, boolean exileMode,
                                   java.util.List<Card> chosenCards, UUID sourcePermanentId,
                                   String prompt, boolean optional,
-                                  boolean gainLifeToChooserEqualToChosenToughness,
                                   com.github.laxika.magicalvibes.model.filter.CardPredicate choosableFilter) {
             this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
                     chosenCards, sourcePermanentId, prompt, optional,
-                    gainLifeToChooserEqualToChosenToughness, 0, choosableFilter, false, false);
+                    0, choosableFilter, false, false);
         }
 
         public RevealedHandChoice(UUID choosingPlayerId, UUID targetPlayerId,
@@ -2953,13 +2928,12 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                   boolean discardMode, boolean exileMode,
                                   java.util.List<Card> chosenCards, UUID sourcePermanentId,
                                   String prompt, boolean optional,
-                                  boolean gainLifeToChooserEqualToChosenToughness,
                                   com.github.laxika.magicalvibes.model.filter.CardPredicate choosableFilter,
                                   boolean imprintOnSource,
                                   boolean shuffleIntoLibraryMode) {
             this(choosingPlayerId, targetPlayerId, validIndices, remainingCount, discardMode, exileMode,
                     chosenCards, sourcePermanentId, prompt, optional,
-                    gainLifeToChooserEqualToChosenToughness, 0, choosableFilter, imprintOnSource,
+                    0, choosableFilter, imprintOnSource,
                     shuffleIntoLibraryMode);
         }
 

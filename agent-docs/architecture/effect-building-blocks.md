@@ -475,7 +475,12 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   is a PUT_COUNTERS step; `HappenedThisWay.toAPlayer(kind, PlayerRelation)`; "if two cards that share a card type are discarded
   this way" / "share all their card types were milled this way" is `HappenedThisWay.twoSharing(kind, SharedTypes.A_CARD_TYPE /
   ALL_CARD_TYPES)` over the step's cards (Rowdy Crew, Demonic Covenant; entry 16 C77); `AmountThisWay.milledManaValue()` (CR 701.17c),
-  `chosenManaValue()`, `revealedCards(filter)`, `revealedManaValue()`.
+  `chosenManaValue()`, `chosenToughness()` (any card-recording step, MILL / CHOOSE / SEARCH / DISCARD / PUT_INTO_LIBRARY, reads
+  POWER, TOUGHNESS and MANA_VALUE; a card put into a library from a graveyard as it was there, `putIntoLibraryPower()`, Dead
+  Reckoning), `.greatest()` ("the greatest mana value among the milled cards", `greatestMilledManaValue()`, Heretic's Punishment;
+  entry 16 C78), `revealedCards(filter)`, `revealedManaValue()`. A power, toughness or mana value compared with an amount
+  ("toughness less than the exploited creature's toughness", "power less than the number of Islands you control") is
+  `PermanentStatAmountPredicate`, bound once by its reader (`AmountEvaluationService.bindAmounts`; entry 16 C78).
 - Amass (`AmassGoblinsEffect`, `.by(player)` for "its controller amasses") resolves as steps: the Army token, a CHOOSE
   step of one Army creature, the counters and the subtype; "the amassed Army" is `thisWay(CHOOSE)` after it (CR 701.47c,
   entry 16 C63).

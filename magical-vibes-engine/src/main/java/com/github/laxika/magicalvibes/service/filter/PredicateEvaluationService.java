@@ -2764,8 +2764,8 @@ public class PredicateEvaluationService {
             case PermanentIsTargetCardPredicate ignored -> filterContext.targetCardId() != null
                     && permanent.getOriginalCard().getId().equals(filterContext.targetCardId());
             case PermanentPowerLessThanTargetPredicate ignored -> false;
-            case com.github.laxika.magicalvibes.model.filter.PermanentPowerAtLeastAmountPredicate ignored -> false;
-            case com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostAmountPredicate ignored -> false;
+            // Bound to its amount by its reader (AmountEvaluationService.bindAmounts).
+            case com.github.laxika.magicalvibes.model.filter.PermanentStatAmountPredicate ignored -> false;
             // Bound to the named permanents' creature types by the handler that has the resolving entry
             // (SubjectResolutionService.bindPermanentSubjects).
             case com.github.laxika.magicalvibes.model.filter.PermanentSharesCreatureTypeWithPermanentsPredicate ignored ->

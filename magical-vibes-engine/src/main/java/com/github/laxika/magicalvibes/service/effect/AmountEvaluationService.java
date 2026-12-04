@@ -307,8 +307,9 @@ import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtLeastPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostAmountPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtLeastAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentStatAmountPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentToughnessAtLeastPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentToughnessAtMostPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueEqualsTriggeringSpellPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMinManaValuePredicate;
@@ -1203,8 +1204,10 @@ public class AmountEvaluationService {
      * and filtered count read the cards it recorded, found in the public zone they went to (CR 701.17c), and its
      * {@code IN_GRAVEYARD} count only those of them now in a graveyard. A step counted per player (a
      * payment, a shuffle, a discard) reads the amount's controller's part, or the greatest part any player has; a
-     * discard step's power and mana value total the discarded cards as each is now, wherever it went. A choice step's times chosen is
-     * how many of its choices were of the permanent the amount is evaluated against.
+     * discard step's power, toughness and mana value total the discarded cards as each is now, wherever it went. A choice step's times chosen is
+     * how many of its choices were of the permanent the amount is evaluated against. A choice, search or put-into-library
+     * step's stat reads each card it recorded, as the step recorded it (a card put from a graveyard into a library) or as
+     * it is now. A {@code GREATEST} amount reads the greatest of the values a total would add up.
      */
     private int amountThisWay(GameData gameData, AmountContext ctx, AmountThisWay thisWay) {
         StackEntry entry = ctx.stackEntry();
@@ -1213,19 +1216,24 @@ public class AmountEvaluationService {
                 || thisWay.stat() != AmountThisWay.Stat.AMOUNT)) {
             return revealedStat(gameData, entry, results.outcome(StepKind.REVEAL), thisWay, ctx.controllerId());
         }
+        boolean greatest = thisWay.aggregate() == AmountThisWay.Aggregate.GREATEST;
+        boolean objectStat = thisWay.stat() == AmountThisWay.Stat.POWER || thisWay.stat() == AmountThisWay.Stat.TOUGHNESS
+                || thisWay.stat() == AmountThisWay.Stat.MANA_VALUE;
         if (thisWay.cardFilter() != null || thisWay.stat() == AmountThisWay.Stat.IN_GRAVEYARD
-                || thisWay.kind() == StepKind.MILL && thisWay.stat() == AmountThisWay.Stat.MANA_VALUE) {
+                || thisWay.kind() == StepKind.MILL && objectStat) {
             UUID sourceCardId = entry.getCard() == null ? null : entry.getCard().getId();
-            boolean manaValue = thisWay.stat() == AmountThisWay.Stat.MANA_VALUE;
             boolean inGraveyard = thisWay.stat() == AmountThisWay.Stat.IN_GRAVEYARD;
-            return results.outcome(thisWay.kind()).objectIds().stream()
-                    .map(id -> inGraveyard ? gameQueryService.findCardInGraveyardById(gameData, id)
-                            : gameQueryService.findCardById(gameData, id))
-                    .filter(card -> card != null && (thisWay.cardFilter() == null
-                            || predicateEvaluationService.matchesCardPredicate(
-                            card, thisWay.cardFilter(), sourceCardId, gameData, gameData.ownerOf(card))))
-                    .reduce(0, (total, card) -> SaturatingMath.add(total, manaValue ? gameData.manaValueOf(card) : 1),
-                            SaturatingMath::add);
+            int total = 0;
+            for (UUID id : results.outcome(thisWay.kind()).objectIds()) {
+                Card card = inGraveyard ? gameQueryService.findCardInGraveyardById(gameData, id)
+                        : gameQueryService.findCardById(gameData, id);
+                if (card == null || thisWay.cardFilter() != null && !predicateEvaluationService.matchesCardPredicate(
+                        card, thisWay.cardFilter(), sourceCardId, gameData, gameData.ownerOf(card))) {
+                    continue;
+                }
+                total = combine(greatest, total, objectStat ? cardStat(gameData, card, thisWay.stat()) : 1);
+            }
+            return Math.max(0, total);
         }
         if (thisWay.stat() == AmountThisWay.Stat.STILL_EXILED) {
             return stillExiled(gameData, results.outcome(StepKind.EXILE));
@@ -1248,10 +1256,10 @@ public class AmountEvaluationService {
         if (!thisWay.manaColors().isEmpty()) {
             return results.outcome(StepKind.PAY_MANA).manaOf(thisWay.manaColors());
         }
-        if (thisWay.kind() == StepKind.DISCARD && (thisWay.stat() == AmountThisWay.Stat.POWER
-                || thisWay.stat() == AmountThisWay.Stat.MANA_VALUE)) {
+        if (thisWay.kind() == StepKind.DISCARD && objectStat) {
             StepOutcome discarded = results.outcome(StepKind.DISCARD);
-            return Math.max(0, exiledStat(gameData, entry, discarded, thisWay.stat(), discarded.objectIds()));
+            return Math.max(0, exiledStat(gameData, entry, discarded, thisWay.stat(), discarded.objectIds(),
+                    greatest));
         }
         if (thisWay.stat() == AmountThisWay.Stat.AMOUNT && thisWay.filter() == null && !thisWay.yours()
                 && !thisWay.includesUnremoved()) {
@@ -1269,12 +1277,14 @@ public class AmountEvaluationService {
         if (thisWay.kind() == StepKind.EXILE) {
             StepOutcome exiled = results.outcome(StepKind.EXILE);
             int total = exiledStat(gameData, entry, exiled, thisWay.stat(),
-                    thisWay.yours() ? controlledBy(exiled, ctx.controllerId()) : exiled.objectIds());
+                    thisWay.yours() ? controlledBy(gameData, exiled, ctx.controllerId()) : exiled.objectIds(),
+                    greatest);
             return thisWay.negativeKept() ? total : Math.max(0, total);
         }
-        if (thisWay.kind() == StepKind.CHOOSE || thisWay.kind() == StepKind.SEARCH) {
+        if (thisWay.kind() == StepKind.CHOOSE || thisWay.kind() == StepKind.SEARCH
+                || thisWay.kind() == StepKind.PUT_INTO_LIBRARY) {
             StepOutcome chosen = results.outcome(thisWay.kind());
-            return Math.max(0, exiledStat(gameData, entry, chosen, thisWay.stat(), chosen.objectIds()));
+            return Math.max(0, exiledStat(gameData, entry, chosen, thisWay.stat(), chosen.objectIds(), greatest));
         }
         if (thisWay.kind() == StepKind.RETURN) {
             StepOutcome returned = results.outcome(StepKind.RETURN);
@@ -1293,10 +1303,10 @@ public class AmountEvaluationService {
                 if (entered == null) {
                     recorded.add(id);
                 } else {
-                    total = SaturatingMath.add(total, enteredStat(gameData, entered, thisWay.stat()));
+                    total = combine(greatest, total, enteredStat(gameData, entered, thisWay.stat()));
                 }
             }
-            total = SaturatingMath.add(total, exiledStat(gameData, entry, returned, thisWay.stat(), recorded));
+            total = combine(greatest, total, exiledStat(gameData, entry, returned, thisWay.stat(), recorded, greatest));
             return thisWay.negativeKept() ? total : Math.max(0, total);
         }
         boolean sacrifice = thisWay.kind() == StepKind.SACRIFICE;
@@ -1339,9 +1349,26 @@ public class AmountEvaluationService {
                 case COLORS -> lastKnownColorCount(lastKnown);
                 case STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN, NOT_PAID_FOR -> 0;
             };
-            total = SaturatingMath.add(total, value == null ? 0 : value);
+            total = combine(greatest, total, value == null ? 0 : value);
         }
         return thisWay.negativeKept() ? total : Math.max(0, total);
+    }
+
+    /** {@code value} added to a running total, or the greater of the two for a {@code GREATEST} amount. */
+    private static int combine(boolean greatest, int total, int value) {
+        return greatest ? Math.max(total, value) : SaturatingMath.add(total, value);
+    }
+
+    /** A card's power, toughness or mana value as it is now; a card with no power or toughness has 0. */
+    private int cardStat(GameData gameData, Card card, AmountThisWay.Stat stat) {
+        Integer value = switch (stat) {
+            case POWER -> gameQueryService.getEffectiveCardPower(gameData, card);
+            case TOUGHNESS -> gameQueryService.getEffectiveCardToughness(gameData, card);
+            case MANA_VALUE -> gameData.manaValueOf(card);
+            case AMOUNT, DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN,
+                 NOT_PAID_FOR -> 0;
+        };
+        return value == null ? 0 : value;
     }
 
     /**
@@ -1419,7 +1446,8 @@ public class AmountEvaluationService {
                 case AMOUNT -> 1;
                 case DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN, NOT_PAID_FOR -> 0;
             };
-            total = SaturatingMath.add(total, value == null ? 0 : value);
+            total = combine(thisWay.aggregate() == AmountThisWay.Aggregate.GREATEST, total,
+                    value == null ? 0 : value);
         }
         return thisWay.negativeKept() ? total : Math.max(0, total);
     }
@@ -1444,7 +1472,7 @@ public class AmountEvaluationService {
     }
 
     private int exiledStat(GameData gameData, StackEntry entry, StepOutcome exiled, AmountThisWay.Stat stat,
-                           List<UUID> counted) {
+                           List<UUID> counted, boolean greatest) {
         if (stat == AmountThisWay.Stat.AMOUNT) {
             return counted.size();
         }
@@ -1477,7 +1505,7 @@ public class AmountEvaluationService {
                     case AMOUNT, DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN, NOT_PAID_FOR -> 0;
                 };
             }
-            total = SaturatingMath.add(total, value == null ? 0 : value);
+            total = combine(greatest, total, value == null ? 0 : value);
         }
         return total;
     }
@@ -1497,12 +1525,29 @@ public class AmountEvaluationService {
         };
     }
 
-    /** The permanents an exile step exiled that {@code playerId} controlled as they left (CR 608.2h). */
-    private static List<UUID> controlledBy(StepOutcome exiled, UUID playerId) {
+    /**
+     * What an exile step exiled that is {@code playerId}'s: a permanent they controlled as it left (CR 608.2h), a card
+     * exiled from another zone that they own ("the card you own exiled this way").
+     */
+    private List<UUID> controlledBy(GameData gameData, StepOutcome exiled, UUID playerId) {
+        if (playerId == null) {
+            return List.of();
+        }
         return exiled.objectIds().stream()
                 .filter(id -> exiled.lastKnownPermanent(id)
-                        .filter(known -> known.controllerId() != null && known.controllerId().equals(playerId))
-                        .isPresent())
+                        .map(known -> playerId.equals(known.controllerId()))
+                        .orElseGet(() -> {
+                            Card card = gameQueryService.findCardById(gameData, id);
+                            UUID ownerId = card == null ? null : gameData.ownerOf(card);
+                            if (card != null && ownerId == null) {
+                                // A card the game didn't stamp with an owner is owned by the player whose zone holds it.
+                                ownerId = gameQueryService.findExileOwnerById(gameData, id);
+                                if (ownerId == null) {
+                                    ownerId = gameQueryService.findGraveyardOwnerById(gameData, id);
+                                }
+                            }
+                            return playerId.equals(ownerId);
+                        }))
                 .toList();
     }
 
@@ -3007,24 +3052,46 @@ public class AmountEvaluationService {
     }
 
     /**
-     * {@code filter} with each "power at least / at most [amount]" ({@link PermanentPowerAtLeastAmountPredicate},
-     * {@link PermanentPowerAtMostAmountPredicate}) bound to its amount, evaluated once now in {@code ctx} (CR 608.2h):
-     * "power greater than target creature's power" (Fell the Mighty), "power greater than or equal to the chosen
-     * number" (Expel the Interlopers). A filter without them is returned as it is.
+     * {@code filter} with each "power [toughness, mana value] compared with [amount]" ({@link PermanentStatAmountPredicate})
+     * bound to its amount, evaluated once now in {@code ctx} (CR 608.2h): "power greater than target creature's power"
+     * (Fell the Mighty), "toughness less than the exploited creature's toughness" (Profaner of the Dead), "power less
+     * than the number of Islands you control" as blockers are declared (Kraken of the Straits). A filter without it is
+     * returned as it is.
      */
     public PermanentPredicate bindAmounts(GameData gameData, PermanentPredicate filter, AmountContext ctx) {
         return switch (filter) {
             case null -> null;
-            case PermanentPowerAtLeastAmountPredicate atLeast ->
-                    new PermanentPowerAtLeastPredicate(evaluate(gameData, atLeast.amount(), ctx));
-            case PermanentPowerAtMostAmountPredicate atMost ->
-                    new PermanentPowerAtMostPredicate(evaluate(gameData, atMost.amount(), ctx));
+            case PermanentStatAmountPredicate compared ->
+                    boundStat(compared, evaluate(gameData, compared.amount(), ctx));
             case PermanentAllOfPredicate all -> new PermanentAllOfPredicate(all.predicates().stream()
                     .map(part -> bindAmounts(gameData, part, ctx)).toList());
             case PermanentAnyOfPredicate any -> new PermanentAnyOfPredicate(any.predicates().stream()
                     .map(part -> bindAmounts(gameData, part, ctx)).toList());
             case PermanentNotPredicate not -> new PermanentNotPredicate(bindAmounts(gameData, not.predicate(), ctx));
             default -> filter;
+        };
+    }
+
+    /** {@code compared} with its amount fixed at {@code value}: a strict bound is the inclusive one a step inside it. */
+    private static PermanentPredicate boundStat(PermanentStatAmountPredicate compared, int value) {
+        int atMost = switch (compared.comparison()) {
+            case LESS_THAN -> SaturatingMath.add(value, -1);
+            case AT_MOST -> value;
+            case AT_LEAST, GREATER_THAN -> 0;
+        };
+        int atLeast = switch (compared.comparison()) {
+            case GREATER_THAN -> SaturatingMath.add(value, 1);
+            case AT_LEAST -> value;
+            case LESS_THAN, AT_MOST -> 0;
+        };
+        boolean upper = compared.comparison() == PermanentStatAmountPredicate.Comparison.LESS_THAN
+                || compared.comparison() == PermanentStatAmountPredicate.Comparison.AT_MOST;
+        return switch (compared.stat()) {
+            case POWER -> upper ? new PermanentPowerAtMostPredicate(atMost) : new PermanentPowerAtLeastPredicate(atLeast);
+            case TOUGHNESS -> upper ? new PermanentToughnessAtMostPredicate(atMost)
+                    : new PermanentToughnessAtLeastPredicate(atLeast);
+            case MANA_VALUE -> upper ? new PermanentMaxManaValuePredicate(atMost)
+                    : new PermanentMinManaValuePredicate(atLeast);
         };
     }
 
