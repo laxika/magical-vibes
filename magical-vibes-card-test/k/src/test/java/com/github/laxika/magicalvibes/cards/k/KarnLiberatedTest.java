@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.k;
 
-import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 
@@ -85,21 +84,22 @@ class KarnLiberatedTest extends BaseCardTest {
             harness.passBothPriorities();
 
             assertThat(karn.getCounterCount(CounterType.LOYALTY)).isEqualTo(10); // 6 + 4
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ExileFromHandChoice.class);
-            assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).playerId()).isEqualTo(player2.getId());
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+            assertThat(((PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction()).playerId()).isEqualTo(player2.getId());
         }
 
         @Test
         @DisplayName("Target player exiles a card of their choice")
         void targetExilesCardOfChoice() {
             addReadyKarn(player1);
-            harness.setHand(player2, new ArrayList<>(List.of(new GrizzlyBears(), new Forest())));
+            GrizzlyBears bears = new GrizzlyBears();
+            harness.setHand(player2, new ArrayList<>(List.of(bears, new Forest())));
 
             harness.activateAbility(player1, 0, 0, null, player2.getId());
             harness.passBothPriorities();
 
             // Target player (player2) chooses which card to exile
-            harness.handleCardChosen(player2, 0); // exile Grizzly Bears
+            harness.handleMultipleCardsChosen(player2, List.of(bears.getId()));
 
             assertThat(gd.interaction.activeInteraction()).isNull();
             assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
@@ -119,7 +119,6 @@ class KarnLiberatedTest extends BaseCardTest {
 
             harness.activateAbility(player1, 0, 0, null, player2.getId());
             harness.passBothPriorities();
-            harness.handleCardChosen(player2, 0);
 
             // Card should be tracked in permanentExiledCards with Karn's permanent ID
             List<com.github.laxika.magicalvibes.model.Card> karnExiled = gd.getCardsExiledByPermanent(karn.getId());
@@ -131,15 +130,16 @@ class KarnLiberatedTest extends BaseCardTest {
         @DisplayName("Can target self to exile from own hand")
         void canTargetSelf() {
             addReadyKarn(player1);
-            harness.setHand(player1, new ArrayList<>(List.of(new GrizzlyBears(), new Forest())));
+            Forest forest = new Forest();
+            harness.setHand(player1, new ArrayList<>(List.of(new GrizzlyBears(), forest)));
 
             harness.activateAbility(player1, 0, 0, null, player1.getId());
             harness.passBothPriorities();
 
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ExileFromHandChoice.class);
-            assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).playerId()).isEqualTo(player1.getId());
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+            assertThat(((PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction()).playerId()).isEqualTo(player1.getId());
 
-            harness.handleCardChosen(player1, 1); // exile Forest
+            harness.handleMultipleCardsChosen(player1, List.of(forest.getId()));
 
             assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
             assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -157,21 +157,21 @@ class KarnLiberatedTest extends BaseCardTest {
 
             // No exile prompt since hand is empty
             assertThat(gd.interaction.activeInteraction()).isNull();
-            assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("no cards to exile"));
+            assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
         }
 
         @Test
         @DisplayName("Caster cannot make the exile choice for the target")
         void casterCannotChooseForTarget() {
             addReadyKarn(player1);
-            harness.setHand(player2, new ArrayList<>(List.of(new GrizzlyBears())));
+            GrizzlyBears bears = new GrizzlyBears();
+            harness.setHand(player2, new ArrayList<>(List.of(bears, new Forest())));
 
             harness.activateAbility(player1, 0, 0, null, player2.getId());
             harness.passBothPriorities();
 
-            assertThatThrownBy(() -> harness.handleCardChosen(player1, 0))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Not your turn to choose");
+            assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(bears.getId())))
+                    .isInstanceOf(IllegalStateException.class);
         }
     }
 
@@ -446,11 +446,10 @@ class KarnLiberatedTest extends BaseCardTest {
             harness.setHand(player2, List.of(aura, instant));
             harness.activateAbility(player1, 0, 0, null, player2.getId());
             harness.passBothPriorities();
-            harness.handleCardChosen(player2, 0);
+            harness.handleMultipleCardsChosen(player2, List.of(aura.getId()));
             karn.setLoyaltyActivationsThisTurn(0);
             harness.activateAbility(player1, 0, 0, null, player2.getId());
             harness.passBothPriorities();
-            harness.handleCardChosen(player2, 0);
 
             karn.setLoyaltyActivationsThisTurn(0);
             karn.setCounterCount(CounterType.LOYALTY, 14);
@@ -473,7 +472,6 @@ class KarnLiberatedTest extends BaseCardTest {
             harness.setHand(player2, List.of(forest));
             harness.activateAbility(player1, 0, 0, null, player2.getId());
             harness.passBothPriorities();
-            harness.handleCardChosen(player2, 0);
 
             karn.setLoyaltyActivationsThisTurn(0);
             karn.setCounterCount(CounterType.LOYALTY, 14);
@@ -510,7 +508,6 @@ class KarnLiberatedTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, player2.getId());
         harness.passBothPriorities();
-        harness.handleCardChosen(player2, 0);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)

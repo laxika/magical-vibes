@@ -22,14 +22,15 @@ class UnscrupulousAgentTest extends BaseCardTest {
     @Test
     @DisplayName("ETB makes the target opponent choose a card to exile")
     void opponentChoosesCardToExile() {
-        harness.setHand(player2, new ArrayList<>(List.of(new GrizzlyBears(), new Forest())));
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player2, new ArrayList<>(List.of(bears, new Forest())));
         castAgent(player2.getId());
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ExileFromHandChoice.class);
-        assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).playerId())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(((PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction()).playerId())
                 .isEqualTo(player2.getId());
 
-        harness.handleCardChosen(player2, 0);
+        harness.handleMultipleCardsChosen(player2, List.of(bears.getId()));
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
         assertThat(gd.playerHands.get(player2.getId()).getFirst().getName()).isEqualTo("Forest");
@@ -63,10 +64,11 @@ class UnscrupulousAgentTest extends BaseCardTest {
     @Test
     @DisplayName("The opponent may choose a land and exiles exactly one card")
     void opponentCanChooseLand() {
-        harness.setHand(player2, List.of(new UnscrupulousAgent(), new Forest()));
+        Forest forest = new Forest();
+        harness.setHand(player2, List.of(new UnscrupulousAgent(), forest));
         castAgent(player2.getId());
 
-        harness.handleCardChosen(player2, 1);
+        harness.handleMultipleCardsChosen(player2, List.of(forest.getId()));
 
         harness.assertInHand(player2, "Unscrupulous Agent");
         harness.assertNotInHand(player2, "Forest");
@@ -82,7 +84,6 @@ class UnscrupulousAgentTest extends BaseCardTest {
     void exiledCardStaysExiledWhenAgentDies() {
         harness.setHand(player2, List.of(new Forest()));
         castAgent(player2.getId());
-        harness.handleCardChosen(player2, 0);
 
         harness.setHand(player1, List.of(new Murder()));
         harness.addMana(player1, ManaColor.BLACK, 2);
@@ -110,7 +111,6 @@ class UnscrupulousAgentTest extends BaseCardTest {
                 harness.getPermanentId(player1, "Unscrupulous Agent"));
         harness.assertInGraveyard(player1, "Unscrupulous Agent");
         harness.passBothPriorities();
-        harness.handleCardChosen(player2, 0);
 
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player2.getId()))

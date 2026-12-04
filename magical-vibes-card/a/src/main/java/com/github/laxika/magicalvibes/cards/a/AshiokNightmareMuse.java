@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -12,9 +16,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetPermanentToHandThenEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerExilesFromHandEffect;
-import com.github.laxika.magicalvibes.model.effect.ThenEffectRecipient;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -44,9 +45,10 @@ public class AshiokNightmareMuse extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 -3,
-                List.of(new ReturnTargetPermanentToHandThenEffect(
-                        new TargetPlayerExilesFromHandEffect(1),
-                        ThenEffectRecipient.TARGET_OWNER_AS_TARGET)),
+                List.of(ReturnToHandEffect.target(),
+                        ChooseCardEffect.exactly(Subjects.cardsInHands(Subjects.ownerOf(Subjects.target()), null), 1, "a card to exile from your hand")
+                        .by(Subjects.ownerOf(Subjects.target())),
+                        ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE))),
                 "\u22123: Return target nonland permanent to its owner's hand, then that player exiles a card from their hand.",
                 TargetFilters.nonlandPermanent()));
 

@@ -40,22 +40,20 @@ class VesselOfMalignityTest extends BaseCardTest {
     @DisplayName("Target opponent chooses two cards to exile")
     void targetOpponentChoosesTwoCardsToExile() {
         addReadyVessel(player1);
-        harness.setHand(player2, new ArrayList<>(List.of(
-                new GrizzlyBears(), new Forest(), new Peek())));
+        GrizzlyBears bears = new GrizzlyBears();
+        Forest forest = new Forest();
+        harness.setHand(player2, new ArrayList<>(List.of(bears, forest, new Peek())));
         prepareSorcerySpeedActivation();
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ExileFromHandChoice.class);
-        assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).playerId())
+                .isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(((PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction()).playerId())
                 .isEqualTo(player2.getId());
 
-        harness.handleCardChosen(player2, 0);
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ExileFromHandChoice.class);
-        harness.handleCardChosen(player2, 0);
+        harness.handleMultipleCardsChosen(player2, List.of(bears.getId(), forest.getId()));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player2.getId()))
@@ -99,7 +97,6 @@ class VesselOfMalignityTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
-        harness.handleCardChosen(player2, 0);
 
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player2.getId()))

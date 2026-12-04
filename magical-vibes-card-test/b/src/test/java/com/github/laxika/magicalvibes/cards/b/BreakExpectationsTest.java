@@ -48,9 +48,10 @@ class BreakExpectationsTest extends BaseCardTest {
         harness.castSorcery(player1, 0, player2.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.RevealedMatchingHandCardChoice handChoice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealedMatchingHandCardChoice.class);
+        PendingInteraction.MultiGraveyardChoice handChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(handChoice).isNotNull();
+        assertThat(handChoice.playerId()).isEqualTo(player1.getId());
         assertThat(handChoice.cards()).containsExactly(firstQualifyingCard, secondQualifyingCard);
         assertThat(handChoice.cards()).doesNotContain(lowManaValue);
 
@@ -95,12 +96,7 @@ class BreakExpectationsTest extends BaseCardTest {
         harness.castSorcery(player1, 0, player1.getId());
         harness.passBothPriorities();
 
-        PendingInteraction.RevealedMatchingHandCardChoice handChoice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealedMatchingHandCardChoice.class);
-        assertThat(handChoice).isNotNull();
-        assertThat(handChoice.choosingPlayerId()).isEqualTo(player1.getId());
-        assertThat(handChoice.cards()).containsExactly(qualifyingCard);
-        harness.handleMultipleCardsChosen(player1, List.of(qualifyingCard.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
 
         PendingInteraction.SpellbookDraftChoice draft =
                 gd.interaction.activeInteraction(PendingInteraction.SpellbookDraftChoice.class);

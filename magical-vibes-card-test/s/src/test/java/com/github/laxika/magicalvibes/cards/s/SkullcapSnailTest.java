@@ -25,8 +25,8 @@ class SkullcapSnailTest extends BaseCardTest {
         castAndResolve();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ExileFromHandChoice.class);
-        assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).playerId())
+                .isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(((PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction()).playerId())
                 .isEqualTo(player2.getId());
     }
 
@@ -38,7 +38,7 @@ class SkullcapSnailTest extends BaseCardTest {
         harness.setHand(player2, List.of(remaining, chosen));
 
         castAndResolve();
-        harness.handleCardChosen(player2, 1);
+        harness.handleMultipleCardsChosen(player2, List.of(chosen.getId()));
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(remaining);
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(chosen);
@@ -77,7 +77,6 @@ class SkullcapSnailTest extends BaseCardTest {
         harness.setHand(player2, List.of(land));
 
         castAndResolve();
-        harness.handleCardChosen(player2, 0);
 
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(land);
@@ -90,7 +89,6 @@ class SkullcapSnailTest extends BaseCardTest {
         DeepCavernBat chosen = new DeepCavernBat();
         harness.setHand(player2, List.of(chosen));
         castAndResolve();
-        harness.handleCardChosen(player2, 0);
         var snail = gd.playerBattlefields.get(player1.getId()).getFirst();
 
         harness.setHand(player1, List.of(new DeadWeight()));

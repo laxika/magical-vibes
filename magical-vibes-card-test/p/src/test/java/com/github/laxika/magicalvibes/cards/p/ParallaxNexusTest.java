@@ -70,7 +70,7 @@ class ParallaxNexusTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
-        harness.handleCardChosen(player2, 0);
+        harness.handleMultipleCardsChosen(player2, List.of(exiledCard.getId()));
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(retainedCard);
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(exiledCard);
@@ -188,7 +188,6 @@ class ParallaxNexusTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
-        harness.handleCardChosen(player2, 0);
 
         harness.inMutationScope(() ->
                 harness.getPermanentRemovalService().sacrificePermanentToGraveyard(gd, nexus));

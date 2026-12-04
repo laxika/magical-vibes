@@ -30,9 +30,8 @@ class WitnessTheEndTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.ExileFromHandChoice.class);
-        harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 0);
+                .isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player2, List.of(firstCard.getId(), secondCard.getId()));
 
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .containsExactly(firstCard, secondCard);
@@ -50,7 +49,7 @@ class WitnessTheEndTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
-        harness.handleCardChosen(player2, 0);
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(onlyCard);
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
@@ -98,11 +97,10 @@ class WitnessTheEndTest extends BaseCardTest {
 
         harness.castAndResolveSorcery(player1, 0, player2.getId());
 
-        assertThatThrownBy(() -> harness.handleCardChosen(player1, 0))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(firstExiledCard.getId(), secondExiledCard.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleCardChosen(player2, 1);
         harness.assertLife(player2, 20);
-        harness.handleCardChosen(player2, 1);
+        harness.handleMultipleCardsChosen(player2, List.of(firstExiledCard.getId(), secondExiledCard.getId()));
 
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .containsExactly(firstExiledCard, secondExiledCard);

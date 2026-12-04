@@ -49,11 +49,11 @@ class MindmelterTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ExileFromHandChoice.class);
-        assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).playerId())
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(((PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction()).playerId())
                 .isEqualTo(player2.getId());
 
-        harness.handleCardChosen(player2, 1);
+        harness.handleMultipleCardsChosen(player2, List.of(land.getId()));
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(creature);
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(land);
@@ -126,7 +126,6 @@ class MindmelterTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, player2.getId());
         harness.passBothPriorities();
-        harness.handleCardChosen(player2, 0);
 
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(land);
@@ -161,7 +160,6 @@ class MindmelterTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
 
         harness.passBothPriorities();
-        harness.handleCardChosen(player2, 0);
     }
 
     @Test
@@ -176,7 +174,6 @@ class MindmelterTest extends BaseCardTest {
         gd.playerGraveyards.get(player1.getId()).add(mindmelter.getCard());
 
         harness.passBothPriorities();
-        harness.handleCardChosen(player2, 0);
 
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(land);

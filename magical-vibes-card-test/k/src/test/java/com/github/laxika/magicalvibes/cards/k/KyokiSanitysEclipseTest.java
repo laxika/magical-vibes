@@ -22,14 +22,15 @@ class KyokiSanitysEclipseTest extends BaseCardTest {
         harness.addToBattlefield(player1, new KyokiSanitysEclipse());
         harness.setHand(player1, List.of(new IreOfKaminari()));
         harness.addMana(player1, ManaColor.RED, 4);
-        harness.setHand(player2, List.of(new GoblinCohort(), new KamiOfFalseHope()));
+        GoblinCohort cohort = new GoblinCohort();
+        harness.setHand(player2, List.of(cohort, new KamiOfFalseHope()));
 
         harness.castInstant(player1, 0, player2.getId());
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ExileFromHandChoice.class);
-        harness.handleCardChosen(player2, 0);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player2, List.of(cohort.getId()));
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
         assertThat(gd.getPlayerExiledCards(player2.getId()))
@@ -46,7 +47,6 @@ class KyokiSanitysEclipseTest extends BaseCardTest {
         harness.castFromHand(player1, new KamiOfFalseHope(), "{W}");
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
-        harness.handleCardChosen(player2, 0);
 
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player2.getId()))
@@ -109,7 +109,6 @@ class KyokiSanitysEclipseTest extends BaseCardTest {
         harness.inMutationScope(() ->
                 harness.getPermanentRemovalService().removePermanentToGraveyard(gd, kyoki));
         harness.passBothPriorities();
-        harness.handleCardChosen(player2, 0);
 
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.getPlayerExiledCards(player2.getId()))

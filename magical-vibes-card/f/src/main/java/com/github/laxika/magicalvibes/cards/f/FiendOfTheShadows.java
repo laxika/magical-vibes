@@ -1,12 +1,16 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.RegenerateEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerExilesFromHandEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -21,7 +25,11 @@ public class FiendOfTheShadows extends Card {
     public FiendOfTheShadows() {
         // Whenever this creature deals combat damage to a player, that player exiles a card from
         // their hand. You may play that card for as long as it remains exiled.
-        addTrigger(Triggers.dealsCombatDamageToPlayer(), new TargetPlayerExilesFromHandEffect(1, true));
+        addTrigger(Triggers.dealsCombatDamageToPlayer(),
+                ChooseCardEffect.exactly(Subjects.cardsInHands(Subjects.triggeringPlayer(), null), 1, "a card to exile from your hand")
+                        .by(Subjects.triggeringPlayer()),
+                ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)),
+                AllowPlayCardsFromExileEffect.whileExiled(Subjects.cardsThisWay(StepKind.EXILE)));
 
         // Sacrifice a Human: Regenerate this creature.
         addActivatedAbility(new ActivatedAbility(

@@ -27,8 +27,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         HillGiant.class, LightningBolt.class, ActOfTreason.class})
 class TasterOfWaresTest extends BaseCardTest {
 
-    private PendingInteraction.RevealCardsDiscardChoice activeChoice() {
-        return gd.interaction.activeInteraction(PendingInteraction.RevealCardsDiscardChoice.class);
+    private PendingInteraction.MultiGraveyardChoice activeChoice() {
+        return gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
     }
 
     private Permanent castTaster(UUID targetPlayerId) {
@@ -46,22 +46,23 @@ class TasterOfWaresTest extends BaseCardTest {
     void revealsGoblinCountAndExilesChosenCard() {
         harness.addToBattlefield(player1, new GoblinPiker());
         Divination divination = new Divination();
-        harness.setHand(player2, new ArrayList<>(List.of(new GrizzlyBears(), divination, new HillGiant())));
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player2, new ArrayList<>(List.of(bears, divination, new HillGiant())));
 
-        Permanent taster = castTaster(player2.getId());
+        castTaster(player2.getId());
 
-        PendingInteraction.RevealCardsDiscardChoice reveal = activeChoice();
-        assertThat(reveal.revealStage()).isTrue();
-        assertThat(reveal.remainingCount()).isEqualTo(2);
-        harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 1);
+        PendingInteraction.MultiGraveyardChoice reveal = activeChoice();
+        assertThat(reveal.playerId()).isEqualTo(player2.getId());
+        assertThat(reveal.minCount()).isEqualTo(2);
+        assertThat(reveal.maxCount()).isEqualTo(2);
+        harness.handleMultipleCardsChosen(player2, List.of(bears.getId(), divination.getId()));
 
-        PendingInteraction.RevealCardsDiscardChoice pick = activeChoice();
-        assertThat(pick.revealStage()).isFalse();
-        assertThat(pick.decidingPlayerId()).isEqualTo(player1.getId());
-        harness.handleCardChosen(player1, 1);
+        PendingInteraction.MultiGraveyardChoice pick = activeChoice();
+        assertThat(pick.playerId()).isEqualTo(player1.getId());
+        assertThat(pick.cards()).extracting(Card::getId).containsExactly(bears.getId(), divination.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(divination.getId()));
 
-        assertThat(gd.getCardsExiledByPermanent(taster.getId()))
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .extracting(Card::getName)
                 .containsExactly("Divination");
         assertThat(gd.playerHands.get(player2.getId()))
@@ -76,9 +77,8 @@ class TasterOfWaresTest extends BaseCardTest {
         harness.setHand(player2, new ArrayList<>(List.of(divination, new GrizzlyBears())));
         Permanent taster = castTaster(player2.getId());
 
-        harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player1, 0);
-        assertThat(gd.getCardsExiledByPermanent(taster.getId()))
+        harness.handleMultipleCardsChosen(player2, List.of(divination.getId()));
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .extracting(Card::getName)
                 .containsExactly("Divination");
 
@@ -99,10 +99,9 @@ class TasterOfWaresTest extends BaseCardTest {
         harness.setHand(player2, new ArrayList<>(List.of(bears, new HillGiant())));
         Permanent taster = castTaster(player2.getId());
 
-        harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player2, List.of(bears.getId()));
 
-        assertThat(gd.getCardsExiledByPermanent(taster.getId()))
+        assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .extracting(Card::getName)
                 .containsExactly("Grizzly Bears");
         assertThatThrownBy(() -> harness.castFromExile(player1, bears.getId()))
@@ -116,8 +115,7 @@ class TasterOfWaresTest extends BaseCardTest {
         Divination divination = new Divination();
         harness.setHand(player2, new ArrayList<>(List.of(divination, new HillGiant())));
         Permanent taster = castTaster(player2.getId());
-        harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player2, List.of(divination.getId()));
 
         harness.setHand(player2, new ArrayList<>(List.of(new LightningBolt())));
         harness.addMana(player2, ManaColor.RED, 1);
@@ -158,17 +156,16 @@ class TasterOfWaresTest extends BaseCardTest {
 
         Permanent taster = castTaster(player2.getId());
 
-        assertThat(activeChoice().revealStage()).isFalse();
-        assertThat(activeChoice().decidingPlayerId()).isEqualTo(player1.getId());
-        harness.handleCardChosen(player1, 0);
+        assertThat(activeChoice()).isNull();
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
-        assertThat(gd.getCardsExiledByPermanent(taster.getId())).containsExactly(divination);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(divination);
     }
 
     @Test
     void countsGoblinsWhenTheTriggerResolves() {
         Permanent piker = harness.addToBattlefieldAndReturn(player1, new GoblinPiker());
-        harness.setHand(player2, List.of(new Divination(), new HillGiant()));
+        Divination revealed = new Divination();
+        harness.setHand(player2, List.of(revealed, new HillGiant()));
         harness.setHand(player1, List.of(new TasterOfWares(), new LightningBolt()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -179,10 +176,9 @@ class TasterOfWaresTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, piker.getId());
         harness.passBothPriorities();
 
-        assertThat(activeChoice().revealStage()).isTrue();
-        assertThat(activeChoice().remainingCount()).isEqualTo(1);
-        harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player1, 0);
+        assertThat(activeChoice().playerId()).isEqualTo(player2.getId());
+        assertThat(activeChoice().maxCount()).isEqualTo(1);
+        harness.handleMultipleCardsChosen(player2, List.of(revealed.getId()));
         harness.assertInGraveyard(player1, "Goblin Piker");
     }
 
@@ -191,7 +187,6 @@ class TasterOfWaresTest extends BaseCardTest {
         LightningBolt bolt = new LightningBolt();
         harness.setHand(player2, List.of(bolt));
         castTaster(player2.getId());
-        harness.handleCardChosen(player1, 0);
         harness.setLibrary(player2, List.of(new HillGiant(), new HillGiant()));
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -210,7 +205,6 @@ class TasterOfWaresTest extends BaseCardTest {
         Divination divination = new Divination();
         harness.setHand(player2, List.of(divination));
         castTaster(player2.getId());
-        harness.handleCardChosen(player1, 0);
 
         assertThatThrownBy(() -> harness.castFromExile(player1, divination.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -220,7 +214,6 @@ class TasterOfWaresTest extends BaseCardTest {
         Divination divination = new Divination();
         harness.setHand(player2, List.of(divination));
         Permanent taster = castTaster(player2.getId());
-        harness.handleCardChosen(player1, 0);
         harness.setLibrary(player1, List.of(new HillGiant(), new HillGiant(), new HillGiant()));
         harness.setLibrary(player2, List.of(new HillGiant(), new HillGiant(), new HillGiant()));
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);

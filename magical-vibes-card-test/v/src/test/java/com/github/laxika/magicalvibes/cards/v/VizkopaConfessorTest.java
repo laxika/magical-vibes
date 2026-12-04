@@ -22,8 +22,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         PlatinumEmperion.class})
 class VizkopaConfessorTest extends BaseCardTest {
 
-    private PendingInteraction.RevealCardsDiscardChoice activeChoice() {
-        return gd.interaction.activeInteraction(PendingInteraction.RevealCardsDiscardChoice.class);
+    private PendingInteraction.MultiGraveyardChoice activeChoice() {
+        return gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
     }
 
     private void castConfessor(UUID targetPlayerId) {
@@ -39,7 +39,9 @@ class VizkopaConfessorTest extends BaseCardTest {
     @Test
     @DisplayName("Paying 2 life makes the opponent reveal two cards; the controller exiles one of them")
     void payTwoLifeRevealTwoExileOne() {
-        harness.setHand(player2, new ArrayList<>(List.of(new GrizzlyBears(), new HillGiant(), new GrizzlyBears())));
+        GrizzlyBears bears = new GrizzlyBears();
+        HillGiant giant = new HillGiant();
+        harness.setHand(player2, new ArrayList<>(List.of(bears, giant, new GrizzlyBears())));
 
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
         castConfessor(player2.getId());
@@ -47,20 +49,18 @@ class VizkopaConfessorTest extends BaseCardTest {
         harness.handleXValueChosen(player1, 2);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore - 2);
 
-        PendingInteraction.RevealCardsDiscardChoice reveal = activeChoice();
-        assertThat(reveal.revealStage()).isTrue();
-        assertThat(reveal.decidingPlayerId()).isEqualTo(player2.getId());
-        assertThat(reveal.remainingCount()).isEqualTo(2);
+        PendingInteraction.MultiGraveyardChoice reveal = activeChoice();
+        assertThat(reveal.playerId()).isEqualTo(player2.getId());
+        assertThat(reveal.minCount()).isEqualTo(2);
+        assertThat(reveal.maxCount()).isEqualTo(2);
 
-        harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 1); // reveal Hill Giant as the second card
+        harness.handleMultipleCardsChosen(player2, List.of(bears.getId(), giant.getId()));
 
-        PendingInteraction.RevealCardsDiscardChoice pick = activeChoice();
-        assertThat(pick.revealStage()).isFalse();
-        assertThat(pick.decidingPlayerId()).isEqualTo(player1.getId());
-        assertThat(pick.revealedCardIds()).hasSize(2);
+        PendingInteraction.MultiGraveyardChoice pick = activeChoice();
+        assertThat(pick.playerId()).isEqualTo(player1.getId());
+        assertThat(pick.cards()).extracting(c -> c.getId()).containsExactly(bears.getId(), giant.getId());
 
-        harness.handleCardChosen(player1, 1); // exile Hill Giant
+        harness.handleMultipleCardsChosen(player1, List.of(giant.getId())); // exile Hill Giant
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
@@ -91,11 +91,7 @@ class VizkopaConfessorTest extends BaseCardTest {
         castConfessor(player2.getId());
         harness.handleXValueChosen(player1, 3);
 
-        PendingInteraction.RevealCardsDiscardChoice pick = activeChoice();
-        assertThat(pick.revealStage()).isFalse();
-        assertThat(pick.decidingPlayerId()).isEqualTo(player1.getId());
-
-        harness.handleCardChosen(player1, 0);
+        assertThat(activeChoice()).isNull();
 
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.exiledCards.stream().map(e -> e.card().getName())).contains("Grizzly Bears");
@@ -104,14 +100,16 @@ class VizkopaConfessorTest extends BaseCardTest {
     @Test
     @DisplayName("The opponent cannot make the controller's exile pick")
     void wrongPlayerCannotMakeExilePick() {
-        harness.setHand(player2, new ArrayList<>(List.of(new GrizzlyBears())));
+        GrizzlyBears bears = new GrizzlyBears();
+        HillGiant giant = new HillGiant();
+        harness.setHand(player2, new ArrayList<>(List.of(bears, giant, new GrizzlyBears())));
 
         castConfessor(player2.getId());
-        harness.handleXValueChosen(player1, 1);
+        harness.handleXValueChosen(player1, 2);
+        harness.handleMultipleCardsChosen(player2, List.of(bears.getId(), giant.getId()));
 
-        assertThatThrownBy(() -> harness.handleCardChosen(player2, 0))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Not your turn to choose");
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of(giant.getId())))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
@@ -139,7 +137,6 @@ class VizkopaConfessorTest extends BaseCardTest {
         harness.assertLife(player1, 5);
 
         harness.handleXValueChosen(player1, 1);
-        harness.handleCardChosen(player1, 0);
 
         harness.assertLife(player1, 4);
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();

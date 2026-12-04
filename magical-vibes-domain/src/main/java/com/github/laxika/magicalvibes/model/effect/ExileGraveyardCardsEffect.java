@@ -39,11 +39,15 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  *                         delayed trigger of the spell that copies "the exiled card" (Surge to Victory); see
  *                         {@link #imprintingOnSource()}
  * @param cards            the cards the {@link GraveyardExileScope#CARDS} scope exiles ("exile it from your graveyard"
- *                         after a discard step, {@code Subjects.cardsThisWay(StepKind.DISCARD)}); {@code null} for every
+ *                         after a discard step, {@code Subjects.cardsThisWay(StepKind.DISCARD)}; "that player exiles it"
+ *                         after a hand choice, {@code Subjects.cardsThisWay(StepKind.CHOOSE)}); {@code null} for every
  *                         other scope
  * @param abilityLink      the link recorded on each card exiled with the source permanent, so only the abilities of that
  *                         link read it ({@code CardSubject.ExiledWithSource}); {@code null} for none. A borrowed imprint
  *                         exile records the borrower's gained link (CR 607.5)
+ * @param faceDown         whether the {@link GraveyardExileScope#CARDS} scope exiles its cards face down ("that player
+ *                         exiles a card from their hand face down"); who may look at them is what the source permanent
+ *                         they are exiled with says (CR 406.3)
  */
 public record ExileGraveyardCardsEffect(
         int count, GraveyardExileScope scope, CardPredicate filter,
@@ -51,8 +55,21 @@ public record ExileGraveyardCardsEffect(
         CardPredicate eventValueFilter, boolean grantPlayPermissionUntilEndOfTurn,
         boolean allowZeroTargets, boolean putKickCounters,
         boolean returnExiledCardsToGraveyardOnSourceLeave,
-        boolean defendingPlayerOnly, boolean imprint, CardSubject cards, String abilityLink)
+        boolean defendingPlayerOnly, boolean imprint, CardSubject cards, String abilityLink, boolean faceDown)
         implements GraveyardCardChoosingEffect {
+
+    public ExileGraveyardCardsEffect(int count, GraveyardExileScope scope, CardPredicate filter,
+                                     boolean exactTargetCount,
+                                     boolean trackWithSource, boolean fromBattlefieldThisTurn,
+                                     CardPredicate eventValueFilter, boolean grantPlayPermissionUntilEndOfTurn,
+                                     boolean allowZeroTargets, boolean putKickCounters,
+                                     boolean returnExiledCardsToGraveyardOnSourceLeave,
+                                     boolean defendingPlayerOnly, boolean imprint, CardSubject cards,
+                                     String abilityLink) {
+        this(count, scope, filter, exactTargetCount, trackWithSource, fromBattlefieldThisTurn, eventValueFilter,
+                grantPlayPermissionUntilEndOfTurn, allowZeroTargets, putKickCounters,
+                returnExiledCardsToGraveyardOnSourceLeave, defendingPlayerOnly, imprint, cards, abilityLink, false);
+    }
 
     public ExileGraveyardCardsEffect(int count, GraveyardExileScope scope, CardPredicate filter,
                                      boolean exactTargetCount,
@@ -72,6 +89,9 @@ public record ExileGraveyardCardsEffect(
         }
         if (cards != null && cards.declaresTarget()) {
             throw new IllegalArgumentException("The CARDS scope declares no target: " + cards);
+        }
+        if (faceDown && scope != GraveyardExileScope.CARDS) {
+            throw new IllegalArgumentException("Only the CARDS scope exiles face down: " + scope);
         }
         if (imprint && scope != GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD
                 && scope != GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD
@@ -252,9 +272,13 @@ public record ExileGraveyardCardsEffect(
 
     /**
      * "Exile it from your graveyard" over the cards {@code cards} names that are in a graveyard as this step applies
-     * (Leonardo da Vinci's discarded artifact card: {@code Subjects.cardsThisWay(StepKind.DISCARD)}), or revealed in a
-     * library ("exiles the rest", Clear the Land: {@code Subjects.cardsThisWay(StepKind.REVEAL, filter)}); the exiled cards
-     * are this step's EXILE result. Nothing is targeted.
+     * (Leonardo da Vinci's discarded artifact card: {@code Subjects.cardsThisWay(StepKind.DISCARD)}), revealed in a
+     * library ("exiles the rest", Clear the Land: {@code Subjects.cardsThisWay(StepKind.REVEAL, filter)}), or chosen or
+     * revealed in a hand ("target player exiles a card from their hand": {@code ChooseCardEffect} over
+     * {@code Subjects.cardsInHands(...)} by that player, then this over {@code Subjects.cardsThisWay(StepKind.CHOOSE)};
+     * "if it's an instant or sorcery card, exile it": {@code Subjects.revealedThisWay(filter)}); the exiled cards are
+     * this step's EXILE result, which "you may play that card" ({@code AllowPlayCardsFromExileEffect}) and a delayed
+     * return ({@code RegisterDelayedStepTriggerEffect.aboutExiled}) follow. Nothing is targeted.
      */
     public static ExileGraveyardCardsEffect cards(CardSubject cards) {
         return new ExileGraveyardCardsEffect(0, GraveyardExileScope.CARDS, null, false, false, false, null, false,
@@ -265,6 +289,17 @@ public record ExileGraveyardCardsEffect(
     public static ExileGraveyardCardsEffect cardsWithSource(CardSubject cards) {
         return new ExileGraveyardCardsEffect(0, GraveyardExileScope.CARDS, null, false, true, false, null, false,
                 false, false, false, false, false, cards);
+    }
+
+    /**
+     * This {@link #cards(CardSubject)} exile, face down ("exiles a card from their hand face down"): only the players
+     * the source permanent the cards are exiled with lets look at them may (CR 406.3).
+     */
+    public ExileGraveyardCardsEffect exiledFaceDown() {
+        return new ExileGraveyardCardsEffect(count, scope, filter, exactTargetCount, trackWithSource,
+                fromBattlefieldThisTurn, eventValueFilter, grantPlayPermissionUntilEndOfTurn, allowZeroTargets,
+                putKickCounters, returnExiledCardsToGraveyardOnSourceLeave, defendingPlayerOnly, imprint, cards,
+                abilityLink, true);
     }
 
     /** "Exile target [filter] card from an opponent's graveyard". */
@@ -312,7 +347,7 @@ public record ExileGraveyardCardsEffect(
     public ExileGraveyardCardsEffect imprintingOnSource() {
         return new ExileGraveyardCardsEffect(count, scope, filter, exactTargetCount, true, fromBattlefieldThisTurn,
                 eventValueFilter, grantPlayPermissionUntilEndOfTurn, allowZeroTargets, putKickCounters,
-                returnExiledCardsToGraveyardOnSourceLeave, defendingPlayerOnly, true, cards, abilityLink);
+                returnExiledCardsToGraveyardOnSourceLeave, defendingPlayerOnly, true, cards, abilityLink, faceDown);
     }
 
     /**
@@ -323,7 +358,7 @@ public record ExileGraveyardCardsEffect(
         return new ExileGraveyardCardsEffect(count, scope, filter, exactTargetCount, trackWithSource,
                 fromBattlefieldThisTurn, eventValueFilter, grantPlayPermissionUntilEndOfTurn, allowZeroTargets,
                 putKickCounters, returnExiledCardsToGraveyardOnSourceLeave, defendingPlayerOnly, false, cards,
-                abilityLink);
+                abilityLink, faceDown);
     }
 
     /**
@@ -333,7 +368,8 @@ public record ExileGraveyardCardsEffect(
     public ExileGraveyardCardsEffect withAbilityLink(String link) {
         return new ExileGraveyardCardsEffect(count, scope, filter, exactTargetCount, trackWithSource,
                 fromBattlefieldThisTurn, eventValueFilter, grantPlayPermissionUntilEndOfTurn, allowZeroTargets,
-                putKickCounters, returnExiledCardsToGraveyardOnSourceLeave, defendingPlayerOnly, imprint, cards, link);
+                putKickCounters, returnExiledCardsToGraveyardOnSourceLeave, defendingPlayerOnly, imprint, cards, link,
+                faceDown);
     }
 
     public static ExileGraveyardCardsEffect upToOneTargetFromOpponentGraveyard() {

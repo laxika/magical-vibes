@@ -3419,9 +3419,7 @@ public class PermanentRemovalService {
                 .flatMap(ability -> ability.getEffects().stream())
                 .anyMatch(effect -> (effect instanceof MayEffect may ? may.wrapped() : effect)
                         instanceof ExileTargetPermanentUntilSourceLeavesEffect leaveTriggerExile
-                        && leaveTriggerExile.returnsOnSourceLeavesTrigger()
-                        || effect instanceof com.github.laxika.magicalvibes.model.effect.TargetPlayerExilesFromHandEffect handExile
-                        && handExile.returnOnSourceLeave())
+                        && leaveTriggerExile.returnsOnSourceLeavesTrigger())
                 && !pendingReturns.isEmpty();
         // Wall of Nets style: the exile is the source's end-of-combat triggered ability, and the return is its
         // separate leaves-the-battlefield triggered ability, so it goes on the stack when cards were exiled.

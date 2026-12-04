@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
@@ -10,7 +14,6 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
-import com.github.laxika.magicalvibes.model.effect.RevealCardsChooseOneToExileEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerPaysAnyManaEffect.Resource;
@@ -30,6 +33,11 @@ public class VizkopaConfessor extends Card {
                 "Target must be an opponent"
         )).addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
                 EachPlayerPaysAnyManaEffect.byYou(Resource.LIFE),
-                new RevealCardsChooseOneToExileEffect(AmountThisWay.lifePaid())));
+                ChooseCardEffect.exactly(Subjects.cardsInHands(Subjects.targetPlayerDeclaredElsewhere(), null),
+                        AmountThisWay.lifePaid(), "cards to reveal from your hand")
+                        .by(Subjects.targetPlayerDeclaredElsewhere()),
+                RevealCardsFromHandEffect.cards(Subjects.targetPlayer(), Subjects.cardsThisWay(StepKind.CHOOSE)),
+                ChooseCardEffect.oneOf(Subjects.revealedThisWay(), "a revealed card to exile"),
+                ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE))));
     }
 }

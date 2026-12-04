@@ -69,9 +69,9 @@ class AshiokNightmareMuseTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ExileFromHandChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class))
                 .isNotNull();
-        harness.handleCardChosen(player2, 0);
+        harness.handleMultipleCardsChosen(player2, List.of(handCard.getId()));
 
         assertThat(ashiok.getCounterCount(CounterType.LOYALTY)).isZero();
         harness.assertInHand(player2, "Grizzly Bears");
@@ -127,11 +127,12 @@ class AshiokNightmareMuseTest extends BaseCardTest {
     void minusThreeLeavesStackAfterExileChoice() {
         addReadyAshiok(player1, 4);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        harness.setHand(player2, List.of(new Forest()));
+        Card handCard = new Forest();
+        harness.setHand(player2, List.of(handCard));
 
         harness.activateAbility(player1, 0, 1, null, target.getId());
         harness.passBothPriorities();
-        harness.handleCardChosen(player2, 0);
+        harness.handleMultipleCardsChosen(player2, List.of(handCard.getId()));
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.stack).isEmpty();
@@ -179,7 +180,7 @@ class AshiokNightmareMuseTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, target.getId());
         harness.passBothPriorities();
-        harness.handleCardChosen(player2, gd.playerHands.get(player2.getId()).indexOf(targetCard));
+        harness.handleMultipleCardsChosen(player2, List.of(targetCard.getId()));
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(otherCard);
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(targetCard);
@@ -199,7 +200,7 @@ class AshiokNightmareMuseTest extends BaseCardTest {
 
         harness.activateAbility(player2, 0, 1, null, nightmare.getId());
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(first.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(nightmare);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(second);

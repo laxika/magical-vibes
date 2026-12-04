@@ -28,14 +28,7 @@ class WingbrightThiefTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
         resolveThief();
 
-        PendingInteraction.RevealedMatchingHandCardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.RevealedMatchingHandCardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.choosingPlayerId()).isEqualTo(player1.getId());
-        assertThat(choice.targetPlayerId()).isEqualTo(player2.getId());
-        assertThat(choice.validCardIds()).containsExactly(nonland.getId());
-
-        harness.handleMultipleCardsChosen(player1, List.of(nonland.getId()));
+        assertThat(gd.interaction.activeInteraction()).isNull();
 
         harness.forceActivePlayer(player2);
         harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.PRECOMBAT_MAIN);
@@ -113,8 +106,15 @@ class WingbrightThiefTest extends BaseCardTest {
     void choiceIsMandatoryAndCannotSelectALandOrBeMadeByOpponent() {
         Card land = new Forest();
         Card nonland = new ChildOfNight();
-        harness.setHand(player2, List.of(land, nonland));
+        Card otherNonland = new ChildOfNight();
+        harness.setHand(player2, List.of(land, nonland, otherNonland));
         resolveThief();
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.cards()).containsExactly(nonland, otherNonland);
 
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of(nonland.getId())))
                 .isInstanceOf(IllegalStateException.class);
@@ -125,7 +125,7 @@ class WingbrightThiefTest extends BaseCardTest {
 
         harness.handleMultipleCardsChosen(player1, List.of(nonland.getId()));
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(3);
     }
 
     private void resolveThief() {

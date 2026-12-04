@@ -34,7 +34,7 @@ class BoareskyrTollkeeperTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.RevealedMatchingHandCardChoice.class);
+                .isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
         harness.addMana(player2, ManaColor.GREEN, 1);
@@ -83,8 +83,8 @@ class BoareskyrTollkeeperTest extends BaseCardTest {
         harness.setHand(player2, List.of(forest, instant, bears));
         resolveTollkeeperTrigger();
 
-        var choice = (PendingInteraction.RevealedMatchingHandCardChoice) gd.interaction.activeInteraction();
-        assertThat(choice.choosingPlayerId()).isEqualTo(player1.getId());
+        var choice = (PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction();
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
         assertThat(choice.cards()).containsExactly(forest, bears);
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of(forest.getId())))
                 .isInstanceOf(IllegalStateException.class);
@@ -128,7 +128,6 @@ class BoareskyrTollkeeperTest extends BaseCardTest {
         Card bears = new GrizzlyBears();
         harness.setHand(player2, List.of(bears));
         resolveTollkeeperTrigger();
-        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);

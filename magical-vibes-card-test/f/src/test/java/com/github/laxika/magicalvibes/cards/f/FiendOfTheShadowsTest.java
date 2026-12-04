@@ -32,18 +32,19 @@ class FiendOfTheShadowsTest extends BaseCardTest {
 
         resolveCombatAndTrigger();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ExileFromHandChoice.class);
-        assertThat(((PendingInteraction.HandChoice) gd.interaction.activeInteraction()).playerId()).isEqualTo(player2.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(((PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction()).playerId()).isEqualTo(player2.getId());
     }
 
     @Test
     @DisplayName("Damaged player chooses the card to exile and it goes to exile, not graveyard")
     void damagedPlayerExilesChosenCard() {
         addAttackingFiend(player1);
-        harness.setHand(player2, List.of(new BlackCat(), new Forest()));
+        BlackCat cat = new BlackCat();
+        harness.setHand(player2, List.of(cat, new Forest()));
 
         resolveCombatAndTrigger();
-        harness.handleCardChosen(player2, 0); // player2 chooses to exile Black Cat
+        harness.handleMultipleCardsChosen(player2, List.of(cat.getId())); // player2 chooses to exile Black Cat
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
         assertThat(gd.getPlayerExiledCards(player2.getId()))
@@ -58,7 +59,6 @@ class FiendOfTheShadowsTest extends BaseCardTest {
         harness.setHand(player2, List.of(new BlackCat()));
 
         resolveCombatAndTrigger();
-        harness.handleCardChosen(player2, 0);
 
         Card exiled = gd.getPlayerExiledCards(player2.getId()).stream()
                 .filter(c -> c.getName().equals("Black Cat")).findFirst().orElseThrow();
@@ -74,7 +74,6 @@ class FiendOfTheShadowsTest extends BaseCardTest {
         harness.setHand(player2, List.of(new BlackCat()));
 
         resolveCombatAndTrigger();
-        harness.handleCardChosen(player2, 0);
 
         Card exiled = gd.getPlayerExiledCards(player2.getId()).stream()
                 .filter(c -> c.getName().equals("Black Cat")).findFirst().orElseThrow();
@@ -93,7 +92,6 @@ class FiendOfTheShadowsTest extends BaseCardTest {
         harness.setHand(player2, List.of(new BlackCat()));
 
         resolveCombatAndTrigger();
-        harness.handleCardChosen(player2, 0);
 
         Card exiled = gd.getPlayerExiledCards(player2.getId()).stream()
                 .filter(c -> c.getName().equals("Black Cat")).findFirst().orElseThrow();
@@ -120,7 +118,7 @@ class FiendOfTheShadowsTest extends BaseCardTest {
         resolveCombatAndTrigger();
 
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gameLogContains("no cards to exile")).isTrue();
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
     }
 
     @Test
@@ -134,7 +132,7 @@ class FiendOfTheShadowsTest extends BaseCardTest {
 
         resolveCombatAndTrigger();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ExileFromHandChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNull();
     }
 
     @Test
@@ -157,7 +155,6 @@ class FiendOfTheShadowsTest extends BaseCardTest {
         addAttackingFiend(player1);
         harness.setHand(player2, List.of(new BlackCat()));
         resolveCombatAndTrigger();
-        harness.handleCardChosen(player2, 0);
         Card exiled = gd.getPlayerExiledCards(player2.getId()).getFirst();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -173,7 +170,6 @@ class FiendOfTheShadowsTest extends BaseCardTest {
         addAttackingFiend(player1);
         harness.setHand(player2, List.of(new BlackCat()));
         resolveCombatAndTrigger();
-        harness.handleCardChosen(player2, 0);
         Card exiled = gd.getPlayerExiledCards(player2.getId()).getFirst();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.END_OF_COMBAT);
@@ -192,7 +188,6 @@ class FiendOfTheShadowsTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         gd.playerBattlefields.get(player1.getId()).clear();
         harness.passBothPriorities();
-        harness.handleCardChosen(player2, 0);
         Card exiled = gd.getPlayerExiledCards(player2.getId()).getFirst();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -210,7 +205,6 @@ class FiendOfTheShadowsTest extends BaseCardTest {
         addAttackingFiend(player1);
         harness.setHand(player2, List.of(new Forest()));
         resolveCombatAndTrigger();
-        harness.handleCardChosen(player2, 0);
         Card exiled = gd.getPlayerExiledCards(player2.getId()).getFirst();
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);

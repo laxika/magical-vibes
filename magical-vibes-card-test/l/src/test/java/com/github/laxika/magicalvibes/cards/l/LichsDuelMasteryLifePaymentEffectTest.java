@@ -578,8 +578,8 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
         answerExile(player1, mastery);
 
         harness.assertLife(player1, 20);
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.RevealCardsDiscardChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).playerId())
+                .isEqualTo(player1.getId());
     }
 
     @Test

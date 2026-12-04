@@ -890,7 +890,8 @@ public class PlayerInteractionSupport {
     /**
      * As {@link #beginRevealCardsChooseDiscard(GameData, StackEntry, int, int)}, but the
      * controller's pick goes to {@code destination} â€” {@code EXILE} exiles it from the target's hand
-     * instead of discarding it (Vizkopa Confessor).
+     * instead of discarding it (no card uses it since entry 16 C65; a reveal-then-exile is
+     * {@code ChooseCardEffect} + {@code RevealCardsFromHandEffect} + {@code ExileGraveyardCardsEffect.cards}).
      */
     public void beginRevealCardsChooseDiscard(GameData gameData, StackEntry entry, int revealCount, int discardCount,
                                               HandChoiceDestination destination) {

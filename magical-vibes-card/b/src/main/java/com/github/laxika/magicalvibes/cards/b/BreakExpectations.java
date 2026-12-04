@@ -1,10 +1,15 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
-import com.github.laxika.magicalvibes.model.effect.RevealMatchingCardsFromTargetHandAndExileEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardMinManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -37,9 +42,11 @@ public class BreakExpectations extends Card {
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),
                 "Target must be a player."))
-                .addSpellEffect(new RevealMatchingCardsFromTargetHandAndExileEffect(
-                                new CardMinManaValuePredicate(2),
-                                new DraftCardFromSpellbookEffect(
-                                        SPELLBOOK, Subjects.targetPlayerDeclaredElsewhere(), true)));
+                .addSpellEffect(RevealCardsFromHandEffect.cards(Subjects.targetPlayer(), Subjects.cardsInHands(
+                        Subjects.targetPlayerDeclaredElsewhere(), new CardMinManaValuePredicate(2))))
+                .addSpellEffect(ChooseCardEffect.oneOf(Subjects.revealedThisWay(), "a revealed card to exile"))
+                .addSpellEffect(ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE)))
+                .addSpellEffect(new ConditionalEffect(HappenedThisWay.exiled(), new DraftCardFromSpellbookEffect(
+                        SPELLBOOK, Subjects.targetPlayerDeclaredElsewhere(), true)));
     }
 }

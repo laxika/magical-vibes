@@ -36,9 +36,7 @@ class AimForTheHeadTest extends BaseCardTest {
         harness.setHand(player2, List.of(new PersistentSpecimen(), new PersistentSpecimen()));
         cast(1, player2.getId());
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ExileFromHandChoice.class);
-        harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 0);
+        assertThat(gd.interaction.activeInteraction()).isNull();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(2);
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
@@ -85,7 +83,6 @@ class AimForTheHeadTest extends BaseCardTest {
         PersistentSpecimen card = new PersistentSpecimen();
         harness.setHand(player2, List.of(card));
         cast(1, player2.getId());
-        harness.handleCardChosen(player2, 0);
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(card);
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
@@ -112,10 +109,10 @@ class AimForTheHeadTest extends BaseCardTest {
         harness.setHand(player2, List.of(retained, first, second));
         cast(1, player2.getId());
 
-        assertThatThrownBy(() -> harness.handleCardChosen(player1, 1))
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        harness.handleCardChosen(player2, 1);
-        harness.handleCardChosen(player2, 1);
+        harness.handleMultipleCardsChosen(player2, List.of(first.getId(), second.getId()));
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(retained);
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(first, second);

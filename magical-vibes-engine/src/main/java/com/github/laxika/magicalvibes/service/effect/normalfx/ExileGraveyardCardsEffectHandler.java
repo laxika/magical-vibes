@@ -97,9 +97,11 @@ public class ExileGraveyardCardsEffectHandler implements NormalEffectHandlerBean
     }
 
     /**
-     * "Exile it from your graveyard": each card the card subject names that is in a graveyard is exiled into its
-     * owner's exile, tracked with the source permanent when the effect says so; a card the subject names elsewhere (a
-     * discarded card a replacement put into exile instead) is not.
+     * "Exile it from your graveyard", "that player exiles it": each card the card subject names that is in a graveyard,
+     * a library or a hand is exiled into its owner's exile, tracked with the source permanent when the effect says so
+     * and face down when it says so; a card the subject names elsewhere (a discarded card a replacement put into exile
+     * instead) is not. A card exiled face down is named in no log line (CR 406.3), and the cards that came from a hand
+     * are counted as such ("for each card exiled from their hand").
      */
     private void resolveSubjectCards(GameData gameData, StackEntry entry, ExileGraveyardCardsEffect e,
                                      List<SubjectResolutionService.LocatedCard> cards) {
@@ -107,28 +109,51 @@ public class ExileGraveyardCardsEffectHandler implements NormalEffectHandlerBean
                 .filter(located -> located.zone() == Zone.GRAVEYARD)
                 .map(SubjectResolutionService.LocatedCard::card)
                 .toList());
+        UUID sourcePermanentId = e.trackWithSource() ? entry.getSourcePermanentId() : null;
         for (SubjectResolutionService.LocatedCard located : cards) {
             Card card = located.card();
-            boolean fromLibrary = located.zone() == Zone.LIBRARY;
-            if (fromLibrary) {
-                if (!gameData.playerDecks.get(located.ownerId()).remove(card)) {
+            Zone from = located.zone();
+            switch (from) {
+                case LIBRARY -> {
+                    if (!gameData.playerDecks.get(located.ownerId()).remove(card)) {
+                        continue;
+                    }
+                }
+                case HAND -> {
+                    if (!gameData.playerHands.getOrDefault(located.ownerId(), new ArrayList<>()).remove(card)) {
+                        continue;
+                    }
+                }
+                case GRAVEYARD -> permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, card.getId());
+                default -> {
                     continue;
                 }
-            } else if (located.zone() == Zone.GRAVEYARD) {
-                permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, card.getId());
-            } else {
-                continue;
             }
-            if (e.trackWithSource() && entry.getSourcePermanentId() != null) {
-                exileService.exileCard(gameData, located.ownerId(), card, entry.getSourcePermanentId());
+            if (e.faceDown()) {
+                exileService.exileCardFaceDown(gameData, located.ownerId(), card, sourcePermanentId);
+            } else if (sourcePermanentId != null) {
+                exileService.exileCard(gameData, located.ownerId(), card, sourcePermanentId);
             } else {
                 exileService.exileCard(gameData, located.ownerId(), card);
             }
             imprint(gameData, entry, e, card);
             recordExiled(entry, List.of(card), located.ownerId(), known);
-            gameLogService.append(gameData, GameLog.cardTextCard(entry.getCard(), " exiles ", card,
-                    " from " + gameData.playerIdToName.get(located.ownerId())
-                            + (fromLibrary ? "'s library." : "'s graveyard.")));
+            if (from == Zone.HAND) {
+                entry.addToStep(StepKind.EXILE, StepOutcome.NONE.withFromHand(1));
+            }
+            String owner = gameData.playerIdToName.get(located.ownerId());
+            String zone = switch (from) {
+                case LIBRARY -> "'s library";
+                case HAND -> "'s hand";
+                default -> "'s graveyard";
+            };
+            if (e.faceDown()) {
+                gameLogService.append(gameData, GameLog.text(entry.getCard().getName() + " exiles a card from "
+                        + owner + zone + " face down."));
+            } else {
+                gameLogService.append(gameData, GameLog.cardTextCard(entry.getCard(), " exiles ", card,
+                        " from " + owner + zone + "."));
+            }
         }
     }
 

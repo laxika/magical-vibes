@@ -69,14 +69,18 @@ public class AllowPlayCardsFromExileEffectHandler implements NormalEffectHandler
             // Whose turns and end steps the duration counts: the holder's, unless it stays the controller's.
             UUID clockId = permission.ownersOnYourClock() ? controllerId : holderId;
             if (whileSourceControlled) {
-                gameData.grantExilePlayPermission(cardId, new ExilePlayPermissionEffect(controllerId),
+                // The permission held while you control the source carries its own mana spending: a floating
+                // any-mana effect has no source permanent to end with.
+                gameData.grantExilePlayPermission(cardId, new ExilePlayPermissionEffect(controllerId)
+                                .withManaSpending(permission.freeCast() ? AnyManaSpending.NONE
+                                        : permission.manaSpending()),
                         sourcePermanentId, controllerId, Duration.WHILE_SOURCE_CONTROLLED);
             } else {
                 gameData.grantExilePlayPermission(cardId, holderId, clockId, permission.duration());
             }
             if (permission.freeCast()) {
                 gameData.setExilePlayWithoutPayingManaCost(cardId, true);
-            } else if (permission.anyManaType()) {
+            } else if (permission.anyManaType() && !whileSourceControlled) {
                 // On a land card too: it may have a spell to cast (an Adventure), and playing a land costs no mana.
                 gameData.grantExileManaSpending(cardId, clockId, permission.duration(), permission.manaSpending());
             }

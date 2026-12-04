@@ -29,7 +29,7 @@ class CacklingObserverTest extends BaseCardTest {
 
         castObserver();
 
-        PendingInteraction.RevealedMatchingHandCardChoice choice = harnessInteraction();
+        PendingInteraction.MultiGraveyardChoice choice = harnessInteraction();
         assertThat(choice.cards()).containsExactly(chosen, otherNonland);
 
         harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
@@ -46,7 +46,6 @@ class CacklingObserverTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Forest(), new GrizzlyBears(), new SerraAngel()));
 
         castObserver();
-        harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
 
         UUID observerId = harness.getPermanentId(player1, "Cackling Observer");
         harness.setHand(player1, List.of(new LightningBolt()));
@@ -61,8 +60,8 @@ class CacklingObserverTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(chosen);
     }
 
-    private PendingInteraction.RevealedMatchingHandCardChoice harnessInteraction() {
-        return gd.interaction.activeInteraction(PendingInteraction.RevealedMatchingHandCardChoice.class);
+    private PendingInteraction.MultiGraveyardChoice harnessInteraction() {
+        return gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
     }
 
     private void castObserver() {

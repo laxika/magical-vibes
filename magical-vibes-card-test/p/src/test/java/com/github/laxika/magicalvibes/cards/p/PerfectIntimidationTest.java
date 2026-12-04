@@ -25,9 +25,7 @@ class PerfectIntimidationTest extends BaseCardTest {
         harness.setHand(player2, List.of(new UnwelcomeSprite(), new UnwelcomeSprite()));
         cast(new int[]{0}, List.of(player2.getId()));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ExileFromHandChoice.class);
-        harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 0);
+        assertThat(gd.interaction.activeInteraction()).isNull();
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(2);
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
@@ -81,9 +79,6 @@ class PerfectIntimidationTest extends BaseCardTest {
                 List.of(player2.getId(), creature.getId()), null);
         harness.passBothPriorities();
 
-        harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 0);
-
         assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(2);
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -107,8 +102,6 @@ class PerfectIntimidationTest extends BaseCardTest {
         harness.setHand(player2, List.of(card));
         cast(new int[]{0}, List.of(player2.getId()));
 
-        harness.handleCardChosen(player2, 0);
-
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(card);
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
@@ -123,8 +116,8 @@ class PerfectIntimidationTest extends BaseCardTest {
         harness.setHand(player2, List.of(retained, firstExiled, secondExiled));
         cast(new int[]{0}, List.of(player2.getId()));
 
-        harness.handleCardChosen(player2, 2);
-        harness.handleCardChosen(player2, 1);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        harness.handleMultipleCardsChosen(player2, List.of(secondExiled.getId(), firstExiled.getId()));
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(retained);
         assertThat(gd.getPlayerExiledCards(player2.getId()))
@@ -160,8 +153,6 @@ class PerfectIntimidationTest extends BaseCardTest {
         gd.playerBattlefields.get(player2.getId()).remove(creature);
 
         harness.passBothPriorities();
-        harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 0);
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).hasSize(2);
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();

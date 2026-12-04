@@ -284,6 +284,15 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `new AmountThisWay(StepKind.REVEAL)`; "target player reveals X cards from their hand. You choose one of them. That player discards that
   card" is `ChooseCardEffect.exactly(cardsInHands(p, null), X, ...).by(p)` + the reveal + `ChooseCardEffect.oneOf(revealedThisWay(), ...)`
   + `DiscardCardsEffect(cardsThisWay(CHOOSE))`. Only a mana ability keeps `RevealAnyNumberOfCardsFromHandEffect` (no stack, no steps).
+- Hand exiles (entry 16 C65): "target player exiles N cards from their hand" is `ChooseCardEffect.exactly(cardsInHands(p, null), N,
+  ...).by(p)` + `ExileGraveyardCardsEffect.cards(cardsThisWay(CHOOSE))` (the hand is hidden, so only the chooser sees it, CR 402.3);
+  "reveals ... You choose one of them and exile it" puts `RevealCardsFromHandEffect` + `ChooseCardEffect.oneOf(revealedThisWay(), ...)`
+  before it, "if it's an instant or sorcery card, exile it" is `.cards(revealedThisWay(filter))`. The CARDS exile takes a hand card and
+  counts it as exiled from a hand; its riders are steps or forms: `cardsWithSource` ("exiled with this"), `.exiledFaceDown()` (who may
+  look is what the source says, CR 406.3), `AllowPlayCardsFromExileEffect.whileExiled` / `whileYouControlSource` (`withAnyManaType`,
+  `withoutPayingManaCost`, `mayOnlyCast`) over `cardsThisWay(EXILE)`, a return as `RegisterDelayedStepTriggerEffect.aboutExiled(...,
+  PutCardsIntoHandEffect(cardsThisWay(EXILE))).onlyIfAnyStillExiled()` ("if you haven't cast it": a cast card has left exile, CR 400.7),
+  and a leaves-the-battlefield return as that trigger with `PutCardsIntoHandEffect(exiledWithSource())`.
   `ChooseCardTypeAtResolutionEffect.oneOf(types)` offers only those card types ("choose creature or land").
 - `PutCardsOntoBattlefieldEffect` (run R2): "return this card / it to the battlefield" over `sourceObjectCard()` (a copy returns its
   copying card), "that card" over `triggeringCards()`; `withCounters(kind, DynamicAmount)` worked out once before any card moves (CR 608.2h); `withEntryCounter(kind, n, ifEntersAs)` for "an additional

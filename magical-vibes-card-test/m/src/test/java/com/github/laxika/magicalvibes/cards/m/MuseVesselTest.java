@@ -28,8 +28,6 @@ class MuseVesselTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
 
-        harness.handleCardChosen(player2, 0);
-
         assertThat(gd.getCardsExiledByPermanent(vessel.getId())).containsExactly(exiled);
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(vessel.isTapped()).isTrue();
@@ -149,7 +147,7 @@ class MuseVesselTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
-        harness.handleCardChosen(player2, 1);
+        harness.handleMultipleCardsChosen(player2, List.of(land.getId()));
 
         assertThat(gd.getCardsExiledByPermanent(vessel.getId())).containsExactly(land);
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(creature);
@@ -164,7 +162,6 @@ class MuseVesselTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.passBothPriorities();
-        harness.handleCardChosen(player2, 0);
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
@@ -239,7 +236,6 @@ class MuseVesselTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, player1.getId());
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.getCardsExiledByPermanent(vessel.getId())).containsExactly(creature);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

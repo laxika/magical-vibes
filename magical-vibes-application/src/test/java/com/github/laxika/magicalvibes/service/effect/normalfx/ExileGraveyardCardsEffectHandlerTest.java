@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
@@ -294,6 +296,86 @@ class ExileGraveyardCardsEffectHandlerTest {
         handler.resolve(gd, entry, effect);
 
         assertThat(entry.getEventValue()).isEqualTo(1);
+    }
+
+    @Nested
+    @DisplayName("CARDS over hand cards — the cards a hand choice or reveal named")
+    class HandCards {
+
+        private Card handCard;
+
+        @BeforeEach
+        void putCardInHand() {
+            handCard = createCard("Lightning Bolt");
+            gd.playerHands.put(player2Id, Collections.synchronizedList(new ArrayList<>(List.of(handCard))));
+        }
+
+        private void subjectNamesHandCard() {
+            when(subjectResolutionService.locatedCards(eq(gd), any(), any(), any())).thenReturn(List.of(
+                    new SubjectResolutionService.LocatedCard(handCard, Zone.HAND, player2Id)));
+        }
+
+        @Test
+        @DisplayName("Exiles the named hand card face up and records it as exiled from a hand")
+        void exilesNamedHandCard() {
+            subjectNamesHandCard();
+            ExileGraveyardCardsEffect effect = ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE));
+            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Witness the End"),
+                    player1Id, "Witness the End", List.of(effect), 0, player2Id, null);
+
+            handler.resolve(gd, entry, effect);
+
+            assertThat(gd.playerHands.get(player2Id)).isEmpty();
+            verify(exileService).exileCard(gd, player2Id, handCard);
+            assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).objectIds())
+                    .containsExactly(handCard.getId());
+            assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).fromHand()).isEqualTo(1);
+            verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
+                    logEntry.plainText().contains("Lightning Bolt")
+                            && logEntry.plainText().contains("Player2's hand")));
+        }
+
+        @Test
+        @DisplayName("A face-down exile tracks the card with the source and names no card in the log")
+        void exilesHandCardFaceDownWithSource() {
+            subjectNamesHandCard();
+            UUID sourcePermanentId = UUID.randomUUID();
+            ExileGraveyardCardsEffect effect = ExileGraveyardCardsEffect
+                    .cardsWithSource(Subjects.cardsThisWay(StepKind.CHOOSE)).exiledFaceDown();
+            StackEntry entry = TestStackDoor.triggered(createCard("Kheru Mind-Eater"),
+                    player1Id, "Kheru Mind-Eater", List.of(effect), 0, sourcePermanentId);
+
+            handler.resolve(gd, entry, effect);
+
+            assertThat(gd.playerHands.get(player2Id)).isEmpty();
+            verify(exileService).exileCardFaceDown(gd, player2Id, handCard, sourcePermanentId);
+            verify(exileService, never()).exileCard(any(), any(), any());
+            verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
+                    logEntry.plainText().contains("face down")
+                            && !logEntry.plainText().contains("Lightning Bolt")));
+        }
+
+        @Test
+        @DisplayName("A named card that is no longer in the hand is not exiled")
+        void skipsCardNoLongerInHand() {
+            subjectNamesHandCard();
+            gd.playerHands.get(player2Id).clear();
+            ExileGraveyardCardsEffect effect = ExileGraveyardCardsEffect.cards(Subjects.cardsThisWay(StepKind.CHOOSE));
+            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, createCard("Witness the End"),
+                    player1Id, "Witness the End", List.of(effect), 0, player2Id, null);
+
+            handler.resolve(gd, entry, effect);
+
+            verify(exileService, never()).exileCard(any(), any(), any());
+            assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).objectIds()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Only the CARDS scope exiles face down")
+        void faceDownNeedsCardsScope() {
+            assertThatThrownBy(() -> ExileGraveyardCardsEffect.fromOwnGraveyard(1, null).exiledFaceDown())
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
     }
 
     @Nested

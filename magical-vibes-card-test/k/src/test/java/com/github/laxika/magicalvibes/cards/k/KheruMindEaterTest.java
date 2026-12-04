@@ -29,8 +29,7 @@ class KheruMindEaterTest extends BaseCardTest {
 
         resolveCombatAndTrigger();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ExileFromHandChoice.class);
-        harness.handleCardChosen(player2, 0);
+        assertThat(gd.interaction.activeInteraction()).isNull();
 
         ExiledCardEntry exiled = gd.findExiledCard(bears.getId());
         assertThat(exiled).isNotNull();
@@ -46,7 +45,6 @@ class KheruMindEaterTest extends BaseCardTest {
         harness.setHand(player2, List.of(bears));
 
         resolveCombatAndTrigger();
-        harness.handleCardChosen(player2, 0);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
@@ -67,7 +65,6 @@ class KheruMindEaterTest extends BaseCardTest {
         harness.setHand(player2, List.of(bears));
 
         resolveCombatAndTrigger();
-        harness.handleCardChosen(player2, 0);
         gd.playerBattlefields.get(player1.getId()).remove(mindEater);
 
         harness.forceActivePlayer(player1);

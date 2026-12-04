@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
@@ -13,7 +19,6 @@ import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerExilesFromHandEffect;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -37,7 +42,9 @@ public class ParallaxNexus extends Card {
                 null,
                 List.of(
                         new RemoveCounterFromSourceCost(1, CounterType.FADE),
-                        new TargetPlayerExilesFromHandEffect(1, false, true)
+                        ChooseCardEffect.exactly(Subjects.cardsInHands(Subjects.targetPlayer(), null), 1, "a card to exile from your hand")
+                        .by(Subjects.targetPlayerDeclaredElsewhere()),
+                        ExileGraveyardCardsEffect.cardsWithSource(Subjects.cardsThisWay(StepKind.CHOOSE))
                 ),
                 "Remove a fade counter from this enchantment: Target opponent exiles a card from their hand.",
                 new PlayerPredicateTargetFilter(
@@ -48,5 +55,7 @@ public class ParallaxNexus extends Card {
                 null,
                 ActivationTimingRestriction.SORCERY_SPEED
         ));
+        addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS),
+                new PutCardsIntoHandEffect(Subjects.exiledWithSource()));
     }
 }
