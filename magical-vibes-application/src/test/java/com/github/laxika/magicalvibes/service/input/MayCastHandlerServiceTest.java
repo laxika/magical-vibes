@@ -400,8 +400,8 @@ class MayCastHandlerServiceTest {
 
 
     @Nested
-    @DisplayName("handlePlayFromLibraryOrExileChoice")
-    class HandlePlayFromLibraryOrExileChoice {
+    @DisplayName("handleLookAtTopCardMayPlayLandOrCastFreeChoice: playing the top card of the library")
+    class HandleLookAtTopCardMayPlayLandOrCastFreeChoice {
 
         @BeforeEach
         void allowLibraryCasting() {
@@ -410,15 +410,15 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Declining exiles the card from library")
-        void decliningExilesCard() {
-            Card card = createSorcery("Exiled Spell");
+        @DisplayName("Declining puts the card into its owner's hand")
+        void decliningPutsCardIntoHand() {
+            Card card = createSorcery("Declined Spell");
             gd.playerDecks.get(PLAYER1_ID).add(card);
             PendingMayAbility ability = abilityFor(card);
 
-            svc.handlePlayFromLibraryOrExileChoice(gd, player1, false, ability);
+            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, false, ability);
 
-            verify(exileService).exileCard(gd, PLAYER1_ID, card);
+            assertThat(gd.playerHands.get(PLAYER1_ID)).containsExactly(card);
             assertThat(gd.playerDecks.get(PLAYER1_ID)).isEmpty();
             verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
         }
@@ -432,7 +432,7 @@ class MayCastHandlerServiceTest {
             when(freeCastCostIncreaseSupport.payOrAsk(eq(gd), eq(PLAYER1_ID), eq(card), eq(card.getId()),
                     eq(Zone.LIBRARY), any())).thenReturn(FreeCastCostIncreaseSupport.Payment.ASKED);
 
-            svc.handlePlayFromLibraryOrExileChoice(gd, player1, true, ability);
+            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
 
             assertThat(gd.stack).isEmpty();
             assertThat(gd.playerDecks.get(PLAYER1_ID)).containsExactly(card);
@@ -441,17 +441,17 @@ class MayCastHandlerServiceTest {
 
         @Test
         @DisplayName("An unpayable cost increase leaves the card unplayed, and it goes where an unplayed card goes")
-        void unpayableCostIncreaseExilesTheCard() {
+        void unpayableCostIncreasePutsTheCardIntoHand() {
             Card card = createSorcery("Taxed Spell");
             gd.playerDecks.get(PLAYER1_ID).add(card);
             PendingMayAbility ability = abilityFor(card);
             when(freeCastCostIncreaseSupport.payOrAsk(eq(gd), eq(PLAYER1_ID), eq(card), eq(card.getId()),
                     eq(Zone.LIBRARY), any())).thenReturn(FreeCastCostIncreaseSupport.Payment.UNPAYABLE);
 
-            svc.handlePlayFromLibraryOrExileChoice(gd, player1, true, ability);
+            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
 
             assertThat(gd.stack).isEmpty();
-            verify(exileService).exileCard(gd, PLAYER1_ID, card);
+            assertThat(gd.playerHands.get(PLAYER1_ID)).containsExactly(card);
         }
 
         @Test
@@ -462,7 +462,7 @@ class MayCastHandlerServiceTest {
             gd.playerDecks.get(PLAYER1_ID).add(differentCard);
             PendingMayAbility ability = abilityFor(card);
 
-            svc.handlePlayFromLibraryOrExileChoice(gd, player1, true, ability);
+            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
 
             assertThat(gd.stack).isEmpty();
             verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
@@ -475,7 +475,7 @@ class MayCastHandlerServiceTest {
             gd.playerDecks.get(PLAYER1_ID).add(land);
             PendingMayAbility ability = abilityFor(land);
 
-            svc.handlePlayFromLibraryOrExileChoice(gd, player1, true, ability);
+            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
 
             assertThat(gd.playerDecks.get(PLAYER1_ID)).isEmpty();
             verify(battlefieldEntryService).putPermanentOntoBattlefield(eq(gd), eq(PLAYER1_ID), any(Permanent.class));
@@ -491,7 +491,7 @@ class MayCastHandlerServiceTest {
             gd.playerDecks.get(PLAYER1_ID).add(card);
             PendingMayAbility ability = abilityFor(card);
 
-            svc.handlePlayFromLibraryOrExileChoice(gd, player1, true, ability);
+            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.SORCERY_SPELL);
@@ -506,7 +506,7 @@ class MayCastHandlerServiceTest {
             gd.playerDecks.get(PLAYER1_ID).add(card);
             PendingMayAbility ability = abilityFor(card);
 
-            svc.handlePlayFromLibraryOrExileChoice(gd, player1, true, ability);
+            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);
@@ -519,7 +519,7 @@ class MayCastHandlerServiceTest {
             gd.playerDecks.get(PLAYER1_ID).add(card);
             PendingMayAbility ability = abilityFor(card);
 
-            svc.handlePlayFromLibraryOrExileChoice(gd, player1, true, ability);
+            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.CREATURE_SPELL);
@@ -534,14 +534,14 @@ class MayCastHandlerServiceTest {
             gd.priorityPassedBy.add(PLAYER1_ID);
             PendingMayAbility ability = abilityFor(card);
 
-            svc.handlePlayFromLibraryOrExileChoice(gd, player1, true, ability);
+            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
 
             assertThat(gd.priorityPassedBy).isEmpty();
         }
 
         @Test
-        @DisplayName("Targeted spell with no valid targets exiles the card")
-        void targetedSpellNoTargetsExilesCard() {
+        @DisplayName("Targeted spell with no valid targets is put into its owner's hand")
+        void targetedSpellNoTargetsPutsCardIntoHand() {
             Card card = createInstant("No Targets");
             CardEffect permanentOnly = new CardEffect() {
                 @Override public TargetSpec targetSpec() { return TargetSpec.benign(TargetPredicates.permanent()); }
@@ -550,9 +550,9 @@ class MayCastHandlerServiceTest {
             gd.playerDecks.get(PLAYER1_ID).add(card);
             PendingMayAbility ability = abilityFor(card);
 
-            svc.handlePlayFromLibraryOrExileChoice(gd, player1, true, ability);
+            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
 
-            verify(exileService).exileCard(gd, PLAYER1_ID, card);
+            assertThat(gd.playerHands.get(PLAYER1_ID)).containsExactly(card);
             assertThat(gd.stack).isEmpty();
         }
 
@@ -564,10 +564,71 @@ class MayCastHandlerServiceTest {
             gd.playerDecks.get(PLAYER1_ID).add(card);
             PendingMayAbility ability = abilityFor(card);
 
-            svc.handlePlayFromLibraryOrExileChoice(gd, player1, true, ability);
+            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
 
             verify(playerInputService).beginPermanentChoice(eq(gd), eq(PLAYER1_ID), anyList(), anyString());
             verify(inputCompletionService, never()).processMayAbilitiesThenAutoPass(gd);
+        }
+    }
+
+
+    @Nested
+    @DisplayName("handlePlayLandFromLibraryChoice: CastCardEffect.play's land offer")
+    class HandlePlayLandFromLibraryChoice {
+
+        @Test
+        @DisplayName("An accepted land that may still be played is played from the library as the land play")
+        void acceptedLandIsPlayedAsTheLandPlay() {
+            Card land = createLand("Forest");
+            gd.playerDecks.get(PLAYER1_ID).add(land);
+            when(castingPermissionService.canPlayLandDuringResolution(gd, PLAYER1_ID, land)).thenReturn(true);
+
+            svc.handlePlayLandFromLibraryChoice(gd, player1, true, abilityFor(land));
+
+            assertThat(gd.playerDecks.get(PLAYER1_ID)).isEmpty();
+            verify(battlefieldEntryService).putPermanentOntoBattlefield(eq(gd), eq(PLAYER1_ID), any(Permanent.class));
+            assertThat(gd.landsPlayedThisTurn.getOrDefault(PLAYER1_ID, 0)).isEqualTo(1);
+            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+        }
+
+        @Test
+        @DisplayName("A declined land stays in the library and no land play is used")
+        void declinedLandStaysInTheLibrary() {
+            Card land = createLand("Forest");
+            gd.playerDecks.get(PLAYER1_ID).add(land);
+
+            svc.handlePlayLandFromLibraryChoice(gd, player1, false, abilityFor(land));
+
+            assertThat(gd.playerDecks.get(PLAYER1_ID)).containsExactly(land);
+            verify(battlefieldEntryService, never()).putPermanentOntoBattlefield(any(), any(), any(Permanent.class));
+            assertThat(gd.landsPlayedThisTurn.getOrDefault(PLAYER1_ID, 0)).isZero();
+            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+        }
+
+        @Test
+        @DisplayName("A land that may no longer be played when the offer is answered stays in the library")
+        void landNoLongerPlayableStaysInTheLibrary() {
+            Card land = createLand("Forest");
+            gd.playerDecks.get(PLAYER1_ID).add(land);
+            when(castingPermissionService.canPlayLandDuringResolution(gd, PLAYER1_ID, land)).thenReturn(false);
+
+            svc.handlePlayLandFromLibraryChoice(gd, player1, true, abilityFor(land));
+
+            assertThat(gd.playerDecks.get(PLAYER1_ID)).containsExactly(land);
+            verify(battlefieldEntryService, never()).putPermanentOntoBattlefield(any(), any(), any(Permanent.class));
+            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+        }
+
+        @Test
+        @DisplayName("A land that left the library is not played")
+        void landThatLeftTheLibraryIsNotPlayed() {
+            Card land = createLand("Forest");
+
+            svc.handlePlayLandFromLibraryChoice(gd, player1, true, abilityFor(land));
+
+            verify(battlefieldEntryService, never()).putPermanentOntoBattlefield(any(), any(), any(Permanent.class));
+            assertThat(gd.landsPlayedThisTurn.getOrDefault(PLAYER1_ID, 0)).isZero();
+            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
         }
     }
 

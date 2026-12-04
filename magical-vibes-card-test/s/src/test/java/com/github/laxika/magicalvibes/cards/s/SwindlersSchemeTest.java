@@ -34,9 +34,9 @@ class SwindlersSchemeTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).decidingPlayerId())
                 .isEqualTo(player2.getId());
-        harness.handleMayAbilityChosen(player2, true);
+        harness.handleCardChosen(player2, 0);
         resolveAllTriggers();
 
         assertThat(gd.playerGraveyards.get(player2.getId()))
@@ -126,7 +126,7 @@ class SwindlersSchemeTest extends BaseCardTest {
         castOpponentCreature(spell);
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player2, false);
+        harness.handleCardChosen(player2, -1);
         resolveAllTriggers();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(spell);
@@ -170,10 +170,10 @@ class SwindlersSchemeTest extends BaseCardTest {
                 .isEqualTo(player1.getId());
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).decidingPlayerId())
                 .isEqualTo(player2.getId());
-        harness.handleMayAbilityChosen(player2, true);
+        harness.handleCardChosen(player2, 0);
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player2.getId()))
@@ -192,8 +192,8 @@ class SwindlersSchemeTest extends BaseCardTest {
         castOpponentCreature(spell);
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
-        if (gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class) != null) {
-            harness.handleMayAbilityChosen(player2, true);
+        if (gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class) != null) {
+            harness.handleCardChosen(player2, 0);
         }
         resolveAllTriggers();
 

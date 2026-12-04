@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
@@ -1325,6 +1326,53 @@ class CastingPermissionServiceTest {
         @DisplayName("A cost of no counters is always payable")
         void zeroRequiredIsAlwaysPayable() {
             assertThat(svc.hasSufficientCountersAmongControlledCreatures(gd, player1Id, 0)).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("canPlayLandDuringResolution: a land played as a spell or ability resolves")
+    class LandPlayDuringResolution {
+
+        private Card land() {
+            Card land = new Card();
+            land.setType(CardType.LAND);
+            return land;
+        }
+
+        @Test
+        @DisplayName("Allowed on the player's turn with a land play left, even outside a main phase with a nonempty stack")
+        void allowedOnOwnTurnWithALandPlayLeft() {
+            when(gameQueryService.getMaxLandsThisTurn(gd, player1Id)).thenReturn(1);
+            gd.currentStep = TurnStep.UPKEEP;
+            gd.stack.add(new StackEntry(new Card(), player1Id));
+
+            assertThat(svc.canPlayLandDuringResolution(gd, player1Id, land())).isTrue();
+        }
+
+        @Test
+        @DisplayName("Not allowed on another player's turn")
+        void notAllowedOnAnotherPlayersTurn() {
+            gd.activePlayerId = player2Id;
+
+            assertThat(svc.canPlayLandDuringResolution(gd, player1Id, land())).isFalse();
+        }
+
+        @Test
+        @DisplayName("Not allowed once the player's land plays for the turn are used")
+        void notAllowedWithNoLandPlayLeft() {
+            when(gameQueryService.getMaxLandsThisTurn(gd, player1Id)).thenReturn(1);
+            gd.landsPlayedThisTurn.put(player1Id, 1);
+
+            assertThat(svc.canPlayLandDuringResolution(gd, player1Id, land())).isFalse();
+        }
+
+        @Test
+        @DisplayName("A nonland card is never played as a land")
+        void nonlandCardIsNotALandPlay() {
+            Card spell = new Card();
+            spell.setType(CardType.SORCERY);
+
+            assertThat(svc.canPlayLandDuringResolution(gd, player1Id, spell)).isFalse();
         }
     }
 }

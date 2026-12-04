@@ -7,9 +7,8 @@ import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.TopCardOfLibraryMatchesPredicate;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.LookDestination;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.RevealTopCardMayPlayFreeEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCreatureTypeWithSourcePredicate;
@@ -30,6 +29,6 @@ public class LeafCrownedElder extends Card {
                         new MayEffect(new RevealTopCardOfLibraryEffect(Subjects.you()),
                                 "Reveal the top card of your library?")),
                 new ConditionalEffect(new HappenedThisWay(StepKind.REVEAL),
-                        new RevealTopCardMayPlayFreeEffect(LookDestination.TOP_OF_LIBRARY)));
+                        CastCardEffect.play(Subjects.revealedThisWay()).withoutPayingItsManaCost()));
     }
 }

@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
-import com.github.laxika.magicalvibes.model.effect.RevealTopCardMayPlayFreeEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastForMiracleCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastFromHandWithoutPayingManaCostEffect;
@@ -292,7 +291,7 @@ public class MayCastHandlerService {
         if (mode == null) throw new IllegalStateException("Invalid mode choice");
         gameData.interaction.clearAwaitingInput();
         PayFreeCastCostIncreaseEffect.LibraryTopCast top = context.cast();
-        UUID libraryOwnerId = libraryOwnerId(top.ability(), player.getId());
+        UUID libraryOwnerId = player.getId();
         List<Card> deck = gameData.playerDecks.get(libraryOwnerId);
         if (deck.isEmpty() || !deck.getFirst().getId().equals(context.cardId())) {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -405,29 +404,44 @@ public class MayCastHandlerService {
                 .findFirst().orElse(null);
     }
 
-    /** Whose library the "you may play it" question's card is on top of: the effect's library owner, else the caster. */
-    private static UUID libraryOwnerId(PendingMayAbility ability, UUID casterId) {
-        return ability.effects().stream()
-                .filter(e -> e instanceof RevealTopCardMayPlayFreeEffect)
-                .map(e -> ((RevealTopCardMayPlayFreeEffect) e).libraryOwnerId())
-                .filter(Objects::nonNull)
-                .findFirst()
-                .orElse(casterId);
+    /**
+     * The answer to {@code CastCardEffect.play}'s offer of a land in a library: an accepted land, still in that library
+     * and still playable (CR 305.2a, 305.3), is played as the player's land play. The resolution then goes on.
+     */
+    public void handlePlayLandFromLibraryChoice(GameData gameData, Player player, boolean accepted,
+                                                PendingMayAbility ability) {
+        Card land = ability.sourceCard();
+        List<Card> deck = gameData.playerDecks.values().stream()
+                .filter(library -> library.stream().anyMatch(card -> card.getId().equals(land.getId())))
+                .findFirst().orElse(null);
+        if (!accepted) {
+            gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " declines to play ", land,
+                    "."));
+        } else if (deck == null) {
+            gameLogService.append(gameData, GameLog.cardThen(land, " is no longer in the library."));
+        } else if (!castingPermissionService.canPlayLandDuringResolution(gameData, player.getId(), land)
+                || gameQueryService.isCardBlockedFromEnteringFromZone(gameData, land, Zone.LIBRARY)) {
+            gameLogService.append(gameData, GameLog.cardThen(land, " can't be played now."));
+        } else {
+            playLandFromLibrary(gameData, player, land, deck);
+        }
+        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
-    /**
-     * Handles the "may play the revealed top card of your library" choice (e.g. Djinn of Wishes).
-     * If accepted: play the card (land → battlefield, spell → stack without paying mana cost).
-     * If declined: the card goes to the effect's not-played destination (hand, exile, bottom of
-     * library, or stays on top).
-     */
-    public void handlePlayFromLibraryOrExileChoice(GameData gameData, Player player, boolean accepted, PendingMayAbility ability) {
-        LookDestination notPlayedDestination = ability.effects().stream()
-                .filter(e -> e instanceof RevealTopCardMayPlayFreeEffect)
-                .map(e -> ((RevealTopCardMayPlayFreeEffect) e).notPlayedDestination())
-                .findFirst().orElse(LookDestination.EXILE);
-        handlePlayFromLibraryOrExileChoice(gameData, player, accepted, ability,
-                notPlayedDestination, true);
+    /** Plays {@code land} from {@code deck} as {@code player}'s land play, counted toward this turn's (CR 305.2a). */
+    private void playLandFromLibrary(GameData gameData, Player player, Card land, List<Card> deck) {
+        deck.removeIf(card -> card.getId().equals(land.getId()));
+        battlefieldEntryService.putPermanentOntoBattlefield(gameData, player.getId(), new Permanent(land));
+        gameData.landsPlayedThisTurn.merge(player.getId(), 1, Integer::sum);
+
+        gameLogService.append(gameData,
+                GameLog.playerPlays(player.getUsername(), land, " without paying its mana cost."));
+        log.info("Game {} - {} plays {} (land) from library", gameData.id, player.getUsername(), land.getName());
+
+        battlefieldEntryService.processLandETBEffects(gameData, player.getId(), land);
+        if (!gameData.interaction.isAwaitingInput()) {
+            ActionEvents.landPlayed(gameData, player.getId(), land, Zone.LIBRARY);
+        }
     }
 
     public boolean cannotPlayFromLibrary(GameData gameData, UUID playerId, Card card) {
@@ -451,7 +465,7 @@ public class MayCastHandlerService {
                                                      boolean publiclyRevealed) {
         Card cardToPlay = ability.sourceCard();
         String playerName = player.getUsername();
-        UUID libraryOwnerId = libraryOwnerId(ability, player.getId());
+        UUID libraryOwnerId = player.getId();
         List<Card> deck = gameData.playerDecks.get(libraryOwnerId);
 
         if (!accepted) {
@@ -487,20 +501,7 @@ public class MayCastHandlerService {
         }
 
         if (cardToPlay.hasType(CardType.LAND)) {
-            // Play the land: put onto battlefield, increment land play count
-            deck.removeFirst();
-            battlefieldEntryService.putPermanentOntoBattlefield(gameData, player.getId(), new Permanent(cardToPlay));
-            gameData.landsPlayedThisTurn.merge(player.getId(), 1, Integer::sum);
-
-            gameLogService.append(gameData,
-                    GameLog.playerPlays(playerName, cardToPlay, " without paying its mana cost."));
-            log.info("Game {} - {} plays {} (land) from library", gameData.id, playerName, cardToPlay.getName());
-
-            battlefieldEntryService.processLandETBEffects(gameData, player.getId(), cardToPlay);
-            if (!gameData.interaction.isAwaitingInput()) {
-                ActionEvents.landPlayed(gameData, player.getId(), cardToPlay,
-                        Zone.LIBRARY);
-            }
+            playLandFromLibrary(gameData, player, cardToPlay, deck);
         } else if (SplitCardCastSupport.isSplitCard(cardToPlay)) {
             deck.removeFirst();
             if (splitCardCastSupport.begin(gameData, new SplitCardCast(player.getId(), cardToPlay,

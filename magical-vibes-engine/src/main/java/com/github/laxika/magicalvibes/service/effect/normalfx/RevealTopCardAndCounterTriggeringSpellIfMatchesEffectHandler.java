@@ -5,12 +5,15 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.LookDestination;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardAndCounterTriggeringSpellIfMatchesEffect;
-import com.github.laxika.magicalvibes.model.effect.RevealTopCardMayPlayFreeEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,6 +54,10 @@ public class RevealTopCardAndCounterTriggeringSpellIfMatchesEffectHandler
                 .card(topCard)
                 .text(" from the top of their library.")
                 .build());
+        // The revealed card stays on top (CR 701.20b); a later step reads it there (Subjects.revealedThisWay()).
+        UUID controllerId = entry.getControllerId();
+        entry.recordStep(StepKind.REVEAL, StepOutcome.ofObjects(List.of(topCard.getId()), List.of(controllerId),
+                List.of(new MovedCard(topCard.getId(), topCard.getId(), Zone.LIBRARY, controllerId))));
 
         UUID triggeringCardId = entry.getTriggeringCardId();
         if (triggeringCardId == null) {
@@ -72,16 +79,11 @@ public class RevealTopCardAndCounterTriggeringSpellIfMatchesEffectHandler
             counterSupport.counterSpell(gameData, entry, counterTarget);
         }
 
-        if (reveal.spellControllerMayCastFree() && !topCard.hasType(CardType.LAND)) {
-            gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                    topCard,
-                    triggeringSpell.getControllerId(),
-                    List.of(new RevealTopCardMayPlayFreeEffect(
-                            LookDestination.TOP_OF_LIBRARY, entry.getControllerId())),
-                    "Cast " + topCard.getName() + " without paying its mana cost?"));
-            log.info("Game {} - {} may cast {} without paying its mana cost",
-                    gameData.id, gameData.playerIdToName.get(triggeringSpell.getControllerId()),
-                    topCard.getName());
+        if (reveal.spellControllerMayCastFree()) {
+            // "That player may cast the revealed card without paying its mana cost": the next step of this ability.
+            entry.spliceSequenceSteps(entry.getResolvingEffectIndex(), List.of(
+                    CastCardEffect.of(Subjects.revealedThisWay()).withoutPayingItsManaCost()
+                            .castBy(Subjects.player(triggeringSpell.getControllerId()))), false);
         }
     }
 

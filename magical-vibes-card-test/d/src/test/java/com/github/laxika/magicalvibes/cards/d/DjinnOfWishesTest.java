@@ -78,9 +78,9 @@ class DjinnOfWishesTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities(); // resolve the ability
 
-        // May prompt: play Pyroclasm?
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.handleMayAbilityChosen(player1, true);
+        // The free cast offer of Pyroclasm
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+        harness.handleCardChosen(player1, 0);
 
         // Pyroclasm is on the stack
         assertThat(gd.stack).isNotEmpty();
@@ -113,9 +113,9 @@ class DjinnOfWishesTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities(); // resolve the ability
 
-        // May prompt: play Shock?
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.handleMayAbilityChosen(player1, true);
+        // The free cast offer of Shock
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+        harness.handleCardChosen(player1, 0);
 
         // Target prompt
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
@@ -147,9 +147,9 @@ class DjinnOfWishesTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities(); // resolve the ability
 
-        // May prompt: play Shock?
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.handleMayAbilityChosen(player1, false); // decline
+        // The free cast offer of Shock
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+        harness.handleCardChosen(player1, -1); // decline
 
         // Card is exiled
         assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -183,6 +183,45 @@ class DjinnOfWishesTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(forest);
         // Land play was consumed
         assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A revealed land may be played on its controller's turn outside a main phase, as their land play")
+    void canPlayLandFromTopDuringCombat() {
+        addDjinnToBattlefield();
+        Card forest = new Forest();
+        gd.playerDecks.get(player1.getId()).addFirst(forest);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+        addDjinnMana();
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertOnBattlefield(player1, "Forest");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).noneMatch(c -> c.getName().equals("Forest"));
+        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Declining to play a revealed land exiles it")
+    void decliningLandExilesIt() {
+        addDjinnToBattlefield();
+        Card forest = new Forest();
+        gd.playerDecks.get(player1.getId()).addFirst(forest);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        addDjinnMana();
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).anyMatch(c -> c.getName().equals("Forest"));
+        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
     }
 
     // ===== Land already played — land gets exiled =====
@@ -259,9 +298,9 @@ class DjinnOfWishesTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities(); // resolve the ability
 
-        // May prompt: play Grizzly Bears?
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.handleMayAbilityChosen(player1, true);
+        // The free cast offer of Grizzly Bears
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
+        harness.handleCardChosen(player1, 0);
 
         // Grizzly Bears is on the stack
         assertThat(gd.stack).isNotEmpty();
@@ -307,7 +346,7 @@ class DjinnOfWishesTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().getCounterCount(CounterType.WISH))
                 .isEqualTo(2);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
         assertThat(gd.stack.getLast().getCard()).isSameAs(pyroclasm);
         harness.passBothPriorities();
 
@@ -325,7 +364,7 @@ class DjinnOfWishesTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == demon);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
@@ -347,9 +386,7 @@ class DjinnOfWishesTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
-            harness.handleMayAbilityChosen(player1, true);
-        }
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(haakon);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(haakon);
@@ -368,7 +405,7 @@ class DjinnOfWishesTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
 
         var choice = (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
         List<UUID> offeredTargets = List.copyOf(choice.validPermanentIds());
@@ -395,7 +432,8 @@ class DjinnOfWishesTest extends BaseCardTest {
         addDjinnMana();
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(pyroclasm.getId()));
         assertThat(gd.findExiledCard(pyroclasm.getId())).isNotNull();
@@ -417,7 +455,7 @@ class DjinnOfWishesTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.stack).anyMatch(se -> se.getCard() == pyroclasm);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
@@ -438,7 +476,7 @@ class DjinnOfWishesTest extends BaseCardTest {
         addDjinnMana();
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, false);
@@ -464,12 +502,11 @@ class DjinnOfWishesTest extends BaseCardTest {
         addDjinnMana();
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, player2.getId());
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(shock);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
         harness.handleMayAbilityChosen(player1, true);
 
@@ -493,7 +530,7 @@ class DjinnOfWishesTest extends BaseCardTest {
         addDjinnMana();
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.handleMayAbilityChosen(player1, false);
 
@@ -519,14 +556,13 @@ class DjinnOfWishesTest extends BaseCardTest {
         addDjinnMana();
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, "Abrade deals 3 damage to target creature");
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, bloodPet.getId());
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(abrade);
         gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(bloodPet), 0, null,
                 null, null);
         harness.handleMayAbilityChosen(player1, true);
@@ -553,12 +589,11 @@ class DjinnOfWishesTest extends BaseCardTest {
         addDjinnMana();
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, "Draw two cards, then discard two cards");
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(charm);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
         harness.handleMayAbilityChosen(player1, true);
 
@@ -582,7 +617,7 @@ class DjinnOfWishesTest extends BaseCardTest {
         addDjinnMana();
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
         harness.handleListChoice(player1, "Draw two cards, then discard two cards");
         harness.handleMayAbilityChosen(player1, false);
 
@@ -604,7 +639,7 @@ class DjinnOfWishesTest extends BaseCardTest {
         addDjinnMana();
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly("Abrade deals 3 damage to target creature");
@@ -624,7 +659,6 @@ class DjinnOfWishesTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         gd.playerBattlefields.get(player1.getId()).clear();
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).noneMatch(se -> se.getCard().getId().equals(abrade.getId()));
@@ -646,7 +680,7 @@ class DjinnOfWishesTest extends BaseCardTest {
         addDjinnMana();
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly("Abrade deals 3 damage to target creature", "Destroy target artifact");

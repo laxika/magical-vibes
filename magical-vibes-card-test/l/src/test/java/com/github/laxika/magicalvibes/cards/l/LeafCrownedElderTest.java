@@ -53,7 +53,7 @@ class LeafCrownedElderTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true); // reveal
-        harness.handleMayAbilityChosen(player1, true); // play for free
+        harness.handleCardChosen(player1, 0); // play for free
         harness.passBothPriorities(); // resolve the free creature spell
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
@@ -70,7 +70,7 @@ class LeafCrownedElderTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true); // reveal
-        harness.handleMayAbilityChosen(player1, false); // decline to play
+        harness.handleCardChosen(player1, -1); // decline to play
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(top);
@@ -112,7 +112,7 @@ class LeafCrownedElderTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(top);
@@ -136,7 +136,7 @@ class LeafCrownedElderTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() == top);

@@ -82,9 +82,9 @@ class QuicksilverSeaTest extends BaseCardTest {
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class))
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class))
                 .isNotNull();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleCardChosen(player1, -1);
 
         assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(top);
     }
@@ -95,7 +95,7 @@ class QuicksilverSeaTest extends BaseCardTest {
 
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -161,7 +161,7 @@ class QuicksilverSeaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new LightningBolt()));
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -175,10 +175,7 @@ class QuicksilverSeaTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(top));
         harness.inMutationScope(() -> planar.chaos(gd));
         harness.passBothPriorities();
-        if (gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class) != null) {
-            harness.handleMayAbilityChosen(player1, true);
-        }
-
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(top);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();

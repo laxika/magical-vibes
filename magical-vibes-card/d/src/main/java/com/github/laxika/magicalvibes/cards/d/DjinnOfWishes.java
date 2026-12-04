@@ -7,8 +7,10 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
-import com.github.laxika.magicalvibes.model.effect.LookDestination;
-import com.github.laxika.magicalvibes.model.effect.RevealTopCardMayPlayFreeEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 import java.util.List;
 
@@ -25,7 +27,9 @@ public class DjinnOfWishes extends Card {
                 "{2}{U}{U}",
                 List.of(
                         new RemoveCounterFromSourceCost(1, CounterType.WISH),
-                        new RevealTopCardMayPlayFreeEffect(LookDestination.EXILE)
+                        new RevealTopCardOfLibraryEffect(Subjects.you()),
+                        CastCardEffect.play(Subjects.revealedThisWay()).withoutPayingItsManaCost(),
+                        ExileGraveyardCardsEffect.cards(Subjects.revealedThisWay())
                 ),
                 "Reveal the top card of your library. You may play that card without paying its mana cost. If you don't, exile it."
         ));

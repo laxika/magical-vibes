@@ -1575,14 +1575,24 @@ public class CastingPermissionService {
      * active player's turn, an available land play, and the usual land-play restrictions.
      */
     public boolean canPlayLandForMadness(GameData gameData, UUID playerId, Card card) {
+        return canPlayLandDuringResolution(gameData, playerId, card)
+                && !isCardPlayRestrictedInHand(gameData, playerId, card);
+    }
+
+    /**
+     * Whether {@code card}, a land, may be played by {@code playerId} as a spell or ability resolves ("you may play that
+     * card", Djinn of Wishes): only on their turn (CR 305.3) and with a land play left, the lands they already played
+     * this turn counted (CR 305.2a), with the usual land-play restrictions; the main phase and empty stack of a land
+     * play from a hand (CR 305.1) don't apply.
+     */
+    public boolean canPlayLandDuringResolution(GameData gameData, UUID playerId, Card card) {
         return card.hasType(CardType.LAND)
                 && playerId.equals(gameData.activePlayerId)
                 && gameData.landsPlayedThisTurn.getOrDefault(playerId, 0)
                 < gameQueryService.getMaxLandsThisTurn(gameData, playerId)
                 && !gameData.isRestricted(playerId, PlayerRestriction.Kind.PLAY_LANDS)
                 && !isLandPlayRestricted(gameData, playerId)
-                && !isLandPlayForbiddenByChosenName(gameData, card)
-                && !isCardPlayRestrictedInHand(gameData, playerId, card);
+                && !isLandPlayForbiddenByChosenName(gameData, card);
     }
 
     public boolean canPlayLandFromTopOfLibrary(GameData gameData, UUID playerId, Card card) {

@@ -34,7 +34,9 @@ public class CastCardFromGraveyardHandler implements MayEffectHandlerBean {
                 .map(CastCardEffect.class::cast)
                 .findFirst()
                 .orElse(null);
-        if (castEffect != null && castEffect.ifNotCastEffect() != null) {
+        if (castEffect != null && castEffect.landsPlayable()) {
+            mayCastHandlerService.handlePlayLandFromLibraryChoice(gameData, player, accepted, ability);
+        } else if (castEffect != null && castEffect.ifNotCastEffect() != null) {
             exileResolutionCastSupport.handle(gameData, player, accepted, ability, castEffect);
         } else if (castEffect != null) {
             if (accepted) {

@@ -552,7 +552,10 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   once every cast is made, Finale of Promise; `.offeringEach()`: each named card its own "may", Diluvian Primordial;
   "cast target instant or sorcery card from a graveyard" is `.of(targetCard(instantOrSorcery(), scope))`, entry 16 C63; free, a card in exile too, or one still revealed in a library, cast from
   there with the resolution resuming after it, CR 701.20b, 608.2g: `RevealCardsFromTopUntilEffect` + `.of(revealedThisWay(p))` +
-  `PutCardsIntoLibraryEffect.onBottomInRandomOrder(revealedThisWay())`, entry 16 C9; `.castBy`; `.ifNotCast(X)`, entry 16 C10: "you may
+  `PutCardsIntoLibraryEffect.onBottomInRandomOrder(revealedThisWay())`, entry 16 C9; `.play(cards)`, entry 16 C64: "you may play that
+  card", a land in a library played as the caster's land play only on their turn with a land play left (CR 305.2a, 305.3), Djinn of
+  Wishes = `RevealTopCardOfLibraryEffect` + `.play(revealedThisWay()).withoutPayingItsManaCost()` +
+  `ExileGraveyardCardsEffect.cards(revealedThisWay())`; `.castBy`; `.ifNotCast(X)`, entry 16 C10: "you may
   cast it. If you don't, X" over an exiled card, offered for its mana cost (CR 601.2h, 608.2g), X put next when nothing was cast, a
   land, a decline, no legal target or an unpaid cost: `ExileTopCardOfOwnLibraryEffect.of(p)` + `.of(cardsThisWay(EXILE)).ifNotCast(X)`,
   Chandra, Torch of Defiance and Vaan, Street Thief; `ExileResolutionCastSupport` answers it; entry 16 C17: any cast records CAST,

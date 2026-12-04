@@ -190,7 +190,7 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
 
     /**
      * The top card of a library played without paying its mana cost through a "you may play it" question
-     * ({@link RevealTopCardMayPlayFreeEffect}); the card stays on top until it is cast.
+     * ({@link LookAtTopCardMayPlayLandOrCastFreeEffect}); the card stays on top until it is cast.
      *
      * @param ability              the answered "you may play it" question
      * @param notPlayedDestination where a card that isn't played goes

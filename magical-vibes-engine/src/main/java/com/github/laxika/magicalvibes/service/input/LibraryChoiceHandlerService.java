@@ -4762,11 +4762,12 @@ public class LibraryChoiceHandlerService
 
     /**
      * Whether {@code face}, the characteristics a spell is cast with, may be cast from {@code sourceZone} while an
-     * effect resolves: no zone restriction, casting prohibition or "cast only during" restriction stops it (CR 601.3).
-     * A modal double-faced card's faces are judged apart (CR 712.8c).
+     * effect resolves: no zone restriction (a card cast only from a graveyard, Haakon), casting prohibition or "cast
+     * only during" restriction stops it (CR 601.3). A modal double-faced card's faces are judged apart (CR 712.8c).
      */
     private boolean faceMayBeCast(GameData gameData, UUID controllerId, Card face, Zone sourceZone) {
-        return gameQueryService.canCastSpellFromZone(gameData, face, sourceZone, controllerId)
+        return (sourceZone == Zone.GRAVEYARD || !face.isCastOnlyFromGraveyard())
+                && gameQueryService.canCastSpellFromZone(gameData, face, sourceZone, controllerId)
                 && castingPermissionService.canCastDuringResolution(gameData, controllerId, face)
                 && castingPermissionService.canCastWithSpellTimingRestriction(gameData, controllerId, face);
     }

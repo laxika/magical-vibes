@@ -38,7 +38,8 @@ import java.util.UUID;
  * {@code RevealCardsFromTopUntilEffect} + {@code of(revealedThisWay(nonland)).withoutPayingItsManaCost()}, the cards
  * named there offered in one choice of one to cast (a subject naming cards in several libraries: the first one's), and
  * "put all revealed cards not cast this way on the bottom" a later step over {@code revealedThisWay()}, which names
- * those still in the library. A declined card stays where it is.
+ * those still in the library. A declined card stays where it is. "You may play that card" is {@link #play}: a land
+ * named in a library is offered as the caster's land play.
  *
  * @param filter                        which cards may be cast
  * @param scope                         whose graveyards
@@ -66,6 +67,9 @@ import java.util.UUID;
  * @param eachOffered                   whether each named card is offered with its own "may" ({@link #offeringEach}:
  *                                      "for each opponent, you may cast up to one target card"), instead of the
  *                                      named cards being one choice of which only one may be cast
+ * @param landsPlayable                 "you may play that card" ({@link #play}): the first card the subject names in a
+ *                                      library is offered, a land as its caster's land play (CR 305.2a), a nonland card
+ *                                      as the cast
  */
 public record CastCardEffect(
         CardPredicate filter,
@@ -82,8 +86,30 @@ public record CastCardEffect(
         PlayerSubject caster,
         CardEffect ifNotCastEffect,
         int copies,
-        boolean eachOffered
+        boolean eachOffered,
+        boolean landsPlayable
 ) implements CardEffect {
+
+    public CastCardEffect(
+            CardPredicate filter,
+            GraveyardSearchScope scope,
+            CardPredicate exileInsteadOfGraveyardFilter,
+            boolean allowAdventure,
+            boolean withoutPayingManaCost,
+            CardEffect afterSuccessfulCastEffect,
+            boolean anyManaType,
+            CardSubject cards,
+            UUID choiceGroupId,
+            CardEffect nextOffers,
+            Integer maxSpellManaValue,
+            PlayerSubject caster,
+            CardEffect ifNotCastEffect,
+            int copies,
+            boolean eachOffered) {
+        this(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure, withoutPayingManaCost,
+                afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster,
+                ifNotCastEffect, copies, eachOffered, false);
+    }
 
     public CastCardEffect(
             CardPredicate filter,
@@ -172,6 +198,10 @@ public record CastCardEffect(
         if (copies < 0) {
             throw new IllegalArgumentException("Negative copy count: " + copies);
         }
+        if (landsPlayable && (cards == null || ifNotCastEffect != null || eachOffered)) {
+            throw new IllegalArgumentException("\"Play that card\" names its cards, without \"if you don't\" or"
+                    + " offering each");
+        }
         if (ifNotCastEffect != null && (cards == null || withoutPayingManaCost || allowAdventure || anyManaType
                 || afterSuccessfulCastEffect != null || caster != null || choiceGroupId != null
                 || !(exileInsteadOfGraveyardFilter instanceof CardAnyOfPredicate none && none.predicates().isEmpty()))) {
@@ -209,51 +239,67 @@ public record CastCardEffect(
     }
 
     /**
+     * "You may play {@code cards} [without paying its mana cost]" (Djinn of Wishes, Quicksilver Sea): the first card the
+     * subject names still in a library is offered, from that library and during the resolution. A land is played as
+     * the caster's land play, so it is offered only on the caster's turn with a land play left (CR 305.2a, 305.3; the
+     * main phase and empty stack a land play from a hand needs don't apply), and it counts toward the lands they
+     * play this turn; a nonland card is cast as {@link #of(CardSubject)} casts a library card, so only with
+     * {@link #withoutPayingItsManaCost}. A card that isn't played stays where it is: "if you don't, exile it" is a
+     * later step over {@code Subjects.revealedThisWay()}, which names it only while it is still in the library.
+     */
+    public static CastCardEffect play(CardSubject cards) {
+        Objects.requireNonNull(cards, "cards");
+        return new CastCardEffect(new CardTruePredicate(), GraveyardSearchScope.ALL_GRAVEYARDS,
+                new CardAnyOfPredicate(List.of()), false, false, null, false, cards, null, null, null, null, null, 0,
+                false, true);
+    }
+
+    /**
      * "That player may cast that card": the first player {@code caster} names is offered the cast and casts it
      * (CR 608.2g), instead of the controller.
      */
     public CastCardEffect castBy(PlayerSubject caster) {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
                 withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers,
-                maxSpellManaValue, Objects.requireNonNull(caster, "caster"), ifNotCastEffect, copies, eachOffered);
+                maxSpellManaValue, Objects.requireNonNull(caster, "caster"), ifNotCastEffect, copies, eachOffered, landsPlayable);
     }
 
     /** Engine-built: this offer judged by {@code boundFilter}, the filter as the step resolved (CR 608.2h). */
     public CastCardEffect withFilter(CardPredicate boundFilter) {
         return new CastCardEffect(Objects.requireNonNull(boundFilter, "boundFilter"), scope,
                 exileInsteadOfGraveyardFilter, allowAdventure, withoutPayingManaCost, afterSuccessfulCastEffect,
-                anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered);
+                anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable);
     }
 
     /** "… without paying its mana cost." */
     public CastCardEffect withoutPayingItsManaCost() {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure, true,
-                afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered);
+                afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable);
     }
 
     /** "… and mana of any type can be spent to cast that spell." */
     public CastCardEffect spendingManaOfAnyType() {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
-                withoutPayingManaCost, afterSuccessfulCastEffect, true, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered);
+                withoutPayingManaCost, afterSuccessfulCastEffect, true, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable);
     }
 
     /** "If that spell would be put into your graveyard, exile it instead." */
     public CastCardEffect exilingInsteadOfGraveyard() {
         return new CastCardEffect(filter, scope, new CardTruePredicate(), allowAdventure,
-                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered);
+                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable);
     }
 
     /** An adventurer card may also be cast as its Adventure (CR 716.3a). */
     public CastCardEffect allowingAdventure() {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, true,
-                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered);
+                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable);
     }
 
     /** "If you do, {@code effect}": resolved as part of this ability once the spell is cast. */
     public CastCardEffect ifCast(CardEffect effect) {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
                 withoutPayingManaCost, Objects.requireNonNull(effect, "effect"), anyManaType, cards, choiceGroupId,
-                nextOffers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered);
+                nextOffers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable);
     }
 
     /**
@@ -267,7 +313,7 @@ public record CastCardEffect(
     public CastCardEffect ifNotCast(CardEffect effect) {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
                 withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers,
-                maxSpellManaValue, caster, Objects.requireNonNull(effect, "effect"), copies, eachOffered);
+                maxSpellManaValue, caster, Objects.requireNonNull(effect, "effect"), copies, eachOffered, landsPlayable);
     }
 
     /**
@@ -278,7 +324,7 @@ public record CastCardEffect(
     public CastCardEffect copyingEach(int copies) {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
                 withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers,
-                maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered);
+                maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable);
     }
 
     /**
@@ -288,13 +334,13 @@ public record CastCardEffect(
     public CastCardEffect offeringEach() {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
                 withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers,
-                maxSpellManaValue, caster, ifNotCastEffect, copies, true);
+                maxSpellManaValue, caster, ifNotCastEffect, copies, true, landsPlayable);
     }
 
     /** Engine-built: this offer one of {@code groupId}'s, of which accepting one withdraws the others. */
     public CastCardEffect inChoiceGroup(UUID groupId) {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
-                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, groupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered);
+                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, groupId, nextOffers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable);
     }
 
     /**
@@ -303,13 +349,13 @@ public record CastCardEffect(
      */
     public CastCardEffect castingSpellWithManaValueAtMost(int limit) {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
-                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, limit, caster, ifNotCastEffect, copies, eachOffered);
+                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, nextOffers, limit, caster, ifNotCastEffect, copies, eachOffered, landsPlayable);
     }
 
     /** Engine-built: this offer followed, once its cast begins, by {@code offers} (CR 608.2g). */
     public CastCardEffect thenOffering(CardEffect offers) {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
-                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, offers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered);
+                withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, offers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable);
     }
 
     @Override
