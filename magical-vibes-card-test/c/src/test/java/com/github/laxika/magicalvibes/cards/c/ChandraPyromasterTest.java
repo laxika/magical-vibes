@@ -194,7 +194,8 @@ class ChandraPyromasterTest extends BaseCardTest {
     }
 
     @Test
-    void creatureIsUnaffectedWhenTargetPlaneswalkerLeaves() {
+    @DisplayName("+1 still damages the creature, which can't block, when the targeted planeswalker leaves")
+    void creatureIsStillAffectedWhenTargetPlaneswalkerLeaves() {
         addReadyChandra(player1, 4);
         Permanent jace = harness.addToBattlefieldAndReturn(player2, new JaceMemoryAdept());
         jace.setCounterCount(CounterType.LOYALTY, 2);
@@ -208,9 +209,10 @@ class ChandraPyromasterTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Jace, Memory Adept");
         harness.passBothPriorities();
 
-        // "That planeswalker's controller" needs information about the now-illegal planeswalker target, which
-        // the ability fails to determine (CR 608.2b), so the creature is no longer a legal target.
-        assertThat(gd.hasFloatingEffectOnPermanent(creature.getId(), CantBlockEffect.class)).isFalse();
+        // Searing Blaze's ruling on the same wording: "if either target is illegal by the time Searing Blaze
+        // resolves, it still deals damage to the other target".
+        assertThat(creature.getMarkedDamage()).isEqualTo(1);
+        assertThat(gd.hasFloatingEffectOnPermanent(creature.getId(), CantBlockEffect.class)).isTrue();
     }
 
     @Test

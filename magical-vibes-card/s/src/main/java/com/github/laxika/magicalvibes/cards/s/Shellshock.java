@@ -8,10 +8,12 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.DealDamageToTargetCreaturesThenCreateTokensEffect;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -22,7 +24,9 @@ public class Shellshock extends Card {
     public Shellshock() {
         setMultiTargetConstraint(MultiTargetConstraint.AT_MOST_ONE_PER_CONTROLLER);
         target(TargetFilters.creatureAnOpponentControls(), 0, 99)
-                .addSpellEffect(new DealDamageToTargetCreaturesThenCreateTokensEffect(new XValue(), mutagenToken()));
+                .addSpellEffect(DealDamageEffect.toTargetCreature(new XValue()));
+        addSpellEffect(mutagenToken().withAmount(
+                AmountThisWay.permanentsDealtDamage(new PermanentIsCreaturePredicate())));
     }
 
     private static CreateTokenEffect mutagenToken() {

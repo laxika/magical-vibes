@@ -340,6 +340,7 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -1265,6 +1266,9 @@ public class AmountEvaluationService {
                 && !thisWay.includesUnremoved()) {
             return results.outcome(thisWay.kind()).amount();
         }
+        if (thisWay.kind() == StepKind.DEAL_DAMAGE) {
+            return permanentsDealtDamage(gameData, ctx, entry, results.outcome(StepKind.DEAL_DAMAGE), thisWay.filter());
+        }
         if (thisWay.kind() == StepKind.PAY_MANA || thisWay.kind() == StepKind.PAY_ENERGY
                 || thisWay.kind() == StepKind.PAY_LIFE || thisWay.kind() == StepKind.SHUFFLE_INTO_LIBRARY
                 || thisWay.kind() == StepKind.DISCARD) {
@@ -1352,6 +1356,26 @@ public class AmountEvaluationService {
             total = combine(greatest, total, value == null ? 0 : value);
         }
         return thisWay.negativeKept() ? total : Math.max(0, total);
+    }
+
+    /**
+     * "For each creature dealt damage this way": the permanents a damage step dealt damage to, each once, that are still
+     * on the battlefield and match {@code filter} as they are now.
+     */
+    private int permanentsDealtDamage(GameData gameData, AmountContext ctx, StackEntry entry, StepOutcome dealt,
+                                      PermanentPredicate filter) {
+        FilterContext filterContext = FilterContext.of(gameData)
+                .withSourceControllerId(ctx.controllerId())
+                .withSourceCardId(entry.getCard() == null ? null : entry.getCard().getId());
+        int count = 0;
+        for (UUID id : new LinkedHashSet<>(dealt.objectIds())) {
+            Permanent permanent = gameQueryService.findPermanentById(gameData, id);
+            if (permanent != null && predicateEvaluationService.matchesPermanentPredicate(permanent, filter,
+                    filterContext)) {
+                count++;
+            }
+        }
+        return count;
     }
 
     /** {@code value} added to a running total, or the greater of the two for a {@code GREATEST} amount. */

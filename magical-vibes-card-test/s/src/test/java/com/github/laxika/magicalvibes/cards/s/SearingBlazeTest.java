@@ -92,6 +92,23 @@ class SearingBlazeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A targeted planeswalker is still dealt damage when the creature changes controller")
+    void planeswalkerStillDamagedWhenCreatureChangesController() {
+        Permanent planeswalker = harness.enterBattlefieldAndReturn(player2, new JaceTheMindSculptor());
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new LeatherbackBaloth());
+        harness.setHand(player1, List.of(new SearingBlaze()));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.castInstant(player1, 0, List.of(planeswalker.getId(), creature.getId()));
+        gd.playerBattlefields.get(player2.getId()).remove(creature);
+        gd.playerBattlefields.get(player1.getId()).add(creature);
+        harness.passBothPriorities();
+
+        assertThat(planeswalker.getCounterCount(CounterType.LOYALTY)).isEqualTo(2);
+        assertThat(creature.getMarkedDamage()).isZero();
+    }
+
+    @Test
     void landfallDealsThreeToPlaneswalkerAndCreature() {
         Permanent planeswalker = harness.enterBattlefieldAndReturn(player2, new JaceTheMindSculptor());
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new LeatherbackBaloth());

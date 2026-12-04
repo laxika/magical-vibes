@@ -1703,7 +1703,8 @@ public class AbilityActivationService {
     }
 
     private boolean targetsGraveyardCards(ActivatedAbility ability) {
-        return ability.getEffects().stream().anyMatch(effect ->
+        return EffectResolution.targetGraveyardCards(ability.getEffects()) != null
+                || ability.getEffects().stream().anyMatch(effect ->
                 effect instanceof TargetedGraveyardCardsEffect targetCards && !targetCards.targetPlayer()
                         || effect instanceof ReturnTargetCardsFromGraveyardToHandEffect
                         || effect instanceof ExileCardsFromGraveyardEffect

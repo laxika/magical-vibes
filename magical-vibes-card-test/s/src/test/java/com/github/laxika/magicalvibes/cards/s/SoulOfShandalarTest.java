@@ -158,8 +158,8 @@ class SoulOfShandalarTest extends BaseCardTest {
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    @DisplayName("Cannot determine the creature's required controller when the planeswalker leaves")
-    void creatureIsNotDamagedWhenPlaneswalkerLeaves(boolean fromGraveyard) {
+    @DisplayName("The creature is still dealt damage when the targeted planeswalker leaves")
+    void creatureIsStillDamagedWhenPlaneswalkerLeaves(boolean fromGraveyard) {
         prepareAbility(fromGraveyard);
         Permanent jace = harness.addToBattlefieldAndReturn(player2, new JaceTheLivingGuildpact());
         jace.setCounterCount(CounterType.LOYALTY, 5);
@@ -171,8 +171,7 @@ class SoulOfShandalarTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(jace.getCard()));
         harness.passBothPriorities();
 
-        assertThat(bear.getMarkedDamage()).isZero();
-        assertThat(gd.playerBattlefields.get(player2.getId())).contains(bear);
+        harness.assertInGraveyard(player2, "Runeclaw Bear");
         harness.assertLife(player2, 20);
     }
 

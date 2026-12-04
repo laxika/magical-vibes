@@ -40,6 +40,22 @@ class SpinningWheelKickTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Deals no damage when the chosen creature left the battlefield before resolution")
+    void dealsNothingWhenTheSourceCreatureLeft() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new SpinningWheelKick()));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+
+        harness.castSorcery(player1, 0, 1, List.of(source.getId(), bear.getId()));
+        gd.playerBattlefields.get(player1.getId()).remove(source);
+        harness.passBothPriorities();
+
+        assertThat(bear.getMarkedDamage()).isZero();
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+    }
+
+    @Test
     @DisplayName("The source creature may also be a damage target")
     void sourceMayBeTargeted() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new HillGiant());

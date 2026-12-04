@@ -4,13 +4,15 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.PutTargetCardsFromGraveyardOnBottomOfLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasKeywordPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -50,7 +52,11 @@ public class BowOfNylea extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 COST,
-                List.of(new PutTargetCardsFromGraveyardOnBottomOfLibraryEffect(null, 4)),
-                "{1}{G}, {T}: Put up to four target cards from your graveyard on the bottom of your library in any order."));
+                List.of(PutCardsIntoLibraryEffect.onBottom(Subjects.targetGraveyardCards(
+                        null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 4))),
+                "{1}{G}, {T}: Put up to four target cards from your graveyard on the bottom of your library in any order.",
+                List.of(new GraveyardCardPredicateTargetFilter(null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
+                0,
+                4));
     }
 }

@@ -160,6 +160,7 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryManaValueParityMatc
 import com.github.laxika.magicalvibes.model.filter.StackEntryManaValueAtMostAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryManaValueAtMostControlledCountPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryManaValueAtMostControllerGraveyardCountPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntrySharesColorOrManaValueWithImprintedCardPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryIsCopyPredicate;
@@ -438,8 +439,10 @@ public class TargetLegalityService {
                 return;
             }
         }
+        // "Up to N target cards in graveyards" named by the ability's steps (Bow of Nylea).
+        CardSubject.TargetGraveyardCards targetGraveyardCards = EffectResolution.targetGraveyardCards(effects);
         if (targetCardIds.isEmpty()) {
-            boolean zeroTargetsAllowed = effects.stream().anyMatch(effect ->
+            boolean zeroTargetsAllowed = targetGraveyardCards != null || effects.stream().anyMatch(effect ->
                     effect instanceof TargetedGraveyardCardsEffect targetCards && !targetCards.targetPlayer()
                             || effect instanceof ExileCardsFromGraveyardEffect
                             || effect instanceof ExileCardsEffect graveyardEffect
@@ -459,9 +462,17 @@ public class TargetLegalityService {
                 throw new IllegalStateException("Must select graveyard targets");
             }
         }
+        if (targetGraveyardCards != null) {
+            validateTargetedGraveyardCards(gameData, playerId, targetGraveyardCards.maxTargets(),
+                    targetGraveyardCards.filter(), targetGraveyardCards.scope(),
+                    targetGraveyardCards.singleGraveyard(), targetCardIds);
+            return;
+        }
         for (CardEffect effect : effects) {
             if (effect instanceof TargetedGraveyardCardsEffect libraryEffect && !libraryEffect.targetPlayer()) {
-                validateTargetedGraveyardCardLibraryEffect(gameData, playerId, libraryEffect, targetCardIds);
+                validateTargetedGraveyardCards(gameData, playerId, libraryEffect.maxTargets(),
+                        libraryEffect.filter(), libraryEffect.source(), libraryEffect.fromOtherGraveyards(),
+                        targetCardIds);
                 break;
             }
             if (effect instanceof ReturnCardFromGraveyardEffect returnEffect && returnEffect.targetGraveyard()) {
@@ -881,16 +892,15 @@ public class TargetLegalityService {
     }
 
     /**
-     * Validates an activated effect that moves up to N target cards from one graveyard into a
-     * library. No more than N distinct cards may be chosen, each still in a graveyard and matching
-     * the filter, and — for the non-controller scopes — all in the same graveyard.
+     * Validates up to {@code maxTargets} target cards in graveyards of {@code scope} ({@code 0}: any number): distinct
+     * cards, each still in a graveyard of that scope and matching {@code filter}, all in one graveyard where
+     * {@code singleGraveyard} says so.
      */
-    private void validateTargetedGraveyardCardLibraryEffect(GameData gameData, UUID playerId,
-                                                            TargetedGraveyardCardsEffect effect,
-                                                            List<UUID> targetCardIds) {
-        if (effect.maxTargets() != 0
-                && targetCardIds.size() > effect.maxTargets()) {
-            throw new IllegalStateException("Cannot target more than " + effect.maxTargets() + " cards");
+    private void validateTargetedGraveyardCards(GameData gameData, UUID playerId, int maxTargets,
+                                                CardPredicate filter, GraveyardSearchScope scope,
+                                                boolean singleGraveyard, List<UUID> targetCardIds) {
+        if (maxTargets != 0 && targetCardIds.size() > maxTargets) {
+            throw new IllegalStateException("Cannot target more than " + maxTargets + " cards");
         }
         if (new HashSet<>(targetCardIds).size() != targetCardIds.size()) {
             throw new IllegalStateException("Cannot target the same card twice");
@@ -902,21 +912,18 @@ public class TargetLegalityService {
             if (card == null) {
                 throw new IllegalStateException("Target card not found in any graveyard");
             }
-            if (effect.filter() != null
-                    && !predicateEvaluationService.matchesCardPredicate(card, effect.filter(), null, gameData)) {
-                throw new IllegalStateException("Target card must be a "
-                        + CardPredicateUtils.describeFilter(effect.filter()));
+            if (filter != null && !predicateEvaluationService.matchesCardPredicate(card, filter, null, gameData)) {
+                throw new IllegalStateException("Target card must be a " + CardPredicateUtils.describeFilter(filter));
             }
             UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
-            if (!effect.fromOtherGraveyards()) {
-                if (ownerId != null && !ownerId.equals(playerId)) {
-                    throw new IllegalStateException("Target must be in your graveyard");
-                }
-                continue;
+            if (scope == GraveyardSearchScope.CONTROLLERS_GRAVEYARD && ownerId != null && !ownerId.equals(playerId)) {
+                throw new IllegalStateException("Target must be in your graveyard");
             }
-            if (effect.source() == GraveyardSearchScope.OPPONENT_GRAVEYARD
-                    && ownerId != null && ownerId.equals(playerId)) {
+            if (scope == GraveyardSearchScope.OPPONENT_GRAVEYARD && ownerId != null && ownerId.equals(playerId)) {
                 throw new IllegalStateException("Target must be in an opponent's graveyard");
+            }
+            if (!singleGraveyard) {
+                continue;
             }
             if (sharedOwnerId == null) {
                 sharedOwnerId = ownerId;
@@ -3978,14 +3985,16 @@ public class TargetLegalityService {
                             entry.markTargetIllegal(i);
                         }
                     }
-                } else if (entry.getEffectsToResolve().stream().anyMatch(
-                        com.github.laxika.magicalvibes.model.effect.DealDamageToTargetAndUpToCreaturesThatPlayerControlsEffect.class::isInstance)) {
-                    // A targeted planeswalker anchors "that planeswalker's controller": only the creature
-                    // whose controller differs from the planeswalker's current controller becomes
-                    // illegal (a planeswalker that left the battlefield has no controller to match).
-                    Permanent anchor = gameQueryService.findPermanentById(gameData, declaredTargetIds.getFirst());
-                    UUID requiredControllerId = anchor == null ? null
-                            : gameQueryService.findPermanentController(gameData, anchor.getId());
+                } else if (targetFilters.getFirst() instanceof AnyTargetPredicateTargetFilter
+                        && gameQueryService.findPermanentById(gameData, declaredTargetIds.getFirst()) != null) {
+                    // A first target declared as "target player or planeswalker" anchors "that player or that
+                    // planeswalker's controller": a targeted planeswalker's controller is the one the later targets
+                    // must match, so only a later target whose controller differs becomes illegal and the
+                    // planeswalker is still dealt its damage (Searing Blaze's ruling: "if either target is illegal by
+                    // the time Searing Blaze resolves, it still deals damage to the other target"). Once the
+                    // planeswalker has left, the targets still legal only have to share a controller, below.
+                    UUID requiredControllerId = gameQueryService.findPermanentController(
+                            gameData, declaredTargetIds.getFirst());
                     for (int i = 1; i < declaredTargetIds.size(); i++) {
                         UUID targetControllerId = controllerForMultiTargetConstraint(gameData, declaredTargetIds.get(i));
                         if (targetLegal[i] && !java.util.Objects.equals(requiredControllerId, targetControllerId)) {

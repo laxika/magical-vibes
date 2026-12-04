@@ -4,8 +4,11 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.CardTypesAmongCardsDiscardedThisWay;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.FilterContext;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.DepartureResult;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -522,6 +525,45 @@ class ResolutionScratchpadAmountTest {
     void inGraveyardCountOfAnotherStepIsRefused() {
         assertThatThrownBy(() -> new AmountThisWay(StepKind.DISCARD, AmountThisWay.Stat.IN_GRAVEYARD, null, false,
                 false, false, new CardTypePredicate(CardType.LAND)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("A damage step counts each permanent it dealt damage to once, if it still matches the filter")
+    void damageStepCountsMatchingPermanentsDealtDamage() {
+        Permanent creature = new Permanent(new Card());
+        Permanent planeswalker = new Permanent(new Card());
+        UUID gone = UUID.randomUUID();
+        entry.recordStep(StepKind.DEAL_DAMAGE, new StepOutcome(7,
+                List.of(creature.getId(), creature.getId(), planeswalker.getId(), gone), List.of()));
+        PermanentIsCreaturePredicate isCreature = new PermanentIsCreaturePredicate();
+        when(gameQueryService.findPermanentById(gd, creature.getId())).thenReturn(creature);
+        when(gameQueryService.findPermanentById(gd, planeswalker.getId())).thenReturn(planeswalker);
+        when(predicateEvaluationService.matchesPermanentPredicate(eq(creature), eq(isCreature),
+                any(FilterContext.class))).thenReturn(true);
+        when(predicateEvaluationService.matchesPermanentPredicate(eq(planeswalker), eq(isCreature),
+                any(FilterContext.class))).thenReturn(false);
+
+        assertThat(evaluate(AmountThisWay.permanentsDealtDamage(isCreature))).isEqualTo(1);
+        assertThat(evaluate(new AmountThisWay(StepKind.DEAL_DAMAGE))).isEqualTo(7);
+    }
+
+    @Test
+    @DisplayName("A damage step that dealt no damage to a permanent counts none")
+    void damageStepWithoutPermanentsCountsNone() {
+        entry.recordStep(StepKind.DEAL_DAMAGE, new StepOutcome(3, List.of(), List.of(UUID.randomUUID())));
+
+        assertThat(evaluate(AmountThisWay.permanentsDealtDamage(new PermanentIsCreaturePredicate()))).isZero();
+    }
+
+    @Test
+    @DisplayName("Only a removal step or a damage step's count takes a permanent filter")
+    void permanentFilterOfAnotherStepIsRefused() {
+        assertThatThrownBy(() -> new AmountThisWay(StepKind.TAP, AmountThisWay.Stat.AMOUNT,
+                new PermanentIsCreaturePredicate(), false, false, false))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new AmountThisWay(StepKind.DEAL_DAMAGE, AmountThisWay.Stat.AMOUNT,
+                new PermanentIsCreaturePredicate(), true, false, false))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

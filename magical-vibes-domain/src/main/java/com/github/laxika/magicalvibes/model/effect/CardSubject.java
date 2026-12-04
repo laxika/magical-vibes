@@ -428,9 +428,12 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      * "Up to three target cards from a single graveyard", "up to four target cards in your graveyard": every card the
      * spell targets in a graveyard of {@code scope}, while it is still there and matches {@code filter}; an illegal
      * target is not named (CR 608.2b). It declares no target: the card declares the targets
-     * ({@code target(new GraveyardCardPredicateTargetFilter(filter, scope), 0, maxTargets)}), and as the spell is cast
-     * it is how the cast path knows to ask for up to {@code maxTargets} of them, from one graveyard where
-     * {@code singleGraveyard} says so. So several steps of the spell can read the same targets: a put, a choice among
+     * ({@code target(new GraveyardCardPredicateTargetFilter(filter, scope), 0, maxTargets)}; an activated ability its
+     * target filters, {@code List.of(new GraveyardCardPredicateTargetFilter(filter, scope))}, min 0, max
+     * {@code maxTargets}), and as the spell is cast or the ability activated it is how the cast and activation paths
+     * know to ask for up to {@code maxTargets} of them, from one graveyard where {@code singleGraveyard} says so; a
+     * triggered ability's target group of graveyard cards is its graveyard target (The Moonbase's
+     * {@code PutCardsOntoBattlefieldEffect}). So several steps of the spell can read the same targets: a put, a choice among
      * them, and "the rest" ({@link Except}). The steps that can name it are {@code PutCardsIntoLibraryEffect},
      * {@code PutCardsIntoHandEffect} and {@code ChooseCardEffect} (found by
      * {@code EffectResolution.targetGraveyardCards}).

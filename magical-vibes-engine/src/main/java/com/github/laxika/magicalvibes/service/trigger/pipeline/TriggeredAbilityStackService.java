@@ -1085,7 +1085,8 @@ public class TriggeredAbilityStackService extends StackDoor {
             putWithRandomGraveyardTarget(gameData, entry, randomGraveyardTarget);
         } else if (choosing.stream().anyMatch(CardEffect::targetChosenAtRandom)) {
             putWithRandomTarget(gameData, sourcePermanent, entry, choosing);
-        } else if (choosing.stream().anyMatch(TriggeredAbilityStackService::choosesGraveyardCard)
+        } else if (choosing.stream().anyMatch(effect -> choosesGraveyardCard(effect)
+                || choosesDeclaredGraveyardCards(card, effect))
                 && !targetGroupsOf(card, entry, choosing).isEmpty()
                 && (targetGroupsOf(card, entry, choosing).size() > 1 || card.getMultiTargetConstraint() != null)) {
             // A graveyard card and other targets of the card's groups ("up to one other target creature you control …
@@ -1100,6 +1101,7 @@ public class TriggeredAbilityStackService extends StackDoor {
                     List.copyOf(entry.getRepeatedAdditionalCosts()))
                     .withEventValue(entry.getEventValue()).withTriggerRecord(entry));
         } else if (choosing.stream().anyMatch(effect -> choosesGraveyardCard(effect)
+                || choosesDeclaredGraveyardCards(card, effect)
                 // An ability a resolution made chooses the graveyard cards its effect describes as it goes on the
                 // stack ("when you do, return up to that many target … cards from your graveyard", Loamcrafter Faun),
                 // and so does an entering permanent's own ability ("return up to two target land cards from your
@@ -1222,6 +1224,19 @@ public class TriggeredAbilityStackService extends StackDoor {
             }
         }
         return null;
+    }
+
+    /**
+     * Whether {@code card} binds {@code effect}, which declares no target of its own, to a target group of graveyard
+     * cards: the group's declaration is the ability's graveyard target ("for each opponent, choose up to one target
+     * creature card in that player's graveyard. Put those cards onto the battlefield", The Moonbase), chosen as the
+     * ability goes on the stack (CR 603.3d).
+     */
+    private static boolean choosesDeclaredGraveyardCards(Card card, CardEffect effect) {
+        int group = card.getEffectTargetIndex(effect);
+        return effect.targetSpec().declaredTarget() == null && group >= 0 && group < card.getTargetGroups().size()
+                && card.getTargetGroups().get(group).getFilter()
+                instanceof com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
     }
 
     /** Whether {@code effect} chooses a graveyard card as its ability goes on the stack (CR 603.3d). */

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.target;
 
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -368,6 +369,67 @@ class TargetLegalityServiceTest {
                 gd, player1Id, List.of(effect), List.of(target.getId()), source.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Target card must be a");
+    }
+
+    @Nested
+    @DisplayName("Up to N target cards in graveyards named by a step")
+    class TargetGraveyardCardsSubject {
+
+        private CardEffect putOnBottom(GraveyardSearchScope scope, int upTo) {
+            return PutCardsIntoLibraryEffect.onBottom(Subjects.targetGraveyardCards(null, scope, upTo));
+        }
+
+        private Card inGraveyard(UUID ownerId) {
+            Card card = createCreature("Graveyard card", CardColor.GREEN);
+            lenient().when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
+            lenient().when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(ownerId);
+            return card;
+        }
+
+        @Test
+        @DisplayName("Accepts no targets and up to N distinct cards from your graveyard")
+        void acceptsUpToNCardsFromYourGraveyard() {
+            CardEffect effect = putOnBottom(GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2);
+            Card first = inGraveyard(player1Id);
+            Card second = inGraveyard(player1Id);
+
+            sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect), List.of());
+            sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
+                    List.of(first.getId(), second.getId()));
+        }
+
+        @Test
+        @DisplayName("Rejects more than N cards, the same card twice and a card in another player's graveyard")
+        void rejectsTooManyDuplicateAndForeignCards() {
+            CardEffect effect = putOnBottom(GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2);
+            Card first = inGraveyard(player1Id);
+            Card second = inGraveyard(player1Id);
+            Card third = inGraveyard(player1Id);
+            Card foreign = inGraveyard(player2Id);
+
+            assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
+                    List.of(first.getId(), second.getId(), third.getId())))
+                    .isInstanceOf(IllegalStateException.class).hasMessage("Cannot target more than 2 cards");
+            assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
+                    List.of(first.getId(), first.getId())))
+                    .isInstanceOf(IllegalStateException.class).hasMessage("Cannot target the same card twice");
+            assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
+                    List.of(foreign.getId())))
+                    .isInstanceOf(IllegalStateException.class).hasMessage("Target must be in your graveyard");
+        }
+
+        @Test
+        @DisplayName("From a single graveyard, rejects cards from two graveyards")
+        void singleGraveyardRejectsTwoGraveyards() {
+            CardEffect effect = PutCardsIntoLibraryEffect.shuffledIn(Subjects.targetGraveyardCards(
+                    null, GraveyardSearchScope.ALL_GRAVEYARDS, 3).fromASingleGraveyard());
+            Card own = inGraveyard(player1Id);
+            Card foreign = inGraveyard(player2Id);
+
+            assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
+                    List.of(own.getId(), foreign.getId())))
+                    .isInstanceOf(IllegalStateException.class).hasMessage("All targets must be in a single graveyard");
+        }
     }
 
     private Permanent addPermanent(UUID playerId, Card card) {

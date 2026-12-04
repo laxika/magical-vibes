@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -131,6 +132,43 @@ class BowOfNyleaTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getId)
                 .containsExactly(libraryCard.getId(), second.getId(), first.getId());
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A targeted card that left the graveyard stays where it is while the others go on the bottom")
+    void cardThatLeftTheGraveyardIsNotPutOnTheBottom() {
+        Permanent bow = addBow();
+        Card stays = new Forest();
+        Card leaves = new NessianCourser();
+        harness.setGraveyard(player1, List.of(stays, leaves));
+        harness.setLibrary(player1, List.of());
+
+        harness.activateAbilityWithGraveyardTargets(player1, bowIndex(bow), 3,
+                List.of(stays.getId(), leaves.getId()));
+        gd.playerGraveyards.get(player1.getId()).remove(leaves);
+        gd.playerHands.get(player1.getId()).add(leaves);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(stays);
+        assertThat(gd.playerHands.get(player1.getId())).contains(leaves);
+    }
+
+    @Test
+    @DisplayName("Offers only the cards in your own graveyard as targets")
+    void offersOnlyCardsInYourGraveyard() {
+        Permanent bow = addBow();
+        Card own = new Forest();
+        Card foreign = new NessianCourser();
+        harness.setGraveyard(player1, List.of(own));
+        harness.setGraveyard(player2, List.of(foreign));
+
+        var ability = bow.getCard().getActivatedAbilities(Zone.BATTLEFIELD).get(3);
+        var targets = harness.getValidTargetService().computeValidTargetsForAbility(
+                gd, bow.getCard(), ability, player1.getId(), bowIndex(bow));
+
+        assertThat(targets.validGraveyardCardIds()).containsExactly(own.getId());
+        assertThat(targets.minTargets()).isZero();
+        assertThat(targets.maxTargets()).isEqualTo(4);
     }
 
     @Test

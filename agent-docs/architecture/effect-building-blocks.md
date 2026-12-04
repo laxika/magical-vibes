@@ -478,7 +478,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `chosenManaValue()`, `chosenToughness()` (any card-recording step, MILL / CHOOSE / SEARCH / DISCARD / PUT_INTO_LIBRARY, reads
   POWER, TOUGHNESS and MANA_VALUE; a card put into a library from a graveyard as it was there, `putIntoLibraryPower()`, Dead
   Reckoning), `.greatest()` ("the greatest mana value among the milled cards", `greatestMilledManaValue()`, Heretic's Punishment;
-  entry 16 C78), `revealedCards(filter)`, `revealedManaValue()`. A power, toughness or mana value compared with an amount
+  entry 16 C78), `revealedCards(filter)`, `revealedManaValue()`, `permanentsDealtDamage(filter)` ("for each creature dealt
+  damage this way": the permanents a DEAL_DAMAGE step dealt damage to, Shellshock; entry 16 C80). A power, toughness or mana value compared with an amount
   ("toughness less than the exploited creature's toughness", "power less than the number of Islands you control") is
   `PermanentStatAmountPredicate`, bound once by its reader (`AmountEvaluationService.bindAmounts`; entry 16 C78).
 - Amass (`AmassGoblinsEffect`, `.by(player)` for "its controller amasses") resolves as steps: the Army token, a CHOOSE
@@ -526,7 +527,9 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `topmostCardInYourLibrary(filter)`, `cardsInLibraries(players, filter)` (only for `ChooseCardEffect.atRandom`), `cardsOutsideTheGame`,
   `exiledWithSourceMatching(filter)` (a face-down card matches nothing, CR 406.3a), `exiledWithSourceBy(link, filter)` (CR 607.2a,
   607.5), `exiledWithSourceUnlinked(filter)`, `exiledAsCost()`, `targetGraveyardCards(filter, scope, n)` (non-target; the card's target
-  group declares them), `cardsInGraveyards(players, filter)`; `sourceCard()` in exile is checked against its exile stay.
+  group declares them: a spell's cast path and an activated ability's activation path read the subject, a trigger's
+  target group of graveyard cards is its graveyard target, The Moonbase; an activated ability declares them with
+  `List.of(new GraveyardCardPredicateTargetFilter(filter, scope))`, min 0, max n, Bow of Nylea; entry 16 C80), `cardsInGraveyards(players, filter)`; `sourceCard()` in exile is checked against its exile stay.
 - `SubjectResolutionService` helpers: `namesPlayer` (judges `controllerOf(attached())`, `ownerOf(source())`, `controllerOf(source())`,
   `activePlayer()`, `except(...)`), `namedCards` (static card subjects), `namesExiledCard`, `cardsToDuplicate` (last known, CR 608.2h),
   `spellOnStack`, `damageSourceIds`, `cardTypes` / `creatureTypes` (live or last known), `bindChosenValues` (chosen type, card type,

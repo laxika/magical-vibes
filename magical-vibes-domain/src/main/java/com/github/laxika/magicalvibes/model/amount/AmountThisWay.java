@@ -87,6 +87,9 @@ import java.util.Set;
  * and its {@link Stat#MANA_VALUE} "that card's mana value" ({@link #discardedManaValue()}) (its {@link Stat#TOUGHNESS}
  * likewise), each discarded card as it is now wherever it went.
  *
+ * <p>A damage step's count with a {@code filter} is "for each creature dealt damage this way"
+ * ({@link #permanentsDealtDamage}): the permanents it dealt damage to that match the filter as they are now.
+ *
  * <p>{@code includesUnremoved} ({@link #includingUnremoved()}) widens a count over a destroy step that records its
  * departures to every permanent its instruction applied to, those that weren't destroyed (indestructible, regenerated,
  * a shield counter) included: "for each of those permanents, its controller creates …" (Soul of Emancipation), "the
@@ -96,7 +99,8 @@ import java.util.Set;
  *
  * @param kind               the kind of step read
  * @param stat               what is read from it
- * @param filter             only the removed permanents that match it count; {@code null} for all of them
+ * @param filter             only the removed permanents (the permanents a damage step dealt damage to) that match it
+ *                           count; {@code null} for all of them
  * @param yours              only the removed permanents the amount's controller controlled count
  * @param includesUnremoved  every permanent the destroy step applied to counts, not only those it destroyed
  * @param negativeKept       a negative power or toughness total is the amount, for an effect that sets a power or
@@ -189,9 +193,10 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
         if (aggregate == Aggregate.GREATEST && (!objectStat || negativeKept)) {
             throw new IllegalArgumentException("Only a power, toughness or mana value has a greatest: " + stat);
         }
-        if ((stat == Stat.DIED || stat == Stat.COLORS || filter != null) && !removal) {
-            throw new IllegalArgumentException(
-                    "Only a sacrifice or destroy step records what it removed, its colors and whether it died: " + kind);
+        boolean damagedPermanents = kind == StepKind.DEAL_DAMAGE && stat == Stat.AMOUNT && filter != null && !yours;
+        if ((stat == Stat.DIED || stat == Stat.COLORS || filter != null) && !removal && !damagedPermanents) {
+            throw new IllegalArgumentException("Only a sacrifice or destroy step records what it removed, its colors "
+                    + "and whether it died, and a damage step's count of the permanents dealt damage: " + kind);
         }
         boolean byPlayer = kind == StepKind.PAY_MANA || kind == StepKind.PAY_ENERGY || kind == StepKind.PAY_LIFE
                 || kind == StepKind.SHUFFLE_INTO_LIBRARY || kind == StepKind.DISCARD;
@@ -283,6 +288,17 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
     /** "For each creature that died this way": how many of what the most recent removal step removed died. */
     public static AmountThisWay died(StepKind kind) {
         return new AmountThisWay(kind, Stat.DIED);
+    }
+
+    /**
+     * "For each creature dealt damage this way" (Shellshock): how many of the permanents the most recent
+     * {@link StepKind#DEAL_DAMAGE} step dealt damage to match {@code filter}, each counted once and judged as it is now
+     * (a permanent dealt lethal damage is still on the battlefield until state-based actions are checked, CR 704.3); a
+     * permanent the damage was redirected to counts, one whose damage was all prevented was dealt none and doesn't.
+     */
+    public static AmountThisWay permanentsDealtDamage(PermanentPredicate filter) {
+        return new AmountThisWay(StepKind.DEAL_DAMAGE, Stat.AMOUNT, Objects.requireNonNull(filter, "filter"), false,
+                false, false);
     }
 
     /** "For each nontoken creature destroyed this way": this amount over only the removed permanents matching it. */

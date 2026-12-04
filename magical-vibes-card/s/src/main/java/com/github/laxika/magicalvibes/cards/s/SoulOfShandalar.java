@@ -5,9 +5,11 @@ import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.DealDamageToTargetAndUpToCreaturesThatPlayerControlsEffect;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsPlaneswalkerPredicate;
@@ -48,7 +50,9 @@ public class SoulOfShandalar extends Card {
     }
 
     private static CardEffect damageEffect() {
-        return new DealDamageToTargetAndUpToCreaturesThatPlayerControlsEffect(3, 3, 1, false, false);
+        return SequenceEffect.simultaneous(
+                DealDamageEffect.toAnyTargetInGroup(3, 0),
+                DealDamageEffect.toTargetOfGroup(1, new Fixed(3)));
     }
 
     /**
