@@ -48,8 +48,9 @@ import java.util.UUID;
  * <p>The effect's controller creates the tokens, unless {@code tokenController} names other players
  * ({@link #forController(PlayerSubject)}: "each player except that creature's controller creates a token that's a copy
  * of it", "each opponent who accepted creates one", "target opponent creates a token that's a copy of it"): each of
- * them creates the copies, owns them and controls them (CR 111.2), in the order the subject names them. {@code null} is
- * the effect's controller.
+ * them creates the copies, owns them and controls them (CR 111.2), in the order the subject names them;
+ * {@code itsChooser()} over {@code thisWay(CHOOSE)} has each permanent copied by the player who chose it ("each player
+ * creates a token that's a copy of the creature they chose"). {@code null} is the effect's controller.
  *
  * <p>{@code exceptions} holds the copy exceptions the flat components don't spell (CR 707.9b; {@link CopyExceptions}),
  * and {@code dynamicInitialCounters} the counters each token enters with whose number is measured as the effect
@@ -145,6 +146,9 @@ public record CreateTokenCopyOfTargetPermanentEffect(
         dynamicInitialCounters = dynamicInitialCounters == null ? Map.of() : Map.copyOf(dynamicInitialCounters);
         if (tokenController instanceof PlayerSubject.You) {
             tokenController = null;
+        }
+        if (tokenController instanceof PlayerSubject.ItsChooser && !(subject instanceof PermanentSubject.ThisWay)) {
+            throw new IllegalArgumentException("Each chooser copies what they chose this way: " + subject);
         }
         if (tokenController != null && (createForTargetController || chooseAttackTarget || tappedAndAttacking)) {
             throw new IllegalArgumentException("A token controller subject replaces createForTargetController and "

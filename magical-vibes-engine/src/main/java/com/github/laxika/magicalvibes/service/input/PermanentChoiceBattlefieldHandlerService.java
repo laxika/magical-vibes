@@ -264,9 +264,6 @@ public class PermanentChoiceBattlefieldHandlerService {
 
     private final GainControlOfDefendingPlayerCreatureAndAttackEffectHandler gainControlOfDefendingPlayerCreatureAndAttackEffectHandler;
 
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.OrderOfSuccessionEffectHandler orderOfSuccessionEffectHandler;
-
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerChoosesCreatureToLeftThenCreatesMenaceCopyEffectHandler eachPlayerChoosesCreatureToLeftThenCreatesMenaceCopyEffectHandler;
 
 
 
@@ -670,31 +667,6 @@ public class PermanentChoiceBattlefieldHandlerService {
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
         }
     }
-
-    public void handleOrderOfSuccessionChoice(GameData gameData, UUID permanentId,
-            PermanentChoiceContext.OrderOfSuccession context) {
-        orderOfSuccessionEffectHandler.completeChoice(gameData, permanentId, context);
-
-        // More players may still need to choose — leave the parked resolution until all are done.
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleCaughtInAParallelUniverseCreatureChoice(GameData gameData, UUID permanentId,
-            PermanentChoiceContext.CaughtInAParallelUniverseCreatureChoice context) {
-        eachPlayerChoosesCreatureToLeftThenCreatesMenaceCopyEffectHandler.completeChoice(
-                gameData, permanentId, context);
-
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
 
     public void handleEachOpponentChoosesCreatureForTokenCopy(GameData gameData, UUID permanentId,
             PermanentChoiceContext.EachOpponentChoosesCreatureForTokenCopy context) {

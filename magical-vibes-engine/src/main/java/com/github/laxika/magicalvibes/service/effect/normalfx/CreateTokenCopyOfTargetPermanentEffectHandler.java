@@ -437,7 +437,8 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
                 ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         if (effect.tokenController() != null) {
             Card copySource = copySourceFor(targetPermanent);
-            for (UUID creatorId : subjectResolutionService.players(gameData, entry, effect, effect.tokenController())) {
+            for (UUID creatorId : subjectResolutionService.playersFor(gameData, entry, effect,
+                    effect.tokenController(), targetId)) {
                 tokenCopySupport.createTokenCopies(gameData, entry, Collections.nCopies(copyCount, copySource),
                         sourcePermanent, creatorId, effect, null);
             }
@@ -486,7 +487,8 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
         Permanent sourcePermanent = entry.getSourcePermanentId() == null
                 ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         if (effect.tokenController() != null) {
-            for (UUID creatorId : subjectResolutionService.players(gameData, entry, effect, effect.tokenController())) {
+            for (UUID creatorId : subjectResolutionService.playersFor(gameData, entry, effect,
+                    effect.tokenController(), targetId)) {
                 tokenCopySupport.createTokenCopies(gameData, entry, Collections.nCopies(copyCount, lastKnownCard),
                         sourcePermanent, creatorId, effect, null);
             }

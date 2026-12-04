@@ -299,6 +299,20 @@ public record StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds
     }
 
     /**
+     * The players who chose {@code objectId} in this choice step, in the order they chose ("the creature they chose"):
+     * from its choices when several players chose, else {@code soleChooserId} when the step chose it.
+     */
+    public List<UUID> whoChose(UUID objectId, UUID soleChooserId) {
+        if (objectId == null) {
+            return List.of();
+        }
+        if (choices.isEmpty()) {
+            return objectIds.contains(objectId) ? List.of(soleChooserId) : List.of();
+        }
+        return choices.stream().filter(choice -> objectId.equals(choice.objectId())).map(Choice::chooserId).toList();
+    }
+
+    /**
      * How many times {@code objectId} was chosen in this choice step ("each player ... puts a doom counter on it": a
      * permanent two players chose gets two): its choices when several players chose, else 1 when the step chose it.
      */

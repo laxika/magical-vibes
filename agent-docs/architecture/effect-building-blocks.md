@@ -119,7 +119,10 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `thisWay(CHOOSE)` (the step keeps who chose what, `StepOutcome.choices`: a counter per choice, a permanent two chose
   getting two, is `AmountThisWay.timesChosen()`, Eye of Doom; "damage to each opponent equal to the power of the creature
   they exiled" `DealDamageEffect.eachEvaluatedFor(AmountThisWay.exiledPower().controlledByYou(), eachOpponent())` after
-  the exile, Ol Rin's Searing Light), or "the rest" over `except(set, thisWay(CHOOSE))` (`SacrificeSelfEffect` sacrifices such a set, each by its controller), and `EachPlayerMayEffect` (each says yes or no, then X once over `acceptedPlayers()`; "each who doesn't" a later step over
+  the exile, Ol Rin's Searing Light; "each player gains control of / creates a token copy of the creature they chose", each
+  object to its own chooser, is the verb's player as `itsChooser()`: `GainControlOfTargetEffect...gainedBy(itsChooser())`, one
+  control change for all, and `CreateTokenCopyOfTargetPermanentEffect...forController(itsChooser())`: Order of Succession,
+  Caught in a Parallel Universe, entry 16 C48), or "the rest" over `except(set, thisWay(CHOOSE))` (`SacrificeSelfEffect` sacrifices such a set, each by its controller), and `EachPlayerMayEffect` (each says yes or no, then X once over `acceptedPlayers()`; "each who doesn't" a later step over
   `except(players, acceptedPlayers())`, "for each who did" `PlayerCount(acceptedPlayers())`; only those who could do X as deciders,
   `matching(eachPlayer(), new PlayerCanBeMadeToDiscardPredicate())`, CR 608.2d). An "X or Y" offer to each opponent whose "who didn't"
   get the rest is `UnlessPaysEffect.eachUnless` with the offer as the ransom (`AnyOfCost` for "discard a card or sacrifice a permanent").

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
+import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
@@ -63,7 +64,7 @@ public class GainControlOfTargetEffectHandler implements NormalEffectHandlerBean
         if (gainers.isEmpty()) {
             return;
         }
-        Gain gain = new Gain(gainers.getFirst());
+        Gain gain = new Gain(e.gainer() instanceof PlayerSubject.ItsChooser ? gainers : List.of(gainers.getFirst()));
         Duration duration = e.duration();
         if (Duration.PERMANENT.equals(duration)) {
             resolvePermanent(gameData, entry, e, gain);
@@ -82,29 +83,31 @@ public class GainControlOfTargetEffectHandler implements NormalEffectHandlerBean
             throw new IllegalArgumentException("Unsupported control duration: " + duration);
         }
         entry.recordStep(StepKind.GAIN_CONTROL, new StepOutcome(gain.changed().size(), List.copyOf(gain.held()),
-                List.of(gain.playerId())));
+                gain.playerIds()));
     }
 
     /**
-     * Who gains control, the permanents now held by that player under this effect ("untap those creatures", "they gain
-     * haste": also one that player already controlled) and, of those, the ones whose controller changed ("for each one
-     * they gained control of this way").
+     * Who gains control (each permanent's own chooser for {@code itsChooser()}, else one player), the permanents now
+     * held by their gainer under this effect ("untap those creatures", "they gain haste": also one that player already
+     * controlled) and, of those, the ones whose controller changed ("for each one they gained control of this way").
      */
-    private record Gain(UUID playerId, List<UUID> held, List<UUID> changed) {
+    private record Gain(List<UUID> playerIds, List<UUID> held, List<UUID> changed) {
 
-        Gain(UUID playerId) {
-            this(playerId, new ArrayList<>(), new ArrayList<>());
+        Gain(List<UUID> playerIds) {
+            this(playerIds, new ArrayList<>(), new ArrayList<>());
         }
     }
 
     /**
      * Gives {@code gain}'s player control of {@code targets} as one simultaneous event ("gain control of all creatures":
-     * every control effect begins before any permanent moves), noting each it now holds and each whose controller
-     * changed; returns the permanents the control effect was applied to.
+     * every control effect begins before any permanent moves), or each target to the player who chose it ("each player
+     * gains control of the creature they chose", the same one event), noting each its gainer now holds and each whose
+     * controller changed; returns the permanents the control effect was applied to.
      */
     private List<Permanent> apply(GameData gameData, StackEntry entry, GainControlOfTargetEffect e, Gain gain,
                                   List<Permanent> targets, UUID sourcePermanentId) {
         List<Permanent> eligible = new ArrayList<>();
+        List<CreatureControlService.ControlGrant> grants = new ArrayList<>();
         Map<UUID, UUID> before = new HashMap<>();
         for (Permanent target : targets) {
             // A "for as long as it [matches]" that no longer holds as the effect begins does nothing (CR 611.2b).
@@ -117,18 +120,29 @@ public class GainControlOfTargetEffectHandler implements NormalEffectHandlerBean
             }
             eligible.add(target);
             before.put(target.getId(), gameQueryService.findPermanentController(gameData, target.getId()));
+            List<UUID> gainers = e.gainer() instanceof PlayerSubject.ItsChooser
+                    ? subjectResolutionService.playersFor(gameData, entry, e, e.gainer(), target.getId())
+                    : gain.playerIds();
+            gainers.forEach(gainer -> grants.add(new CreatureControlService.ControlGrant(target, gainer)));
         }
-        if (eligible.isEmpty()) {
+        if (grants.isEmpty()) {
             return List.of();
         }
-        List<Permanent> applied = creatureControlService.applyControlEffects(gameData, gain.playerId(), eligible,
-                e, e.duration(), sourcePermanentId, FaceDownVisibility.sourceName(gameData, entry));
+        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+        List<Permanent> applied = e.gainer() instanceof PlayerSubject.ItsChooser
+                ? creatureControlService.applyControlEffects(gameData, grants, e, e.duration(), sourcePermanentId,
+                        sourceName)
+                : creatureControlService.applyControlEffects(gameData, gain.playerIds().getFirst(), eligible, e,
+                        e.duration(), sourcePermanentId, sourceName);
         for (Permanent target : applied) {
-            if (!gain.playerId().equals(gameQueryService.findPermanentController(gameData, target.getId()))) {
+            UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
+            boolean gained = grants.stream().anyMatch(grant -> grant.permanent() == target
+                    && grant.newControllerId().equals(controllerId));
+            if (!gained) {
                 continue;
             }
             gain.held().add(target.getId());
-            if (!gain.playerId().equals(before.get(target.getId()))) {
+            if (!controllerId.equals(before.get(target.getId()))) {
                 gain.changed().add(target.getId());
             }
         }

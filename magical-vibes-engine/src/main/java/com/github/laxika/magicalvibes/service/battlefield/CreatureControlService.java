@@ -133,20 +133,45 @@ public class CreatureControlService {
     public List<Permanent> applyControlEffects(GameData gameData, UUID newControllerId, List<Permanent> targets,
                                                CardEffect wrappedEffect, Duration duration,
                                                UUID sourcePermanentId, String sourceCardName) {
-        List<Permanent> stamped = new ArrayList<>();
-        for (Permanent target : targets) {
-            UUID currentControllerId = gameData.findControllerOf(target);
-            if (currentControllerId != null && !currentControllerId.equals(newControllerId)
-                    && gameQueryService.cantBeControlledByOtherPlayers(gameData, target)) {
+        return applyControlEffects(gameData, targets.stream().map(target -> new ControlGrant(target, newControllerId))
+                .toList(), wrappedEffect, duration, sourcePermanentId, sourceCardName);
+    }
+
+    /**
+     * Gives each grant's player control of its permanent, all as one simultaneous event ("each player gains control of
+     * the creature they chose"): as {@link #applyControlEffects(GameData, UUID, List, CardEffect, Duration, UUID,
+     * String)}, each permanent's own new controller. A permanent granted to several players goes to the last of them,
+     * whose control effect is the latest (CR 613.7).
+     *
+     * @return the permanents a control effect was applied to, in the given order
+     */
+    public List<Permanent> applyControlEffects(GameData gameData, List<ControlGrant> grants,
+                                               CardEffect wrappedEffect, Duration duration,
+                                               UUID sourcePermanentId, String sourceCardName) {
+        List<ControlGrant> allowed = new ArrayList<>();
+        for (ControlGrant grant : grants) {
+            UUID currentControllerId = gameData.findControllerOf(grant.permanent());
+            if (currentControllerId != null && !currentControllerId.equals(grant.newControllerId())
+                    && gameQueryService.cantBeControlledByOtherPlayers(gameData, grant.permanent())) {
                 continue;
             }
+            allowed.add(grant);
+        }
+        List<Permanent> stamped = new ArrayList<>();
+        for (ControlGrant grant : allowed) {
             gameData.addFloatingEffect(new FloatingContinuousEffect(
-                    UUID.randomUUID(), sourceCardName, sourcePermanentId, newControllerId,
-                    wrappedEffect, target.getId(), null, null, duration, 0));
-            stamped.add(target);
+                    UUID.randomUUID(), sourceCardName, sourcePermanentId, grant.newControllerId(),
+                    wrappedEffect, grant.permanent().getId(), null, null, duration, 0));
+            if (!stamped.contains(grant.permanent())) {
+                stamped.add(grant.permanent());
+            }
         }
         recomputeControls(gameData, stamped);
         return stamped;
+    }
+
+    /** One permanent of a simultaneous control change and the player who gains control of it. */
+    public record ControlGrant(Permanent permanent, UUID newControllerId) {
     }
 
     /**

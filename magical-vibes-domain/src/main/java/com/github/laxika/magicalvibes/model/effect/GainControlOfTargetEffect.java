@@ -44,8 +44,10 @@ import java.util.Objects;
  *                           opponent chosen at random gains control of this enchantment" with
  *                           {@code targetPlayerChosenAtRandom()}, "an opponent may gain control of a creature you
  *                           control of their choice for as long as this creature remains on the battlefield" with
- *                           {@code acceptedPlayers()}); another player gains control only permanently, until end of
- *                           turn or while the source remains on the battlefield, with no rider
+ *                           {@code acceptedPlayers()}), or {@code itsChooser()} over {@code thisWay(CHOOSE)} for
+ *                           "each player gains control of the creature they chose" (each permanent to the player who
+ *                           chose it, all in one control change); another player gains control only permanently,
+ *                           until end of turn or while the source remains on the battlefield, with no rider
  */
 public record GainControlOfTargetEffect(Duration duration, CardSubtype grantedSubtype,
                                         boolean tapWhenControlLost,
@@ -65,6 +67,9 @@ public record GainControlOfTargetEffect(Duration duration, CardSubtype grantedSu
                         || grantedSubtype != null || tapWhenControlLost || opponentChoosesTarget)) {
             throw new IllegalArgumentException("Another player gains control permanently, until end of turn or "
                     + "while the source remains: " + gainer + " " + duration);
+        }
+        if (gainer instanceof PlayerSubject.ItsChooser && !(subject instanceof PermanentSubject.ThisWay)) {
+            throw new IllegalArgumentException("Each chooser gains control of what they chose this way: " + subject);
         }
     }
 

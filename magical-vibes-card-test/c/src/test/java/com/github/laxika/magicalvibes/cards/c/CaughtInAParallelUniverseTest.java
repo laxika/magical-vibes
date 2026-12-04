@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,6 +36,7 @@ class CaughtInAParallelUniverseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each player creates a token copy with menace of the creature they chose of the other player's")
     void eachPlayerCopiesACreatureControlledByThePlayerToTheirLeftWithMenace() {
         Permanent playerOneCreature = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
         Permanent firstPlayerTwoCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -63,5 +65,23 @@ class CaughtInAParallelUniverseTest extends BaseCardTest {
         assertThat(gd.planechase.faceUp).singleElement()
                 .extracting(PlanarObject::getCard)
                 .isInstanceOf(Panopticon.class);
+    }
+
+    @Test
+    @DisplayName("A player whose opponent controls no creature creates no token")
+    void playerWithNothingToChooseCreatesNoToken() {
+        Permanent playerOneCreature = harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
+        gd.planechase.deck.addFirst(new CaughtInAParallelUniverse());
+
+        harness.inMutationScope(() -> planar.reveal(gd, true));
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(playerOneCreature);
+        assertThat(findPermanents(player2, "Llanowar Elves")).singleElement()
+                .satisfies(token -> {
+                    assertThat(token.getCard().isToken()).isTrue();
+                    assertThat(gqs.hasKeyword(gd, token, Keyword.MENACE)).isTrue();
+                });
     }
 }

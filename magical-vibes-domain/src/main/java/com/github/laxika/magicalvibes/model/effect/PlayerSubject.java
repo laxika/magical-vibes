@@ -26,7 +26,7 @@ public sealed interface PlayerSubject permits PlayerSubject.You, PlayerSubject.T
         PlayerSubject.ChosenPlayer, PlayerSubject.ChosenPlayers, PlayerSubject.AcceptedPlayers, PlayerSubject.ModeChooser,
         PlayerSubject.PlayersDealtDamage, PlayerSubject.SubgameWinners, PlayerSubject.Except, PlayerSubject.AllOf, PlayerSubject.Matching,
         PlayerSubject.PlayersThisWay, PlayerSubject.Voted, PlayerSubject.PlayersWhoChose,
-        PlayerSubject.PlayersFlippedFor {
+        PlayerSubject.PlayersFlippedFor, PlayerSubject.ItsChooser {
 
     /** Whether this subject is the effect's own player target, chosen as the spell or ability is put on the stack. */
     default boolean declaresTarget() {
@@ -423,6 +423,23 @@ public sealed interface PlayerSubject permits PlayerSubject.You, PlayerSubject.T
      * @param heads whether the players whose coins came up heads (the won flips) or tails (the lost flips) are named
      */
     record PlayersFlippedFor(boolean heads) implements PlayerSubject {
+
+        @Override
+        public boolean needsStackEntry() {
+            return true;
+        }
+    }
+
+    /**
+     * "The player who chose it", "the creature they chose": paired by a verb with each permanent it acts on over
+     * {@code thisWay(CHOOSE)}, the player who chose that permanent in the resolution's last permanent choice
+     * ({@link StepKind#CHOOSE}, its {@code StepOutcome.choices}). Meant for a choice each of several players makes
+     * ({@code ChoosePermanentsEffect.eachChooses...}); after a choice one player made it names the effect's controller.
+     * "Each player gains control of the creature they chose" is {@code GainControlOfTargetEffect} with
+     * this gainer, "each player creates a token that's a copy of the creature they chose" a token copy with this token
+     * controller. Resolved as a set elsewhere, it names every player who chose, in APNAP order. A step result.
+     */
+    record ItsChooser() implements PlayerSubject {
 
         @Override
         public boolean needsStackEntry() {

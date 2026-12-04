@@ -1078,6 +1078,15 @@ public final class Subjects {
     }
 
     /**
+     * "The player who chose it", "the creature they chose": for a verb over {@code thisWay(CHOOSE)}, each permanent's
+     * own chooser in the resolution's last permanent choice ("each player gains control of the creature they chose";
+     * see {@link PlayerSubject.ItsChooser}). A step result.
+     */
+    public static PlayerSubject itsChooser() {
+        return new PlayerSubject.ItsChooser();
+    }
+
+    /**
      * "Each player who received no votes": the players in the game the resolution's last vote named none of (see
      * {@link PlayerSubject.Voted}). A step result.
      */

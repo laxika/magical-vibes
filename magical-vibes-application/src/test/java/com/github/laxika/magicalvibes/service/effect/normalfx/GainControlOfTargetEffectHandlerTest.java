@@ -536,6 +536,44 @@ class GainControlOfTargetEffectHandlerTest {
         }
 
         @Test
+        @DisplayName("Gives each chosen permanent to the player who chose it, in one change")
+        void eachChooserGainsWhatTheyChose() {
+            Card card = createCard("Order of Succession");
+            Permanent theirs = createCreature("Grizzly Bears");
+            Permanent yours = createCreature("Hill Giant");
+            GainControlOfTargetEffect effect = GainControlOfTargetEffect.of(Subjects.thisWay(StepKind.CHOOSE),
+                    Duration.PERMANENT).gainedBy(Subjects.itsChooser());
+            StackEntry entry = entryWithTarget(card, player1Id, List.of(effect), null);
+            when(subjectResolutionService.players(gd, entry, effect, Subjects.itsChooser()))
+                    .thenReturn(List.of(player1Id, player2Id));
+            when(subjectResolutionService.permanents(gd, entry, effect, Subjects.thisWay(StepKind.CHOOSE)))
+                    .thenReturn(List.of(theirs, yours));
+            when(subjectResolutionService.playersFor(gd, entry, effect, Subjects.itsChooser(), theirs.getId()))
+                    .thenReturn(List.of(player1Id));
+            when(subjectResolutionService.playersFor(gd, entry, effect, Subjects.itsChooser(), yours.getId()))
+                    .thenReturn(List.of(player2Id));
+            when(gameQueryService.findPermanentById(gd, theirs.getId())).thenReturn(theirs);
+            when(gameQueryService.findPermanentById(gd, yours.getId())).thenReturn(yours);
+            when(gameQueryService.findPermanentController(gd, theirs.getId())).thenReturn(player2Id, player1Id);
+            when(gameQueryService.findPermanentController(gd, yours.getId())).thenReturn(player1Id, player2Id);
+            List<CreatureControlService.ControlGrant> grants = List.of(
+                    new CreatureControlService.ControlGrant(theirs, player1Id),
+                    new CreatureControlService.ControlGrant(yours, player2Id));
+            when(creatureControlService.applyControlEffects(gd, grants, effect, Duration.PERMANENT, null,
+                    "Order of Succession")).thenReturn(List.of(theirs, yours));
+
+            handler.resolve(gd, entry, effect);
+
+            verify(creatureControlService).applyControlEffects(gd, grants, effect, Duration.PERMANENT, null,
+                    "Order of Succession");
+            verify(creatureControlService, never()).applyControlEffects(any(), any(), any(), any(), any(), any(), any());
+            StepOutcome outcome = entry.getResolutionResults().outcome(StepKind.GAIN_CONTROL);
+            assertThat(outcome.amount()).isEqualTo(2);
+            assertThat(outcome.objectIds()).containsExactly(theirs.getId(), yours.getId());
+            assertThat(outcome.playerIds()).containsExactly(player1Id, player2Id);
+        }
+
+        @Test
         @DisplayName("Changes nothing and records nothing when the named player is gone")
         void noGainingPlayer() {
             Card card = createCard("Domineering Will");

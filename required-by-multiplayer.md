@@ -207,3 +207,21 @@ one opponent the order is you, then them, either way.
 **Needs.** A first chooser "you, then the others in APNAP order" for `ChoosePermanentsEffect.FirstChooser` (its `order`
 puts the controller before `players` as named). Test: in a three-player game where the third player is active, Fortunate
 Few is chosen by you, then the third player, then the second.
+
+## 16. Order of Succession and Caught in a Parallel Universe choose from any other player, not the next one
+
+**Found:** 2026-12-04, refactors-to-do.md entry 16 step C48 (both onto `ChoosePermanentsEffect` + `itsChooser()`)
+
+**Problem.** Order of Succession: "Choose left or right. Starting with you and proceeding in the chosen direction, each
+player chooses a creature controlled by the next player in that direction." Caught in a Parallel Universe: "each player
+chooses a creature controlled by the player to their left." Both are now
+`ChoosePermanentsEffect.eachChoosesOneTheyDontControl(eachPlayer(), creatures)` (Order of Succession with
+`.startingWith(FirstChooser.YOU)`), and Order of Succession no longer asks for a direction. With two players the next player
+either way is the other player and the direction changes nothing; with three or more each chooser may pick any other
+player's creature, the choosers don't proceed in the chosen direction, and no direction is chosen.
+
+**Needs.** A choice among the creatures of the player seated next to each chooser (`EachChoice.among` "the next player in
+a direction", the direction chosen as the spell resolves for Order of Succession, always left for Caught in a Parallel
+Universe) and a chooser order that proceeds in that direction from you. Test: in a three-player game, Order of Succession
+with "left" has you choose among the left player's creatures, then that player among theirs, and so on; Caught in a
+Parallel Universe offers each player only their left neighbour's creatures.

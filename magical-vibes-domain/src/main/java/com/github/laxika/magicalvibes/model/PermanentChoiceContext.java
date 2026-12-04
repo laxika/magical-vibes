@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPerman
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileChosenPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfNextPlayerNonlandPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.MeldWithNamedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.MayReturnPermanentToHandAndEnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentAndReturnTargetCardsFromGraveyardEffect;
@@ -416,48 +415,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /** Balduvian Warlord's controller chooses an attacking creature for the removed blocker to block. */
     record BalduvianWarlordChoosesAttacker(UUID blockerId, String sourceCardName)
             implements PermanentChoiceContext {}
-
-    /** Order of Succession: each player chooses a creature controlled by the next player. */
-    record OrderOfSuccessionCreatureChoice(UUID permanentId, UUID gainingPlayerId) {}
-
-    /**
-     * Order of Succession: stores the fixed table order and choices made before the next prompt.
-     */
-    record OrderOfSuccession(
-            UUID choosingPlayerId,
-            UUID chosenFromPlayerId,
-            String sourceCardName,
-            List<UUID> orderedPlayerIds,
-            GainControlOfNextPlayerNonlandPermanentsEffect.Direction direction,
-            List<UUID> remainingChooserIds,
-            List<OrderOfSuccessionCreatureChoice> accumulatedChoices
-    ) implements PermanentChoiceContext {
-        public OrderOfSuccession {
-            orderedPlayerIds = List.copyOf(orderedPlayerIds);
-            remainingChooserIds = List.copyOf(remainingChooserIds);
-            accumulatedChoices = List.copyOf(accumulatedChoices);
-        }
-    }
-
-    /** Caught in a Parallel Universe: each player chooses a creature controlled by the player to their left. */
-    record CaughtInAParallelUniverseCreatureChoice(
-            UUID controllerId,
-            Card sourceCard,
-            UUID choosingPlayerId,
-            UUID chosenFromPlayerId,
-            List<UUID> orderedPlayerIds,
-            List<UUID> remainingChooserIds,
-            List<CaughtInAParallelUniverseCreatureCopy> accumulatedChoices
-    ) implements PermanentChoiceContext {
-        public CaughtInAParallelUniverseCreatureChoice {
-            orderedPlayerIds = List.copyOf(orderedPlayerIds);
-            remainingChooserIds = List.copyOf(remainingChooserIds);
-            accumulatedChoices = List.copyOf(accumulatedChoices);
-        }
-    }
-
-    record CaughtInAParallelUniverseCreatureCopy(UUID permanentId, UUID tokenControllerId) {
-    }
 
     /** Benthic Anomaly: the controller chooses one creature controlled by each opponent. */
     record EachOpponentChoosesCreatureForTokenCopy(

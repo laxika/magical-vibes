@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CreateTokenCopyOfTargetPermanentEffectTest {
 
@@ -46,6 +47,19 @@ class CreateTokenCopyOfTargetPermanentEffectTest {
                     .forController(Subjects.eachOpponent());
 
             assertThat(copy.targetSpec()).isEqualTo(TargetSpec.NONE);
+        }
+
+        @Test
+        @DisplayName("Each permanent's chooser creates a copy only of what was chosen this way")
+        void itsChooserCopiesOnlyWhatWasChosen() {
+            CreateTokenCopyOfTargetPermanentEffect copy = new CreateTokenCopyOfTargetPermanentEffect()
+                    .withSubject(Subjects.thisWay(com.github.laxika.magicalvibes.model.StepKind.CHOOSE))
+                    .forController(Subjects.itsChooser());
+
+            assertThat(copy.targetSpec()).isEqualTo(TargetSpec.NONE);
+            assertThatThrownBy(() -> CreateTokenCopyOfTargetPermanentEffect.sourceCopy()
+                    .forController(Subjects.itsChooser()))
+                    .isInstanceOf(IllegalArgumentException.class);
         }
     }
 

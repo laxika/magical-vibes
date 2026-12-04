@@ -205,6 +205,22 @@ public class SubjectResolutionService {
     }
 
     /**
+     * The players {@code subject} names for the permanent {@code permanentId} a resolving verb acts on: for
+     * {@link PlayerSubject.ItsChooser} the players who chose that permanent in the resolution's last permanent choice
+     * ("the creature they chose"), else every player {@code subject} names.
+     */
+    public List<UUID> playersFor(GameData gameData, StackEntry entry, CardEffect effect, PlayerSubject subject,
+                                 UUID permanentId) {
+        if (subject instanceof PlayerSubject.ItsChooser) {
+            return entry.getResolutionResults().outcome(StepKind.CHOOSE)
+                    .whoChose(permanentId, entry.getControllerId()).stream()
+                    .filter(gameData.playerIds::contains)
+                    .toList();
+        }
+        return players(gameData, entry, effect, subject);
+    }
+
+    /**
      * The controller of the permanent {@code permanentId} for a resolving effect: its current one, else the one it last
      * had (CR 608.2h); {@code null} when neither is known.
      */
@@ -2868,6 +2884,14 @@ public class SubjectResolutionService {
                     .outcome(StepKind.FLIP).flippedFor(flipped.heads()).stream()
                     .filter(gameData.playerIds::contains)
                     .toList();
+            case PlayerSubject.ItsChooser ignored -> {
+                StepOutcome chosen = ctx.entry().getResolutionResults().outcome(StepKind.CHOOSE);
+                yield chosen.objectIds().stream()
+                        .flatMap(objectId -> chosen.whoChose(objectId, ctx.entry().getControllerId()).stream())
+                        .distinct()
+                        .filter(gameData.playerIds::contains)
+                        .toList();
+            }
             case PlayerSubject.PlayersWhoChose whoChose -> ctx.entry().getResolutionResults()
                     .outcome(StepKind.CHOOSE_OPTION).choosersOf(whoChose.option()).stream()
                     .filter(gameData.playerIds::contains)

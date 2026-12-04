@@ -311,6 +311,40 @@ class CreatureControlServiceTest {
 
             assertThat(gd.newestControlEffectFor(bear.getId()).sourcePermanentId()).isEqualTo(source.getId());
         }
+
+        @Test
+        @DisplayName("Gives each permanent to its own new controller in one change")
+        void givesEachPermanentToItsOwnController() {
+            Permanent bear = addCreature(player1Id, "Grizzly Bears");
+            Permanent giant = addCreature(player2Id, "Hill Giant");
+            GainControlOfTargetEffect effect = new GainControlOfTargetEffect(Duration.PERMANENT);
+
+            List<Permanent> applied = creatureControlService.applyControlEffects(gd, List.of(
+                            new CreatureControlService.ControlGrant(bear, player2Id),
+                            new CreatureControlService.ControlGrant(giant, player1Id)),
+                    effect, Duration.PERMANENT, null, "Order of Succession");
+
+            assertThat(applied).containsExactly(bear, giant);
+            assertThat(gd.playerBattlefields.get(player2Id)).contains(bear).doesNotContain(giant);
+            assertThat(gd.playerBattlefields.get(player1Id)).contains(giant).doesNotContain(bear);
+        }
+
+        @Test
+        @DisplayName("Skips only the grant of a permanent that can't be controlled by other players")
+        void skipsOnlyTheUncontrollableGrant() {
+            Permanent bear = addCreature(player1Id, "Grizzly Bears");
+            Permanent beast = addCreature(player2Id, "Guardian Beast");
+            when(gameQueryService.cantBeControlledByOtherPlayers(gd, beast)).thenReturn(true);
+            GainControlOfTargetEffect effect = new GainControlOfTargetEffect(Duration.PERMANENT);
+
+            List<Permanent> applied = creatureControlService.applyControlEffects(gd, List.of(
+                            new CreatureControlService.ControlGrant(bear, player2Id),
+                            new CreatureControlService.ControlGrant(beast, player1Id)),
+                    effect, Duration.PERMANENT, null, "Order of Succession");
+
+            assertThat(applied).containsExactly(bear);
+            assertThat(gd.playerBattlefields.get(player2Id)).contains(bear, beast);
+        }
     }
 
     @Nested

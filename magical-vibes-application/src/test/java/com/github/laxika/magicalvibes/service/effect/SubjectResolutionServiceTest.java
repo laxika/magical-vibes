@@ -1733,6 +1733,43 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Its chooser names every player who chose in the last permanent choice, in APNAP order")
+        void itsChooserVariant() {
+            UUID first = UUID.randomUUID();
+            UUID second = UUID.randomUUID();
+            StackEntry entry = entry(player1, null, null);
+            entry.recordStep(StepKind.CHOOSE, StepOutcome.ofChoices(List.of(
+                    new StepOutcome.Choice(player2.getId(), first),
+                    new StepOutcome.Choice(player1.getId(), second)), List.of(player1.getId(), player2.getId())));
+
+            assertThat(players(entry, Subjects.itsChooser())).containsExactly(player1.getId(), player2.getId());
+            assertThat(players(entry(player1, null, null), Subjects.itsChooser())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Its chooser for one permanent is the player who chose it, else the controller after a lone choice")
+        void itsChooserForOnePermanent() {
+            UUID first = UUID.randomUUID();
+            UUID second = UUID.randomUUID();
+            StackEntry entry = entry(player1, null, null);
+            entry.recordStep(StepKind.CHOOSE, StepOutcome.ofChoices(List.of(
+                    new StepOutcome.Choice(player2.getId(), first),
+                    new StepOutcome.Choice(player1.getId(), second)), List.of(player1.getId(), player2.getId())));
+            StackEntry lone = entry(player1, null, null);
+            lone.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(List.of(first), List.of(player2.getId())));
+
+            assertThat(subjects.playersFor(gd, entry, EFFECT, Subjects.itsChooser(), first))
+                    .containsExactly(player2.getId());
+            assertThat(subjects.playersFor(gd, entry, EFFECT, Subjects.itsChooser(), second))
+                    .containsExactly(player1.getId());
+            assertThat(subjects.playersFor(gd, entry, EFFECT, Subjects.itsChooser(), UUID.randomUUID())).isEmpty();
+            assertThat(subjects.playersFor(gd, lone, EFFECT, Subjects.itsChooser(), first))
+                    .containsExactly(player1.getId());
+            assertThat(subjects.playersFor(gd, entry, EFFECT, Subjects.eachPlayer(), first))
+                    .containsExactly(player1.getId(), player2.getId());
+        }
+
+        @Test
         @DisplayName("The mode chooser is the opponent the entry recorded as choosing its mode, else no one")
         void modeChooserVariant() {
             StackEntry entry = entry(player1, null, null);
