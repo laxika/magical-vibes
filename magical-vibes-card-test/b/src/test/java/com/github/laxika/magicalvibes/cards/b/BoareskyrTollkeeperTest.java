@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class BoareskyrTollkeeperTest extends BaseCardTest {
 
     @Test
+    @DisplayName("The chosen creature card enters tapped when its owner casts it")
     void selectedCreaturePerpetuallyEntersTapped() {
         Card bears = new GrizzlyBears();
         harness.setHand(player1, List.of(new BoareskyrTollkeeper()));
@@ -48,6 +50,7 @@ class BoareskyrTollkeeperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A chosen land enters tapped while an unchosen creature enters untapped")
     void selectedLandEntersTappedButUnselectedCreatureDoesNot() {
         Card forest = new Forest();
         Card bears = new GrizzlyBears();
@@ -72,6 +75,7 @@ class BoareskyrTollkeeperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its controller chooses exactly one revealed creature or land card")
     void controllerMustChooseExactlyOneRevealedCreatureOrLand() {
         Card forest = new Forest();
         Card bears = new GrizzlyBears();
@@ -97,6 +101,7 @@ class BoareskyrTollkeeperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A hand with no creature or land card asks for no choice")
     void handWithoutCreaturesOrLandsDoesNotRequireChoice() {
         Card instant = new Unsummon();
         harness.setHand(player2, List.of(instant));
@@ -108,6 +113,7 @@ class BoareskyrTollkeeperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty hand asks for no choice")
     void emptyHandDoesNotRequireChoice() {
         harness.setHand(player2, List.of());
         resolveTollkeeperTrigger();
@@ -117,6 +123,7 @@ class BoareskyrTollkeeperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The chosen card still enters tapped after it returns to hand and the Tollkeeper leaves")
     void selectedCreatureStillEntersTappedAfterReturningToHandAndSourceLeaving() {
         Card bears = new GrizzlyBears();
         harness.setHand(player2, List.of(bears));

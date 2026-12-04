@@ -37,6 +37,7 @@ import com.github.laxika.magicalvibes.model.effect.CreaturesEnterAsCopyOfSourceE
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
+import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.NoteControllerLifeTotalEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseRandomNumberOnEnterEffect;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -1057,5 +1058,34 @@ class BattlefieldPlacementServiceTest {
 
         assertThat(enteringAtTwo.isTapped()).isTrue();
         assertThat(enteringAtThree.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A card that perpetually gained \"This permanent enters tapped\" enters tapped")
+    void perpetuallyGrantedEntersTappedTapsTheEnteringPermanent() {
+        Card card = new Card();
+        card.setName("Perpetually Slow Bear");
+        card.setType(CardType.CREATURE);
+        gd.grantPerpetualAbility(card.getId(), StaticAbility.of(new EntersTappedEffect()));
+        Permanent entering = new Permanent(card);
+
+        putPermanentOntoBattlefield(service, gd, player1Id, entering);
+
+        assertThat(entering.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A perpetually granted \"enters tapped\" does nothing while the permanent enters without its abilities")
+    void perpetuallyGrantedEntersTappedIsLostWithAbilities() {
+        Card card = new Card();
+        card.setName("Perpetually Slow Bear");
+        card.setType(CardType.CREATURE);
+        gd.grantPerpetualAbility(card.getId(), StaticAbility.of(new EntersTappedEffect()));
+        Permanent entering = new Permanent(card);
+        when(gameQueryService.hasLostPrintedAbilitiesAsEntering(eq(gd), any(), eq(entering))).thenReturn(true);
+
+        putPermanentOntoBattlefield(service, gd, player1Id, entering);
+
+        assertThat(entering.isTapped()).isFalse();
     }
 }

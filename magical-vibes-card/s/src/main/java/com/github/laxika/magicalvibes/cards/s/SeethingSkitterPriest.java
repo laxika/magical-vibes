@@ -10,10 +10,9 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GivePoisonCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantTriggeredAbilityToMatchingCardsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -25,11 +24,11 @@ public class SeethingSkitterPriest extends Card {
 
     public SeethingSkitterPriest() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new PerpetuallyGrantTriggeredAbilityToMatchingCardsEffect(
-                        new CardTypePredicate(CardType.CREATURE),
-                        new PermanentIsCreaturePredicate(),
-                        new TriggeredAbility(Triggers.dies(ObjectRelation.THIS),
-                        phyrexianMite())));
+                new PerpetuallyGrantAbilitiesEffect(Subjects.cardsOf(Subjects.creaturesYouControl()),
+                        Triggers.dies(ObjectRelation.THIS), phyrexianMite()),
+                new PerpetuallyGrantAbilitiesEffect(
+                        Subjects.cardsInYourHand(new CardTypePredicate(CardType.CREATURE)),
+                        Triggers.dies(ObjectRelation.THIS), phyrexianMite()));
     }
 
     private static CreateTokenEffect phyrexianMite() {

@@ -35,6 +35,56 @@ class MeltThroughTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The creature's card keeps the ability after it leaves and enters the battlefield again")
+    void abilityFollowsTheCardAcrossZones() {
+        ColossalDreadmaw dreadmaw = new ColossalDreadmaw();
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, dreadmaw);
+        harness.setHand(player1, List.of(new MeltThrough()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, creature.getId());
+
+        gd.playerBattlefields.get(player2.getId()).remove(creature);
+        Permanent returned = harness.addToBattlefieldAndReturn(player2, dreadmaw);
+        returned.setMarkedDamage(3);
+        harness.passUntil(player1, TurnStep.CLEANUP);
+
+        assertThat(returned.getMarkedDamage()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Damage marked on a creature it didn't target is removed during cleanup")
+    void otherCreatureLosesDamageAtCleanup() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
+        Permanent other = harness.addToBattlefieldAndReturn(player2, new ColossalDreadmaw());
+        harness.setHand(player1, List.of(new MeltThrough()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        other.setMarkedDamage(2);
+        harness.passUntil(player1, TurnStep.CLEANUP);
+
+        assertThat(other.getMarkedDamage()).isZero();
+    }
+
+    @Test
+    @DisplayName("A planeswalker it damages gains no ability")
+    void planeswalkerGainsNoAbility() {
+        Card planeswalkerCard = new Card();
+        planeswalkerCard.setName("Test Planeswalker");
+        planeswalkerCard.setType(CardType.PLANESWALKER);
+        planeswalkerCard.setManaCost("{3}");
+        planeswalkerCard.setLoyalty(5);
+        Permanent planeswalker = harness.addToBattlefieldAndReturn(player2, planeswalkerCard);
+        planeswalker.setCounterCount(CounterType.LOYALTY, 5);
+        harness.setHand(player1, List.of(new MeltThrough()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castAndResolveInstant(player1, 0, planeswalker.getId());
+
+        assertThat(gd.perpetualAbilities(planeswalkerCard.getId())).isEmpty();
+    }
+
+    @Test
     @DisplayName("can target a planeswalker")
     void canTargetPlaneswalker() {
         Card planeswalkerCard = new Card();

@@ -589,7 +589,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   included), `GrantSupertypeEffect` (`(T, attached())` for "enchanted permanent is"). "This card perpetually gets" is
   `PerpetuallyBoostCardEffect(this, …)` or `.toCards(sourceObjectCard(), …)`, a layer-7c modifier in every zone (run PO). "This creature
   perpetually gains [keyword]" is `PerpetuallyGrantKeywordsToTriggeringCardEffect.toCards(sourceObjectCard(), …)`, "this card perpetually
-  gains "[static ability]"" `PerpetuallyGrantAbilitiesEffect(sourceObjectCard(), List.of(StaticAbility.of(…)))`; a handler with a
+  gains "[static ability]"" `PerpetuallyGrantAbilitiesEffect(sourceObjectCard(), List.of(StaticAbility.of(…)))` (the entry path
+  reads a granted `EntersTappedEffect` or `EnterWithCountersEffect` off the physical card as it reads a printed one); a handler with a
   permanent in hand writes its physical card's store (`grantPerpetualAbility`, `PerpetuallyBecomeCreatureEffectHandler.become`), never a
   runtime copy that a copy would copy (CR 707.2).
 

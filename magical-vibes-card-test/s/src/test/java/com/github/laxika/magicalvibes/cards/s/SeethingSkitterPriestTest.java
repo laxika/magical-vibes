@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -16,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SeethingSkitterPriestTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Creatures you control and creature cards in your hand gain the death trigger")
     void grantsTheDeathTriggerToControlledCreaturesAndCreatureCardsInHand() {
         Permanent battlefieldBear = addCreatureReady(player1, new GrizzlyBears());
         GrizzlyBears handBear = new GrizzlyBears();
@@ -45,6 +47,7 @@ class SeethingSkitterPriestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each grant is its own death trigger, so two grants make two Mites")
     void repeatedGrantsCreateOneMiteForEachDeathAbility() {
         Permanent first = harness.enterBattlefieldAndReturn(player1, new SeethingSkitterPriest());
         resolveAllTriggers();
@@ -58,6 +61,7 @@ class SeethingSkitterPriestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two grants to a card in hand stay separate after it is cast")
     void repeatedGrantsToHandCardsRemainSeparateAfterCasting() {
         SeethingSkitterPriest handPriest = new SeethingSkitterPriest();
         harness.setHand(player1, List.of(handPriest));
@@ -78,6 +82,7 @@ class SeethingSkitterPriestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Opponents' creatures and creatures arriving after resolution gain nothing")
     void doesNotGrantToOpponentCreaturesOrCreaturesArrivingAfterResolution() {
         Permanent opposingPriest = harness.addToBattlefieldAndReturn(player2, new SeethingSkitterPriest());
         SeethingSkitterPriest opposingHandPriest = new SeethingSkitterPriest();
@@ -102,6 +107,7 @@ class SeethingSkitterPriestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The grant reaches the creatures present as it resolves, even after the Priest died")
     void grantUsesCreaturesPresentAtResolutionEvenIfThePriestHasDied() {
         Permanent priest = harness.enterBattlefieldAndReturn(player1, new SeethingSkitterPriest());
         kill(priest);
@@ -123,6 +129,7 @@ class SeethingSkitterPriestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The grant survives death and a return to the battlefield")
     void perpetualGrantSurvivesDeathAndReentry() {
         SeethingSkitterPriest card = new SeethingSkitterPriest();
         Permanent priest = harness.enterBattlefieldAndReturn(player1, card);
@@ -140,6 +147,7 @@ class SeethingSkitterPriestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Mite tokens already on the battlefield gain the death trigger too")
     void existingMiteTokensAlsoReceiveTheDeathAbility() {
         Permanent first = harness.enterBattlefieldAndReturn(player1, new SeethingSkitterPriest());
         resolveAllTriggers();
@@ -156,6 +164,7 @@ class SeethingSkitterPriestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Mites can't block and give a poison counter with combat damage")
     void mitesCannotBlockAndGivePoisonAsCombatDamageIsDealt() {
         Permanent priest = harness.enterBattlefieldAndReturn(player1, new SeethingSkitterPriest());
         resolveAllTriggers();

@@ -571,8 +571,6 @@ public class GameData {
     public final Map<UUID, List<DamageBonusGrant>> perpetualNoncombatDamageBonuses = new ConcurrentHashMap<>();
     /** Cards that perpetually let their controller spend mana as any color to cast them. */
     public final Set<UUID> perpetualAnyColorManaForCastCardIds = ConcurrentHashMap.newKeySet();
-    /** Cards that perpetually enter the battlefield tapped, keyed by card identity. */
-    public final Set<UUID> perpetualEnterTappedCardIds = ConcurrentHashMap.newKeySet();
     /** Cards that perpetually exile themselves instead of dying, keyed by card identity. */
     public final Set<UUID> perpetualExileInsteadOfDyingCardIds = ConcurrentHashMap.newKeySet();
     /** Perpetually removed printed triggered abilities keyed by the affected card's identity. */
@@ -10446,7 +10444,6 @@ public class GameData {
         copy.perpetualManaCostIncreases.putAll(this.perpetualManaCostIncreases);
         copyDamageBonusGrants(this.perpetualNoncombatDamageBonuses, copy.perpetualNoncombatDamageBonuses);
         copy.perpetualAnyColorManaForCastCardIds.addAll(this.perpetualAnyColorManaForCastCardIds);
-        copy.perpetualEnterTappedCardIds.addAll(this.perpetualEnterTappedCardIds);
         copy.perpetualExileInsteadOfDyingCardIds.addAll(this.perpetualExileInsteadOfDyingCardIds);
         this.perpetuallyRemovedTriggeredAbilities.forEach((cardId, effects) ->
                 copy.perpetuallyRemovedTriggeredAbilities.put(cardId, Set.copyOf(effects)));

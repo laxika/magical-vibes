@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
@@ -14,6 +15,7 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.condition.CardsStillInZone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileAllPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardExiledWithSourceToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.DelayedReferents;
@@ -115,7 +117,7 @@ public class ExileAllPermanentsEffectHandler implements NormalEffectHandlerBean 
                         PerpetualCardCastCostSupport.change(gameData, exiledCard, e.perpetualCastCostIncrease());
                     }
                     if (e.perpetualEnterTapped()) {
-                        gameData.perpetualEnterTappedCardIds.add(exiledCardId);
+                        gameData.grantPerpetualAbility(exiledCardId, StaticAbility.of(new EntersTappedEffect()));
                     }
                     if (e.ownerMayPlayWhileExiled()) {
                         UUID ownerId = gameQueryService.findExileOwnerById(gameData, exiledCardId);

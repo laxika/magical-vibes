@@ -352,7 +352,6 @@ public class BattlefieldPlacementService {
             carrySpellColorOverride(gameData, controllerId, permanent);
             applyCreaturesEnterAsCopyReplacementEffect(gameData, controllerId, permanent);
             PerpetualCardBattlefieldEffectSupport.applyStored(gameData, controllerId, permanent);
-            applyPerpetualEnterTapped(gameData, permanent);
             applyRandomNumberChoiceOnEnter(permanent);
             com.github.laxika.magicalvibes.service.effect.normalfx.OpponentChoiceOnEnterSupport
                     .applyIfPresent(gameData, controllerId, permanent);
@@ -739,7 +738,6 @@ public class BattlefieldPlacementService {
         if (request.permanent().getChosenTappedEntryState() != null) return beginNativeSacrificeChoices(gameData, request);
         Permanent preview = new Permanent(request.permanent());
         preview.enterUntapped();
-        applyPerpetualEnterTapped(gameData, preview);
         applyEnterTappedEffects(gameData, controllerId, preview, request.enterTappedTypes());
         applySelfEnterTapped(gameData, controllerId, preview);
         applyConditionalEnterTapped(gameData, controllerId, preview, request.xValue());
@@ -1540,13 +1538,6 @@ public class BattlefieldPlacementService {
                 permanent.getId(), Duration.PERMANENT);
     }
 
-    private void applyPerpetualEnterTapped(GameData gameData, Permanent permanent) {
-        if (permanent.getOriginalCard() != null
-                && gameData.perpetualEnterTappedCardIds.contains(permanent.getOriginalCard().getId())) {
-            permanent.tap();
-        }
-    }
-
     /**
      * The card types that enter tapped because of static abilities on the battlefield now. A caller entering
      * several permanents in one event takes this once, before the first enters, so a member of the batch doesn't
@@ -1926,7 +1917,12 @@ public class BattlefieldPlacementService {
         if (gameQueryService.hasLostPrintedAbilitiesAsEntering(gameData, controllerId, enteringPermanent)) {
             return;
         }
+        // A perpetual "This permanent enters tapped" grant is the physical card's, never a copy's (CR 707.2).
+        Card physical = enteringPermanent.getOriginalCard() != null
+                ? enteringPermanent.getOriginalCard() : enteringPermanent.getCard();
         boolean entersTapped = enteringPermanent.getCard().getStaticEffects().stream()
+                .anyMatch(e -> e instanceof EntersTappedEffect)
+                || gameData.perpetualStaticEffects(physical.getId()).stream()
                 .anyMatch(e -> e instanceof EntersTappedEffect);
         if (entersTapped) {
             enteringPermanent.tap();
