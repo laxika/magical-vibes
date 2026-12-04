@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -81,7 +82,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * primitives the way a real card's text reads, without the card's own fused effect.
  */
 @CardUsed({GrizzlyBears.class, HillGiant.class, Forest.class, GloriousAnthem.class, DarksteelMyr.class,
-        BonecrusherGiant.class, DelverOfSecrets.class})
+        BonecrusherGiant.class, DelverOfSecrets.class, RestInPeace.class})
 class StepResultsTest extends BaseCardTest {
 
     @BeforeEach
@@ -639,6 +640,83 @@ class StepResultsTest extends BaseCardTest {
 
             assertThat(entry.getResolutionResults().outcome(StepKind.DESTROY).happened()).isFalse();
             assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Kaervek's Purge: \"if that creature dies this way\" reads the destroyed target's power as it last existed")
+        void diedTargetDealsItsLastKnownPower() {
+            harness.addToBattlefield(player2, new GloriousAnthem());
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+            resolve(player1, bears.getId(), null, new DestroyTargetPermanentEffect(),
+                    new ConditionalEffect(HappenedThisWay.died(StepKind.DESTROY),
+                            DealDamageEffect.to(Subjects.controllerOf(Subjects.target()),
+                                    new AmountThisWay(StepKind.DESTROY, AmountThisWay.Stat.POWER))));
+
+            harness.assertInGraveyard(player2, "Grizzly Bears");
+            assertThat(gd.getLife(player2.getId())).isEqualTo(17);
+        }
+
+        @Test
+        @DisplayName("A target a replacement exiles instead was destroyed this way but didn't die (CR 700.4)")
+        void exiledInsteadWasDestroyedButDidNotDie() {
+            harness.addToBattlefield(player1, new RestInPeace());
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+            resolve(player1, bears.getId(), null, new DestroyTargetPermanentEffect(),
+                    new ConditionalEffect(HappenedThisWay.destroyed(), new GainLifeEffect(1)),
+                    new ConditionalEffect(HappenedThisWay.died(StepKind.DESTROY), new GainLifeEffect(10)));
+
+            assertThat(gd.getPlayerExiledCards(player2.getId())).extracting(Card::getName).contains("Grizzly Bears");
+            assertThat(gd.getLife(player1.getId())).isEqualTo(21);
+        }
+
+        @Test
+        @DisplayName("An indestructible target doesn't die this way")
+        void indestructibleTargetDoesNotDie() {
+            Permanent myr = harness.addToBattlefieldAndReturn(player2, new DarksteelMyr());
+
+            resolve(player1, myr.getId(), null, new DestroyTargetPermanentEffect(),
+                    new ConditionalEffect(HappenedThisWay.died(StepKind.DESTROY), new GainLifeEffect(10)));
+
+            assertThat(gd.getLife(player1.getId())).isEqualTo(20);
+        }
+
+        @Test
+        @DisplayName("A destroyed token dies this way: it is put into a graveyard before it ceases to exist")
+        void destroyedTokenDies() {
+            GrizzlyBears tokenCard = new GrizzlyBears();
+            tokenCard.setToken(true);
+            Permanent token = harness.addToBattlefieldAndReturn(player2, tokenCard);
+
+            resolve(player1, token.getId(), null, new DestroyTargetPermanentEffect(),
+                    new ConditionalEffect(HappenedThisWay.died(StepKind.DESTROY), new GainLifeEffect(10)));
+
+            assertThat(gqs.findPermanentById(gd, token.getId())).isNull();
+            assertThat(gd.getLife(player1.getId())).isEqualTo(30);
+        }
+
+        @Test
+        @DisplayName("Cinder Cloud: \"if a white creature dies this way\" judges the creature as it last existed")
+        void diedFilterJudgesTheLastKnownCreature() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+
+            resolve(player1, bears.getId(), null, new DestroyTargetPermanentEffect(),
+                    new ConditionalEffect(HappenedThisWay.died(StepKind.DESTROY,
+                            new PermanentHasSubtypePredicate(CardSubtype.GIANT)), new GainLifeEffect(10)));
+            resolve(player1, giant.getId(), null, new DestroyTargetPermanentEffect(),
+                    new ConditionalEffect(HappenedThisWay.died(StepKind.DESTROY,
+                            new PermanentHasSubtypePredicate(CardSubtype.GIANT)), new GainLifeEffect(1)));
+
+            assertThat(gd.getLife(player1.getId())).isEqualTo(21);
+        }
+
+        @Test
+        @DisplayName("Only a destroy or sacrifice step's permanents die this way")
+        void diedIsOnlyReadFromARemovalStep() {
+            assertThatThrownBy(() -> HappenedThisWay.died(StepKind.EXILE))
+                    .isInstanceOf(IllegalArgumentException.class);
         }
     }
 

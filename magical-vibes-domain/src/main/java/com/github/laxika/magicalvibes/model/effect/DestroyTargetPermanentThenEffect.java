@@ -20,9 +20,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * here. Cards worded "if … is destroyed this way" set {@link #requiresDestruction()}: the then-effect
  * happens only if the permanent was destroyed, even when a replacement such as Rest in Peace then put
  * it somewhere other than a graveyard (Noxious Gearhulk, Break the Spell and Acolyte Hybrid rulings).
- * Cards worded "if … dies this way" or "if … is put into a graveyard this way" also set
- * {@link #requiresDeath()}: the permanent must actually reach the graveyard (Cinder Cloud; Tuktuk
- * Scrapper ruling); build those with {@link #ifDiesThisWay}. When
+ * "If … dies this way" is a split card instead: the destroy step, then
+ * {@code ConditionalEffect(HappenedThisWay.died(StepKind.DESTROY), …)}. When
  * {@link #thenCondition()} is non-null the then-effect happens only if the destroyed permanent
  * matched that predicate (Death's Caress: "If that creature was a Human, you gain life equal to its
  * toughness."), evaluated on last-known information before the permanent leaves.
@@ -30,7 +29,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * <p>A card whose rider has a subject is written as steps instead: the removal, then the rider naming
  * {@code controllerOf(target())} / {@code ownerOf(target())} (read from last-known information), with
  * {@code TargetPower} / {@code TargetToughness} / {@code TargetManaValue} amounts and {@code TargetPermanentMatches} or
- * {@code HappenedThisWay} gates. This wrapper remains for the riders that can't be: "its controller searches" and token riders (no player subject yet), "dies this way", counter totals, a non-targeting departed reference, and "if it was a …" checks of a type or subtype layers can change.
+ * {@code HappenedThisWay} gates. This wrapper remains for the riders that can't be: manifest dread and token-copy riders (no player subject yet), counts of "that player's" cards, counter totals, a non-targeting departed reference, and "if it was a …" checks of a type or subtype layers can change.
  *
  * @param stat                 last-known stat to snapshot onto {@code eventValue} before destruction
  * @param thenEffect           an existing effect resolved after destruction (reused via its own handler)
@@ -38,8 +37,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * @param thenCondition        when non-null, the then-effect happens only if the destroyed permanent matched it
  * @param cannotBeRegenerated  when {@code true} the destruction can't be prevented by regeneration (Crumble)
  * @param requiresDestruction  when {@code true} the then-effect happens only if the permanent was actually destroyed
- * @param requiresDeath        when {@code true} (with {@code requiresDestruction}) the destroyed permanent must also
- *                             have been put into a graveyard rather than somewhere a replacement moved it
  */
 public record DestroyTargetPermanentThenEffect(
         EventStat stat,
@@ -47,16 +44,8 @@ public record DestroyTargetPermanentThenEffect(
         ThenEffectRecipient recipient,
         PermanentPredicate thenCondition,
         boolean cannotBeRegenerated,
-        boolean requiresDestruction,
-        boolean requiresDeath
+        boolean requiresDestruction
 ) implements CardEffect {
-
-    /** Then-effect with every option but {@link #requiresDeath()}, which is off. */
-    public DestroyTargetPermanentThenEffect(EventStat stat, CardEffect thenEffect, ThenEffectRecipient recipient,
-                                            PermanentPredicate thenCondition, boolean cannotBeRegenerated,
-                                            boolean requiresDestruction) {
-        this(stat, thenEffect, recipient, thenCondition, cannotBeRegenerated, requiresDestruction, false);
-    }
 
     /** Unconditional then-effect, no last-known stat snapshot. */
     public DestroyTargetPermanentThenEffect(CardEffect thenEffect, ThenEffectRecipient recipient) {
@@ -84,16 +73,6 @@ public record DestroyTargetPermanentThenEffect(
     public DestroyTargetPermanentThenEffect(EventStat stat, CardEffect thenEffect, ThenEffectRecipient recipient,
                                             PermanentPredicate thenCondition, boolean requiresDestruction) {
         this(stat, thenEffect, recipient, thenCondition, false, requiresDestruction);
-    }
-
-    /**
-     * "If a … dies this way" / "if … is put into a graveyard this way": the then-effect happens only if the
-     * permanent was destroyed and put into a graveyard ({@code thenCondition} may be {@code null}).
-     */
-    public static DestroyTargetPermanentThenEffect ifDiesThisWay(EventStat stat, CardEffect thenEffect,
-                                                                 ThenEffectRecipient recipient,
-                                                                 PermanentPredicate thenCondition) {
-        return new DestroyTargetPermanentThenEffect(stat, thenEffect, recipient, thenCondition, false, true, true);
     }
 
     @Override

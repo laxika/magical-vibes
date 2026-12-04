@@ -3,11 +3,12 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentThenEffect;
-import com.github.laxika.magicalvibes.model.effect.EventStat;
-import com.github.laxika.magicalvibes.model.effect.ThenEffectRecipient;
+import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -18,13 +19,10 @@ import java.util.Set;
 public class CinderCloud extends Card {
 
     public CinderCloud() {
-        // Destroy target creature. If a white creature dies this way, Cinder Cloud deals damage to
-        // that creature's controller equal to the creature's power.
-        target(TargetFilters.creature())
-                .addSpellEffect(DestroyTargetPermanentThenEffect.ifDiesThisWay(
-                        EventStat.POWER,
-                        DealDamageEffect.to(Subjects.targetPlayer(), new EventValue()),
-                        ThenEffectRecipient.TARGET_CONTROLLER_AS_TARGET,
-                        new PermanentColorInPredicate(Set.of(CardColor.WHITE))));
+        target(TargetFilters.creature()).addSpellEffect(new DestroyTargetPermanentEffect());
+        addSpellEffect(new ConditionalEffect(
+                HappenedThisWay.died(StepKind.DESTROY, new PermanentColorInPredicate(Set.of(CardColor.WHITE))),
+                DealDamageEffect.to(Subjects.controllerOf(Subjects.target()),
+                        new AmountThisWay(StepKind.DESTROY, AmountThisWay.Stat.POWER))));
     }
 }

@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.MovedCard;
+import com.github.laxika.magicalvibes.model.DepartureResult;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -1440,7 +1441,9 @@ public class ConditionEvaluationService {
                             && gameData.playersWhosePermanentsLeftBattlefieldThisTurn
                                     .contains(ctx.controllerId());
             case VoteResult c -> voteResult(ctx.resolutionResults().outcome(StepKind.VOTE), c);
-            case HappenedThisWay c -> c.player() != null
+            case HappenedThisWay c -> c.died()
+                    ? diedThisWay(gameData, ctx, c)
+                    : c.player() != null
                     ? recordedPlayerMatches(ctx, c)
                     : c.kind() == StepKind.REVEAL && c.cardFilter() != null
                     ? revealedCardMatches(gameData, ctx, c)
@@ -3042,6 +3045,29 @@ public class ConditionEvaluationService {
      * A player the most recent step of the condition's kind recorded has the condition's relation to the controller
      * ("if a player is dealt damage this way", "if you win the bidding").
      */
+    /**
+     * "If that creature dies this way": a permanent the condition's destroy or sacrifice step removed was put into a
+     * graveyard from the battlefield (CR 700.4), a token included, matching the filter as it last existed (CR 608.2h).
+     */
+    private boolean diedThisWay(GameData gameData, ConditionContext ctx, HappenedThisWay condition) {
+        boolean sacrifice = condition.kind() == StepKind.SACRIFICE;
+        Set<UUID> recorded = new HashSet<>(ctx.resolutionResults().outcome(condition.kind()).objectIds());
+        for (DepartureResult result : ctx.resolutionResults().departures(condition.kind())) {
+            if (!(sacrifice ? result.sacrificed() : result.destroyed()) || !recorded.contains(result.permanentId())) {
+                continue;
+            }
+            Permanent lastKnown = permanentOrLastKnown(gameData, result.permanentId());
+            if (!result.died(lastKnown != null && lastKnown.getCard().isToken())) {
+                continue;
+            }
+            if (condition.filter() == null
+                    || lastKnown != null && matchesPermanent(gameData, lastKnown, condition.filter(), ctx)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean recordedPlayerMatches(ConditionContext ctx, HappenedThisWay condition) {
         return ctx.resolutionResults().outcome(condition.kind()).playerIds().stream().anyMatch(playerId ->
                 switch (condition.player()) {

@@ -42,14 +42,22 @@ import java.util.Objects;
  * players the step recorded has that relation to the controller ({@link PlayerRelation#ANY} for any player), whatever
  * the step's amount.
  *
+ * <p>{@code died} is "if that creature dies this way", "if that artifact is put into a graveyard this way"
+ * ({@link #died}): a permanent the most recent {@link StepKind#DESTROY} or {@link StepKind#SACRIFICE} step removed was put
+ * into a graveyard from the battlefield (CR 700.4), as its departure recorded it. One a replacement exiled or returned to
+ * a hand instead was destroyed or sacrificed but didn't die; a token put into a graveyard died before it ceased to exist
+ * (the Tuktuk Scrapper ruling). With a {@code filter} the permanent that died must
+ * match it as it last existed on the battlefield ("if a white creature dies this way").
+ *
  * @param kind       the kind of step read
  * @param minimum    the least amount the step must have recorded; at least 1
  * @param filter     a permanent the step recorded must match it; {@code null} for any outcome
  * @param cardFilter a card the step exiled or discarded must match it; {@code null} for any outcome
  * @param player     a player the step recorded must have this relation to the controller; {@code null} for any outcome
+ * @param died       a permanent the step removed must have died; only for a destroy or sacrifice step
  */
 public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate filter, CardPredicate cardFilter,
-                              PlayerRelation player)
+                              PlayerRelation player, boolean died)
         implements Condition {
 
     public HappenedThisWay {
@@ -69,6 +77,10 @@ public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate fil
         if (filter != null && cardFilter != null) {
             throw new IllegalArgumentException("A step result is filtered as permanents or as cards, not both");
         }
+        if (died && (kind != StepKind.DESTROY && kind != StepKind.SACRIFICE || minimum != 1 || cardFilter != null
+                || player != null)) {
+            throw new IllegalArgumentException("Only a destroy or sacrifice step's permanents die this way: " + kind);
+        }
         if (cardFilter != null && kind != StepKind.EXILE && kind != StepKind.DISCARD && kind != StepKind.MILL
                 && kind != StepKind.CHOOSE && kind != StepKind.REVEAL && kind != StepKind.RETURN
                 && kind != StepKind.SEARCH) {
@@ -76,6 +88,11 @@ public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate fil
                     "Only an exile, discard, mill, choose, reveal, return or search step's cards are judged by a card"
                             + " filter: " + kind);
         }
+    }
+
+    public HappenedThisWay(StepKind kind, int minimum, PermanentPredicate filter, CardPredicate cardFilter,
+                           PlayerRelation player) {
+        this(kind, minimum, filter, cardFilter, player, false);
     }
 
     public HappenedThisWay(StepKind kind, int minimum, PermanentPredicate filter, CardPredicate cardFilter) {
@@ -166,6 +183,22 @@ public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate fil
         return new HappenedThisWay(StepKind.REMOVE_COUNTERS);
     }
 
+    /**
+     * "If that creature dies this way", "if that artifact is put into a graveyard this way" after a destroy or sacrifice
+     * step: a permanent it removed was put into a graveyard from the battlefield (CR 700.4).
+     */
+    public static HappenedThisWay died(StepKind kind) {
+        return new HappenedThisWay(kind, 1, null, null, null, true);
+    }
+
+    /**
+     * "If a white creature dies this way" after a destroy or sacrifice step: a permanent it removed that, as it last
+     * existed on the battlefield, matches {@code filter} died (CR 700.4, 608.2h).
+     */
+    public static HappenedThisWay died(StepKind kind, PermanentPredicate filter) {
+        return new HappenedThisWay(kind, 1, Objects.requireNonNull(filter, "filter"), null, null, true);
+    }
+
     /** "If it was destroyed this way" after a destroy step. */
     public static HappenedThisWay destroyed() {
         return new HappenedThisWay(StepKind.DESTROY);
@@ -214,12 +247,12 @@ public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate fil
 
     @Override
     public String conditionName() {
-        return verb() + " this way";
+        return died ? "died this way" : verb() + " this way";
     }
 
     @Override
     public String conditionNotMetReason() {
-        return "nothing was " + verb() + " this way";
+        return died ? "nothing died this way" : "nothing was " + verb() + " this way";
     }
 
     private String verb() {

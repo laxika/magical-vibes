@@ -331,6 +331,21 @@ public class DestructionSupport {
     }
 
     /**
+     * {@link #tryDestroyAndLog} that returns where {@code target} ended up, with its last-known information
+     * (CR 608.2h), for a step that records its departure: whether it was destroyed, and whether it then died
+     * (CR 700.4) or a replacement put it somewhere other than a graveyard.
+     */
+    public DepartureResult destroyAndLogDeparture(GameData gameData, Permanent target, String sourceName,
+                                                  boolean cannotBeRegenerated) {
+        DepartureResult result = departDestroyBatch(gameData, List.of(target), sourceName, cannotBeRegenerated,
+                () -> { }).results().getFirst();
+        if (result.destroyed()) {
+            permanentRemovalService.removeOrphanedAuras(gameData);
+        }
+        return result;
+    }
+
+    /**
      * {@code playerId} sacrifices {@code permanent}, as a one-permanent {@link #sacrificeTogether}: its CR 616.1
      * death replacements are chosen before it leaves when its caller can be stopped and run again (a marked
      * handler's window, or a choice completion's replay window), and the sacrifice is logged and fires "whenever you

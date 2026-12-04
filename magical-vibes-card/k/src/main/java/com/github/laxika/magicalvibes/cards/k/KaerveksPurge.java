@@ -2,11 +2,12 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentThenEffect;
-import com.github.laxika.magicalvibes.model.effect.EventStat;
-import com.github.laxika.magicalvibes.model.effect.ThenEffectRecipient;
+import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -24,18 +25,14 @@ import java.util.List;
 public class KaerveksPurge extends Card {
 
     public KaerveksPurge() {
-        // EventStat.POWER snapshots the creature's effective power before it leaves; requiresDestruction
-        // means a regenerated / indestructible creature deals no damage.
         target(new PermanentPredicateTargetFilter(
                 new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),
                         new PermanentManaValueEqualsXPredicate())),
                 "Target must be a creature with mana value X."
-        ))
-                .addSpellEffect(DestroyTargetPermanentThenEffect.ifDiesThisWay(
-                        EventStat.POWER,
-                        DealDamageEffect.to(Subjects.targetPlayer(), new EventValue()),
-                        ThenEffectRecipient.TARGET_CONTROLLER_AS_TARGET,
-                        null));
+        )).addSpellEffect(new DestroyTargetPermanentEffect());
+        addSpellEffect(new ConditionalEffect(HappenedThisWay.died(StepKind.DESTROY),
+                DealDamageEffect.to(Subjects.controllerOf(Subjects.target()),
+                        new AmountThisWay(StepKind.DESTROY, AmountThisWay.Stat.POWER))));
     }
 }

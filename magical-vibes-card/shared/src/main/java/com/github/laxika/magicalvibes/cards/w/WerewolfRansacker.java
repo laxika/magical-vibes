@@ -1,12 +1,14 @@
 package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentThenEffect;
-import com.github.laxika.magicalvibes.model.effect.EventStat;
+import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.ThenEffectRecipient;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.condition.TwoOrMoreSpellsCastLastTurn;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
@@ -33,9 +35,10 @@ public class WerewolfRansacker extends Card {
         // Whenever this creature transforms into Werewolf Ransacker, you may destroy target artifact.
         // If that artifact is put into a graveyard this way, deal 3 damage to that artifact's controller.
         addTrigger(Triggers.transformsToBackFace(ObjectRelation.THIS), new MayEffect(
-                DestroyTargetPermanentThenEffect.ifDiesThisWay(EventStat.NONE,
-                        DealDamageEffect.to(Subjects.targetPlayer(), 3),
-                        ThenEffectRecipient.TARGET_CONTROLLER_AS_TARGET, null),
+                SequenceEffect.of(
+                        new DestroyTargetPermanentEffect(),
+                        new ConditionalEffect(HappenedThisWay.died(StepKind.DESTROY),
+                                DealDamageEffect.to(Subjects.controllerOf(Subjects.target()), 3))),
                 "Destroy target artifact?"
         ));
 

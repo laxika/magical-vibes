@@ -26,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class VonaDeIedoTheAntifexTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Destroys the target, and discarding a card conjures a usable duplicate of it")
     void destroysTargetAndDiscardingConjuresAUsableDuplicate() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, new ArrayList<>(List.of(new VonaDeIedoTheAntifex(), new Forest())));
@@ -108,6 +109,7 @@ class VonaDeIedoTheAntifexTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The discard is chosen while the enter ability resolves, with no new object put on the stack")
     void theDiscardIsChosenAsTheAbilityResolvesWithNothingPutOnTheStack() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.setHand(player1, new ArrayList<>(List.of(new VonaDeIedoTheAntifex(), new Forest())));
@@ -118,12 +120,15 @@ class VonaDeIedoTheAntifexTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(target.getCard());
-        assertThat(gd.stack).isEmpty();
+        // The only stack object is Vona's enter ability itself, still resolving while the may is asked (CR 608.2n).
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Vona de Iedo, the Antifex"));
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player1.getId());
     }
 
     @Test
+    @DisplayName("Declining the discard conjures nothing and keeps the hand")
     void decliningDiscardDoesNotConjure() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Forest forest = new Forest();
@@ -138,6 +143,7 @@ class VonaDeIedoTheAntifexTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot target a permanent you control")
     void cannotTargetOwnPermanent() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new VonaDeIedoTheAntifex()));
@@ -155,6 +161,7 @@ class VonaDeIedoTheAntifexTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Conjuring the duplicate triggers conjure abilities")
     void discardingToConjureTheDuplicateTriggersConjureAbilities() {
         Permanent evokers = harness.addToBattlefieldAndReturn(player1, new ThayanEvokers());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -173,6 +180,7 @@ class VonaDeIedoTheAntifexTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the discard triggers no conjure abilities")
     void decliningTheDiscardDoesNotTriggerConjureAbilities() {
         Permanent evokers = harness.addToBattlefieldAndReturn(player1, new ThayanEvokers());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());

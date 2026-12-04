@@ -67,7 +67,7 @@ public record ResolutionResults(List<DepartureResult> departures, List<UUID> pic
     }
 
     /**
-     * These results with {@code results} as the departures of a destroy step that destroyed several permanents at once,
+     * These results with {@code results} as the departures of a destroy step (one target, or several permanents at once),
      * replacing the earlier ones: the permanents among them that were destroyed are its {@link StepKind#DESTROY}
      * outcome, the other outcomes are kept.
      */

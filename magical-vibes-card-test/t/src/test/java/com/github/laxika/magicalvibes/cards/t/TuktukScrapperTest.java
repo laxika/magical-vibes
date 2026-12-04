@@ -89,11 +89,29 @@ class TuktukScrapperTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
+    @Test
+    @DisplayName("A destroyed token artifact is put into a graveyard, so its controller is dealt damage")
+    void destroyedTokenArtifactDamagesItsController() {
+        Ornithopter tokenCard = new Ornithopter();
+        tokenCard.setToken(true);
+        Permanent token = harness.addToBattlefieldAndReturn(player2, tokenCard);
+        castScrapper();
+
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, token.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gqs.findPermanentById(gd, token.getId())).isNull();
+        harness.assertLife(player2, 19);
+    }
+
     private void castScrapper() {
         harness.castFromHand(player1, new TuktukScrapper(), "{3}{R}");
     }
 
     @Test
+    @DisplayName("No damage is dealt when the destroyed artifact is exiled instead of put into a graveyard")
     void exiledArtifactDoesNotCauseDamage() {
         harness.addToBattlefield(player1, new LeylineOfTheVoid());
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new WalkingAtlas());
@@ -110,6 +128,7 @@ class TuktukScrapperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Destroying your own artifact damages you")
     void ownArtifactCanBeDestroyedAndDamagesItsController() {
         harness.addToBattlefield(player2, new TuktukScrapper());
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new WalkingAtlas());
@@ -125,6 +144,7 @@ class TuktukScrapperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An entry with no artifact to target leaves nothing pending")
     void entryWithoutArtifactsDoesNotLeaveAnInteraction() {
         castScrapper();
         harness.passBothPriorities();
@@ -137,6 +157,7 @@ class TuktukScrapperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Another Ally's entry triggers an existing Scrapper, which counts both Allies")
     void anotherAllyEntryTriggersExistingScrapperAndCountsBothAllies() {
         harness.addToBattlefield(player1, new TuktukScrapper());
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new WalkingAtlas());

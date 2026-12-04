@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.service.effect.AsksDeathReplacementsFirst;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.DepartureResult;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -80,11 +81,14 @@ public class DestroyTargetPermanentEffectHandler implements NormalEffectHandlerB
         // Capture the controller before destruction (needed for token creation)
         UUID controllerId = rememberTarget(gameData, entry, target);
         Card card = target.getOriginalCard();
-        if (destructionSupport.tryDestroyAndLog(gameData, target, FaceDownVisibility.sourceName(gameData, entry),
-                destroy.cannotBeRegenerated())) {
-            entry.recordStep(StepKind.DESTROY, StepOutcome.ofObjects(List.of(target.getId()),
-                    controllerId == null ? List.of() : List.of(controllerId), movedCard(gameData, target, card)));
-        }
+        // Its departure too, so "if that creature dies this way" and "that creature's power" read it (CR 700.4, 608.2h).
+        DepartureResult departure = destructionSupport.destroyAndLogDeparture(gameData, target,
+                FaceDownVisibility.sourceName(gameData, entry), destroy.cannotBeRegenerated());
+        entry.recordDestroyDepartures(List.of(departure));
+        entry.recordStep(StepKind.DESTROY, departure.destroyed()
+                ? StepOutcome.ofObjects(List.of(target.getId()),
+                        controllerId == null ? List.of() : List.of(controllerId), movedCard(gameData, target, card))
+                : StepOutcome.NONE);
 
         // Create token for the target's controller if specified
         if (destroy.tokenForController() != null && controllerId != null

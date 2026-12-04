@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -43,6 +44,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.springframework.beans.factory.ObjectProvider;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -228,6 +230,31 @@ class DestroyTargetPermanentEffectHandlerTest {
 
                 verify(permanentRemovalService, never()).departToGraveyard(any(), any(), any(), any());
                 verify(gameLogService, never()).append(eq(gd), eq(GameLog.isDestroyed(golem.getCard())));
+            }
+
+            @Test
+            @DisplayName("Records the target's departure, one that stayed included, for \"if it dies this way\" readers")
+            void recordsTheTargetsDeparture() {
+                Permanent golem = addCreature(player2Id, "Indestructible Golem");
+
+                Card terrorCard = createCard("Terror");
+                StackEntry entry = instantEntry(terrorCard, player1Id, golem.getId());
+
+                when(gameQueryService.findPermanentById(gd, golem.getId())).thenReturn(golem);
+                when(gameQueryService.findPermanentController(gd, golem.getId())).thenReturn(player2Id);
+                when(gameQueryService.hasKeyword(gd, golem, Keyword.INDESTRUCTIBLE)).thenReturn(true);
+
+                destroyTargetPermanentHandler.resolve(gd, entry, new DestroyTargetPermanentEffect());
+
+                assertThat(entry.getResolutionResults()
+                                .departures(StepKind.DESTROY))
+                        .singleElement()
+                        .satisfies(result -> {
+                            assertThat(result.permanentId()).isEqualTo(golem.getId());
+                            assertThat(result.destroyed()).isFalse();
+                        });
+                assertThat(entry.getResolutionResults()
+                        .outcome(StepKind.DESTROY).happened()).isFalse();
             }
 
             @Test

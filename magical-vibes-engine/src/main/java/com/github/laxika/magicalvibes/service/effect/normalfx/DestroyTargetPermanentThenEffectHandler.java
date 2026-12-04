@@ -99,9 +99,8 @@ public class DestroyTargetPermanentThenEffectHandler implements NormalEffectHand
         boolean thenApplies = e.thenCondition() == null
                 || predicateEvaluationService.matchesPermanentPredicate(target, e.thenCondition(), conditionContext);
 
-        // Unless the card says "destroyed this way" or "dies this way", the then-effect happens regardless
-        // of whether destruction succeeds (indestructible / regeneration).
-        long previousGraveyardVersion = gameData.graveyardEntryVersion(target.getOriginalCard().getId());
+        // Unless the card says "destroyed this way", the then-effect happens regardless of whether destruction
+        // succeeds (indestructible / regeneration).
         boolean destroyed = destructionSupport.tryDestroyAndLog(
                 gameData, target, entry.getCard().getName(), e.cannotBeRegenerated());
         // If destruction was replaced, read the surviving permanent's current characteristics.
@@ -114,8 +113,7 @@ public class DestroyTargetPermanentThenEffectHandler implements NormalEffectHand
             };
         }
 
-        boolean died = gameData.graveyardEntryVersion(target.getOriginalCard().getId()) > previousGraveyardVersion;
-        if (!thenApplies || (e.requiresDestruction() && (!destroyed || e.requiresDeath() && !died))) {
+        if (!thenApplies || e.requiresDestruction() && !destroyed) {
             return;
         }
 
