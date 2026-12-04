@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.condition.Condition;
 import com.github.laxika.magicalvibes.model.condition.ControllerCastSpellThisTurn;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -221,11 +222,85 @@ class ChooseCardEffectHandlerTest {
         }
     }
 
+    @Nested
+    @DisplayName("Each player choosing a different one among all the cards")
+    class EachChoosesADifferentOne {
+
+        private final ChooseCardEffect chooseOne = ChooseCardEffect.oneOf(
+                        Subjects.cardsInYourGraveyard(null), "a card that hasn't been chosen")
+                .eachChoosesADifferentOne(Subjects.eachPlayer())
+                .startingWith(ChoosePermanentsEffect.FirstChooser.NEXT_OPPONENT);
+
+        private void candidates(List<LocatedCard> cards) {
+            gd.orderedPlayerIds.clear();
+            gd.orderedPlayerIds.addAll(List.of(activeId, otherId));
+            when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class),
+                    eq(chooseOne.cards()))).thenReturn(cards);
+            when(subjectResolutionService.players(eq(gd), eq(entry), any(CardEffect.class),
+                    eq(chooseOne.chooser()))).thenReturn(List.of(activeId, otherId));
+            when(amountEvaluationService.evaluate(eq(gd), eq(chooseOne.count()), any())).thenReturn(1);
+        }
+
+        @Test
+        @DisplayName("Starts with the player after the controller, offers a later chooser only the cards not yet"
+                + " chosen, and records all as one step")
+        void laterChooserIsOfferedOnlyTheCardsNotYetChosen() {
+            Card first = card("First");
+            Card second = card("Second");
+            Card third = card("Third");
+            candidates(List.of(
+                    new LocatedCard(first, Zone.GRAVEYARD, otherId),
+                    new LocatedCard(second, Zone.GRAVEYARD, otherId),
+                    new LocatedCard(third, Zone.GRAVEYARD, otherId)));
+
+            handler.resolve(gd, entry, chooseOne);
+
+            verify(playerInputService).beginMultiGraveyardChoice(gd, activeId, List.of(first, second, third),
+                    1, 1, "Choose a card that hasn't been chosen.");
+
+            gd.graveyardTargetOperation.chooseCardAnswer = List.of(second.getId());
+            handler.resolve(gd, entry, chooseOne);
+
+            verify(playerInputService).beginMultiGraveyardChoice(gd, otherId, List.of(first, third),
+                    1, 1, "Choose a card that hasn't been chosen.");
+
+            gd.graveyardTargetOperation.chooseCardAnswer = List.of(third.getId());
+            handler.resolve(gd, entry, chooseOne);
+
+            assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactlyInAnyOrder(second.getId(), third.getId());
+        }
+
+        @Test
+        @DisplayName("With fewer cards than choosers, a later chooser chooses none")
+        void laterChooserWithNothingLeftChoosesNone() {
+            Card only = card("Only");
+            candidates(List.of(new LocatedCard(only, Zone.GRAVEYARD, otherId)));
+
+            handler.resolve(gd, entry, chooseOne);
+
+            verify(playerInputService, never()).beginMultiGraveyardChoice(any(), any(), any(), anyInt(), anyInt(),
+                    anyString());
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(only.getId());
+        }
+
+        @Test
+        @DisplayName("Players choose among each other's cards only in a zone all may see")
+        void hiddenCardsAreNoSharedPool() {
+            assertThatThrownBy(() -> ChooseCardEffect.oneOf(Subjects.cardsInHands(Subjects.eachPlayer(), null),
+                    "a card").eachChoosesADifferentOne(Subjects.eachOpponent()))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
     @Test
     @DisplayName("Each player's choice is no random one")
     void eachPlayersChoiceNeedsChoosers() {
         assertThatThrownBy(() -> new ChooseCardEffect(Subjects.cardsInHands(Subjects.eachPlayer(), null), "cards",
-                false, new Fixed(1), false, List.of(), null, false, false, true))
+                false, new Fixed(1), false, List.of(), null, false, false,
+                new ChooseCardEffect.Choosers(false, ChoosePermanentsEffect.FirstChooser.ACTIVE_PLAYER)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

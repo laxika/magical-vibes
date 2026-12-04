@@ -112,7 +112,8 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         }
         if (choose.oneForEach() != null) {
             String sourceName = FaceDownVisibility.sourceName(gameData, entry);
-            boolean amongAll = choose.chosenByEach() && choose.eachChoice().amongAll();
+            ChoosePermanentsEffect.Among among = choose.chosenByEach() ? choose.eachChoice().among()
+                    : ChoosePermanentsEffect.Among.OWN;
             String verb = choose.minimum().equals(new Fixed(0)) && new Fixed(1).equals(choose.maximum())
                     ? " — you may choose " : " — choose ";
             List<Offer> choices = new ArrayList<>();
@@ -120,8 +121,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                     subjectResolutionService.players(gameData, entry, effect, choose.oneForEach()))) {
                 List<UUID> offered = candidates.stream()
                         .map(Permanent::getId)
-                        .filter(id -> amongAll
-                                || playerId.equals(gameQueryService.findPermanentController(gameData, id)))
+                        .filter(id -> among.offers(playerId, gameQueryService.findPermanentController(gameData, id)))
                         .toList();
                 if (!choose.qualities().isEmpty()) {
                     // Each player chooses their own one of each quality, or the controller chooses for that player.
@@ -143,7 +143,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                 } else if (!offered.isEmpty()) {
                     choices.add(choose.chosenByEach()
                             ? new Offer(playerId, offered, sourceName + verb + choose.label()
-                            + (amongAll ? "." : " you control."))
+                            + (among == ChoosePermanentsEffect.Among.OWN ? " you control." : "."))
                             : new Offer(entry.getControllerId(), offered, sourceName + " — choose " + choose.label()
                             + " " + gameData.playerIdToName.get(playerId) + " controls."));
                 }
@@ -251,24 +251,10 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
      */
     private List<UUID> chooserOrder(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose,
                                     List<UUID> players) {
-        if (!choose.chosenByEach() || choose.eachChoice().first() == ChoosePermanentsEffect.FirstChooser.ACTIVE_PLAYER) {
+        if (!choose.chosenByEach()) {
             return players;
         }
-        List<UUID> turnOrder = gameData.orderedPlayerIds;
-        int controllerIndex = turnOrder.indexOf(entry.getControllerId());
-        if (controllerIndex < 0) {
-            return players;
-        }
-        int start = choose.eachChoice().first() == ChoosePermanentsEffect.FirstChooser.YOU
-                ? controllerIndex : (controllerIndex + 1) % turnOrder.size();
-        List<UUID> ordered = new ArrayList<>();
-        for (int i = 0; i < turnOrder.size(); i++) {
-            UUID playerId = turnOrder.get((start + i) % turnOrder.size());
-            if (players.contains(playerId)) {
-                ordered.add(playerId);
-            }
-        }
-        return ordered;
+        return choose.eachChoice().first().order(players, gameData.orderedPlayerIds, entry.getControllerId());
     }
 
     /**
@@ -284,7 +270,8 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         List<StepOutcome.Choice> chosen = new ArrayList<>(chosenBefore);
         for (int i = 0; i < choices.size(); i++) {
             Offer offer = choices.get(i);
-            // A permanent chosen for one quality is no option for the next where each is chosen once (CR 700.8b).
+            // A permanent chosen for one quality is no option for the next where each is chosen once (CR 700.8b), nor
+            // one an earlier chooser chose where each chooses a different one.
             boolean offeredOnce = choose.eachChoice() != null && choose.eachChoice().offeredOnce();
             List<UUID> offered = offer.permanentIds().stream()
                     .filter(id -> gameQueryService.findPermanentById(gameData, id) != null)

@@ -3258,14 +3258,7 @@ public class GraveyardReturnSupport {
             if (gameData.pendingGraveyardReturnBatch != null) {
                 PendingGraveyardReturnBatch batch = gameData.pendingGraveyardReturnBatch;
                 gameData.pendingGraveyardReturnBatch = null;
-                if (batch.holdInGraveyard()) {
-                    battlefieldEntryBatchSupport.begin(gameData, batch.cards().stream()
-                            .map(card -> new BattlefieldEntryCard(batch.controllerId(),
-                                    batch.graveyardOwnerByCardId().get(card.getId()), card, Zone.GRAVEYARD, null))
-                            .toList());
-                } else {
-                    putCardsOntoBattlefieldSimultaneouslyUnderController(gameData, batch);
-                }
+                putCardsOntoBattlefieldSimultaneouslyUnderController(gameData, batch);
             }
             releaseHeldHandReturns(gameData);
             if (gameData.graveyardReturnQueueLeaveBatchOpen) {
@@ -3309,22 +3302,16 @@ public class GraveyardReturnSupport {
                     new PendingGraveyardReturnChoice(next.playerId(), next.remainingCount() - 1, next.filter(),
                             next.destination(), next.skipRemainingOnDecline(), next.mandatory(),
                             next.fromBattlefieldThisTurn(), next.distinctManaValues(),
-                            next.distinctNames(), next.excludedManaValues(), next.excludedCardIds(),
-                            next.choosingPlayerId()));
+                            next.distinctNames(), next.excludedManaValues(), next.excludedCardIds()));
         }
 
         GraveyardChoiceDestination destination = next.destination();
         String filterLabel = CardPredicateUtils.describeFilter(next.filter());
         String destText = destination == GraveyardChoiceDestination.HAND ? "your hand" : "the battlefield";
         PendingGraveyardReturnBatch batch = gameData.pendingGraveyardReturnBatch;
-        UUID choosingPlayerId = next.choosingPlayerId() != null
-                ? next.choosingPlayerId()
-                : batch == null || batch.eachPlayerChooses() ? next.playerId() : batch.controllerId();
+        UUID choosingPlayerId = batch == null || batch.eachPlayerChooses() ? next.playerId() : batch.controllerId();
         List<Card> matchingCards = matchingIndices.stream().map(graveyard::get).toList();
-        // A held batch lets the controller pick from the graveyard itself; an opponent choosing from the
-        // controller's graveyard needs the matching cards as a pool, since indices would address their own.
-        boolean choosesFromPool = batch != null
-                && (!batch.holdInGraveyard() || !choosingPlayerId.equals(next.playerId()));
+        boolean choosesFromPool = batch != null;
         List<Integer> choiceIndices = !choosesFromPool
                 ? matchingIndices
                 : IntStream.range(0, matchingCards.size()).boxed().toList();

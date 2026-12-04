@@ -368,10 +368,6 @@ public class GraveyardChoiceHandlerService {
                 if (destination == GraveyardChoiceDestination.BATTLEFIELD
                         && gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)) {
                     blockedFromEntering = true;
-                } else if (destination == GraveyardChoiceDestination.BATTLEFIELD
-                        && gameData.pendingGraveyardReturnBatch != null
-                        && gameData.pendingGraveyardReturnBatch.holdInGraveyard()) {
-                    // Stays in its graveyard until the whole batch enters.
                 } else if (destination == GraveyardChoiceDestination.EXILE) {
                     exiledAsInGraveyard = gameQueryService.asInGraveyard(gameData, List.of(card));
                     permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, card.getId());
@@ -385,10 +381,6 @@ public class GraveyardChoiceHandlerService {
                 if (destination == GraveyardChoiceDestination.BATTLEFIELD
                         && gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)) {
                     blockedFromEntering = true;
-                } else if (destination == GraveyardChoiceDestination.BATTLEFIELD
-                        && gameData.pendingGraveyardReturnBatch != null
-                        && gameData.pendingGraveyardReturnBatch.holdInGraveyard()) {
-                    // Stays in the graveyard until the whole batch enters.
                 } else if (destination == GraveyardChoiceDestination.HAND && gameData.holdGraveyardHandReturns) {
                     // Stays in the graveyard until every player has chosen.
                 } else if (destination == GraveyardChoiceDestination.EXILE) {
@@ -415,7 +407,7 @@ public class GraveyardChoiceHandlerService {
                                     next.playerId(), next.remainingCount(), next.filter(), next.destination(),
                                     next.skipRemainingOnDecline(), next.mandatory(), next.fromBattlefieldThisTurn(),
                                     next.distinctManaValues(), next.distinctNames(), next.excludedManaValues(),
-                                    excludedCardIds, next.choosingPlayerId()));
+                                    excludedCardIds));
                         }
                         break;
                     }
@@ -453,7 +445,7 @@ public class GraveyardChoiceHandlerService {
                                 next.playerId(), next.remainingCount(), next.filter(), next.destination(),
                                 next.skipRemainingOnDecline(), next.mandatory(), next.fromBattlefieldThisTurn(),
                                 next.distinctManaValues(), next.distinctNames(), excludedManaValues,
-                                next.excludedCardIds(), next.choosingPlayerId()));
+                                next.excludedCardIds()));
                     }
                 }
                 case BATTLEFIELD -> {
@@ -466,9 +458,6 @@ public class GraveyardChoiceHandlerService {
                     if (gameData.pendingGraveyardReturnBatch != null) {
                         gameData.pendingGraveyardReturnBatch = gameData.pendingGraveyardReturnBatch.add(
                                 card, cardGraveyardOwnerId);
-                        if (gameData.pendingGraveyardReturnBatch.holdInGraveyard()) {
-                            excludeCardFromQueuedChoices(gameData, card.getId());
-                        }
                         gameLogService.append(gameData, GameLog.textCardText(
                                 player.getUsername() + " chooses ", card, " from a graveyard."));
                         break;
@@ -673,7 +662,7 @@ public class GraveyardChoiceHandlerService {
                         next.playerId(), next.remainingCount(), next.filter(), next.destination(),
                         next.skipRemainingOnDecline(), next.mandatory(), next.fromBattlefieldThisTurn(),
                         next.distinctManaValues(), next.distinctNames(), next.excludedManaValues(),
-                        excludedCardIds, next.choosingPlayerId()));
+                        excludedCardIds));
             }
         }
 
@@ -1867,23 +1856,5 @@ public class GraveyardChoiceHandlerService {
             }
         }
         return false;
-    }
-
-    /**
-     * Keeps a card that is held in its graveyard by a pending batch out of every later choice of the
-     * same effect, so it cannot be chosen twice ("each opponent chooses a card that hasn't been chosen").
-     */
-    private static void excludeCardFromQueuedChoices(GameData gameData, UUID cardId) {
-        List<PendingGraveyardReturnChoice> queued = new ArrayList<>(gameData.pendingGraveyardReturnQueue);
-        gameData.pendingGraveyardReturnQueue.clear();
-        for (PendingGraveyardReturnChoice next : queued) {
-            Set<UUID> excludedCardIds = new HashSet<>(next.excludedCardIds());
-            excludedCardIds.add(cardId);
-            gameData.pendingGraveyardReturnQueue.add(new PendingGraveyardReturnChoice(
-                    next.playerId(), next.remainingCount(), next.filter(), next.destination(),
-                    next.skipRemainingOnDecline(), next.mandatory(), next.fromBattlefieldThisTurn(),
-                    next.distinctManaValues(), next.distinctNames(), next.excludedManaValues(),
-                    excludedCardIds, next.choosingPlayerId()));
-        }
     }
 }

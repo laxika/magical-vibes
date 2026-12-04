@@ -29,7 +29,11 @@ import java.util.Objects;
  * <p>"Each player discards any number of cards", "each player returns up to three cards from their graveyard to their
  * hand", "each player exiles a card from their graveyard" is {@link #eachChooses}: each player {@code chooser} names,
  * in APNAP order (CR 101.4), makes this choice among their own cards of {@code cards}, knowing the earlier choices of cards in a public zone (CR 101.4b; a hand's stay hidden, CR 101.4a),
- * and what all of them chose is the one CHOOSE step, so the following step acts on all of it at once.
+ * and what all of them chose is the one CHOOSE step, so the following step acts on all of it at once. "Starting with the
+ * next opponent in turn order, each opponent chooses a different nonland card from among them", "each opponent
+ * chooses a creature card in your graveyard that hasn't been chosen" is {@link #eachChoosesADifferentOne}: each chooses
+ * among all of {@code cards}, a card an earlier chooser chose no longer offered, and {@link #startingWith} gives the
+ * first chooser.
  *
  * <p>The player choosing sees the cards offered, so {@code cards} names only cards that player may look at. Of a hand
  * ({@code Subjects.cardsInHands}) only their own cards are offered, the prompt is theirs alone and no line names the
@@ -47,13 +51,28 @@ import java.util.Objects;
  * @param offeredOnce whether a card chosen for one quality isn't offered for the next also where none has to be
  * @param fromEach    "choose three cards in each graveyard", "exile a card from each graveyard": {@code count} cards
  *                    are chosen from each owner's cards on their own, one owner after another in turn order
- * @param eachOwner   whether each player {@code chooser} names chooses among their own cards ({@link #eachChooses}),
- *                    rather than one player choosing
+ * @param choosers    how each player {@code chooser} names makes this choice ({@link #eachChooses},
+ *                    {@link #eachChoosesADifferentOne}); {@code null} for one player choosing
  */
 public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
                                boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
-                               boolean fromEach, boolean eachOwner)
+                               boolean fromEach, Choosers choosers)
         implements CardEffect {
+
+    /**
+     * How each of several players makes this choice, each knowing the earlier choices of cards in a public zone
+     * (CR 101.4b).
+     *
+     * @param amongAll whether each chooses among all the cards, one an earlier chooser chose no longer offered
+     *                 ({@link #eachChoosesADifferentOne}), rather than among their own ({@link #eachChooses})
+     * @param first    who chooses first; the others follow in turn order
+     */
+    public record Choosers(boolean amongAll, ChoosePermanentsEffect.FirstChooser first) {
+
+        public Choosers {
+            Objects.requireNonNull(first, "first");
+        }
+    }
 
     /**
      * One of the qualities a card is chosen for: "a creature card", "a land card". A quality the card names from the
@@ -104,11 +123,15 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         if (offeredOnce && each.isEmpty()) {
             throw new IllegalArgumentException("Only a choice for each of several qualities offers a card again");
         }
-        if (fromEach && (chooser == null || !each.isEmpty() || eachOwner)) {
+        if (fromEach && (chooser == null || !each.isEmpty() || choosers != null)) {
             throw new IllegalArgumentException("A choice from each owner's cards is one player's, of one quality");
         }
-        if (eachOwner && chooser == null) {
+        if (choosers != null && chooser == null) {
             throw new IllegalArgumentException("Each player's choice among their own cards is no random one");
+        }
+        if (choosers != null && choosers.amongAll() && cards.inHiddenZone()) {
+            throw new IllegalArgumentException("Players choose among each other's cards only in a zone all may see: "
+                    + cards);
         }
     }
 
@@ -116,7 +139,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
     public ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
                             boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
                             boolean fromEach) {
-        this(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach, false);
+        this(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach, null);
     }
 
     /** A choice among all the cards {@code cards} names, whoever owns them. */
@@ -140,7 +163,34 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect eachChooses(PlayerSubject players) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each,
-                Objects.requireNonNull(players, "players"), offeredOnce, false, true);
+                Objects.requireNonNull(players, "players"), offeredOnce, false,
+                new Choosers(false, ChoosePermanentsEffect.FirstChooser.ACTIVE_PLAYER));
+    }
+
+    /**
+     * "Each opponent chooses a different nonland card from among them", "each opponent chooses a creature card in your
+     * graveyard that hasn't been chosen": this choice made by each player {@code players} names among all of
+     * {@code cards}, in APNAP order (CR 101.4), a card an earlier chooser chose no longer offered; all of them recorded
+     * as one CHOOSE step. With fewer cards than choosers, the later ones choose none.
+     */
+    public ChooseCardEffect eachChoosesADifferentOne(PlayerSubject players) {
+        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each,
+                Objects.requireNonNull(players, "players"), offeredOnce, false,
+                new Choosers(true, ChoosePermanentsEffect.FirstChooser.ACTIVE_PLAYER));
+    }
+
+    /** The same choice by each player, the first being {@code first} ("starting with the next opponent in turn order"). */
+    public ChooseCardEffect startingWith(ChoosePermanentsEffect.FirstChooser first) {
+        if (choosers == null) {
+            throw new IllegalStateException("Only a choice each player makes has an order of choosers: " + this);
+        }
+        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
+                new Choosers(choosers.amongAll(), first));
+    }
+
+    /** Whether each player {@code chooser} names chooses among their own cards ({@link #eachChooses}). */
+    public boolean eachOwner() {
+        return choosers != null && !choosers.amongAll();
     }
 
     /** A choice offering a card again for another quality where none has to be chosen. */
@@ -151,7 +201,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
 
     /** This choice, not offering a card again once it is chosen for one of the qualities. */
     public ChooseCardEffect offeringEachOnce() {
-        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, true, fromEach, eachOwner);
+        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, true, fromEach, choosers);
     }
 
     /** The controller's choice. */
@@ -168,7 +218,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
     /** "Its controller may put ... from their hand": this choice made by the player {@code player} names. */
     public ChooseCardEffect by(PlayerSubject player) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, player, offeredOnce, fromEach,
-                eachOwner);
+                choosers);
     }
 
     /** The player whose cards are chosen among, where that is a target. */

@@ -27,16 +27,13 @@ import java.util.UUID;
  *                                selected in this queued return flow
  * @param excludedManaValues      mana values already selected in this queued return flow
  * @param excludedCardIds         card IDs that cannot be selected in this queued return flow
- * @param choosingPlayerId        optional player who makes the choice when it differs from the
- *                                graveyard owner
  */
 public record PendingGraveyardReturnChoice(UUID playerId, int remainingCount, CardPredicate filter,
                                            GraveyardChoiceDestination destination,
                                            boolean skipRemainingOnDecline,
                                            boolean mandatory, boolean fromBattlefieldThisTurn,
                                            boolean distinctManaValues, boolean distinctNames,
-                                           Set<Integer> excludedManaValues, Set<UUID> excludedCardIds,
-                                           UUID choosingPlayerId) {
+                                           Set<Integer> excludedManaValues, Set<UUID> excludedCardIds) {
 
     public PendingGraveyardReturnChoice {
         excludedManaValues = excludedManaValues == null ? Set.of() : Set.copyOf(excludedManaValues);
@@ -47,7 +44,7 @@ public record PendingGraveyardReturnChoice(UUID playerId, int remainingCount, Ca
                                         GraveyardChoiceDestination destination,
                                         boolean skipRemainingOnDecline) {
         this(playerId, remainingCount, filter, destination, skipRemainingOnDecline, false, false,
-                false, false, Set.of(), Set.of(), null);
+                false, false, Set.of(), Set.of());
     }
 
     public PendingGraveyardReturnChoice(UUID playerId, int remainingCount, CardPredicate filter,
@@ -55,7 +52,7 @@ public record PendingGraveyardReturnChoice(UUID playerId, int remainingCount, Ca
                                         boolean skipRemainingOnDecline, boolean mandatory,
                                         boolean fromBattlefieldThisTurn) {
         this(playerId, remainingCount, filter, destination, skipRemainingOnDecline, mandatory,
-                fromBattlefieldThisTurn, false, false, Set.of(), Set.of(), null);
+                fromBattlefieldThisTurn, false, false, Set.of(), Set.of());
     }
 
     public PendingGraveyardReturnChoice(UUID playerId, int remainingCount, CardPredicate filter,
@@ -64,7 +61,7 @@ public record PendingGraveyardReturnChoice(UUID playerId, int remainingCount, Ca
                                         boolean fromBattlefieldThisTurn, boolean distinctManaValues,
                                         Set<Integer> excludedManaValues) {
         this(playerId, remainingCount, filter, destination, skipRemainingOnDecline, mandatory,
-                fromBattlefieldThisTurn, distinctManaValues, false, excludedManaValues, Set.of(), null);
+                fromBattlefieldThisTurn, distinctManaValues, false, excludedManaValues, Set.of());
     }
 
     public PendingGraveyardReturnChoice(UUID playerId, int remainingCount, CardPredicate filter,
@@ -74,17 +71,6 @@ public record PendingGraveyardReturnChoice(UUID playerId, int remainingCount, Ca
                                         Set<Integer> excludedManaValues, Set<UUID> excludedCardIds) {
         this(playerId, remainingCount, filter, destination, skipRemainingOnDecline, mandatory,
                 fromBattlefieldThisTurn, distinctManaValues, false, excludedManaValues,
-                excludedCardIds, null);
-    }
-
-    public PendingGraveyardReturnChoice(UUID playerId, int remainingCount, CardPredicate filter,
-                                        GraveyardChoiceDestination destination,
-                                        boolean skipRemainingOnDecline, boolean mandatory,
-                                        boolean fromBattlefieldThisTurn, boolean distinctManaValues,
-                                        boolean distinctNames, Set<Integer> excludedManaValues,
-                                        Set<UUID> excludedCardIds) {
-        this(playerId, remainingCount, filter, destination, skipRemainingOnDecline, mandatory,
-                fromBattlefieldThisTurn, distinctManaValues, distinctNames, excludedManaValues,
-                excludedCardIds, null);
+                excludedCardIds);
     }
 }

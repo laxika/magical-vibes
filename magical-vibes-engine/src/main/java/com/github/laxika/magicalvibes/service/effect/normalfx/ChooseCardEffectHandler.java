@@ -63,34 +63,40 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
             chooseAtRandom(gameData, entry, choose, candidates, hidden);
             return;
         }
-        UUID chooserId = choose.eachOwner() ? null
+        boolean amongAll = choose.choosers() != null && choose.choosers().amongAll();
+        UUID chooserId = choose.choosers() != null ? null
                 : subjectResolutionService.player(gameData, entry, effect, choose.chooser());
-        if (!choose.eachOwner() && chooserId == null) {
+        if (choose.choosers() == null && chooserId == null) {
             candidates = List.of();
         } else if (hidden && chooserId != null) {
             // A player chooses among, and is shown, only their own hand (CR 402.3).
             candidates = candidates.stream().filter(located -> chooserId.equals(located.ownerId())).toList();
         }
         GraveyardTargetOperationState state = gameData.graveyardTargetOperation;
+        List<Choice> choices = choices(gameData, entry, choose, candidates, chooserId);
         List<UUID> picked = new ArrayList<>();
         int choice = 0;
         if (state.chooseCardAnswer != null) {
             picked.addAll(state.chooseCardPicked);
             picked.addAll(state.chooseCardAnswer);
+            if (amongAll) {
+                logChoice(gameData, choices.get(state.chooseCardIndex).chooserId(), candidates,
+                        state.chooseCardAnswer);
+            }
             choice = state.chooseCardIndex + 1;
             state.chooseCardAnswer = null;
             state.chooseCardPicked = List.of();
             state.chooseCardIndex = 0;
             gameData.rerunCurrentEffectAfterInteraction = false;
         }
-        List<Choice> choices = choices(gameData, entry, choose, candidates, chooserId);
         for (; choice < choices.size(); choice++) {
             ChooseCardEffect.Each each = choices.get(choice).each();
             UUID owner = choices.get(choice).owner();
             UUID asked = choices.get(choice).chooserId();
             List<LocatedCard> offered = candidates.stream()
-                    // Choosing a card again where none has to be chosen is choosing none.
-                    .filter(located -> choose.upTo() && !choose.offeredOnce()
+                    // Choosing a card again where none has to be chosen is choosing none; where each player chooses
+                    // a different one, a card an earlier chooser chose is no option.
+                    .filter(located -> choose.upTo() && !choose.offeredOnce() && !amongAll
                             || !picked.contains(located.card().getId()))
                     .filter(located -> each == null || matches(gameData, entry, located, each))
                     .filter(located -> owner == null || owner.equals(located.ownerId()))
@@ -103,6 +109,10 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
             }
             if (!choose.upTo() && !choose.alwaysAsked() && offered.size() == most) {
                 offered.forEach(located -> picked.add(located.card().getId()));
+                if (amongAll) {
+                    logChoice(gameData, asked, candidates, offered.stream().map(located -> located.card().getId())
+                            .toList());
+                }
                 continue;
             }
             // The step records as it resolves again with the answer: until then the candidates are read as they are
@@ -132,8 +142,8 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
 
     /**
      * The choices made, in order: for each quality ({@link ChooseCardEffect#each()}), or one; for each owner in turn
-     * order ({@link ChooseCardEffect#fromEach()}); or by each player among their own cards in APNAP order
-     * ({@link ChooseCardEffect#eachOwner()}, CR 101.4), for each quality.
+     * order ({@link ChooseCardEffect#fromEach()}); or by each player among their own cards, or among all of them, in
+     * APNAP order (CR 101.4) or from the first chooser {@link ChooseCardEffect#choosers()} names, for each quality.
      */
     private List<Choice> choices(GameData gameData, StackEntry entry, ChooseCardEffect choose,
                                  List<LocatedCard> candidates, UUID chooserId) {
@@ -145,10 +155,14 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
         List<Choice> choices = new ArrayList<>();
         if (choose.fromEach()) {
             ownersInTurnOrder(gameData, candidates).forEach(owner -> choices.add(new Choice(owner, null, chooserId)));
-        } else if (choose.eachOwner()) {
-            // The players in APNAP order (CR 101.4), each choosing among their own cards.
-            for (UUID playerId : subjectResolutionService.players(gameData, entry, choose, choose.chooser())) {
-                qualities.forEach(quality -> choices.add(new Choice(playerId, quality, playerId)));
+        } else if (choose.choosers() != null) {
+            // The players in APNAP order (CR 101.4) or from the first chooser, each choosing among their own cards
+            // or among all of them.
+            boolean amongAll = choose.choosers().amongAll();
+            for (UUID playerId : choose.choosers().first().order(
+                    subjectResolutionService.players(gameData, entry, choose, choose.chooser()),
+                    gameData.orderedPlayerIds, entry.getControllerId())) {
+                qualities.forEach(quality -> choices.add(new Choice(amongAll ? null : playerId, quality, playerId)));
             }
         } else {
             qualities.forEach(quality -> choices.add(new Choice(null, quality, chooserId)));
@@ -240,8 +254,9 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
                 gameLogService.append(gameData, gameData.isExiledFaceDown(card.card().getId())
                         ? GameLog.text("A face-down card in exile is chosen at random.")
                         : GameLog.cardThen(card.card(), " is chosen at random."));
-            } else {
-                // Each player choosing among their own cards chose those they own.
+            } else if (choose.choosers() == null || !choose.choosers().amongAll()) {
+                // Each player choosing among their own cards chose those they own; one choosing among all of them
+                // was named as they chose.
                 String playerName = gameData.playerIdToName.get(
                         choose.eachOwner() ? card.ownerId() : chooserId);
                 gameLogService.append(gameData, gameData.isExiledFaceDown(card.card().getId())
@@ -249,5 +264,17 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
                         : GameLog.textCardText(playerName + " chooses ", card.card(), "."));
             }
         }
+    }
+
+    /**
+     * "[Player] chooses [card]." as a player choosing among all the cards answers, so the later choosers know it
+     * (CR 101.4b).
+     */
+    private void logChoice(GameData gameData, UUID chooserId, List<LocatedCard> candidates, List<UUID> cardIds) {
+        String playerName = gameData.playerIdToName.get(chooserId);
+        candidates.stream()
+                .filter(located -> cardIds.contains(located.card().getId()))
+                .forEach(located -> gameLogService.append(gameData,
+                        GameLog.textCardText(playerName + " chooses ", located.card(), ".")));
     }
 }

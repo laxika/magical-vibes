@@ -1842,8 +1842,8 @@ class GravebaneZombieTest extends BaseCardTest {
         harness.castFromHand(player1, new FortunateFew(), "{3}{W}{W}");
         harness.passBothPriorities();
 
-        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
-        harness.handleMultiplePermanentsChosen(player2, List.of(kalitas.getId()));
+        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handlePermanentChosen(player2, kalitas.getId());
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .containsExactly("Put it into its owner's library", "Kalitas, Traitor of Ghet");

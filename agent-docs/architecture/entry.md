@@ -16,7 +16,7 @@ Why: list order is the timestamp tiebreak, the trigger order and the wire index.
 
 ### Choose everything, then move everything (CR 603.6a, 303.4f)
 Multi-card puts collect every pick and every as-enters choice before any card leaves its zone, then enter as one batch; an answered choice resumes the batch, never one member. Auras choose among objects already on the battlefield.
-Owner: `BattlefieldEntryBatchSupport`; `GameData.pendingAnyNumberHandPutCardIds`, `PendingGraveyardReturnBatch.heldInGraveyard`.
+Owner: `BattlefieldEntryBatchSupport`; `GameData.pendingAnyNumberHandPutCardIds`.
 Why: each entrant's triggers see the others, and zone indices stay stable while choosing.
 
 ### Batch members ask their as-enters choices in turn (CR 614.12)

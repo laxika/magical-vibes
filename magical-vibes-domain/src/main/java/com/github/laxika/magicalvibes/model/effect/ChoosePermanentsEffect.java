@@ -10,8 +10,10 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasCardTypePredicate
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * "Choose a creature an opponent controls", "choose up to two creatures", "choose any number of creatures with
@@ -23,8 +25,9 @@ import java.util.Objects;
  * {@link #eachChoosesAnyNumber}): each of those players, in APNAP order and knowing the earlier choices, chooses
  * one of the candidates they control, and what all of them chose is the one CHOOSE step, so the following step acts on
  * all of it at once (CR 101.4); "each player chooses a creature" is {@link #eachChoosesOneOf}, each among all the
- * candidates, and {@link #startingWith} and {@link #eachMayChooseNone} give such a choice its first chooser and its
- * "may" / "up to one". "Each player chooses from the lands they control a land of each basic land type" is
+ * candidates, "each player chooses a nonland permanent they don't control" {@link #eachChoosesOneTheyDontControl}, and
+ * {@link #startingWith}, {@link #eachMayChooseNone} and {@link #offeringEachOnce} give such a choice its first chooser,
+ * its "may" / "up to one" and its "that hasn't been chosen this way". "Each player chooses from the lands they control a land of each basic land type" is
  * {@link #eachChoosesOneOfEach}, "each player chooses a party from among creatures they control" (up to one each of
  * Cleric, Rogue, Warrior and Wizard) {@link #eachChoosesUpToOneOfEach}: each player in turn makes one choice of their
  * own for each quality before the next player starts; "for each player, you choose from among the permanents that
@@ -94,35 +97,57 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         implements CardEffect {
 
     /**
-     * How each of several players makes their own choice ({@link #eachChoosesOne}, {@link #eachChoosesOneOf}): among
-     * the candidates they control or among all of them, and who chooses first. Each knows the earlier choices
-     * (CR 101.4b); a player may choose a permanent another already chose.
+     * How each of several players makes their own choice ({@link #eachChoosesOne}, {@link #eachChoosesOneOf},
+     * {@link #eachChoosesOneTheyDontControl}): among the candidates they control, among all of them or among those
+     * they don't control, and who chooses first. Each knows the earlier choices (CR 101.4b); a player may choose a
+     * permanent another already chose, unless it is {@code offeredOnce}.
      *
-     * @param amongAll    whether each chooses among all the candidates ("each player chooses a creature"), not only
-     *                    those they control
+     * @param among       among which of the candidates each chooses
      * @param first       who chooses first; the others follow in turn order
      * @param each        the qualities each player chooses one permanent for, one after another, before the next
      *                    player starts ({@link #eachChoosesOneOfEach}); empty for one choice per player
-     * @param offeredOnce whether a permanent chosen for one quality isn't offered for the next ({@link
-     *                    #offeringEachOnce}); otherwise one with several of the qualities may be chosen for each
+     * @param offeredOnce whether a permanent chosen before isn't offered again ({@link #offeringEachOnce}): for the
+     *                    next quality, or to a later chooser ("that hasn't been chosen this way"); otherwise one with
+     *                    several of the qualities may be chosen for each
      */
-    public record EachChoice(boolean amongAll, FirstChooser first, List<Each> each, boolean offeredOnce) {
+    public record EachChoice(Among among, FirstChooser first, List<Each> each, boolean offeredOnce) {
 
         public EachChoice {
+            Objects.requireNonNull(among, "among");
             Objects.requireNonNull(first, "first");
             each = List.copyOf(each);
-            if (offeredOnce && each.isEmpty()) {
-                throw new IllegalArgumentException("Only a choice for each of several qualities offers a permanent"
-                        + " again");
+            if (offeredOnce && each.isEmpty() && among == Among.OWN) {
+                throw new IllegalArgumentException("Only a choice for each of several qualities, or among permanents"
+                        + " other players may choose too, offers a permanent again");
             }
-            if (amongAll && !each.isEmpty()) {
+            if (among != Among.OWN && !each.isEmpty()) {
                 throw new IllegalArgumentException("One of each quality is chosen among a player's own permanents");
             }
         }
 
         /** One choice per player, of no particular quality. */
-        public EachChoice(boolean amongAll, FirstChooser first) {
-            this(amongAll, first, List.of(), false);
+        public EachChoice(Among among, FirstChooser first) {
+            this(among, first, List.of(), false);
+        }
+    }
+
+    /**
+     * Among which of the candidates each of several players chooses: those they control ("each player chooses a
+     * creature they control"), all of them ("each player chooses a creature"), or those they don't control ("each
+     * player chooses a nonland permanent they don't control").
+     */
+    public enum Among {
+        OWN,
+        ALL,
+        NOT_OWN;
+
+        /** Whether {@code chooserId} may choose a candidate {@code controllerId} controls. */
+        public boolean offers(UUID chooserId, UUID controllerId) {
+            return switch (this) {
+                case OWN -> chooserId.equals(controllerId);
+                case ALL -> true;
+                case NOT_OWN -> !chooserId.equals(controllerId);
+            };
         }
     }
 
@@ -175,7 +200,28 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     public enum FirstChooser {
         ACTIVE_PLAYER,
         YOU,
-        NEXT_OPPONENT
+        NEXT_OPPONENT;
+
+        /**
+         * {@code players} (in APNAP order, CR 101.4) in the order this first chooser gives them: as they are for the
+         * active player, else in turn order ({@code turnOrder}) from {@code controllerId} or from the player after
+         * them.
+         */
+        public List<UUID> order(List<UUID> players, List<UUID> turnOrder, UUID controllerId) {
+            int controllerIndex = turnOrder.indexOf(controllerId);
+            if (this == ACTIVE_PLAYER || controllerIndex < 0) {
+                return players;
+            }
+            int start = this == YOU ? controllerIndex : (controllerIndex + 1) % turnOrder.size();
+            List<UUID> ordered = new ArrayList<>();
+            for (int i = 0; i < turnOrder.size(); i++) {
+                UUID playerId = turnOrder.get((start + i) % turnOrder.size());
+                if (players.contains(playerId)) {
+                    ordered.add(playerId);
+                }
+            }
+            return ordered;
+        }
     }
 
     /**
@@ -304,7 +350,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
      */
     public static ChoosePermanentsEffect eachChoosesOne(PlayerSubject players, PermanentSubject candidates,
                                                         String label) {
-        return eachChooses(players, candidates, label, false);
+        return eachChooses(players, candidates, label, Among.OWN);
     }
 
     /**
@@ -314,7 +360,16 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
      */
     public static ChoosePermanentsEffect eachChoosesOneOf(PlayerSubject players, PermanentSubject candidates,
                                                           String label) {
-        return eachChooses(players, candidates, label, true);
+        return eachChooses(players, candidates, label, Among.ALL);
+    }
+
+    /**
+     * "Each player chooses a nonland permanent they don't control": as {@link #eachChoosesOneOf}, each among the
+     * candidates another player controls. "That hasn't been chosen this way" is {@link #offeringEachOnce}.
+     */
+    public static ChoosePermanentsEffect eachChoosesOneTheyDontControl(PlayerSubject players,
+                                                                       PermanentSubject candidates, String label) {
+        return eachChooses(players, candidates, label, Among.NOT_OWN);
     }
 
     /**
@@ -335,7 +390,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     public static ChoosePermanentsEffect eachChooses(PlayerSubject players, DynamicAmount count,
                                                      PermanentSubject candidates, String label) {
         Objects.requireNonNull(count, "count");
-        return eachChooses(players, candidates, label, false, count, count);
+        return eachChooses(players, candidates, label, Among.OWN, count, count);
     }
 
     /**
@@ -344,7 +399,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
      */
     public static ChoosePermanentsEffect eachChoosesUpTo(PlayerSubject players, int count, PermanentSubject candidates,
                                                          String label) {
-        return eachChooses(players, candidates, label, false, new Fixed(0), new Fixed(count));
+        return eachChooses(players, candidates, label, Among.OWN, new Fixed(0), new Fixed(count));
     }
 
     /**
@@ -353,7 +408,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
      */
     public static ChoosePermanentsEffect eachChoosesAnyNumber(PlayerSubject players, PermanentSubject candidates,
                                                               String label) {
-        return eachChooses(players, candidates, label, false, new Fixed(0), null);
+        return eachChooses(players, candidates, label, Among.OWN, new Fixed(0), null);
     }
 
     /**
@@ -394,7 +449,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         }
         return new ChoosePermanentsEffect(candidates, new Fixed(1), new Fixed(1), null, label, players, false,
                 null, null, null, null, false, false, null, null,
-                new EachChoice(false, FirstChooser.ACTIVE_PLAYER, List.of(each), false), null, false, false);
+                new EachChoice(Among.OWN, FirstChooser.ACTIVE_PLAYER, List.of(each), false), null, false, false);
     }
 
     private static ChoosePermanentsEffect eachChoosesOfEach(PlayerSubject players, PermanentSubject candidates,
@@ -405,34 +460,36 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         }
         return new ChoosePermanentsEffect(candidates, minimum, new Fixed(1), null, label, players, false,
                 players, null, null, null, false, false, null, null,
-                new EachChoice(false, FirstChooser.ACTIVE_PLAYER, List.of(each), false), null, false, false);
+                new EachChoice(Among.OWN, FirstChooser.ACTIVE_PLAYER, List.of(each), false), null, false, false);
     }
 
     /**
      * The same choice of one of each quality, a permanent chosen for one quality no longer offered for the next: "a
      * party", where a creature with several of the party's creature types is the party member for only one of them
-     * (CR 700.8b).
+     * (CR 700.8b). Of a choice each player makes among permanents others may choose too, one an earlier chooser chose
+     * is no longer offered to a later one: "each other player chooses a nonland permanent they don't control that
+     * hasn't been chosen this way".
      */
     public ChoosePermanentsEffect offeringEachOnce() {
         requireEachChoice();
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs,
-                new EachChoice(eachChoice.amongAll(), eachChoice.first(), eachChoice.each(), true),
+                new EachChoice(eachChoice.among(), eachChoice.first(), eachChoice.each(), true),
                 totalPowerAtMost, hostForAny, recordedApart);
     }
 
     private static ChoosePermanentsEffect eachChooses(PlayerSubject players, PermanentSubject candidates,
-                                                      String label, boolean amongAll) {
-        return eachChooses(players, candidates, label, amongAll, new Fixed(1), new Fixed(1));
+                                                      String label, Among among) {
+        return eachChooses(players, candidates, label, among, new Fixed(1), new Fixed(1));
     }
 
     private static ChoosePermanentsEffect eachChooses(PlayerSubject players, PermanentSubject candidates,
-                                                      String label, boolean amongAll, DynamicAmount minimum,
+                                                      String label, Among among, DynamicAmount minimum,
                                                       DynamicAmount maximum) {
         Objects.requireNonNull(players, "players");
         return new ChoosePermanentsEffect(candidates, minimum, maximum, null, label, players, false,
                 players, null, null, null, false, false, null, null,
-                new EachChoice(amongAll, FirstChooser.ACTIVE_PLAYER), null, false, false);
+                new EachChoice(among, FirstChooser.ACTIVE_PLAYER), null, false, false);
     }
 
     /**
@@ -454,7 +511,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         requireEachChoice();
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs,
-                new EachChoice(eachChoice.amongAll(), first, eachChoice.each(), eachChoice.offeredOnce()),
+                new EachChoice(eachChoice.among(), first, eachChoice.each(), eachChoice.offeredOnce()),
                 totalPowerAtMost, hostForAny, recordedApart);
     }
 

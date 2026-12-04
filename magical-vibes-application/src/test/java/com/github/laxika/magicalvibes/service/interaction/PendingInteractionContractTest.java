@@ -102,8 +102,7 @@ class PendingInteractionContractTest {
             PendingValkiHandExileChoice.class,
             PendingInteraction.RippleFreeCastGroup.class,
             PendingInteraction.LandManaDrainContinuation.class,
-            com.github.laxika.magicalvibes.model.PendingLibraryRevealRemainder.class,
-            com.github.laxika.magicalvibes.model.PendingManifoldInsightsChoice.class);
+            com.github.laxika.magicalvibes.model.PendingLibraryRevealRemainder.class);
     private static final Set<Class<?>> AI_DIRECT_PATHS = Set.of(
             PendingInteraction.HandCardChoice.class,
             PendingInteraction.TargetedHandCardChoice.class,

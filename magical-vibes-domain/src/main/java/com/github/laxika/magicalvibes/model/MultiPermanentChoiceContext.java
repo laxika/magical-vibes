@@ -489,21 +489,6 @@ public sealed interface MultiPermanentChoiceContext {
     record ForcedReturnToHand(UUID returningPlayerId) implements MultiPermanentChoiceContext {
     }
 
-    /** Each player chooses a different qualifying permanent controlled by an opponent to keep. */
-    record EachPlayerChoosesDifferentOpponentPermanentThenDestroyRest(
-            List<UUID> remainingPlayerIds,
-            List<UUID> chosenIds,
-            PermanentPredicate filter,
-            UUID sourceCardId,
-            UUID sourceControllerId,
-            String sourceName) implements MultiPermanentChoiceContext {
-
-        public EachPlayerChoosesDifferentOpponentPermanentThenDestroyRest {
-            remainingPlayerIds = List.copyOf(remainingPlayerIds);
-            chosenIds = List.copyOf(chosenIds);
-        }
-    }
-
     /** Put {@code count} counters of {@code counterType} on the single chosen own permanent. */
     record OwnPermanentCounterPlacement(CounterType counterType, int count, boolean mandatory)
             implements MultiPermanentChoiceContext {

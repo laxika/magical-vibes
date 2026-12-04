@@ -194,3 +194,16 @@ follows the may.
 **Needs.** Resolve the derived entry with `EffectResolutionService.resolveNestedInCurrentResolution`, so the trigger
 resumes only after every opponent has answered. Test: in a three-player game, both opponents are asked in APNAP order and
 the trigger then leaves the stack.
+
+## 15. Fortunate Few's later choosers follow you, not the active player
+
+**Found:** 2026-12-04, refactors-to-do.md entry 16 step C47 (Fortunate Few onto `ChoosePermanentsEffect`)
+
+**Problem.** Fortunate Few's ruling: after you choose, each other player chooses "in turn order starting from the player
+whose turn it is". `ChoosePermanentsEffect.startingWith(FirstChooser.YOU)` orders the others in turn order from you. The
+two differ only when it resolves on another player's turn (a sorcery given flash, a copy) with three or more players; with
+one opponent the order is you, then them, either way.
+
+**Needs.** A first chooser "you, then the others in APNAP order" for `ChoosePermanentsEffect.FirstChooser` (its `order`
+puts the controller before `players` as named). Test: in a three-player game where the third player is active, Fortunate
+Few is chosen by you, then the third player, then the second.

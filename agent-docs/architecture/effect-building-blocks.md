@@ -109,7 +109,9 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 - Permanents one instruction moves leave or enter as one event (CR 603.10a, 608.2e); several players choose in APNAP order, then act:
   collect the choices in the choice context, then act once (leave batch or departure batch); composed,
   `ChoosePermanentsEffect.eachChoosesOne` (each picks one they control, one CHOOSE step) or `.eachChoosesOneOf`
-  (each among all the candidates; `.startingWith(...)` for "starting with you / the next opponent", `.eachMayChooseNone()`), or several of
+  (each among all the candidates; `.startingWith(...)` for "starting with you / the next opponent", `.eachMayChooseNone()`;
+  `.eachChoosesOneTheyDontControl` among those another player controls, `.offeringEachOnce()` for "that hasn't been chosen this
+  way": Fortunate Few, entry 16 C47), or several of
   their own each (`.eachChooses(players, n, ...)`, `n` a `DynamicAmount` such as `LeastAmongPlayers(...)` for Balance's "as many as the
   player with the fewest", `.eachChoosesUpTo`, `.eachChoosesAnyNumber`, `.withTotalPowerAtMost(n)`), or one of their own for each quality (`.eachChoosesOneOfEach` /
   `.eachChoosesUpToOneOfEach` with `Each.ofSubtypes(...)` / `Each.ofCardTypes(...)`, `.offeringEachOnce()`: Global Ruin, Planar Overlay, Stick
@@ -404,11 +406,13 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 
 - `ChooseCardEffect` (`oneOf`, `upTo`, `exactly` (a number or a `DynamicAmount`), `oneOfEach`, `atRandom`, `fromEachOwner()`, a chooser `.by(...)`,
   `eachChooses(players)`: each of those players, in APNAP order, makes the choice among their own cards of the subject (hand,
-  graveyard), all of it one CHOOSE step, so the next verb acts on all at once, CR 101.4; entry 16 C13) records CHOOSE over cards;
+  graveyard), all of it one CHOOSE step, so the next verb acts on all at once, CR 101.4; entry 16 C13; `eachChoosesADifferentOne(players)`:
+  each among all the cards of a public or revealed zone, a card an earlier chooser chose no longer offered, `.startingWith(FirstChooser.
+  NEXT_OPPONENT)` for "starting with the next opponent in turn order", Manifold Insights, Rejoin the Fight, entry 16 C47) records CHOOSE over cards;
   "target player [verb]s a card from their graveyard" is `cardsInGraveyards(targetPlayer(), filter)` (it declares the target) with
   `.by(targetPlayerDeclaredElsewhere())`, "that player may ..." `upTo` 1, and "if they don't" `NotCondition(HappenedThisWay.exiled())`
   after the verb (Gravestorm, Web of Inertia; entry 16 C25);
-  `ChoosePermanentsEffect` (`exactly`, `upTo`, `anyNumber`, `atRandom`, `chosenBy(player)`, `oneForEach`, `eachChoosesOne`, `eachChoosesOneOf` (`startingWith`, `eachMayChooseNone`), `eachChooses` / `eachChoosesUpTo` / `eachChoosesAnyNumber`, `eachChoosesOneOfEach` / `eachChoosesUpToOneOfEach` (`offeringEachOnce`), `withTotalPowerAtMost`, `forEachVote`, `toSacrifice()`
+  `ChoosePermanentsEffect` (`exactly`, `upTo`, `anyNumber`, `atRandom`, `chosenBy(player)`, `oneForEach`, `eachChoosesOne`, `eachChoosesOneOf` / `eachChoosesOneTheyDontControl` (`startingWith`, `eachMayChooseNone`, `offeringEachOnce`), `eachChooses` / `eachChoosesUpTo` / `eachChoosesAnyNumber`, `eachChoosesOneOfEach` / `eachChoosesUpToOneOfEach` (`offeringEachOnce`), `withTotalPowerAtMost`, `forEachVote`, `toSacrifice()`
   (only candidates the chooser could sacrifice, CR 608.2d, 701.21a; a `MayEffect` it leads isn't asked when none could be,
   `ChoosePermanentsEffectHandler.couldSacrificeAny`), `toBeSacrificedBy(player)` (another player chooses which of their
   permanents `player` sacrifices, "a land of an opponent's choice"), `thatCanBeAttachedTo` / `thatCanHost` / `thatCanHostOneOf`,

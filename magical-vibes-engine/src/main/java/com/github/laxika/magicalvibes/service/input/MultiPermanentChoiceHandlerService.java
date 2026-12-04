@@ -181,9 +181,6 @@ public class MultiPermanentChoiceHandlerService {
     private final com.github.laxika.magicalvibes.service.effect.normalfx
             .ChooseLandOfEachBasicTypeThenDestroyEffectHandler chooseLandOfEachBasicTypeThenDestroyHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .EachPlayerChoosesDifferentOpponentPermanentThenDestroyRestEffectHandler
-            eachPlayerChoosesDifferentOpponentPermanentThenDestroyRestHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
             .VoteEffectHandler voteEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
             .RaidingPartyEffectHandler raidingPartyEffectHandler;
@@ -330,8 +327,7 @@ public class MultiPermanentChoiceHandlerService {
                 || context instanceof MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice
                 || context instanceof MultiPermanentChoiceContext.EachPlayerChoosesCreaturePutsVowCounterChoice
                 || context instanceof MultiPermanentChoiceContext.ObjectVoteChoice vote && !vote.upToOne()
-                || context instanceof MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice
-                || context instanceof MultiPermanentChoiceContext.EachPlayerChoosesDifferentOpponentPermanentThenDestroyRest)
+                || context instanceof MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice)
                 && permanentIds.size() != 1) {
             throw new IllegalStateException("Exactly one permanent must be selected");
         }
@@ -1314,9 +1310,7 @@ public class MultiPermanentChoiceHandlerService {
      * the immutable context and only work out the rest before that sacrifice. The "keep the chosen, destroy the rest"
      * context {@link MultiPermanentChoiceContext.DestroyRestChoice} keeps its kept permanents in the immutable
      * context and ends in a {@link DestructionSupport#destroyBatch} batch, which asks the whole batch first.
-     * {@link MultiPermanentChoiceContext.EachPlayerChoosesDifferentOpponentPermanentThenDestroyRest} only
-     * prompt the next chooser with the picks so far in the immutable context before their
-     * {@link DestructionSupport#destroyBatch} batch. {@link MultiPermanentChoiceContext.KillingWaveKeep},
+     * {@link MultiPermanentChoiceContext.KillingWaveKeep},
      * {@link MultiPermanentChoiceContext.FadeAwayKeep} and {@link MultiPermanentChoiceContext.FadeAwaySacrifice}
      * keep their picks in the immutable context and only prompt the next player before their
      * {@link DestructionSupport#performSimultaneousSacrifice}; their life or mana payments and
@@ -1347,7 +1341,6 @@ public class MultiPermanentChoiceHandlerService {
                 || context instanceof MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice
                 || context instanceof MultiPermanentChoiceContext.WinnowingChoice
                 || context instanceof MultiPermanentChoiceContext.DestroyRestChoice
-                || context instanceof MultiPermanentChoiceContext.EachPlayerChoosesDifferentOpponentPermanentThenDestroyRest
                 || context instanceof MultiPermanentChoiceContext.KillingWaveKeep
                 || context instanceof MultiPermanentChoiceContext.FadeAwayKeep
                 || context instanceof MultiPermanentChoiceContext.FadeAwaySacrifice
@@ -1429,10 +1422,6 @@ public class MultiPermanentChoiceHandlerService {
             }
             case MultiPermanentChoiceContext.DestroyRestChoice ctx -> {
                 handleDestroyRestChoice(gameData, permanentIds, ctx);
-                return;
-            }
-            case MultiPermanentChoiceContext.EachPlayerChoosesDifferentOpponentPermanentThenDestroyRest ctx -> {
-                handleEachPlayerChoosesDifferentOpponentPermanentThenDestroyRest(gameData, permanentIds, ctx);
                 return;
             }
             case MultiPermanentChoiceContext.KillingWaveKeep ctx -> {
@@ -2186,19 +2175,6 @@ public class MultiPermanentChoiceHandlerService {
 
         permanentRemovalService.removeOrphanedAuras(gameData);
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleEachPlayerChoosesDifferentOpponentPermanentThenDestroyRest(
-            GameData gameData, List<UUID> permanentIds,
-            MultiPermanentChoiceContext.EachPlayerChoosesDifferentOpponentPermanentThenDestroyRest context) {
-        eachPlayerChoosesDifferentOpponentPermanentThenDestroyRestHandler.completeChoice(
-                gameData, permanentIds, context);
-
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 
 

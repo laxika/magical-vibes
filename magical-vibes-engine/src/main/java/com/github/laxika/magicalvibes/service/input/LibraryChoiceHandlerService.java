@@ -35,7 +35,6 @@ import com.github.laxika.magicalvibes.model.PendingEachPlayerLibraryExile;
 import com.github.laxika.magicalvibes.model.PendingGuildFeud;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingLibraryRevealRemainder;
-import com.github.laxika.magicalvibes.model.PendingManifoldInsightsChoice;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PendingMemoriesReturningChoice;
 import com.github.laxika.magicalvibes.model.PendingOpponentExileChoice;
@@ -175,8 +174,6 @@ public class LibraryChoiceHandlerService
     private final com.github.laxika.magicalvibes.service.effect.normalfx.AnimationSupport animationSupport;
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.MemoriesReturningEffectHandler memoriesReturningEffectHandler;
-
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.ManifoldInsightsEffectHandler manifoldInsightsEffectHandler;
 
     private final com.github.laxika.magicalvibes.service.effect.AmountEvaluationService amountEvaluationService;
 
@@ -3473,15 +3470,6 @@ public class LibraryChoiceHandlerService
         if (psychoticEpisodeChoice != null) {
             handlePsychoticEpisodeChoice(gameData, player, psychoticEpisodeChoice,
                     allRevealedCards, cardIds);
-            return;
-        }
-
-        if (gameData.hasPendingInteraction(PendingManifoldInsightsChoice.class)) {
-            boolean finished = manifoldInsightsEffectHandler.completeCardChoice(
-                    gameData, cardIds);
-            if (finished) {
-                finishSearchAndResume(gameData);
-            }
             return;
         }
 

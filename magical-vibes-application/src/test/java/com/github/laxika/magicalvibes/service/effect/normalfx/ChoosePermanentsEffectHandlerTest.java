@@ -378,6 +378,33 @@ class ChoosePermanentsEffectHandlerTest {
         }
 
         @Test
+        @DisplayName("Each chooses among the candidates they don't control")
+        void eachChoosesAmongThoseTheyDontControl() {
+            resolve(ChoosePermanentsEffect.eachChoosesOneTheyDontControl(Subjects.eachPlayer(),
+                            Subjects.controlledBy(Subjects.eachPlayer(), new PermanentIsCreaturePredicate()),
+                            "a creature you don't control"),
+                    List.of(controllerId, opponentId));
+
+            verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(), anyString());
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).choices()).containsExactly(
+                    new StepOutcome.Choice(controllerId, theirs.getId()),
+                    new StepOutcome.Choice(opponentId, yours.getId()));
+        }
+
+        @Test
+        @DisplayName("Offered once, a permanent an earlier player chose isn't offered to a later one")
+        void offeredOnceAcrossChoosers() {
+            resolve(anyCreature().offeringEachOnce(), List.of(controllerId, opponentId));
+            var first = (PermanentChoiceContext.RecordChosenPermanents) gd.interaction.permanentChoiceContext();
+
+            assertThat(handler.completeSingleChoice(gd, theirs.getId(), first)).isFalse();
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).choices()).containsExactly(
+                    new StepOutcome.Choice(controllerId, theirs.getId()),
+                    new StepOutcome.Choice(opponentId, yours.getId()));
+        }
+
+        @Test
         @DisplayName("A player who may choose none is asked even about one candidate, and may choose none")
         void mayChooseNone() {
             ChoosePermanentsEffect theirsOnly = ChoosePermanentsEffect.eachChoosesOneOf(Subjects.eachPlayer(),
@@ -653,11 +680,14 @@ class ChoosePermanentsEffectHandlerTest {
         }
 
         @Test
-        @DisplayName("One of each quality needs a quality, among a player's own, and only it offers each once")
+        @DisplayName("One of each quality needs a quality; a choice among a player's own offers each once only for"
+                + " several qualities")
         void oneOfEachShape() {
             assertThatThrownBy(() -> ChoosePermanentsEffect.eachChoosesOneOfEach(Subjects.eachPlayer(),
                     Subjects.allLands(), "lands")).isInstanceOf(IllegalArgumentException.class);
-            assertThatThrownBy(() -> anyCreature().offeringEachOnce()).isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> ChoosePermanentsEffect.eachChoosesOne(Subjects.eachPlayer(),
+                    Subjects.allCreatures(), "a creature").offeringEachOnce())
+                    .isInstanceOf(IllegalArgumentException.class);
             assertThat(ChoosePermanentsEffect.Each.ofSubtypes(List.of(CardSubtype.ISLAND, CardSubtype.CLERIC)))
                     .extracting(ChoosePermanentsEffect.Each::label).containsExactly("an Island", "a Cleric");
         }
