@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesNameWithPermanentsPredicate;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.g.GroundSeal;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
@@ -2698,6 +2699,37 @@ class SubjectResolutionServiceTest extends BaseCardTest {
                     .containsExactly(bears, forest);
             assertThat(Subjects.targetGraveyardCards(null, GraveyardSearchScope.ALL_GRAVEYARDS, 4).declaresTarget())
                     .isFalse();
+        }
+
+        @Test
+        @DisplayName("X target cards from target player's graveyard are the targets still in that graveyard and matching")
+        void xTargetCardsFromTargetPlayersGraveyard() {
+            Card forest = new Forest();
+            Card giant = new HillGiant();
+            Card left = new GrizzlyBears();
+            harness.setGraveyard(player2, List.of(forest, giant));
+            gd.addToExile(player2.getId(), left);
+            StackEntry entry = entry(player1, player2.getId(), null);
+            entry.setTargetCardIds(List.of(forest.getId(), giant.getId(), left.getId()));
+
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.xTargetCardsFromTargetPlayersGraveyard(null)))
+                    .containsExactly(forest, giant);
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.xTargetCardsFromTargetPlayersGraveyard(
+                    new CardTypePredicate(CardType.CREATURE)))).containsExactly(giant);
+            assertThat(Subjects.xTargetCardsFromTargetPlayersGraveyard(null).declaresTarget()).isFalse();
+        }
+
+        @Test
+        @DisplayName("Target graveyard cards name nothing while cards in graveyards can't be targeted")
+        void targetGraveyardCardsNameNothingUnderGroundSeal() {
+            Card bears = new GrizzlyBears();
+            harness.setGraveyard(player1, List.of(bears));
+            harness.addToBattlefield(player2, new GroundSeal());
+            StackEntry entry = entry(player1, null, null);
+            entry.setTargetCardIds(List.of(bears.getId()));
+
+            assertThat(subjects.cards(gd, entry, EFFECT,
+                    Subjects.targetGraveyardCards(null, GraveyardSearchScope.ALL_GRAVEYARDS, 4))).isEmpty();
         }
 
         @Test

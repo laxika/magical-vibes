@@ -4,6 +4,7 @@ import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.k.KarlovWatchdog;
 import com.github.laxika.magicalvibes.cards.s.SanitationAutomaton;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -18,10 +19,11 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({YarusRoarOfTheOldGods.class, GrizzlyBears.class, Divination.class, Island.class,
-        SanitationAutomaton.class})
+        SanitationAutomaton.class, KarlovWatchdog.class})
 class YarusRoarOfTheOldGodsTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Other creatures you control have haste")
     void otherCreaturesYouControlHaveHaste() {
         harness.setLife(player2, 20);
         harness.addToBattlefield(player1, new YarusRoarOfTheOldGods());
@@ -34,6 +36,7 @@ class YarusRoarOfTheOldGodsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Several face-down creatures dealing combat damage to one player draw one card")
     void multipleFaceDownCreaturesDealDamageAndDrawOnlyOnce() {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
@@ -53,6 +56,7 @@ class YarusRoarOfTheOldGodsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A dying face-down creature returns under its owner's control and is turned face up")
     void faceDownCreatureDiesAndReturnsToItsOwnersBattlefieldFaceUp() {
         harness.addToBattlefield(player1, new YarusRoarOfTheOldGods());
         Card bearCard = new GrizzlyBears();
@@ -73,6 +77,7 @@ class YarusRoarOfTheOldGodsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A face-down instant or sorcery card isn't a permanent card and stays in the graveyard")
     void faceDownNonPermanentCardDoesNotReturn() {
         harness.addToBattlefield(player1, new YarusRoarOfTheOldGods());
         Permanent divination = harness.addToBattlefieldAndReturn(player1, new Divination());
@@ -87,6 +92,7 @@ class YarusRoarOfTheOldGodsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A face-down land card returns and is turned face up")
     void faceDownNonCreaturePermanentReturnsAndTurnsFaceUp() {
         harness.addToBattlefield(player1, new YarusRoarOfTheOldGods());
         Permanent island = harness.addToBattlefieldAndReturn(player1, new Island());
@@ -102,6 +108,7 @@ class YarusRoarOfTheOldGodsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Yarus doesn't give itself haste")
     void yarusDoesNotGiveItselfHaste() {
         Permanent yarus = harness.addToBattlefieldAndReturn(player1, new YarusRoarOfTheOldGods());
 
@@ -109,6 +116,7 @@ class YarusRoarOfTheOldGodsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage by a face-up creature draws nothing")
     void faceUpCombatDamageDoesNotDraw() {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of(new Island()));
@@ -124,6 +132,7 @@ class YarusRoarOfTheOldGodsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A face-up creature that dies isn't returned")
     void faceUpCreatureDeathDoesNotReturn() {
         harness.addToBattlefield(player1, new YarusRoarOfTheOldGods());
         Permanent automaton = harness.addToBattlefieldAndReturn(player1, new SanitationAutomaton());
@@ -137,6 +146,7 @@ class YarusRoarOfTheOldGodsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's face-down creature that dies isn't returned")
     void opponentsFaceDownCreatureDeathDoesNotReturn() {
         harness.addToBattlefield(player1, new YarusRoarOfTheOldGods());
         Permanent automaton = harness.addToBattlefieldAndReturn(player2, new SanitationAutomaton());
@@ -151,6 +161,7 @@ class YarusRoarOfTheOldGodsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Face-down creatures dying with Yarus still return")
     void simultaneousDeathOfYarusStillReturnsEachFaceDownCreature() {
         Permanent yarus = harness.addToBattlefieldAndReturn(player1, new YarusRoarOfTheOldGods());
         Permanent first = harness.addToBattlefieldAndReturn(player1, new SanitationAutomaton());
@@ -170,6 +181,7 @@ class YarusRoarOfTheOldGodsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returning face down and turning face up doesn't trigger the card's enters ability")
     void returningFaceDownDoesNotTriggerPrintedEnterAbility() {
         harness.setLibrary(player1, List.of(new Island()));
         harness.addToBattlefield(player1, new YarusRoarOfTheOldGods());
@@ -187,6 +199,7 @@ class YarusRoarOfTheOldGodsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A card that left the graveyard before the ability resolves isn't returned")
     void cardRemovedFromGraveyardBeforeResolutionDoesNotReturn() {
         harness.addToBattlefield(player1, new YarusRoarOfTheOldGods());
         Permanent island = harness.addToBattlefieldAndReturn(player1, new Island());
@@ -216,5 +229,25 @@ class YarusRoarOfTheOldGodsTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Island");
         harness.assertInGraveyard(player1, "Island");
+    }
+
+    @Test
+    @DisplayName("A returned permanent that can't be turned face up stays on the battlefield face down")
+    void returnedPermanentThatCantTurnFaceUpStaysFaceDown() {
+        harness.addToBattlefield(player1, new YarusRoarOfTheOldGods());
+        harness.addToBattlefield(player2, new KarlovWatchdog());
+        harness.forceActivePlayer(player2);
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        bear.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+        bear.setMarkedDamage(2);
+
+        harness.runStateBasedActions();
+        resolveAllTriggers();
+
+        Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().getId().equals(bear.getCard().getId()))
+                .findFirst().orElseThrow();
+        assertThat(returned.isFaceDown()).isTrue();
+        harness.assertNotInGraveyard(player1, "Grizzly Bears");
     }
 }

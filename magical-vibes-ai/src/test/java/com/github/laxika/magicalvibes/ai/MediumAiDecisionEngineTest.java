@@ -150,7 +150,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetPlayerGraveyardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.networking.message.DeclareAttackersRequest;
@@ -2736,7 +2736,7 @@ class MediumAiDecisionEngineTest {
         spell.setName("Target-player graveyard X spell");
         spell.setType(CardType.INSTANT);
         spell.setManaCost("{X}{B}");
-        spell.addSpellEffect(new ExileTargetPlayerGraveyardCardsEffect(1, 1));
+        spell.addSpellEffect(ExileCardsEffect.cards(Subjects.xTargetCardsFromTargetPlayersGraveyard(null)));
         spell.addSpellEffect(DealDamageEffect.to(Subjects.targetPlayer(), 1));
         harness.setHand(aiPlayer, List.of(spell));
 

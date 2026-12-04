@@ -109,6 +109,10 @@ package com.github.laxika.magicalvibes.model;
  *   <li>{@link #GOAD}: the number of creatures the step goaded ({@code GoadTargetCreatureUntilNextTurnEffect}; one the
  *       same player already goaded doesn't count, CR 701.15d), those creatures, their controllers: "for each creature goaded this
  *       way".</li>
+ *   <li>{@link #TURN_FACE_UP}: the number of face-down permanents the step turned face up
+ *       ({@code TurnSourceFaceUpEffect}, never prompting; one that wasn't face down, couldn't be turned face up, or is
+ *       an instant or sorcery card revealed and left face down is not counted), those permanents, their controllers:
+ *       "turn this creature face up. If you can't" ({@code NotCondition(HappenedThisWay.turnedFaceUp())}).</li>
  *   <li>{@link #SEARCH}: the number of cards a library search found ({@code SearchLibraryEffect},
  *       {@code SearchTargetLibraryEffect}, {@code IntuitionEffect}, {@code EachPlayerSearchesLibraryEffect}, the
  *       same-name searches of {@code SearchLibraryForSameNameAsEachPermanentEffect}), those cards, the searching player, each one's
@@ -182,7 +186,8 @@ package com.github.laxika.magicalvibes.model;
  * the coin flips ({@code FlipUntilLoseEffect}: it resolves again from its last checkpoint and records after
  * its last flip), the tap ({@code TapPermanentsEffect}: its up-to-N choice adds what it taps as it is answered), the surveil
  * ({@code SurveilEffect}: it records as its choice is answered), the goad
- * ({@code GoadTargetCreatureUntilNextTurnEffect}, never prompting), the shuffle of each player's zones into their library
+ * ({@code GoadTargetCreatureUntilNextTurnEffect}, never prompting), the turn face up ({@code TurnSourceFaceUpEffect}, never
+ * prompting before it records: a copy choice as a permanent turns is asked once it is face up), the shuffle of each player's zones into their library
  * ({@code EachPlayerShufflesZonesIntoLibraryEffect}, never prompting), the vote ({@code VoteEffect}: it records as its last
  * vote is cast), the option choice ({@code ChooseOptionEffect}: it records as its last choice is made), the life bid ({@code BidLifeEffect}: it resolves again for each bid and records as the high bid stands), the library search ({@code SearchLibraryEffect}, {@code SearchTargetLibraryEffect}: nothing as it begins,
  * each card as its pick is answered; {@code IntuitionEffect}: as its answer ends it), the put onto the battlefield
@@ -230,6 +235,7 @@ public enum StepKind {
     CONJURE,
     TAP,
     GOAD,
+    TURN_FACE_UP,
     SEARCH,
     BID,
     ATTACH,

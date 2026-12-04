@@ -463,6 +463,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   kind" `CounterType.CHOSEN`); `ChooseCardEffect.Each.when(condition)`: a quality the game names as the step resolves ("for each
   card type among noncreature spells you've cast this turn", "for each of those colors").
 - Step kinds beyond Design's list, each with its readers: TAP (`TapPermanentsEffect`), GOAD (`GoadTargetCreatureUntilNextTurnEffect.of`),
+  TURN_FACE_UP (`TurnSourceFaceUpEffect` over any `PermanentSubject`; "if you can't" is `NotCondition(HappenedThisWay.turnedFaceUp())`,
+  Etrata, Deadly Fugitive; "return it face down, then turn it face up" names `returnedThisResolution()`, Yarus; entry 16 C82),
   SEARCH (`HappenedThisWay.searched()`, `toACard(SEARCH, filter)`, `AmountThisWay.searchedManaValue()`, `Subjects.foundThisWay()`), SEEK
   (`SeekLibraryEffect`), CONJURE (`ConjureCardsEffect`, the drafts), VOTE (`VoteEffect`, `VoteResult`, `VotesFor`, `VotesReceived`,
   `Subjects.mostVoted()` / `votedFor()` / `mostVotedCards()` / `playersWithNoVotes()`), BID (`BidLifeEffect`), ATTACH, FLIP
@@ -534,7 +536,9 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   607.5), `exiledWithSourceUnlinked(filter)`, `exiledAsCost()`, `targetGraveyardCards(filter, scope, n)` (non-target; the card's target
   group declares them: a spell's cast path and an activated ability's activation path read the subject, a trigger's
   target group of graveyard cards is its graveyard target, The Moonbase; an activated ability declares them with
-  `List.of(new GraveyardCardPredicateTargetFilter(filter, scope))`, min 0, max n, Bow of Nylea; entry 16 C80), `cardsInGraveyards(players, filter)`; `sourceCard()` in exile is checked against its exile stay.
+  `List.of(new GraveyardCardPredicateTargetFilter(filter, scope))`, min 0, max n, Bow of Nylea; entry 16 C80; `xTargetCardsFromTargetPlayersGraveyard(filter)`:
+  exactly X in the graveyard of the player another step's `targetPlayer()` targets, asked by the cast path, Suffer the Past's
+  `ExileCardsEffect.cards(...)` + life over `AmountThisWay(EXILE)`, entry 16 C82), `cardsInGraveyards(players, filter)`; `sourceCard()` in exile is checked against its exile stay.
 - `SubjectResolutionService` helpers: `namesPlayer` (judges `controllerOf(attached())`, `ownerOf(source())`, `controllerOf(source())`,
   `activePlayer()`, `except(...)`), `namedCards` (static card subjects), `namesExiledCard`, `cardsToDuplicate` (last known, CR 608.2h),
   `spellOnStack`, `damageSourceIds`, `cardTypes` / `creatureTypes` (live or last known), `bindChosenValues` (chosen type, card type,

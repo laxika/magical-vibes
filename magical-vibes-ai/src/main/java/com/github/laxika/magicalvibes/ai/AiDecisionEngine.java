@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.EachOpponentCreatureBlocksThisTurnIfAbleEffect;
 
 import com.github.laxika.magicalvibes.model.Ability;
@@ -64,7 +65,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerGraveyardExileEffect;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPaymentIntent;
@@ -3122,12 +3122,8 @@ public abstract class AiDecisionEngine {
 
     private int getMaxXForTargetPlayerGraveyardRequirement(
             GameData gameData, Card card, UUID targetPlayerId) {
-        TargetPlayerGraveyardExileEffect effect = card.getSpellEffects().stream()
-                .filter(TargetPlayerGraveyardExileEffect.class::isInstance)
-                .map(TargetPlayerGraveyardExileEffect.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (effect == null || targetPlayerId == null) {
+        CardSubject.TargetGraveyardCards targets = EffectResolution.targetGraveyardCards(card.getSpellEffects());
+        if (targets == null || !targets.ofTargetPlayer() || targetPlayerId == null) {
             return Integer.MAX_VALUE;
         }
         if (!gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
@@ -3135,7 +3131,7 @@ public abstract class AiDecisionEngine {
         }
         return (int) gameData.playerGraveyards.getOrDefault(targetPlayerId, List.of()).stream()
                 .filter(graveyardCard -> predicateEvaluationService.matchesCardPredicate(
-                        graveyardCard, effect.filter(), card.getId(), gameData))
+                        graveyardCard, targets.filter(), card.getId(), gameData))
                 .count();
     }
 

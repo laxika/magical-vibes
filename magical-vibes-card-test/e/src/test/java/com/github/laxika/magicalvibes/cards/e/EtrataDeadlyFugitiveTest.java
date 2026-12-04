@@ -8,9 +8,12 @@ import com.github.laxika.magicalvibes.cards.k.KarlovWatchdog;
 import com.github.laxika.magicalvibes.cards.r.RepeatOffender;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -22,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class EtrataDeadlyFugitiveTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Combat damage by an Assassin cloaks the damaged player's top card under its controller's control")
     void assassinCombatDamageCloaksDamagedPlayersTopCardUnderItsControllersControl() {
         Card topCard = new InnocentBystander();
         Permanent cloaked = resolveEtrataTrigger(topCard);
@@ -35,6 +39,7 @@ class EtrataDeadlyFugitiveTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage by a non-Assassin cloaks nothing")
     void nonAssassinCombatDamageDoesNotTriggerCloak() {
         harness.addToBattlefield(player1, new EtrataDeadlyFugitive());
         Permanent attacker = addCreatureReady(player1, new InnocentBystander());
@@ -49,6 +54,7 @@ class EtrataDeadlyFugitiveTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The granted ability turns a cloaked creature card face up and doesn't exile it")
     void cloakedCreatureCanTurnFaceUpForTheGrantedAbilityCost() {
         Permanent cloaked = resolveEtrataTrigger(new InnocentBystander());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -60,9 +66,12 @@ class EtrataDeadlyFugitiveTest extends BaseCardTest {
 
         assertThat(cloaked.isFaceDown()).isFalse();
         assertThat(cloaked.isCloaked()).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(cloaked);
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test
+    @DisplayName("A cloaked sorcery can't turn face up, so it is exiled and may be cast without paying its mana cost")
     void instantOrSorceryIsExiledAndMayBeCastForFreeWhenItCannotTurnFaceUp() {
         Card topCard = new Divination();
         Permanent cloaked = resolveEtrataTrigger(topCard);
@@ -82,6 +91,7 @@ class EtrataDeadlyFugitiveTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A cloaked land turns face up and stays on the battlefield")
     void landTurnsFaceUpAndStaysOnTheBattlefield() {
         Card land = new Island();
         Permanent cloaked = resolveEtrataTrigger(land);
@@ -94,6 +104,7 @@ class EtrataDeadlyFugitiveTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the free cast leaves the card in exile")
     void decliningFreeCastLeavesTheCardInExile() {
         Card sorcery = new Divination();
         Permanent cloaked = resolveEtrataTrigger(sorcery);
@@ -107,6 +118,7 @@ class EtrataDeadlyFugitiveTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Another Assassin you control also cloaks")
     void anotherControlledAssassinAlsoTriggersCloak() {
         harness.addToBattlefield(player1, new EtrataDeadlyFugitive());
         Permanent attacker = addCreatureReady(player1, new RepeatOffender());
@@ -123,6 +135,7 @@ class EtrataDeadlyFugitiveTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's Assassin doesn't trigger the cloak")
     void opposingAssassinDoesNotTriggerCloak() {
         harness.addToBattlefield(player1, new EtrataDeadlyFugitive());
         Permanent attacker = addCreatureReady(player2, new RepeatOffender());
@@ -139,6 +152,7 @@ class EtrataDeadlyFugitiveTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty library cloaks nothing")
     void emptyDamagedPlayersLibraryDoesNotCreateACloakedPermanent() {
         Permanent attacker = addCreatureReady(player1, new EtrataDeadlyFugitive());
         attacker.setAttacking(true);
@@ -151,6 +165,7 @@ class EtrataDeadlyFugitiveTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("When turning face up is prevented, the creature is exiled and may be cast for free")
     void preventedFaceUpActionExilesCreatureAndAllowsFreeCast() {
         Card creature = new InnocentBystander();
         Permanent cloaked = resolveEtrataTrigger(creature);
@@ -169,6 +184,7 @@ class EtrataDeadlyFugitiveTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature already face up when the second activation resolves is exiled and may be cast")
     void secondActivationExilesAndOffersToCastTheNowFaceUpCreature() {
         Card creature = new InnocentBystander();
         Permanent cloaked = resolveEtrataTrigger(creature);
@@ -188,6 +204,7 @@ class EtrataDeadlyFugitiveTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The free cast asks for the spell's mandatory additional cost before the spell is cast")
     void freeCastCannotPutSpellOnStackBeforeItsMandatoryAdditionalCostIsPaid() {
         Card spell = new DemandAnswers();
         Card discard = new Island();
@@ -198,13 +215,16 @@ class EtrataDeadlyFugitiveTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
+        // The granted ability stays on the stack until it finishes resolving (CR 608.2n); no spell is cast yet.
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(discard);
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == spell
-                && gd.playerHands.get(player1.getId()).contains(discard));
-        assertThat(gd.playerGraveyards.get(player2.getId())).noneMatch(card -> card == spell
-                && gd.playerHands.get(player1.getId()).contains(discard));
+                && entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY);
+        assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(spell);
     }
 
     @Test
+    @DisplayName("A free cast whose additional cost can't be paid leaves the card in exile")
     void freeCastWithUnpayableAdditionalCostLeavesTheCardExiled() {
         Card spell = new DemandAnswers();
         Permanent cloaked = resolveEtrataTrigger(spell);

@@ -1422,10 +1422,17 @@ public class SubjectResolutionService {
 
     /**
      * {@link CardSubject.TargetGraveyardCards}: each card the spell targets for {@code effect} that is still in a graveyard
-     * of the subject's scope and matches its filter (CR 608.2b), in the order they were chosen.
+     * of the subject's scope and matches its filter (CR 608.2b), in the order they were chosen. For
+     * {@code ofTargetPlayer} that is the targeted player's graveyard whether or not the player is still a legal target
+     * (Suffer the Past's ruling): the cards were chosen there, and a card in a graveyard is in its owner's. None while
+     * cards in graveyards can't be the targets of spells or abilities (Ground Seal): every one has become an illegal
+     * target.
      */
     private List<LocatedCard> targetGraveyardCards(GameData gameData, StackEntry entry, CardEffect effect,
                                                    CardSubject.TargetGraveyardCards targets) {
+        if (!gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
+            return List.of();
+        }
         List<UUID> owners = targets.scope().graveyardOwners(gameData.orderedPlayerIds, entry.getControllerId());
         List<LocatedCard> named = new ArrayList<>();
         for (UUID cardId : new LinkedHashSet<>(entry.getTargetCardIdsForEffect(effect))) {

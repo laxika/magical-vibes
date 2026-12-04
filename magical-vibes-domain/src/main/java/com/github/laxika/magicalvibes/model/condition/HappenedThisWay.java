@@ -189,6 +189,11 @@ public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate fil
         return new HappenedThisWay(StepKind.EXILE);
     }
 
+    /** "If you can't" after "turn this creature face up" ({@link StepKind#TURN_FACE_UP}), negated: it turned one up. */
+    public static HappenedThisWay turnedFaceUp() {
+        return new HappenedThisWay(StepKind.TURN_FACE_UP);
+    }
+
     /** "If you do" after a return-to-hand step: it returned something. */
     public static HappenedThisWay returned() {
         return new HappenedThisWay(StepKind.RETURN);
@@ -338,6 +343,7 @@ public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate fil
             case CONJURE -> "conjured";
             case TAP -> "tapped";
             case GOAD -> "goaded";
+            case TURN_FACE_UP -> "turned face up";
             case SEARCH -> "found";
             case BID -> "bid";
             case ATTACH -> "attached";

@@ -5,7 +5,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnDyingCreatureToOwnerBattlefieldFaceDownThenTurnFaceUpEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.TurnSourceFaceUpEffect;
+import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsFaceDownPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -23,6 +25,7 @@ public class YarusRoarOfTheOldGods extends Card {
                 TriggerOptions.ONE_OR_MORE,
                 new DrawCardEffect(1));
         addTrigger(Triggers.creatureDies(new PermanentIsFaceDownPredicate(), ObjectRelation.YOU_CONTROL),
-                new ReturnDyingCreatureToOwnerBattlefieldFaceDownThenTurnFaceUpEffect());
+                new PutCardsOntoBattlefieldEffect(Subjects.triggeringCards(new CardIsPermanentPredicate())).faceDown(),
+                new TurnSourceFaceUpEffect(Subjects.returnedThisResolution()));
     }
 }

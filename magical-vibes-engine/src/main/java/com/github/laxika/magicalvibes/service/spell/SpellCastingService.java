@@ -151,7 +151,6 @@ import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.TapAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TapCreaturesForManaCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
-import com.github.laxika.magicalvibes.model.effect.TargetPlayerGraveyardExileEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.effect.TargetedGraveyardCardsEffect;
@@ -6670,11 +6669,6 @@ public class SpellCastingService {
                             .filter(ExileCardsFromGraveyardEffect.class::isInstance)
                             .findFirst().orElse(null);
 
-            TargetPlayerGraveyardExileEffect targetPlayerGraveyardExileEffect = filteredSpellEffects.stream()
-                    .filter(TargetPlayerGraveyardExileEffect.class::isInstance)
-                    .map(TargetPlayerGraveyardExileEffect.class::cast)
-                    .findFirst().orElse(null);
-
             if (graveyardToHandEffect != null && shuffleGraveyardCardsEffect != null) {
                 gameData.graveyardTargetOperation.card = card;
                 gameData.graveyardTargetOperation.controllerId = playerId;
@@ -6719,7 +6713,7 @@ public class SpellCastingService {
                         filteredSpellEffects, 0, null,
                         null, Map.of(), null, List.of(), List.of()
                 ));
-            } else if (targetGraveyardCards != null) {
+            } else if (targetGraveyardCards != null && !targetGraveyardCards.ofTargetPlayer()) {
                 if (beginTargetGraveyardCardsChoice(gameData, playerId, card, entryType, targetGraveyardCards,
                         filteredSpellEffects)) {
                     return; // finishSpellCast handled in handleMultipleCardsChosen
@@ -6806,7 +6800,8 @@ public class SpellCastingService {
                     shuffleEntry.setPrimaryTargetStoredSeparately(false);
                 }
                 gameData.stack.add(shuffleEntry);
-            } else if (targetPlayerGraveyardExileEffect != null) {
+            } else if (targetGraveyardCards != null) {
+                // "X target cards from target player's graveyard" (Suffer the Past): exactly X, chosen there.
                 UUID targetGraveyardOwner = targetId;
                 if (targetGraveyardOwner == null) {
                     throw new IllegalStateException("Must target a player");
@@ -6816,7 +6811,7 @@ public class SpellCastingService {
                             ? gameData.playerGraveyards.getOrDefault(targetGraveyardOwner, List.of()).stream()
                             .filter(c -> !gameQueryService.isLandCardTargetRestricted(gameData, c, playerId))
                             .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                                    c, targetPlayerGraveyardExileEffect.filter(), card.getId(), gameData))
+                                    c, targetGraveyardCards.filter(), card.getId(), gameData))
                             .count()
                             : 0;
                     if (matchingCount < resolvedXValue) {
@@ -6824,7 +6819,7 @@ public class SpellCastingService {
                     }
                     graveyardTargetingService.handleExactNTargetPlayerGraveyardSpellTargeting(
                             gameData, playerId, targetGraveyardOwner, card, entryType, resolvedXValue,
-                            targetPlayerGraveyardExileEffect.filter(), filteredSpellEffects);
+                            targetGraveyardCards.filter(), filteredSpellEffects);
                     return; // finishSpellCast handled in handleMultipleCardsChosen
                 }
                 gameData.stack.add(new StackEntry(
@@ -11475,7 +11470,7 @@ public class SpellCastingService {
         }
 
         CardSubject.TargetGraveyardCards targetGraveyardCards = EffectResolution.targetGraveyardCards(spellEffects);
-        if (targetGraveyardCards != null) {
+        if (targetGraveyardCards != null && !targetGraveyardCards.ofTargetPlayer()) {
             if (beginTargetGraveyardCardsChoice(gameData, playerId, card, entryType, targetGraveyardCards,
                     spellEffects)) {
                 gameData.graveyardTargetOperation.flashback = true;

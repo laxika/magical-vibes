@@ -838,6 +838,31 @@ the C61 test workarounds. Run only the touched test classes by FQCN. Don't commi
 
 ---
 
+## 98. A spell cast from the graveyard skips its X target graveyard cards
+
+**Status:** open · **Found:** 2026-12-04, refactors entry 16 C82 (Suffer the Past onto `TargetGraveyardCards.exactlyX`)
+
+**Failing tests:** none yet.
+
+**What the rules require.** Casting a spell with flashback follows the normal casting steps (CR 702.34a), so its targets
+are announced as it is cast, including a variable number of them (CR 601.2c). Suffer the Past ("Exile X target cards from
+target player's graveyard...") given flashback (Snapcaster Mage, Past in Flames) should ask for X target cards in the
+target player's graveyard. The flashback cast path only handles the exact-X target-player graveyard targets that
+`SpellCastingService` handles for a cast from hand, so it asks for none and the spell exiles nothing. The old record
+had the same gap.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 98: make a spell cast from the graveyard (flashback, Past in Flames, Snapcaster Mage)
+choose its CardSubject.TargetGraveyardCards targets — exact X from the target player's graveyard (Suffer the Past) and
+the up-to-N forms — the way SpellCastingService does for a cast from hand (CR 601.2c, 702.34a — verify with get_rule).
+Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Write a failing card test first (Suffer the Past given flashback by
+Snapcaster Mage exiles X chosen cards and drains X), then fix. Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

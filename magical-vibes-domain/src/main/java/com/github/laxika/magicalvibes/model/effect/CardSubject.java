@@ -435,27 +435,53 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      * triggered ability's target group of graveyard cards is its graveyard target (The Moonbase's
      * {@code PutCardsOntoBattlefieldEffect}). So several steps of the spell can read the same targets: a put, a choice among
      * them, and "the rest" ({@link Except}). The steps that can name it are {@code PutCardsIntoLibraryEffect},
-     * {@code PutCardsIntoHandEffect} and {@code ChooseCardEffect} (found by
+     * {@code PutCardsIntoHandEffect}, {@code ChooseCardEffect} and {@code ExileCardsEffect.cards} (found by
      * {@code EffectResolution.targetGraveyardCards}).
+     *
+     * <p>"X target cards from target player's graveyard" ({@link #xFromTargetPlayersGraveyard}) is exactly X of them,
+     * all in the graveyard of the player the spell targets (another step's {@code Subjects.targetPlayer()} declares
+     * that target): a spell's cast path (not a flashback cast, an activation or a trigger) asks for exactly X there and
+     * refuses the cast when there aren't X, and as the spell
+     * resolves the subject names those still in that player's graveyard, even when the player has become an illegal
+     * target (Suffer the Past's ruling).
      *
      * @param filter          which cards; {@code null} for every card
      * @param scope           whose graveyards
      * @param maxTargets      how many may be chosen at most
      * @param singleGraveyard whether all of them come from one graveyard
+     * @param ofTargetPlayer  whether they come from the graveyard of the player the spell targets
+     * @param exactlyX        whether exactly X are chosen, X the spell's announced value, instead of up to
+     *                        {@code maxTargets}
      */
     record TargetGraveyardCards(CardPredicate filter, GraveyardSearchScope scope, int maxTargets,
-                                boolean singleGraveyard) implements CardSubject {
+                                boolean singleGraveyard, boolean ofTargetPlayer, boolean exactlyX)
+            implements CardSubject {
 
         public TargetGraveyardCards {
             Objects.requireNonNull(scope, "scope");
             if (maxTargets < 1) {
                 throw new IllegalArgumentException("Up to how many target cards: " + maxTargets);
             }
+            if (exactlyX != ofTargetPlayer) {
+                throw new IllegalArgumentException("Exactly X target cards come from target player's graveyard, "
+                        + "and only they");
+            }
+        }
+
+        public TargetGraveyardCards(CardPredicate filter, GraveyardSearchScope scope, int maxTargets,
+                                    boolean singleGraveyard) {
+            this(filter, scope, maxTargets, singleGraveyard, false, false);
+        }
+
+        /** "X target [filter] cards from target player's graveyard"; {@code null} for any card. */
+        public static TargetGraveyardCards xFromTargetPlayersGraveyard(CardPredicate filter) {
+            return new TargetGraveyardCards(filter, GraveyardSearchScope.ALL_GRAVEYARDS, Integer.MAX_VALUE, true,
+                    true, true);
         }
 
         /** "From a single graveyard". */
         public TargetGraveyardCards fromASingleGraveyard() {
-            return new TargetGraveyardCards(filter, scope, maxTargets, true);
+            return new TargetGraveyardCards(filter, scope, maxTargets, true, ofTargetPlayer, exactlyX);
         }
     }
 

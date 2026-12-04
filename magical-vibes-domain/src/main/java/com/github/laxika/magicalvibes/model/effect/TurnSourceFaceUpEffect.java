@@ -3,25 +3,24 @@ package com.github.laxika.magicalvibes.model.effect;
 import java.util.Objects;
 
 /**
- * Turns a face-down permanent face up without paying a turn-face-up cost: the source, the permanent the trigger event
- * was about ({@link #ofTriggeringPermanent()}: "turn that creature face up", read as the ability resolves), or the
- * target ({@link #ofTarget()}: "turn target face-down creature face up", "turn it face up if it's face down"). One
- * that isn't face down is left alone; one that can't be turned face up stays face down (CR 101.2); a face-down
- * instant or sorcery card is revealed and stays face down (CR 701.40g). Its "enters" abilities don't trigger
- * (CR 708.8).
+ * Turns face-down permanents face up without paying a turn-face-up cost: the source, the permanent the trigger event
+ * was about ({@link #ofTriggeringPermanent()}: "turn that creature face up", read as the ability resolves), the target
+ * ({@link #ofTarget()}: "turn target face-down creature face up", "turn it face up if it's face down"), or the
+ * permanents an earlier step of the same resolution put there ({@code Subjects.returnedThisResolution()}: "return it to
+ * the battlefield face down …, then turn it face up"). One that isn't face down is left alone; one that can't be
+ * turned face up stays face down (CR 101.2); a face-down instant or sorcery card is revealed and stays face down
+ * (CR 701.40g, 701.58g). Its "enters" abilities don't trigger (CR 708.8).
  *
- * @param subject {@link Subjects#source()}, {@link Subjects#triggering()} or {@link Subjects#target()} (a benign
- *                creature target; the card's target filter says whether it must be face down)
+ * <p>It is a {@code StepKind.TURN_FACE_UP} step: the permanents it turned face up, so "turn this creature face up. If
+ * you can't, …" is {@code ConditionalEffect(NotCondition(HappenedThisWay.turnedFaceUp()), …)} after it.
+ *
+ * @param subject the permanents turned face up; a target subject declares a benign creature target (the card's target
+ *                filter says whether it must be face down)
  */
 public record TurnSourceFaceUpEffect(PermanentSubject subject) implements CardEffect {
 
     public TurnSourceFaceUpEffect {
         Objects.requireNonNull(subject, "subject");
-        if (!(subject instanceof PermanentSubject.Source) && !(subject instanceof PermanentSubject.Triggering)
-                && !(subject instanceof PermanentSubject.Target)) {
-            throw new IllegalArgumentException("Turns the source, the triggering permanent or the target face up: "
-                    + subject);
-        }
     }
 
     public TurnSourceFaceUpEffect() {

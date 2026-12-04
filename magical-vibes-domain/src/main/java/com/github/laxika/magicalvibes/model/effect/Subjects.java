@@ -690,6 +690,15 @@ public final class Subjects {
         return new CardSubject.TargetGraveyardCards(filter, scope, upTo, false);
     }
 
+    /**
+     * "X target [filter] cards from target player's graveyard": exactly X, the spell's announced value, all in the
+     * graveyard of the player another step's {@code targetPlayer()} targets (see
+     * {@link CardSubject.TargetGraveyardCards#xFromTargetPlayersGraveyard}); {@code null} for any card.
+     */
+    public static CardSubject.TargetGraveyardCards xTargetCardsFromTargetPlayersGraveyard(CardPredicate filter) {
+        return CardSubject.TargetGraveyardCards.xFromTargetPlayersGraveyard(filter);
+    }
+
     /** "Each other creature banded with it": the other attacking creatures in {@code permanent}'s band. */
     public static PermanentSubject bandmatesOf(PermanentSubject permanent) {
         return new PermanentSubject.BandmatesOf(permanent);
