@@ -97,7 +97,9 @@ public class BlightEffectHandler implements NormalEffectHandlerBean {
         followUp.setNonTargeting(true);
         followUp.setTriggeringPermanentId(creature.getId());
         followUp.setSourcePermanentSnapshot(entry.getSourcePermanentSnapshot());
-        effectResolutionService.resolveEffects(gameData, followUp);
+        // "If you do" is part of the resolving ability (CR 608.2c). A blight chosen after the resolution parked for the
+        // pick resolves it nested in that parked resolution, which then finishes and leaves the stack (CR 608.2n).
+        effectResolutionService.resolveNestedInCurrentResolution(gameData, followUp);
     }
 
     private void queueTargetedReflexiveAbility(GameData gameData, StackEntry entry, CardEffect thenEffect) {
