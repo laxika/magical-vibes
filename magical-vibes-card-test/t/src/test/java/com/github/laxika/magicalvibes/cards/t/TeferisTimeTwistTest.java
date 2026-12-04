@@ -153,8 +153,7 @@ class TeferisTimeTwistTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, originalId);
         harness.assertNotOnBattlefield(player1, "Kaya's Ghostform");
         advanceToEndStep();
-        // The Aura's controller chooses what it enchants as it returns (CR 303.4f), even with one legal choice.
-        harness.handlePermanentChosen(player1, creature.getId());
+        // What the Aura enchants as it returns is its controller's choice (CR 303.4f); with one legal creature that is it.
 
         Permanent returned = findPermanent(player1, "Kaya's Ghostform");
         assertThat(returned.getId()).isNotEqualTo(originalId);

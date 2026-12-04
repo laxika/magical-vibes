@@ -1,17 +1,20 @@
 package com.github.laxika.magicalvibes.testutil;
 
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
-import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ResolvePendingExileReturnEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetPlayerCommandersToCommandZoneEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
@@ -20,6 +23,7 @@ import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -60,14 +64,55 @@ public final class DelayedPermanentMoves {
         return waiting(gameData).stream().filter(action -> action.kind() == kind).toList();
     }
 
-    /** The returns of exiled cards the waiting delayed abilities will make, in the order the abilities were made. */
-    public static List<PendingExileReturn> waitingExileReturns(GameData gameData) {
-        return gameData.temporaryGlobalTriggeredAbilities.stream()
-                .flatMap(delayed -> delayed.ability().effects().stream())
-                .map(EffectRegistration::effect)
-                .filter(ResolvePendingExileReturnEffect.class::isInstance)
-                .map(effect -> ((ResolvePendingExileReturnEffect) effect).pending())
-                .toList();
+    /**
+     * A return of exiled cards a waiting delayed ability will make: {@code cards}, the exiled cards it is about that are
+     * still in exile, the first of them {@link #card()}.
+     */
+    public record WaitingExileReturn(TemporaryGlobalTriggeredAbility ability, List<Card> cards) {
+
+        /** The first card it returns. */
+        public Card card() {
+            return cards.getFirst();
+        }
+
+        /** The put that returns the cards; {@code null} for an older engine-built exile return. */
+        public PutCardsOntoBattlefieldEffect put() {
+            return effects(ability).stream()
+                    .filter(PutCardsOntoBattlefieldEffect.class::isInstance)
+                    .map(PutCardsOntoBattlefieldEffect.class::cast)
+                    .findFirst().orElse(null);
+        }
+    }
+
+    /**
+     * The returns of exiled cards the waiting delayed abilities will make, in the order the abilities were made: each
+     * ability that puts the exiled cards it is about onto the battlefield ({@code PutCardsOntoBattlefieldEffect} over
+     * {@code Subjects.cardsThisWay(StepKind.EXILE)}) or resolves an older engine-built exile return, about at least one
+     * card still in exile.
+     */
+    public static List<WaitingExileReturn> waitingExileReturns(GameData gameData) {
+        List<WaitingExileReturn> returns = new ArrayList<>();
+        for (TemporaryGlobalTriggeredAbility delayed : gameData.temporaryGlobalTriggeredAbilities) {
+            List<CardEffect> effects = effects(delayed);
+            List<Card> cards = new ArrayList<>();
+            if (effects.stream().anyMatch(effect -> effect instanceof PutCardsOntoBattlefieldEffect put
+                    && put.cards() instanceof CardSubject.CardsThisWay way && way.kind() == StepKind.EXILE)) {
+                delayed.referents().cardIds().stream()
+                        .map(gameData::findExiledCard)
+                        .filter(Objects::nonNull)
+                        .forEach(exiled -> cards.add(exiled.card()));
+            }
+            for (CardEffect effect : effects) {
+                if (effect instanceof ResolvePendingExileReturnEffect resolve) {
+                    cards.add(resolve.pending().card());
+                    cards.addAll(resolve.pending().additionalCards());
+                }
+            }
+            if (!cards.isEmpty()) {
+                returns.add(new WaitingExileReturn(delayed, List.copyOf(cards)));
+            }
+        }
+        return returns;
     }
 
     /** The waiting delayed abilities that make at least one permanent move. */

@@ -874,8 +874,12 @@ card's. Delayed graveyard returns use `CardIdSetPredicate` with entry versions.
   (`ExileTargetPermanentEffect`, + `AllowPlayCardsFromExileEffect.afterWarp` for warp, `SacrificeSelfEffect`,
   `DestroyTargetPermanentEffect`, `ReturnToHandEffect`, `ReturnTargetPlayerCommandersToCommandZoneEffect.of`); a
   resolution's moves of one kind for one step are one ability about all of their permanents (by source card,
-  controller, step, effects and resolution), moved as one event. Delayed exile returns are one
-  `ResolvePendingExileReturnEffect` (`PendingExileReturns.schedule`), attack and enchant choices made on resolution.
+  controller, step, effects and resolution), moved as one event. A flicker's timed return ("return those cards at the beginning of the next end step", Obzedat's
+  upkeep return) is `PendingExileReturns.returnAtNext`: an ordinary delayed ability about the exiled cards, each bound to
+  its exile stay, whose effect is `PutCardsOntoBattlefieldEffect(cardsThisWay(EXILE))` with its options, so a card that
+  left exile doesn't return (CR 603.7c, 400.7). The other delayed exile returns (returning attacking, the toughness
+  discard, the until-leaves returns) are still one `ResolvePendingExileReturnEffect` (`PendingExileReturns.schedule`),
+  attack and enchant choices made on resolution.
 - **Examples.** Earthbend (CR 701.66a): two durationless abilities about the land, one per zone, independent of its
   abilities; the named object keeps an old trigger from returning a later incarnation. An activation's delayed ability
   is the activator's (CR 603.7e): Giant Oyster's `DelayedDrawStepTriggerWhileSourceTapped` (read by `StepTriggerService`,

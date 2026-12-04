@@ -11,13 +11,18 @@ import com.github.laxika.magicalvibes.model.BattlefieldEntryLibraryRemainder;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardTypeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
+import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
@@ -67,6 +72,9 @@ public class BattlefieldEntryBatchSupport {
     @Autowired
     @Lazy
     private AttachmentTriggers attachmentTriggers;
+    @Autowired
+    @Lazy
+    private CardRevealService cardRevealService;
 
     public void begin(GameData gameData, List<BattlefieldEntryCard> cards) {
         begin(gameData, cards, List.of());
@@ -285,6 +293,7 @@ public class BattlefieldEntryBatchSupport {
             gameData.pendingBattlefieldEntryBatch = new PermanentChoiceContext.AuraEntryBatchChoice(
                     pending, ready, false, remainders);
             if (!permanent.isFaceDown() && battlefieldEntryService.beginNativeCardNameChoice(gameData, request)) return;
+            if (!permanent.isFaceDown() && beginCardTypeChoice(gameData, request)) return;
             if (battlefieldPlacementService.prepareNativeBatchChoices(gameData, request)) return;
             if (request.unleashChoice() == null) request = request.withUnleashChoice(false);
             if (request.riotCounters() == null) request = request.withRiotChoices(0, false);
@@ -427,6 +436,27 @@ public class BattlefieldEntryBatchSupport {
         return false;
     }
 
+    /**
+     * Asks the entering permanent's "as this enters, choose a card type" (CR 614.12) of its controller, the batch
+     * waiting for the answer ({@link #completeNativeChoice}). Returns whether the choice is open.
+     */
+    private boolean beginCardTypeChoice(GameData gameData, BattlefieldEntryRequest request) {
+        Permanent permanent = request.permanent();
+        if (permanent.getChosenCardType() != null) return false;
+        ChooseCardTypeOnEnterEffect choice = permanent.getCard().getStaticEffects().stream()
+                .filter(ChooseCardTypeOnEnterEffect.class::isInstance)
+                .map(ChooseCardTypeOnEnterEffect.class::cast)
+                .filter(effect -> !effect.sharedWithCraftMaterials())
+                .findFirst().orElse(null);
+        if (choice == null) return false;
+        if (choice.lookAtOpponentHand() && cardRevealService != null) {
+            cardRevealService.lookAtOpponentHand(gameData, request.controllerId());
+        }
+        playerInputService.beginCardTypeOnEnterChoice(gameData, request.controllerId(), permanent.getCard(),
+                choice.excludedTypes(), permanent);
+        return true;
+    }
+
     /** The counters and effects the instruction that puts it onto the battlefield gives it (CR 614.1c). */
     private void applyEnteringAs(GameData gameData, BattlefieldEntryCard candidate, Permanent permanent) {
         var as = candidate.entering();
@@ -448,6 +478,25 @@ public class BattlefieldEntryBatchSupport {
         if (as.exiledIfItLeaves()) {
             permanent.setExileIfLeavesBattlefield(true);
         }
+        if (as.tappedIf() != null && entersAs(gameData, permanent, controllerId, as.tappedIf())) {
+            permanent.tap();
+        }
+        for (PutCardsOntoBattlefieldEffect.EntryCounter counter : as.entryCounters()) {
+            if (counter.count() <= 0 || counter.ifEntersAs() != null
+                    && !entersAs(gameData, permanent, controllerId, counter.ifEntersAs())) {
+                continue;
+            }
+            Integer printedLoyalty = permanent.getCard().getLoyalty();
+            // An additional loyalty counter adds to the loyalty it enters with for its printed number (CR 306.5b).
+            permanent.enterWithCounters(counter.counter(), counter.counter() == CounterType.LOYALTY
+                    && printedLoyalty != null ? printedLoyalty + counter.count() : counter.count());
+        }
+    }
+
+    /** Whether {@code permanent} enters as a permanent of the type {@code type}. */
+    private boolean entersAs(GameData gameData, Permanent permanent, UUID controllerId, CardType type) {
+        return permanent.getCard().hasType(type)
+                || type == CardType.CREATURE && gameQueryService.isCreature(gameData, permanent, controllerId);
     }
 
     /**

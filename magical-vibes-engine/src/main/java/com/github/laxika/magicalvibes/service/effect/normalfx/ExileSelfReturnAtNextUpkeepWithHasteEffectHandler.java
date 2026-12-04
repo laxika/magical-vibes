@@ -5,10 +5,14 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
+import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfReturnAtNextUpkeepWithHasteEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PendingExileReturns;
@@ -18,18 +22,21 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.UUID;
 
 /**
- * Resolves {@link ExileSelfReturnAtNextUpkeepWithHasteEffect} by exiling the source permanent and
- * queueing a {@link PendingExileReturn} that brings it back under its owner's control at the
- * beginning of the next upkeep of the ability's controller ("your next upkeep"), with haste. No-op
- * when the source already left the battlefield.
+ * Resolves {@link ExileSelfReturnAtNextUpkeepWithHasteEffect} by exiling the source permanent and making the delayed
+ * ability that returns it to the battlefield under its owner's control at the beginning of the next upkeep of the
+ * ability's controller ("your next upkeep", not its owner's), where it gains haste for as long as it remains there
+ * (Obzedat's ruling). No-op when the source already left the battlefield.
  */
 @Component
 @RequiredArgsConstructor
 @Slf4j
 public class ExileSelfReturnAtNextUpkeepWithHasteEffectHandler implements NormalEffectHandlerBean {
+
+    private static final PutCardsOntoBattlefieldEffect RETURN_WITH_HASTE =
+            new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.EXILE))
+                    .enteringWith(new GrantKeywordEffect(Keyword.HASTE, Subjects.target()));
 
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
@@ -55,16 +62,8 @@ public class ExileSelfReturnAtNextUpkeepWithHasteEffectHandler implements Normal
         Card card = cards.getFirst();
         permanentRemovalService.removePermanentToExile(gameData, self);
 
-        // "under its owner's control" — the ability's controller is the fallback when ownership was
-        // never stamped on the card.
-        UUID returnControllerId = card.getOwnerId() != null ? card.getOwnerId() : entry.getControllerId();
-
-        // The return is timed by the ability's controller's upkeep, not the owner's (a stolen card returns
-        // at the upkeep of the player who exiled it).
-        PendingExileReturns.schedule(gameData,new PendingExileReturn(
-                card, returnControllerId, false, false, TurnStep.UPKEEP, 0,
-                cards.size() == 1 ? List.of() : cards.subList(1, cards.size()), true, true, false, false,
-                entry.getControllerId(), null, false));
+        PendingExileReturns.returnAtNext(gameData, entry.getControllerId(), entry.getCard(), cards,
+                StepTrigger.Moment.UPKEEP, entry.getControllerId(), -1, RETURN_WITH_HASTE);
 
         permanentRemovalService.removeOrphanedAuras(gameData);
         gameLogService.append(gameData, GameLog.cardThen(card,

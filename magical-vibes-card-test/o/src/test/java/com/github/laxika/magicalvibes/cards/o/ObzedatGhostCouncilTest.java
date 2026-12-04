@@ -124,6 +124,28 @@ class ObzedatGhostCouncilTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The haste it gains on its return lasts for as long as it remains on the battlefield")
+    void hasteOutlastsTheTurnItReturns() {
+        harness.setHand(player1, List.of());
+        harness.addToBattlefield(player1, new ObzedatGhostCouncil());
+        exileAtEndStep(true);
+
+        runUpkeepOf(player1);
+        harness.passBothPriorities(); // resolve the delayed return trigger
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities(); // resolve the ETB trigger
+
+        harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
+        harness.passBothPriorities(); // resolve its end step trigger → may prompt
+        harness.handleMayAbilityChosen(player1, false);
+        harness.passUntil(player2, TurnStep.PRECOMBAT_MAIN);
+
+        Permanent returned = findObzedat(player1);
+        assertThat(returned).isNotNull();
+        assertThat(gqs.hasKeyword(gd, returned, Keyword.HASTE)).isTrue();
+    }
+
+    @Test
     @DisplayName("A borrowed Obzedat does not return during its owner's intervening upkeep")
     void borrowedObzedatSkipsOwnersUpkeep() {
         ObzedatGhostCouncil card = new ObzedatGhostCouncil();

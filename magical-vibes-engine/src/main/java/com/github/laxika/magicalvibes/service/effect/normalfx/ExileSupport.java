@@ -7,25 +7,22 @@ import com.github.laxika.magicalvibes.model.ExileAccessScope;
 import com.github.laxika.magicalvibes.model.ExilePlayCostModifier;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingKnowledgePoolCast;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
-import com.github.laxika.magicalvibes.service.battlefield.PendingExileReturns;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
@@ -178,46 +175,6 @@ public class ExileSupport {
                     Duration.PERMANENT);
             return;
         }
-    }
-
-    public void exileAndScheduleReturn(GameData gameData, StackEntry entry,
-                                        Permanent permanent, UUID ownerId, boolean returnTapped) {
-        exileAndScheduleReturn(gameData, entry, permanent, ownerId, returnTapped, TurnStep.END_STEP);
-    }
-
-    public void exileAndScheduleReturn(GameData gameData, StackEntry entry,
-                                        Permanent permanent, UUID ownerId, boolean returnTapped,
-                                        TurnStep returnStep) {
-        exileAndScheduleReturn(gameData, entry, permanent, ownerId, returnTapped, returnStep, 0);
-    }
-
-    public void exileAndScheduleReturn(GameData gameData, StackEntry entry,
-                                        Permanent permanent, UUID ownerId, boolean returnTapped,
-                                        TurnStep returnStep, int plusOnePlusOneCounters) {
-        exileAndScheduleReturn(gameData, entry, permanent, ownerId, returnTapped, returnStep,
-                plusOnePlusOneCounters, false, null);
-    }
-
-    public void exileAndScheduleReturn(GameData gameData, StackEntry entry,
-                                        Permanent permanent, UUID ownerId, boolean returnTapped,
-                                        TurnStep returnStep, int plusOnePlusOneCounters,
-                                        boolean onlyOnControllersTurn, UUID timingControllerId) {
-        List<Card> cards = permanent.cardsLeavingBattlefield();
-        Card card = cards.getFirst();
-        permanentRemovalService.removePermanentToExile(gameData, permanent);
-
-        gameLogService.append(gameData, GameLog.cardThen(card, " is exiled. It will return at the beginning of the next "
-                + returnStep.getDisplayName().toLowerCase() + "."));
-        log.info("Game {} - {} exiles {}; will return at next {}",
-                gameData.id, entry.getCard().getName(), card.getName(), returnStep);
-
-        PendingExileReturns.schedule(gameData,new PendingExileReturn(
-                card, ownerId, returnTapped, false, returnStep, plusOnePlusOneCounters,
-                cards.size() == 1 ? List.of() : cards.subList(1, cards.size()),
-                onlyOnControllersTurn, false, false, false, timingControllerId, null, false)
-                .withTriggerSource(entry.getCard(), entry.getControllerId()));
-
-        permanentRemovalService.removeOrphanedAuras(gameData);
     }
 
     /**

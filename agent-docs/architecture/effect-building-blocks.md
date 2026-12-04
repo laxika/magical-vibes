@@ -268,7 +268,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   + `DiscardCardsEffect(cardsThisWay(CHOOSE))`. Only a mana ability keeps `RevealAnyNumberOfCardsFromHandEffect` (no stack, no steps).
   `ChooseCardTypeAtResolutionEffect.oneOf(types)` offers only those card types ("choose creature or land").
 - `PutCardsOntoBattlefieldEffect` (run R2): "return this card / it to the battlefield" over `sourceObjectCard()` (a copy returns its
-  copying card), "that card" over `triggeringCards()`; `withCounters(kind, DynamicAmount)` worked out once before any card moves (CR 608.2h);
+  copying card), "that card" over `triggeringCards()`; `withCounters(kind, DynamicAmount)` worked out once before any card moves (CR 608.2h); `withEntryCounter(kind, n, ifEntersAs)` for "an additional
+  +1/+1 counter if it enters as a creature" or several kinds, `enteringTappedIf(LAND)` for "if a land enters this way, it enters tapped";
   a later step names the returned permanent with `returnedThisResolution()`.
 - `DrawCardEffect` (run D): `eachEvaluatedFor(amount, players)` reads each drawing player's own number, all fixed before the first draw
   (CR 608.2h), APNAP (CR 101.4). The AI asks `AiUtils.drawRecipients(draw)` / `drawsForController(effect)` who draws (controller,

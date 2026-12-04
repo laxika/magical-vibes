@@ -28,6 +28,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.FlickerEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.CopyPermanentOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTiming;
@@ -57,7 +58,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
+
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -82,8 +83,6 @@ class FlickerEffectHandlerTest {
     @Mock private GrantKeywordEffectHandler grantKeywordEffectHandler;
     @Mock private CloneService cloneService;
     @Mock private BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
-    @InjectMocks
-    private ExileSupport exileSupport;
 
     private GameData gd;
     private UUID player1Id;
@@ -109,7 +108,7 @@ class FlickerEffectHandlerTest {
         gd.playerGraveyards.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerDecks.put(player1Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerDecks.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
-        handler = new FlickerEffectHandler(exileSupport, gameQueryService,
+        handler = new FlickerEffectHandler(gameQueryService,
                 gameLogService, permanentRemovalService, battlefieldEntryService,
                 drawService, amountEvaluationService, graveyardReturnSupport, grantKeywordEffectHandler,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.input.PlayerInputService.class),
@@ -173,10 +172,9 @@ class FlickerEffectHandlerTest {
         assertThat(DelayedPermanentMoves.waitingExileReturns(gd))
                 .singleElement()
                 .satisfies(pending -> {
-                    assertThat(pending.card()).isSameAs(first.getCard());
-                    assertThat(pending.additionalCards()).containsExactly(second.getCard());
-                    assertThat(pending.returnControllerByCardId()).containsExactlyInAnyOrderEntriesOf(Map.of(
-                            first.getCard().getId(), player1Id, second.getCard().getId(), player2Id));
+                    assertThat(pending.cards()).containsExactly(first.getCard(), second.getCard());
+                    // No controller named: each returns under its owner's control (CR 610.3c).
+                    assertThat(pending.put().controller()).isNull();
                 });
     }
 
@@ -346,7 +344,7 @@ class FlickerEffectHandlerTest {
             verify(permanentRemovalService).removePermanentToExile(gd, target);
             assertThat(DelayedPermanentMoves.waitingExileReturns(gd))
                     .anyMatch(per -> per.card().getName().equals("Grizzly Bears")
-                            && per.controllerId().equals(player1Id));
+                            && per.put().controller() == null);
         }
 
         @Test
@@ -372,16 +370,15 @@ class FlickerEffectHandlerTest {
             assertThat(DelayedPermanentMoves.waitingExileReturns(gd))
                     .singleElement()
                     .satisfies(pending -> {
-                        assertThat(pending.card().getName()).isEqualTo("Grizzly Bears");
-                        assertThat(pending.additionalCards())
+                        assertThat(pending.cards())
                                 .extracting(Card::getName)
-                                .containsExactly("Llanowar Elves");
-                        assertThat(pending.returnTapped()).isTrue();
+                                .containsExactly("Grizzly Bears", "Llanowar Elves");
+                        assertThat(pending.put().tapped()).isTrue();
                     });
         }
 
         @Test
-        @DisplayName("Preserves type-specific return counters in the pending action")
+        @DisplayName("Returns a creature with an additional +1/+1 counter and a planeswalker with an additional loyalty counter")
         void preservesTypeSpecificReturnCounters() {
             Permanent target = new Permanent(createPlaneswalkerCard("Jace Beleren"));
             Card sourceCard = createCreatureCard("Semester's End");
@@ -397,15 +394,15 @@ class FlickerEffectHandlerTest {
 
             assertThat(DelayedPermanentMoves.waitingExileReturns(gd))
                     .singleElement()
-                    .satisfies(pending -> {
-                        assertThat(pending.plusOnePlusOneCounters()).isEqualTo(1);
-                        assertThat(pending.plusOnePlusOneCountersOnlyOnCreatures()).isTrue();
-                        assertThat(pending.loyaltyCountersOnPlaneswalkers()).isEqualTo(1);
-                    });
+                    .satisfies(pending -> assertThat(pending.put().entering().entryCounters()).containsExactly(
+                            new PutCardsOntoBattlefieldEffect.EntryCounter(
+                                    CounterType.PLUS_ONE_PLUS_ONE, 1, CardType.CREATURE),
+                            new PutCardsOntoBattlefieldEffect.EntryCounter(
+                                    CounterType.LOYALTY, 1, CardType.PLANESWALKER)));
         }
 
         @Test
-        @DisplayName("Preserves multiple keyword counters in the pending return")
+        @DisplayName("Returns the card with each of several kinds of keyword counter")
         void preservesMultipleKeywordCounters() {
             Permanent target = new Permanent(createCreatureCard("Grizzly Bears"));
             Card sourceCard = createCreatureCard("Gilraen, Dúnedain Protector");
@@ -422,9 +419,10 @@ class FlickerEffectHandlerTest {
 
             assertThat(DelayedPermanentMoves.waitingExileReturns(gd))
                     .singleElement()
-                    .satisfies(pending -> assertThat(pending.countersOnReturn())
-                            .containsExactlyInAnyOrderEntriesOf(
-                                    Map.of(CounterType.VIGILANCE, 1, CounterType.LIFELINK, 1)));
+                    .satisfies(pending -> assertThat(pending.put().entering().entryCounters())
+                            .containsExactlyInAnyOrder(
+                                    new PutCardsOntoBattlefieldEffect.EntryCounter(CounterType.VIGILANCE, 1, null),
+                                    new PutCardsOntoBattlefieldEffect.EntryCounter(CounterType.LIFELINK, 1, null)));
         }
 
         @Test
@@ -444,7 +442,7 @@ class FlickerEffectHandlerTest {
         }
 
         @Test
-        @DisplayName("Stolen creature's pending return uses original owner")
+        @DisplayName("Stolen creature returns under its owner's control, not its controller's")
         void stolenCreatureUsesOriginalOwner() {
             Card targetCard = createCreatureCard("Grizzly Bears");
             Permanent target = new Permanent(targetCard);
@@ -461,7 +459,7 @@ class FlickerEffectHandlerTest {
 
             assertThat(DelayedPermanentMoves.waitingExileReturns(gd))
                     .anyMatch(per -> per.card().getName().equals("Grizzly Bears")
-                            && per.controllerId().equals(player2Id));
+                            && per.put().controller() == null);
         }
 
         @Test
@@ -546,7 +544,7 @@ class FlickerEffectHandlerTest {
         }
 
         @Test
-        @DisplayName("Exiles self and adds a pending exile return for the controller")
+        @DisplayName("Exiles self and makes a delayed return under its controller's control")
         void exilesSelfAndSchedulesReturn() {
             Card sourceCard = createCreatureCard("Argent Sphinx");
             Permanent source = new Permanent(sourceCard);
@@ -560,7 +558,7 @@ class FlickerEffectHandlerTest {
             verify(permanentRemovalService).removePermanentToExile(gd, source);
             assertThat(DelayedPermanentMoves.waitingExileReturns(gd))
                     .anyMatch(per -> per.card().getName().equals("Argent Sphinx")
-                            && per.controllerId().equals(player1Id));
+                            && Subjects.you().equals(per.put().controller()));
         }
 
         @Test

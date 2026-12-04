@@ -15,7 +15,14 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.FlickerEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.ReturnTiming;
-import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
+import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -31,7 +38,6 @@ import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.service.state.StateTriggerService;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -47,8 +53,8 @@ import org.springframework.stereotype.Component;
  * {@link FlickerEffect}, dispatching on {@link FlickerEffect#timing()} then the shape of {@link FlickerEffect#subject()},
  * whose permanents {@link SubjectResolutionService} names.
  *
- * <p>{@code AT_STEP} scopes delegate to {@link ExileSupport#exileAndScheduleReturn} (a delayed trigger
- * that survives the source leaving the battlefield). {@code IMMEDIATE} exiles and re-creates the
+ * <p>{@code AT_STEP} scopes make a delayed triggered ability about the exiled cards, which survives the source leaving
+ * the battlefield, whose effect is {@link PutCardsOntoBattlefieldEffect} over them. {@code IMMEDIATE} exiles and re-creates the
  * permanent inline, optionally with returned +1/+1 counters or a subtype-conditional bonus effect. An
  * immediate TARGET flicker bound to a multi-target group (Ghostly Flicker's two targets) exiles every
  * chosen permanent before returning any of them.
@@ -60,7 +66,9 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class FlickerEffectHandler implements NormalEffectHandlerBean {
 
-    private final ExileSupport exileSupport;
+    private static final CardPredicate AURA_CARD = new CardSubtypePredicate(CardSubtype.AURA);
+    private static final CardPredicate NOT_AURA = new CardNotPredicate(AURA_CARD);
+
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
@@ -152,22 +160,17 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
             returnImmediateBatch(gameData, entry, e, List.of(new FlickeredPermanent(card, ownerId, ownerId, false)));
             return;
         }
-        PendingExileReturns.schedule(gameData,new PendingExileReturn(
-                card, ownerId, e.returnTapped(), false, e.returnStep(),
-                e.plusOnePlusOneCountersOnReturn(), List.of(),
-                false, false, false, false, null, null, false,
-                e.plusOnePlusOneCountersOnlyOnCreatures(), e.loyaltyCountersOnPlaneswalkersOnReturn(),
-                Set.of(), e.counterTypeOnReturn(), e.counterAmountOnReturn(),
-                e.countersOnReturn(), e.returnLandsTapped())
-                .withTriggerSource(entry.getCard(), entry.getControllerId()));
+        scheduleReturn(gameData, entry, e, List.of(card), false, null);
         gameLogService.append(gameData, GameLog.cardThen(card,
                 " will return at the beginning of the next "
                         + e.returnStep().getDisplayName().toLowerCase() + "."));
     }
 
     /**
-     * Exiles the host and every Aura attached to it and schedules one return: the host first, then the Auras attached
-     * to it (Flickerform). The host is the subject's first part and the Auras its {@code attachmentsOf} part.
+     * Exiles the host and every Aura attached to it and makes one delayed return: the host first, then the Auras
+     * attached to it (Flickerform: "return that card ... If you do, return the other cards exiled this way ... attached
+     * to that creature"). The host is the subject's first part and the Auras its {@code attachmentsOf} part. An Aura
+     * that can't enchant what the host returned as, or one whose host didn't return, stays in exile (CR 303.4g).
      */
     private void resolveHostWithAurasAtStep(GameData gameData, StackEntry entry, FlickerEffect e) {
         List<PermanentSubject> parts = ((PermanentSubject.AllOf) e.subject()).subjects();
@@ -183,15 +186,13 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        List<Card> additionalCards = new ArrayList<>(creatureCards.subList(1, creatureCards.size()));
-        Set<UUID> cardsToAttach = new LinkedHashSet<>();
+        List<Card> exiledCards = new ArrayList<>(creatureCards);
         for (Permanent aura : attachedAuras) {
             List<Card> auraCards = aura.cardsLeavingBattlefield();
             if (auraCards.isEmpty() || !permanentRemovalService.removePermanentToExile(gameData, aura)) {
                 continue;
             }
-            additionalCards.addAll(auraCards);
-            auraCards.stream().map(Card::getId).forEach(cardsToAttach::add);
+            exiledCards.addAll(auraCards);
         }
 
         UUID controllerId = gameQueryService.findPermanentController(gameData, creature.getId());
@@ -202,9 +203,11 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
 
         permanentRemovalService.removeOrphanedAuras(gameData);
         Card primaryCard = creatureCards.getFirst();
-        PendingExileReturns.schedule(gameData,PendingExileReturn.withCardsAttachedToPrimary(
-                primaryCard, ownerId, additionalCards, cardsToAttach)
-                .withTriggerSource(entry.getCard(), entry.getControllerId()));
+        PendingExileReturns.returnAtNext(gameData, entry.getControllerId(), entry.getCard(), exiledCards,
+                PendingExileReturns.momentOf(e.returnStep()), null, -1,
+                new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.EXILE, NOT_AURA)),
+                new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.EXILE, AURA_CARD))
+                        .attachedTo(Subjects.returnedThisResolution()));
 
         gameLogService.append(gameData, GameLog.cardThen(primaryCard,
                 " is exiled with its attached Auras. It will return at the beginning of the next "
@@ -247,26 +250,11 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         UUID primaryOwnerId = cardsByOwner.keySet().iterator().next();
-        List<Card> cards = new ArrayList<>();
-        Map<UUID, UUID> returnControllerByCardId = new HashMap<>();
-        for (Map.Entry<UUID, List<Card>> group : cardsByOwner.entrySet()) {
-            for (Card card : group.getValue()) {
-                cards.add(card);
-                if (!group.getKey().equals(primaryOwnerId)) {
-                    returnControllerByCardId.put(card.getId(), group.getKey());
-                }
-            }
-        }
-        PendingExileReturns.schedule(gameData,new PendingExileReturn(
-                cards.getFirst(), primaryOwnerId, e.returnTapped(), false, e.returnStep(),
-                e.plusOnePlusOneCountersOnReturn(), cards.subList(1, cards.size()),
-                e.returnAtOwnerNextEndStep() || e.returnAtControllerNextStep(), false, false, false,
-                e.returnAtControllerNextStep() ? entry.getControllerId() : null, null, false,
-                e.plusOnePlusOneCountersOnlyOnCreatures(), e.loyaltyCountersOnPlaneswalkersOnReturn(),
-                Set.of(), e.counterTypeOnReturn(), e.counterAmountOnReturn(),
-                e.countersOnReturn(), e.returnLandsTapped())
-                .withReturnControllers(returnControllerByCardId)
-                .withTriggerSource(entry.getCard(), entry.getControllerId()));
+        List<Card> cards = cardsByOwner.values().stream().flatMap(List::stream).toList();
+        // "At the beginning of that player's next end step" waits for the owner's turn, "your next" for yours.
+        UUID timingPlayerId = e.returnAtControllerNextStep() ? entry.getControllerId()
+                : e.returnAtOwnerNextEndStep() ? primaryOwnerId : null;
+        scheduleReturn(gameData, entry, e, cards, e.returnUnderController(), timingPlayerId);
     }
 
     private void resolvePermanentAtStep(GameData gameData, StackEntry entry, FlickerEffect e, Permanent source) {
@@ -274,13 +262,16 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        UUID returnControllerId = e.returnUnderController()
-                ? entry.getControllerId()
-                : gameData.stolenCreatures.getOrDefault(source.getId(),
-                        source.getCard().getOwnerId() != null ? source.getCard().getOwnerId() : entry.getControllerId());
-        exileSupport.exileAndScheduleReturn(gameData, entry, source, returnControllerId, e.returnTapped(), e.returnStep(),
-                e.plusOnePlusOneCountersOnReturn(), e.returnAtControllerNextStep(),
+        List<Card> cards = source.cardsLeavingBattlefield();
+        Card card = cards.getFirst();
+        permanentRemovalService.removePermanentToExile(gameData, source);
+        gameLogService.append(gameData, GameLog.cardThen(card, " is exiled. It will return at the beginning of the next "
+                + e.returnStep().getDisplayName().toLowerCase() + "."));
+        log.info("Game {} - {} exiles {}; will return at next {}",
+                gameData.id, entry.getCard().getName(), card.getName(), e.returnStep());
+        scheduleReturn(gameData, entry, e, cards, e.returnUnderController(),
                 e.returnAtControllerNextStep() ? entry.getControllerId() : null);
+        permanentRemovalService.removeOrphanedAuras(gameData);
     }
 
     /**
@@ -362,24 +353,56 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
 
         // One delayed triggered ability returns every card, each under its owner's control (Ghostway).
         List<Card> cards = cardsByOwner.values().stream().flatMap(List::stream).toList();
-        PendingExileReturns.schedule(gameData,new PendingExileReturn(
-                cards.getFirst(), cardsByOwner.keySet().iterator().next(), e.returnTapped(), false, e.returnStep(),
-                e.plusOnePlusOneCountersOnReturn(), cards.subList(1, cards.size()),
-                e.returnAtControllerNextStep(), e.grantHaste(), false, false,
-                e.returnAtControllerNextStep() ? entry.getControllerId() : null, null, false,
-                e.plusOnePlusOneCountersOnlyOnCreatures(), e.loyaltyCountersOnPlaneswalkersOnReturn(),
-                Set.of(), e.counterTypeOnReturn(), e.counterAmountOnReturn(),
-                e.countersOnReturn(), e.returnLandsTapped())
-                .withTriggerSource(entry.getCard(), entry.getControllerId())
-                .withReturnControllers(returnControllersByCardId(cardsByOwner)));
+        scheduleReturn(gameData, entry, e, cards, false,
+                e.returnAtControllerNextStep() ? entry.getControllerId() : null);
         log.info("Game {} - {} exiles {} permanents; they return at next {}",
                 gameData.id, entry.getCard().getName(), toExile.size(), e.returnStep());
     }
 
-    private static Map<UUID, UUID> returnControllersByCardId(Map<UUID, List<Card>> cardsByOwner) {
-        Map<UUID, UUID> controllerByCardId = new LinkedHashMap<>();
-        cardsByOwner.forEach((ownerId, cards) -> cards.forEach(card -> controllerByCardId.put(card.getId(), ownerId)));
-        return controllerByCardId;
+    /**
+     * Makes the delayed ability that returns the exiled {@code cards} at the beginning of the next {@code returnStep}
+     * (of the player {@code timingPlayerId}, or of any player when {@code null}): an ordinary delayed ability about the
+     * cards, each in the exile it is in now, so one that has left it doesn't return (CR 603.7c, 400.7). They return
+     * under their owners' control (CR 610.3c), or under the ability controller's when {@code underYourControl}.
+     */
+    private void scheduleReturn(GameData gameData, StackEntry entry, FlickerEffect e, List<Card> cards,
+                                boolean underYourControl, UUID timingPlayerId) {
+        PendingExileReturns.returnAtNext(gameData, entry.getControllerId(), entry.getCard(), cards,
+                PendingExileReturns.momentOf(e.returnStep()), timingPlayerId, -1, returnEffects(e, underYourControl));
+    }
+
+    /**
+     * The delayed return's effects: the put over the exiled cards with the flicker's return options, and "those
+     * creatures gain haste until end of turn" after it (Legion's Initiative).
+     */
+    private static CardEffect[] returnEffects(FlickerEffect e, boolean underYourControl) {
+        PutCardsOntoBattlefieldEffect put = new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.EXILE));
+        if (e.returnTapped()) {
+            put = put.enteringTapped();
+        }
+        if (underYourControl) {
+            put = put.underControlOf(Subjects.you());
+        }
+        if (e.returnLandsTapped()) {
+            put = put.enteringTappedIf(CardType.LAND);
+        }
+        if (e.plusOnePlusOneCountersOnReturn() > 0) {
+            put = put.withEntryCounter(CounterType.PLUS_ONE_PLUS_ONE, e.plusOnePlusOneCountersOnReturn(),
+                    e.plusOnePlusOneCountersOnlyOnCreatures() ? CardType.CREATURE : null);
+        }
+        if (e.loyaltyCountersOnPlaneswalkersOnReturn() > 0) {
+            put = put.withEntryCounter(CounterType.LOYALTY, e.loyaltyCountersOnPlaneswalkersOnReturn(),
+                    CardType.PLANESWALKER);
+        }
+        if (e.counterTypeOnReturn() != null && e.counterAmountOnReturn() > 0) {
+            put = put.withEntryCounter(e.counterTypeOnReturn(), e.counterAmountOnReturn(), null);
+        }
+        for (Map.Entry<CounterType, Integer> counters : e.countersOnReturn().entrySet()) {
+            put = put.withEntryCounter(counters.getKey(), counters.getValue(), null);
+        }
+        return e.grantHaste()
+                ? new CardEffect[]{put, new GrantKeywordEffect(Keyword.HASTE, Subjects.returnedThisResolution())}
+                : new CardEffect[]{put};
     }
 
     private void resolveImmediate(GameData gameData, StackEntry entry, FlickerEffect e) {

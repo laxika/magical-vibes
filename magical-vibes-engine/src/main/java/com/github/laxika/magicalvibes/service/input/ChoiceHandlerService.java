@@ -3002,6 +3002,14 @@ public class ChoiceHandlerService {
 
         Permanent perm = ctx.preparedPermanent() == null ? new Permanent(ctx.card()) : ctx.preparedPermanent();
         perm.setChosenCardType(cardType);
+        if (battlefieldEntryBatchSupport.completeNativeChoice(gameData, perm)) {
+            // One of a batch put onto the battlefield: the batch places it with the others.
+            gameLogService.append(gameData, GameLog.text(player.getUsername() + " chooses "
+                    + cardType.getDisplayName().toLowerCase() + " for "
+                    + FaceDownVisibility.publicName(gameData, perm.getCard()) + "."));
+            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            return;
+        }
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, ctx.controllerId(), perm);
 
         String playerName = gameData.playerIdToName.get(ctx.controllerId());
