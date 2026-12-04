@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToChosenPermanentEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.ManifestDreadEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -18,7 +19,8 @@ public class KillersMask extends Card {
     public KillersMask() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
                 ManifestDreadEffect.forController(),
-                new AttachSourceEquipmentToChosenPermanentEffect()));
+                new AttachSourceEquipmentToTargetCreatureEffect(
+                        Subjects.source(), Subjects.thisWay(StepKind.MANIFEST))));
         addStaticEffect(new GrantKeywordEffect(Keyword.MENACE, Subjects.attachedCreature()));
         addActivatedAbility(new EquipActivatedAbility("{2}"));
     }

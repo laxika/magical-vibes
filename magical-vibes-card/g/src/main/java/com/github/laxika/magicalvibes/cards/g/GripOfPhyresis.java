@@ -4,11 +4,12 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.effect.AttachTargetEquipmentToCreatedPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
@@ -27,6 +28,6 @@ public class GripOfPhyresis extends Card {
                 new GainControlOfTargetEffect(Duration.PERMANENT),
                 new CreateTokenEffect("Phyrexian Germ", 0, 0, CardColor.BLACK,
                         List.of(CardSubtype.PHYREXIAN, CardSubtype.GERM), Set.of(), Set.of()),
-                new AttachTargetEquipmentToCreatedPermanentEffect()));
+                AttachSourceEquipmentToTargetCreatureEffect.toCreatedPermanent(Subjects.target())));
     }
 }

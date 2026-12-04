@@ -9,8 +9,8 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.AttachMatchingEquipmentToCreatedPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -44,8 +43,7 @@ public class CoriSteelCutter extends Card {
         addTrigger(Triggers.youCastSpell().nthThisTurn(2),
                 monkToken,
                 new MayEffect(
-                        new AttachMatchingEquipmentToCreatedPermanentEffect(
-                                new PermanentIsSourceCardPredicate(), true),
+                        AttachSourceEquipmentToTargetCreatureEffect.toCreatedPermanent(Subjects.source()),
                         "Attach Cori-Steel Cutter to the Monk token?"));
         addActivatedAbility(new EquipActivatedAbility("{1}{R}"));
     }

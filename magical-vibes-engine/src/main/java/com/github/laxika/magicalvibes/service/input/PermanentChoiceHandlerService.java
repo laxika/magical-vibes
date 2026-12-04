@@ -502,8 +502,6 @@ public class PermanentChoiceHandlerService {
             battlefieldHandler.handleAttachEquipmentToCreature(gameData, permanentId, attachEquip);
         } else if (context instanceof PermanentChoiceContext.AttachSacrificedEquipmentToTarget attachEquip) {
             battlefieldHandler.handleAttachSacrificedEquipmentToTarget(gameData, permanentId, attachEquip);
-        } else if (context instanceof PermanentChoiceContext.AttachMatchingEquipmentToCreatedPermanent attachEquip) {
-            battlefieldHandler.handleAttachMatchingEquipmentToCreatedPermanent(gameData, permanentId, attachEquip);
         } else if (context instanceof PermanentChoiceContext.AuraGraft auraGraft) {
             battlefieldHandler.handleAuraGraft(gameData, permanentId, auraGraft);
         } else if (context instanceof PermanentChoiceContext.ReattachSourceAuraAfterSacrifice reattach) {

@@ -20,8 +20,11 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  *   <li>{@code (triggering(), target())}: "attach that Equipment to target creature" after "whenever an Equipment
  *       enters";</li>
  *   <li>a set of attachments ({@code controlledBy(you(), Equipment)}: "attach all Equipment you control to this
- *       creature"; {@code thisWay(CHOOSE)}: the Auras or Equipment a {@code ChoosePermanentsEffect} chose) and a host an
- *       earlier step named ({@code thisWay(CHOOSE)}, {@code thisWay(MANIFEST)}, {@code returnedThisResolution()});</li>
+ *       creature"; {@code thisWay(CHOOSE)}: the Auras or Equipment a {@code ChoosePermanentsEffect} chose;
+ *       {@code createdThisResolution()}: "attach it to this creature" after creating an Equipment)
+ *       and a host an earlier step named ({@code thisWay(CHOOSE)}, {@code thisWay(MANIFEST)}: "manifest dread, then
+ *       attach this Equipment to that creature", {@code returnedThisResolution()}); a created host is chosen first
+ *       ({@link #toCreatedPermanent});</li>
  *   <li>a player host ({@link #toPlayer}): "attach this Aura to that player", "attach a Curse to one of your
  *       opponents".</li>
  * </ul>
@@ -147,6 +150,20 @@ public record AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect,
                 ChoosePermanentsEffect.exactly(1, Subjects.creaturesYouControl(), "a creature you control")
                         .thatCanHost(equipment),
                 new AttachSourceEquipmentToTargetCreatureEffect(equipment, Subjects.thisWay(StepKind.CHOOSE)));
+    }
+
+    /**
+     * "Create a token, then attach this Equipment to it" (living weapon, CR 702.92a; Fractal Harness; "attach that
+     * Equipment to it", Grip of Phyresis), after the step that creates the token: one of
+     * the permanents the resolution created that one of {@code attachments} could be attached to is chosen, unasked when
+     * only one could (CR 608.2d; a token doubler's second token makes it the controller's choice), and
+     * {@code attachments} are attached to it.
+     */
+    public static SequenceEffect toCreatedPermanent(PermanentSubject attachments) {
+        return SequenceEffect.of(
+                ChoosePermanentsEffect.exactly(1, Subjects.createdThisResolution(), "a created creature")
+                        .thatCanHostOneOf(attachments),
+                new AttachSourceEquipmentToTargetCreatureEffect(attachments, Subjects.thisWay(StepKind.CHOOSE)));
     }
 
     /** A host is one permanent: named by the entry, or the one an earlier step of the resolution named. */

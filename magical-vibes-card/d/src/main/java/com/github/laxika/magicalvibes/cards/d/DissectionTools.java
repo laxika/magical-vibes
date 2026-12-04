@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToChosenPermanentEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.EquipEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.ManifestDreadEffect;
@@ -27,7 +28,8 @@ public class DissectionTools extends Card {
     public DissectionTools() {
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
                 ManifestDreadEffect.forController(),
-                new AttachSourceEquipmentToChosenPermanentEffect()));
+                new AttachSourceEquipmentToTargetCreatureEffect(
+                        Subjects.source(), Subjects.thisWay(StepKind.MANIFEST))));
         addStaticEffect(new StaticBoostEffect(2, 2, Subjects.attachedCreature()));
         addStaticEffect(new GrantKeywordEffect(Set.of(Keyword.DEATHTOUCH, Keyword.LIFELINK), Subjects.attachedCreature()));
         addActivatedAbility(new ActivatedAbility(

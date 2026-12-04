@@ -863,6 +863,57 @@ Snapcaster Mage exiles X chosen cards and drains X), then fix. Run only the touc
 
 ---
 
+## 99. Living weapon offers a token a replacement added as the Equipment's host
+
+**Status:** open · **Found:** 2026-12-05, refactors entry 16 C83 (living weapon onto the attach verb)
+
+**Failing tests:** none; `BarbedSpikeTest` currently expects the choice.
+
+**What the rules require.** Living weapon means "create a 0/0 black Phyrexian Germ creature token, then attach this
+Equipment to it" (CR 702.92a). "It" is the Germ the ability created. When a replacement such as Chatterfang, Squirrel
+General adds tokens to the creation, the engine records them in the same `createdThisResolution()` set, so the attach
+step offers the Squirrel as a host too. The engine has no way to tell the token the effect created from tokens a
+replacement added; a name filter would break copies (Esix). The 12 "create a token, then attach this to it" cards kept on
+`AttachMatchingEquipmentToCreatedPermanentEffect` avoid this by attaching to the first created permanent.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 99: make the CREATE_TOKEN step result tell the tokens an effect itself created from
+tokens a replacement added (Chatterfang, Squirrel General), so living weapon (CR 702.92a — verify with get_rule) and the
+"create a token, then attach this to it" cards attach only to "it". Read AGENTS.md and agent-docs/ARCHITECTURE.md first.
+Write failing card tests first (Barbed Spike with Chatterfang attaches to the Germ without offering the Squirrel; the same
+with an Esix-copied token), then fix; then move the 12 cards on AttachMatchingEquipmentToCreatedPermanentEffect onto
+AttachSourceEquipmentToTargetCreatureEffect.toCreatedPermanent if it now fits. Run only the touched test classes by FQCN.
+Don't commit.
+```
+
+---
+
+## 100. An Aura left unattached by a departure goes to the graveyard before state-based actions
+
+**Status:** open · **Found:** 2026-12-05, refactors entry 16 C83 (`SacrificeEnchantedPermanentAndReattachSourceAuraEffect`)
+
+**Failing tests:** none yet.
+
+**What the rules require.** An Aura that is not attached to an object or player is put into its owner's graveyard as a
+state-based action (CR 704.5m), which isn't checked while a spell or ability is resolving. `DepartureService.departAsStep`
+puts the unattached Auras into the graveyard as soon as the departure step finishes, so a later step of the same
+resolution can't reattach the Aura ("sacrifice enchanted creature, then attach this to a creature that player controls").
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 100: leave an Aura whose host departs mid-resolution on the battlefield unattached
+until the next state-based check (CR 704.5m — verify with get_rule), instead of DepartureService.departAsStep putting it
+into the graveyard when the step finishes. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then the departure and
+state-based action docs. Write failing tests first (a step after the sacrifice reattaches the Aura; Hateful Eidolon still
+sees the creature die enchanted), then fix and fold SacrificeEnchantedPermanentAndReattachSourceAuraEffect onto
+SacrificeSelfEffect + the attach verb (refactors entry 16). Run the departure-related card tests by FQCN. Don't commit.
+```
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

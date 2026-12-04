@@ -161,14 +161,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
-    /** Chooses one of the permanents created by a resolving effect as the Equipment's host. */
-    record AttachMatchingEquipmentToCreatedPermanent(List<UUID> equipmentPermanentIds)
-            implements PermanentChoiceContext {
-        public AttachMatchingEquipmentToCreatedPermanent {
-            equipmentPermanentIds = List.copyOf(equipmentPermanentIds);
-        }
-    }
-
     /** Reckless Crew: choose at most one distinct Equipment for each created token. */
     record CreateTokensAndAttachEquipment(Card sourceCard, UUID controllerId, List<UUID> tokenIds,
                                           int tokenIndex, List<UUID> chosenEquipmentIds)

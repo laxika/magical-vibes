@@ -70,7 +70,6 @@ import com.github.laxika.magicalvibes.service.effect.AuraCopyService;
 import com.github.laxika.magicalvibes.service.effect.LandEquilibriumSupport;
 import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.effect.entryfx.UpgradeSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.AttachOneOfEquipmentToCreatureSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachTargetAuraToAnotherPermanentWithSameControllerEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CipherSupport;
@@ -143,7 +142,6 @@ public class PermanentChoiceBattlefieldHandlerService {
 
     private final EquipSupport equipSupport;
 
-    private final AttachOneOfEquipmentToCreatureSupport attachOneOfEquipmentToCreatureSupport;
 
 
     private final BattlefieldEntryService battlefieldEntryService;
@@ -413,14 +411,6 @@ public class PermanentChoiceBattlefieldHandlerService {
             GameData gameData, UUID equipmentId,
             PermanentChoiceContext.AttachSacrificedEquipmentToTarget context) {
         sacrificedEquipmentSupport.attachChosenEquipment(gameData, equipmentId, context);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleAttachMatchingEquipmentToCreatedPermanent(GameData gameData, UUID creatureId,
-            PermanentChoiceContext.AttachMatchingEquipmentToCreatedPermanent context) {
-        for (UUID equipmentId : context.equipmentPermanentIds()) {
-            attachOneOfEquipmentToCreatureSupport.attach(gameData, equipmentId, creatureId);
-        }
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
