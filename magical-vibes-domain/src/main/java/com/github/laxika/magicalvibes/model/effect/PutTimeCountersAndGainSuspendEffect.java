@@ -33,7 +33,15 @@ public record PutTimeCountersAndGainSuspendEffect(CardSubject cards, int timeCou
 
     /** "With a number of time counters on it equal to its mana value", on the cards the exile step exiled. */
     public static PutTimeCountersAndGainSuspendEffect equalToManaValueOnCardsExiledThisWay() {
-        return new PutTimeCountersAndGainSuspendEffect(Subjects.cardsThisWay(StepKind.EXILE), 0, true);
+        return equalToEachManaValue(Subjects.cardsThisWay(StepKind.EXILE));
+    }
+
+    /**
+     * "For each nonland card exiled this way, put a number of time counters on that card equal to its mana value"
+     * (The Parting of the Ways): each card {@code cards} names gets as many as its own mana value.
+     */
+    public static PutTimeCountersAndGainSuspendEffect equalToEachManaValue(CardSubject cards) {
+        return new PutTimeCountersAndGainSuspendEffect(cards, 0, true);
     }
 
     /** The cards the preceding exile step of the same resolution exiled. */

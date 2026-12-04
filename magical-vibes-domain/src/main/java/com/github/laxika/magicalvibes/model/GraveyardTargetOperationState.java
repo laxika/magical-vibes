@@ -165,12 +165,6 @@ public class GraveyardTargetOperationState {
     public boolean resolutionTimeExileThenEffectChoiceMade;
     /** The card chosen for the optional graveyard exile, or {@code null} for a decline. */
     public UUID resolutionTimeExileThenEffectChosenCardId;
-    /** Whether an optional any-number graveyard exile with a follow-up is awaiting its answer. */
-    public boolean resolutionTimeExileAnyNumberThenEffectResume;
-    /** Whether the optional any-number graveyard exile has been answered. */
-    public boolean resolutionTimeExileAnyNumberThenEffectChoiceMade;
-    /** The cards chosen for the optional any-number graveyard exile, or an empty list for a decline. */
-    public List<UUID> resolutionTimeExileAnyNumberThenEffectChosenCardIds;
     /** Whether the one-card-of-each-card-type graveyard exile choice is awaiting its answer. */
     public boolean resolutionTimeExileOneOfEachCardTypeResume;
     /** Whether the one-card-of-each-card-type graveyard exile choice has been answered. */

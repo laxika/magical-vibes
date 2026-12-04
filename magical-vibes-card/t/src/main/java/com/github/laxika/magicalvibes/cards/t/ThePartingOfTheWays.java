@@ -5,7 +5,11 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTopCardsAndSuspendNonlandsWithManaValueEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromTopUntilEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PutTimeCountersAndGainSuspendEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TimeTravelEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -22,7 +26,9 @@ public class ThePartingOfTheWays extends Card {
 
     public ThePartingOfTheWays() {
         addTrigger(Triggers.chapter(1),
-                new ExileTopCardsAndSuspendNonlandsWithManaValueEffect(5));
+                ExileTopCardOfOwnLibraryEffect.of(Subjects.you(), 5),
+                PutTimeCountersAndGainSuspendEffect.equalToEachManaValue(
+                        Subjects.cardsThisWay(StepKind.EXILE, ExileCardsFromTopUntilEffect.NONLAND)));
 
         addTrigger(Triggers.chapter(2), new TimeTravelEffect(2));
 

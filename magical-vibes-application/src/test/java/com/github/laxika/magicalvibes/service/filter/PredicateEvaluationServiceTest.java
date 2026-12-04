@@ -7,7 +7,9 @@ import com.github.laxika.magicalvibes.model.effect.RegisterDelayedControllerSpel
 import com.github.laxika.magicalvibes.model.effect.CascadeEffect;
 import com.github.laxika.magicalvibes.model.filter.CardHasCascadePredicate;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
+import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -42,6 +44,7 @@ import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenCardTypePr
 import com.github.laxika.magicalvibes.model.filter.CardHasTypeChosenThisResolutionPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasExactlyTwoColorsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasMorphAbilityPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardHasSuspendPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenNamePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenSubtypePredicate;
@@ -462,6 +465,18 @@ class PredicateEvaluationServiceTest {
             assertThat(evaluator.matchesCardPredicate(kickerCard, new CardHasKickerPredicate(), null, null)).isTrue();
             assertThat(evaluator.matchesCardPredicate(multikickerCard, new CardHasKickerPredicate(), null, null)).isTrue();
             assertThat(evaluator.matchesCardPredicate(ordinary, new CardHasKickerPredicate(), null, null)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Has suspend matches a card with a suspend-from-hand ability only")
+        void matchesCardsWithSuspend() {
+            Card suspendCard = new Card();
+            suspendCard.addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(false, "{R}", List.of(),
+                    "Suspend 4—{R}", ActivationTimingRestriction.SORCERY_SPEED).withSuspendsSourceFromHand(4));
+            Card ordinary = new Card();
+
+            assertThat(evaluator.matchesCardPredicate(suspendCard, new CardHasSuspendPredicate(), null, null)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(ordinary, new CardHasSuspendPredicate(), null, null)).isFalse();
         }
 
         @Test

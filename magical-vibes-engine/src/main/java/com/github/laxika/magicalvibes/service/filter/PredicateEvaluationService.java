@@ -56,6 +56,7 @@ import com.github.laxika.magicalvibes.model.filter.CardSharesCreatureTypeWithCom
 import com.github.laxika.magicalvibes.model.filter.CardSharesCreatureTypeWithLibraryCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasDisturbPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasCyclingPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardHasSuspendPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasExactlyTwoColorsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasExactlyNColorsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasEmbalmOrEternalizePredicate;
@@ -981,6 +982,9 @@ public class PredicateEvaluationService {
             case CardHasCyclingPredicate ignored ->
                     card.getActivatedAbilities(Zone.HAND).stream()
                             .anyMatch(ActivatedAbility::isCyclingAbility);
+            case CardHasSuspendPredicate ignored ->
+                    card.getActivatedAbilities(Zone.HAND).stream()
+                            .anyMatch(ActivatedAbility::isSuspendsSourceFromHand);
             case CardHasEmbalmOrEternalizePredicate ignored ->
                     card.getActivatedAbilities(Zone.GRAVEYARD).stream()
                             .anyMatch(ActivatedAbility::isEmbalmOrEternalize);

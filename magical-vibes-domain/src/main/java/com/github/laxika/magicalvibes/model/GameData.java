@@ -1436,8 +1436,6 @@ public class GameData {
     public PendingInteraction.PermanentAuctionChoice pendingAuctionNext;
     public final WarpWorldOperationState warpWorldOperation = new WarpWorldOperationState();
     public final RetetherOperationState retetherOperation = new RetetherOperationState();
-    public final AuspiciousStarrixOperationState auspiciousStarrixOperation =
-            new AuspiciousStarrixOperationState();
     public boolean cleanupDiscardPending;
     /** Tracks exile-until-source-leaves connections (O-ring style).
      *  Maps source permanent UUID to the exiled cards + owner info.
@@ -11180,18 +11178,6 @@ public class GameData {
                 .forEach(copy.retetherOperation.pendingPlacements::add);
         copy.retetherOperation.activeChoice = this.retetherOperation.activeChoice == null ? null
                 : this.retetherOperation.activeChoice.deepCopy();
-
-        copy.auspiciousStarrixOperation.permanentCards.addAll(
-                this.auspiciousStarrixOperation.permanentCards);
-        copy.auspiciousStarrixOperation.pendingAuraChoices.addAll(
-                this.auspiciousStarrixOperation.pendingAuraChoices);
-        copy.auspiciousStarrixOperation.auraAttachmentTargets.putAll(
-                this.auspiciousStarrixOperation.auraAttachmentTargets);
-        copy.auspiciousStarrixOperation.enterTappedTypesSnapshot.addAll(
-                this.auspiciousStarrixOperation.enterTappedTypesSnapshot);
-        copy.auspiciousStarrixOperation.activeAuraChoice =
-                this.auspiciousStarrixOperation.activeAuraChoice;
-        copy.auspiciousStarrixOperation.controllerId = this.auspiciousStarrixOperation.controllerId;
 
         // --- Map<UUID, Map<Integer, Integer>> (activated ability uses) ---
         this.activatedAbilityUsesThisTurn.forEach((k, v) ->

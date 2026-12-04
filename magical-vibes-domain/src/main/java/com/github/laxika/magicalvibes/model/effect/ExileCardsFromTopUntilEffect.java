@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -21,6 +23,11 @@ import java.util.Objects;
  * <p>{@link #untilTotalManaValue} is the other stop: "until that player has exiled cards with total mana value 20 or
  * greater" (Tasha's Hideous Laughter, Dream Harvest), each player's own total.
  *
+ * <p>{@link #matches} counts the stop: "until you exile X permanent cards, where X is the number of times this
+ * creature has mutated. Put those permanent cards onto the battlefield" (Auspicious Starrix) is
+ * {@link #untilMatching} followed by {@code PutCardsOntoBattlefieldEffect} over
+ * {@code cardsThisWay(StepKind.EXILE, until)}; a library with fewer such cards is exiled whole.
+ *
  * <p>{@link #withSource()} is "exiled with [this]" (CR 607.2a): every exiled card is exiled with the source
  * permanent, so a linked ability reads them as {@code Subjects.exiledWithSource()} (Krang &amp; Shredder's Disappear
  * cast).
@@ -30,9 +37,11 @@ import java.util.Objects;
  * @param until          the card that stops the exiling; {@code null} for a total mana value
  * @param totalManaValue the total mana value that stops it, or 0 for a card
  * @param linkedToSource whether the cards are exiled with the source permanent
+ * @param matches        how many cards matching {@code until} stop it, evaluated once as the step begins (CR 608.2h);
+ *                       nothing is exiled for 0; unused for a total mana value
  */
 public record ExileCardsFromTopUntilEffect(PlayerSubject library, CardPredicate until, int totalManaValue,
-                                           boolean linkedToSource)
+                                           boolean linkedToSource, DynamicAmount matches)
         implements CardEffect {
 
     /** A nonland card. */
@@ -43,20 +52,27 @@ public record ExileCardsFromTopUntilEffect(PlayerSubject library, CardPredicate 
         if ((until == null) == (totalManaValue <= 0)) {
             throw new IllegalArgumentException("Either a card or a positive total mana value stops the exiling");
         }
+        Objects.requireNonNull(matches, "matches");
     }
 
     public ExileCardsFromTopUntilEffect(PlayerSubject library, CardPredicate until) {
-        this(library, Objects.requireNonNull(until, "until"), 0, false);
+        this(library, Objects.requireNonNull(until, "until"), 0, false, new Fixed(1));
     }
 
     /** This exile, every card exiled with the source permanent (CR 607.2a). */
     public ExileCardsFromTopUntilEffect withSource() {
-        return new ExileCardsFromTopUntilEffect(library, until, totalManaValue, true);
+        return new ExileCardsFromTopUntilEffect(library, until, totalManaValue, true, matches);
     }
 
     /** "[Player] exiles cards from the top of their library until they have exiled cards with total mana value N or greater." */
     public static ExileCardsFromTopUntilEffect untilTotalManaValue(PlayerSubject library, int total) {
-        return new ExileCardsFromTopUntilEffect(library, null, total, false);
+        return new ExileCardsFromTopUntilEffect(library, null, total, false, new Fixed(1));
+    }
+
+    /** "[Player] exiles cards from the top of their library until they exile {@code count} [matching] cards." */
+    public static ExileCardsFromTopUntilEffect untilMatching(PlayerSubject library, CardPredicate until,
+                                                             DynamicAmount count) {
+        return new ExileCardsFromTopUntilEffect(library, Objects.requireNonNull(until, "until"), 0, false, count);
     }
 
     /** "[Player] exiles cards from the top of their library until they exile a nonland card." */

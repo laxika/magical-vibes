@@ -26,6 +26,7 @@ public sealed interface CardPredicate permits
         CardHasDisturbPredicate,
         CardHasCascadePredicate,
         CardHasCyclingPredicate,
+        CardHasSuspendPredicate,
         CardHasAdventurePredicate,
         CardHasMorphAbilityPredicate,
         CardHasEmbalmOrEternalizePredicate,

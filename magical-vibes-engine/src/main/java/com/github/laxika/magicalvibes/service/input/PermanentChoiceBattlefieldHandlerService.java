@@ -74,7 +74,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.AnimationSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachOneOfEquipmentToCreatureSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachTargetAuraToAnotherPermanentWithSameControllerEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.AuspiciousStarrixSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CipherSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokensAndAttachEquipmentSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
@@ -184,7 +183,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
-    private final AuspiciousStarrixSupport auspiciousStarrixSupport;
 
     private final StateBasedActionService stateBasedActionService;
 
@@ -1840,12 +1838,6 @@ public class PermanentChoiceBattlefieldHandlerService {
     }
 
     public void handlePendingAuraPlacement(GameData gameData, UUID playerId, UUID permanentId) {
-        if (gameData.auspiciousStarrixOperation.isActive()) {
-            if (auspiciousStarrixSupport.completeAuraChoice(gameData, playerId, permanentId)) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            }
-            return;
-        }
         if (gameData.retetherOperation.isActive()) {
             if (graveyardReturnSupport.completeRetetherAuraChoice(gameData, playerId, permanentId)) {
                 inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
