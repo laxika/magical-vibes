@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.cards.t.TheGrandEvolution;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -21,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({VorinclexTheGrandEvolution.class, TheGrandEvolution.class,
-        Forest.class, GrizzlyBears.class, HillGiant.class})
+        Forest.class, GrizzlyBears.class, HillGiant.class, RestInPeace.class})
 class VorinclexTheGrandEvolutionTest extends BaseCardTest {
 
     @Test
@@ -92,6 +93,7 @@ class VorinclexTheGrandEvolutionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The activated ability returns it transformed, and chapter I triggers at once")
     void activationReturnsTransformedAndImmediatelyTriggersChapterI() {
         Permanent front = harness.addToBattlefieldAndReturn(player1, new VorinclexTheGrandEvolution());
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
@@ -112,6 +114,7 @@ class VorinclexTheGrandEvolutionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The activated ability can be activated only as a sorcery")
     void activationCannotBeUsedDuringCombat() {
         harness.addToBattlefield(player1, new VorinclexTheGrandEvolution());
         harness.addMana(player1, ManaColor.GREEN, 8);
@@ -122,6 +125,7 @@ class VorinclexTheGrandEvolutionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter I may put no creature onto the battlefield and never offers cards that were already in the graveyard")
     void chapterICanDeclineAllCreaturesAndDoesNotOfferExistingGraveyardCards() {
         addBackFaceSaga(0);
         Card oldCreature = new HillGiant();
@@ -144,6 +148,28 @@ class VorinclexTheGrandEvolutionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter I can put a creature card milled into exile by a replacement onto the battlefield")
+    void chapterIFindsCreatureCardsMilledIntoExile() {
+        harness.addToBattlefield(player2, new RestInPeace());
+        addBackFaceSaga(0);
+        Card milledCreature = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(milledCreature, new Forest()));
+
+        advanceSagaToNextChapter();
+        harness.passBothPriorities();
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).extracting(Card::getId)
+                .contains(milledCreature.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(milledCreature.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .extracting(permanent -> permanent.getCard().getId())
+                .contains(milledCreature.getId());
+    }
+
+    @Test
+    @DisplayName("Chapter II distributes seven +1/+1 counters as chosen")
     void chapterIIDistributesSevenCountersAsChosen() {
         addBackFaceSaga(1);
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -160,6 +186,7 @@ class VorinclexTheGrandEvolutionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter II can target only creatures you control")
     void chapterIIOffersOnlyCreaturesYouControl() {
         addBackFaceSaga(1);
         Permanent own = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -173,6 +200,7 @@ class VorinclexTheGrandEvolutionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III returns the card under its owner's control")
     void chapterIIIReturnsUnderOwnersControlRatherThanChapterControllersControl() {
         VorinclexTheGrandEvolution card = new VorinclexTheGrandEvolution();
         card.setOwnerId(player2.getId());
@@ -191,6 +219,7 @@ class VorinclexTheGrandEvolutionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III grants the fight ability only to the creatures you control as it resolves")
     void chapterIIIGrantsFightToExistingCreaturesButNotReturnedVorinclexOrLaterCreatures() {
         addBackFaceSaga(2);
         Permanent fighter = harness.addToBattlefieldAndReturn(player1, new HillGiant());
@@ -222,6 +251,7 @@ class VorinclexTheGrandEvolutionTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
     }
     @Test
+    @DisplayName("The Forest search may find nothing")
     void forestSearchCanFindNoCardsEvenWhenForestsAreAvailable() {
         harness.setHand(player1, List.of(new VorinclexTheGrandEvolution()));
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
@@ -237,6 +267,7 @@ class VorinclexTheGrandEvolutionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The granted fight ability can't target your own creature and ends at end of turn")
     void grantedFightCannotTargetYourOwnCreatureAndExpiresAtEndOfTurn() {
         addBackFaceSaga(2);
         Permanent fighter = harness.addToBattlefieldAndReturn(player1, new HillGiant());

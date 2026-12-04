@@ -73,6 +73,7 @@ import com.github.laxika.magicalvibes.model.effect.RevealUntilCardPredicateRestO
 import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -201,6 +202,9 @@ public class TargetPolarityClassifier {
         }
         if (effect instanceof MayEffect may) {
             return classify(gameData, may.wrapped(), aiPlayerId);
+        }
+        if (effect instanceof RepeatEffect repeat && repeat.effect() != null) {
+            return classify(gameData, repeat.effect(), aiPlayerId);
         }
         // "Conjure a duplicate of target nontoken creature you control into your hand" helps its own board; a duplicate
         // of any permanent stays the name entry's NEUTRAL.

@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealUntilNonlandBottomThenDealManaValueDamageEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import java.util.ArrayList;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import java.util.Collections;
@@ -30,7 +29,6 @@ public class RevealUntilNonlandBottomThenDealManaValueDamageEffectHandler implem
     private final GameLogService gameLogService;
     private final GameOutcomeService gameOutcomeService;
     private final LibraryRevealSupport libraryRevealSupport;
-    private final GameQueryService gameQueryService;
 
     /** "When you reveal a nonland card this way, [this] deals damage equal to that card's mana value to any target." */
     private static final CardEffect REFLEXIVE_DAMAGE = DealDamageEffect.toAnyTarget(new EventValue());
@@ -43,69 +41,8 @@ public class RevealUntilNonlandBottomThenDealManaValueDamageEffectHandler implem
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var revealEffect = (RevealUntilNonlandBottomThenDealManaValueDamageEffect) effect;
-        List<UUID> groupTargets = entry.targetsForBoundEffectGroup(revealEffect);
-
-        if (revealEffect.reflexive()) {
-            resolveForTarget(gameData, entry, null, revealEffect.randomizeBottom(), true);
-            return;
-        }
-        UUID targetId;
-        List<UUID> targetsLeft = entry.getResolutionResults().pickedIds();
-        if (!targetsLeft.isEmpty() && groupTargets != null && groupTargets.containsAll(targetsLeft)) {
-            // "For each of them": a later run of this step, for the next of the targets the first run ordered.
-            targetId = targetsLeft.getFirst();
-            entry.recordPicks(targetsLeft.subList(1, targetsLeft.size()));
-        } else if (groupTargets != null) {
-            if (groupTargets.isEmpty()) {
-                return;
-            }
-            List<UUID> orderedTargets = inTurnOrder(gameData, groupTargets);
-            targetId = orderedTargets.getFirst();
-            repeatForTargetsLeft(entry, revealEffect, orderedTargets);
-        } else {
-            targetId = entry.getTargetId();
-        }
-
-        resolveForTarget(gameData, entry, targetId, revealEffect.randomizeBottom(), false);
-    }
-
-    /**
-     * Orders targets starting with the active player's own target and the permanents that player
-     * controls, then the next player in turn order and so on (the 2022-09-09 ruling for this card);
-     * targets of the same player keep the order they were chosen in.
-     */
-    private List<UUID> inTurnOrder(GameData gameData, List<UUID> targets) {
-        List<UUID> turnOrder = gameData.orderedPlayerIds;
-        int start = Math.max(0, turnOrder.indexOf(gameData.activePlayerId));
-        return targets.stream()
-                .sorted(java.util.Comparator.comparingInt(target -> {
-                    UUID playerId = gameData.playerIds.contains(target) ? target
-                            : gameQueryService.findPermanentController(gameData, target);
-                    int index = turnOrder.indexOf(playerId);
-                    return index < 0 ? turnOrder.size()
-                            : Math.floorMod(index - start, turnOrder.size());
-                }))
-                .toList();
-    }
-
-    /**
-     * Each target's reveal can stop for a choice (the order of the cards put on the bottom), so the card's step is
-     * run once more for each target after the first: the targets still to do are the entry's picks, which each run
-     * takes the next of.
-     */
-    private void repeatForTargetsLeft(StackEntry entry,
-                                      RevealUntilNonlandBottomThenDealManaValueDamageEffect effect,
-                                      List<UUID> targets) {
-        if (targets.size() <= 1) {
-            return;
-        }
-        int effectIndex = entry.getEffectsToResolve().indexOf(effect);
-        if (effectIndex < 0) {
-            throw new IllegalStateException("Reveal effect is not in its stack entry");
-        }
-        entry.recordPicks(targets.subList(1, targets.size()));
-        entry.insertEffectsToResolve(effectIndex + 1,
-                java.util.Collections.<CardEffect>nCopies(targets.size() - 1, effect));
+        resolveForTarget(gameData, entry, revealEffect.reflexive() ? null : entry.getTargetId(),
+                revealEffect.randomizeBottom(), revealEffect.reflexive());
     }
 
     private void resolveForTarget(GameData gameData, StackEntry entry, UUID targetId,

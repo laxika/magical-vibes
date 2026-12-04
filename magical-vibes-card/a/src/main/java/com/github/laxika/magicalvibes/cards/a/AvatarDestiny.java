@@ -29,6 +29,6 @@ public class AvatarDestiny extends Card {
                 .addStaticEffect(new GrantSubtypeEffect(CardSubtype.AVATAR, Subjects.attachedCreature()));
 
         addTrigger(Triggers.dies(ObjectRelation.ENCHANTED),
-                new MillControllerAndPutMilledCreaturesOntoBattlefieldEffect(new EventValue(), 1, true));
+                new MillControllerAndPutMilledCreaturesOntoBattlefieldEffect(new EventValue(), 1));
     }
 }

@@ -11,9 +11,6 @@ Delete a record's subsection once it is folded, and this file with the last one.
 
 CR checked with `get_rule`: 118.12 (a "[do X]. If you do" or "you may [do X]. If you do" action is a cost paid on resolution, mandatory or not), 118.12a ("unless" = "may [other]. If they don't"), 118.3 (a cost can't be paid in part), 101.4, 603.12, 608.2h.
 
-### DiscardRandomCardThenMassDamageEffect — blocked-other
-Kindle the Carnage DIS 66. Per the ruling, you decide whether to repeat after each iteration. One iteration composes: `DiscardEffect(1, you(), true)` + `ConditionalEffect(HappenedThisWay(DISCARD), DealDamageEffect.toEachCreature(new LastDiscardedCardManaValue()))`. What's missing is a "you may repeat this process any number of times" step that re-asks after each iteration and stops on an empty hand. `RepeatEffect` only takes a fixed count, and the handler today re-inserts a `MayEffect` of itself. Trade Secrets (`TradeSecretsRepeatEffect`) has the same repeat-on-choice shape.
-
 ### DiscardUnlessReturnedLandHadNonbasicLandTypeEffect — blocked-other
 Wonderscape Sage M3C 49: "Draw a card. Then discard a card unless that land had a nonbasic land type." The rulings say to use the land's last-known subtypes. This "unless" is a condition, not a payment. The discard is plain `DiscardEffect(1, you())`. What's missing is a Condition over the cost-returned permanent's last-known card (`sourcePermanentSnapshot.getChosenCard()`, set by `ReturnPermanentToHandCost.withReturnedCardTracked()`) together with a "has a nonbasic land type" predicate. Only this one card needs it.
 
@@ -68,16 +65,15 @@ composing removes that. Readers already in use on cards: `cardsThisWay(MILL, fil
 
 ### MillControllerAndPutMilledCreaturesOntoBattlefieldEffect: blocked-other (G5)
 
-- Users: The Grand Evolution (MOM 213 back face), Avatar Destiny (TLA 165).
-- Grand Evolution I: "Mill ten cards. Put up to two creature cards from among the milled cards onto the battlefield." This
-  composes now: `SequenceEffect.of(new MillEffect(10, you()), ChooseCardEffect.upTo(cardsThisWay(MILL, creature), 2, ...), new PutCardsOntoBattlefieldEffect(cardsThisWay(CHOOSE)).underControlOf(you()))`.
+- Users: Avatar Destiny (TLA 165). Entry 16 C59 folded The Grand Evolution (MOM 213 back face) onto
+  `MillEffect(10, you())` + `ChooseCardEffect.upTo(cardsThisWay(MILL, creature), 2, ...)` +
+  `PutCardsOntoBattlefieldEffect(cardsThisWay(CHOOSE)).underControlOf(you())`.
 - Avatar Destiny: "When enchanted creature dies, mill cards equal to its power. Return this card to its owner's hand and up
   to one creature card milled this way to the battlefield under your control." This would be
   `MillEffect(EventValue)`, then `ChooseCardEffect.upTo(...,1)`, then `PutCardsIntoHandEffect(sourceCard())` and
   `PutCardsOntoBattlefieldEffect(CHOOSE)`. Today the two returns are one graveyard-leave batch
-  (`beginGraveyardLeaveBatch`, handler l.89), so Ark of Hunger ("one or more cards leave", ruling: "trigger only once")
-  sees one event. Two steps would make two. Blocked until G5 exists, or split the class: Grand Evolution folds now and
-  the fused record stays only for Avatar Destiny.
+  (`beginGraveyardLeaveBatch`), so Ark of Hunger ("one or more cards leave", ruling: "trigger only once")
+  sees one event. Two steps would make two. Blocked until G5 exists.
 
 ## Entry 16 re-triage, batch E (mill, counter, put-into-library, surveil, tap; F4 and F5 folded the rest, the blocked ones remain)
 

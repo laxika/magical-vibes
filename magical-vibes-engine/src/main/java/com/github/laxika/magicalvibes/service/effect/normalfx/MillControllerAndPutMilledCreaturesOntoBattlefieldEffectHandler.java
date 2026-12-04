@@ -22,7 +22,10 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.UUID;
 
-/** Resolves a mill followed by choosing a capped number of the milled creatures to reanimate. */
+/**
+ * Resolves Avatar Destiny's mill, then its return of the source card to hand together with up to the capped number of
+ * milled creature cards to the battlefield, as one graveyard-leave event.
+ */
 @Component
 @RequiredArgsConstructor
 public class MillControllerAndPutMilledCreaturesOntoBattlefieldEffectHandler
@@ -63,9 +66,7 @@ public class MillControllerAndPutMilledCreaturesOntoBattlefieldEffectHandler
                 .filter(card -> gameQueryService.findCardInGraveyardById(gameData, card.getId()) != null)
                 .toList();
         if (eligibleCards.isEmpty()) {
-            if (millEffect.returnSourceToHand()) {
-                sourceReturnHandler.resolve(gameData, entry, new PutCardsIntoHandEffect(Subjects.sourceCard()));
-            }
+            sourceReturnHandler.resolve(gameData, entry, new PutCardsIntoHandEffect(Subjects.sourceCard()));
             return;
         }
 
@@ -88,9 +89,7 @@ public class MillControllerAndPutMilledCreaturesOntoBattlefieldEffectHandler
         entry.setTargetCardIds(cardIds);
         graveyardService.beginGraveyardLeaveBatch(gameData);
         try {
-            if (effect.returnSourceToHand()) {
-                sourceReturnHandler.resolve(gameData, entry, new PutCardsIntoHandEffect(Subjects.sourceCard()));
-            }
+            sourceReturnHandler.resolve(gameData, entry, new PutCardsIntoHandEffect(Subjects.sourceCard()));
             returnHandler.resolveForController(
                     gameData,
                     entry,

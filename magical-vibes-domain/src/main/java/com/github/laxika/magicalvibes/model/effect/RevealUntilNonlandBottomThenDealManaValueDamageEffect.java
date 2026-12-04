@@ -6,8 +6,7 @@ package com.github.laxika.magicalvibes.model.effect;
  * library is empty, then deals damage equal to that card's mana value to the entry's any target.
  * All revealed cards are put on the bottom of the library in any order.
  *
- * <p>With several targets in its target group ("For each of them, ...") the reveal and the damage are done for one
- * target after another, in turn order.
+ * <p>"For each of them, ..." over several targets (Kaboom!) is {@code RepeatEffect.forEachTarget} around it.
  *
  * <p>When {@code reflexive} is set the effect doesn't target: revealing a nonland card queues a
  * reflexive trigger that deals the damage to any target, chosen as it goes on the stack

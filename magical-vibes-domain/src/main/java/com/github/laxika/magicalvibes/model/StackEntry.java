@@ -699,6 +699,11 @@ public class StackEntry {
     private ResolutionResults resolutionResults = ResolutionResults.EMPTY;
     /** Where the payers of the "unless" effect this entry is resolving stand, or {@code null} (CR 118.12a). */
     private UnlessAnswer unlessAnswer;
+    /**
+     * The step kinds whose steps add to the one before instead of replacing it while a repeat that adds them up
+     * resolves ({@code RepeatEffect.AddingUp}). An immutable set, which a copy of the entry shares.
+     */
+    private Set<StepKind> addingUpSteps = Set.of();
 
     /** The state of the "unless" effect at {@code effectIndex}, or {@code null} before anyone was asked. */
     public UnlessAnswer unlessAnswer(int effectIndex) {
@@ -730,7 +735,34 @@ public class StackEntry {
      * step calls this even when nothing happened ({@link StepOutcome#NONE}), so "if you do" reads this step's result.
      */
     public void recordStep(StepKind kind, StepOutcome outcome) {
+        if (addingUpSteps.contains(kind)) {
+            addToStep(kind, outcome);
+            return;
+        }
         resolutionResults = resolutionResults.withOutcome(kind, outcome);
+    }
+
+    /**
+     * Begins a {@code kind} step that the steps of that kind after it add to ({@link #recordStep} adding instead of
+     * replacing) until {@link #endAddingUp}: repetitions of one instruction that a later step reads as one ("those
+     * creatures" after "manifest dread X times").
+     */
+    public void beginAddingUp(StepKind kind) {
+        resolutionResults = resolutionResults.withOutcome(kind, StepOutcome.NONE);
+        Set<StepKind> kinds = EnumSet.of(kind);
+        kinds.addAll(addingUpSteps);
+        addingUpSteps = Collections.unmodifiableSet(kinds);
+    }
+
+    /** Ends the adding up {@link #beginAddingUp} began: a later {@code kind} step replaces this one again. */
+    public void endAddingUp(StepKind kind) {
+        if (!addingUpSteps.contains(kind)) {
+            return;
+        }
+        Set<StepKind> kinds = EnumSet.noneOf(StepKind.class);
+        kinds.addAll(addingUpSteps);
+        kinds.remove(kind);
+        addingUpSteps = Collections.unmodifiableSet(kinds);
     }
 
     /**
@@ -1617,6 +1649,7 @@ public class StackEntry {
         this.resolutionExiledCardIds = source.resolutionExiledCardIds;
         this.resolutionResults = source.resolutionResults;
         this.unlessAnswer = source.unlessAnswer;
+        this.addingUpSteps = source.addingUpSteps;
         this.sourcePermanentSnapshot = source.sourcePermanentSnapshot;
         this.sourceAttachmentIds = source.sourceAttachmentIds;
         this.sacrificedAttachedEquipmentIds = source.sacrificedAttachedEquipmentIds.isEmpty()

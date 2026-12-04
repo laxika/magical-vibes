@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -22,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ValgavothsOnslaughtTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Manifests dread X times, then puts X +1/+1 counters on each creature manifested this way")
     void manifestsDreadTwiceThenPutsTwoCountersOnEachManifestedCreature() {
         Card firstCreature = new BashfulBeastie();
         Card firstGraveyardCard = new Forest();
@@ -51,6 +53,7 @@ class ValgavothsOnslaughtTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A manifest dread with an empty library manifests nothing, and the counters go on the one manifested")
     void stopsWhenTheLibraryRunsOut() {
         Card manifestedCard = new BashfulBeastie();
         prepareSpell(List.of(manifestedCard));
@@ -67,6 +70,7 @@ class ValgavothsOnslaughtTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("X of zero looks at no card and puts no counters on creatures already there")
     void zeroXDoesNotLookAtCardsOrPutCountersOnExistingCreatures() {
         Card libraryCard = new Forest();
         Permanent existing = harness.addToBattlefieldAndReturn(player1, new BashfulBeastie());
@@ -82,6 +86,7 @@ class ValgavothsOnslaughtTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counters are put only after every manifestation, and only on the creatures manifested this way")
     void countersAreAddedOnlyAfterAllManifestationsAndOnlyToCreaturesCreatedThisWay() {
         Permanent existing = harness.addToBattlefieldAndReturn(player1, new BashfulBeastie());
         existing.setManifested(true);
@@ -118,6 +123,7 @@ class ValgavothsOnslaughtTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty library manifests nothing and asks nothing")
     void anEmptyLibraryCompletesWithoutCreatingCreaturesOrRequestingChoices() {
         prepareSpell(List.of());
 
@@ -129,6 +135,7 @@ class ValgavothsOnslaughtTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The counters stay on a manifested creature turned face up for its mana cost")
     void countersRemainWhenAManifestedCreatureIsTurnedFaceUpForItsManaCost() {
         Card creature = new BashfulBeastie();
         prepareSpell(List.of(creature, new Forest()));

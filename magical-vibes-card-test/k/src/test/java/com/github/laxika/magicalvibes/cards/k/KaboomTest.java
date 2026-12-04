@@ -15,12 +15,14 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @CardUsed({Kaboom.class, Forest.class, GlorySeeker.class, Island.class, JaceBeleren.class})
 class KaboomTest extends BaseCardTest {
 
     @Test
+    @DisplayName("For each target, reveals until a nonland card, deals its mana value, then bottoms the revealed cards before the next target")
     void revealsAndDealsSeparatelyForEachTarget() {
         Card forest = new Forest();
         Card firstGlorySeeker = new GlorySeeker();
@@ -53,6 +55,7 @@ class KaboomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target a planeswalker and removes loyalty equal to the revealed mana value")
     void canTargetPlaneswalkerAndDealsRevealedManaValueAsLoyaltyDamage() {
         var jace = harness.addToBattlefieldAndReturn(player2, new JaceBeleren());
         jace.setCounterCount(CounterType.LOYALTY, 3);
@@ -69,6 +72,7 @@ class KaboomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty library deals no damage")
     void targetedEmptyLibraryDealsNoDamage() {
         harness.setLibrary(player1, List.of());
         harness.setHand(player1, List.of(new Kaboom()));
@@ -81,6 +85,7 @@ class KaboomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A library of only lands deals no damage and bottoms every revealed card")
     void targetedAllLandLibraryPutsAllRevealedCardsOnBottomWithoutDamage() {
         Card forest = new Forest();
         Card island = new Island();
@@ -99,6 +104,7 @@ class KaboomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Resolves with no targets and does nothing")
     void canResolveWithNoTargets() {
         harness.setHand(player1, List.of(new Kaboom()));
         harness.addMana(player1, ManaColor.RED, 5);
@@ -111,6 +117,7 @@ class KaboomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A nonland card put on the bottom can be revealed again for the next target")
     void sameNonlandCanBeRevealedAgainForTheNextTarget() {
         Card revealed = new GlorySeeker();
         harness.setLibrary(player1, List.of(revealed));
@@ -126,6 +133,7 @@ class KaboomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Stops at the first nonland card and keeps unrevealed cards above the bottomed ones")
     void stopsAtFirstNonlandAndKeepsUnrevealedCardsAboveTheBottomedCards() {
         Card forest = new Forest();
         Card revealed = new GlorySeeker();
@@ -147,6 +155,7 @@ class KaboomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Handles the targets in turn order from the active player, whatever order they were chosen in")
     void processesTargetsInActivePlayerOrderRegardlessOfSelectionOrder() {
         Card first = new GlorySeeker();
         Card second = new Kaboom();
@@ -163,6 +172,7 @@ class KaboomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't choose the same player twice")
     void cannotChooseTheSamePlayerTwice() {
         harness.setHand(player1, List.of(new Kaboom()));
         harness.addMana(player1, ManaColor.RED, 5);
@@ -172,6 +182,7 @@ class KaboomTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target a creature")
     void cannotTargetCreature() {
         var creature = addCreatureReady(player2, new GlorySeeker());
         harness.setHand(player1, List.of(new Kaboom()));

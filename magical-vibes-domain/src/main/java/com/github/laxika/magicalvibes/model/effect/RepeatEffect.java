@@ -1,14 +1,142 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
+import com.github.laxika.magicalvibes.model.condition.Condition;
+
+import java.util.Objects;
+import java.util.UUID;
 
 /**
- * Performs the wrapped effect the evaluated number of times as separate resolutions of that effect, so each
- * repetition is its own event ("incubate 3, X times": each incubate action creates its own token and is
- * replaced on its own).
+ * Performs the wrapped effect again and again, each time as a separate resolution of that effect, so each repetition
+ * is its own event ("incubate 3, X times": each incubate action creates its own token and is replaced on its own).
+ * How often, and what each repetition is about, is its {@link Loop}:
+ * <ul>
+ *   <li>{@link Times}: the evaluated number of times ({@code new RepeatEffect(times, effect)});</li>
+ *   <li>{@link AddingUp}: the evaluated number of times, the repetitions' {@link StepKind} steps adding up to one
+ *       step a later step reads ("manifest dread X times, then put X +1/+1 counters on each of those creatures":
+ *       {@link #addingUp});</li>
+ *   <li>{@link ForEachTarget}: once for each target of its target group, that target being {@code target()} in
+ *       that repetition, the targets taken in turn order ("for each of them, ...": {@link #forEachTarget});</li>
+ *   <li>{@link MayRepeat}: once, then again each time its controller chooses to after a repetition ("you may repeat
+ *       this process any number of times": {@link #youMayRepeat}).</li>
+ * </ul>
+ * {@link BoundTo} and {@link AddingUpEnds} are the steps a resolving loop puts in its place; no card builds them.
  *
- * @param times  how many times to perform the effect
- * @param effect the effect performed each time
+ * @param loop   how often the effect is performed
+ * @param effect the effect performed each time; {@code null} only for {@link AddingUpEnds} and the {@link BoundTo}
+ *               that ends a {@link ForEachTarget} loop
  */
-public record RepeatEffect(DynamicAmount times, CardEffect effect) implements CardEffect {
+public record RepeatEffect(Loop loop, CardEffect effect) implements CardEffect {
+
+    /** How often a {@link RepeatEffect} performs its effect. */
+    public sealed interface Loop permits Times, AddingUp, ForEachTarget, MayRepeat, BoundTo, AddingUpEnds {
+    }
+
+    /** The evaluated number of times. */
+    public record Times(DynamicAmount times) implements Loop {
+
+        public Times {
+            Objects.requireNonNull(times, "times");
+        }
+    }
+
+    /**
+     * The evaluated number of times, each repetition's {@code kind} step added to the one before, so that after the
+     * last one {@code thisWay(kind)} is every repetition's ("those creatures"); a later step of that kind replaces it
+     * as usual.
+     */
+    public record AddingUp(DynamicAmount times, StepKind kind) implements Loop {
+
+        public AddingUp {
+            Objects.requireNonNull(times, "times");
+            Objects.requireNonNull(kind, "kind");
+        }
+    }
+
+    /**
+     * Once for each legal target of the loop's target group, one target after another: players and the permanents
+     * they control in turn order from the active player, targets of the same player in the order they were chosen.
+     */
+    public record ForEachTarget() implements Loop {
+    }
+
+    /**
+     * Once, then again each time its controller answers yes to {@code prompt} after a repetition; asked only while
+     * {@code offeredWhile} holds (a repetition that could do nothing isn't offered), or always when it is
+     * {@code null}.
+     */
+    public record MayRepeat(String prompt, Condition offeredWhile) implements Loop {
+
+        public MayRepeat {
+            Objects.requireNonNull(prompt, "prompt");
+        }
+    }
+
+    /**
+     * One repetition of a {@link ForEachTarget} loop: the entry's target becomes {@code targetId}, then the effect is
+     * performed; with no effect it ends the loop, the entry's target going back to what it was.
+     */
+    public record BoundTo(UUID targetId) implements Loop {
+    }
+
+    /** Ends an {@link AddingUp} loop: from here a {@code kind} step replaces the one before again. */
+    public record AddingUpEnds(StepKind kind) implements Loop {
+
+        public AddingUpEnds {
+            Objects.requireNonNull(kind, "kind");
+        }
+    }
+
+    public RepeatEffect {
+        Objects.requireNonNull(loop, "loop");
+        if (effect == null && !(loop instanceof AddingUpEnds) && !(loop instanceof BoundTo)) {
+            throw new IllegalArgumentException("A repeat performs an effect: " + loop);
+        }
+    }
+
+    /** Performs {@code effect} the evaluated number of times. */
+    public RepeatEffect(DynamicAmount times, CardEffect effect) {
+        this(new Times(times), Objects.requireNonNull(effect, "effect"));
+    }
+
+    /**
+     * Performs {@code effect} the evaluated number of times, its {@code kind} steps adding up to one ("manifest dread X
+     * times, then ... each of those creatures": {@code thisWay(MANIFEST)} after it is every manifested creature).
+     */
+    public static RepeatEffect addingUp(DynamicAmount times, StepKind kind, CardEffect effect) {
+        return new RepeatEffect(new AddingUp(times, kind), Objects.requireNonNull(effect, "effect"));
+    }
+
+    /**
+     * "For each of them, [effect]": performs {@code effect}, which targets, once for each target of the group this is
+     * bound to, that target being {@code target()} each time.
+     */
+    public static RepeatEffect forEachTarget(CardEffect effect) {
+        return new RepeatEffect(new ForEachTarget(), Objects.requireNonNull(effect, "effect"));
+    }
+
+    /** "[Effect]. You may repeat this process any number of times.": asked after each repetition. */
+    public static RepeatEffect youMayRepeat(CardEffect effect, String prompt) {
+        return youMayRepeat(effect, prompt, null);
+    }
+
+    /**
+     * "[Effect]. You may repeat this process any number of times.", asked after each repetition only while
+     * {@code offeredWhile} holds.
+     */
+    public static RepeatEffect youMayRepeat(CardEffect effect, String prompt, Condition offeredWhile) {
+        return new RepeatEffect(new MayRepeat(prompt, offeredWhile), Objects.requireNonNull(effect, "effect"));
+    }
+
+    /** A {@link ForEachTarget} loop declares the targets of the effect it performs for each of them. */
+    @Override
+    public TargetSpec targetSpec() {
+        return loop instanceof ForEachTarget ? effect.targetSpec() : TargetSpec.NONE;
+    }
+
+    @Override
+    public boolean hasOptionalTarget() {
+        return loop instanceof ForEachTarget && effect.hasOptionalTarget();
+    }
 }
