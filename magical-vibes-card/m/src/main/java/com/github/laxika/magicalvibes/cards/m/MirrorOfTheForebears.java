@@ -4,7 +4,9 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetCreatureUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -13,7 +15,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "C17", collectorNumber = "54")
 public class MirrorOfTheForebears extends Card {
@@ -29,8 +30,8 @@ public class MirrorOfTheForebears extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{1}",
-                List.of(new BecomeCopyOfTargetCreatureUntilEndOfTurnEffect(
-                        null, Set.of(), null, null, Set.of(CardType.ARTIFACT), Set.of(), Set.of())),
+                List.of(BecomeCopyOfSubjectEffect.of(Subjects.target()).untilEndOfTurn()
+                        .except(CopyExceptions.stillA(CardType.ARTIFACT))),
                 "{1}: Until end of turn, this artifact becomes a copy of target creature you control of the chosen type, except it's an artifact in addition to its other types.",
                 new PermanentPredicateTargetFilter(
                         chosenTypeCreatureYouControl,

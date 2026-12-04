@@ -8,7 +8,8 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.CommittedCrimeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
-import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetCreatureUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfEachOtherControlledPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -30,8 +31,8 @@ public class OkoTheRingleader extends Card {
     public OkoTheRingleader() {
         target(TargetFilters.creatureYouControl(), 0, 1)
                 .addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU),
-                        new BecomeCopyOfTargetCreatureUntilEndOfTurnEffect(null, Set.of(), null, null,
-                                Set.of(), Set.of(), Set.of(Keyword.HEXPROOF)));
+                        BecomeCopyOfSubjectEffect.of(Subjects.target()).untilEndOfTurn()
+                                .except(CopyExceptions.withKeywords(Keyword.HEXPROOF)));
 
         addActivatedAbility(new ActivatedAbility(
                 +1,

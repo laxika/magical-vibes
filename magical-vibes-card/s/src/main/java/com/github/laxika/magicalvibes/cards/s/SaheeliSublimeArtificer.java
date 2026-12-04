@@ -5,7 +5,9 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetPermanentUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -49,7 +51,8 @@ public class SaheeliSublimeArtificer extends Card {
                 "Target must be an artifact or creature you control");
         addActivatedAbility(new ActivatedAbility(
                 false, null,
-                List.of(new BecomeCopyOfTargetPermanentUntilEndOfTurnEffect(Set.of(CardType.ARTIFACT))),
+                List.of(BecomeCopyOfSubjectEffect.of(Subjects.target(1)).by(Subjects.target(0))
+                        .untilEndOfTurn().except(CopyExceptions.stillA(CardType.ARTIFACT))),
                 "-2: Target artifact you control becomes a copy of another target artifact or creature you control until end of turn, except it's an artifact in addition to its other types.",
                 null, -2, null, null,
                 List.of(targetArtifactYouControl, targetArtifactOrCreatureYouControl), 2, 2

@@ -11,11 +11,8 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseNewTargetsForTargetSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyAbilityRetargetEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyCreatureCardInGraveyardOnEnterEffect;
@@ -27,7 +24,6 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.CloneService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentCopierService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TargetRedirectionSupport;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -38,7 +34,6 @@ import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -53,7 +48,6 @@ public class MayCopyHandlerService {
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final CloneService cloneService;
-    private final PermanentCopierService permanentCopierService;
     private final StateBasedActionService stateBasedActionService;
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
@@ -567,85 +561,5 @@ public class MayCopyHandlerService {
         playerInputService.beginPermanentChoice(gameData, ability.controllerId(), validTargets,
                 "Choose a new target for "
                         + FaceDownVisibility.nameShownTo(gameData, targetSpellEntry, ability.controllerId()) + ".");
-    }
-
-    public void handleBecomeCopyChoice(GameData gameData, Player player, boolean accepted, PendingMayAbility ability) {
-        Card sourceCard = ability.sourceCard();
-
-        if (!accepted) {
-            gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " declines " , sourceCard, "'s copy ability."));
-            log.info("Game {} - {} declines become-copy ability from {}", gameData.id, player.getUsername(), sourceCard.getName());
-
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        Permanent sourcePermanent = ability.sourcePermanentId() == null ? null
-                : gameQueryService.findPermanentById(gameData, ability.sourcePermanentId());
-        if (ability.sourcePermanentId() == null) {
-            for (UUID pid : gameData.orderedPlayerIds) {
-                List<Permanent> bf = gameData.playerBattlefields.get(pid);
-                if (bf == null) continue;
-                for (Permanent p : bf) {
-                    if (p.getCard() == sourceCard) {
-                        sourcePermanent = p;
-                        break;
-                    }
-                }
-                if (sourcePermanent != null) break;
-            }
-        }
-
-        if (sourcePermanent == null) {
-            
-            gameLogService.append(gameData, GameLog.cardThen(sourceCard, " is no longer on the battlefield."));
-            log.info("Game {} - {} become-copy source no longer on battlefield", gameData.id, sourceCard.getName());
-
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        // Find target permanent (stored in targetCardId during resolution queueing)
-        UUID targetPermId = ability.targetCardId();
-        Permanent targetPerm = gameQueryService.findPermanentById(gameData, targetPermId);
-        if (targetPerm == null) {
-            
-            gameLogService.append(gameData, GameLog.cardThen(sourceCard, "'s copy target is no longer on the battlefield."));
-            log.info("Game {} - {} become-copy target no longer on battlefield", gameData.id, sourceCard.getName());
-
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        // Retain the source's copy ability per "except it has this ability".
-        BecomeCopyOfTargetCreatureEffect copyEffect = ability.effects().stream()
-                .filter(BecomeCopyOfTargetCreatureEffect.class::isInstance)
-                .map(BecomeCopyOfTargetCreatureEffect.class::cast)
-                .findFirst()
-                .orElseThrow();
-        TriggeredAbility retainedTrigger = sourcePermanent.getCard().getTriggeredAbilities().stream()
-                .filter(candidate -> candidate.effects().stream()
-                        .anyMatch(registration -> registration.effect().equals(copyEffect)))
-                .findFirst()
-                .orElse(null);
-        // Apply the copy
-        String originalName = FaceDownVisibility.publicName(gameData, sourcePermanent);
-        // A face-down target is copied by its face-down copiable values: a nameless 2/2 (CR 707.2, 708.2).
-        permanentCopierService.applyCloneCopy(sourcePermanent, PermanentCopierService.cardToCopy(targetPerm), null,
-                null, Set.of(), List.of(), copyEffect.copyColor());
-
-        Card copiedCard = sourcePermanent.getCard();
-        if (retainedTrigger != null) {
-            copiedCard.addTriggeredAbility(retainedTrigger);
-        }
-
-        String targetName = FaceDownVisibility.publicName(gameData, targetPerm);
-        gameLogService.append(gameData, GameLog.text(originalName + " becomes a copy of " + targetName + "."));
-        log.info("Game {} - {} becomes a copy of {}", gameData.id, originalName, targetName);
-
-        playerInputService.processNextMayAbility(gameData);
-        if (gameData.pendingMayAbilities.isEmpty() && !gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-        }
     }
 }

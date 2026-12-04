@@ -5,7 +5,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetCreatureUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfAttackingCreatureForEachOtherOpponentEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -38,7 +40,8 @@ public class MuddleTheEverChanging extends Card {
                                 new CardTypePredicate(CardType.INSTANT),
                                 new CardTypePredicate(CardType.SORCERY)
                         ))),
-                new BecomeCopyOfTargetCreatureUntilEndOfTurnEffect(List.of(new TriggeredAbility(Triggers.attacks(),
-                        new CreateTokenCopyOfAttackingCreatureForEachOtherOpponentEffect(true)))));
+                BecomeCopyOfSubjectEffect.of(Subjects.target()).untilEndOfTurn()
+                        .except(CopyExceptions.withAbilities(new TriggeredAbility(Triggers.attacks(),
+                                new CreateTokenCopyOfAttackingCreatureForEachOtherOpponentEffect(true)))));
     }
 }

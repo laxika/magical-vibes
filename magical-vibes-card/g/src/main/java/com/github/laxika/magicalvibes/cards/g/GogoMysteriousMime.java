@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetCreatureUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.condition.SourceIsOnBattlefield;
 import com.github.laxika.magicalvibes.model.effect.CombatRequirement;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -24,7 +25,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "FIC", collectorNumber = "56")
 @CardRegistration(set = "FIC", collectorNumber = "153")
@@ -41,8 +41,8 @@ public class GogoMysteriousMime extends Card {
                 "Target must be another creature you control"
         )).addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), new MayEffect(
                 new ConditionalEffect(new SourceIsOnBattlefield(), SequenceEffect.of(
-                        new BecomeCopyOfTargetCreatureUntilEndOfTurnEffect(
-                                "Gogo, Mysterious Mime", Set.of()),
+                        BecomeCopyOfSubjectEffect.of(Subjects.target()).untilEndOfTurn()
+                                .except(CopyExceptions.named("Gogo, Mysterious Mime")),
                         BoostEffect.self(2, 0),
                         new GrantKeywordEffect(Keyword.HASTE, Subjects.source()),
                         new MatchingCreaturesMustAttackThisTurnEffect(new PermanentIsSourceCardPredicate(), true),

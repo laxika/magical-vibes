@@ -78,8 +78,6 @@ class PerpetualCharacteristicReadArchTest {
             "TokenCopySupport#buildTokenCopyCard", // builds a copy (CR 707.2)
             "LudevicCopySupport#applyCopy", // builds a copy (CR 707.2)
             "BecomeCopyOfSubjectEffectHandler#applyExceptions", // builds a copy (CR 707.2)
-            "BecomeCopyOfTargetCreatureUntilEndOfTurnEffectHandler#resolve", // builds a copy (CR 707.2)
-            "BecomeCopyOfTargetPermanentUntilEndOfTurnEffectHandler#resolve", // builds a copy (CR 707.2)
             "EachOtherPermanentMatchingPredicateBecomesCopyOfTargetPermanentUntilEndOfTurnEffectHandler#resolve", // builds a copy (CR 707.2)
             "ExileTargetCreatureCardThenConjureSkeletonDuplicateEffectHandler#resolve", // builds a duplicate
             "TokenCreationReplacementSupport#copyKind", // a token definition

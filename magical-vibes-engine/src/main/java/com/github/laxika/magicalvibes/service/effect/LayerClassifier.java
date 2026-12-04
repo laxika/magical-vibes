@@ -10,10 +10,8 @@ import com.github.laxika.magicalvibes.model.effect.AllLandsAreCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.AnimateControlledEnchantmentsEffect;
 import com.github.laxika.magicalvibes.model.effect.AnimateNoncreatureArtifactsEffect;
 import com.github.laxika.magicalvibes.model.effect.AttachedBoostEffect;
-import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetCreatureWhileTargetTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetLandEffect;
-import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetCreatureUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostByOtherCreaturesWithSameNameEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostByBushidoEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostBySharedCreatureTypeEffect;
@@ -211,9 +209,7 @@ public final class LayerClassifier {
         Map<Class<? extends CardEffect>, Entry> map = new LinkedHashMap<>();
 
         // Layer 1 — copy effects (CR 613.2a).
-        map.put(BecomeCopyOfTargetCreatureEffect.class, fixed(Layer.L1_COPY));
         map.put(BecomeCopyOfTargetCreatureWhileTargetTappedEffect.class, fixed(Layer.L1_COPY));
-        map.put(BecomeCopyOfTargetCreatureUntilEndOfTurnEffect.class, fixed(Layer.L1_COPY));
         map.put(BecomeCopyOfTargetLandEffect.class, fixed(Layer.L1_COPY));
         map.put(ResolvedCopyEffect.class, fixed(Layer.L1_COPY));
         map.put(CopyPermanentOnEnterEffect.class, fixed(Layer.L1_COPY));

@@ -110,7 +110,7 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
         String originalName = FaceDownVisibility.publicName(gameData, copier);
         CopyExceptions exceptions = become.exceptions();
         permanentCopierService.applyCloneCopy(copier, copied, exceptions.power(), exceptions.toughness(),
-                exceptions.addedCardTypes(), keptActivated);
+                exceptions.addedCardTypes(), keptActivated, !exceptions.keepsColor());
         for (TriggeredAbility kept : keptTriggered) {
             copier.getCard().addTriggeredAbility(kept);
             kept.effects().forEach(registration -> keepTargetGroup(asItWas, copier.getCard(), registration.effect()));
@@ -134,7 +134,8 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
     /**
      * The exceptions beside the copied values, part of the copy's copiable values (CR 707.9a, 707.9b): a set name, card
      * types and creature types replace the copied ones (CR 205.1a); supertypes, keywords, subtypes, colors and
-     * abilities are added.
+     * abilities are added, and removed supertypes taken away ("except it isn't legendary"). A kept color is the
+     * copier's own, not copied (CR 707.9c).
      */
     private void applyExceptions(Permanent copier, CopyExceptions exceptions) {
         Card copy = copier.getCard();
@@ -149,6 +150,12 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
             Set<CardSupertype> supertypes = EnumSet.noneOf(CardSupertype.class);
             supertypes.addAll(copy.getSupertypes());
             supertypes.addAll(exceptions.addedSupertypes());
+            copy.setSupertypes(supertypes);
+        }
+        if (!exceptions.removedSupertypes().isEmpty()) {
+            Set<CardSupertype> supertypes = EnumSet.noneOf(CardSupertype.class);
+            supertypes.addAll(copy.getSupertypes());
+            supertypes.removeAll(exceptions.removedSupertypes());
             copy.setSupertypes(supertypes);
         }
         if (!exceptions.addedKeywords().isEmpty()) {

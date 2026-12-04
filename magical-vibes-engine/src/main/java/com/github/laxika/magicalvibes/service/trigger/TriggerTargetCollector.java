@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
@@ -405,16 +404,11 @@ public class TriggerTargetCollector {
 
             PermanentPredicate effectPredicate = null;
             FilterContext effectFilterCtx = null;
-            boolean excludesSource = false;
             if (options.useEffectTargetPredicate()) {
                 List<CardEffect> targetingEffects = effects.stream()
                         .map(e -> unwrap(e, options))
                         .filter(e -> e.targetSpec().admits(TargetPredicate.Kind.PERMANENT))
                         .toList();
-                excludesSource = targetingEffects.stream()
-                        .filter(BecomeCopyOfTargetCreatureEffect.class::isInstance)
-                        .map(BecomeCopyOfTargetCreatureEffect.class::cast)
-                        .anyMatch(copyEffect -> !copyEffect.canTargetSelf());
                 effectPredicate = EffectResolution.declaredPermanentRestriction(targetingEffects)
                         .orElse(null);
                 if (effectPredicate != null) {
@@ -480,8 +474,6 @@ public class TriggerTargetCollector {
                 List<Permanent> battlefield = gameData.playerBattlefields.get(pid);
                 if (battlefield == null) continue;
                 for (Permanent p : battlefield) {
-                    if (excludesSource && sourcePermanentSnapshot != null
-                            && p.getId().equals(sourcePermanentSnapshot.getId())) continue;
                     if (creaturesOnly && !gameQueryService.isCreature(gameData, p)) continue;
                     if (gameQueryService.cantBeTargetedByWallOnlySources(gameData, p)
                             && targetLegalityService.sourceCanTargetOnlyWalls(sourceCard, effects, targetFilter)) {

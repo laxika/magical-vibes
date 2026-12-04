@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -17,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({DeepfathomEcho.class, Forest.class, GrizzlyBears.class, HillGiant.class})
+@CardUsed({DeepfathomEcho.class, DauntlessBodyguard.class, Forest.class, GrizzlyBears.class, HillGiant.class})
 class DeepfathomEchoTest extends BaseCardTest {
 
     @Test
@@ -122,6 +123,23 @@ class DeepfathomEchoTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A copy of Dauntless Bodyguard has no chosen creature, a choice it never made")
+    void copyOfBodyguardHasNoChosenCreature() {
+        Permanent echo = addEcho();
+        Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        Permanent bodyguard = harness.addToBattlefieldAndReturn(player1, new DauntlessBodyguard());
+        bodyguard.setLinkedChoice(LinkedChoice.CHOSEN_PERMANENT, giant.getId());
+        harness.setLibrary(player1, List.of(new Forest()));
+
+        advanceToCombat(player1);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bodyguard.getId());
+
+        assertThat(echo.getCard().getName()).isEqualTo("Dauntless Bodyguard");
+        assertThat(echo.getLinkedChoice(LinkedChoice.CHOSEN_PERMANENT)).isNull();
     }
 
     private Permanent addEcho() {

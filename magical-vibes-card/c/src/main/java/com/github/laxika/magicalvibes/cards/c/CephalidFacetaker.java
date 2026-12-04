@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StaticAbility;
-import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetCreatureUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -15,7 +17,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NCC", collectorNumber = "23")
 @CardRegistration(set = "NCC", collectorNumber = "124")
@@ -34,9 +35,9 @@ public class CephalidFacetaker extends Card {
                 )),
                 "Target must be another creature"
         )).addTrigger(Triggers.beginningOfCombat(ActivePlayer.YOU), new MayEffect(
-                new BecomeCopyOfTargetCreatureUntilEndOfTurnEffect(
-                        null, Set.of(), 1, 4, Set.of(), Set.of(), Set.of(), null,
-                        List.of(StaticAbility.of(List.of(new CantBeBlockedEffect())))),
+                BecomeCopyOfSubjectEffect.of(Subjects.target()).untilEndOfTurn()
+                        .except(CopyExceptions.withBasePowerToughness(1, 4)
+                                .alsoWithAbilities(StaticAbility.of(List.of(new CantBeBlockedEffect())))),
                 "Become a copy of the target creature?"));
     }
 }

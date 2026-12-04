@@ -3,7 +3,8 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
-import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetCreatureUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
@@ -28,6 +29,6 @@ public class TilonallisSkinshifter extends Card {
                 )),
                 "Must target another nonlegendary attacking creature."
         ))
-                .addTrigger(Triggers.attacks(), new BecomeCopyOfTargetCreatureUntilEndOfTurnEffect());
+                .addTrigger(Triggers.attacks(), BecomeCopyOfSubjectEffect.of(Subjects.target()).untilEndOfTurn());
     }
 }

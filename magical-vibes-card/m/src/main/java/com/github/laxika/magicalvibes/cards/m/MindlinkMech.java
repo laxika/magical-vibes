@@ -8,7 +8,9 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetCreatureUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentCrewedBySourceThisTurnPredicate;
@@ -19,7 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 @CardRegistration(set = "NEO", collectorNumber = "62")
 public class MindlinkMech extends Card {
@@ -33,9 +34,9 @@ public class MindlinkMech extends Card {
                 "Target must be a nonlegendary creature that crewed this Vehicle this turn");
         target(targetFilter)
                 .addTrigger(Triggers.becomesCrewedForFirstTimeEachTurn(),
-                        new BecomeCopyOfTargetCreatureUntilEndOfTurnEffect(
-                                4, 3, Set.of(CardType.ARTIFACT), Set.of(CardSubtype.VEHICLE),
-                                Set.of(Keyword.FLYING)));
+                        BecomeCopyOfSubjectEffect.of(Subjects.target()).untilEndOfTurn()
+                                .except(CopyExceptions.withBasePowerToughness(4, 3).alsoStillA(CardType.ARTIFACT)
+                                        .alsoWithSubtypes(CardSubtype.VEHICLE).alsoWithKeywords(Keyword.FLYING)));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

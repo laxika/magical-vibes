@@ -158,6 +158,26 @@ class VesuvanDoppelgangerTest extends BaseCardTest {
         assertThat(gqs.getEffectiveColors(gd, doppelganger)).containsExactly(CardColor.BLUE);
     }
 
+    @Test
+    @DisplayName("Its upkeep ability can target only a creature")
+    void upkeepAbilityTargetsOnlyCreatures() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+        harness.castFromHand(player1, new VesuvanDoppelganger(), "{3}{U}{U}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+        Permanent doppelganger = findDoppelganger();
+
+        advanceToUpkeep(player1);
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice.validIds()).contains(bears.getId(), doppelganger.getId())
+                .doesNotContain(forest.getId());
+    }
+
     private Permanent findDoppelganger() {
         return gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getOriginalCard().getName().equals("Vesuvan Doppelganger"))

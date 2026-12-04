@@ -75,7 +75,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.AttachOneOfEquipme
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachTargetAuraToAnotherPermanentWithSameControllerEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AuspiciousStarrixSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.BecomeCopyOfChosenCreatureYouControlUntilEndOfTurnEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CipherSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokensAndAttachEquipmentSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
@@ -230,7 +229,6 @@ public class PermanentChoiceBattlefieldHandlerService {
     private final AnimationSupport animationSupport;
 
 
-    private final BecomeCopyOfChosenCreatureYouControlUntilEndOfTurnEffectHandler deepfathomEchoHandler;
 
 
     private final AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler attachTargetAuraHandler;
@@ -1054,12 +1052,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         }
 
         permanentRemovalService.removeOrphanedAuras(gameData);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleDeepfathomEchoCreatureChoice(GameData gameData, UUID chosenPermanentId,
-                                                   PermanentChoiceContext.DeepfathomEchoCreatureChoice context) {
-        deepfathomEchoHandler.completeChoice(gameData, chosenPermanentId, context);
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 

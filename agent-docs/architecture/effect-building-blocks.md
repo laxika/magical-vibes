@@ -633,7 +633,8 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 **Copies, tokens, conjures:**
 
 - `BecomeCopyOfSubjectEffect` (`of(target())`, card targets, `.by(copier)`, `.lasting(...)`, `.except(CopyExceptions)`: copiable-value
-  exceptions, CR 707.9a, 707.9b, 707.9d, 205.1a, 205.3d); `PermanentCopierService.copiableCard` / `lastKnownCopiableCard` (a departed
+  exceptions, CR 707.9a, 707.9b, 707.9c (`keepingColor()`), 707.9d, 205.1a, 205.3d, `notLegendary()`; entry 16 C57 folded every
+  become-a-copy record onto it, the optional ones as a `MayEffect` around it); `PermanentCopierService.copiableCard` / `lastKnownCopiableCard` (a departed
   permanent's copiable values from its departure snapshot, CR 707.2, 608.2h); `CopyCreatureCardInGraveyardOnEnterEffect`.
 - `CreateTokenCopyOfTargetPermanentEffect` (`forController(PlayerSubject)`, CR 111.2; `withSubject(departedThisWay(kind))`; `ofSource()`
   for the effect's own source, as it last existed or as the source card, with the `CopyExceptions` component for no mana cost,

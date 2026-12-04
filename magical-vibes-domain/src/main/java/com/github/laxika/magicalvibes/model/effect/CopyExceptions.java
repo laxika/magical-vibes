@@ -40,16 +40,19 @@ import java.util.Set;
  *                         colors")
  * @param addedAbilities   abilities the copy has in addition to the copied ones ("except it has 'Whenever this creature
  *                         deals combat damage to a player, ...'"; CR 707.9a)
+ * @param keepsColor       "except it doesn't copy that creature's color": the copy keeps the color it had (CR 707.9c)
+ * @param removedSupertypes supertypes the copy doesn't have though the copied values do ("except it isn't legendary")
  */
 public record CopyExceptions(Set<CardType> addedCardTypes, Set<Keyword> addedKeywords, String name,
                              Set<CardSupertype> addedSupertypes, Integer power, Integer toughness,
                              Set<CardType> cardTypes, List<CardSubtype> creatureTypes,
                              List<CardSubtype> addedSubtypes, Set<CardColor> addedColors,
-                             List<Ability> addedAbilities) {
+                             List<Ability> addedAbilities, boolean keepsColor,
+                             Set<CardSupertype> removedSupertypes) {
 
     /** No exceptions: the copy has exactly the copied values. */
     public static final CopyExceptions NONE = new CopyExceptions(Set.of(), Set.of(), null, Set.of(), null, null,
-            Set.of(), List.of(), List.of(), Set.of(), List.of());
+            Set.of(), List.of(), List.of(), Set.of(), List.of(), false, Set.of());
 
     public CopyExceptions {
         addedCardTypes = Set.copyOf(addedCardTypes);
@@ -60,6 +63,7 @@ public record CopyExceptions(Set<CardType> addedCardTypes, Set<Keyword> addedKey
         addedSubtypes = List.copyOf(addedSubtypes);
         addedColors = Set.copyOf(addedColors);
         addedAbilities = List.copyOf(addedAbilities);
+        removedSupertypes = Set.copyOf(removedSupertypes);
         if ((power == null) != (toughness == null)) {
             throw new IllegalArgumentException("A copy is given both its power and its toughness");
         }
@@ -94,13 +98,13 @@ public record CopyExceptions(Set<CardType> addedCardTypes, Set<Keyword> addedKey
         all.addAll(addedKeywords);
         all.addAll(List.of(keywords));
         return new CopyExceptions(addedCardTypes, all, name, addedSupertypes, power, toughness, cardTypes,
-                creatureTypes, addedSubtypes, addedColors, addedAbilities);
+                creatureTypes, addedSubtypes, addedColors, addedAbilities, keepsColor, removedSupertypes);
     }
 
     /** These exceptions, and "its name is [name]". */
     public CopyExceptions alsoNamed(String name) {
         return new CopyExceptions(addedCardTypes, addedKeywords, name, addedSupertypes, power, toughness, cardTypes,
-                creatureTypes, addedSubtypes, addedColors, addedAbilities);
+                creatureTypes, addedSubtypes, addedColors, addedAbilities, keepsColor, removedSupertypes);
     }
 
     /** These exceptions, and "it's legendary in addition to its other types". */
@@ -109,13 +113,13 @@ public record CopyExceptions(Set<CardType> addedCardTypes, Set<Keyword> addedKey
         all.addAll(addedSupertypes);
         all.add(CardSupertype.LEGENDARY);
         return new CopyExceptions(addedCardTypes, addedKeywords, name, all, power, toughness, cardTypes,
-                creatureTypes, addedSubtypes, addedColors, addedAbilities);
+                creatureTypes, addedSubtypes, addedColors, addedAbilities, keepsColor, removedSupertypes);
     }
 
     /** These exceptions, and "it's [power]/[toughness]". */
     public CopyExceptions alsoWithBasePowerToughness(int power, int toughness) {
         return new CopyExceptions(addedCardTypes, addedKeywords, name, addedSupertypes, power, toughness, cardTypes,
-                creatureTypes, addedSubtypes, addedColors, addedAbilities);
+                creatureTypes, addedSubtypes, addedColors, addedAbilities, keepsColor, removedSupertypes);
     }
 
     /**
@@ -124,7 +128,8 @@ public record CopyExceptions(Set<CardType> addedCardTypes, Set<Keyword> addedKey
      */
     public CopyExceptions alsoACreatureOfTypes(CardSubtype... creatureTypes) {
         return new CopyExceptions(addedCardTypes, addedKeywords, name, addedSupertypes, power, toughness,
-                Set.of(CardType.CREATURE), List.of(creatureTypes), addedSubtypes, addedColors, addedAbilities);
+                Set.of(CardType.CREATURE), List.of(creatureTypes), addedSubtypes, addedColors, addedAbilities,
+                keepsColor, removedSupertypes);
     }
 
     /** These exceptions, and "it's still a [type]" / "a [type] in addition to its other types". */
@@ -133,7 +138,7 @@ public record CopyExceptions(Set<CardType> addedCardTypes, Set<Keyword> addedKey
         all.addAll(addedCardTypes);
         all.addAll(List.of(types));
         return new CopyExceptions(all, addedKeywords, name, addedSupertypes, power, toughness, cardTypes,
-                creatureTypes, addedSubtypes, addedColors, addedAbilities);
+                creatureTypes, addedSubtypes, addedColors, addedAbilities, keepsColor, removedSupertypes);
     }
 
     /** These exceptions, and "it's a [subtypes] in addition to its other types". */
@@ -145,7 +150,7 @@ public record CopyExceptions(Set<CardType> addedCardTypes, Set<Keyword> addedKey
             }
         }
         return new CopyExceptions(addedCardTypes, addedKeywords, name, addedSupertypes, power, toughness, cardTypes,
-                creatureTypes, all, addedColors, addedAbilities);
+                creatureTypes, all, addedColors, addedAbilities, keepsColor, removedSupertypes);
     }
 
     /** These exceptions, and "it's [colors] in addition to its other colors". */
@@ -154,7 +159,7 @@ public record CopyExceptions(Set<CardType> addedCardTypes, Set<Keyword> addedKey
         all.addAll(addedColors);
         all.addAll(List.of(colors));
         return new CopyExceptions(addedCardTypes, addedKeywords, name, addedSupertypes, power, toughness, cardTypes,
-                creatureTypes, addedSubtypes, all, addedAbilities);
+                creatureTypes, addedSubtypes, all, addedAbilities, keepsColor, removedSupertypes);
     }
 
     /** "Except it has [ability]" for an ability that is not a keyword (CR 707.9a). */
@@ -167,6 +172,31 @@ public record CopyExceptions(Set<CardType> addedCardTypes, Set<Keyword> addedKey
         List<Ability> all = new ArrayList<>(addedAbilities);
         all.addAll(List.of(abilities));
         return new CopyExceptions(addedCardTypes, addedKeywords, name, addedSupertypes, power, toughness, cardTypes,
-                creatureTypes, addedSubtypes, addedColors, all);
+                creatureTypes, addedSubtypes, addedColors, all, keepsColor, removedSupertypes);
+    }
+
+    /** "Except it doesn't copy that creature's color": the copy keeps the color it had (CR 707.9c). */
+    public static CopyExceptions keepingColor() {
+        return NONE.alsoKeepingColor();
+    }
+
+    /** These exceptions, and "it doesn't copy that creature's color". */
+    public CopyExceptions alsoKeepingColor() {
+        return new CopyExceptions(addedCardTypes, addedKeywords, name, addedSupertypes, power, toughness, cardTypes,
+                creatureTypes, addedSubtypes, addedColors, addedAbilities, true, removedSupertypes);
+    }
+
+    /** "Except it isn't legendary." */
+    public static CopyExceptions notLegendary() {
+        return NONE.alsoNotLegendary();
+    }
+
+    /** These exceptions, and "it isn't legendary". */
+    public CopyExceptions alsoNotLegendary() {
+        Set<CardSupertype> all = EnumSet.noneOf(CardSupertype.class);
+        all.addAll(removedSupertypes);
+        all.add(CardSupertype.LEGENDARY);
+        return new CopyExceptions(addedCardTypes, addedKeywords, name, addedSupertypes, power, toughness, cardTypes,
+                creatureTypes, addedSubtypes, addedColors, addedAbilities, keepsColor, all);
     }
 }

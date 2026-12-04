@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetCreatureUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
@@ -42,7 +42,7 @@ public class OkoTheTrickster extends Card {
         addActivatedAbility(new ActivatedAbility(
                 0,
                 List.of(
-                        new BecomeCopyOfTargetCreatureUntilEndOfTurnEffect(),
+                        BecomeCopyOfSubjectEffect.of(Subjects.target()).untilEndOfTurn(),
                         PreventDamageEffect.allToSelf()),
                 "0: Until end of turn, Oko becomes a copy of target creature you control. "
                         + "Prevent all damage that would be dealt to him this turn.",

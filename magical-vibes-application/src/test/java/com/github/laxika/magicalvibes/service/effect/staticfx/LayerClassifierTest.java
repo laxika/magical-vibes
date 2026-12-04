@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AnimateNoncreatureArtifactsEffect;
-import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetLandEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChangeColorTextEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -212,7 +212,7 @@ class LayerClassifierTest {
         @Test
         @DisplayName("Copy, control, text, type-loss, ability-loss and switch effects land in their CR 613 layers")
         void oneShotContinuousEffectsLandInTheirLayers() {
-            assertThat(LayerClassifier.classify(new BecomeCopyOfTargetCreatureEffect(), false).layers())
+            assertThat(LayerClassifier.classify(new BecomeCopyOfTargetLandEffect(), false).layers())
                     .containsExactly(Layer.L1_COPY);
             assertThat(LayerClassifier.classify(new GainControlOfTargetEffect(Duration.UNTIL_END_OF_TURN), false)
                     .layers()).containsExactly(Layer.L2_CONTROL);

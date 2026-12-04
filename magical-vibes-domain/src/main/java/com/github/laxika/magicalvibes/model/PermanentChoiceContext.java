@@ -1212,10 +1212,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      *  creatures (the source itself is a legal choice) as the effect resolves. (Nulltread Gargantuan.) */
     record PutControlledCreatureOnTopOfLibrary(UUID controllerId) implements PermanentChoiceContext {}
 
-    /** Deepfathom Echo: choose another creature the source controller controls to copy until end of turn. */
-    record DeepfathomEchoCreatureChoice(UUID controllerId, UUID sourcePermanentId)
-            implements PermanentChoiceContext {}
-
     /** Populate (CR 701.36a): the controller chooses which creature token they control is copied. */
     record Populate(UUID controllerId) implements PermanentChoiceContext {}
 
