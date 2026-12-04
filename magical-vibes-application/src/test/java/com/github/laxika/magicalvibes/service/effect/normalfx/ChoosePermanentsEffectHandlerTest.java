@@ -12,10 +12,13 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.LeastAmongPlayers;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
+import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -23,6 +26,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
+import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -64,6 +69,8 @@ class ChoosePermanentsEffectHandlerTest {
     @Mock private EquipSupport equipSupport;
     @Mock private ValidTargetService validTargetService;
     @Mock private PredicateEvaluationService predicateEvaluationService;
+    @Mock private ResolutionCostPaymentService costPayment;
+    @Mock private PotentialManaService potentialManaService;
 
     private ChoosePermanentsEffectHandler handler;
     private GameData gd;
@@ -74,7 +81,7 @@ class ChoosePermanentsEffectHandlerTest {
     void setUp() {
         handler = new ChoosePermanentsEffectHandler(gameQueryService, subjectResolutionService,
                 amountEvaluationService, playerInputService, gameLogService, equipSupport, validTargetService,
-                predicateEvaluationService);
+                predicateEvaluationService, costPayment, potentialManaService);
         controllerId = UUID.randomUUID();
         opponentId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", controllerId, "Player1");
@@ -544,9 +551,10 @@ class ChoosePermanentsEffectHandlerTest {
             when(gameQueryService.getEffectivePower(gd, negative)).thenReturn(-1);
             var context = new MultiPermanentChoiceContext.ChoosePermanents(limited, 0);
 
-            assertThatThrownBy(() -> handler.validateChoice(gd, List.of(yours.getId(), theirs.getId()), context))
+            assertThatThrownBy(() -> handler.validateChoice(gd, controllerId,
+                    List.of(yours.getId(), theirs.getId()), context))
                     .isInstanceOf(IllegalStateException.class);
-            handler.validateChoice(gd, List.of(yours.getId(), theirs.getId(), negative.getId()), context);
+            handler.validateChoice(gd, controllerId, List.of(yours.getId(), theirs.getId(), negative.getId()), context);
         }
 
         /** Two lands of player1's: {@code yours} a Plains and an Island, {@code yoursToo} only an Island. */
@@ -701,6 +709,106 @@ class ChoosePermanentsEffectHandlerTest {
             assertThatThrownBy(() -> plain.startingWith(ChoosePermanentsEffect.FirstChooser.YOU))
                     .isInstanceOf(IllegalStateException.class);
             assertThatThrownBy(plain::eachMayChooseNone).isInstanceOf(IllegalStateException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("A choice paid for")
+    class PaidFor {
+
+        private final Permanent first = land("First");
+        private final Permanent second = land("Second");
+        private final Permanent third = land("Third");
+        private final Permanent theirs = land("Theirs");
+        private ChoosePermanentsEffect choose;
+        private StackEntry entry;
+
+        @BeforeEach
+        void setUpPaidFor() {
+            choose = ChoosePermanentsEffect.eachChoosesWhichToPayFor(Subjects.eachPlayer(), Subjects.allCreatures(),
+                    new PayLifeCost(3), "any number of creatures");
+            entry = entry(choose);
+            gd.pendingEffectResolutionEntry = entry;
+            gd.playerIds.add(controllerId);
+            gd.playerIds.add(opponentId);
+            org.mockito.Mockito.lenient().when(gameQueryService.findPermanentById(eq(gd), any()))
+                    .thenAnswer(invocation -> {
+                        UUID id = invocation.getArgument(1);
+                        return List.of(first, second, third, theirs).stream().filter(p -> p.getId().equals(id))
+                                .findFirst().orElse(null);
+                    });
+            for (Permanent mine : List.of(first, second, third)) {
+                org.mockito.Mockito.lenient().when(gameQueryService.findPermanentController(gd, mine.getId()))
+                        .thenReturn(controllerId);
+            }
+            org.mockito.Mockito.lenient().when(gameQueryService.findPermanentController(gd, theirs.getId()))
+                    .thenReturn(opponentId);
+            org.mockito.Mockito.lenient().when(amountEvaluationService.evaluate(eq(gd), eq(new Fixed(3)), any()))
+                    .thenReturn(3);
+        }
+
+        @Test
+        @DisplayName("Each chooser is offered no more than their life pays for, every one of their objects asked about")
+        void offersNoMoreThanTheLifePaysFor() {
+            gd.playerLifeTotals.put(controllerId, 7);
+            when(subjectResolutionService.permanents(gd, entry, choose, choose.candidates()))
+                    .thenReturn(List.of(first, second, third, theirs));
+            when(subjectResolutionService.players(gd, entry, choose, Subjects.eachPlayer()))
+                    .thenReturn(List.of(controllerId, opponentId));
+            when(costPayment.canPayLife(gd, controllerId, 3)).thenReturn(true);
+
+            handler.resolve(gd, entry, choose);
+
+            verify(gameQueryService, never()).cantBeChosen(any(), any());
+            verify(playerInputService).beginRuleMultiPermanentChoice(eq(gd), eq(controllerId),
+                    eq(List.of(first.getId(), second.getId(), third.getId())), eq(2),
+                    argThat(context -> context instanceof MultiPermanentChoiceContext.ChoosePermanents choice
+                            && choice.askedAbout().equals(java.util.Map.of(controllerId, 3, opponentId, 1))),
+                    eq("Demonic Hordes — choose any number of creatures you control and pay 3 life for each."));
+        }
+
+        @Test
+        @DisplayName("After the last answer each pays for all theirs at once; the step is what was paid for and keeps"
+                + " how many each didn't pay for")
+        void paysOnceEachAndRecordsWhatWasPaidFor() {
+            when(costPayment.pay(eq(gd), argThat(player -> player.getId().equals(controllerId)),
+                    eq(new PayLifeCost(6)), any())).thenReturn(ResolutionCostPaymentService.Outcome.PAID);
+            when(costPayment.pay(eq(gd), argThat(player -> player.getId().equals(opponentId)),
+                    eq(new PayLifeCost(3)), any())).thenReturn(ResolutionCostPaymentService.Outcome.NOT_PAID);
+            var last = new MultiPermanentChoiceContext.ChoosePermanents(choose, 0, opponentId,
+                    List.of(new StepOutcome.Choice(controllerId, first.getId()),
+                            new StepOutcome.Choice(controllerId, second.getId())),
+                    List.of(), java.util.Map.of(controllerId, 3, opponentId, 1));
+
+            assertThat(handler.completeMultiChoice(gd, List.of(theirs.getId()), last)).isFalse();
+
+            StepOutcome chosen = entry.getResolutionResults().outcome(StepKind.CHOOSE);
+            assertThat(chosen.objectIds()).containsExactly(first.getId(), second.getId());
+            assertThat(chosen.amountByPlayer()).isEqualTo(java.util.Map.of(controllerId, 1, opponentId, 1));
+        }
+
+        @Test
+        @DisplayName("A mana answer the chooser's mana pool doesn't pay now is rejected")
+        void rejectsMoreThanThePoolPays() {
+            ChoosePermanentsEffect paidWithMana = ChoosePermanentsEffect.anyNumber(Subjects.allCreatures(),
+                    "any number of creatures").payingForEach(new PayManaCost("{2}"));
+            var context = new MultiPermanentChoiceContext.ChoosePermanents(paidWithMana, 0);
+            com.github.laxika.magicalvibes.model.ManaPool pool = new com.github.laxika.magicalvibes.model.ManaPool();
+            pool.add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS, 3);
+            gd.playerManaPools.put(controllerId, pool);
+
+            assertThatThrownBy(() -> handler.validateChoice(gd, controllerId,
+                    List.of(first.getId(), second.getId()), context)).isInstanceOf(IllegalStateException.class);
+            handler.validateChoice(gd, controllerId, List.of(first.getId()), context);
+        }
+
+        @Test
+        @DisplayName("Only any number of permanents is paid for, with a plain mana cost or life")
+        void shape() {
+            assertThatThrownBy(() -> new ChoosePermanentsEffect.PaidFor(PayManaCost.x(), false))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> ChoosePermanentsEffect.exactly(1, Subjects.allCreatures(), "a creature")
+                    .payingForEach(new PayManaCost("{1}"))).isInstanceOf(IllegalArgumentException.class);
         }
     }
 }

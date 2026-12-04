@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -10,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -44,6 +47,11 @@ final class ChosenPermanentsAiChoice {
     static List<UUID> choose(AiInteractionContext ctx, ChoosePermanentsEffect choice, List<UUID> validIds,
                              int minimum, int maximum) {
         GameData gameData = ctx.gameData();
+        if (choice.paidFor() != null && choice.paidFor().mana()) {
+            // The answer must be one its mana pool pays now: no more than the floating mana pays for.
+            maximum = Math.min(maximum, timesPoolPays(gameData.playerManaPools.get(ctx.aiPlayerId()),
+                    ((PayManaCost) choice.paidFor().ransom()).manaCost(), maximum));
+        }
         boolean favorsChosen = favorsChosen(gameData.pendingEffectResolutionEntry, ctx.aiPlayerId());
         List<Permanent> own = new ArrayList<>();
         List<Permanent> others = new ArrayList<>();
@@ -86,6 +94,21 @@ final class ChosenPermanentsAiChoice {
             }
         }
         return chosen;
+    }
+
+    /** How many times, up to {@code most}, {@code pool} pays {@code manaCost}. */
+    private static int timesPoolPays(ManaPool pool, String manaCost, int most) {
+        if (pool == null) {
+            return 0;
+        }
+        ManaPool left = new ManaPool(pool);
+        ManaCost each = new ManaCost(manaCost);
+        int times = 0;
+        while (times < most && each.canPayResolutionCost(left)) {
+            each.payResolutionCost(left);
+            times++;
+        }
+        return times;
     }
 
     private static boolean spares(PermanentSubject subject, PermanentSubject chosen) {

@@ -18,12 +18,14 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({FeatherRadiantArbiter.class, GiantGrowth.class, GrizzlyBears.class, Hammerhand.class, Dominate.class, SerraAngel.class,
         Mountain.class})
 class FeatherRadiantArbiterTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Pays {2} for each chosen creature and copies the spell onto each")
     void choosesCreaturesPaysPerCreatureAndCopiesSpell() {
         Permanent feather = harness.addToBattlefieldAndReturn(player1, new FeatherRadiantArbiter());
         Permanent firstBear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -56,6 +58,7 @@ class FeatherRadiantArbiterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A copy of a permanent spell becomes a token")
     void permanentSpellCopyBecomesToken() {
         Permanent feather = harness.addToBattlefieldAndReturn(player1, new FeatherRadiantArbiter());
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -81,6 +84,7 @@ class FeatherRadiantArbiterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger for a spell that targets another creature")
     void doesNotTriggerForSpellTargetingAnotherCreature() {
         harness.addToBattlefield(player1, new FeatherRadiantArbiter());
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -94,6 +98,7 @@ class FeatherRadiantArbiterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Choosing no creature pays nothing and copies nothing")
     void canDeclineCopiesWithoutPayingMana() {
         Permanent feather = harness.addToBattlefieldAndReturn(player1, new FeatherRadiantArbiter());
         Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -112,6 +117,7 @@ class FeatherRadiantArbiterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May copy the spell onto an opponent's creature")
     void canCopyOntoOpponentsCreature() {
         Permanent feather = harness.addToBattlefieldAndReturn(player1, new FeatherRadiantArbiter());
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -128,6 +134,7 @@ class FeatherRadiantArbiterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Offers only the creatures the spell could target with its X")
     void evaluatesCopyTargetRestrictionsUsingChosenX() {
         Permanent feather = harness.addToBattlefieldAndReturn(player1, new FeatherRadiantArbiter());
         Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -179,5 +186,23 @@ class FeatherRadiantArbiterTest extends BaseCardTest {
         assertThat(gd.stack).filteredOn(StackEntry::isCopy)
                 .extracting(StackEntry::getTargetId)
                 .containsExactly(bear.getId());
+    }
+
+    @Test
+    @DisplayName("An answer the mana pool doesn't pay is rejected and the choice stays open")
+    void answerThePoolCannotPayIsRejected() {
+        Permanent feather = harness.addToBattlefieldAndReturn(player1, new FeatherRadiantArbiter());
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new Mountain());
+        harness.addToBattlefield(player1, new Mountain());
+        harness.setHand(player1, List.of(new GiantGrowth()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.castAndResolveInstant(player1, 0, feather.getId());
+
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(bear.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+        assertThat(gd.stack).noneMatch(StackEntry::isCopy);
     }
 }

@@ -2,9 +2,12 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext.RecordChosenPermanents.Offer;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -13,12 +16,16 @@ import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
+import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
+import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
@@ -29,7 +36,9 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -44,6 +53,10 @@ import java.util.function.Predicate;
  * each of several qualities ({@link ChoosePermanentsEffect.EachChoice#each()}) is asked for each quality in turn
  * before the next player; the controller choosing one of each quality for each player
  * ({@link ChoosePermanentsEffect#oneOfEachForEach}) is asked for each player's qualities in turn the same way.
+ *
+ * <p>A choice paid for ({@link ChoosePermanentsEffect.PaidFor}) offers each chooser as many as they could pay for, read
+ * as they are asked, and after the last answer has each chooser pay for all they chose at once
+ * ({@link #payAndRecord}): the CHOOSE step is what was paid for.
  */
 @Component
 @RequiredArgsConstructor
@@ -57,6 +70,8 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
     private final EquipSupport equipSupport;
     private final ValidTargetService validTargetService;
     private final PredicateEvaluationService predicateEvaluationService;
+    private final ResolutionCostPaymentService costPayment;
+    private final PotentialManaService potentialManaService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -66,9 +81,12 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var choose = (ChoosePermanentsEffect) effect;
+        // "For each [object] … unless they pay" asks about every one; it chooses none of them among permanents.
+        boolean eachAskedAbout = choose.paidFor() != null && choose.paidFor().eachAskedAbout();
         List<Permanent> candidates = attachFits(gameData, entry, choose,
                 subjectResolutionService.permanents(gameData, entry, effect, choose.candidates()).stream()
-                        .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent)).toList());
+                        .filter(permanent -> eachAskedAbout || !gameQueryService.cantBeChosen(gameData, permanent))
+                        .toList());
         // The chooser and sacrificer may be the players an earlier CHOOSE step chose ("of an opponent's choice"): this
         // step's own outcome replaces that one only once it is made (record), or here when nothing is chosen.
         UUID chooserId = chooserId(gameData, entry, choose);
@@ -99,6 +117,9 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         AmountContext context = AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot());
         int maximum = choose.maximum() == null ? candidates.size() : Math.min(candidates.size(),
                 amountEvaluationService.evaluate(gameData, choose.maximum(), context));
+        if (choose.paidFor() != null && choose.oneForEach() == null) {
+            maximum = Math.min(maximum, timesPayable(gameData, entry, choose, chooserId, maximum));
+        }
         if (maximum <= 0) {
             recordStep(entry, choose, StepOutcome.NONE);
             gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), ": there is nothing to choose."));
@@ -143,16 +164,17 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                 } else if (!offered.isEmpty()) {
                     choices.add(choose.chosenByEach()
                             ? new Offer(playerId, offered, sourceName + verb + choose.label()
-                            + (among == ChoosePermanentsEffect.Among.OWN ? " you control." : "."))
+                            + (among == ChoosePermanentsEffect.Among.OWN ? " you control" : "")
+                            + paidForText(gameData, entry, choose) + ".")
                             : new Offer(entry.getControllerId(), offered, sourceName + " — choose " + choose.label()
                             + " " + gameData.playerIdToName.get(playerId) + " controls."));
                 }
             }
-            askForEach(gameData, entry, choose, List.of(), choices);
+            askForEach(gameData, entry, choose, List.of(), choices, askedAbout(choose, choices));
             return;
         }
         if (choose.forEachVote() != null) {
-            askForEach(gameData, entry, choose, List.of(), voteOffers(gameData, entry, choose, candidates));
+            askForEach(gameData, entry, choose, List.of(), voteOffers(gameData, entry, choose, candidates), Map.of());
             return;
         }
         int minimum = Math.min(maximum,
@@ -162,8 +184,9 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         List<UUID> ids = candidates.stream().map(Permanent::getId).toList();
-        String prompt = FaceDownVisibility.sourceName(gameData, entry) + " — choose " + choose.label() + ".";
-        if (minimum == 1 && maximum == 1 && choose.totalPowerAtMost() == null) {
+        String prompt = FaceDownVisibility.sourceName(gameData, entry) + " — choose " + choose.label()
+                + paidForText(gameData, entry, choose) + ".";
+        if (minimum == 1 && maximum == 1 && choose.totalPowerAtMost() == null && choose.paidFor() == null) {
             var single = new PermanentChoiceContext.RecordChosenPermanents(choose);
             gameData.interaction.setPermanentChoiceContext(single);
             playerInputService.beginPermanentChoice(gameData, chooserId, ids, single, prompt);
@@ -264,7 +287,8 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
      * made, with who chose what ({@link StepOutcome#choices()}).
      */
     private boolean askForEach(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose,
-                               List<StepOutcome.Choice> chosenBefore, List<Offer> choices) {
+                               List<StepOutcome.Choice> chosenBefore, List<Offer> choices,
+                               Map<UUID, Integer> askedAbout) {
         int minimum = bound(gameData, entry, choose.minimum());
         Integer maximum = choose.maximum() == null ? null : bound(gameData, entry, choose.maximum());
         List<StepOutcome.Choice> chosen = new ArrayList<>(chosenBefore);
@@ -278,6 +302,9 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                     .filter(id -> !offeredOnce || chosen.stream().noneMatch(choice -> choice.objectId().equals(id)))
                     .toList();
             int most = maximum == null ? offered.size() : Math.min(maximum, offered.size());
+            if (choose.paidFor() != null) {
+                most = timesPayable(gameData, entry, choose, offer.chooserId(), most);
+            }
             int least = Math.min(Math.max(0, minimum), most);
             if (most <= 0) {
                 continue;
@@ -287,11 +314,16 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                 continue;
             }
             List<Offer> later = List.copyOf(choices.subList(i + 1, choices.size()));
-            if (least != 1 || most != 1 || choose.totalPowerAtMost() != null) {
-                playerInputService.beginMultiPermanentChoice(gameData, offer.chooserId(), offered, most,
-                        new MultiPermanentChoiceContext.ChoosePermanents(choose, least, offer.chooserId(),
-                                List.copyOf(chosen), later),
-                        offer.prompt());
+            if (least != 1 || most != 1 || choose.totalPowerAtMost() != null || choose.paidFor() != null) {
+                var next = new MultiPermanentChoiceContext.ChoosePermanents(choose, least, offer.chooserId(),
+                        List.copyOf(chosen), later, askedAbout);
+                if (choose.paidFor() != null && choose.paidFor().eachAskedAbout()) {
+                    playerInputService.beginRuleMultiPermanentChoice(gameData, offer.chooserId(), offered, most, next,
+                            offer.prompt());
+                } else {
+                    playerInputService.beginMultiPermanentChoice(gameData, offer.chooserId(), offered, most, next,
+                            offer.prompt());
+                }
                 return true;
             }
             var next = new PermanentChoiceContext.RecordChosenPermanents(choose, offer.chooserId(),
@@ -303,6 +335,10 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         List<StepOutcome.Choice> made = chosen.stream()
                 .filter(choice -> gameQueryService.findPermanentById(gameData, choice.objectId()) != null)
                 .toList();
+        if (choose.paidFor() != null) {
+            payAndRecord(gameData, entry, choose, made, askedAbout);
+            return false;
+        }
         record(gameData, entry, choose, present(gameData, made.stream().map(StepOutcome.Choice::objectId).toList()),
                 made);
         return false;
@@ -324,7 +360,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         List<StepOutcome.Choice> chosen = new ArrayList<>(context.chosenBefore());
         chosen.add(new StepOutcome.Choice(context.chooserId(), chosenId));
         return askForEach(gameData, gameData.pendingEffectResolutionEntry, context.effect(), chosen,
-                context.laterChoices());
+                context.laterChoices(), Map.of());
     }
 
     /**
@@ -340,17 +376,23 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         List<StepOutcome.Choice> chosen = new ArrayList<>(context.chosenBefore());
         chosenIds.forEach(id -> chosen.add(new StepOutcome.Choice(context.chooserId(), id)));
         return askForEach(gameData, gameData.pendingEffectResolutionEntry, context.effect(), chosen,
-                context.laterChoices());
+                context.laterChoices(), context.askedAbout());
     }
 
     /**
-     * Rejects an answer before anything is changed: too few, two that share a quality that must differ, or more total
-     * power than the choice allows (a negative power subtracting from it).
+     * Rejects an answer before anything is changed: too few, two that share a quality that must differ, more total
+     * power than the choice allows (a negative power subtracting from it), or more mana than {@code chooserId}'s
+     * mana pool pays for a choice paid for with mana (they activate their mana abilities before answering, CR 605.3a).
      */
-    public void validateChoice(GameData gameData, List<UUID> chosenIds,
+    public void validateChoice(GameData gameData, UUID chooserId, List<UUID> chosenIds,
                                MultiPermanentChoiceContext.ChoosePermanents context) {
         if (chosenIds.size() < context.minimum()) {
             throw new IllegalStateException("At least " + context.minimum() + " permanents must be selected");
+        }
+        ChoosePermanentsEffect.PaidFor paidFor = context.effect().paidFor();
+        if (paidFor != null && paidFor.mana() && !chosenIds.isEmpty()
+                && !manaCost(paidFor, chosenIds.size()).canPayResolutionCost(poolCopy(gameData, chooserId))) {
+            throw new IllegalStateException("Not enough mana to pay for the selected permanents");
         }
         Integer powerLimit = context.effect().totalPowerAtMost();
         if (powerLimit != null) {
@@ -385,7 +427,130 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
 
     /** The answer to the choice. */
     public void completeChoice(GameData gameData, List<UUID> chosenIds, ChoosePermanentsEffect choose) {
-        record(gameData, gameData.pendingEffectResolutionEntry, choose, present(gameData, chosenIds));
+        StackEntry entry = gameData.pendingEffectResolutionEntry;
+        if (choose.paidFor() != null) {
+            UUID chooserId = chooserId(gameData, entry, choose);
+            payAndRecord(gameData, entry, choose, present(gameData, chosenIds).stream()
+                    .map(permanent -> new StepOutcome.Choice(chooserId, permanent.getId()))
+                    .toList(), Map.of());
+            return;
+        }
+        record(gameData, entry, choose, present(gameData, chosenIds));
+    }
+
+    /**
+     * For a choice each player makes of which of their objects to pay for, how many each chooser is asked about, as
+     * the effect resolves (Fade Away's ruling: each player counts them at the beginning); empty for any other choice.
+     */
+    private static Map<UUID, Integer> askedAbout(ChoosePermanentsEffect choose, List<Offer> offers) {
+        if (choose.paidFor() == null) {
+            return Map.of();
+        }
+        Map<UUID, Integer> asked = new LinkedHashMap<>();
+        offers.forEach(offer -> asked.merge(offer.chooserId(), offer.permanentIds().size(), Integer::sum));
+        return asked;
+    }
+
+    /**
+     * How many of {@code most} permanents {@code payerId} could pay the choice's {@link ChoosePermanentsEffect.PaidFor}
+     * ransom for (CR 118.3): a mana cost as many times as their pool and the mana they could still make pay it (they
+     * may activate mana abilities while asked, CR 605.3a), life no more than their life total and none while they
+     * can't lose life (CR 119.4, 119.8), any number at 0 life.
+     */
+    private int timesPayable(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose, UUID payerId,
+                             int most) {
+        ChoosePermanentsEffect.PaidFor paidFor = choose.paidFor();
+        if (payerId == null) {
+            return 0;
+        }
+        if (paidFor.ransom() instanceof PayLifeCost) {
+            int life = lifeEach(gameData, entry, paidFor);
+            if (life <= 0) {
+                return most;
+            }
+            return costPayment.canPayLife(gameData, payerId, life)
+                    ? Math.min(most, gameData.getLife(payerId) / life) : 0;
+        }
+        if (gameData.playerManaPools.get(payerId) == null) {
+            return 0;
+        }
+        ManaPool potential = potentialManaService.buildVirtualManaPool(gameData, payerId);
+        ManaCost each = manaCost(paidFor, 1);
+        int times = 0;
+        while (times < most && each.canPayResolutionCost(potential)) {
+            each.payResolutionCost(potential);
+            times++;
+        }
+        return times;
+    }
+
+    /** The life a {@link PayLifeCost} ransom asks for each permanent, read as the effect resolves ("X life"). */
+    private int lifeEach(GameData gameData, StackEntry entry, ChoosePermanentsEffect.PaidFor paidFor) {
+        return Math.max(0, amountEvaluationService.evaluate(gameData, ((PayLifeCost) paidFor.ransom()).amount(),
+                AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot())));
+    }
+
+    /** A mana ransom paid {@code times} times, as one cost. */
+    private static ManaCost manaCost(ChoosePermanentsEffect.PaidFor paidFor, int times) {
+        return new ManaCost(((PayManaCost) paidFor.ransom()).manaCost().repeat(times));
+    }
+
+    private static ManaPool poolCopy(GameData gameData, UUID playerId) {
+        ManaPool pool = playerId == null ? null : gameData.playerManaPools.get(playerId);
+        return pool == null ? new ManaPool() : new ManaPool(pool);
+    }
+
+    /** What the prompt adds for a choice paid for (" and pay {2} for each"), or nothing. */
+    private String paidForText(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose) {
+        ChoosePermanentsEffect.PaidFor paidFor = choose.paidFor();
+        if (paidFor == null) {
+            return "";
+        }
+        return " and pay " + (paidFor.mana() ? ((PayManaCost) paidFor.ransom()).manaCost()
+                : lifeEach(gameData, entry, paidFor) + " life") + " for each";
+    }
+
+    /**
+     * After the last answer of a choice paid for: each chooser, in the order they chose (CR 101.4), pays the ransom for
+     * every permanent they chose that is still on the battlefield, as one payment (one mana payment, a tax to the
+     * effect's controller when another player pays it; one life payment, CR 119.4). A chooser who can't pay it then
+     * pays nothing, and what they chose isn't paid for (CR 118.3). The CHOOSE step is what was paid for, with who chose
+     * it, and how many of the objects each chooser was asked about ({@code askedAbout}) they didn't pay for.
+     */
+    private void payAndRecord(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose,
+                              List<StepOutcome.Choice> made, Map<UUID, Integer> askedAbout) {
+        ChoosePermanentsEffect.PaidFor paidFor = choose.paidFor();
+        Map<UUID, List<StepOutcome.Choice>> byChooser = new LinkedHashMap<>();
+        made.forEach(choice -> byChooser.computeIfAbsent(choice.chooserId(), id -> new ArrayList<>()).add(choice));
+        List<StepOutcome.Choice> paid = new ArrayList<>();
+        Map<UUID, Integer> notPaidFor = new LinkedHashMap<>(askedAbout);
+        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+        byChooser.forEach((payerId, theirs) -> {
+            int times = theirs.size();
+            String payerName = gameData.playerIdToName.get(payerId);
+            var ransom = paidFor.mana() ? new PayManaCost(((PayManaCost) paidFor.ransom()).manaCost().repeat(times))
+                    : new PayLifeCost(lifeEach(gameData, entry, paidFor) * times);
+            ResolutionCostPaymentService.Outcome outcome = gameData.playerIds.contains(payerId)
+                    ? costPayment.pay(gameData, new Player(payerId, payerName), ransom,
+                    new ResolutionCostPaymentService.Payment(entry.getCard(), entry.getControllerId(), null, entry))
+                    : ResolutionCostPaymentService.Outcome.NOT_PAID;
+            if (outcome == ResolutionCostPaymentService.Outcome.NOT_PAID) {
+                gameLogService.append(gameData, GameLog.text(payerName + " can't pay for what they chose ("
+                        + sourceName + ")."));
+                return;
+            }
+            paid.addAll(theirs);
+            notPaidFor.computeIfPresent(payerId, (id, asked) -> Math.max(0, asked - times));
+            gameLogService.append(gameData, GameLog.text(payerName + " pays "
+                    + (paidFor.mana() ? ((PayManaCost) ransom).manaCost() : ((PayLifeCost) ransom).fixedAmount() + " life")
+                    + " (" + sourceName + ")."));
+        });
+        record(gameData, entry, choose, present(gameData, paid.stream().map(StepOutcome.Choice::objectId).toList()),
+                choose.oneForEach() == null ? List.of() : paid);
+        if (!notPaidFor.isEmpty()) {
+            entry.recordStep(StepKind.CHOOSE, entry.getResolutionResults().outcome(StepKind.CHOOSE)
+                    .withAmountByPlayer(notPaidFor));
+        }
     }
 
     /** The permanents of {@code ids} still on the battlefield, each once (one chosen for two votes is chosen once). */

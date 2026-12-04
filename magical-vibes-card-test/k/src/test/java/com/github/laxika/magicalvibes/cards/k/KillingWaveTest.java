@@ -249,4 +249,23 @@ class KillingWaveTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Hill Giant");
     }
+
+    @Test
+    @DisplayName("A player paying for several creatures pays all the life at once")
+    void paysAllTheLifeAtOnce() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setLife(player1, 20);
+        harness.setHand(player1, List.of(new KillingWave()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.castAndResolveSorcery(player1, 0, 2);
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
+
+        harness.assertLife(player1, 16);
+        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("pays 4 life (Killing Wave)"))
+                .hasSize(1);
+        assertThat(gd.playerBattlefields.get(player1.getId())).extracting(Permanent::getId)
+                .contains(first.getId(), second.getId());
+    }
 }

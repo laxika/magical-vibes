@@ -30,7 +30,9 @@ import java.util.UUID;
  *                       hand this way"); 0 for every other step
  * @param amountByPlayer how much of the amount is each player's, for a payment, shuffle-into-library or discard step
  *                       ("the amount of mana they paid this way", "then draws that many cards" after "each player
- *                       discards their hand"); empty for every other step
+ *                       discards their hand"), or, for a choice of which permanents to pay for, how many of those
+ *                       each chooser was asked about they didn't pay for ({@code ChoosePermanentsEffect.PaidFor});
+ *                       empty for every other step
  * @param votes          for a vote step, each vote in the order it was cast, who cast it and for what (CR 701.38a);
  *                       empty for every other step
  * @param manaByColor    for a mana payment step, how much of the mana paid was of each type ("for each {B} or {R}
@@ -347,6 +349,12 @@ public record StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds
     public StepOutcome withLastKnownPermanents(List<LastKnownCardStats> permanents) {
         return new StepOutcome(amount, objectIds, playerIds, movedCards, lastKnownCards, permanents, fromHand,
                 amountByPlayer, votes, manaByColor, choices, flips);
+    }
+
+    /** This outcome with {@code amounts}, how much of it is each player's. */
+    public StepOutcome withAmountByPlayer(Map<UUID, Integer> amounts) {
+        return new StepOutcome(amount, objectIds, playerIds, movedCards, lastKnownCards, lastKnownPermanents, fromHand,
+                Map.copyOf(amounts), votes, manaByColor, choices, flips);
     }
 
     /** This outcome with {@code count} of its cards exiled from a hand. */

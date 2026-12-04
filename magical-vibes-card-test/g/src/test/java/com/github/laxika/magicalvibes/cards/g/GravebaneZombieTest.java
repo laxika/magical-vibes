@@ -2021,8 +2021,9 @@ class GravebaneZombieTest extends BaseCardTest {
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, KillingWave.class, GrizzlyBears.class})
-    @DisplayName("Killing Wave asks for the unkept Zombie's death replacement before any life is paid or creature sacrificed")
-    void killingWaveAsksBeforeAnyLifeIsPaidOrCreatureSacrificed() {
+    @DisplayName("Killing Wave asks for the unkept Zombie's death replacement before any creature is sacrificed,"
+            + " and each player pays life once")
+    void killingWaveAsksBeforeAnyCreatureIsSacrificed() {
         Card filler = new WrathOfGod();
         harness.setLibrary(player2, List.of(filler));
         Permanent kalitas = harness.addToBattlefieldAndReturn(player1, new KalitasTraitorOfGhet());
@@ -2042,9 +2043,6 @@ class GravebaneZombieTest extends BaseCardTest {
                 .containsExactly("Put it into its owner's library", "Kalitas, Traitor of Ghet");
         assertThat(gd.playerBattlefields.get(player2.getId())).extracting(Permanent::getId)
                 .containsExactly(zombie.getId(), bears.getId());
-        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
-        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
-        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("will pay 2 life")).hasSize(1);
 
         harness.handleListChoice(player2, "Put it into its owner's library");
 
@@ -2055,16 +2053,17 @@ class GravebaneZombieTest extends BaseCardTest {
                 .containsExactly(kalitas.getId());
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(18);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
-        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("will pay 2 life")).hasSize(2);
-        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("pays 2 life (")).hasSize(2);
+        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("pays 2 life (Killing Wave)"))
+                .hasSize(2);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     @Test
     @CardUsed({KalitasTraitorOfGhet.class, FadeAway.class, GrizzlyBears.class})
-    @DisplayName("Fade Away asks for the chosen Zombie's death replacement before any mana is paid or permanent sacrificed")
-    void fadeAwayAsksBeforeAnyManaIsPaidOrPermanentSacrificed() {
+    @DisplayName("Fade Away asks for the chosen Zombie's death replacement before any permanent is sacrificed, and"
+            + " each player pays once")
+    void fadeAwayAsksBeforeAnyPermanentIsSacrificed() {
         Card filler = new WrathOfGod();
         harness.setLibrary(player2, List.of(filler));
         Permanent kalitas = harness.addToBattlefieldAndReturn(player1, new KalitasTraitorOfGhet());
@@ -2083,9 +2082,6 @@ class GravebaneZombieTest extends BaseCardTest {
                 .containsExactly("Put it into its owner's library", "Kalitas, Traitor of Ghet");
         assertThat(gd.playerBattlefields.get(player2.getId())).extracting(Permanent::getId)
                 .containsExactly(zombie.getId(), bears.getId());
-        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isEqualTo(1);
-        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("pays {1} for Fade Away")).isEmpty();
 
         harness.handleListChoice(player2, "Put it into its owner's library");
 
@@ -2096,7 +2092,7 @@ class GravebaneZombieTest extends BaseCardTest {
                 .containsExactly(kalitas.getId());
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
-        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("pays {1} for Fade Away")).hasSize(2);
+        assertThat(gd.gameLog).filteredOn(entry -> entry.plainText().contains("pays {1} (Fade Away)")).hasSize(2);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }

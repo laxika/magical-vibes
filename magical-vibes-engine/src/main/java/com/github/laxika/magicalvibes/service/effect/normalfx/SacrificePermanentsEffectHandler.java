@@ -350,15 +350,17 @@ public class SacrificePermanentsEffectHandler implements NormalEffectHandlerBean
     /**
      * Evaluates the sacrifice count. With {@code countPerSacrificingPlayer} the amount is evaluated
      * from {@code sacrificingPlayerId}'s perspective, so a {@code CountScope.CONTROLLER} amount
-     * counts that player's own permanents ("for each white permanent they control").
+     * counts that player's own permanents ("for each white permanent they control") and a step result read
+     * per player reads theirs ({@code AmountThisWay.notPaidFor()}).
      */
     private int evaluateCount(GameData gameData, StackEntry entry, SacrificePermanentsEffect e,
             UUID sacrificingPlayerId) {
         Permanent source = resolveSourcePermanent(gameData, entry);
         AmountContext context = AmountContext.forStackEntry(entry, source);
         if (e.countPerSacrificingPlayer()) {
-            context = new AmountContext(sacrificingPlayerId, source, context.targetPermanentId(),
-                    context.xValue(), context.eventValue(), context.chosenPermanentId());
+            // Re-pointed at the sacrificing player, still reading the resolving entry ("for each [object] they didn't
+            // pay for": an earlier step's result).
+            context = context.withControllerId(sacrificingPlayerId);
         }
         return amountEvaluationService.evaluate(gameData, e.count(), context);
     }

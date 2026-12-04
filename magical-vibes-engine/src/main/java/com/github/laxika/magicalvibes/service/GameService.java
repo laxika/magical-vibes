@@ -327,7 +327,8 @@ public class GameService {
 
     /**
      * Returns true if the given player is being asked to pay mana mid-resolution — a
-     * "may pay" ability prompt or a pay-{X} amount prompt. Per CR 605.3a, mana abilities
+     * "may pay" ability prompt, a pay-{X} amount prompt, or a choice of permanents to pay mana for
+     * ({@code ChoosePermanentsEffect.PaidFor}). Per CR 605.3a, mana abilities
      * may be activated whenever a rule or effect asks for a mana payment, even in the
      * middle of resolving a spell or ability.
      */
@@ -345,9 +346,9 @@ public class GameService {
                     cc.playerId().equals(player.getId()) && cc.context() instanceof ChoiceContext.ForgottenLorePaymentChoice;
             case PendingInteraction.MultiPermanentChoice mc ->
                     mc.playerId().equals(player.getId())
-                            && (mc.context() instanceof com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext.FadeAwayKeep
-                            || mc.context() instanceof com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext.PayManaPerCreatureUntap
-                            || mc.context() instanceof com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext.CopySpellForEachOtherCreatureWithMana);
+                            && (mc.context() instanceof com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext.PayManaPerCreatureUntap
+                            || mc.context() instanceof com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext.ChoosePermanents choose
+                            && choose.effect().paidFor() != null && choose.effect().paidFor().mana());
             case null, default -> false;
         };
     }

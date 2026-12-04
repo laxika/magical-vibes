@@ -126,7 +126,13 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
          * How many times a choice step chose the permanent the amount is evaluated against
          * ({@code StepOutcome.timesChosen}): each player who chose it once.
          */
-        TIMES_CHOSEN
+        TIMES_CHOSEN,
+        /**
+         * How many of the permanents a choice of which to pay for asked the amount's controller about that they didn't
+         * pay for ({@code ChoosePermanentsEffect.PaidFor}), counted as they were asked: one that left while they paid
+         * still counts.
+         */
+        NOT_PAID_FOR
     }
 
     public AmountThisWay {
@@ -181,6 +187,10 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
         }
         if (stat == Stat.FROM_HAND && kind != StepKind.EXILE) {
             throw new IllegalArgumentException("Only an exile step counts the cards from a hand: " + kind);
+        }
+        if (stat == Stat.NOT_PAID_FOR && (kind != StepKind.CHOOSE || yours || filter != null || cardFilter != null)) {
+            throw new IllegalArgumentException("Only a choice of which to pay for counts what wasn't paid for: "
+                    + kind);
         }
         if (stat == Stat.TIMES_CHOSEN && (kind != StepKind.CHOOSE || yours || cardFilter != null)) {
             throw new IllegalArgumentException("Only a choice step counts how many times a permanent was chosen: "
@@ -447,6 +457,16 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
      */
     public static AmountThisWay timesChosen() {
         return new AmountThisWay(StepKind.CHOOSE, Stat.TIMES_CHOSEN);
+    }
+
+    /**
+     * "For each [object] they didn't pay for" after a choice of which to pay for ({@code ChoosePermanentsEffect
+     * .eachChoosesWhichToPayFor}): how many of the objects the amount's controller was asked about they didn't pay
+     * for, counted as they were asked (Fade Away's ruling: a creature sacrificed for mana while paying still counts).
+     * Evaluated for each player ("each player sacrifices a permanent for each", {@code countPerSacrificingPlayer}).
+     */
+    public static AmountThisWay notPaidFor() {
+        return new AmountThisWay(StepKind.CHOOSE, Stat.NOT_PAID_FOR);
     }
 
     /** "The exiled creature card's power" after an exile step. */

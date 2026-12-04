@@ -13,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({FadeAway.class, RagingGoblin.class, Spellbook.class, CityOfTraitors.class})
 class FadeAwayTest extends BaseCardTest {
@@ -176,5 +177,21 @@ class FadeAwayTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).filteredOn(
                 permanent -> permanent.getCard().getName().equals("Raging Goblin")).hasSize(2);
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("An answer the mana pool doesn't pay is rejected and the choice stays open")
+    void answerThePoolCannotPayIsRejected() {
+        Permanent goblin = harness.addToBattlefieldAndReturn(player2, new RagingGoblin());
+        harness.addToBattlefield(player2, new CityOfTraitors());
+
+        harness.castFromHand(player1, new FadeAway(), "{2}{U}");
+        harness.passBothPriorities();
+
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player2, List.of(goblin.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        harness.assertOnBattlefield(player2, "Raging Goblin");
     }
 }

@@ -41,7 +41,6 @@ import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.combat.block.CombatBlockService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseTwoCreaturesByPowerDifferenceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseUpToThreeNonlandPermanentsThenOpponentChoosesOneEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.CopySpellForEachOtherCreatureWithManaEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
@@ -129,8 +128,6 @@ public class MultiPermanentChoiceHandlerService {
             createTokenCopiesOfSaddledCreatureEffectHandler;
     private final ChooseTwoCreaturesByPowerDifferenceEffectHandler chooseTwoCreaturesByPowerDifferenceEffectHandler;
     private final ChoosePermanentsEffectHandler choosePermanentsEffectHandler;
-    private final CopySpellForEachOtherCreatureWithManaEffectHandler
-            copySpellForEachOtherCreatureWithManaEffectHandler;
     private final ReturnChosenPermanentsToHandEffectHandler returnChosenPermanentsToHandEffectHandler;
     private final PhaseOutUpToNControlledPermanentsEffectHandler phaseOutUpToNControlledPermanentsEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
@@ -152,12 +149,9 @@ public class MultiPermanentChoiceHandlerService {
     private final com.github.laxika.magicalvibes.service.effect.normalfx.TapUntapSupport tapUntapSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.MakeCreatureUnblockableEffectHandler
             makeCreatureUnblockableEffectHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.KillingWaveEffectHandler killingWaveEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
             .EachPlayerChoosesCreaturePutsVowCounterThenSacrificesRestEffectHandler
             vowCounterCreatureChoiceHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .EachCreatureControllerSacrificesPermanentUnlessPaysEffectHandler fadeAwayEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.EquipoiseSupport equipoiseSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
             .ChooseCreatureForEachPlayerThenSacrificeNonsharingCreaturesEffectHandler winnowingHandler;
@@ -239,16 +233,6 @@ public class MultiPermanentChoiceHandlerService {
         if (permanentIds.isEmpty()
                 && multiPermanentChoice.context() instanceof MultiPermanentChoiceContext.UntapChosenPermanent) {
             throw new IllegalStateException("Must choose a permanent to untap");
-        }
-        if (multiPermanentChoice.context() instanceof MultiPermanentChoiceContext.FadeAwayKeep keep) {
-            var pool = new com.github.laxika.magicalvibes.model.ManaPool(gameData.playerManaPools.get(playerId));
-            var cost = new com.github.laxika.magicalvibes.model.ManaCost(keep.manaCost());
-            for (int i = 0; i < permanentIds.size(); i++) {
-                if (!cost.canPayResolutionCost(pool)) {
-                    throw new IllegalStateException("Not enough mana to pay for the selected creatures");
-                }
-                cost.payResolutionCost(pool);
-            }
         }
 
         Set<UUID> uniqueIds = new HashSet<>(permanentIds);
@@ -394,7 +378,7 @@ public class MultiPermanentChoiceHandlerService {
             throw new IllegalStateException("Exactly two creatures must be selected");
         }
         if (context instanceof MultiPermanentChoiceContext.ChoosePermanents choice) {
-            choosePermanentsEffectHandler.validateChoice(gameData, permanentIds, choice);
+            choosePermanentsEffectHandler.validateChoice(gameData, playerId, permanentIds, choice);
         }
         if (context instanceof MultiPermanentChoiceContext.TargetPlayerSacrificesCreatureAndPlaneswalker ctx) {
             if (permanentIds.size() != ctx.requiredCount()) {
@@ -506,11 +490,6 @@ public class MultiPermanentChoiceHandlerService {
             })) {
                 throw new IllegalStateException("A selected permanent is no longer a Plains");
             }
-        }
-        if (context instanceof MultiPermanentChoiceContext.FadeAwaySacrifice fadeAway
-                && permanentIds.size() != fadeAway.requiredCount()) {
-            throw new IllegalStateException("Must select exactly " + fadeAway.requiredCount()
-                    + " permanents to sacrifice");
         }
         if (context instanceof MultiPermanentChoiceContext.PutPermanentsOnTopOfOwnersLibraries
                 && !new HashSet<>(permanentIds).equals(new HashSet<>(validIds))) {
@@ -745,9 +724,6 @@ public class MultiPermanentChoiceHandlerService {
             preEntryChoiceSupport.completeCounterRemoval(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.PayManaPerCreatureUntap ctx) {
             handlePayManaPerCreatureUntap(gameData, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.CopySpellForEachOtherCreatureWithMana ctx) {
-            copySpellForEachOtherCreatureWithManaEffectHandler.completeChoice(gameData, permanentIds, ctx);
-            inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
         } else if (context instanceof MultiPermanentChoiceContext.StaticOrbUntap ctx) {
             handleStaticOrbUntap(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.ExileTetraviteTokensPutCountersOnSource ctx) {
@@ -1310,11 +1286,6 @@ public class MultiPermanentChoiceHandlerService {
      * the immutable context and only work out the rest before that sacrifice. The "keep the chosen, destroy the rest"
      * context {@link MultiPermanentChoiceContext.DestroyRestChoice} keeps its kept permanents in the immutable
      * context and ends in a {@link DestructionSupport#destroyBatch} batch, which asks the whole batch first.
-     * {@link MultiPermanentChoiceContext.KillingWaveKeep},
-     * {@link MultiPermanentChoiceContext.FadeAwayKeep} and {@link MultiPermanentChoiceContext.FadeAwaySacrifice}
-     * keep their picks in the immutable context and only prompt the next player before their
-     * {@link DestructionSupport#performSimultaneousSacrifice}; their life or mana payments and
-     * decision log lines come only after the batch's death replacements have been asked.
      * {@link MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice} keeps the lands
      * chosen so far in the immutable context and only prompts for the next basic land type before its
      * {@link DestructionSupport#destroyBatch} batch, and
@@ -1341,9 +1312,6 @@ public class MultiPermanentChoiceHandlerService {
                 || context instanceof MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice
                 || context instanceof MultiPermanentChoiceContext.WinnowingChoice
                 || context instanceof MultiPermanentChoiceContext.DestroyRestChoice
-                || context instanceof MultiPermanentChoiceContext.KillingWaveKeep
-                || context instanceof MultiPermanentChoiceContext.FadeAwayKeep
-                || context instanceof MultiPermanentChoiceContext.FadeAwaySacrifice
                 || context instanceof MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice
                 || context instanceof MultiPermanentChoiceContext.DestroyUpToOneNonbasicLandPerPlayerChoice
                 || context instanceof MultiPermanentChoiceContext.ResolutionCostPayment payment
@@ -1422,18 +1390,6 @@ public class MultiPermanentChoiceHandlerService {
             }
             case MultiPermanentChoiceContext.DestroyRestChoice ctx -> {
                 handleDestroyRestChoice(gameData, permanentIds, ctx);
-                return;
-            }
-            case MultiPermanentChoiceContext.KillingWaveKeep ctx -> {
-                handleKillingWaveKeep(gameData, permanentIds, ctx);
-                return;
-            }
-            case MultiPermanentChoiceContext.FadeAwayKeep ctx -> {
-                handleFadeAwayKeep(gameData, permanentIds, ctx);
-                return;
-            }
-            case MultiPermanentChoiceContext.FadeAwaySacrifice ctx -> {
-                handleFadeAwaySacrifice(gameData, permanentIds, ctx);
                 return;
             }
             case MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice ctx -> {
@@ -2141,41 +2097,6 @@ public class MultiPermanentChoiceHandlerService {
         inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 
-    private void handleKillingWaveKeep(GameData gameData, List<UUID> permanentIds,
-                                       MultiPermanentChoiceContext.KillingWaveKeep context) {
-        killingWaveEffectHandler.completeKeepChoice(gameData, permanentIds, context);
-
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-
-        permanentRemovalService.removeOrphanedAuras(gameData);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleFadeAwayKeep(GameData gameData, List<UUID> permanentIds,
-                                    MultiPermanentChoiceContext.FadeAwayKeep context) {
-        fadeAwayEffectHandler.completeKeepChoice(gameData, permanentIds, context);
-
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-
-        permanentRemovalService.removeOrphanedAuras(gameData);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleFadeAwaySacrifice(GameData gameData, List<UUID> permanentIds,
-                                         MultiPermanentChoiceContext.FadeAwaySacrifice context) {
-        fadeAwayEffectHandler.completeSacrificeChoice(gameData, permanentIds, context);
-
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-
-        permanentRemovalService.removeOrphanedAuras(gameData);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
 
 
 

@@ -583,16 +583,26 @@ public sealed interface MultiPermanentChoiceContext {
     /**
      * The choice of a {@code ChoosePermanentsEffect}: at least {@code minimum} of the offered. Of one by each of several
      * players that may choose none, {@code chooserId} makes this choice, {@code chosenBefore} is who chose what in the
-     * choices before this one and {@code laterChoices} who makes each choice after it and what it offers.
+     * choices before this one and {@code laterChoices} who makes each choice after it and what it offers. Of a choice
+     * each player makes of which of their objects to pay for, {@code askedAbout} is how many each chooser was asked
+     * about as it resolved ({@code ChoosePermanentsEffect.PaidFor}); empty otherwise.
      */
     record ChoosePermanents(com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect effect, int minimum,
                             UUID chooserId, List<StepOutcome.Choice> chosenBefore,
-                            List<PermanentChoiceContext.RecordChosenPermanents.Offer> laterChoices)
+                            List<PermanentChoiceContext.RecordChosenPermanents.Offer> laterChoices,
+                            java.util.Map<UUID, Integer> askedAbout)
             implements MultiPermanentChoiceContext {
 
         public ChoosePermanents {
             chosenBefore = List.copyOf(chosenBefore);
             laterChoices = List.copyOf(laterChoices);
+            askedAbout = java.util.Map.copyOf(askedAbout);
+        }
+
+        public ChoosePermanents(com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect effect, int minimum,
+                                UUID chooserId, List<StepOutcome.Choice> chosenBefore,
+                                List<PermanentChoiceContext.RecordChosenPermanents.Offer> laterChoices) {
+            this(effect, minimum, chooserId, chosenBefore, laterChoices, java.util.Map.of());
         }
 
         public ChoosePermanents(com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect effect, int minimum) {
@@ -737,12 +747,6 @@ public sealed interface MultiPermanentChoiceContext {
             implements MultiPermanentChoiceContext {
     }
 
-    /** Feather, Radiant Arbiter: choose creatures to receive spell copies and pay per creature. */
-    record CopySpellForEachOtherCreatureWithMana(
-            com.github.laxika.magicalvibes.model.effect.CopySpellForEachOtherCreatureWithManaEffect effect)
-            implements MultiPermanentChoiceContext {
-    }
-
     /**
      * Tetravus second upkeep trigger: exile the chosen tokens (each of which must be a token
      * {@code sourcePermanentId} created, tracked in {@code GameData.sourceCreatedTokens}), then put
@@ -775,18 +779,6 @@ public sealed interface MultiPermanentChoiceContext {
         }
     }
 
-    /**
-     * Killing Wave: the choosing player selected creatures they control to keep by paying
-     * {@code xValue} life each (capped by affordable life at begin time). Choices accumulate across
-     * APNAP players in {@code accumulatedKeepIds}; {@code remainingPlayerIds} still need to choose.
-     * After the last chooser, all life is paid and non-kept creatures are sacrificed simultaneously.
-     */
-    record KillingWaveKeep(UUID choosingPlayerId, int xValue, String sourceName,
-                           java.util.List<UUID> remainingPlayerIds,
-                           java.util.List<UUID> accumulatedKeepIds, UUID sourceControllerId)
-            implements MultiPermanentChoiceContext {
-    }
-
     /** Promise of Loyalty: each player chose the creature that receives a vow counter and survives. */
     record EachPlayerChoosesCreaturePutsVowCounterChoice(
             StackEntry resolvingEntry, java.util.List<UUID> playerIds, int playerIndex,
@@ -797,24 +789,6 @@ public sealed interface MultiPermanentChoiceContext {
             playerIds = List.copyOf(playerIds);
             keptIds = List.copyOf(keptIds);
         }
-    }
-
-    /** Fade Away: the player selected creatures whose controllers will pay instead of sacrificing. */
-    record FadeAwayKeep(UUID choosingPlayerId, java.util.List<UUID> creatureIds,
-                        java.util.List<UUID> remainingPlayerIds,
-                        java.util.List<UUID> accumulatedKeepIds,
-                        java.util.List<UUID> accumulatedSacrificeIds,
-                        UUID sourceControllerId, String sourceName, String manaCost)
-            implements MultiPermanentChoiceContext {
-    }
-
-    /** Fade Away: the player selected the permanents sacrificed for the creatures not paid for. */
-    record FadeAwaySacrifice(UUID choosingPlayerId, java.util.List<UUID> creatureIds,
-                             int requiredCount, java.util.List<UUID> remainingPlayerIds,
-                             java.util.List<UUID> accumulatedKeepIds,
-                             java.util.List<UUID> accumulatedSacrificeIds,
-                             UUID sourceControllerId, String sourceName, String manaCost)
-            implements MultiPermanentChoiceContext {
     }
 
     /**
