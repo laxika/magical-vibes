@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.BattlefieldAndGraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.GraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
@@ -337,14 +338,6 @@ public class GraveyardTargetingService {
 
     public void handleUpToNGraveyardSpellTargeting(GameData gameData, UUID controllerId, Card card,
                                                     StackEntryType entryType, CardPredicate filter, int maxTargetsCap,
-                                                    List<CardEffect> spellEffects, GraveyardSearchScope source,
-                                                    boolean singleGraveyard) {
-        handleUpToNGraveyardSpellTargeting(gameData, controllerId, card, entryType, filter, maxTargetsCap,
-                spellEffects, 0, false, false, source, singleGraveyard, null, null);
-    }
-
-    public void handleUpToNGraveyardSpellTargeting(GameData gameData, UUID controllerId, Card card,
-                                                    StackEntryType entryType, CardPredicate filter, int maxTargetsCap,
                                                     List<CardEffect> spellEffects, GraveyardSearchScope source) {
         handleUpToNGraveyardSpellTargeting(gameData, controllerId, card, entryType, filter, maxTargetsCap,
                 spellEffects, 0, false, false, source, false, null, null);
@@ -500,7 +493,7 @@ public class GraveyardTargetingService {
                 returnEffect.fromBattlefieldThisTurn(), returnEffect.source(),
                 returnEffect.singleGraveyard(), null,
                 returnEffect.hasTotalManaValueCap() ? returnEffect.maxTotalManaValue() : null,
-                graveyardTargetFilterFor(card, returnEffect));
+                graveyardTargetFilterFor(card, returnEffect), null);
     }
 
     public void handleUpToNGraveyardSpellTargeting(GameData gameData, UUID controllerId, Card card,
@@ -513,7 +506,7 @@ public class GraveyardTargetingService {
                 returnEffect.fromBattlefieldThisTurn(), returnEffect.source(),
                 returnEffect.singleGraveyard(), xValue,
                 returnEffect.hasTotalManaValueCap() ? returnEffect.maxTotalManaValue() : null,
-                graveyardTargetFilterFor(card, returnEffect));
+                graveyardTargetFilterFor(card, returnEffect), null);
     }
 
     private void handleUpToNGraveyardSpellTargeting(GameData gameData, UUID controllerId, Card card,
@@ -526,7 +519,7 @@ public class GraveyardTargetingService {
                                                      Integer xValue) {
         handleUpToNGraveyardSpellTargeting(gameData, controllerId, card, entryType, filter, maxTargetsCap,
                 spellEffects, minTargets, requireSharedCreatureType, fromBattlefieldThisTurn, source,
-                singleGraveyard, xValue, null, null);
+                singleGraveyard, xValue, null, null, null);
     }
 
     private void handleUpToNGraveyardSpellTargeting(GameData gameData, UUID controllerId, Card card,
@@ -540,7 +533,21 @@ public class GraveyardTargetingService {
                                                       Integer maxTotalManaValue) {
         handleUpToNGraveyardSpellTargeting(gameData, controllerId, card, entryType, filter, maxTargetsCap,
                 spellEffects, minTargets, requireSharedCreatureType, fromBattlefieldThisTurn, source,
-                singleGraveyard, xValue, maxTotalManaValue, null);
+                singleGraveyard, xValue, maxTotalManaValue, null, null);
+    }
+
+    /**
+     * Asks the caster for the spell's "up to N target cards in graveyards" ({@code targets}), from one graveyard where
+     * it says so, and with total power no more than its cap where it has one ("any number of target creature cards
+     * with total power 10 or less", Reunion of the House).
+     */
+    public void handleTargetGraveyardCardsSpellTargeting(GameData gameData, UUID controllerId, Card card,
+                                                         StackEntryType entryType,
+                                                         CardSubject.TargetGraveyardCards targets,
+                                                         List<CardEffect> spellEffects) {
+        handleUpToNGraveyardSpellTargeting(gameData, controllerId, card, entryType, targets.filter(),
+                targets.maxTargets(), spellEffects, 0, false, false, targets.scope(), targets.singleGraveyard(),
+                null, null, null, targets.maxTotalPower());
     }
 
     private void handleUpToNGraveyardSpellTargeting(GameData gameData, UUID controllerId, Card card,
@@ -552,7 +559,8 @@ public class GraveyardTargetingService {
                                                       boolean singleGraveyard,
                                                       Integer xValue,
                                                       Integer maxTotalManaValue,
-                                                      GraveyardCardPredicateTargetFilter targetGroupFilter) {
+                                                      GraveyardCardPredicateTargetFilter targetGroupFilter,
+                                                      Integer maxTotalPower) {
         List<Card> matchingCards = new ArrayList<>();
         List<UUID> graveyardOwners = switch (source) {
             case CONTROLLERS_GRAVEYARD -> List.of(controllerId);
@@ -622,6 +630,10 @@ public class GraveyardTargetingService {
         if (maxTotalManaValue != null) {
             playerInputService.beginMultiGraveyardChoiceWithMaximumManaValue(
                     gameData, controllerId, matchingCards, maxTargets, minTargets, maxTotalManaValue, prompt);
+        } else if (maxTotalPower != null) {
+            playerInputService.beginMultiGraveyardChoiceWithMaximumPower(gameData, controllerId, matchingCards,
+                    maxTargets, minTargets, maxTotalPower, prompt.substring(0, prompt.length() - 1)
+                            + " with total power " + maxTotalPower + " or less.");
         } else {
             playerInputService.beginMultiGraveyardChoice(gameData, controllerId, matchingCards, maxTargets,
                     minTargets, prompt);

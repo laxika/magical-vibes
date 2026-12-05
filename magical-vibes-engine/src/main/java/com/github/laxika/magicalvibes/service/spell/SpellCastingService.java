@@ -996,7 +996,7 @@ public class SpellCastingService {
 
     /**
      * Asks the caster for the spell's "up to N target cards in graveyards" ({@code targets}), from one graveyard where
-     * it says so; the answer finishes the cast. Returns {@code false}, asking nothing, when no card can be targeted:
+     * it says so, and within its total power cap where it has one; the answer finishes the cast. Returns {@code false}, asking nothing, when no card can be targeted:
      * the spell is cast with no target, as "up to" allows (CR 601.2c).
      */
     private boolean beginTargetGraveyardCardsChoice(GameData gameData, UUID playerId, Card card,
@@ -1014,8 +1014,8 @@ public class SpellCastingService {
         if (!anyTargetable) {
             return false;
         }
-        graveyardTargetingService.handleUpToNGraveyardSpellTargeting(gameData, playerId, card, entryType,
-                targets.filter(), targets.maxTargets(), spellEffects, targets.scope(), targets.singleGraveyard());
+        graveyardTargetingService.handleTargetGraveyardCardsSpellTargeting(gameData, playerId, card, entryType,
+                targets, spellEffects);
         return true;
     }
 

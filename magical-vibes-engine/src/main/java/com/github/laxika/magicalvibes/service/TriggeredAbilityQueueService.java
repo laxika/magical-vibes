@@ -39,6 +39,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.OptionalTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.GraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
@@ -1647,12 +1648,8 @@ public class TriggeredAbilityQueueService {
             String prompt = pending.sourceCard().getName() + "'s ability — Choose " + countLabel + filterLabel
                     + (maxTargets == 1 ? "" : "s") + " from " + zoneLabel + ".";
             // "Any number of target creature cards with total power 10 or less" (Nethroi, Apex of Death).
-            Integer maxTotalPower = pending.effects().stream()
-                    .map(CardEffect::graveyardCardChoice)
-                    .filter(java.util.Objects::nonNull)
-                    .map(GraveyardCardChoosingEffect::graveyardChoiceMaxTotalPower)
-                    .filter(java.util.Objects::nonNull)
-                    .findFirst().orElse(null);
+            CardSubject.TargetGraveyardCards namedTargets = EffectResolution.targetGraveyardCards(pending.effects());
+            Integer maxTotalPower = namedTargets == null ? null : namedTargets.maxTotalPower();
             if (aggregateManaValueCap != null) {
                 prompt = prompt.substring(0, prompt.length() - 1)
                         + " with total mana value " + aggregateManaValueCap + " or less.";
@@ -1661,7 +1658,8 @@ public class TriggeredAbilityQueueService {
                         aggregateManaValueCap, prompt);
             } else if (maxTotalPower != null) {
                 playerInputService.beginMultiGraveyardChoiceWithMaximumPower(gameData, pending.controllerId(),
-                        matchingCards, maxTargets, minTargets, maxTotalPower, prompt);
+                        matchingCards, maxTargets, minTargets, maxTotalPower, prompt.substring(0, prompt.length() - 1)
+                                + " with total power " + maxTotalPower + " or less.");
             } else {
                 playerInputService.beginMultiGraveyardChoice(gameData, pending.controllerId(), matchingCards,
                         maxTargets, minTargets, prompt);

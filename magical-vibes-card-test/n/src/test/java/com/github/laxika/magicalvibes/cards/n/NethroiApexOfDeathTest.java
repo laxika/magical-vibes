@@ -38,6 +38,7 @@ class NethroiApexOfDeathTest extends BaseCardTest {
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactly(bear.getId(), hillGiant.getId(), secondBear.getId());
+        assertThat(choice.maxTotalPower()).isEqualTo(10);
 
         harness.handleMultipleCardsChosen(player1,
                 List.of(bear.getId(), hillGiant.getId(), secondBear.getId()));

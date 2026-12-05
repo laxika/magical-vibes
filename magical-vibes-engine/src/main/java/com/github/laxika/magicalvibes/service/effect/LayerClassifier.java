@@ -36,8 +36,6 @@ import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentBecomesType
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GainActivatedAbilitiesOfOwnCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.GainActivatedAbilitiesOfExiledCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.GainActivatedAndTriggeredAbilitiesOfExiledCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.GainAbilitiesOfLastChosenExiledCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ShareLoyaltyAbilitiesWithOtherPlaneswalkersEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetCreatureWhileMonarchEffect;
@@ -379,10 +377,6 @@ public final class LayerClassifier {
                         ((GainKeywordsOfCreatureCardsExiledWithSourceEffect) effect).recipient()
                                 instanceof PermanentSubject.Source, false)));
         map.put(GainActivatedAbilitiesOfExiledCardsEffect.class,
-                fixedCharacteristicDefining(Layer.L6_ABILITIES));
-        map.put(GainActivatedAndTriggeredAbilitiesOfExiledCardsEffect.class,
-                fixedCharacteristicDefining(Layer.L6_ABILITIES));
-        map.put(GainAbilitiesOfLastChosenExiledCardEffect.class,
                 fixedCharacteristicDefining(Layer.L6_ABILITIES));
         map.put(GainActivatedAbilitiesOfOwnCreaturesEffect.class,
                 fixed(Layer.L6_ABILITIES));

@@ -53,10 +53,14 @@ import java.util.Objects;
  *                    are chosen from each owner's cards on their own, one owner after another in turn order
  * @param choosers    how each player {@code chooser} names makes this choice ({@link #eachChooses},
  *                    {@link #eachChoosesADifferentOne}); {@code null} for one player choosing
+ * @param maxTotalPower "any number of other creature cards with total power X or less from your graveyard": the most
+ *                    the chosen cards' powers, as they are in the graveyard, may add up to, worked out as the step
+ *                    resolves ({@link #withTotalPowerAtMost}); {@code null} for no cap. Only of one player's single
+ *                    choice among graveyard cards
  */
 public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
                                boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
-                               boolean fromEach, Choosers choosers)
+                               boolean fromEach, Choosers choosers, DynamicAmount maxTotalPower)
         implements CardEffect {
 
     /**
@@ -133,6 +137,26 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
             throw new IllegalArgumentException("Players choose among each other's cards only in a zone all may see: "
                     + cards);
         }
+        if (maxTotalPower != null && (chooser == null || !each.isEmpty() || fromEach || choosers != null)) {
+            throw new IllegalArgumentException("A total power cap is of one player's single choice");
+        }
+    }
+
+    /** A choice with no total power cap. */
+    public ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
+                            boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
+                            boolean fromEach, Choosers choosers) {
+        this(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach, choosers, null);
+    }
+
+    /**
+     * "Any number of other creature cards with total power X or less": this choice, the chosen cards' powers adding up
+     * to no more than {@code max}, worked out as the step resolves (a power read from the graveyard, as the cards are
+     * there).
+     */
+    public ChooseCardEffect withTotalPowerAtMost(DynamicAmount max) {
+        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
+                choosers, Objects.requireNonNull(max, "max"));
     }
 
     /** One player's choice, or one from each owner's cards ({@link #fromEachOwner}). */
@@ -201,7 +225,8 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
 
     /** This choice, not offering a card again once it is chosen for one of the qualities. */
     public ChooseCardEffect offeringEachOnce() {
-        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, true, fromEach, choosers);
+        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, true, fromEach, choosers,
+                maxTotalPower);
     }
 
     /** The controller's choice. */
@@ -218,7 +243,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
     /** "Its controller may put ... from their hand": this choice made by the player {@code player} names. */
     public ChooseCardEffect by(PlayerSubject player) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, player, offeredOnce, fromEach,
-                choosers);
+                choosers, maxTotalPower);
     }
 
     /** The player whose cards are chosen among, where that is a target. */

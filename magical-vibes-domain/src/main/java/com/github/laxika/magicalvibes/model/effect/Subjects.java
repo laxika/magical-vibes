@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesNameWithCardsPredicate;
@@ -558,6 +559,14 @@ public final class Subjects {
      */
     public static CardSubject exiledWithSourceUnlinked(CardPredicate filter) {
         return new CardSubject.ExiledWithSource(null, filter, CardSubject.ExiledWithSource.UNLINKED);
+    }
+
+    /**
+     * "The last chosen card" of "choose a creature card exiled with this" (Koh, the Face Stealer): the card the
+     * source's {@link LinkedChoice#CHOSEN_EXILED_CARD} last chose, while it is still exiled with the source.
+     */
+    public static CardSubject lastChosenExiledWithSource() {
+        return new CardSubject.LinkedChosen(exiledWithSource(), LinkedChoice.CHOSEN_EXILED_CARD);
     }
 
     /** "The top card of the face-down pile exiled with this": {@code topOf(exiledWithSource())}. */

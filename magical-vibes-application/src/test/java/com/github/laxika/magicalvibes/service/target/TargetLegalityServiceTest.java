@@ -74,6 +74,7 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsPermanentPre
 import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsYouOrCreatureYouControlPredicate;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryTargetsYourPermanentPredicate;
@@ -2058,6 +2059,41 @@ class TargetLegalityServiceTest {
             when(gameQueryService.findCardInGraveyardById(gd, cardInGY.getId())).thenReturn(cardInGY);
 
             assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isFalse();
+        }
+
+        @Test
+        @DisplayName("graveyard card targets with a total power cap stay legal while their powers fit under it")
+        void totalPowerCappedTargetsStayLegalWithinTheCap() {
+            StackEntry entry = totalPowerCappedReturn(6, 4);
+
+            assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isFalse();
+        }
+
+        @Test
+        @DisplayName("graveyard card targets whose total power grew past the cap are all illegal")
+        void totalPowerCappedTargetsAreAllIllegalPastTheCap() {
+            StackEntry entry = totalPowerCappedReturn(7, 4);
+
+            assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isTrue();
+        }
+
+        private StackEntry totalPowerCappedReturn(int firstPower, int secondPower) {
+            Card first = createCreature("First", CardColor.GREEN);
+            Card second = createCreature("Second", CardColor.GREEN);
+            Card spell = new Card();
+            spell.setName("Reunion");
+            spell.setType(CardType.SORCERY);
+            var put = new PutCardsOntoBattlefieldEffect(Subjects.targetGraveyardCards(
+                    new CardTypePredicate(CardType.CREATURE), GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 99)
+                    .withTotalPowerAtMost(10));
+            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, spell, player1Id, "Reunion",
+                    List.of(put), 0, null, null, Map.of(), null, List.of(first.getId(), second.getId()), List.of());
+            when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
+            when(gameQueryService.findCardInGraveyardById(gd, first.getId())).thenReturn(first);
+            when(gameQueryService.findCardInGraveyardById(gd, second.getId())).thenReturn(second);
+            when(gameQueryService.getEffectiveCardPower(gd, first)).thenReturn(firstPower);
+            when(gameQueryService.getEffectiveCardPower(gd, second)).thenReturn(secondPower);
+            return entry;
         }
 
         @Test

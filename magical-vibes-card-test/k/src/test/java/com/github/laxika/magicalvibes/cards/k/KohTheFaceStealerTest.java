@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -26,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class KohTheFaceStealerTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Enters and exiles another target creature")
     void entersAndExilesAnotherTargetCreature() {
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new KohTheFaceStealer()));
@@ -42,6 +44,7 @@ class KohTheFaceStealerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chooses an exiled creature and copies its activated ability")
     void choosesAnExiledCreatureAndCopiesItsActivatedAbility() {
         Permanent koh = addCreatureReady(player1, new KohTheFaceStealer());
         Card bears = new GrizzlyBears();
@@ -65,6 +68,7 @@ class KohTheFaceStealerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Copies triggered abilities of the chosen creature")
     void copiesTriggeredAbilitiesOfTheChosenCreature() {
         Permanent koh = addCreatureReady(player1, new KohTheFaceStealer());
         Card soulWarden = new SoulWarden();
@@ -80,6 +84,7 @@ class KohTheFaceStealerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May exile another nontoken creature that dies")
     void mayExileAnotherNontokenCreatureThatDies() {
         Permanent koh = addCreatureReady(player1, new KohTheFaceStealer());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
@@ -99,6 +104,7 @@ class KohTheFaceStealerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can enter without exiling a creature")
     void canEnterWithoutExilingACreature() {
         addCreatureReady(player2, new GrizzlyBears());
         harness.castFromHand(player1, new KohTheFaceStealer(), "{4}{B}{B}");
@@ -113,6 +119,7 @@ class KohTheFaceStealerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can pay life with no creature cards exiled")
     void canPayLifeWithNoCreatureCardsExiled() {
         addCreatureReady(player1, new KohTheFaceStealer());
 
@@ -125,6 +132,7 @@ class KohTheFaceStealerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can decline exiling a dying creature")
     void canDeclineExilingADyingCreature() {
         Permanent koh = addCreatureReady(player1, new KohTheFaceStealer());
         Permanent target = addCreatureReady(player2, new GrizzlyBears());
@@ -139,6 +147,7 @@ class KohTheFaceStealerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Choosing another card replaces previously gained abilities")
     void choosingAnotherCardReplacesPreviouslyGainedAbilities() {
         Permanent koh = addCreatureReady(player1, new KohTheFaceStealer());
         Card sorcerer = new ProdigalSorcerer();
@@ -160,6 +169,7 @@ class KohTheFaceStealerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Loses gained abilities when the chosen card leaves exile")
     void losesGainedAbilitiesWhenTheChosenCardLeavesExile() {
         Permanent koh = addCreatureReady(player1, new KohTheFaceStealer());
         Card sorcerer = new ProdigalSorcerer();
@@ -181,6 +191,7 @@ class KohTheFaceStealerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Sees other creatures die simultaneously with it")
     void seesOtherCreaturesDieSimultaneouslyWithIt() {
         Permanent koh = addCreatureReady(player1, new KohTheFaceStealer());
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
@@ -198,6 +209,7 @@ class KohTheFaceStealerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A copied linked return ability cannot return cards exiled by Koh's own abilities")
     void copiedLinkedReturnAbilityCannotReturnCardsExiledByKohsOwnAbilities() {
         Permanent koh = addCreatureReady(player1, new KohTheFaceStealer());
         Card sisters = new SistersOfStoneDeath();

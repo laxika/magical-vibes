@@ -30,6 +30,7 @@ import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -2948,6 +2949,26 @@ class SubjectResolutionServiceTest extends BaseCardTest {
 
             assertThat(named(source, Subjects.exiledWithSourceBy("printed", null))).containsExactly(printed);
             assertThat(named(source, Subjects.exiledWithSource())).containsExactlyInAnyOrder(printed, gained);
+        }
+
+        @Test
+        @DisplayName("lastChosenExiledWithSource names the card the linked choice last chose while it is still exiled with the source")
+        void lastChosenExiledWithSourceNamesTheChosenCardWhileExiled() {
+            Permanent source = addCreatureReady(player1, new GrizzlyBears());
+            Card chosen = new HillGiant();
+            Card other = new GrizzlyBears();
+            gd.addToExile(player2.getId(), chosen, source.getId());
+            gd.addToExile(player2.getId(), other, source.getId());
+
+            assertThat(named(source, Subjects.lastChosenExiledWithSource())).isEmpty();
+
+            source.setLinkedChoice(LinkedChoice.CHOSEN_EXILED_CARD, chosen.getId());
+
+            assertThat(named(source, Subjects.lastChosenExiledWithSource())).containsExactly(chosen);
+
+            gd.removeFromExile(chosen.getId());
+
+            assertThat(named(source, Subjects.lastChosenExiledWithSource())).isEmpty();
         }
 
         @Test

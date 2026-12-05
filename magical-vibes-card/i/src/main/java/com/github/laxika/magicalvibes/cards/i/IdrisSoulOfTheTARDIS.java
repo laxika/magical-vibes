@@ -10,7 +10,9 @@ import com.github.laxika.magicalvibes.model.amount.ImprintedCardManaValue;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilSourceLeavesEffect;
-import com.github.laxika.magicalvibes.model.effect.GainActivatedAndTriggeredAbilitiesOfExiledCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
+import com.github.laxika.magicalvibes.model.effect.GainActivatedAbilitiesOfExiledCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
@@ -40,7 +42,8 @@ public class IdrisSoulOfTheTARDIS extends Card {
                 new PermanentIsArtifactPredicate(), "Target must be an artifact you control"))
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
                         new ExileTargetPermanentUntilSourceLeavesEffect(true, artifactYouControl));
-        addStaticEffect(new GainActivatedAndTriggeredAbilitiesOfExiledCardsEffect());
+        addStaticEffect(GainActivatedAbilitiesOfExiledCardsEffect.andTriggered(
+                Subjects.exiledWithSourceBy(CardSubject.ExiledWithSource.IMPRINT, null)));
         addStaticEffect(BoostEffect.self(
                 new ImprintedCardManaValue(), new ImprintedCardManaValue()));
     }

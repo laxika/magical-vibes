@@ -314,6 +314,16 @@ public class SubjectResolutionService {
             case CardSubject.ExiledAsCost ignored -> exiledAsCost(gameData, entry);
             case CardSubject.ExiledWithSource with -> exiledWithSource(gameData, entry, effect, with);
             case CardSubject.TopOf top -> locatedCards(gameData, entry, effect, top.cards()).stream().limit(1).toList();
+            case CardSubject.LinkedChosen chosen -> {
+                Permanent source = entry.getSourcePermanentId() == null ? null
+                        : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
+                if (source == null) {
+                    source = entry.getSourcePermanentSnapshot();
+                }
+                UUID chosenId = source == null ? null : source.getLinkedChoice(chosen.choice());
+                yield chosenId == null ? List.of() : locatedCards(gameData, entry, effect, chosen.cards()).stream()
+                        .filter(located -> chosenId.equals(located.card().getId())).toList();
+            }
             case CardSubject.Except except -> {
                 Set<UUID> excluded = new LinkedHashSet<>();
                 locatedCards(gameData, entry, effect, except.excluded()).forEach(out -> excluded.add(out.card().getId()));
@@ -1894,6 +1904,8 @@ public class SubjectResolutionService {
      *   <li>{@link CardSubject.InGraveyards}: the matching cards in the graveyards of the players it names, in turn
      *       order, no token (CR 108.2b);</li>
      *   <li>{@link CardSubject.TopmostInLibrary}: in each named library the first card from the top that matches;</li>
+     *   <li>{@link CardSubject.LinkedChosen}: of the cards its static form names, the one {@code source}'s linked
+     *       choice last chose;</li>
      *   <li>{@link CardSubject.ExiledAsCost}: the cards exiled to pay the cost of the spell {@code source} was with
      *       delve (CR 702.66a), wherever they are now, located as exiled.</li>
      * </ul>
@@ -1930,6 +1942,14 @@ public class SubjectResolutionService {
                             break;
                         }
                     }
+                }
+            }
+            case CardSubject.LinkedChosen chosen -> {
+                UUID chosenId = source == null ? null : source.getLinkedChoice(chosen.choice());
+                if (chosenId != null) {
+                    namedCards(gameData, source, controllerId, chosen.cards(), reads).stream()
+                            .filter(located -> chosenId.equals(located.card().getId()))
+                            .forEach(named::add);
                 }
             }
             case CardSubject.ExiledAsCost ignored -> {

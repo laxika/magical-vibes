@@ -31,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class IdrisSoulOfTheTARDISTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Exiles artifact and gets its mana value and activated ability")
     void exilesArtifactAndGetsItsManaValueAndActivatedAbility() {
         Permanent bauble = harness.addToBattlefieldAndReturn(player1, new ConjurersBauble());
         castIdris(bauble.getId());
@@ -51,6 +52,7 @@ class IdrisSoulOfTheTARDISTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Gains triggered ability of exiled artifact")
     void gainsTriggeredAbilityOfExiledArtifact() {
         Permanent station = harness.addToBattlefieldAndReturn(player1, new GrindingStation());
         station.tap();
@@ -68,6 +70,7 @@ class IdrisSoulOfTheTARDISTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can decline the inherited untap trigger")
     void canDeclineTheInheritedUntapTrigger() {
         Permanent station = harness.addToBattlefieldAndReturn(player1, new GrindingStation());
         castIdris(station.getId());
@@ -83,6 +86,7 @@ class IdrisSoulOfTheTARDISTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Rejects a nonartifact choice during resolution")
     void rejectsNonArtifactChoiceDuringResolution() {
         Permanent river = harness.addToBattlefieldAndReturn(player1, new RiverSong());
         Permanent ring = harness.addToBattlefieldAndReturn(player1, new SolRing());
@@ -99,6 +103,7 @@ class IdrisSoulOfTheTARDISTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can enter without an artifact to exile")
     void canEnterWithoutAnArtifactToExile() {
         harness.addToBattlefield(player2, new SolRing());
         harness.castFromHand(player1, new IdrisSoulOfTheTARDIS(), "{1}{U}{R}");
@@ -110,6 +115,7 @@ class IdrisSoulOfTheTARDISTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Enters with three time counters before imprint resolves")
     void entersWithThreeTimeCountersBeforeImprintResolves() {
         harness.addToBattlefield(player1, new SolRing());
         harness.castFromHand(player1, new IdrisSoulOfTheTARDIS(), "{1}{U}{R}");
@@ -120,6 +126,7 @@ class IdrisSoulOfTheTARDISTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Vanishes on third upkeep and returns the artifact")
     void vanishesOnThirdUpkeepAndReturnsTheArtifact() {
         Permanent ring = harness.addToBattlefieldAndReturn(player1, new SolRing());
         castIdris(ring.getId());
@@ -143,6 +150,7 @@ class IdrisSoulOfTheTARDISTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Loses bonus when the imprinted card leaves exile")
     void losesBonusWhenTheImprintedCardLeavesExile() {
         SolRing card = new SolRing();
         Permanent ring = harness.addToBattlefieldAndReturn(player1, card);
@@ -158,6 +166,7 @@ class IdrisSoulOfTheTARDISTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiling an artifact token does not grant its mana value bonus")
     void exilingAnArtifactTokenDoesNotGrantItsManaValueBonus() {
         SolRing token = new SolRing();
         token.setToken(true);

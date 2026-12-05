@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.ChangeColorTextEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -108,7 +109,8 @@ public final class EffectResolution {
     /**
      * The "up to N target cards in graveyards" a spell's steps name ({@link CardSubject.TargetGraveyardCards}), which the
      * cast path asks for as the spell is cast; {@code null} when no step names one. The steps looked into are those
-     * that can name it ({@link PutCardsIntoLibraryEffect}, {@link PutCardsIntoHandEffect}, {@link ChooseCardEffect},
+     * that can name it ({@link PutCardsIntoLibraryEffect}, {@link PutCardsIntoHandEffect},
+     * {@link PutCardsOntoBattlefieldEffect}, {@link ChooseCardEffect},
      * {@link ExileCardsEffect#cards}),
      * also as "the rest" ({@link CardSubject.Except}), inside a {@link SequenceEffect} or either branch of a condition.
      */
@@ -118,6 +120,7 @@ public final class EffectResolution {
                 case SequenceEffect sequence -> targetGraveyardCards(sequence.steps());
                 case PutCardsIntoLibraryEffect put -> targetGraveyardCards(put.cards());
                 case PutCardsIntoHandEffect put -> targetGraveyardCards(put.cards());
+                case PutCardsOntoBattlefieldEffect put -> targetGraveyardCards(put.cards());
                 case ChooseCardEffect choose -> targetGraveyardCards(choose.cards());
                 case ExileCardsEffect exile when exile.cards() != null -> targetGraveyardCards(exile.cards());
                 default -> null;

@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -24,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class MoorlandRescuerTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Returns other creature cards within its power and exiles itself")
     void returnsOtherCreaturesAndExilesItself() {
         Card returned = new GrizzlyBears();
         Permanent rescuer = harness.addToBattlefieldAndReturn(player1, new MoorlandRescuer());
@@ -47,6 +49,7 @@ class MoorlandRescuerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Refuses a choice whose total power exceeds its power")
     void enforcesTotalPowerLimit() {
         Card bears = new GrizzlyBears();
         Card hillGiant = new HillGiant();
@@ -74,6 +77,7 @@ class MoorlandRescuerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chooses the creature cards as the ability resolves, not as it triggers")
     void choosesCreaturesOnlyWhenTheDeathAbilityResolves() {
         Card returned = new GrizzlyBears();
         harness.addToBattlefield(player1, new MoorlandRescuer());
@@ -95,6 +99,7 @@ class MoorlandRescuerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returns creature cards while graveyard cards can't be targeted, as it targets none")
     void returnsCreaturesDespiteGroundSeal() {
         Card returned = new GrizzlyBears();
         Permanent rescuer = harness.addToBattlefieldAndReturn(player1, new MoorlandRescuer());
@@ -117,6 +122,7 @@ class MoorlandRescuerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Uses its power as it last existed on the battlefield, boosts included")
     void usesPowerIncludingContinuousBoostsAtDeath() {
         Card bears = new GrizzlyBears();
         Card giant = new HillGiant();
@@ -136,6 +142,7 @@ class MoorlandRescuerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returns creature cards whose powers add up to exactly its power")
     void returnsMultipleCreaturesWithTotalPowerExactlyEqualToItsPower() {
         Card first = new GrizzlyBears();
         Card second = new GrizzlyBears();
@@ -154,6 +161,7 @@ class MoorlandRescuerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiles itself without a choice when there is no other creature card")
     void exilesItselfWhenThereAreNoOtherCreatureCards() {
         Permanent rescuer = harness.addToBattlefieldAndReturn(player1, new MoorlandRescuer());
 
@@ -167,6 +175,7 @@ class MoorlandRescuerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counts a creature card's characteristic-defined power as it is in the graveyard")
     void countsCharacteristicDefinedPowerInTheGraveyard() {
         Card nightmare = new Nightmare();
         harness.addToBattlefield(player1, new MoorlandRescuer());
@@ -183,5 +192,26 @@ class MoorlandRescuerTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         harness.assertNotOnBattlefield(player1, "Nightmare");
         harness.assertInGraveyard(player1, "Nightmare");
+    }
+
+    @Test
+    @DisplayName("Still returns the chosen creature cards when it was exiled from the graveyard in response")
+    void returnsCreaturesWhenItWasExiledInResponse() {
+        Card returned = new GrizzlyBears();
+        Permanent rescuer = harness.addToBattlefieldAndReturn(player1, new MoorlandRescuer());
+        harness.setGraveyard(player1, List.of(returned));
+
+        harness.castFromHand(player1, new WrathOfGod(), "{2}{W}{W}");
+        harness.passBothPriorities();
+        harness.setGraveyard(player1, List.of(returned));
+        harness.setExile(player1, List.of(rescuer.getCard()));
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).maxTotalPower())
+                .isEqualTo(4);
+        harness.handleMultipleCardsChosen(player1, List.of(returned.getId()));
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
     }
 }

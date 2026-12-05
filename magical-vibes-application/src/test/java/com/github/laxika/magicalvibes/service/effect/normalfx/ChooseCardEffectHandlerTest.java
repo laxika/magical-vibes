@@ -303,4 +303,46 @@ class ChooseCardEffectHandlerTest {
                 new ChooseCardEffect.Choosers(false, ChoosePermanentsEffect.FirstChooser.ACTIVE_PLAYER)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Nested
+    @DisplayName("A choice with a total power cap")
+    class TotalPowerCap {
+
+        private final ChooseCardEffect choose = ChooseCardEffect.upTo(Subjects.cardsInYourGraveyard(null),
+                Integer.MAX_VALUE, "creature cards").withTotalPowerAtMost(new Fixed(4));
+
+        @Test
+        @DisplayName("Asks with the cap worked out as the step resolves, then records what was chosen")
+        void asksWithTheCapWorkedOutAsItResolves() {
+            Card first = card("First");
+            Card second = card("Second");
+            when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class), eq(choose.cards())))
+                    .thenReturn(List.of(new LocatedCard(first, Zone.GRAVEYARD, otherId),
+                            new LocatedCard(second, Zone.GRAVEYARD, otherId)));
+            when(subjectResolutionService.player(gd, entry, choose, choose.chooser())).thenReturn(otherId);
+            when(amountEvaluationService.evaluate(eq(gd), eq(choose.count()), any())).thenReturn(Integer.MAX_VALUE);
+            when(amountEvaluationService.evaluate(eq(gd), eq(choose.maxTotalPower()), any())).thenReturn(4);
+
+            handler.resolve(gd, entry, choose);
+
+            verify(playerInputService).beginMultiGraveyardChoiceWithMaximumPower(gd, otherId, List.of(first, second),
+                    2, 0, 4, "Choose up to 2: creature cards with total power 4 or less.");
+            verify(playerInputService, never()).beginMultiGraveyardChoice(any(), any(), any(), anyInt(), anyInt(),
+                    anyString());
+
+            gd.graveyardTargetOperation.chooseCardAnswer = List.of(second.getId());
+            handler.resolve(gd, entry, choose);
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(second.getId());
+        }
+
+        @Test
+        @DisplayName("Only one player's single choice has a total power cap")
+        void onlyOnePlayersSingleChoiceHasACap() {
+            assertThatThrownBy(() -> ChooseCardEffect.atRandom(Subjects.cardsInYourGraveyard(null), "a card")
+                    .withTotalPowerAtMost(new Fixed(4)))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
 }

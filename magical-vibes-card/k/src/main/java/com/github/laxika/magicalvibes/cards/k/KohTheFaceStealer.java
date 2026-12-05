@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureCardExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTriggeringCreatureAndTrackWithSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.GainAbilitiesOfLastChosenExiledCardEffect;
+import com.github.laxika.magicalvibes.model.effect.GainActivatedAbilitiesOfExiledCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -40,6 +41,6 @@ public class KohTheFaceStealer extends Card {
                 List.of(new PayLifeCost(1), new ChooseCreatureCardExiledWithSourceEffect()),
                 "Pay 1 life: Choose a creature card exiled with Koh."
         ));
-        addStaticEffect(new GainAbilitiesOfLastChosenExiledCardEffect());
+        addStaticEffect(GainActivatedAbilitiesOfExiledCardsEffect.andTriggered(Subjects.lastChosenExiledWithSource()));
     }
 }

@@ -125,8 +125,18 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
                     : choose.label() + " (" + gameData.playerIdToName.get(owner) + "'s)";
             String prompt = !choose.upTo() ? "Choose " + what + "."
                     : most == 1 ? "You may choose " + what + "." : "Choose up to " + most + ": " + what + ".";
-            playerInputService.beginMultiGraveyardChoice(gameData, asked,
-                    offered.stream().map(LocatedCard::card).toList(), most, choose.upTo() ? 0 : most, prompt);
+            List<Card> offeredCards = offered.stream().map(LocatedCard::card).toList();
+            if (choose.maxTotalPower() != null) {
+                // "With total power X or less": X is worked out as the step resolves, and the answer is held to it.
+                int maxTotalPower = Math.max(0, amountEvaluationService.evaluate(gameData, choose.maxTotalPower(),
+                        AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot())));
+                playerInputService.beginMultiGraveyardChoiceWithMaximumPower(gameData, asked, offeredCards, most,
+                        choose.upTo() ? 0 : most, maxTotalPower, prompt.substring(0, prompt.length() - 1)
+                                + " with total power " + maxTotalPower + " or less.");
+                return;
+            }
+            playerInputService.beginMultiGraveyardChoice(gameData, asked, offeredCards, most,
+                    choose.upTo() ? 0 : most, prompt);
             return;
         }
         record(gameData, entry, choose, candidates.stream()

@@ -36,11 +36,6 @@ public interface GraveyardCardChoosingEffect extends CardEffect {
         return false;
     }
 
-    /** The maximum combined power of the selected graveyard cards; {@code null} means uncapped. */
-    default Integer graveyardChoiceMaxTotalPower() {
-        return null;
-    }
-
     /**
      * Whether the cards are chosen from the graveyard of the player the triggering event is about ("that player's
      * graveyard" of a combat damage ability, "defending player's graveyard" of an attack ability), rather than from

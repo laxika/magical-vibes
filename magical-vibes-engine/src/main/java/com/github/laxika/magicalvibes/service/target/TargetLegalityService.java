@@ -53,7 +53,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
-import com.github.laxika.magicalvibes.model.effect.GraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -2711,6 +2710,10 @@ public class TargetLegalityService {
         validateGraveyardChoicePowerLimit(gameData, card, targetIds, selectedEffects);
     }
 
+    /**
+     * "Any number of target creature cards with total power 10 or less" ({@link CardSubject.TargetGraveyardCards} with a
+     * total power cap): refuses targets whose powers, as the cards are in the graveyard, add up to more than the cap.
+     */
     public void validateGraveyardChoicePowerLimit(GameData gameData, Card card, List<UUID> targetIds,
                                                   List<CardEffect> selectedEffects) {
         List<CardEffect> effects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
@@ -2719,25 +2722,25 @@ public class TargetLegalityService {
                     .filter(effect -> !effects.contains(effect))
                     .forEach(effects::add);
         }
-        for (CardEffect effect : effects) {
-            if (!(effect instanceof GraveyardCardChoosingEffect choosingEffect)
-                    || choosingEffect.graveyardChoiceMaxTotalPower() == null) {
-                continue;
-            }
-
-            int totalPower = targetIds.stream()
-                    .map(targetId -> gameQueryService.findCardInGraveyardById(gameData, targetId))
-                    .filter(Objects::nonNull)
-                    .mapToInt(targetCard -> {
-                        Integer power = gameQueryService.getEffectiveCardPower(gameData, targetCard);
-                        return power == null ? 0 : power;
-                    })
-                    .sum();
-            int maxTotalPower = choosingEffect.graveyardChoiceMaxTotalPower();
-            if (totalPower > maxTotalPower) {
-                throw new IllegalStateException("Target cards' total power cannot exceed " + maxTotalPower);
-            }
+        CardSubject.TargetGraveyardCards targets = EffectResolution.targetGraveyardCards(effects);
+        if (targets == null || targets.maxTotalPower() == null) {
+            return;
         }
+        if (totalGraveyardCardPower(gameData, targetIds) > targets.maxTotalPower()) {
+            throw new IllegalStateException("Target cards' total power cannot exceed " + targets.maxTotalPower());
+        }
+    }
+
+    /** The powers of the cards {@code cardIds} names that are in a graveyard, as they are there, added up. */
+    private int totalGraveyardCardPower(GameData gameData, List<UUID> cardIds) {
+        return cardIds.stream()
+                .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
+                .filter(Objects::nonNull)
+                .mapToInt(targetCard -> {
+                    Integer power = gameQueryService.getEffectiveCardPower(gameData, targetCard);
+                    return power == null ? 0 : power;
+                })
+                .sum();
     }
 
     private void validateMultiSpellTargetPosition(GameData gameData, Card card, UUID targetId,
@@ -3786,8 +3789,15 @@ public class TargetLegalityService {
 
         if (entry.getTargetId() == null && entry.getTargetIds().isEmpty()
                 && !entry.getTargetCardIds().isEmpty()) {
-            return entry.getTargetCardIds().stream()
-                    .noneMatch(id -> isTargetCardLegalOnResolution(gameData, entry, id));
+            List<UUID> legalCardIds = entry.getTargetCardIds().stream()
+                    .filter(id -> isTargetCardLegalOnResolution(gameData, entry, id))
+                    .toList();
+            // "With total power 10 or less" is a relation between the targets: once the powers of those still legal
+            // add up to more, every one of them is illegal (Nethroi's and Reunion of the House's rulings).
+            CardSubject.TargetGraveyardCards targets = EffectResolution.targetGraveyardCards(
+                    entry.getEffectsToResolve());
+            return legalCardIds.isEmpty() || targets != null && targets.maxTotalPower() != null
+                    && totalGraveyardCardPower(gameData, legalCardIds) > targets.maxTotalPower();
         }
 
         // CR 608.2b requires every target occurrence to be checked again. Keep illegal flat-list

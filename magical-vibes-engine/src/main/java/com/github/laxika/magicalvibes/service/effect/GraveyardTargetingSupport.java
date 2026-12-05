@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetEquipmentFromGraveyardAndAttachToCreatedTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCreatureCardsFromGraveyardToBattlefieldWithTotalPowerEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -118,7 +117,7 @@ public class GraveyardTargetingSupport {
         if (effect instanceof ReturnTargetCardsFromGraveyardToHandEffect returnTargets) {
             return new Target(returnTargets.filter(), GraveyardSearchScope.CONTROLLERS_GRAVEYARD,
                     "to your hand", returnTargets.maxTargets(), returnTargets.minTargets(), null,
-                    false, null, returnTargets.dynamicMaxTargets());
+                    false, returnTargets.dynamicMaxTargets());
         }
         if (effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect returnTargets) {
             int maxTargets = returnTargets.xScaled() ? 1
@@ -131,13 +130,7 @@ public class GraveyardTargetingSupport {
                             ? returnTargets.dynamicMaxTotalManaValue()
                             : returnTargets.hasTotalManaValueCap()
                             ? new Fixed(returnTargets.maxTotalManaValue()) : null,
-                    false, null, returnTargets.dynamicMaxTargets());
-        }
-        if (effect instanceof ReturnTargetCreatureCardsFromGraveyardToBattlefieldWithTotalPowerEffect returnTargets) {
-            return new Target(returnTargets.graveyardChoiceFilter(), GraveyardSearchScope.CONTROLLERS_GRAVEYARD,
-                    "to the battlefield", returnTargets.graveyardChoiceMaxTargets(),
-                    returnTargets.graveyardChoiceMinTargets(), null, false,
-                    returnTargets.graveyardChoiceMaxTotalPower());
+                    false, returnTargets.dynamicMaxTargets());
         }
         if (effect instanceof TargetedGraveyardCardsEffect targetCards && !targetCards.targetPlayer()) {
             int maxTargets = targetCards.maxTargets() == 0
@@ -179,8 +172,7 @@ public class GraveyardTargetingSupport {
      */
     public record Target(CardPredicate filter, GraveyardSearchScope scope, String destination,
                          int maxTargets, int minTargets, DynamicAmount maximumManaValue,
-                         boolean singleGraveyard, Integer maximumTotalPower,
-                         DynamicAmount dynamicMaxTargets) {
+                         boolean singleGraveyard, DynamicAmount dynamicMaxTargets) {
 
         public DynamicAmount maximumTargetCount() {
             return dynamicMaxTargets;
@@ -190,19 +182,12 @@ public class GraveyardTargetingSupport {
                 int maxTargets, int minTargets, DynamicAmount maximumManaValue,
                 boolean singleGraveyard) {
             this(filter, scope, destination, maxTargets, minTargets, maximumManaValue,
-                    singleGraveyard, null, null);
+                    singleGraveyard, null);
         }
 
         public Target(CardPredicate filter, GraveyardSearchScope scope, String destination,
                 int maxTargets, int minTargets, DynamicAmount maximumManaValue) {
-            this(filter, scope, destination, maxTargets, minTargets, maximumManaValue, false, null);
-        }
-
-        public Target(CardPredicate filter, GraveyardSearchScope scope, String destination,
-                int maxTargets, int minTargets, DynamicAmount maximumManaValue,
-                boolean singleGraveyard, Integer maximumTotalPower) {
-            this(filter, scope, destination, maxTargets, minTargets, maximumManaValue,
-                    singleGraveyard, maximumTotalPower, null);
+            this(filter, scope, destination, maxTargets, minTargets, maximumManaValue, false);
         }
 
         public Target(CardPredicate filter, GraveyardSearchScope scope, String destination,

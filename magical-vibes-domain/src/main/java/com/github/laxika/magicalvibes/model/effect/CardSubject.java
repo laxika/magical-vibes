@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
@@ -35,7 +36,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         CardSubject.TargetExiledCard, CardSubject.TopOfGraveyard, CardSubject.InHand, CardSubject.InLibrary,
         CardSubject.TopmostInLibrary, CardSubject.InCommandZone, CardSubject.ExiledAsCost, CardSubject.Voted,
         CardSubject.Owned, CardSubject.OutsideTheGame, CardSubject.TargetGraveyardCards, CardSubject.CardsOf,
-        CardSubject.SourceObjectCard, CardSubject.OutsideTheBattlefield {
+        CardSubject.SourceObjectCard, CardSubject.OutsideTheBattlefield, CardSubject.LinkedChosen {
 
     /** Whether this subject declares a target, chosen as the spell or ability is put on the stack. */
     default boolean declaresTarget() {
@@ -363,6 +364,27 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
     }
 
     /**
+     * "The last chosen card" of a pair of linked abilities (CR 607.2d), "Pay 1 life: Choose a creature card exiled with
+     * Koh. Koh has all activated and triggered abilities of the last chosen card": of the cards {@code cards} names,
+     * the one the source's {@code choice} last chose, while it is still one of them ("still exiled with this"); none
+     * when it chose none, or that card has left them. Only a choice made while the same copy effect supplied the
+     * source's abilities counts (CR 607.1, 707.7).
+     *
+     * @param cards  among which cards ({@code Subjects.exiledWithSource()})
+     * @param choice the linked choice that names the card
+     */
+    record LinkedChosen(CardSubject cards, LinkedChoice choice) implements CardSubject {
+
+        public LinkedChosen {
+            Objects.requireNonNull(cards, "cards");
+            Objects.requireNonNull(choice, "choice");
+            if (cards.declaresTarget()) {
+                throw new IllegalArgumentException("The chosen card is no target: " + cards);
+            }
+        }
+    }
+
+    /**
      * "The top card of the face-down pile exiled with this" (Mangara's Tome, Parallel Thoughts): the first of the cards
      * {@code cards} names, in the order their zone keeps them; none when it names none. The cards exiled with a source
      * are kept in the order they were exiled, the pile's shuffle included, so the first is the pile's top card.
@@ -439,8 +461,8 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      * triggered ability's target group of graveyard cards is its graveyard target (The Moonbase's
      * {@code PutCardsOntoBattlefieldEffect}). So several steps of the spell can read the same targets: a put, a choice among
      * them, and "the rest" ({@link Except}). The steps that can name it are {@code PutCardsIntoLibraryEffect},
-     * {@code PutCardsIntoHandEffect}, {@code ChooseCardEffect} and {@code ExileCardsEffect.cards} (found by
-     * {@code EffectResolution.targetGraveyardCards}).
+     * {@code PutCardsIntoHandEffect}, {@code PutCardsOntoBattlefieldEffect}, {@code ChooseCardEffect} and
+     * {@code ExileCardsEffect.cards} (found by {@code EffectResolution.targetGraveyardCards}).
      *
      * <p>"X target cards from target player's graveyard" ({@link #xFromTargetPlayersGraveyard}) is exactly X of them,
      * all in the graveyard of the player the spell targets (another step's {@code Subjects.targetPlayer()} declares
@@ -449,6 +471,12 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      * resolves the subject names those still in that player's graveyard, even when the player has become an illegal
      * target (Suffer the Past's ruling).
      *
+     * <p>"Any number of target creature cards with total power 10 or less" ({@link #withTotalPowerAtMost}) caps the
+     * total of the chosen cards' powers, as they are in the graveyard, as they are chosen. As the spell or ability
+     * resolves, the targets still legal on their own are judged together again: when their total power has grown past
+     * the cap (a characteristic-defining ability), every one of them is illegal (Nethroi's and Reunion of the House's
+     * rulings), so a spell or ability with no other target doesn't resolve (CR 608.2b).
+     *
      * @param filter          which cards; {@code null} for every card
      * @param scope           whose graveyards
      * @param maxTargets      how many may be chosen at most
@@ -456,9 +484,12 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      * @param ofTargetPlayer  whether they come from the graveyard of the player the spell targets
      * @param exactlyX        whether exactly X are chosen, X the spell's announced value, instead of up to
      *                        {@code maxTargets}
+     * @param maxTotalPower   the most their powers may add up to ({@link #withTotalPowerAtMost}); {@code null} for no
+     *                        cap
      */
     record TargetGraveyardCards(CardPredicate filter, GraveyardSearchScope scope, int maxTargets,
-                                boolean singleGraveyard, boolean ofTargetPlayer, boolean exactlyX)
+                                boolean singleGraveyard, boolean ofTargetPlayer, boolean exactlyX,
+                                Integer maxTotalPower)
             implements CardSubject {
 
         public TargetGraveyardCards {
@@ -470,6 +501,14 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
                 throw new IllegalArgumentException("Exactly X target cards come from target player's graveyard, "
                         + "and only they");
             }
+            if (maxTotalPower != null && maxTotalPower < 0) {
+                throw new IllegalArgumentException("A total power cap cannot be negative: " + maxTotalPower);
+            }
+        }
+
+        public TargetGraveyardCards(CardPredicate filter, GraveyardSearchScope scope, int maxTargets,
+                                    boolean singleGraveyard, boolean ofTargetPlayer, boolean exactlyX) {
+            this(filter, scope, maxTargets, singleGraveyard, ofTargetPlayer, exactlyX, null);
         }
 
         public TargetGraveyardCards(CardPredicate filter, GraveyardSearchScope scope, int maxTargets,
@@ -485,7 +524,12 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
 
         /** "From a single graveyard". */
         public TargetGraveyardCards fromASingleGraveyard() {
-            return new TargetGraveyardCards(filter, scope, maxTargets, true, ofTargetPlayer, exactlyX);
+            return new TargetGraveyardCards(filter, scope, maxTargets, true, ofTargetPlayer, exactlyX, maxTotalPower);
+        }
+
+        /** "With total power {@code max} or less": the chosen cards' powers add up to no more than that. */
+        public TargetGraveyardCards withTotalPowerAtMost(int max) {
+            return new TargetGraveyardCards(filter, scope, maxTargets, singleGraveyard, ofTargetPlayer, exactlyX, max);
         }
     }
 
