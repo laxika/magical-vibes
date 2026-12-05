@@ -47,14 +47,6 @@ public class AiDecisionScheduler {
         this.executor = pool;
     }
 
-    public String getId() {
-        return schedulerId;
-    }
-
-    public boolean isOpen() {
-        return open.get();
-    }
-
     /** Whether a decision is queued, delayed, executing, or waiting for a coalesced follow-up. */
     public boolean hasPendingWork() {
         synchronized (gameStateLock) {

@@ -64,14 +64,6 @@ class HardAiCombatStrategyTest extends HardAiDecisionEngineTestSupport {
         }
     }
 
-    private void givePlayerSwamps(Player player, int count) {
-        for (int i = 0; i < count; i++) {
-            Permanent swamp = new Permanent(new Swamp());
-            swamp.setSummoningSick(false);
-            gd.playerBattlefields.get(player.getId()).add(swamp);
-        }
-    }
-
     @Nested
     @DisplayName("Burn-to-face lethal")
     class BurnToFaceLethal {

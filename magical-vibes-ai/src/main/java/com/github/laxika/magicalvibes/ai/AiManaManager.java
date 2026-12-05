@@ -165,11 +165,6 @@ public class AiManaManager {
                 false, creaturesOnly, excludedPermanentIds, requirement) != null;
     }
 
-    boolean canPayBasicLandCost(GameData gameData, UUID playerId, String manaCostStr,
-                                int costModifier) {
-        return canPayBasicLandCost(gameData, playerId, new ManaCost(manaCostStr), costModifier);
-    }
-
     boolean canPayBasicLandCost(GameData gameData, UUID playerId, ManaCost cost,
                                 int costModifier) {
         ManaPool virtualPool = potentialManaService.buildVirtualManaPool(gameData, playerId);
@@ -223,12 +218,6 @@ public class AiManaManager {
                 new ArrayList<>(), new HashSet<>(), new PaymentSearch());
     }
 
-    boolean canPayXCost(GameData gameData, UUID playerId, Card card, String manaCostStr,
-                        int xValue, int costModifier, Set<UUID> excludedPermanentIds) {
-        return canPayXCost(gameData, playerId, card, new ManaCost(manaCostStr), xValue,
-                costModifier, excludedPermanentIds);
-    }
-
     boolean canPayXCost(GameData gameData, UUID playerId, Card card, ManaCost cost,
                         int xValue, int costModifier, Set<UUID> excludedPermanentIds) {
         ManaPool currentPool = gameData.playerManaPools.get(playerId);
@@ -262,12 +251,6 @@ public class AiManaManager {
      * Taps mana sources for an activated ability while reserving its source permanent when
      * paying the cost. A source with a {@code {T}} cost cannot also be tapped for mana.
      */
-    public void tapSourcesForAbilityCost(GameData gameData, UUID playerId, String manaCost,
-                                         ManaTapAction action, UUID sourcePermanentId) {
-        tapSourcesForAbilityCost(
-                gameData, playerId, manaCost, 0, action, sourcePermanentId);
-    }
-
     public void tapSourcesForAbilityCost(
             GameData gameData, UUID playerId, String manaCost, int additionalGenericCost,
             ManaTapAction action, UUID sourcePermanentId) {
@@ -419,11 +402,6 @@ public class AiManaManager {
         }
     }
 
-    public void tapBasicLandsForCost(GameData gameData, UUID playerId, String manaCostStr,
-                                     int costModifier, ManaTapAction action) {
-        tapBasicLandsForCostExcluding(gameData, playerId, manaCostStr, costModifier, action, Set.of());
-    }
-
     public void tapBasicLandsForCost(GameData gameData, UUID playerId, ManaCost cost,
                                      int costModifier, ManaTapAction action) {
         tapBasicLandsForCostExcluding(gameData, playerId, cost, costModifier, action, Set.of());
@@ -516,12 +494,6 @@ public class AiManaManager {
 
     void tapLandsForXSpell(GameData gameData, UUID aiPlayerId, Card card, int xValue, int costModifier, ManaTapAction action) {
         tapLandsForXSpellExcluding(gameData, aiPlayerId, card, gameData.manaCostOf(card), xValue,
-                costModifier, action, Set.of());
-    }
-
-    void tapLandsForXSpell(GameData gameData, UUID aiPlayerId, Card card, String manaCostString,
-                           int xValue, int costModifier, ManaTapAction action) {
-        tapLandsForXSpellExcluding(gameData, aiPlayerId, card, manaCostString, xValue,
                 costModifier, action, Set.of());
     }
 

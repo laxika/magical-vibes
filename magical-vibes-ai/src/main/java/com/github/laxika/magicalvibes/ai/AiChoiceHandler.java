@@ -63,19 +63,6 @@ class AiChoiceHandler {
         send(() -> gameActions.answerInteraction(new InteractionAnswer.CardIndexChosen(bestIndex)));
     }
 
-    // ===== Permanent Choice =====
-
-    /** Baseline permanent / any-target answer via {@code PermanentChoiceAiStrategy}. */
-    void handlePermanentChoice(GameData gameData) {
-        handleActiveInteraction(gameData);
-    }
-
-    // ===== Multiple Permanent Choice =====
-
-    void handleMultiPermanentChoice(GameData gameData) {
-        handleActiveInteraction(gameData);
-    }
-
     // ===== Color Choice =====
 
     /** Baseline color/list-choice answer via {@code ColorChoiceAiStrategy}; Hard AI's override falls back here. */
@@ -130,34 +117,6 @@ class AiChoiceHandler {
 
     /** Baseline scry answer via {@code ScryAiStrategy}; Hard AI's override falls back here. */
     void handleScry(GameData gameData) {
-        handleActiveInteraction(gameData);
-    }
-
-    // ===== Library Search =====
-
-    /** Baseline library search answer via {@code LibrarySearchAiStrategy}. */
-    void handleLibrarySearch(GameData gameData) {
-        handleActiveInteraction(gameData);
-    }
-
-    // ===== Graveyard Choice =====
-
-    /** Baseline graveyard answer via {@code GraveyardChoiceAiStrategy} / {@code GraveyardExileCostChoiceAiStrategy}. */
-    void handleGraveyardChoice(GameData gameData) {
-        handleActiveInteraction(gameData);
-    }
-
-    // ===== Multi-Graveyard Choice =====
-
-    /** All multi-card wire answers are registry-managed (KP / MoF / multi-zone exile / multi-graveyard / library reveal). */
-    void handleMultiCardChoice(GameData gameData) {
-        handleActiveInteraction(gameData);
-    }
-
-    // ===== Revealed Hand Choice =====
-
-    /** Baseline revealed-hand answer via {@code RevealedHandChoiceAiStrategy}. */
-    void handleRevealedHandChoice(GameData gameData) {
         handleActiveInteraction(gameData);
     }
 

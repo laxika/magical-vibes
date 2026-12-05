@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
-import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -77,14 +76,6 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
             Permanent forest = new Permanent(new Forest());
             forest.setSummoningSick(false);
             gd.playerBattlefields.get(player.getId()).add(forest);
-        }
-    }
-
-    private void givePlayerSwamps(Player player, int count) {
-        for (int i = 0; i < count; i++) {
-            Permanent swamp = new Permanent(new Swamp());
-            swamp.setSummoningSick(false);
-            gd.playerBattlefields.get(player.getId()).add(swamp);
         }
     }
 

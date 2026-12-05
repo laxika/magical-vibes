@@ -74,10 +74,6 @@ public class AiPlayerService {
         this.mctsParallelism = mctsParallelism;
     }
 
-    public void joinAsAi(GameData gameData, String aiDeckId) {
-        joinAsAi(gameData, aiDeckId, AiDifficulty.EASY);
-    }
-
     public void joinAsAi(GameData gameData, String aiDeckId, AiDifficulty aiDifficulty) {
         joinAsAi(gameData, aiDeckId, aiDifficulty, null);
     }

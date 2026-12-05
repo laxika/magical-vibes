@@ -4489,11 +4489,6 @@ public abstract class AiDecisionEngine {
      * {@code null} when the current state cannot pay the cost with any legal selection
      */
     protected List<UUID> selectConvokeCreatureIds(GameData gameData, Card card, Integer xValue,
-                                                   int targetingTax) {
-        return selectConvokeCreatureIds(gameData, card, xValue, targetingTax, 0);
-    }
-
-    protected List<UUID> selectConvokeCreatureIds(GameData gameData, Card card, Integer xValue,
                                                    int targetingTax, int delveReduction) {
         String manaCost = manaCostForSpell(gameData, card, xValue);
         if (!hasConvokeAbility(gameData, card) || manaCost == null) {

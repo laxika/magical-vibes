@@ -17,8 +17,7 @@ import java.util.UUID;
 /**
  * Answers single permanent / any-target picks: the AI prefers the opponent's strongest
  * creature (by effective power), then the opponent's highest-mana-value permanent, then its
- * own cheapest permanent, then the first valid ID. Ported verbatim from the legacy
- * {@code AiChoiceHandler.handlePermanentChoice} heuristic.
+ * own cheapest permanent, then the first valid ID. Ported verbatim from the legacy AI choice handling.
  *
  * <p>Sacrifice costs on activated abilities additionally avoid sacrificing the ability's
  * source while other legal fodder remains (keep Viscera Seer online to sac the rest).

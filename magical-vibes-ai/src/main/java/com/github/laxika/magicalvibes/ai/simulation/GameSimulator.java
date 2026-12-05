@@ -426,24 +426,12 @@ public class GameSimulator {
         return gameQueryService;
     }
 
-    public BoardEvaluator getBoardEvaluator() {
-        return boardEvaluator;
-    }
-
     public SpellEvaluator getSpellEvaluator() {
         return spellEvaluator;
     }
 
-    public CombatSimulator getCombatSimulator() {
-        return combatSimulator;
-    }
-
     public GameService getGameService() {
         return gameService;
-    }
-
-    public GameRegistry getGameRegistry() {
-        return gameRegistry;
     }
 
     // ===== Private helpers =====
@@ -1690,10 +1678,6 @@ public class GameSimulator {
         }
 
         return maxX;
-    }
-
-    private UUID findBestTarget(GameData gd, Card card, UUID playerId) {
-        return findCandidateTargets(gd, card, playerId, 1).stream().findFirst().orElse(null);
     }
 
     /**
