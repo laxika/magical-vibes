@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CruciasTitanOfTheWavesTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Ambitious: discarding makes a Treasure and seeks a card with greater mana value")
     void ambitiousCreatesTreasureAndSeeksGreaterManaValueCard() {
         GrizzlyBears discarded = new GrizzlyBears();
         GrizzlyBears equal = new GrizzlyBears();
@@ -39,6 +40,7 @@ class CruciasTitanOfTheWavesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Expedient: discarding makes a Treasure and seeks a card with lesser mana value")
     void expedientCreatesTreasureAndSeeksLesserManaValueCard() {
         GrizzlyBears discarded = new GrizzlyBears();
         GrizzlyBears equal = new GrizzlyBears();
@@ -57,6 +59,7 @@ class CruciasTitanOfTheWavesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the discard does nothing")
     void decliningDoesNothing() {
         GrizzlyBears cardInHand = new GrizzlyBears();
         HillGiant libraryCard = new HillGiant();
@@ -74,6 +77,7 @@ class CruciasTitanOfTheWavesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Treasure and the mode choice happen while the trigger that discarded is still resolving")
     void treasureAndModeChoiceHappenDuringTheSameResolutionAsTheDiscard() {
         GrizzlyBears discarded = new GrizzlyBears();
         HillGiant greater = new HillGiant();
@@ -85,7 +89,7 @@ class CruciasTitanOfTheWavesTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
 
-        assertThat(gd.stack).isEmpty();
+        assertThat(gd.stack).hasSize(1);
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
 
