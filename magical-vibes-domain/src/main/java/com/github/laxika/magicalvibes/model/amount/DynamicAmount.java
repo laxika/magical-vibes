@@ -221,6 +221,7 @@ public sealed interface DynamicAmount permits
         PermanentManaValueSum,
         PlayersInGame,
         PlayerCount,
+        PermanentSubjectCount,
         PlayersWhoLostGame,
         PlayersWithCardsInHandAtLeast,
         PlayersWhoDiscardedThisTurn,

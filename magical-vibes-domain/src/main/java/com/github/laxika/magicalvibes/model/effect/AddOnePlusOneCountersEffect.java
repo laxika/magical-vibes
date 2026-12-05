@@ -37,9 +37,12 @@ import java.util.UUID;
  *                    {@link PlayerRelation#SELF} ("if you would put"), {@link PlayerRelation#OPPONENT} ("if an opponent
  *                    would put"); a placement that names no player is put by the affected object's controller
  * @param change      the replaced number
+ * @param modularAbilityOnly whether only counters a modular triggered ability puts are replaced ("if a modular
+ *                    triggered ability would put", CR 702.43a; {@link #byModularAbility()})
  */
 public record AddOnePlusOneCountersEffect(CounterType counterType, PermanentPredicate permanents,
-                                          PlayerRelation players, PlayerRelation placedBy, Change change)
+                                          PlayerRelation players, PlayerRelation placedBy, Change change,
+                                          boolean modularAbilityOnly)
         implements CounterReplacementEffect, DoublingEffect {
 
     /** How the number of counters is replaced. */
@@ -59,6 +62,11 @@ public record AddOnePlusOneCountersEffect(CounterType counterType, PermanentPred
         if (players == PlayerRelation.OPPONENT) {
             throw new IllegalArgumentException("players is SELF, ANY or null");
         }
+    }
+
+    public AddOnePlusOneCountersEffect(CounterType counterType, PermanentPredicate permanents,
+                                       PlayerRelation players, PlayerRelation placedBy, Change change) {
+        this(counterType, permanents, players, placedBy, change, false);
     }
 
     /** Hardened Scales: "If one or more +1/+1 counters would be put on a creature you control, that many plus one". */
@@ -112,17 +120,33 @@ public record AddOnePlusOneCountersEffect(CounterType counterType, PermanentPred
 
     /** "If you would put": only counters the source's controller puts. */
     public AddOnePlusOneCountersEffect placedByYou() {
-        return new AddOnePlusOneCountersEffect(counterType, permanents, players, PlayerRelation.SELF, change);
+        return new AddOnePlusOneCountersEffect(counterType, permanents, players, PlayerRelation.SELF, change,
+                modularAbilityOnly);
     }
 
     /** "If an opponent would put": only counters an opponent of the source's controller puts. */
     public AddOnePlusOneCountersEffect placedByAnOpponent() {
-        return new AddOnePlusOneCountersEffect(counterType, permanents, players, PlayerRelation.OPPONENT, change);
+        return new AddOnePlusOneCountersEffect(counterType, permanents, players, PlayerRelation.OPPONENT, change,
+                modularAbilityOnly);
+    }
+
+    /**
+     * "If a modular triggered ability would put": only the counters a modular triggered ability puts (CR 702.43a), not
+     * those a permanent enters with or another ability puts.
+     */
+    public AddOnePlusOneCountersEffect byModularAbility() {
+        return new AddOnePlusOneCountersEffect(counterType, permanents, players, placedBy, change, true);
+    }
+
+    @Override
+    public boolean appliesOnlyToModularAbility() {
+        return modularAbilityOnly;
     }
 
     /** "On a permanent or player": the counters any player would get too. */
     public AddOnePlusOneCountersEffect alsoOnPlayers() {
-        return new AddOnePlusOneCountersEffect(counterType, permanents, PlayerRelation.ANY, placedBy, change);
+        return new AddOnePlusOneCountersEffect(counterType, permanents, PlayerRelation.ANY, placedBy, change,
+                modularAbilityOnly);
     }
 
     /** Whether it replaces counters of {@code kind} ({@code null}: a player's counters, which have no kind here). */

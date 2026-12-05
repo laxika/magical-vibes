@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.effect.AddOnePlusOneCountersToModularAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.AddOnePlusOneCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -24,7 +24,7 @@ import java.util.List;
 public class ZabazTheGlimmerwasp extends Card {
 
     public ZabazTheGlimmerwasp() {
-        addStaticEffect(new AddOnePlusOneCountersToModularAbilityEffect());
+        addStaticEffect(new AddOnePlusOneCountersEffect().byModularAbility());
         addStaticEffect(new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE, new Fixed(1)));
         addTrigger(Triggers.dies(ObjectRelation.THIS),
                 new MayEffect(PutCounterOnTargetForEachDyingSourceCounterEffect.modularAbility(),

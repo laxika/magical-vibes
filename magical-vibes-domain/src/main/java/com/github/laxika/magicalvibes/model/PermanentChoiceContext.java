@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileChosenPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.effect.MeldWithNamedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.MayReturnPermanentToHandAndEnterWithCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentAndReturnTargetCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
@@ -2256,11 +2255,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             this(controllerId, sourceCard, thenEffect, null, true);
         }
     }
-
-    /** Victimize: sacrifice a creature, then return the selected graveyard cards if the sacrifice happened. */
-    record SacrificePermanentAndReturnTargetCards(UUID controllerId, Card sourceCard,
-                                                  SacrificePermanentAndReturnTargetCardsFromGraveyardEffect effect)
-            implements PermanentChoiceContext {}
 
     /** "Blight N. If you do, [effect]." */
     record BlightCreatureChoice(UUID controllerId, Card sourceCard, UUID sourcePermanentId,

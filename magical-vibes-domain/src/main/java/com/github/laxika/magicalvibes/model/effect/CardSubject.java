@@ -472,6 +472,11 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      * resolves the subject names those still in that player's graveyard, even when the player has become an illegal
      * target (Suffer the Past's ruling).
      *
+     * <p>"Two target creature cards in your graveyard" ({@link #exactly}) is exactly {@code maxTargets} of them: a
+     * spell's cast path asks for that many and refuses the cast when there aren't that many it could target (CR 601.2c),
+     * and the spell can't be cast then either. As it resolves the subject names those still legal, so one target that
+     * left the graveyard leaves the other to be named (Victimize's ruling).
+     *
      * <p>"Any number of target creature cards with total power 10 or less" ({@link #withTotalPowerAtMost}) caps the
      * total of the chosen cards' powers, as they are in the graveyard, as they are chosen. As the spell or ability
      * resolves, the targets still legal on their own are judged together again: when their total power has grown past
@@ -487,10 +492,12 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      *                        {@code maxTargets}
      * @param maxTotalPower   the most their powers may add up to ({@link #withTotalPowerAtMost}); {@code null} for no
      *                        cap
+     * @param minTargets      how many have to be chosen at least: 0 for "up to", {@code maxTargets} for exactly that many
+     *                        ({@link #exactly}); 0 for {@code exactlyX}, whose count is X
      */
     record TargetGraveyardCards(CardPredicate filter, GraveyardSearchScope scope, int maxTargets,
                                 boolean singleGraveyard, boolean ofTargetPlayer, boolean exactlyX,
-                                Integer maxTotalPower)
+                                Integer maxTotalPower, int minTargets)
             implements CardSubject {
 
         public TargetGraveyardCards {
@@ -505,11 +512,14 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
             if (maxTotalPower != null && maxTotalPower < 0) {
                 throw new IllegalArgumentException("A total power cap cannot be negative: " + maxTotalPower);
             }
+            if (minTargets < 0 || minTargets > maxTargets || exactlyX && minTargets != 0) {
+                throw new IllegalArgumentException("At least how many target cards: " + minTargets);
+            }
         }
 
         public TargetGraveyardCards(CardPredicate filter, GraveyardSearchScope scope, int maxTargets,
                                     boolean singleGraveyard, boolean ofTargetPlayer, boolean exactlyX) {
-            this(filter, scope, maxTargets, singleGraveyard, ofTargetPlayer, exactlyX, null);
+            this(filter, scope, maxTargets, singleGraveyard, ofTargetPlayer, exactlyX, null, 0);
         }
 
         public TargetGraveyardCards(CardPredicate filter, GraveyardSearchScope scope, int maxTargets,
@@ -525,12 +535,20 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
 
         /** "From a single graveyard". */
         public TargetGraveyardCards fromASingleGraveyard() {
-            return new TargetGraveyardCards(filter, scope, maxTargets, true, ofTargetPlayer, exactlyX, maxTotalPower);
+            return new TargetGraveyardCards(filter, scope, maxTargets, true, ofTargetPlayer, exactlyX, maxTotalPower,
+                    minTargets);
         }
 
         /** "With total power {@code max} or less": the chosen cards' powers add up to no more than that. */
         public TargetGraveyardCards withTotalPowerAtMost(int max) {
-            return new TargetGraveyardCards(filter, scope, maxTargets, singleGraveyard, ofTargetPlayer, exactlyX, max);
+            return new TargetGraveyardCards(filter, scope, maxTargets, singleGraveyard, ofTargetPlayer, exactlyX, max,
+                    minTargets);
+        }
+
+        /** "Two target creature cards": exactly {@code maxTargets} of them, not up to that many (CR 601.2c). */
+        public TargetGraveyardCards exactly() {
+            return new TargetGraveyardCards(filter, scope, maxTargets, singleGraveyard, ofTargetPlayer, exactlyX,
+                    maxTotalPower, maxTargets);
         }
     }
 

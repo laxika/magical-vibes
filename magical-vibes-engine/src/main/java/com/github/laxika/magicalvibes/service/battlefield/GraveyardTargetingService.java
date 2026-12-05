@@ -537,17 +537,17 @@ public class GraveyardTargetingService {
     }
 
     /**
-     * Asks the caster for the spell's "up to N target cards in graveyards" ({@code targets}), from one graveyard where
-     * it says so, and with total power no more than its cap where it has one ("any number of target creature cards
-     * with total power 10 or less", Reunion of the House).
+     * Asks the caster for the spell's "up to N target cards in graveyards" ({@code targets}), exactly N where it says so
+     * ("two target creature cards in your graveyard"), from one graveyard where it says so, and with total power no more
+     * than its cap where it has one ("any number of target creature cards with total power 10 or less").
      */
     public void handleTargetGraveyardCardsSpellTargeting(GameData gameData, UUID controllerId, Card card,
                                                          StackEntryType entryType,
                                                          CardSubject.TargetGraveyardCards targets,
                                                          List<CardEffect> spellEffects) {
         handleUpToNGraveyardSpellTargeting(gameData, controllerId, card, entryType, targets.filter(),
-                targets.maxTargets(), spellEffects, 0, false, false, targets.scope(), targets.singleGraveyard(),
-                null, null, null, targets.maxTotalPower());
+                targets.maxTargets(), spellEffects, targets.minTargets(), false, false, targets.scope(),
+                targets.singleGraveyard(), null, null, null, targets.maxTotalPower());
     }
 
     private void handleUpToNGraveyardSpellTargeting(GameData gameData, UUID controllerId, Card card,
@@ -616,7 +616,10 @@ public class GraveyardTargetingService {
         gameData.graveyardTargetOperation.anyNumber = true;
         gameData.graveyardTargetOperation.singleGraveyard = singleGraveyard;
         String filterLabel = CardPredicateUtils.describeFilter(filter);
-        String prompt = minTargets > 0
+        String prompt = minTargets > 0 && !requireSharedCreatureType && minTargets == maxTargetsCap
+                ? "Choose " + minTargets + " target " + filterLabel + (minTargets == 1 ? "" : "s") + " from "
+                + (source == GraveyardSearchScope.ALL_GRAVEYARDS ? "graveyards" : zoneLabel(source)) + "."
+                : minTargets > 0
                 ? "Choose " + minTargets + " target " + filterLabel + "s that share a creature type from your graveyard."
                 : maxTargetsCap == Integer.MAX_VALUE
                 ? "Choose any number of target " + filterLabel + "s from " + zoneLabel(source) + "."

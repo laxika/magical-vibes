@@ -692,7 +692,7 @@ public final class Subjects {
     /**
      * "Up to N target cards in graveyards / in your graveyard", read by every step of the spell without declaring a
      * target (see {@link CardSubject.TargetGraveyardCards}); {@code .fromASingleGraveyard()} for "from a single
-     * graveyard".
+     * graveyard", {@code .exactly()} for "two target cards" (exactly that many).
      */
     public static CardSubject.TargetGraveyardCards targetGraveyardCards(CardPredicate filter, GraveyardSearchScope scope,
                                                                         int upTo) {

@@ -34,7 +34,7 @@ class VictimizeTest extends BaseCardTest {
         assertThat(choice.maxCount()).isEqualTo(2);
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(first.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("exactly 2");
+                .hasMessageContaining("Must choose 2");
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getId().equals(sacrifice.getId()));
     }
@@ -45,6 +45,7 @@ class VictimizeTest extends BaseCardTest {
         Card first = new BullHippo();
         Card second = new BullHippo();
         Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new BullHippo());
+        Permanent kept = harness.addToBattlefieldAndReturn(player1, new BullHippo());
         harness.setGraveyard(player1, List.of(first, second));
         castVictimize();
 
@@ -58,7 +59,8 @@ class VictimizeTest extends BaseCardTest {
                 .hasSize(2)
                 .allMatch(Permanent::isTapped);
         assertThat(gd.playerBattlefields.get(player1.getId()))
-                .noneMatch(permanent -> permanent.getId().equals(sacrifice.getId()));
+                .noneMatch(permanent -> permanent.getId().equals(sacrifice.getId()))
+                .anyMatch(permanent -> permanent.getId().equals(kept.getId()));
     }
 
     @Test
@@ -73,7 +75,6 @@ class VictimizeTest extends BaseCardTest {
         gd.playerGraveyards.get(player1.getId()).remove(first);
 
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, sacrifice.getId());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(second.getId()) && permanent.isTapped());

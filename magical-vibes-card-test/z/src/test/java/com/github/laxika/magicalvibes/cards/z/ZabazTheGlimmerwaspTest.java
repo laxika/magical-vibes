@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -23,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ZabazTheGlimmerwaspTest extends BaseCardTest {
 
     @Test
+    @DisplayName("A modular death trigger putting counters on a creature you control puts one more")
     void modularDeathTriggerGetsAnAdditionalCounter() {
         addReadyZabaz();
         Permanent dyingModularCreature = harness.addToBattlefieldAndReturn(player1, new ArcboundWorker());
@@ -36,6 +38,7 @@ class ZabazTheGlimmerwaspTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counters a non-modular death trigger puts are not increased")
     void replacementDoesNotAffectNonModularCounterTriggers() {
         addReadyZabaz();
         Permanent servant = harness.addToBattlefieldAndReturn(player1, new ServantOfTheScale());
@@ -49,6 +52,7 @@ class ZabazTheGlimmerwaspTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Zabaz enters with only its own modular counter")
     void entersWithOnlyItsModularCounter() {
         harness.setHand(player1, List.of(new ZabazTheGlimmerwasp()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -61,6 +65,7 @@ class ZabazTheGlimmerwaspTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The red ability destroys an artifact you control")
     void redAbilityDestroysAnArtifactYouControl() {
         Permanent zabaz = addReadyZabaz();
         Permanent artifact = harness.addToBattlefieldAndReturn(player1, new CopperMyr());
@@ -74,6 +79,7 @@ class ZabazTheGlimmerwaspTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The red ability cannot target an opponent's artifact")
     void redAbilityCannotTargetAnOpponentsArtifact() {
         addReadyZabaz();
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new CopperMyr());
@@ -84,6 +90,7 @@ class ZabazTheGlimmerwaspTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The white ability grants flying until end of turn")
     void whiteAbilityGrantsFlyingUntilEndOfTurn() {
         Permanent zabaz = addReadyZabaz();
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -101,6 +108,7 @@ class ZabazTheGlimmerwaspTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Zabaz's own modular trigger is not increased once it has left the battlefield")
     void ownModularTriggerDoesNotGetItsReplacementBonus() {
         Permanent zabaz = addReadyZabaz();
         zabaz.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
@@ -116,6 +124,7 @@ class ZabazTheGlimmerwaspTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Counters a modular trigger puts on an opponent's creature are not increased")
     void replacementDoesNotIncreaseCountersOnAnOpponentsCreature() {
         addReadyZabaz();
         Permanent worker = harness.addToBattlefieldAndReturn(player1, new ArcboundWorker());
@@ -131,6 +140,7 @@ class ZabazTheGlimmerwaspTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A declined modular transfer puts no counters")
     void modularTransferCanBeDeclinedWithoutPlacingAnyCounters() {
         addReadyZabaz();
         Permanent worker = harness.addToBattlefieldAndReturn(player1, new ArcboundWorker());
@@ -148,6 +158,7 @@ class ZabazTheGlimmerwaspTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The red ability cannot target a nonartifact creature")
     void redAbilityCannotTargetANonartifactCreature() {
         addReadyZabaz();
         Permanent servant = harness.addToBattlefieldAndReturn(player1, new ServantOfTheScale());

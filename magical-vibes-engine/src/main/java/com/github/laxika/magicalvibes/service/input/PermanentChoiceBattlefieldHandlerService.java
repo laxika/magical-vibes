@@ -83,7 +83,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.PopulateSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PreventCombatDamageByTargetCreatureIfSharesColorWithChosenPermanentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutCounterOnEitherTargetPermanentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutSacrificedPermanentCountersAndAttachEquipmentEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SacrificePermanentAndReturnTargetCardsFromGraveyardEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SoulbondSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TeachSupport;
 import com.github.laxika.magicalvibes.service.effect.turnup.TurnFaceUpCopyService;
@@ -213,7 +212,6 @@ public class PermanentChoiceBattlefieldHandlerService {
 
 
 
-    private final SacrificePermanentAndReturnTargetCardsFromGraveyardEffectHandler sacrificePermanentAndReturnHandler;
 
 
 
@@ -1343,13 +1341,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         record.setSacrificedToughness(sacrificedToughness);
         record.setSourcePermanentSnapshot(sourcePermanentSnapshot);
         triggeredAbilityStackService.putMade(gameData, record);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleSacrificePermanentAndReturnTargetCards(
-            GameData gameData, UUID permanentId,
-            PermanentChoiceContext.SacrificePermanentAndReturnTargetCards ctx) {
-        sacrificePermanentAndReturnHandler.resolveAfterChoice(gameData, permanentId, ctx);
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 

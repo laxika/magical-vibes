@@ -64,7 +64,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnTargetCreaturesOfChosen
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetCreatureOfChosenPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetCardGroupEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentAndReturnTargetCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
@@ -441,7 +440,8 @@ public class TargetLegalityService {
         // "Up to N target cards in graveyards" named by the ability's steps (Bow of Nylea).
         CardSubject.TargetGraveyardCards targetGraveyardCards = EffectResolution.targetGraveyardCards(effects);
         if (targetCardIds.isEmpty()) {
-            boolean zeroTargetsAllowed = targetGraveyardCards != null || effects.stream().anyMatch(effect ->
+            boolean zeroTargetsAllowed = targetGraveyardCards != null && targetGraveyardCards.minTargets() == 0
+                    || effects.stream().anyMatch(effect ->
                     effect instanceof TargetedGraveyardCardsEffect targetCards && !targetCards.targetPlayer()
                             || effect instanceof ExileCardsFromGraveyardEffect
                             || effect instanceof ExileCardsEffect graveyardEffect
@@ -462,6 +462,9 @@ public class TargetLegalityService {
             }
         }
         if (targetGraveyardCards != null) {
+            if (targetCardIds.size() < targetGraveyardCards.minTargets()) {
+                throw new IllegalStateException("Must target " + targetGraveyardCards.minTargets() + " cards");
+            }
             validateTargetedGraveyardCards(gameData, playerId, targetGraveyardCards.maxTargets(),
                     targetGraveyardCards.filter(), targetGraveyardCards.scope(),
                     targetGraveyardCards.singleGraveyard(), targetCardIds);
@@ -2711,6 +2714,33 @@ public class TargetLegalityService {
     }
 
     /**
+     * Whether the spell can choose as many of the target cards in graveyards its steps name
+     * ({@link CardSubject.TargetGraveyardCards}) as they require at least ("two target creature cards in your graveyard":
+     * two), from one graveyard where they say so; a spell that can't choose them can't be cast (CR 601.2c). True when its
+     * steps name none or none at least.
+     */
+    public boolean hasRequiredGraveyardCardTargets(GameData gameData, Card card, List<CardEffect> spellEffects,
+                                                   UUID controllerId) {
+        CardSubject.TargetGraveyardCards targets = EffectResolution.targetGraveyardCards(spellEffects);
+        if (targets == null || targets.minTargets() == 0) {
+            return true;
+        }
+        if (!gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
+            return false;
+        }
+        int total = 0;
+        for (UUID ownerId : targets.scope().graveyardOwners(gameData.orderedPlayerIds, controllerId)) {
+            int inThisGraveyard = (int) gameData.playerGraveyards.getOrDefault(ownerId, List.of()).stream()
+                    .filter(candidate -> !gameQueryService.isLandCardTargetRestricted(gameData, candidate, controllerId))
+                    .filter(candidate -> targets.filter() == null || predicateEvaluationService.matchesCardPredicate(
+                            candidate, targets.filter(), card.getId(), gameData, ownerId))
+                    .count();
+            total = targets.singleGraveyard() ? Math.max(total, inThisGraveyard) : total + inThisGraveyard;
+        }
+        return total >= targets.minTargets();
+    }
+
+    /**
      * "Any number of target creature cards with total power 10 or less" ({@link CardSubject.TargetGraveyardCards} with a
      * total power cap): refuses targets whose powers, as the cards are in the graveyard, add up to more than the cap.
      */
@@ -4384,19 +4414,19 @@ public class TargetLegalityService {
                                 .isEmpty());
             }
 
-            SacrificePermanentAndReturnTargetCardsFromGraveyardEffect effect = entry.getEffectsToResolve().stream()
-                    .filter(SacrificePermanentAndReturnTargetCardsFromGraveyardEffect.class::isInstance)
-                    .map(SacrificePermanentAndReturnTargetCardsFromGraveyardEffect.class::cast)
-                    .findFirst()
-                    .orElse(null);
-            if (effect == null) {
+            // "Target cards in graveyards" named by the spell's steps: still in a graveyard of the subject's scope and
+            // still matching its filter.
+            CardSubject.TargetGraveyardCards targets = EffectResolution.targetGraveyardCards(
+                    entry.getEffectsToResolve());
+            if (targets == null) {
                 return true;
             }
-
-            return gameData.playerGraveyards.getOrDefault(entry.getControllerId(), List.of()).stream()
-                    .anyMatch(graveyardCard -> graveyardCard.getId().equals(cardId))
-                    && predicateEvaluationService.matchesCardPredicate(
-                    card, effect.returnFilter(), entry.getCard().getId(), gameData);
+            UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
+            return ownerId != null
+                    && targets.scope().graveyardOwners(gameData.orderedPlayerIds, entry.getControllerId()).contains(ownerId)
+                    && (targets.filter() == null || predicateEvaluationService.matchesCardPredicate(card,
+                    targets.filter(), entry.getCard().getId(), gameData, ownerId, null, null, entry.getXValue(),
+                    entry.getSourcePermanentSnapshot()));
         }
 
         Permanent permanent = findPermanentByCardId(gameData, cardId);

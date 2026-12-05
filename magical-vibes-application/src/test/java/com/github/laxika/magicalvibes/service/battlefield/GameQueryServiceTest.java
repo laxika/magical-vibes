@@ -1846,6 +1846,21 @@ class GameQueryServiceTest {
         }
 
         @Test
+        @DisplayName("a modular-only replacement adds one counter only to a modular triggered ability's placement")
+        void modularOnlyReplacementNeedsAModularPlacement() {
+            Card marker = createCreature("Zabaz", 0, 0, CardColor.RED);
+            marker.addStaticEffect(new AddOnePlusOneCountersEffect().byModularAbility());
+            addPermanent(player1Id, marker);
+            Permanent creature = addPermanent(player1Id, createCreature("Creature", 2, 2, CardColor.GREEN));
+
+            assertThat(gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id, true))
+                    .isEqualTo(2);
+            assertThat(gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1, player1Id, false))
+                    .isEqualTo(1);
+            assertThat(gqs.replaceCounters(gd, creature, CounterType.PLUS_ONE_PLUS_ONE, 1)).isEqualTo(1);
+        }
+
+        @Test
         @DisplayName("adds one player counter only to the controller's event")
         void addsPoisonCounterForController() {
             Card marker = createCreature("Winding Constrictor", 2, 3, CardColor.BLACK);

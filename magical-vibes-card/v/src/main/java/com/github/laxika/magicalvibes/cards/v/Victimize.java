@@ -3,8 +3,14 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentAndReturnTargetCardsFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
 @CardRegistration(set = "USG", collectorNumber = "166")
@@ -23,13 +29,11 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 public class Victimize extends Card {
 
     public Victimize() {
-        // Choose two target creature cards in your graveyard. Sacrifice a creature. If you do,
-        // return the chosen cards to the battlefield tapped.
-        addSpellEffect(new SacrificePermanentAndReturnTargetCardsFromGraveyardEffect(
-                new PermanentIsCreaturePredicate(),
-                new CardTypePredicate(CardType.CREATURE),
-                2,
-                true,
-                "a creature"));
+        CardTypePredicate creatureCard = new CardTypePredicate(CardType.CREATURE);
+        target(new GraveyardCardPredicateTargetFilter(creatureCard, GraveyardSearchScope.CONTROLLERS_GRAVEYARD), 2, 2);
+        addSpellEffect(new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.you()));
+        addSpellEffect(new ConditionalEffect(HappenedThisWay.sacrificed(),
+                new PutCardsOntoBattlefieldEffect(Subjects.targetGraveyardCards(
+                        creatureCard, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2).exactly()).enteringTapped()));
     }
 }

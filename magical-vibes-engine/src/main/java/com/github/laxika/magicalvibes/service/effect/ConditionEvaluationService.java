@@ -608,6 +608,24 @@ public class ConditionEvaluationService {
     @Lazy
     private SubjectResolutionService subjectResolutionService;
 
+    @Autowired
+    @Lazy
+    private AmountEvaluationService amountEvaluationService;
+
+    /**
+     * The least amount a {@link HappenedThisWay} needs: its counted minimum read for the resolving entry as the condition
+     * is judged ("sacrifice that many", the entry's event value), else its written one.
+     */
+    private int minimumOf(GameData gameData, HappenedThisWay happened, ConditionContext ctx) {
+        if (happened.minimumAmount() == null) {
+            return happened.minimum();
+        }
+        StackEntry entry = ctx.resolvingEntry();
+        return entry == null || amountEvaluationService == null ? happened.minimum()
+                : amountEvaluationService.evaluate(gameData, happened.minimumAmount(),
+                AmountContext.forStackEntry(entry, ctx.sourcePermanent()));
+    }
+
     /**
      * Evaluates whether the given condition is currently met.
      */
@@ -1480,7 +1498,7 @@ public class ConditionEvaluationService {
                             card, c.cardFilter(), ctx.sourceCard() == null ? null : ctx.sourceCard().getId(),
                             gameData, gameData.ownerOf(card)))
                     : c.filter() == null
-                    ? ctx.resolutionResults().outcome(c.kind()).amount() >= c.minimum()
+                    ? ctx.resolutionResults().outcome(c.kind()).amount() >= minimumOf(gameData, c, ctx)
                     : ctx.resolutionResults().outcome(c.kind()).objectIds().stream()
                     .map(id -> c.kind() == StepKind.SACRIFICE || c.kind() == StepKind.DESTROY
                             || c.kind() == StepKind.RETURN || c.kind() == StepKind.EXILE

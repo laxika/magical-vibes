@@ -2440,21 +2440,6 @@ public class DamageSupport {
     }
 
     /**
-     * Counts the permanents currently attached to the given player that match the predicate
-     * (e.g. Curses attached to that player for Curse of Thirst).
-     */
-    public int countPermanentsAttachedToPlayer(GameData gameData, UUID playerId, PermanentPredicate predicate) {
-        int[] count = {0};
-        gameData.forEachPermanent((ownerId, perm) -> {
-            if (perm.isAttached() && playerId.equals(perm.getAttachedTo())
-                    && predicateEvaluationService.matchesPermanentPredicate(gameData, perm, predicate)) {
-                count[0]++;
-            }
-        });
-        return count[0];
-    }
-
-    /**
      * Object id used for per-source marked-damage tracking: the dealing permanent when known,
      * otherwise the spell/ability card instance (each cast is a distinct source).
      */

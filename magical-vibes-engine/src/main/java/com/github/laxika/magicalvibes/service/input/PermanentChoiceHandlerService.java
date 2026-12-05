@@ -383,7 +383,6 @@ public class PermanentChoiceHandlerService {
                         && !casualty.controllerId().equals(permanentId)
                 || context instanceof PermanentChoiceContext.DestroyChosenCreature destroy
                         && !destroy.exile()
-                || context instanceof PermanentChoiceContext.SacrificePermanentAndReturnTargetCards
                 || context instanceof PermanentChoiceContext.SacrificeCreatureCreateSizedTokenEqualToPower
                 || context instanceof PermanentChoiceContext.SacrificeArtifactForDividedDamage
                 || context instanceof PermanentChoiceContext.ExploitSacrifice
@@ -426,8 +425,6 @@ public class PermanentChoiceHandlerService {
                     battlefieldHandler.handleLandEquilibriumSacrifice(gameData, permanentId, landEquilibrium);
             case PermanentChoiceContext.DestroyChosenCreature destroyChosenCreature ->
                     battlefieldHandler.handleDestroyChosenCreature(gameData, permanentId, destroyChosenCreature);
-            case PermanentChoiceContext.SacrificePermanentAndReturnTargetCards spar ->
-                    battlefieldHandler.handleSacrificePermanentAndReturnTargetCards(gameData, permanentId, spar);
             case PermanentChoiceContext.SacrificeCreatureCreateSizedTokenEqualToPower scsp ->
                     battlefieldHandler.handleSacrificeCreatureCreateSizedTokenEqualToPower(gameData, permanentId, scsp);
             case PermanentChoiceContext.SacrificeArtifactForDividedDamage sadd ->

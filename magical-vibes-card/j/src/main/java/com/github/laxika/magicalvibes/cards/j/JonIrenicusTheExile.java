@@ -2,7 +2,13 @@ package com.github.laxika.magicalvibes.cards.j;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.DrawIfLibraryLargerElseMillOpponentsEffect;
+import com.github.laxika.magicalvibes.model.condition.ControllerHasMoreCardsInLibraryThanTargetPlayer;
+import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.DeclareTargetEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.MillEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -18,7 +24,10 @@ public class JonIrenicusTheExile extends Card {
                 "Target must be an opponent"
         ));
 
+        // "Draw a card if ... Otherwise, each opponent mills five cards": the libraries are compared once, as it resolves.
         opponentTarget.addTrigger(Triggers.endStep(ActivePlayer.YOU),
-                new DrawIfLibraryLargerElseMillOpponentsEffect());
+                DeclareTargetEffect.of(TargetPredicates.player()),
+                new ConditionalReplacementEffect(new ControllerHasMoreCardsInLibraryThanTargetPlayer(),
+                        new MillEffect(5, Subjects.eachOpponent()), new DrawCardEffect(1)));
     }
 }

@@ -431,6 +431,67 @@ class TargetLegalityServiceTest {
                     List.of(own.getId(), foreign.getId())))
                     .isInstanceOf(IllegalStateException.class).hasMessage("All targets must be in a single graveyard");
         }
+
+        @Test
+        @DisplayName("Exactly N rejects fewer than N cards, none included")
+        void exactlyNRejectsFewerCards() {
+            CardEffect effect = new PutCardsOntoBattlefieldEffect(
+                    Subjects.targetGraveyardCards(null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2).exactly());
+            Card first = inGraveyard(player1Id);
+            Card second = inGraveyard(player1Id);
+
+            assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
+                    List.of()))
+                    .isInstanceOf(IllegalStateException.class).hasMessage("Must select graveyard targets");
+            assertThatThrownBy(() -> sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
+                    List.of(first.getId())))
+                    .isInstanceOf(IllegalStateException.class).hasMessage("Must target 2 cards");
+            sut.validateMultiTargetGraveyardAbility(gd, player1Id, List.of(effect),
+                    List.of(first.getId(), second.getId()));
+        }
+
+        @Test
+        @DisplayName("Exactly N can be chosen only while N cards it could target are in the graveyards it searches")
+        void exactlyNNeedsThatManyTargetableCards() {
+            Card source = createCreature("Source", CardColor.BLACK);
+            List<CardEffect> effects = List.of(new PutCardsOntoBattlefieldEffect(
+                    Subjects.targetGraveyardCards(null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2).exactly()));
+            when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
+            gd.playerGraveyards.get(player1Id).add(createCreature("Own", CardColor.GREEN));
+            gd.playerGraveyards.get(player2Id).add(createCreature("Foreign", CardColor.GREEN));
+
+            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isFalse();
+
+            gd.playerGraveyards.get(player1Id).add(createCreature("Own", CardColor.GREEN));
+
+            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Exactly N from a single graveyard needs N in one graveyard")
+        void exactlyNFromASingleGraveyardNeedsThemInOne() {
+            Card source = createCreature("Source", CardColor.BLACK);
+            List<CardEffect> effects = List.of(new PutCardsOntoBattlefieldEffect(Subjects.targetGraveyardCards(
+                    null, GraveyardSearchScope.ALL_GRAVEYARDS, 2).fromASingleGraveyard().exactly()));
+            when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
+            gd.playerGraveyards.get(player1Id).add(createCreature("Own", CardColor.GREEN));
+            gd.playerGraveyards.get(player2Id).add(createCreature("Foreign", CardColor.GREEN));
+
+            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isFalse();
+
+            gd.playerGraveyards.get(player2Id).add(createCreature("Foreign", CardColor.GREEN));
+
+            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source, effects, player1Id)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Up to N needs no card at all")
+        void upToNNeedsNoCard() {
+            Card source = createCreature("Source", CardColor.BLACK);
+
+            assertThat(sut.hasRequiredGraveyardCardTargets(gd, source,
+                    List.of(putOnBottom(GraveyardSearchScope.CONTROLLERS_GRAVEYARD, 2)), player1Id)).isTrue();
+        }
     }
 
     private Permanent addPermanent(UUID playerId, Card card) {
@@ -2077,7 +2138,19 @@ class TargetLegalityServiceTest {
             assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isTrue();
         }
 
+        @Test
+        @DisplayName("graveyard card targets named by a step are illegal once they no longer match its filter")
+        void namedGraveyardCardTargetsAreIllegalOnceTheyStopMatching() {
+            StackEntry entry = totalPowerCappedReturn(1, 1, false);
+
+            assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isTrue();
+        }
+
         private StackEntry totalPowerCappedReturn(int firstPower, int secondPower) {
+            return totalPowerCappedReturn(firstPower, secondPower, true);
+        }
+
+        private StackEntry totalPowerCappedReturn(int firstPower, int secondPower, boolean stillMatching) {
             Card first = createCreature("First", CardColor.GREEN);
             Card second = createCreature("Second", CardColor.GREEN);
             Card spell = new Card();
@@ -2091,8 +2164,12 @@ class TargetLegalityServiceTest {
             when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
             when(gameQueryService.findCardInGraveyardById(gd, first.getId())).thenReturn(first);
             when(gameQueryService.findCardInGraveyardById(gd, second.getId())).thenReturn(second);
-            when(gameQueryService.getEffectiveCardPower(gd, first)).thenReturn(firstPower);
-            when(gameQueryService.getEffectiveCardPower(gd, second)).thenReturn(secondPower);
+            lenient().when(gameQueryService.getEffectiveCardPower(gd, first)).thenReturn(firstPower);
+            lenient().when(gameQueryService.getEffectiveCardPower(gd, second)).thenReturn(secondPower);
+            when(gameQueryService.findGraveyardOwnerById(gd, first.getId())).thenReturn(player1Id);
+            when(gameQueryService.findGraveyardOwnerById(gd, second.getId())).thenReturn(player1Id);
+            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(),
+                    any())).thenReturn(stillMatching);
             return entry;
         }
 

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -20,6 +21,10 @@ import java.util.Objects;
  * <p>{@code minimum} is how much the step must have done: 1 for "if you do", the written number for "when you draw
  * four cards this way" ({@link #atLeast}): a step that did less than it was told, a library running out, did not do
  * the written action (The Royal Scions' ruling: fewer than four cards drawn don't trigger its "when you do").
+ *
+ * <p>{@code minimumAmount} is a minimum counted as the condition is judged ({@link #atLeast(StepKind, DynamicAmount)}):
+ * "sacrifice that many nontoken permanents. If you can't" is a sacrifice step that sacrificed fewer than the event's
+ * value (Lich); a minimum of 0 or less is always met. {@code minimum} is then 1 and unread.
  *
  * <p>{@code filter} is "if a [Dinosaur | nonred permanent] is dealt damage this way", "if you sacrifice an Island this
  * way" ({@link #toA}): one of the permanents the step recorded, as it is on the battlefield now, matches it
@@ -62,9 +67,11 @@ import java.util.Objects;
  * @param player     a player the step recorded must have this relation to the controller; {@code null} for any outcome
  * @param died       a permanent the step removed must have died; only for a destroy or sacrifice step
  * @param shared     how two of the step's cards must share their card types; {@code null} for any outcome
+ * @param minimumAmount the least amount the step must have recorded, counted as it is judged; {@code null} for
+ *                   {@code minimum}
  */
 public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate filter, CardPredicate cardFilter,
-                              PlayerRelation player, boolean died, SharedTypes shared)
+                              PlayerRelation player, boolean died, SharedTypes shared, DynamicAmount minimumAmount)
         implements Condition {
 
     /** How two cards a step recorded share their card types ({@link #twoSharing}). */
@@ -110,6 +117,15 @@ public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate fil
             throw new IllegalArgumentException("Only the cards of an exile, discard, mill, choose, reveal, return or"
                     + " search step share card types, unfiltered: " + kind);
         }
+        if (minimumAmount != null && (minimum != 1 || filter != null || cardFilter != null || player != null || died
+                || shared != null)) {
+            throw new IllegalArgumentException("A counted minimum reads the step's amount alone: " + minimumAmount);
+        }
+    }
+
+    public HappenedThisWay(StepKind kind, int minimum, PermanentPredicate filter, CardPredicate cardFilter,
+                           PlayerRelation player, boolean died, SharedTypes shared) {
+        this(kind, minimum, filter, cardFilter, player, died, shared, null);
     }
 
     public HappenedThisWay(StepKind kind, int minimum, PermanentPredicate filter, CardPredicate cardFilter,
@@ -177,6 +193,14 @@ public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate fil
     /** "When you mill four cards this way": the most recent {@code kind} step did at least {@code minimum}. */
     public static HappenedThisWay atLeast(StepKind kind, int minimum) {
         return new HappenedThisWay(kind, minimum);
+    }
+
+    /**
+     * The most recent {@code kind} step did at least {@code minimum}, counted as the condition is judged: "sacrifice that
+     * many nontoken permanents. If you can't" is {@code NotCondition(atLeast(SACRIFICE, new EventValue()))} (Lich).
+     */
+    public static HappenedThisWay atLeast(StepKind kind, DynamicAmount minimum) {
+        return new HappenedThisWay(kind, 1, null, null, null, false, null, Objects.requireNonNull(minimum, "minimum"));
     }
 
     /** "If you do", "if you find a card this way" after a library search: it found a card. */

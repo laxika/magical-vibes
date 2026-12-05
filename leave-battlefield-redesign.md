@@ -321,7 +321,6 @@ its own step. This covers:
   Scapeshift-style sacrifices, sacrifice-any-number
 - `MayPenaltyChoiceHandlerService`: the sacrifice-unless branches
 - `CardChoiceHandlerService` (~line 3261)
-- `SacrificePermanentAndReturnTargetCardsFromGraveyardEffectHandler` (Victimize)
 - `SacrificeCreatureSearchLibraryForCreatureToHandEffectHandler` (Garruk)
 - `SacrificeCreatureThenMassDamageEqualToPowerEffectHandler` (Rupture)
 - `TargetPlayerSacrificesCreatureThenCreateTokensIfSubtypeEffectHandler`

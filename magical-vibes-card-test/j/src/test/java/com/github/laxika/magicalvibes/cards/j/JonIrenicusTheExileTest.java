@@ -66,6 +66,7 @@ class JonIrenicusTheExileTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Equal libraries mill only the opponent, stopping at the end of their library")
     void equalLibrariesMillOnlyTheOpponentAndStopAtTheEndOfTheirLibrary() {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, cards(3));
@@ -82,6 +83,7 @@ class JonIrenicusTheExileTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two empty libraries cause no draw and no loss")
     void emptyLibrariesDoNotCauseADraw() {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, List.of());
@@ -98,6 +100,7 @@ class JonIrenicusTheExileTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The libraries are compared as the ability resolves, not when it triggers")
     void comparesLibrariesAtResolutionRatherThanWhenTheAbilityTriggers() {
         Card drawn = new GrizzlyBears();
         harness.setHand(player1, List.of());
@@ -120,6 +123,7 @@ class JonIrenicusTheExileTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger during the opponent's end step")
     void doesNotTriggerDuringTheOpponentsEndStep() {
         harness.setHand(player1, List.of());
         harness.setLibrary(player1, cards(2));

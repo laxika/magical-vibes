@@ -830,20 +830,11 @@ public class GameActionAvailabilityService {
             }
         }
 
-        SacrificePermanentAndReturnTargetCardsFromGraveyardEffect sacrificeAndReturnEffect =
-                card.getSpellEffects().stream()
-                        .filter(SacrificePermanentAndReturnTargetCardsFromGraveyardEffect.class::isInstance)
-                        .map(SacrificePermanentAndReturnTargetCardsFromGraveyardEffect.class::cast)
-                        .findFirst().orElse(null);
-        if (sacrificeAndReturnEffect != null) {
-            List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
-            long matchingCount = graveyard.stream()
-                    .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                            c, sacrificeAndReturnEffect.returnFilter(), card.getId(), gameData))
-                    .count();
-            if (matchingCount < sacrificeAndReturnEffect.targetCount()) {
-                return false;
-            }
+        // MTG rule 601.2c: "two target creature cards in your graveyard" can't be cast without two there to target.
+        CardSubject.TargetGraveyardCards graveyardTargets = EffectResolution.targetGraveyardCards(targetingSpellEffects);
+        if (graveyardTargets != null && graveyardTargets.minTargets() > 0
+                && !validTargetService.hasRequiredGraveyardCardTargets(gameData, card, targetingSpellEffects, playerId)) {
+            return false;
         }
 
         // CR 205.4e: can't cast a legendary sorcery unless you control a legendary creature or planeswalker

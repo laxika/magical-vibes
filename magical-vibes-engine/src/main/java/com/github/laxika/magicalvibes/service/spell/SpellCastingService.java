@@ -141,7 +141,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFrom
 import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesForCostReductionEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentAndReturnTargetCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfIfEvokedEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveyardIntoLibraryEffect;
@@ -5744,11 +5743,6 @@ public class SpellCastingService {
                         .filter(ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::isInstance)
                         .map(ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::cast)
                         .findFirst().orElse(null);
-        SacrificePermanentAndReturnTargetCardsFromGraveyardEffect sacrificeAndReturnEffect =
-                filteredSpellEffects.stream()
-                        .filter(SacrificePermanentAndReturnTargetCardsFromGraveyardEffect.class::isInstance)
-                        .map(SacrificePermanentAndReturnTargetCardsFromGraveyardEffect.class::cast)
-                        .findFirst().orElse(null);
         if (exactXGraveyardExile != null && effectiveXValue > 0) {
             int neededCount = exactXGraveyardExile.maxTargetsForX(effectiveXValue);
             long matchingCount = exactXGraveyardExile.exactSpellGraveyardScope()
@@ -5779,15 +5773,12 @@ public class SpellCastingService {
                         + effectiveXValue + ", have " + matchingCount + ")");
             }
         }
-        if (sacrificeAndReturnEffect != null) {
-            long matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                    .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                            c, sacrificeAndReturnEffect.returnFilter(), card.getId(), gameData))
-                    .count();
-            if (sacrificeAndReturnEffect.targetCount() > matchingCount) {
-                throw new IllegalStateException("Not enough matching creature cards in graveyard (need "
-                        + sacrificeAndReturnEffect.targetCount() + ", have " + matchingCount + ")");
-            }
+        // "Two target creature cards in your graveyard": exactly that many must be there to target (CR 601.2c).
+        CardSubject.TargetGraveyardCards requiredGraveyardTargets =
+                EffectResolution.targetGraveyardCards(filteredSpellEffects);
+        if (requiredGraveyardTargets != null && requiredGraveyardTargets.minTargets() > 0
+                && !targetLegalityService.hasRequiredGraveyardCardTargets(gameData, card, filteredSpellEffects, playerId)) {
+            throw new IllegalStateException("Not enough legal graveyard targets");
         }
         ReturnTargetCardsFromGraveyardToHandEffect xScaledToHandEffect =
                 card.getSpellEffects().stream()
@@ -7190,11 +7181,6 @@ public class SpellCastingService {
                         filteredSpellEffects, 0, null,
                         null, null, null, List.of(), List.of()
                 ));
-            } else if (sacrificeAndReturnEffect != null) {
-                graveyardTargetingService.handleExactNGraveyardSpellTargeting(
-                        gameData, playerId, card, entryType, sacrificeAndReturnEffect.targetCount(),
-                        sacrificeAndReturnEffect.returnFilter(), "to the battlefield");
-                return;
             } else if (returnToBattlefieldEffect != null && resolvedXValue > 0) {
                 graveyardTargetingService.handleExactNGraveyardSpellTargeting(
                         gameData, playerId, card, entryType, resolvedXValue,

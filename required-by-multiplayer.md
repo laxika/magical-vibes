@@ -178,8 +178,9 @@ does). With one opponent nothing differs.
 
 **Needs.** A may asked of each opponent in turn order that stops at the first yes (no `MayChoicePlayer` names an
 opponent, and `EachPlayerMayEffect` asks every opponent), then fold `DistantMemoriesEffect` and its payload
-`OpponentMayReturnExiledCardOrDrawEffect` onto `SearchLibraryEffect` + that may. Test: in a three-player game, the second
-opponent isn't asked once the first says yes.
+`OpponentMayReturnExiledCardOrDrawEffect` onto `SearchLibraryEffect(null, EXILE)` + `cardsThisWay(SEARCH)` + that may.
+Test: in a three-player game, the second opponent isn't asked once the first says yes. (The record's blocked line moved
+here from refactors-to-do.md entry 16 on 2026-12-05, step C99: its only remaining block is this multiplayer may.)
 
 ## 14. Boldwyr Heavyweights' later opponents' searches are dropped
 
@@ -193,7 +194,10 @@ follows the may.
 
 **Needs.** Resolve the derived entry with `EffectResolutionService.resolveNestedInCurrentResolution`, so the trigger
 resumes only after every opponent has answered. Test: in a three-player game, both opponents are asked in APNAP order and
-the trigger then leaves the stack.
+the trigger then leaves the stack. Folding `EachOpponentMaySearchLibraryForCreatureToBattlefieldEffect` onto shared steps
+also needs each opponent asked before seeing their library, free to search and find nothing (CR 701.23b), before the next
+is asked; the search queue knows a searcher only by a card taken. (Its blocked line moved here from refactors-to-do.md
+entry 16 on 2026-12-05, step C99.)
 
 ## 15. Fortunate Few's later choosers follow you, not the active player
 

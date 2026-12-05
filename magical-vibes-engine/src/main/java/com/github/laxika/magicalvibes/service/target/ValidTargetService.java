@@ -1894,6 +1894,15 @@ public class ValidTargetService {
     }
 
     /**
+     * Whether the spell can choose as many of the target cards in graveyards its steps name as they require at least
+     * (CR 601.2c); see {@link TargetLegalityService#hasRequiredGraveyardCardTargets}.
+     */
+    public boolean hasRequiredGraveyardCardTargets(GameData gameData, Card card, List<CardEffect> spellEffects,
+                                                   UUID controllerId) {
+        return targetLegalityService.hasRequiredGraveyardCardTargets(gameData, card, spellEffects, controllerId);
+    }
+
+    /**
      * Whether some X the caster could announce leaves a legal permanent target for the spell. The
      * caster picks the X that makes their targets legal, so an equality-based filter — Entrancing
      * Melody's "creature with mana value X" — is satisfiable by a 1-drop as long as X = 1 is

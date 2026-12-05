@@ -5635,7 +5635,7 @@ public class GameQueryService {
                     if (effect instanceof AddOnePlusOneCountersEffect placement) {
                         applies = placementReplacementApplies(gameData, placement, permanent, controllerId,
                                 affectedPermanent, controllerId, null, counterType,
-                                affectedPermanentIsCreature, affectedPermanentIsArtifact);
+                                affectedPermanentIsCreature, affectedPermanentIsArtifact, modularAbility);
                     } else {
                         applies = effect instanceof CounterReplacementEffect replacement
                                 && (!replacement.appliesOnlyToModularAbility() || modularAbility)
@@ -5680,7 +5680,21 @@ public class GameQueryService {
                                                 Permanent source, UUID sourceControllerId, Permanent affected,
                                                 UUID affectedControllerId, UUID placingPlayerId,
                                                 CounterType counterType, boolean creature, boolean artifact) {
-        if (replacement.permanents() == null || !replacement.replacesKind(counterType)) {
+        return placementReplacementApplies(gameData, replacement, source, sourceControllerId, affected,
+                affectedControllerId, placingPlayerId, counterType, creature, artifact, false);
+    }
+
+    /**
+     * Whether a counter-placement replacement applies to this placement; {@code modularAbility} says a modular triggered
+     * ability is putting the counters, which a replacement of only those ({@code modularAbilityOnly}) needs.
+     */
+    private boolean placementReplacementApplies(GameData gameData, AddOnePlusOneCountersEffect replacement,
+                                                Permanent source, UUID sourceControllerId, Permanent affected,
+                                                UUID affectedControllerId, UUID placingPlayerId,
+                                                CounterType counterType, boolean creature, boolean artifact,
+                                                boolean modularAbility) {
+        if (replacement.permanents() == null || !replacement.replacesKind(counterType)
+                || replacement.modularAbilityOnly() && !modularAbility) {
             return false;
         }
         UUID placer = placingPlayerId != null ? placingPlayerId : affectedControllerId;
@@ -6068,7 +6082,8 @@ public class GameQueryService {
                         // Spacecraft, Planet and Vehicle are read from the layered subtypes, so a Planet turned
                         // into a Forest no longer counts.
                         applies = placementReplacementApplies(gameData, placement, source, sourceControllerId,
-                                permanent, affectedControllerId, placingPlayerId, counterType, creature, artifact);
+                                permanent, affectedControllerId, placingPlayerId, counterType, creature, artifact,
+                                modularAbility);
                     } else if (replacement.appliesToAllPermanents()) {
                         applies = replacement.appliesTo(counterType, creature, artifact);
                     } else if (replacement.appliesGlobally()) {
@@ -6224,7 +6239,8 @@ public class GameQueryService {
                     boolean applies;
                     if (replacement instanceof AddOnePlusOneCountersEffect placement) {
                         applies = placementReplacementApplies(gameData, placement, source, sourceControllerId,
-                                permanent, controllerId, placingPlayerId, counterType, creature, artifact);
+                                permanent, controllerId, placingPlayerId, counterType, creature, artifact,
+                                modularAbility);
                     } else if (replacement.appliesToAllPermanents()) {
                         applies = replacement.appliesTo(counterType, creature, artifact);
                     } else if (replacement.appliesGlobally()) {
