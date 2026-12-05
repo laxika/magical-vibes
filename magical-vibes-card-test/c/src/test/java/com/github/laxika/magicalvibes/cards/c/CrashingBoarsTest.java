@@ -37,7 +37,7 @@ class CrashingBoarsTest extends BaseCardTest {
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validIds()).containsExactlyInAnyOrder(chosenBlocker.getId(), otherBlocker.getId());
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.DefendingPlayerChoosesCreatureToBlock.class);
+                .isInstanceOf(PermanentChoiceContext.RecordChosenPermanents.class);
 
         harness.handlePermanentChosen(player2, chosenBlocker.getId());
 

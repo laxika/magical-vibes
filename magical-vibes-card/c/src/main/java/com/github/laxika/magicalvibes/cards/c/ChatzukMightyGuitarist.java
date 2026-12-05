@@ -8,12 +8,16 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.OracleData;
-import com.github.laxika.magicalvibes.model.effect.BoostCreaturesInAttackingBandsEffect;
+import com.github.laxika.magicalvibes.model.amount.PermanentSubjectCount;
+import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardKeywordPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerMultiplicity;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -55,7 +59,10 @@ public class ChatzukMightyGuitarist extends Card {
                         new CardKeywordPredicate(Keyword.BANDING))),
                 2,
                 CostModificationScope.SELF));
+        // The band is the attackers the trigger recorded; one removed from combat left it (CR 702.22f).
+        PermanentSubject band = Subjects.triggeringAttackers(new PermanentIsAttackingPredicate());
+        PermanentSubjectCount bandSize = new PermanentSubjectCount(band);
         addTrigger(Triggers.youAttack(), TriggerOptions.DEFAULT.withMultiplicity(TriggerMultiplicity.EACH_BAND),
-                new BoostCreaturesInAttackingBandsEffect());
+                BoostEffect.each(band, bandSize, bandSize));
     }
 }

@@ -185,16 +185,6 @@ public class GraveyardTargetOperationState {
      * {@code ForgottenLoreEffectHandler}.
      */
     public boolean resolutionTimeForgottenLoreResume;
-    /**
-     * Resolution-time "target opponent chooses one of the top two cards of your graveyard"
-     * (Phyrexian Grimoire). When set, {@code GraveyardChoiceHandlerService.handleGraveyardCardChosen}
-     * only records the chosen card on {@link #phyrexianGrimoireChosenCardId} and resumes the paused
-     * resolution — the card is not moved. Set by
-     * {@code OpponentChoosesOneOfTopTwoGraveyardCardsEffectHandler}.
-     */
-    public boolean resolutionTimePhyrexianGrimoireResume;
-    /** Card the opponent just picked for the above, consumed on the next re-entry. */
-    public UUID phyrexianGrimoireChosenCardId;
     /** Whether Wake to Slaughter is awaiting the opponent's choice between its two targets. */
     public boolean resolutionTimeWakeToSlaughterResume;
     /** Card the opponent just chose to return to hand for Wake to Slaughter. */

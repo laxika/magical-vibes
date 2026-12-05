@@ -1465,6 +1465,7 @@ public class PredicateEvaluationService {
             case CardSharesCardTypeWithCardsPredicate ignored -> false;
             case CardSharesNameWithPermanentsPredicate ignored -> false;
             case CardSharesCardTypeWithPermanentsPredicate ignored -> false;
+            case com.github.laxika.magicalvibes.model.filter.CardSharesColorWithPermanentsPredicate ignored -> false;
             case com.github.laxika.magicalvibes.model.filter.CardSharesCreatureTypeWithPermanentsPredicate ignored -> false;
             case com.github.laxika.magicalvibes.model.filter.CardSharesNameWithCardsPredicate ignored -> false;
             // Bound to the matching library cards by the search that has the resolving entry (SearchLibraryEffectHandler).

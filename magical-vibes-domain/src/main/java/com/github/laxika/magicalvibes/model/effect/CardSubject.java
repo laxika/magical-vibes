@@ -598,15 +598,26 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
 
     /**
      * "The top card of your graveyard", "if the top card of target player's graveyard is a creature card, that card":
-     * the last card put into each named player's graveyard, if it matches {@code filter}.
+     * the last card put into each named player's graveyard, if it matches {@code filter}; "the top two cards of your
+     * graveyard" is {@code count} 2, the last {@code count} cards put there (fewer if it holds fewer), each named if it
+     * matches {@code filter}.
      *
      * @param owners whose graveyards
-     * @param filter what that card has to be; {@code null} for any card
+     * @param filter what each card has to be; {@code null} for any card
+     * @param count  how many cards from the top are read
      */
-    record TopOfGraveyard(PlayerSubject owners, CardPredicate filter) implements CardSubject, GraveyardOrderReader {
+    record TopOfGraveyard(PlayerSubject owners, CardPredicate filter, int count)
+            implements CardSubject, GraveyardOrderReader {
 
         public TopOfGraveyard {
             Objects.requireNonNull(owners, "owners");
+            if (count < 1) {
+                throw new IllegalArgumentException("The top of a graveyard is at least one card: " + count);
+            }
+        }
+
+        public TopOfGraveyard(PlayerSubject owners, CardPredicate filter) {
+            this(owners, filter, 1);
         }
 
         @Override

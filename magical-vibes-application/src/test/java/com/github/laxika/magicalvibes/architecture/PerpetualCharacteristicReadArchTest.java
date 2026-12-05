@@ -63,7 +63,6 @@ class PerpetualCharacteristicReadArchTest {
             "LibraryChoiceHandlerService#legalModalOptions", // a back face mode
             "AmountEvaluationService#lastKnownColorCount", // a removed permanent's last-known card, whose colours are the layered ones it left with
             "CounterSupport#findCounterTarget", // a log line
-            "CounterlashEffectHandler#resolve", // a log line
             "VisualCueService#of", // a UI colour cue with no game at hand
             "CombatSimulator#buildCreatureInfo", // an unread simulation field
             "CloneService#applyAdditionalColors", // builds a copy (CR 707.2)

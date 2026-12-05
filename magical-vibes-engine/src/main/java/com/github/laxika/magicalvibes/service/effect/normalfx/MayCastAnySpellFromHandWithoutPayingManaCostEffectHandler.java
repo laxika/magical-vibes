@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -45,6 +46,7 @@ public class MayCastAnySpellFromHandWithoutPayingManaCostEffectHandler implement
     private final com.github.laxika.magicalvibes.service.CardRevealService cardRevealService;
     private final com.github.laxika.magicalvibes.service.cast.CastingCostService castingCostService;
     private final AdditionalSpellCostService additionalSpellCostService;
+    private final SubjectResolutionService subjectResolutionService;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private SplitCardCastSupport splitCardCastSupport;
@@ -75,9 +77,12 @@ public class MayCastAnySpellFromHandWithoutPayingManaCostEffectHandler implement
         int maxManaValue = e.maxManaValue() == null
                 ? Integer.MAX_VALUE
                 : amountEvaluationService.evaluate(gameData, e.maxManaValue(), amountContext);
-        // The filter's amounts and its "that spell" are read once, as the ability resolves (CR 608.2h).
+        // The filter's amounts, its "that spell" and the objects its subjects name ("a spell that shares a card type
+        // with it" of a target spell countered by an earlier step) are read once, as the ability resolves (CR 608.2h).
         CardPredicate spellFilter = amountEvaluationService.bindAmounts(gameData,
-                AmountEvaluationService.bindTriggeringSpellCardTypes(gameData, e.spellFilter(), entry, gameQueryService),
+                AmountEvaluationService.bindTriggeringSpellCardTypes(gameData,
+                        subjectResolutionService.bindCardSubjects(gameData, entry, effect, e.spellFilter()),
+                        entry, gameQueryService),
                 amountContext);
 
         // "A spell with [characteristics]" considers only the half of a split card being cast

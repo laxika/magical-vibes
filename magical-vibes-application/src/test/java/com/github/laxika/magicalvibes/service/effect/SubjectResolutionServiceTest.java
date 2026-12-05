@@ -30,6 +30,7 @@ import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -119,6 +120,8 @@ import static com.github.laxika.magicalvibes.model.effect.Subjects.attachedCreat
 import static com.github.laxika.magicalvibes.model.effect.Subjects.lastAttachedCreature;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.lastAttachedCreatureThatLeft;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.bandmatesOf;
+import static com.github.laxika.magicalvibes.model.effect.Subjects.pairedWith;
+import static com.github.laxika.magicalvibes.model.effect.Subjects.topCardsOfGraveyard;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.createdThisResolution;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.triggeringAttackers;
 import static com.github.laxika.magicalvibes.model.effect.Subjects.triggeringSpellTargets;
@@ -1133,6 +1136,19 @@ class SubjectResolutionServiceTest extends BaseCardTest {
 
             assertThat(permanents(entry, triggeringAttackers())).containsExactly(bears);
         }
+
+        @Test
+        @DisplayName("With a filter, is only the recorded attackers that match it as it resolves")
+        void filteredAttackers() {
+            Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+            Permanent giant = addCreatureReady(player1, new HillGiant());
+            bears.setAttacking(true);
+            StackEntry entry = entry(player1, null, null);
+            entry.setAttackingPermanentSnapshots(List.of(new Permanent(bears), new Permanent(giant)));
+
+            assertThat(permanents(entry, triggeringAttackers(new PermanentIsAttackingPredicate())))
+                    .containsExactly(bears);
+        }
     }
 
     @Nested
@@ -1216,6 +1232,74 @@ class SubjectResolutionServiceTest extends BaseCardTest {
             attacker.setBandId(UUID.randomUUID());
 
             assertThat(permanents(entry(player1, null, source.getId()), bandmatesOf(source()))).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("pairedWith(target())")
+    class PairedWith {
+
+        @Test
+        @DisplayName("Is the creature the target is paired with, and nothing once the pair is broken")
+        void pairedCreature() {
+            Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+            Permanent giant = addCreatureReady(player1, new HillGiant());
+            bears.setPairedWithId(giant.getId());
+            giant.setPairedWithId(bears.getId());
+            StackEntry entry = entry(player1, bears.getId(), null);
+
+            assertThat(permanents(entry, pairedWith(target()))).containsExactly(giant);
+            assertThat(pairedWith(target()).declaresTarget()).isFalse();
+
+            leaveBattlefield(giant);
+
+            assertThat(permanents(entry, pairedWith(target()))).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Is nothing for an unpaired creature")
+        void unpaired() {
+            Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+
+            assertThat(permanents(entry(player1, bears.getId(), null), pairedWith(target()))).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("topCardsOfGraveyard(you(), count)")
+    class TopCardsOfGraveyard {
+
+        @Test
+        @DisplayName("Is the last cards put into the graveyard, topmost first, fewer when it holds fewer")
+        void topCards() {
+            Card bottom = new GrizzlyBears();
+            Card middle = new HillGiant();
+            Card top = new RuneclawBear();
+            harness.setGraveyard(player1, List.of(bottom, middle, top));
+            StackEntry entry = entry(player1, null, null);
+
+            assertThat(subjects.cards(gd, entry, EFFECT, topCardsOfGraveyard(you(), 2))).containsExactly(top, middle);
+            assertThat(subjects.cards(gd, entry, EFFECT, topCardsOfGraveyard(you(), 5)))
+                    .containsExactly(top, middle, bottom);
+        }
+    }
+
+    @Nested
+    @DisplayName("colors(subject)")
+    class Colors {
+
+        @Test
+        @DisplayName("Is the colors of the source as it is, and as it last existed once it left")
+        void sourceColors() {
+            Permanent giant = addCreatureReady(player1, new HillGiant());
+            StackEntry entry = entry(player1, null, giant.getId());
+            entry.setSourcePermanentSnapshot(new Permanent(giant));
+
+            assertThat(subjects.colors(gd, entry, EFFECT, source())).containsExactly(CardColor.RED);
+
+            leaveBattlefield(giant);
+
+            assertThat(subjects.colors(gd, entry, EFFECT, source())).containsExactly(CardColor.RED);
         }
     }
 

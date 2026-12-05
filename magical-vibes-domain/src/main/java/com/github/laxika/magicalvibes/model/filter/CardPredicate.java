@@ -112,6 +112,7 @@ public sealed interface CardPredicate permits
         CardSharesNameWithSpellCastThisTurnPredicate,
         CardSharesNameWithPermanentsPredicate,
         CardSharesCardTypeWithPermanentsPredicate,
+        CardSharesColorWithPermanentsPredicate,
         CardSharesCreatureTypeWithPermanentsPredicate,
         CardSharesNameWithCardsPredicate,
         CardCouldEnchantPredicate,

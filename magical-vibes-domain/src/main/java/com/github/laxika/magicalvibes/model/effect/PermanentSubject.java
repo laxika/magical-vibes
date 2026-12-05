@@ -24,7 +24,7 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
         PermanentSubject.Named, PermanentSubject.ControlledBy, PermanentSubject.OwnedBy, PermanentSubject.AttachmentsOf, PermanentSubject.BlockersOf, PermanentSubject.BlockedBy, PermanentSubject.AttachedTo,
         PermanentSubject.AttachedToPlayers,
         PermanentSubject.AllOf, PermanentSubject.Except, PermanentSubject.OneOf, PermanentSubject.TriggeringAttackers,
-        PermanentSubject.TriggeringSpellTargets, PermanentSubject.CreatedThisResolution, PermanentSubject.BandmatesOf,
+        PermanentSubject.TriggeringSpellTargets, PermanentSubject.CreatedThisResolution, PermanentSubject.BandmatesOf, PermanentSubject.PairedWith,
         PermanentSubject.WithCreaturesSharingAColor, PermanentSubject.OtherPermanentsSharing, PermanentSubject.AttachedAndSharingCreatureType,
         PermanentSubject.Searched, PermanentSubject.Picked, PermanentSubject.ThisWay, PermanentSubject.DepartedThisWay,
         PermanentSubject.TargetDeclaredElsewhere, PermanentSubject.PaidAsCost, PermanentSubject.Voted,
@@ -580,9 +580,12 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
 
     /**
      * "They gain ...", "those creatures" in a "whenever you attack" ability: the attacking creatures the stack entry
-     * recorded as the ability triggered, those still on the battlefield as it resolves. No target.
+     * recorded as the ability triggered, those still on the battlefield as it resolves, narrowed to those that match
+     * {@code filter} then ({@code null} for all of them): "each creature in that band" of a "whenever two or more
+     * creatures you control attack in a band" ability is those still attacking, since a creature removed from combat
+     * is removed from its band (CR 702.22f). No target.
      */
-    record TriggeringAttackers() implements PermanentSubject {
+    record TriggeringAttackers(PermanentPredicate filter) implements PermanentSubject {
 
         @Override
         public boolean needsStackEntry() {
@@ -801,6 +804,23 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
         @Override
         public boolean needsStackEntry() {
             return true;
+        }
+    }
+
+    /**
+     * "The creature it's paired with" (soulbond, CR 702.95): the creature the one permanent {@code permanent} names is
+     * paired with as the effect resolves; nothing when that permanent is gone or unpaired. Declares no target (the
+     * target is declared by the effect that names it).
+     */
+    record PairedWith(PermanentSubject permanent) implements PermanentSubject {
+
+        public PairedWith {
+            Objects.requireNonNull(permanent, "permanent");
+        }
+
+        @Override
+        public boolean needsStackEntry() {
+            return permanent.needsStackEntry();
         }
     }
 

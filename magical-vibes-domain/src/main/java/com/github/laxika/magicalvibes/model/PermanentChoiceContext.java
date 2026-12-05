@@ -382,10 +382,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /** Godsend: choose one creature blocking or blocked by the equipped creature to exile. */
     record ExileCombatOpponent(UUID sourcePermanentId, Card sourceCard) implements PermanentChoiceContext {}
 
-    /** An attack trigger asks the defending player to choose an untapped creature that must block. */
-    record DefendingPlayerChoosesCreatureToBlock(UUID choosingPlayerId, UUID sourcePermanentId,
-                                                 String sourceCardName) implements PermanentChoiceContext {}
-
     /** The controller chooses which of several eligible partners a meld effect melds the source with. */
     record MeldPartnerChoice(UUID controllerId, UUID sourcePermanentId, MeldWithNamedCreatureEffect effect)
             implements PermanentChoiceContext {}

@@ -116,6 +116,25 @@ class ChatzukMightyGuitaristTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A band member removed from combat is neither counted nor boosted")
+    void bandmateRemovedFromCombatLeavesTheBand() {
+        Permanent chatzuk = addCreatureReady(player1, new ChatzukMightyGuitarist());
+        Permanent bandmate = addCreatureReady(player1, new GrizzlyBears());
+
+        declareAttackersInBand();
+        harness.inMutationScope(() -> {
+            bandmate.setAttacking(false);
+            bandmate.setAttackTarget(null);
+        });
+        harness.passBothPriorities();
+
+        assertThat(gqs.getEffectivePower(gd, chatzuk)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, chatzuk)).isEqualTo(3);
+        assertThat(gqs.getEffectivePower(gd, bandmate)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, bandmate)).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("Does not reduce an opponent's banding creature spells")
     void doesNotReduceOpponentSpells() {
         harness.addToBattlefield(player1, new ChatzukMightyGuitarist());

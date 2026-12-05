@@ -275,8 +275,6 @@ public class PermanentChoiceBattlefieldHandlerService {
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopyOfChosenPermanentYouControlEffectHandler createTokenCopyOfChosenPermanentYouControlEffectHandler;
 
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.DefendingPlayerChoosesCreatureToBlockEffectHandler defendingPlayerChoosesCreatureToBlockEffectHandler;
-
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.MeldWithNamedCreatureEffectHandler meldWithNamedCreatureEffectHandler;
 
@@ -499,12 +497,6 @@ public class PermanentChoiceBattlefieldHandlerService {
             exileSupport.exilePermanentAndTrackWithSource(
                     gameData, target, context.sourcePermanentId(), context.sourceCard());
         }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleDefendingPlayerChoosesCreatureToBlock(GameData gameData, UUID permanentId,
-                                                            PermanentChoiceContext.DefendingPlayerChoosesCreatureToBlock context) {
-        defendingPlayerChoosesCreatureToBlockEffectHandler.completeChoice(gameData, permanentId, context);
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.a.AllosaurusShepherd;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -27,7 +28,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Counterlash.class, Divination.class, GrizzlyBears.class, HillGiant.class,
+@CardUsed({Counterlash.class, AllosaurusShepherd.class, Divination.class, GrizzlyBears.class, HillGiant.class,
         LightningBolt.class, LumithreadField.class, Pacifism.class, FiresOfUndeath.class, HeadlessSkaab.class, TragicSlip.class, YoungWolf.class})
 class CounterlashTest extends BaseCardTest {
 
@@ -75,6 +76,25 @@ class CounterlashTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Grizzly Bears");
 
         // Should prompt player2 with may ability to cast Hill Giant
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+    }
+
+    @Test
+    @DisplayName("A spell that can't be countered stays on the stack and a spell sharing its card type is still offered")
+    void offersCastWhenTheSpellCantBeCountered() {
+        AllosaurusShepherd shepherd = new AllosaurusShepherd();
+
+        harness.setHand(player1, List.of(shepherd));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.setHand(player2, List.of(new Counterlash(), new HillGiant()));
+        harness.addMana(player2, ManaColor.BLUE, 6);
+
+        harness.castCreature(player1, 0);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, shepherd.getId());
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(shepherd.getId()));
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
     }
 
@@ -355,11 +375,14 @@ class CounterlashTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the free cast doesn't name the hand card in the log")
     void decliningDoesNotRevealTheUncastHandCard() {
         YoungWolf wolf = new YoungWolf();
         harness.setHand(player1, List.of(wolf));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.setHand(player2, List.of(new Counterlash(), new HeadlessSkaab()));
+        // A creature card to exile for Headless Skaab's additional cost, so it is offered.
+        harness.setGraveyard(player2, List.of(new GrizzlyBears()));
         harness.addMana(player2, ManaColor.BLUE, 6);
         harness.castCreature(player1, 0);
         harness.passPriority(player1);
@@ -374,6 +397,7 @@ class CounterlashTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature whose mandatory additional cost can't be paid isn't cast")
     void cannotCastCreatureWithoutItsMandatoryAdditionalCost() {
         YoungWolf wolf = new YoungWolf();
         harness.setHand(player1, List.of(wolf));
@@ -395,6 +419,7 @@ class CounterlashTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A spell with no legal targets stays in hand")
     void spellWithNoLegalTargetsStaysInHand() {
         FiresOfUndeath fires = new FiresOfUndeath();
         harness.setHand(player1, List.of(fires));
@@ -415,6 +440,7 @@ class CounterlashTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A free targeted instant resolves with no mana left")
     void freeTargetedInstantResolvesWithoutManaRemaining() {
         FiresOfUndeath fires = new FiresOfUndeath();
         harness.setHand(player1, List.of(fires));

@@ -18,7 +18,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 @Slf4j
 @Component
@@ -37,13 +39,18 @@ public class MustBlockSourceEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (MustBlockSourceEffect) effect;
-        Permanent target = gameQueryService.findPermanentById(gameData, entry.getTargetId());
+        // The target, else each creature the blockers subject names (an earlier step's choice).
+        List<Permanent> blockers = e.blockers() instanceof PermanentSubject.Target
+                ? Stream.ofNullable(gameQueryService.findPermanentById(gameData, entry.getTargetId())).toList()
+                : subjectResolutionService.permanents(gameData, entry, effect, e.blockers()).stream()
+                        .filter(permanent -> gameQueryService.isCreature(gameData, permanent))
+                        .toList();
         // Activated abilities snapshot their source onto the effect; a triggered ability names it on the stack entry:
         // its source, or the permanent the trigger event was about (an Equipment's "block it", Grappling Hook).
         UUID sourceId = e.sourcePermanentId() != null ? e.sourcePermanentId()
                 : subjectResolutionService.permanentIds(gameData, entry, effect, e.blocked()).stream()
                         .findFirst().orElse(null);
-        if (target == null || sourceId == null) {
+        if (blockers.isEmpty() || sourceId == null) {
             return;
         }
 
@@ -53,13 +60,14 @@ public class MustBlockSourceEffectHandler implements NormalEffectHandlerBean {
                 : e.blocked() instanceof PermanentSubject.Triggering ? "that creature"
                 : FaceDownVisibility.sourceName(gameData, entry);
 
-        gameData.addEffectOnPermanent(entry, new MustBlockSourceEffect(sourceId, null, e.untilEndOfCombat()),
-                target.getId(), e.untilEndOfCombat() ? Duration.UNTIL_END_OF_COMBAT : Duration.UNTIL_END_OF_TURN);
-
-        
         String duration = e.untilEndOfCombat() ? "this combat" : "this turn";
-        gameLogService.append(gameData, GameLog.builder().card(target.getCard()).text(" must block " + sourceName + " " + duration + " if able.").build());
-
-        log.info("Game {} - {} must block {} this turn if able", gameData.id, target.getCard().getName(), sourceName);
+        for (Permanent blocker : blockers) {
+            gameData.addEffectOnPermanent(entry, new MustBlockSourceEffect(sourceId, null, e.untilEndOfCombat()),
+                    blocker.getId(), e.untilEndOfCombat() ? Duration.UNTIL_END_OF_COMBAT : Duration.UNTIL_END_OF_TURN);
+            gameLogService.append(gameData, GameLog.builder().card(blocker.getCard())
+                    .text(" must block " + sourceName + " " + duration + " if able.").build());
+            log.info("Game {} - {} must block {} {} if able", gameData.id, blocker.getCard().getName(), sourceName,
+                    duration);
+        }
     }
 }

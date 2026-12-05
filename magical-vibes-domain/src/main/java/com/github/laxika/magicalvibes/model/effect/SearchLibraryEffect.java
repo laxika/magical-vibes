@@ -414,6 +414,8 @@ public record SearchLibraryEffect(
             case CardSharesNameWithPermanentsPredicate shares -> shares.permanents().declaresTarget();
             case CardSharesCreatureTypeWithPermanentsPredicate shares -> shares.permanents().declaresTarget();
             case CardSharesCardTypeWithPermanentsPredicate shares -> shares.permanents().declaresTarget();
+            case com.github.laxika.magicalvibes.model.filter.CardSharesColorWithPermanentsPredicate shares ->
+                    shares.permanents().declaresTarget();
             case CardCouldEnchantPredicate couldEnchant -> couldEnchant.permanents().declaresTarget();
             case CardAllOfPredicate all -> all.predicates().stream().anyMatch(SearchLibraryEffect::readsTargetPermanent);
             case CardAnyOfPredicate any -> any.predicates().stream().anyMatch(SearchLibraryEffect::readsTargetPermanent);

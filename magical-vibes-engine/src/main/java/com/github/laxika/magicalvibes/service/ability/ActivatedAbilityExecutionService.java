@@ -1325,7 +1325,8 @@ public class ActivatedAbilityExecutionService {
                 snapshotEffects.add(new CantBlockSourceEffect(permanent.getId()));
             } else if (effect instanceof MustBlockSourceEffect mustBlock) {
                 snapshotEffects.add(new MustBlockSourceEffect(permanent.getId(),
-                        mustBlock.targetRestriction(), mustBlock.untilEndOfCombat()));
+                        mustBlock.targetRestriction(), mustBlock.untilEndOfCombat(), Subjects.source(),
+                        mustBlock.blockers()));
             } else if (effect instanceof AwardChosenColorManaEffect chosen && permanent.getChosenColor() != null) {
                 ManaColor chosenColor = ManaColor.valueOf(permanent.getChosenColor().name());
                 snapshotEffects.add(chosen.restriction() == null

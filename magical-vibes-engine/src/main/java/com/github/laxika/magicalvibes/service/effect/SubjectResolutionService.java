@@ -374,7 +374,8 @@ public class SubjectResolutionService {
      * card"): it becomes "is any of those types", which matches nothing when the subject names no card; and each
      * {@link CardSharesNameWithPermanentsPredicate} to the names those permanents have ({@link #names}), which matches
      * nothing when they have none; each {@link CardSharesCardTypeWithPermanentsPredicate} to their card types
-     * ({@link #cardTypes}); each {@link CardSharesCreatureTypeWithPermanentsPredicate} to their creature types
+     * ({@link #cardTypes}); each {@code CardSharesColorWithPermanentsPredicate} to their colors ({@link #colors}); each
+     * {@link CardSharesCreatureTypeWithPermanentsPredicate} to their creature types
      * ({@link #creatureTypes}); and each {@link CardSharesNameWithCardsPredicate} to the names of the cards its subject
      * names. A filter without the predicates is returned as it is.
      */
@@ -399,6 +400,10 @@ public class SubjectResolutionService {
             case CardSharesCardTypeWithPermanentsPredicate shares -> new CardAnyOfPredicate(
                     cardTypes(gameData, entry, effect, shares.permanents()).stream()
                             .<CardPredicate>map(CardTypePredicate::new).toList());
+            case com.github.laxika.magicalvibes.model.filter.CardSharesColorWithPermanentsPredicate shares ->
+                    new CardAnyOfPredicate(colors(gameData, entry, effect, shares.permanents()).stream()
+                            .<CardPredicate>map(com.github.laxika.magicalvibes.model.filter.CardColorPredicate::new)
+                            .toList());
             // A changeling card is every creature type (CR 702.73a), which CardSubtypePredicate counts.
             case CardSharesCreatureTypeWithPermanentsPredicate shares -> new CardAnyOfPredicate(
                     creatureTypes(gameData, entry, effect, shares.permanents()).stream()
@@ -624,10 +629,26 @@ public class SubjectResolutionService {
      * The card types of what {@code subject} names, for "shares a card type with the sacrificed permanent", "with that
      * permanent": each permanent's as it is on the battlefield, else as a removal step of this resolution recorded it
      * as it left ({@code DepartureResult.lastKnownCardTypes}), else as the entry's own snapshot of it last had them
-     * (its triggering, sacrificed, attached or source permanent; CR 608.2h).
+     * (its triggering, sacrificed, attached or source permanent; CR 608.2h). For {@code targetSpell()}, "a spell that
+     * shares a card type with it": the spell's as effects see it on the stack (a face-down spell is only what its
+     * face-down characteristics say, CR 708.4), else as the counter step of this resolution remembered it.
      */
     public Set<CardType> cardTypes(GameData gameData, StackEntry entry, CardEffect effect, PermanentSubject subject) {
         Set<CardType> types = EnumSet.noneOf(CardType.class);
+        if (subject instanceof PermanentSubject.TargetSpell) {
+            StackEntry spell = spellOnStack(gameData, entry, subject);
+            Card seen = spell != null ? CastingPermissionService.spellAsEffectsSeeIt(spell).getCard()
+                    : entry.getTargetId() == null ? null : entry.lastKnownPermanentCard(entry.getTargetId());
+            UUID controllerId = spell != null ? spell.getControllerId() : entry.getCounteredSpellControllerId();
+            if (seen != null) {
+                for (CardType type : CardType.values()) {
+                    if (gameQueryService.cardHasType(seen, type, gameData, controllerId)) {
+                        types.add(type);
+                    }
+                }
+            }
+            return types;
+        }
         for (UUID id : permanentIds(gameData, entry, effect, subject)) {
             Permanent permanent = gameQueryService.findPermanentById(gameData, id);
             if (permanent != null) {
@@ -643,6 +664,27 @@ public class SubjectResolutionService {
                     });
         }
         return types;
+    }
+
+    /**
+     * The colors of what {@code subject} names, for "shares a color with this planeswalker": each permanent's as it is
+     * on the battlefield, else as it last existed there (CR 608.2h), read from the entry's snapshot of it or the game's
+     * departure snapshot. A colorless permanent adds none (CR 105.2c).
+     */
+    public Set<CardColor> colors(GameData gameData, StackEntry entry, CardEffect effect, PermanentSubject subject) {
+        Set<CardColor> colors = EnumSet.noneOf(CardColor.class);
+        for (UUID id : permanentIds(gameData, entry, effect, subject)) {
+            Permanent live = gameQueryService.findPermanentById(gameData, id);
+            if (live != null) {
+                colors.addAll(gameQueryService.getEffectiveColors(gameData, live));
+                continue;
+            }
+            Permanent snapshot = lastKnownSnapshot(gameData, entry, id);
+            if (snapshot != null) {
+                colors.addAll(gameData.colorsOf(snapshot));
+            }
+        }
+        return colors;
     }
 
     /**
@@ -1203,12 +1245,13 @@ public class SubjectResolutionService {
         return named;
     }
 
-    /** {@link CardSubject.TopOfGraveyard}: the last card of each graveyard that is a card (CR 108.2b). */
+    /** {@link CardSubject.TopOfGraveyard}: the last cards of each graveyard that are cards (CR 108.2b), topmost first. */
     private List<LocatedCard> topOfGraveyard(GameData gameData, StackEntry entry, CardEffect effect,
                                              CardSubject.TopOfGraveyard top) {
         List<LocatedCard> named = new ArrayList<>();
         for (UUID ownerId : players(gameData, entry, effect, top.owners())) {
             List<Card> graveyard = List.copyOf(gameData.playerGraveyards.getOrDefault(ownerId, List.of()));
+            int read = 0;
             for (Card card : graveyard.reversed()) {
                 if (card.isToken()) {
                     continue;
@@ -1216,7 +1259,9 @@ public class SubjectResolutionService {
                 if (cardMatches(gameData, entry, card, ownerId, top.filter())) {
                     named.add(new LocatedCard(card, Zone.GRAVEYARD, ownerId));
                 }
-                break;
+                if (++read == top.count()) {
+                    break;
+                }
             }
         }
         return named;
@@ -2250,8 +2295,9 @@ public class SubjectResolutionService {
             }
             case PermanentSubject.OneOf oneOf -> throw new IllegalArgumentException(
                     "A choice between subjects is made by the verb's handler, which resolves each option: " + oneOf);
-            case PermanentSubject.TriggeringAttackers ignored -> ctx.entry().getAttackingPermanentSnapshots().stream()
+            case PermanentSubject.TriggeringAttackers attackers -> ctx.entry().getAttackingPermanentSnapshots().stream()
                     .map(Permanent::getId)
+                    .filter(id -> attackers.filter() == null || matchesNow(ctx, id, attackers.filter()))
                     .toList();
             case PermanentSubject.TriggeringSpellTargets ignored -> triggeringSpellTargetIds(ctx);
             case PermanentSubject.CreatedThisResolution ignored -> List.copyOf(ctx.entry().getCreatedPermanentIds());
@@ -2264,6 +2310,11 @@ public class SubjectResolutionService {
             case PermanentSubject.PaidAsCost ignored -> paidAsCostIds(ctx.entry());
             case PermanentSubject.Convoked ignored -> List.copyOf(ctx.entry().getConvokeCreatureIds());
             case PermanentSubject.BandmatesOf bandmates -> bandmateIds(ctx, bandmates.permanent());
+            case PermanentSubject.PairedWith paired -> livePermanents(ctx, paired.permanent()).stream()
+                    .map(Permanent::getPairedWithId)
+                    .filter(Objects::nonNull)
+                    .filter(id -> gameQueryService.findPermanentById(ctx.gameData(), id) != null)
+                    .toList();
             case PermanentSubject.WithCreaturesSharingAColor sharing -> sharingAColorIds(ctx, sharing.permanent());
             case PermanentSubject.OtherPermanentsSharing sharing -> otherPermanentsSharingIds(ctx, sharing);
             case PermanentSubject.Voted voted -> voted(ctx.entry(), StepOutcome.Vote.PERMANENT, voted.tally());

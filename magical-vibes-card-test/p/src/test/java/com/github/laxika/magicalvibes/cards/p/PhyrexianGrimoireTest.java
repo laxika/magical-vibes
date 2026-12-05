@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.t.TrainedArmodon;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -28,8 +29,12 @@ class PhyrexianGrimoireTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private PendingInteraction.GraveyardChoice activeGraveyardChoice() {
-        return gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
+    private PendingInteraction.MultiGraveyardChoice activeGraveyardChoice() {
+        return gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+    }
+
+    private void opponentChooses(Card card) {
+        harness.handleMultipleCardsChosen(player2, List.of(card.getId()));
     }
 
     @Test
@@ -57,13 +62,13 @@ class PhyrexianGrimoireTest extends BaseCardTest {
 
         activate();
 
-        PendingInteraction.GraveyardChoice choice = activeGraveyardChoice();
+        PendingInteraction.MultiGraveyardChoice choice = activeGraveyardChoice();
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        // Cards are appended to the graveyard, so the top two are the last two, topmost first.
-        assertThat(choice.cardPool()).containsExactly(top, middle);
+        // Cards are appended to the graveyard, so the top two are the last two.
+        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(top.getId(), middle.getId());
 
-        harness.handleGraveyardCardChosen(player2, 0);
+        opponentChooses(top);
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .hasSize(initialExiledCardCount + 1)
@@ -82,7 +87,7 @@ class PhyrexianGrimoireTest extends BaseCardTest {
 
         activate();
 
-        harness.handleGraveyardCardChosen(player2, 1);
+        opponentChooses(bottom);
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .hasSize(initialExiledCardCount + 1)
@@ -127,7 +132,7 @@ class PhyrexianGrimoireTest extends BaseCardTest {
 
         activate();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player2, -1))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -165,8 +170,9 @@ class PhyrexianGrimoireTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(bottom, formerTop, grimoire));
         harness.passBothPriorities();
 
-        assertThat(activeGraveyardChoice().cardPool()).containsExactly(grimoire, formerTop);
-        harness.handleGraveyardCardChosen(player2, 1);
+        assertThat(activeGraveyardChoice().validCardIds())
+                .containsExactlyInAnyOrder(grimoire.getId(), formerTop.getId());
+        opponentChooses(formerTop);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(formerTop);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(grimoire);
@@ -185,13 +191,13 @@ class PhyrexianGrimoireTest extends BaseCardTest {
 
         activate();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, 0))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(top.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player2, 2))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player2, List.of(top.getId(), bottom.getId())))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(activeGraveyardChoice().cardPool()).containsExactly(top, bottom);
+        assertThat(activeGraveyardChoice().validCardIds()).containsExactlyInAnyOrder(top.getId(), bottom.getId());
 
-        harness.handleGraveyardCardChosen(player2, 0);
+        opponentChooses(top);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(top);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(bottom);

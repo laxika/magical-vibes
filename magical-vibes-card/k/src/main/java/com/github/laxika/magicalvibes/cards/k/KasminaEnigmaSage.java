@@ -5,11 +5,18 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.effect.ShareLoyaltyAbilitiesWithOtherPlaneswalkersEffect;
-import com.github.laxika.magicalvibes.model.effect.SearchLibraryForInstantOrSorcerySharingSourceColorAndMayCastEffect;
+import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
+import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardSharesColorWithPermanentsPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
 import java.util.List;
 import java.util.Set;
@@ -33,7 +40,12 @@ public class KasminaEnigmaSage extends Card {
         );
         ActivatedAbility searchAbility = new ActivatedAbility(
                 -8,
-                List.of(new SearchLibraryForInstantOrSorcerySharingSourceColorAndMayCastEffect()),
+                List.of(new SearchLibraryEffect(new CardAllOfPredicate(List.of(
+                                new CardAnyOfPredicate(List.of(
+                                        new CardTypePredicate(CardType.INSTANT),
+                                        new CardTypePredicate(CardType.SORCERY))),
+                                new CardSharesColorWithPermanentsPredicate(Subjects.source()))),
+                        LibrarySearchDestination.EXILE_FOR_MAY_CAST)),
                 "−8: Search your library for an instant or sorcery card that shares a color with this planeswalker, "
                         + "exile that card, then shuffle. You may cast that card without paying its mana cost."
         );

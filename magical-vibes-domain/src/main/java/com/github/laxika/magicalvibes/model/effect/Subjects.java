@@ -52,7 +52,7 @@ public final class Subjects {
     private static final PermanentSubject GRANTER = new PermanentSubject.Granter(null);
     private static final PermanentSubject RETURNED_THIS_RESOLUTION = new PermanentSubject.ReturnedThisResolution();
     private static final PermanentSubject EXILED_THIS_RESOLUTION = new PermanentSubject.ExiledThisResolution();
-    private static final PermanentSubject TRIGGERING_ATTACKERS = new PermanentSubject.TriggeringAttackers();
+    private static final PermanentSubject TRIGGERING_ATTACKERS = new PermanentSubject.TriggeringAttackers(null);
     private static final PermanentSubject TRIGGERING_SPELL_TARGETS = new PermanentSubject.TriggeringSpellTargets();
     private static final PermanentSubject CREATED_THIS_RESOLUTION = new PermanentSubject.CreatedThisResolution();
     private static final PermanentSubject SEARCHED = new PermanentSubject.Searched();
@@ -257,6 +257,14 @@ public final class Subjects {
     /** "They", "those creatures" in a "whenever you attack" ability: the attackers the trigger event recorded. */
     public static PermanentSubject triggeringAttackers() {
         return TRIGGERING_ATTACKERS;
+    }
+
+    /**
+     * "Those creatures that are still [filter]": the attackers the trigger event recorded that match {@code filter} as
+     * the effect resolves ("each creature in that band", those still attacking, CR 702.22f).
+     */
+    public static PermanentSubject triggeringAttackers(PermanentPredicate filter) {
+        return new PermanentSubject.TriggeringAttackers(Objects.requireNonNull(filter, "filter"));
     }
 
     /**
@@ -618,6 +626,11 @@ public final class Subjects {
         return new CardSubject.TopOfGraveyard(owners, filter);
     }
 
+    /** "The top {@code count} cards of [owners'] graveyard" ("the top two cards of your graveyard"). */
+    public static CardSubject topCardsOfGraveyard(PlayerSubject owners, int count) {
+        return new CardSubject.TopOfGraveyard(owners, null, count);
+    }
+
     /** "A [filter] card from your hand". */
     public static CardSubject cardsInYourHand(CardPredicate filter) {
         return new CardSubject.InHand(you(), filter);
@@ -713,6 +726,14 @@ public final class Subjects {
     /** "Each other creature banded with it": the other attacking creatures in {@code permanent}'s band. */
     public static PermanentSubject bandmatesOf(PermanentSubject permanent) {
         return new PermanentSubject.BandmatesOf(permanent);
+    }
+
+    /**
+     * "That creature" of "if it's paired with a creature, that creature also gets ..." (soulbond, CR 702.95): the
+     * creature the one permanent {@code permanent} names is paired with as the effect resolves.
+     */
+    public static PermanentSubject pairedWith(PermanentSubject permanent) {
+        return new PermanentSubject.PairedWith(permanent);
     }
 
     /** "Target creature and each other creature that shares a color with it". */

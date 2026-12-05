@@ -272,6 +272,9 @@ public final class CardPredicateUtils {
         if (predicate instanceof CardSharesCardTypeWithPermanentsPredicate) {
             return "card that shares a card type with that permanent";
         }
+        if (predicate instanceof CardSharesColorWithPermanentsPredicate) {
+            return "card that shares a color with that permanent";
+        }
         if (predicate instanceof CardSharesCreatureTypeWithPermanentsPredicate) {
             return "card that shares a creature type with that creature";
         }

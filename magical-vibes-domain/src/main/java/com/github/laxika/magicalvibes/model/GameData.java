@@ -11135,10 +11135,6 @@ public class GameData {
                 this.graveyardTargetOperation.resolutionTimePutOnBottomThenExileTopCardsChosenCardId;
         copy.graveyardTargetOperation.resolutionTimeForgottenLoreResume =
                 this.graveyardTargetOperation.resolutionTimeForgottenLoreResume;
-        copy.graveyardTargetOperation.resolutionTimePhyrexianGrimoireResume =
-                this.graveyardTargetOperation.resolutionTimePhyrexianGrimoireResume;
-        copy.graveyardTargetOperation.phyrexianGrimoireChosenCardId =
-                this.graveyardTargetOperation.phyrexianGrimoireChosenCardId;
         copy.graveyardTargetOperation.resolutionTimeDawnbreakReclaimerOpponentCardChoiceResume =
                 this.graveyardTargetOperation.resolutionTimeDawnbreakReclaimerOpponentCardChoiceResume;
         copy.graveyardTargetOperation.resolutionTimeDawnbreakReclaimerOwnCardChoiceResume =

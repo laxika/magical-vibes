@@ -18,6 +18,8 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 import java.util.UUID;
 
 /**
@@ -51,10 +53,19 @@ public class ExileTokensCreatedWithSourceEffectHandler implements NormalEffectHa
             return;
         }
 
-        Set<UUID> trackedTokenIds = gameData.sourceCreatedTokens.remove(sourceId);
-        if (trackedTokenIds == null || trackedTokenIds.isEmpty()) {
+        Set<UUID> tracked = gameData.sourceCreatedTokens.remove(sourceId);
+        if (tracked == null || tracked.isEmpty()) {
             return;
         }
+        Set<UUID> kept = ConcurrentHashMap.newKeySet();
+        if (exile.others()) {
+            // "All other tokens": the ones this resolution created stay, still created with the source.
+            tracked.stream().filter(entry.getCreatedPermanentIds()::contains).forEach(kept::add);
+            if (!kept.isEmpty()) {
+                gameData.sourceCreatedTokens.put(sourceId, kept);
+            }
+        }
+        Set<UUID> trackedTokenIds = tracked.stream().filter(id -> !kept.contains(id)).collect(Collectors.toSet());
 
         List<Permanent> tokens = new ArrayList<>();
         gameData.forEachBattlefield((playerId, battlefield) -> battlefield.stream()

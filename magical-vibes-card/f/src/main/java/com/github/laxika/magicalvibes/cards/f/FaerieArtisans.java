@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTrackedTokensAndCreateTokenCopyOfTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTokensCreatedWithSourceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
@@ -32,6 +32,6 @@ public class FaerieArtisans extends Card {
                                 Triggers.CREATURE,
                                 new PermanentNotPredicate(new PermanentIsTokenPredicate()))),
                         ObjectRelation.OPPONENT_CONTROLS),
-                new ExileTrackedTokensAndCreateTokenCopyOfTargetPermanentEffect(copyEffect));
+                copyEffect, ExileTokensCreatedWithSourceEffect.allOthers());
     }
 }
