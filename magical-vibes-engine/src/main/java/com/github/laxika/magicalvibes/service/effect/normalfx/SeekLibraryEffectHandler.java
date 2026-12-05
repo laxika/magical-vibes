@@ -33,6 +33,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -74,19 +75,22 @@ public class SeekLibraryEffectHandler implements NormalEffectHandlerBean {
         AmountContext amountContext = AmountContext.forStackEntry(entry, source);
         // "A card that shares a card type with the exiled card", "a card with greater mana value than the discarded
         // card": read as the seek applies (CR 608.2h).
-        CardPredicate filter = amountEvaluationService.bindAmounts(gameData,
-                subjectResolutionService.bindCardSubjects(gameData, entry, seek, seek.filter()), amountContext);
+        List<CardPredicate> filters = (seek.oneEachOf().isEmpty() ? Collections.singletonList(seek.filter())
+                : seek.oneEachOf()).stream()
+                .map(filter -> amountEvaluationService.bindAmounts(gameData,
+                        subjectResolutionService.bindCardSubjects(gameData, entry, seek, filter), amountContext))
+                .toList();
         List<UUID> objectIds = new ArrayList<>();
         List<MovedCard> movedCards = new ArrayList<>();
         for (UUID seekerId : seekers) {
-            seekFor(gameData, entry, seek, seekerId, source, filter, amountContext, objectIds, movedCards);
+            seekFor(gameData, entry, seek, seekerId, source, filters, amountContext, objectIds, movedCards);
         }
         entry.recordStep(StepKind.SEEK, objectIds.isEmpty() ? StepOutcome.NONE
                 : StepOutcome.ofObjects(objectIds, seekers, movedCards));
     }
 
     private void seekFor(GameData gameData, StackEntry entry, SeekLibraryEffect seek, UUID controllerId,
-                         Permanent source, CardPredicate filter, AmountContext amountContext,
+                         Permanent source, List<CardPredicate> filters, AmountContext amountContext,
                          List<UUID> objectIds, List<MovedCard> movedCards) {
         List<Card> deck = gameData.playerDecks.get(controllerId);
         Card sourceCard = source == null ? entry.getTargetingCard() : source.getCard();
@@ -121,30 +125,38 @@ public class SeekLibraryEffectHandler implements NormalEffectHandlerBean {
                 : deck.subList(0, Math.clamp(amountEvaluationService.evaluate(gameData, seek.fromAmongTop(),
                 amountContext), 0, deck.size()));
 
-        List<Card> matchingCards = new ArrayList<>(candidates.stream()
-                .filter(card -> predicateEvaluationService.matchesCardPredicate(
-                        card, filter, entry.getCard() == null ? null : entry.getCard().getId(),
-                        gameData, entry.getControllerId(), entry.getSourcePermanentId(), null, null, source)
-                        && (manaValueBound == null || (seek.manaValueBound().exact()
-                        ? gameData.manaValueOf(card) == manaValueBound
-                        : gameData.manaValueOf(card) <= manaValueBound))
-                        // A sought card is put into the hand, then onto the battlefield from there: a "can't enter
-                        // from libraries" rule (Grafdigger's Cage) doesn't stop it.
-                        && (!entersBattlefield
-                        || !gameQueryService.isCardBlockedFromEnteringFromZone(
-                                gameData, card, Zone.HAND)))
-                .toList());
+        // One card at random among those matching its filter, for each filter of a seek of one card each, or count
+        // cards among those matching the one filter.
+        List<Card> picks = new ArrayList<>();
+        for (CardPredicate filter : filters) {
+            List<Card> matchingCards = new ArrayList<>(candidates.stream()
+                    .filter(card -> !picks.contains(card))
+                    .filter(card -> predicateEvaluationService.matchesCardPredicate(
+                            card, filter, entry.getCard() == null ? null : entry.getCard().getId(),
+                            gameData, entry.getControllerId(), entry.getSourcePermanentId(), null, null, source)
+                            && (manaValueBound == null || (seek.manaValueBound().exact()
+                            ? gameData.manaValueOf(card) == manaValueBound
+                            : gameData.manaValueOf(card) <= manaValueBound))
+                            // A sought card is put into the hand, then onto the battlefield from there: a "can't
+                            // enter from libraries" rule (Grafdigger's Cage) doesn't stop it.
+                            && (!entersBattlefield
+                            || !gameQueryService.isCardBlockedFromEnteringFromZone(
+                                    gameData, card, Zone.HAND)))
+                    .toList());
+            int fromThisFilter = Math.min(seek.oneEachOf().isEmpty() ? count : 1, matchingCards.size());
+            for (int i = 0; i < fromThisFilter; i++) {
+                picks.add(matchingCards.remove(ThreadLocalRandom.current().nextInt(matchingCards.size())));
+            }
+        }
 
-        int cardsToSeek = Math.min(count, matchingCards.size());
-        if (cardsToSeek == 0 && seek.destination() != LibrarySearchDestination.HAND) {
+        if (picks.isEmpty() && seek.destination() != LibrarySearchDestination.HAND) {
             logNoMatch(gameData, entry);
         }
-        List<Card> soughtCards = new ArrayList<>(cardsToSeek);
+        List<Card> soughtCards = new ArrayList<>(picks.size());
         List<Permanent> simultaneouslyEntered = new ArrayList<>();
         List<Card> simultaneousCreatureEntries = new ArrayList<>();
         String playerName = gameData.playerIdToName.get(controllerId);
-        for (int i = 0; i < cardsToSeek; i++) {
-            Card chosen = matchingCards.remove(ThreadLocalRandom.current().nextInt(matchingCards.size()));
+        for (Card chosen : picks) {
             deck.removeIf(card -> card.getId().equals(chosen.getId()));
             if (seek.destination() == LibrarySearchDestination.HAND) {
                 gameData.addCardToHand(controllerId, chosen);

@@ -100,6 +100,7 @@ import java.util.Set;
 import java.util.UUID;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantFreeCastForNextMatchingSpellEffect;
+import com.github.laxika.magicalvibes.model.effect.NextMatchingSpellCostEffect;
 
 /**
  * Single source of truth for what a spell costs to cast: static cost increases/reductions
@@ -198,8 +199,12 @@ public class CastingCostService {
                 CostModificationHandlerBean handler =
                         costModificationHandlerRegistry.getBattlefieldHandler(floating.effect());
                 if (handler != null) {
+                    // "The next spell target opponent casts" waits for the spell of the player its duration is
+                    // measured from, as the duration clock judges the cast that uses it up.
+                    UUID controllerId = floating.effect() instanceof NextMatchingSpellCostEffect
+                            ? floating.durationPlayerId() : floating.controllerId();
                     modifiers.add(new CollectedCostModifier(handler, floating.effect(),
-                            new CostModificationSource(null, floating.controllerId())));
+                            new CostModificationSource(null, controllerId)));
                 }
             }
         }

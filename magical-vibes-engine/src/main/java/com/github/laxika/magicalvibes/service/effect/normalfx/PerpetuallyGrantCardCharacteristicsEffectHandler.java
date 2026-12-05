@@ -57,6 +57,8 @@ public class PerpetuallyGrantCardCharacteristicsEffectHandler implements NormalE
     /** " perpetually becomes an artifact in addition to its other types.", " perpetually gains an ability.". */
     private static String change(PerpetuallyGrantCardCharacteristicsEffect perpetual) {
         List<String> words = new ArrayList<>();
+        perpetual.supertypes().stream().map(supertype -> supertype.getDisplayName().toLowerCase(Locale.ROOT)).sorted()
+                .forEach(words::add);
         perpetual.subtypes().stream().map(subtype -> subtype.getDisplayName()).sorted().forEach(words::add);
         perpetual.cardTypes().stream().map(type -> type.getDisplayName().toLowerCase(Locale.ROOT)).sorted()
                 .forEach(words::add);
@@ -71,11 +73,12 @@ public class PerpetuallyGrantCardCharacteristicsEffectHandler implements NormalE
     }
 
     /**
-     * Records {@code perpetual}'s card types, subtypes (replacing the creature types when it says so) and activated
+     * Records {@code perpetual}'s card types, supertypes, subtypes (replacing the creature types when it says so) and activated
      * abilities on the physical card {@code cardId}, in the perpetual stores the layered pass and the card queries read.
      */
     static void grant(GameData gameData, UUID cardId, PerpetuallyGrantCardCharacteristicsEffect perpetual) {
         mergeCardTypes(gameData, cardId, perpetual.cardTypes());
+        gameData.grantPerpetualSupertypes(cardId, perpetual.supertypes());
         if (perpetual.replacesCreatureTypes()) {
             gameData.perpetualCreatureTypeReplacedCardIds.add(cardId);
             gameData.perpetualCardSubtypes.computeIfPresent(cardId, (ignored, existing) -> {

@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.service.cast.CostModificationSource;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.Set;
+
 @Component
 @RequiredArgsConstructor
 public class ReduceCastCostForNextMatchingSpellEffectHandler implements CostModificationHandlerBean {
@@ -21,16 +23,24 @@ public class ReduceCastCostForNextMatchingSpellEffectHandler implements CostModi
         return ReduceCastCostForNextMatchingSpellEffect.class;
     }
 
+    /**
+     * The reduction, or with {@code costsMore} the increase, for the spell of the player whose next matching spell it
+     * waits for (the effect's source controller here: the player its duration is measured from).
+     */
     @Override
     public int modifyCost(CostModificationContext context, CardEffect effect, CostModificationSource source) {
-        var reduction = (ReduceCastCostForNextMatchingSpellEffect) effect;
-        return matchingSpellsHandler.modifyCost(context,
+        var next = (ReduceCastCostForNextMatchingSpellEffect) effect;
+        int reduction = matchingSpellsHandler.modifyCost(context,
                 new ReduceCastCostForMatchingSpellsEffect(
-                        reduction.predicate(), reduction.amount(), CostModificationScope.SELF,
-                        java.util.Set.of(), false, reduction.faceDownOnly()), source);
+                        next.predicate(), next.amount(), CostModificationScope.SELF,
+                        Set.of(), false, next.faceDownOnly()), source);
+        return next.costsMore() ? -reduction : reduction;
     }
 
-    /** The reduction applies to the spell's total cost, so it also lowers an alternate cost such as dash. */
+    /**
+     * The change applies to the spell's total cost, so it also changes an alternate cost such as dash (CR 601.2f: the
+     * alternative cost plus increases and minus reductions).
+     */
     @Override
     public int modifyAlternateCost(CostModificationContext context, CardEffect effect,
                                    CostModificationSource source) {

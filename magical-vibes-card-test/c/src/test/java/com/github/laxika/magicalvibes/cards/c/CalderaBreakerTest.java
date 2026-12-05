@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CalderaBreakerTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Exiles every Mountain card from the library and deals that much damage")
     void exilesAllMountainsAndDealsThatMuchDamage() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         harness.setLibrary(player1, List.of(new Mountain(), new Forest(), new Mountain()));
@@ -42,6 +44,7 @@ class CalderaBreakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No reflexive damage ability when no Mountain card was exiled")
     void doesNotCreateTheReflexiveAbilityWhenNoMountainWasExiled() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         Forest forest = new Forest();
@@ -56,6 +59,7 @@ class CalderaBreakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("On death, puts the cards exiled with it onto the battlefield and conjures four Volcanic Geysers")
     void returnsTrackedCardsToTheirOwnersAndConjuresVolcanicGeysersOnDeath() {
         harness.setLibrary(player1, List.of());
         Permanent breaker = harness.addToBattlefieldAndReturn(player1, new CalderaBreaker());
@@ -75,6 +79,7 @@ class CalderaBreakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiles the Mountains even with no legal target for the damage")
     void exilesMountainsEvenWhenThereIsNoLegalDamageTarget() {
         harness.addToBattlefield(player1, new HillGiant());
         harness.addToBattlefield(player2, new Forest());
@@ -91,6 +96,7 @@ class CalderaBreakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The damage can target only a creature or planeswalker an opponent controls")
     void canDamageOnlyAnOpponentsCreatureOrPlaneswalker() {
         Permanent friendly = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         Permanent opposingLand = harness.addToBattlefieldAndReturn(player2, new Mountain());
@@ -114,6 +120,7 @@ class CalderaBreakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("On death, puts the Mountains its enter ability exiled onto the battlefield")
     void deathReturnsTheMountainsActuallyExiledByItsEnterAbility() {
         Mountain first = new Mountain();
         Mountain second = new Mountain();
@@ -137,6 +144,7 @@ class CalderaBreakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The reflexive damage still resolves after Caldera Breaker dies")
     void reflexiveDamageStillResolvesAfterBreakerDies() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
         harness.setLibrary(player1, List.of(new Mountain(), new Mountain()));
@@ -155,6 +163,7 @@ class CalderaBreakerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiling Caldera Breaker neither returns the Mountains nor conjures cards")
     void exilingBreakerDoesNotReturnMountainsOrConjureCards() {
         harness.setLibrary(player1, List.of(new Mountain()));
         harness.castFromHand(player1, new CalderaBreaker(), "{3}{R}{R}{R}");

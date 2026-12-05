@@ -14,15 +14,17 @@ import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 
 /**
- * Floats a reduction for the controller's next matching spell. An {@link XValue}, {@link EventValue} or
- * {@link DeterminedOnce} amount is fixed as the effect resolves ("where X is ... as this ability resolves",
- * CR 608.2h); any other amount is read when that spell's cost is determined (affinity, CR 601.2f).
+ * Floats a reduction (or, {@code costingMore}, an increase) for the next matching spell of each player the effect
+ * names, the controller by default; one for another player is measured from that player. An {@link XValue},
+ * {@link EventValue} or {@link DeterminedOnce} amount is fixed as the effect resolves ("where X is ... as this ability
+ * resolves", CR 608.2h); any other amount is read when that spell's cost is determined (affinity, CR 601.2f).
  */
 @Component("reduceCastCostForNextMatchingSpellNormalEffectHandler")
 @RequiredArgsConstructor
@@ -30,6 +32,7 @@ public class ReduceCastCostForNextMatchingSpellEffectHandler implements NormalEf
 
     private final AmountEvaluationService amountEvaluationService;
     private final GameQueryService gameQueryService;
+    private final SubjectResolutionService subjectResolutionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -50,21 +53,25 @@ public class ReduceCastCostForNextMatchingSpellEffectHandler implements NormalEf
                 : null;
         CardEffect floatingEffect = lockedAmount == null
                 ? reduction
-                : new ReduceCastCostForNextMatchingSpellEffect(
-                        reduction.predicate(), new Fixed(lockedAmount), reduction.faceDownOnly(),
-                        reduction.expiresAtCleanup());
-        gameData.addFloatingEffect(new FloatingContinuousEffect(
-                UUID.randomUUID(),
-                entry.getCard().getName(),
-                null,
-                entry.getControllerId(),
-                floatingEffect,
-                null,
-                null,
-                null,
-                Duration.UNTIL_MATCHING_SPELL_CAST,
-                0
-        ));
+                : reduction.withAmount(new Fixed(lockedAmount));
+        // "The next spell target opponent casts": measured from that player, whose matching cast uses it up.
+        for (UUID playerId : subjectResolutionService.players(gameData, entry, reduction, reduction.player())) {
+            Duration duration = playerId.equals(entry.getControllerId())
+                    ? Duration.UNTIL_MATCHING_SPELL_CAST
+                    : Duration.UNTIL_MATCHING_SPELL_CAST.locked(null, playerId);
+            gameData.addFloatingEffect(new FloatingContinuousEffect(
+                    UUID.randomUUID(),
+                    entry.getCard().getName(),
+                    null,
+                    entry.getControllerId(),
+                    floatingEffect,
+                    null,
+                    null,
+                    null,
+                    duration,
+                    0
+            ));
+        }
     }
 
     /** The source as it is now, or null to read its last-known snapshot (CR 608.2h). */

@@ -339,8 +339,7 @@ public class DurationClock {
      * locked anchor names, else the effect's controller.
      */
     private static UUID durationPlayer(FloatingContinuousEffect effect) {
-        Duration.Anchor anchor = effect.duration() == null ? null : effect.duration().anchor();
-        return anchor != null && anchor.playerId() != null ? anchor.playerId() : effect.controllerId();
+        return effect.durationPlayerId();
     }
 
     /** Ends the floating effects {@code ends} matches, undoes what each kept, and returns them. */
@@ -427,8 +426,7 @@ public class DurationClock {
                     && effect.effect() instanceof GrantActivatedAbilityEffect grant
                     && cast.spellCard().getId().equals(grant.expirationCardId());
         }
-        if (ends(effect, Duration.End.MATCHING_SPELL_CAST)
-                || ends(effect, Duration.End.TARGET_PLAYER_MATCHING_SPELL_CAST)) {
+        if (ends(effect, Duration.End.MATCHING_SPELL_CAST)) {
             return waitsForSpell(gameData, effect, cast.spellCard(), cast.castingPlayerId(), cast.castFaceDown());
         }
         return ends(effect, Duration.End.CREATURE_SPELL_CAST) && cast.spellCard().hasType(CardType.CREATURE);

@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantFlashToNextMatchingSpellEffect;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForNextMatchingSpellEffect;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
@@ -540,6 +542,22 @@ class DurationClockTest extends BaseCardTest {
                 0, 0, 0, 0))).isEmpty();
         assertThat(advance(new SpellEvent.Cast(new GrizzlyBears(), player1.getId(), Zone.HAND, null, false, false,
                 0, 0, 0, 0))).containsExactly(grant);
+    }
+
+    @Test
+    @DisplayName("A next-spell cost increase measured from an opponent ends with that opponent's matching cast only")
+    void nextMatchingSpellEffectMeasuredFromAnotherPlayerEndsWithThatPlayersCast() {
+        FloatingContinuousEffect tax = gd.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
+                "Stalwart Realmwarden", null, player1.getId(),
+                new ReduceCastCostForNextMatchingSpellEffect(new CardTypePredicate(CardType.INSTANT), new Fixed(2),
+                        false, false).castBy(Subjects.targetPlayer()).costingMore(),
+                null, null, null, Duration.UNTIL_MATCHING_SPELL_CAST.locked(null, player2.getId()), 0));
+
+        assertThat(advance(new SpellEvent.Cast(new Shock(), player1.getId(), Zone.HAND, null, false, false,
+                0, 0, 0, 0))).isEmpty();
+        assertThat(advance(new TurnEvent.Cleanup(player1.getId()))).isEmpty();
+        assertThat(advance(new SpellEvent.Cast(new Shock(), player2.getId(), Zone.HAND, null, false, false,
+                0, 0, 0, 0))).containsExactly(tax);
     }
 
     @Test

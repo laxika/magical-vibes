@@ -469,7 +469,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   (CR 119.8); `PutCounterOnControlledCreatureCost.blight(n)` / `.blightX()` (CR 701.68a, 701.68b); `EscalateCost` (`escalate`, `entwine`;
   CR 702.120a, 702.42a); `SacrificePermanentCost`'s count forms (`anyNumber` / `upTo`, `x`, `all`, `halfRoundedUp`: CR 107.3a, 118.3); `ExileCardFromHandCost.anyNumber` (a spell's optional hand exile with a per-card generic reduction, CR 601.2f; exact counts are activation costs); `ActivatedAbility.withMaximumXValue`; the source's own costs (`SacrificeSelfCost`, `ExileSelfCost`, `ReturnSelfToHandCost`, `ExileSelfFromGraveyardCost`) and the granting Equipment's (`SacrificeSourceEquipmentCost`, `ExileSourceEquipmentCost`) name a fixed object and stay apart from the payer-chosen per-verb costs (entry 16 P20); `PayZeroRatherThanAbilityCostEffect`
   (CR 118.9, 602.2b); `ModifyKeywordCostEffect`, `ModifyCostForTargetingEffect` (the one target-dependent modifier a permanent gives: spells and abilities that target [X], read by one `CastingCostService` reader for casting, activation and the preview), `ModifyOwnCastCostForTargetingEffect` (a spell's own "costs {N} less / more to cast if it targets [X]" over a cross-kind `TargetPredicate`), `ReduceActivatedAbilityCostEffect`
-  (`ActivatedAbilityKind`), `IncreaseSpellCostEffect(predicate, n, PlayerSubject)`, `ReduceCastCostForNextMatchingSpellEffect`,
+  (`ActivatedAbilityKind`), `IncreaseSpellCostEffect(predicate, n, PlayerSubject)`, `ReduceCastCostForNextMatchingSpellEffect`
+  (`.castBy(PlayerSubject)`: another player's next spell, measured from them; `.costingMore()`: an increase, CR 601.2f),
   `ReduceActivationCostEffect` / `IncreaseActivationCostEffect` (any `DynamicAmount`), `CostModificationScope.names(controller, player)`.
 
 **Steps, choices and readers:**

@@ -104,6 +104,15 @@ public record FloatingContinuousEffect(
                 null, null, null, duration, 0, false, cardId, Objects.requireNonNull(zone, "zone"));
     }
 
+    /**
+     * The player this effect's duration is measured from, whose turns, control and casts it reads: the one its locked
+     * {@link Duration.Anchor} names, else its controller.
+     */
+    public UUID durationPlayerId() {
+        Duration.Anchor anchor = duration == null ? null : duration.anchor();
+        return anchor != null && anchor.playerId() != null ? anchor.playerId() : controllerId;
+    }
+
     /** Whether this effect applies to {@code playerId}: it names that player, or it names no object at all. */
     public boolean appliesToPlayer(UUID playerId) {
         return affectedPlayerId == null ? affectedPermanentId == null && scope == null && affectedCardId == null

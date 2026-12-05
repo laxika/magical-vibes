@@ -140,8 +140,10 @@ class HydroponicsArchitectTest extends BaseCardTest {
 
         assertThat(gd.gameLog).noneMatch(line -> line.plainText().contains("Utility Land"));
         assertThat(gd.gameLog).anyMatch(line -> line.plainText().equals(
-                "A random land card in " + player1.getUsername() + "'s library perpetually becomes a basic Island"
-                        + " in addition to its other types and gains \"When this land enters, draw a card.\"."));
+                "A card in " + player1.getUsername() + "'s library is chosen at random."));
+        assertThat(gd.gameLog).anyMatch(line -> line.plainText().equals(
+                "Each affected card in " + player1.getUsername() + "'s library perpetually becomes a basic Island"
+                        + " in addition to its other types."));
     }
 
     @Test

@@ -110,10 +110,11 @@ public record Duration(Start start, End end, AsLongAs asLongAs, int combatPhase,
         END_OF_UPKEEP,
         /** Any player casting a creature spell. */
         CREATURE_SPELL_CAST,
-        /** Its controller casting a spell its effect matches. */
+        /**
+         * Its controller casting a spell its effect matches, or the player it is {@linkplain #measuredFrom measured
+         * from} ("the next noncreature spell target opponent casts").
+         */
         MATCHING_SPELL_CAST,
-        /** The player its effect names casting a spell its effect matches. */
-        TARGET_PLAYER_MATCHING_SPELL_CAST,
         /** Its source card being cast from exile. */
         SOURCE_CARD_CAST_FROM_EXILE,
         /** A player planeswalking. */
@@ -222,11 +223,8 @@ public record Duration(Start start, End end, AsLongAs asLongAs, int combatPhase,
     public static final Duration UNTIL_END_OF_UPKEEP = new Duration(End.END_OF_UPKEEP, null);
     /** Until any player casts a creature spell. */
     public static final Duration UNTIL_CREATURE_SPELL_CAST = new Duration(End.CREATURE_SPELL_CAST, null);
-    /** Until its controller casts a spell its effect matches. */
+    /** Until its controller (or the player it is measured from) casts a spell its effect matches. */
     public static final Duration UNTIL_MATCHING_SPELL_CAST = new Duration(End.MATCHING_SPELL_CAST, null);
-    /** Until the player its effect names casts a spell its effect matches. */
-    public static final Duration UNTIL_TARGET_PLAYER_MATCHING_SPELL_CAST =
-            new Duration(End.TARGET_PLAYER_MATCHING_SPELL_CAST, null);
     /** Until its source card is cast from exile. */
     public static final Duration UNTIL_SOURCE_CARD_CAST_FROM_EXILE =
             new Duration(End.SOURCE_CARD_CAST_FROM_EXILE, null);

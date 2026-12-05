@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.IncreaseCastCostForNextMatchingSpellEffect;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForNextMatchingSpellEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -20,8 +22,10 @@ public class StalwartRealmwarden extends Card {
                 new PlayerRelationPredicate(PlayerRelation.OPPONENT),
                 "Target must be an opponent"))
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
-                        new IncreaseCastCostForNextMatchingSpellEffect(
+                        new ReduceCastCostForNextMatchingSpellEffect(
                                 new CardNotPredicate(new CardTypePredicate(CardType.CREATURE)),
-                                2));
+                                new Fixed(2), false, false)
+                                .castBy(Subjects.targetPlayer())
+                                .costingMore());
     }
 }

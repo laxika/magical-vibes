@@ -629,7 +629,8 @@ public final class Subjects {
     }
 
     /**
-     * The cards matching {@code filter} in the controller's library: only for a choice at random, and as a static
+     * The cards matching {@code filter} in the controller's library: only for a choice at random, a step over all of
+     * them that nobody chooses among ("exile all Mountain cards from your library", Caldera Breaker), and as a static
      * grant's reach past the battlefield ("land cards in your library are basic", Rootpath Purifier).
      */
     public static CardSubject cardsInYourLibrary(CardPredicate filter) {

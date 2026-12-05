@@ -1,7 +1,7 @@
 # Cast-Cost Modification Handlers (`costmod`)
 
 One-shot reductions use `ReduceCastCostForNextMatchingSpellEffect` (any card predicate), floated by its normal-effect handler until the next matching spell is cast. Its `XValue`, `EventValue` and `DeterminedOnce` amounts are fixed when the one-shot effect resolves ("as this ability resolves", Kaza, Roil Chaser); any other amount is evaluated at cast time (affinity, Saheeli, the Gifted). Its `faceDownOnly` form ignores face-up casts and remains pending until a matching face-down spell is cast. `GameData.recordSpellCast` consumes type-based reductions after a successful matching cast; matching-predicate floating reductions are consumed by `SpellEvents.cast` when the spell is cast.
-`IncreaseCastCostForNextMatchingSpellEffect` is the targeted tax counterpart: its normal-effect handler captures the selected player in a floating modifier, and its battlefield cost handler contributes the generic increase only to that player's next matching spell. `SpellEvents.cast` consumes it after the matching cast.
+The same record taxes another player's next spell: `.castBy(Subjects.targetPlayer()).costingMore()` ("the next noncreature spell target opponent casts costs {2} more to cast", Stalwart Realmwarden) floats it measured from that player (`Duration.UNTIL_MATCHING_SPELL_CAST.locked(null, player)`), `CastingCostService` hands its cost handler that player as the source controller (`FloatingContinuousEffect.durationPlayerId()`), and the handler adds the amount instead of subtracting it (a cost increase, CR 601.2f). That player's matching cast uses it up.
 
 `ReduceColoredCastCostForMatchingSpellsEffectHandler` handles battlefield reductions that remove
 only matching colored components from a spell's mana cost. Unmatched colored reduction does not
@@ -195,9 +195,6 @@ another player's dash costs.
   restricts by source zone, hand plotting, or face-down casting, matches the spell against the predicate,
   and evaluates the amount with the **source permanent** in the `AmountContext` so `CountersOnSource`
   works ("costs {1} less for each +1/+1 counter on this creature" — Herald of War).
-- `cast/costmod/IncreaseCastCostForNextMatchingSpellEffectHandler.java` — battlefield handler for
-  `IncreaseCastCostForNextMatchingSpellEffect(CardPredicate, int)`; applies only to the captured
-  target player's next matching spell.
 - `cast/costmod/ModifyCastCostForCardsDrawnThisTurnEffectHandler.java` — battlefield handler for
   `ModifyCastCostForCardsDrawnThisTurnEffect(int, boolean)`; matches the spell's card id against
   the per-turn draw-id tracker for the source controller or that controller's opponents, then

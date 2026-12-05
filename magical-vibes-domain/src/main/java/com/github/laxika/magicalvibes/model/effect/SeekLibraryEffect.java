@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -27,18 +28,25 @@ import java.util.Objects;
  * {@link #randomExileWithSource(DynamicAmount, CardPredicate, boolean)} builds that form); the step is recorded all the
  * same.
  *
+ * <p>"Seek a Mountain card, a Forest card, and a non-Mountain, non-Forest land card" is one seek of one card for each
+ * of several filters ({@link #oneCardEach}): in order, one card at random among the cards matching that filter that
+ * aren't sought already, the cards sought in one step and one seek event.
+ *
  * @param fromAmongTop "from among the top N cards of your library"; {@code null} for the whole library
  * @param seeker       who seeks ("the exiled card's owner seeks"); {@code null} for the controller
+ * @param oneEachOf    the filters of a seek of one card for each ({@link #oneCardEach}), {@code count} and
+ *                     {@code filter} then unused; empty for a seek of {@code count} cards matching {@code filter}
  */
 public record SeekLibraryEffect(DynamicAmount count, CardPredicate filter,
                                 LibrarySearchDestination destination, ManaValueBound manaValueBound,
                                 boolean faceDown, boolean grantPlayUntilNextTurn, CardSubtype grantSubtype,
                                 boolean battlefieldCloaked, boolean triggersSeekAbilities,
-                                DynamicAmount fromAmongTop, PlayerSubject seeker)
+                                DynamicAmount fromAmongTop, PlayerSubject seeker, List<CardPredicate> oneEachOf)
         implements CardEffect {
 
     public SeekLibraryEffect {
         Objects.requireNonNull(count, "count");
+        oneEachOf = oneEachOf == null ? List.of() : List.copyOf(oneEachOf);
         Objects.requireNonNull(destination, "destination");
         if (seeker != null && seeker.declaresTarget()) {
             throw new IllegalArgumentException("Who seeks is no target of the seek: " + seeker);
@@ -50,7 +58,19 @@ public record SeekLibraryEffect(DynamicAmount count, CardPredicate filter,
                              boolean faceDown, boolean grantPlayUntilNextTurn, CardSubtype grantSubtype,
                              boolean battlefieldCloaked, boolean triggersSeekAbilities) {
         this(count, filter, destination, manaValueBound, faceDown, grantPlayUntilNextTurn, grantSubtype,
-                battlefieldCloaked, triggersSeekAbilities, null, null);
+                battlefieldCloaked, triggersSeekAbilities, null, null, List.of());
+    }
+
+    /**
+     * "Seek a Mountain card, a Forest card, and a non-Mountain, non-Forest land card": one card for each of
+     * {@code filters}, in order, into the hand.
+     */
+    public static SeekLibraryEffect oneCardEach(List<CardPredicate> filters) {
+        if (filters.isEmpty()) {
+            throw new IllegalArgumentException("A seek of one card each names its filters");
+        }
+        return new SeekLibraryEffect(new Fixed(filters.size()), null, LibrarySearchDestination.HAND, null, false,
+                false, null, false, true, null, null, filters);
     }
 
     public SeekLibraryEffect(int count, CardPredicate filter, LibrarySearchDestination destination) {
@@ -153,14 +173,14 @@ public record SeekLibraryEffect(DynamicAmount count, CardPredicate filter,
     public SeekLibraryEffect fromAmongTop(int count) {
         return new SeekLibraryEffect(this.count, filter, destination, manaValueBound, faceDown,
                 grantPlayUntilNextTurn, grantSubtype, battlefieldCloaked, triggersSeekAbilities,
-                new Fixed(nonNegative(count)), seeker);
+                new Fixed(nonNegative(count)), seeker, oneEachOf);
     }
 
     /** This seek made by the player {@code seeker} names, in their library ("the exiled card's owner seeks"). */
     public SeekLibraryEffect by(PlayerSubject seeker) {
         return new SeekLibraryEffect(count, filter, destination, manaValueBound, faceDown, grantPlayUntilNextTurn,
                 grantSubtype, battlefieldCloaked, triggersSeekAbilities, fromAmongTop,
-                Objects.requireNonNull(seeker, "seeker"));
+                Objects.requireNonNull(seeker, "seeker"), oneEachOf);
     }
 
     private static int nonNegative(int count) {
