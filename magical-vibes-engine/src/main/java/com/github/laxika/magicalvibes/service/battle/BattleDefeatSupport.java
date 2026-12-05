@@ -65,8 +65,8 @@ public class BattleDefeatSupport {
         this.castingPermissionService = castingPermissionService;
     }
     /**
-     * Call after defense counters change. If the battle has ≤0 defense and is a Siege (or has a
-     * back face), queue the defeat trigger unless one is already on the stack.
+     * Call after defense counters change. If the battle has ≤0 defense and is a Siege, queue the defeat trigger
+     * unless one is already on the stack.
      */
     public void checkAfterDefenseRemoved(GameData gameData, Permanent battle) {
         if (battle == null || battle.getCounterCount(CounterType.DEFENSE) > 0) {
@@ -78,7 +78,7 @@ public class BattleDefeatSupport {
         Card card = battle.getOriginalCard() != null ? battle.getOriginalCard() : battle.getCard();
         boolean isSiege = card.getSubtypes().contains(CardSubtype.SIEGE)
                 || battle.getCard().getSubtypes().contains(CardSubtype.SIEGE);
-        if (!isSiege && card.getBackFaceCard() == null) {
+        if (!isSiege) {
             return;
         }
         if (hasDefeatTriggerOnStack(gameData, battle.getId())) {
