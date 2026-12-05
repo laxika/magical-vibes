@@ -13,12 +13,13 @@ import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.PutTopCardOfTargetLibraryOnBottomEffect;
-import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.service.CardRevealService;
@@ -59,8 +60,6 @@ import org.springframework.stereotype.Component;
  *       rest back on top in any order (Cruel Fate, Wu Spy).</li>
  *   <li>{@code REVEAL_AND_PUT_ONE_INTO_GRAVEYARD} — public reveal followed by the same mandatory
  *       graveyard pick (Balshan Beguiler).</li>
- *   <li>{@code MAY_PUT_TOP_ON_BOTTOM} — the single top card is shown in a may-ability prompt and,
- *       if accepted, moved to the bottom of that player's library (Coral Fighters).</li>
  *   <li>{@code KEEP_ONE_ON_TOP_EXILE_REST} — the target player picks one card to put back on top of
  *       their library and the rest are exiled (Ashnod's Cylix).</li>
  *   <li>{@code KEEP_ONE_ON_TOP_REST_TO_GRAVEYARD} — the controller picks one card to go back on top
@@ -160,8 +159,6 @@ public class LookAtTopCardsOfTargetLibraryEffectHandler implements NormalEffectH
                     targetPlayerId, deck, actual, controllerName, targetName, false, e.graveyardCount());
             case REVEAL_AND_PUT_ONE_INTO_GRAVEYARD -> resolvePutOneIntoGraveyard(gameData, entry,
                     controllerId, targetPlayerId, deck, actual, controllerName, targetName, true, e.graveyardCount());
-            case MAY_PUT_TOP_ON_BOTTOM -> resolveMayPutTopOnBottom(gameData, entry, e, controllerId,
-                    targetPlayerId, deck, controllerName, targetName);
             case KEEP_ONE_ON_TOP_EXILE_REST -> resolveKeepOneOnTopExileRest(gameData, entry,
                     targetPlayerId, deck, actual, targetName);
             case KEEP_ONE_ON_TOP_REST_TO_GRAVEYARD -> resolveKeepOneOnTopRestToGraveyard(gameData, entry,
@@ -172,16 +169,21 @@ public class LookAtTopCardsOfTargetLibraryEffectHandler implements NormalEffectH
     /**
      * "Look at the top card of your library / of each player's library": the controller looks, privately, at the top
      * cards of each library {@code e.libraries()} names, in APNAP order. Nothing is asked and nothing moves; the log
-     * names no card (CR 400.2).
+     * names no card (CR 400.2). Records {@link StepKind#LOOK}: the looked-at cards, still in their libraries
+     * (CR 701.20b, 701.20e).
      */
     private void lookAtNamedLibraries(GameData gameData, StackEntry entry, LookAtTopCardsOfTargetLibraryEffect e,
                                       UUID controllerId) {
         String controllerName = gameData.playerIdToName.get(controllerId);
         int requested = amountEvaluationService.evaluate(gameData, e.count(),
                 AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot()));
+        entry.recordStep(StepKind.LOOK, StepOutcome.NONE);
         if (requested <= 0) {
             return;
         }
+        List<UUID> lookedIds = new ArrayList<>();
+        List<UUID> ownerIds = new ArrayList<>();
+        List<MovedCard> whereTheyAre = new ArrayList<>();
         for (UUID playerId : subjectResolutionService.players(gameData, entry, e, e.libraries())) {
             List<Card> deck = gameData.playerDecks.getOrDefault(playerId, List.of());
             String ownerName = gameData.playerIdToName.get(playerId);
@@ -194,8 +196,17 @@ public class LookAtTopCardsOfTargetLibraryEffectHandler implements NormalEffectH
             gameLogService.append(gameData, GameLog.text(controllerName + " looks at the top "
                     + (actual == 1 ? "card" : LibraryRevealSupport.pluralCards(actual)) + " of " + ownerName
                     + "'s library."));
-            cardRevealService.revealToPlayer(gameData, playerId, GameEventFact.RevealZone.LIBRARY,
-                    new ArrayList<>(deck.subList(0, actual)), controllerId);
+            List<Card> looked = new ArrayList<>(deck.subList(0, actual));
+            cardRevealService.revealToPlayer(gameData, playerId, GameEventFact.RevealZone.LIBRARY, looked,
+                    controllerId);
+            ownerIds.add(playerId);
+            for (Card card : looked) {
+                lookedIds.add(card.getId());
+                whereTheyAre.add(new MovedCard(card.getId(), card.getId(), Zone.LIBRARY, playerId));
+            }
+        }
+        if (!lookedIds.isEmpty()) {
+            entry.recordStep(StepKind.LOOK, StepOutcome.ofObjects(lookedIds, ownerIds, whereTheyAre));
         }
     }
 
@@ -381,28 +392,6 @@ public class LookAtTopCardsOfTargetLibraryEffectHandler implements NormalEffectH
                 List.of(new ShuffleLibraryEffect(true)),
                 prompt,
                 targetPlayerId));
-    }
-
-    /**
-     * Coral Fighters: the controller sees the single top card in the prompt (that is the "look")
-     * and may send it to the bottom of that player's library; declining leaves it on top.
-     */
-    private void resolveMayPutTopOnBottom(GameData gameData, StackEntry entry, LookAtTopCardsOfTargetLibraryEffect effect, UUID controllerId,
-            UUID targetPlayerId, List<Card> deck, String controllerName, String targetName) {
-        String sourceName = entry.getCard().getName();
-        gameLogService.append(gameData, GameLog.text(
-                controllerName + " looks at the top card of " + targetName + "'s library."));
-        String prompt = sourceName + " — Top card of " + targetName + "'s library: " + deck.getFirst().getName()
-                + ". Put it on the bottom of that library?";
-        // The look may be wrapped in an outer MayEffect (Precognition), in which case the list holds the
-        // wrapper rather than this record, so the position being resolved is the reliable anchor.
-        int effectIndex = entry.getResolvingEffectIndex() >= 0
-                ? entry.getResolvingEffectIndex()
-                : entry.getEffectsToResolve().indexOf(effect);
-        entry.insertEffectsToResolve(effectIndex + 1, List.of(
-                new MayEffect(new PutTopCardOfTargetLibraryOnBottomEffect(), prompt)));
-        log.info("Game {} - {} looks at the top card of {}'s library ({})",
-                gameData.id, controllerName, targetName, sourceName);
     }
 
     /**

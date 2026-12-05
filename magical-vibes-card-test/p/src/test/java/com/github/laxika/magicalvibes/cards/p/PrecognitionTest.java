@@ -145,7 +145,7 @@ class PrecognitionTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Looking does not require moving the card to the bottom")
+    @DisplayName("Looking shows the top card only to the controller and does not require moving it to the bottom")
     void mayLookAndThenDeclineBottoming() {
         harness.addToBattlefield(player1, new Precognition());
         setOpponentLibrary();
@@ -153,12 +153,13 @@ class PrecognitionTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
+        harness.clearMessages();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(opponentLibraryNames()).containsExactly("Canyon Wildcat", "Lowland Giant", "Forest");
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        var choice = (PendingInteraction.MayAbilityChoice) gd.interaction.activeInteraction();
-        assertThat(choice.description()).contains("Canyon Wildcat");
+        assertThat(harness.getConn1().getMessagesContaining("Canyon Wildcat")).isNotEmpty();
+        assertThat(harness.getConn2().getMessagesContaining("Canyon Wildcat")).isEmpty();
 
         harness.handleMayAbilityChosen(player1, false);
 

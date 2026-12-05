@@ -3,6 +3,14 @@ package com.github.laxika.magicalvibes.cards.j;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.DeclareTargetEffect;
+import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
+import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerShufflesZonesIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileControllerLibraryEffect;
@@ -11,7 +19,6 @@ import com.github.laxika.magicalvibes.model.effect.TargetPlayerPutsCardsFromHand
 import com.github.laxika.magicalvibes.model.HandToLibraryPlacement;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetLibraryAction;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -33,7 +40,11 @@ public class JaceTheMindSculptor extends Card {
     public JaceTheMindSculptor() {
         addActivatedAbility(new ActivatedAbility(
                 +2,
-                List.of(new LookAtTopCardsOfTargetLibraryEffect(1, TargetLibraryAction.MAY_PUT_TOP_ON_BOTTOM)),
+                List.of(new DeclareTargetEffect(TargetSpec.harmful(TargetPredicates.player())),
+                        LookAtTopCardsOfTargetLibraryEffect.lookingAt(1, Subjects.targetPlayerDeclaredElsewhere()),
+                        new ConditionalEffect(new HappenedThisWay(StepKind.LOOK), new MayEffect(
+                                PutCardsIntoLibraryEffect.onBottom(Subjects.cardsThisWay(StepKind.LOOK)),
+                                "Put that card on the bottom of that player's library?"))),
                 "+2: Look at the top card of target player's library. You may put that card on the bottom of that player's library.",
                 anyPlayer()
         ));

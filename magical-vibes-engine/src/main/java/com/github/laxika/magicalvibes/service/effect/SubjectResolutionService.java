@@ -859,7 +859,7 @@ public class SubjectResolutionService {
      * {@link CardSubject.CardsThisWay}: for each object the step recorded, the card it became in the zone the step put
      * it in ({@link StepOutcome#movedCards()}; every card of a merged permanent, CR 731.3c); an exiled card that kept
      * its id is looked for in exile, a discarded card in its graveyard, else in exile where a replacement put it, a revealed card in the library it
-     * was revealed from, a card a library search found in the zone the search put it in (a graveyard card a replacement
+     * was revealed from, a looked-at card in the library it was looked at in, a card put into a library in that library, a card a library search found in the zone the search put it in (a graveyard card a replacement
      * exiled instead, in exile). Only
      * a card still in that zone is named, and, for a delayed ability's step, in the stay it was bound to
      * ({@link MovedCard#entryVersion()}, CR 603.7c); the subject's filter, when it has one, is then judged on each card

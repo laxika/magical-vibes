@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.LibraryBottomReorderRequest;
+import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -34,8 +35,8 @@ import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Moves the named cards at once and records {@link StepKind#PUT_INTO_LIBRARY}, then each owner orders the ones put
- * into their library; shuffled in, each library is shuffled once and {@link StepKind#SHUFFLE_INTO_LIBRARY} recorded.
+ * Moves the named cards at once and records {@link StepKind#PUT_INTO_LIBRARY} (each card in the library it went to),
+ * then each owner orders the ones put into their library; shuffled in, each library is shuffled once and {@link StepKind#SHUFFLE_INTO_LIBRARY} recorded.
  * A card of the planar deck (a planar card revealed from it) goes back into the planar deck. Only a lone card that everybody saw is named in the log (CR 400.2, 401.4, 406.3).
  */
 @Component
@@ -64,6 +65,7 @@ public class PutCardsIntoLibraryEffectHandler implements NormalEffectHandlerBean
         Map<UUID, Boolean> publiclyKnown = new LinkedHashMap<>();
         List<UUID> movedIds = new ArrayList<>();
         List<UUID> revealedIds = entry.getResolutionResults().outcome(StepKind.REVEAL).objectIds();
+        List<UUID> lookedAtIds = entry.getResolutionResults().outcome(StepKind.LOOK).objectIds();
         List<Card> planarCards = new ArrayList<>();
         // "Damage equal to that card's power": a card from a graveyard as it last existed there (CR 608.2h).
         List<LastKnownCardStats> asInGraveyard = gameQueryService.asInGraveyard(gameData, named.stream()
@@ -81,12 +83,14 @@ public class PutCardsIntoLibraryEffectHandler implements NormalEffectHandlerBean
                     }
                     continue;
                 }
-                // Revealing doesn't make a card leave its library or hand (CR 701.20b).
+                // Revealing or looking at a card doesn't make it leave its library or hand (CR 701.20b, 701.20e); a
+                // looked-at card was seen only by the player who looked.
                 boolean stillRevealed = located.zone() == Zone.LIBRARY && revealedIds.contains(card.getId());
+                boolean stillLookedAt = located.zone() == Zone.LIBRARY && lookedAtIds.contains(card.getId());
                 boolean seen = stillRevealed || located.zone() == Zone.GRAVEYARD
                         || located.zone() == Zone.EXILE && !gameData.isExiledFaceDown(card.getId());
                 if (located.zone() == Zone.LIBRARY) {
-                    if (!stillRevealed || !gameData.playerDecks.get(located.ownerId())
+                    if (!stillRevealed && !stillLookedAt || !gameData.playerDecks.get(located.ownerId())
                             .removeIf(inLibrary -> inLibrary.getId().equals(card.getId()))) {
                         continue;
                     }
@@ -118,8 +122,12 @@ public class PutCardsIntoLibraryEffectHandler implements NormalEffectHandlerBean
             return;
         }
         if (!movedIds.isEmpty()) {
+            // Each card as it is in the library it went to, so a later step finds it there while it stays (CR 400.7).
+            List<MovedCard> whereTheyAre = new ArrayList<>();
+            byOwner.forEach((ownerId, cards) -> cards.forEach(card ->
+                    whereTheyAre.add(new MovedCard(card.getId(), card.getId(), Zone.LIBRARY, ownerId))));
             entry.recordStep(StepKind.PUT_INTO_LIBRARY,
-                    StepOutcome.ofObjects(movedIds, List.copyOf(byOwner.keySet()))
+                    StepOutcome.ofObjects(movedIds, List.copyOf(byOwner.keySet()), whereTheyAre)
                             .withLastKnownCards(asInGraveyard.stream()
                                     .filter(known -> movedIds.contains(known.cardId())).toList()));
         }

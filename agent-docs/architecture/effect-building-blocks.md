@@ -25,7 +25,8 @@ targets, whether a static ability may use it.
   `enchantedPlayer()`, `chosenPlayer()`), `playersThisWay(kind)`, `playersDealtDamageThisResolution()`.
 - `CardSubject`: cards outside the battlefield. `cardsThisWay(kind[, filter])`, `targetCard(filter, scope)`,
   `triggeringCards(filter)`, `sourceCard()`, `exiledWithSource()`, `exiledCards(...)`, `cardsInYourHand(filter)` and the other zone
-  sets, `revealedThisWay()`. It names a card only in the zone stay it is expected in: a card that moved is a new object (CR 400.7);
+  sets, `revealedThisWay()`, `cardsThisWay(LOOK)` / `cardsThisWay(PUT_INTO_LIBRARY)` (a card still in the library a step looked at it
+  in or put it into). It names a card only in the zone stay it is expected in: a card that moved is a new object (CR 400.7);
   the rest of the effect can find a card it moved to a public zone (CR 400.7j). A static characteristic grant reaches past the
   battlefield with `cardsOutsideTheBattlefield(owners, spellControllers, filter)` or `cardsInYourLibrary(filter)` as its `cards`
   (`GrantColorEffect`, `GrantCardTypeEffect`, `GrantSubtypeEffect`, `GrantSupertypeEffect`), read by `GameQueryService`'s card readers.
@@ -483,7 +484,12 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   look-and-choose `LookAtTopCardsEffect` (a CHOOSE step begun as nothing, the cards it puts into a hand recorded unasked or as its
   pick is answered: "if you didn't put a card into your hand this way" is `NotCondition(new HappenedThisWay(StepKind.CHOOSE))`, "if
   it's legendary" `HappenedThisWay.toACard(CHOOSE, filter)`; its exile forms an EXILE step for `AllowPlayCardsFromExileEffect` or
-  `PutCounterOnExiledCardsEffect` over `cardsThisWay(EXILE)`; entry 16 C30), PAY_ENERGY, PAY_LIFE, and MANIFEST (manifest dread, `CloakTopCardOfControllerLibraryEffect`). `ProliferateEffect`
+  `PutCounterOnExiledCardsEffect` over `cardsThisWay(EXILE)`; entry 16 C30), LOOK (`LookAtTopCardsOfTargetLibraryEffect.lookingAt`: the
+  looked-at cards, still in their libraries and seen only by the looker, CR 701.20e; "you may put that card on the bottom of that
+  player's library" is `ConditionalEffect(new HappenedThisWay(LOOK), MayEffect(PutCardsIntoLibraryEffect.onBottom(cardsThisWay(LOOK))))`,
+  the log naming no card; Jace, the Mind Sculptor, Coral Fighters, Precognition), PUT_INTO_LIBRARY's `cardsThisWay` (a card
+  `PutCardsIntoLibraryEffect` put into a library, while it is still there: "then they put it onto the battlefield" is
+  `PutCardsOntoBattlefieldEffect(cardsThisWay(PUT_INTO_LIBRARY))`, The Grand Tour; entry 16 C85), PAY_ENERGY, PAY_LIFE, and MANIFEST (manifest dread, `CloakTopCardOfControllerLibraryEffect`). `ProliferateEffect`
   is a PUT_COUNTERS step; `HappenedThisWay.toAPlayer(kind, PlayerRelation)`; "if two cards that share a card type are discarded
   this way" / "share all their card types were milled this way" is `HappenedThisWay.twoSharing(kind, SharedTypes.A_CARD_TYPE /
   ALL_CARD_TYPES)` over the step's cards (Rowdy Crew, Demonic Covenant; entry 16 C77); `AmountThisWay.milledManaValue()` (CR 701.17c),

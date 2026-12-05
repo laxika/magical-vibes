@@ -32,7 +32,6 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibrary
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetLibraryAction;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
@@ -97,11 +96,10 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
             insertElseEffect(entry, e);
             return;
         }
-        if (e.wrapped() instanceof LookAtTopCardsOfTargetLibraryEffect look
-                && look.action() == TargetLibraryAction.MAY_PUT_TOP_ON_BOTTOM
-                && entry.getTargetId() != null
-                && gameData.playerDecks.getOrDefault(entry.getTargetId(), List.of()).isEmpty()) {
-            // The targeted library is empty, so there is no top card to look at and no choice is offered.
+        if (e.wrapped() instanceof LookAtTopCardsOfTargetLibraryEffect look && look.libraries() != null
+                && subjectResolutionService.players(gameData, entry, look, look.libraries()).stream()
+                .allMatch(playerId -> gameData.playerDecks.getOrDefault(playerId, List.of()).isEmpty())) {
+            // "You may look at the top card of target opponent's library" with no card there: no choice is offered.
             return;
         }
         if (e.wrapped() instanceof com.github.laxika.magicalvibes.model.effect.ExchangeControlOfPermanentAndSpellEffect exchange) {

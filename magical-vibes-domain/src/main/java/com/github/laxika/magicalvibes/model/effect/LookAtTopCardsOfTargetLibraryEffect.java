@@ -10,10 +10,9 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
  * Puresight Merrow), may-shuffle (Visions) and put-one-into-graveyard (Cruel Fate, Wu Spy).
  *
  * <p>The target player is the stack entry's {@code targetId}; cards declare the player target via
- * {@code target(...)} / activated-ability player filters. {@code MAY_SHUFFLE},
- * {@code KEEP_ONE_ON_TOP_EXILE_REST} and {@code MAY_PUT_TOP_ON_BOTTOM} carry a {@link TargetSpec}
- * of their own (the latter so a targeted trigger such as Precognition's upkeep ability routes
- * through the player-target pipeline); the other actions keep the record targeting-neutral. Eye Spy / Wand of Denial's "look at top card, may put it into the graveyard
+ * {@code target(...)} / activated-ability player filters. {@code MAY_SHUFFLE} and
+ * {@code KEEP_ONE_ON_TOP_EXILE_REST} carry a {@link TargetSpec} of their own; the other actions keep the record
+ * targeting-neutral. Eye Spy / Wand of Denial's "look at top card, may put it into the graveyard
  * with a cost" stays a separate record ({@link LookAtTargetPlayerTopCardMayGraveyardEffect}) —
  * it re-pushes itself as a costed may-ability, a different mechanism.
  *
@@ -24,7 +23,10 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
  * <p>{@link #lookingAt} names the libraries instead ("look at the top card of your library", "of each player's
  * library", "of that player's library" after another step declared the player target): a {@code LOOK_ONLY} look
  * at each named player's library in APNAP order, private to the controller (CR 701.20e's look; a hidden card stays
- * "a card" to everyone else), with no prompt and no rearranging. It records nothing.
+ * "a card" to everyone else), with no prompt and no rearranging. It records {@code StepKind.LOOK}, the looked-at cards
+ * still in their libraries: "you may put that card on the bottom of that player's library" is
+ * {@code ConditionalEffect(new HappenedThisWay(LOOK), new MayEffect(PutCardsIntoLibraryEffect.onBottom(
+ * Subjects.cardsThisWay(LOOK)), ...))} (Jace, the Mind Sculptor; Coral Fighters over {@code defendingPlayer()}).
  *
  * @param graveyardCount number of cards chosen together for the graveyard actions (defaults to one)
  * @param libraries      whose libraries a {@code LOOK_ONLY} look is at, or {@code null} for the entry's target (else
@@ -73,7 +75,7 @@ public record LookAtTopCardsOfTargetLibraryEffect(DynamicAmount count, TargetLib
         return switch (action) {
             case MAY_SHUFFLE -> TargetSpec.benign(TargetPredicates.player());
             case KEEP_ONE_ON_TOP_EXILE_REST, KEEP_ONE_ON_TOP_REST_TO_GRAVEYARD,
-                    MAY_PUT_TOP_ON_BOTTOM, EXILE_ONE_FACE_DOWN_REST_TO_BOTTOM_RANDOM,
+                    EXILE_ONE_FACE_DOWN_REST_TO_BOTTOM_RANDOM,
                     EXILE_ONE_FACE_DOWN_CAST_ONLY_REST_TO_BOTTOM_RANDOM,
                     EXILE_TWO_FACE_DOWN_REST_TO_BOTTOM_RANDOM,
                     EXILE_ONE_FACE_DOWN_REST_TO_GRAVEYARD,

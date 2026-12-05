@@ -85,7 +85,14 @@ package com.github.laxika.magicalvibes.model;
  *       PAY_LIFE too);</li>
  *   <li>{@link #PUT_INTO_LIBRARY}: the number of cards put into libraries on top or on the bottom
  *       ({@code PutCardsIntoLibraryEffect}; the cards a surveil keeps on top, {@code SurveilEffect}, CR 701.25a), those
- *       cards, their owners: a hidden zone, so no card subject names them there.</li>
+ *       cards, their owners; {@code PutCardsIntoLibraryEffect}'s cards each with a {@link StepOutcome#movedCards()}
+ *       entry naming the library it went to, so "then they put it onto the battlefield" finds it there while it is
+ *       still in that library (by its identity: a card that left it is not named, CR 400.7);</li>
+ *   <li>{@link #LOOK}: the number of cards a player looked at in libraries
+ *       ({@code LookAtTopCardsOfTargetLibraryEffect.lookingAt}, CR 701.20e), those cards, the players whose libraries
+ *       they are in, each one's {@link StepOutcome#movedCards()} entry naming that library, which looking doesn't make
+ *       it leave (CR 701.20b): "you may put that card on the bottom of that player's library". Only the looker saw
+ *       them.</li>
  *   <li>{@link #NOTE}: the number noted ({@code NoteAmountEffect}: "note its power", "note that excess damage"),
  *       nothing, no player; a delayed ability the same resolution makes keeps it ("where X is the noted number",
  *       {@code TemporaryGlobalTriggeredAbility.keepingNotedAmount}).</li>
@@ -180,7 +187,9 @@ package com.github.laxika.magicalvibes.model;
  * ({@code ChooseCardEffect}, {@code ChoosePlayerAtRandomEffect}), the revealed-hand choice's exile and keep
  * ({@code ChooseCardsFromTargetHandEffect}), the reveal of
  * the top cards of libraries and from hands ({@code RevealTopCardOfLibraryEffect},
- * {@code RevealCardsFromTopUntilEffect}, {@code RevealCardsFromHandEffect}, never prompting), the discard of named
+ * {@code RevealCardsFromTopUntilEffect}, {@code RevealCardsFromHandEffect}, never prompting), the look at the top cards
+ * of libraries ({@code LookAtTopCardsOfTargetLibraryEffect.lookingAt}, never prompting), the put into libraries
+ * ({@code PutCardsIntoLibraryEffect}: it records before its order prompt), the discard of named
  * cards ({@code DiscardCardsEffect}: a replacement's question ends it) and the any-amount payment
  * ({@code EachPlayerPaysAnyManaEffect}: it resolves again at its own index for each answer and records after the last),
  * the coin flips ({@code FlipUntilLoseEffect}: it resolves again from its last checkpoint and records after
@@ -244,5 +253,6 @@ public enum StepKind {
     BEHOLD,
     COLLECT_EVIDENCE,
     FORAGE,
-    ABANDON
+    ABANDON,
+    LOOK
 }

@@ -43,6 +43,21 @@ class JaceTheMindSculptorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+2 shows the looked-at card only to Jace's controller, also as it goes to the bottom")
+    void plusTwoKeepsTheLookedAtCardHidden() {
+        addReadyJace(player1, 3);
+        harness.setLibrary(player2, List.of(new Dispel(), new KhalniGarden()));
+
+        harness.activateAbility(player1, 0, 0, null, player2.getId());
+        harness.clearMessages();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(harness.getConn1().getMessagesContaining("Dispel")).isNotEmpty();
+        assertThat(harness.getConn2().getMessagesContaining("Dispel")).isEmpty();
+    }
+
+    @Test
     @DisplayName("0 draws three cards and puts two chosen cards on top in order")
     void zeroDrawsThreeAndPutsTwoOnTop() {
         Permanent jace = addReadyJace(player1, 3);
@@ -110,6 +125,7 @@ class JaceTheMindSculptorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+2 moves the looked-at card during the same resolution")
     void plusTwoMovesTheLookedAtCardDuringTheSameResolution() {
         addReadyJace(player1, 3);
         Card top = new Dispel();
@@ -125,6 +141,7 @@ class JaceTheMindSculptorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+2 on its controller can keep the top card, and only the controller answers")
     void plusTwoCanKeepOwnTopCard() {
         addReadyJace(player1, 3);
         Card top = new Dispel();
@@ -142,6 +159,7 @@ class JaceTheMindSculptorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+2 at an empty library asks nothing")
     void plusTwoWithEmptyLibraryNeedsNoChoice() {
         Permanent jace = addReadyJace(player1, 3);
         harness.setLibrary(player2, List.of());

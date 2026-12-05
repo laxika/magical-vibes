@@ -353,6 +353,7 @@ public record HappenedThisWay(StepKind kind, int minimum, PermanentPredicate fil
             case COLLECT_EVIDENCE -> "collected as evidence";
             case FORAGE -> "foraged";
             case ABANDON -> "abandoned";
+            case LOOK -> "looked at";
         };
     }
 }

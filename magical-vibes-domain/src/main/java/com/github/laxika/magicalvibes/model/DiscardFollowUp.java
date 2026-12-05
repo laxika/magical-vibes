@@ -158,16 +158,6 @@ public record DiscardFollowUp(int rummageDrawCount,
         return b.build();
     }
 
-    public DiscardFollowUp withSourceContext(UUID sourcePermanentId,
-                                             Permanent sourcePermanentSnapshot,
-                                             int eventValue) {
-        Builder b = toBuilder();
-        b.thenEffectSourcePermanentId = sourcePermanentId;
-        b.thenEffectSourcePermanentSnapshot = sourcePermanentSnapshot;
-        b.thenEffectEventValue = eventValue;
-        return b.build();
-    }
-
     /** The same follow-up with the each-player remainder advanced past the current chooser. */
     public DiscardFollowUp withRemainingEachPlayer(List<UUID> remaining) {
         Builder b = toBuilder();

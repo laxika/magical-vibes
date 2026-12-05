@@ -875,7 +875,6 @@ public class TargetPolarityClassifier {
             entry("DrawDiscardAndConniveEffect", TargetPolarity.BENEFICIAL),
             entry("PhaseOutChosenTargetCreaturesEffect", TargetPolarity.BENEFICIAL),
             entry("FlickerEffect", TargetPolarity.BENEFICIAL),
-            entry("ExileTargetPermanentThenDiscardAndReturnToBattlefieldEffect", TargetPolarity.BENEFICIAL),
             entry("GrantFlyingToTargetCreatureOrPlayerEffect", TargetPolarity.BENEFICIAL),
             entry("MakeTargetCreatureCommanderEffect", TargetPolarity.BENEFICIAL),
             entry("GrantActivatedAbilityEffect", TargetPolarity.BENEFICIAL),

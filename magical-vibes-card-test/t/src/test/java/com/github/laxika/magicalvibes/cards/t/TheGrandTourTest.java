@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -33,17 +32,6 @@ class TheGrandTourTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, target.getId());
 
-        PendingInteraction.DiscardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validIndices()).containsExactly(1);
-        assertThat(gd.playerHands.get(player2.getId()))
-                .extracting(Card::getId)
-                .containsExactly(unrelated.getId(), target.getCard().getId());
-
-        harness.handleCardChosen(player2, 1);
-        harness.passBothPriorities();
-
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .extracting(Permanent::getCard)
@@ -52,6 +40,25 @@ class TheGrandTourTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).extracting(Card::getId)
                 .containsExactly(unrelated.getId());
         assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The card passes through the top of its owner's library, leaving the rest of it as it was")
+    void leavesTheRestOfTheLibrary() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Card libraryCard = new Shock();
+        harness.setLibrary(player2, List.of(libraryCard));
+        harness.setHand(player2, List.of());
+        harness.setHand(player1, List.of(new TheGrandTour()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.castAndResolveInstant(player1, 0, target.getId());
+
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(libraryCard);
+        assertThat(gd.playerBattlefields.get(player2.getId()))
+                .extracting(Permanent::getCard)
+                .extracting(Card::getId)
+                .containsExactly(target.getCard().getId());
     }
 
     @Test
@@ -65,8 +72,6 @@ class TheGrandTourTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         harness.castAndResolveInstant(player1, 0, target.getId());
-        harness.handleCardChosen(player1, 0);
-        harness.passBothPriorities();
 
         Permanent returned = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(returned.getId()).isNotEqualTo(target.getId());
@@ -104,7 +109,6 @@ class TheGrandTourTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         harness.castAndResolveInstant(player1, 0, target.getId());
-        harness.handleCardChosen(player2, 0);
         for (int i = 0; i < 4 && !gd.stack.isEmpty(); i++) {
             harness.passBothPriorities();
         }
@@ -128,8 +132,6 @@ class TheGrandTourTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         harness.castAndResolveInstant(player1, 0, aura.getId());
-        harness.handleCardChosen(player2, 0);
-        harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         harness.handlePermanentChosen(player2, creature.getId());

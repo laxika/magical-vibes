@@ -11,6 +11,11 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
+import com.github.laxika.magicalvibes.model.MovedCard;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetLibraryAction;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
@@ -54,6 +59,7 @@ class LookAtTopCardsOfTargetLibraryEffectHandlerTest {
     @Mock private CardRevealService cardRevealService;
     @Mock private AmountEvaluationService amountEvaluationService;
     @Mock private GameQueryService gameQueryService;
+    @Mock private SubjectResolutionService subjectResolutionService;
 
     private LookAtTopCardsOfTargetLibraryEffectHandler handler;
     private GameData gd;
@@ -86,8 +92,7 @@ class LookAtTopCardsOfTargetLibraryEffectHandlerTest {
 
         handler = new LookAtTopCardsOfTargetLibraryEffectHandler(gameLogService,
                 InteractionRegistryTestSupport.registryFor(sessionManager, cardViewFactory, gameLogService),
-                cardRevealService, amountEvaluationService, gameQueryService,
-                mock(com.github.laxika.magicalvibes.service.effect.SubjectResolutionService.class));
+                cardRevealService, amountEvaluationService, gameQueryService, subjectResolutionService);
     }
 
     private static Card createCard(String name) {
@@ -118,6 +123,7 @@ class LookAtTopCardsOfTargetLibraryEffectHandlerTest {
     }
 
     @Nested
+    @DisplayName("Look only")
     class LookOnly {
 
         @Test
@@ -157,6 +163,52 @@ class LookAtTopCardsOfTargetLibraryEffectHandlerTest {
     }
 
     @Nested
+    @DisplayName("Named libraries")
+    class NamedLibraries {
+
+        @Test
+        @DisplayName("Records the looked-at cards as the LOOK step, each still in its owner's library")
+        void recordsLookStep() {
+            Card top = createCard("Grizzly Bears");
+            Card next = createCard("Llanowar Elves");
+            gd.playerDecks.get(player2Id).add(top);
+            gd.playerDecks.get(player2Id).add(next);
+            LookAtTopCardsOfTargetLibraryEffect effect =
+                    LookAtTopCardsOfTargetLibraryEffect.lookingAt(1, Subjects.targetPlayer());
+            StackEntry entry = entryTargeting("Jace, the Mind Sculptor", effect);
+            when(subjectResolutionService.players(gd, entry, effect, effect.libraries()))
+                    .thenReturn(List.of(player2Id));
+
+            handler.resolve(gd, entry, effect);
+
+            var look = entry.getResolutionResults().outcome(StepKind.LOOK);
+            assertThat(look.objectIds()).containsExactly(top.getId());
+            assertThat(look.playerIds()).containsExactly(player2Id);
+            assertThat(look.movedCards()).containsExactly(
+                    new MovedCard(top.getId(), top.getId(), Zone.LIBRARY, player2Id));
+            assertThat(gd.playerDecks.get(player2Id)).containsExactly(top, next);
+            verify(cardRevealService).revealToPlayer(
+                    gd, player2Id, GameEventFact.RevealZone.LIBRARY, List.of(top), player1Id);
+        }
+
+        @Test
+        @DisplayName("An empty library records a LOOK step that looked at nothing")
+        void emptyLibraryRecordsNothingLookedAt() {
+            LookAtTopCardsOfTargetLibraryEffect effect =
+                    LookAtTopCardsOfTargetLibraryEffect.lookingAt(1, Subjects.targetPlayer());
+            StackEntry entry = entryTargeting("Jace, the Mind Sculptor", effect);
+            when(subjectResolutionService.players(gd, entry, effect, effect.libraries()))
+                    .thenReturn(List.of(player2Id));
+
+            handler.resolve(gd, entry, effect);
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.LOOK).objectIds()).isEmpty();
+            verifyNoInteractions(cardRevealService);
+        }
+    }
+
+    @Nested
+    @DisplayName("May exile one")
     class MayExileOne {
 
         @Test
@@ -181,6 +233,7 @@ class LookAtTopCardsOfTargetLibraryEffectHandlerTest {
     }
 
     @Nested
+    @DisplayName("May shuffle")
     class MayShuffle {
 
         @Test
@@ -212,6 +265,7 @@ class LookAtTopCardsOfTargetLibraryEffectHandlerTest {
     }
 
     @Nested
+    @DisplayName("Put one into graveyard")
     class PutOneIntoGraveyard {
 
         @Test
@@ -234,6 +288,7 @@ class LookAtTopCardsOfTargetLibraryEffectHandlerTest {
     }
 
     @Nested
+    @DisplayName("Reveal and put one into graveyard")
     class RevealAndPutOneIntoGraveyard {
 
         @Test
@@ -260,6 +315,7 @@ class LookAtTopCardsOfTargetLibraryEffectHandlerTest {
     }
 
     @Nested
+    @DisplayName("Keep one on top rest to graveyard")
     class KeepOneOnTopRestToGraveyard {
 
         @Test
@@ -285,6 +341,7 @@ class LookAtTopCardsOfTargetLibraryEffectHandlerTest {
     }
 
     @Nested
+    @DisplayName("Exile one")
     class ExileOne {
 
         @Test
@@ -320,6 +377,7 @@ class LookAtTopCardsOfTargetLibraryEffectHandlerTest {
     }
 
     @Nested
+    @DisplayName("Exile one face down rest to graveyard")
     class ExileOneFaceDownRestToGraveyard {
 
         @Test
@@ -379,6 +437,7 @@ class LookAtTopCardsOfTargetLibraryEffectHandlerTest {
     }
 
     @Nested
+    @DisplayName("Exile two face down rest to bottom random")
     class ExileTwoFaceDownRestToBottomRandom {
 
         @Test
