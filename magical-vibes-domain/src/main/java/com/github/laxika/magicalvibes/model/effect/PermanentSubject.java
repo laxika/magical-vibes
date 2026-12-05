@@ -163,7 +163,8 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
      * "That creature" in an Aura's or Equipment's ability whose trigger condition names its host ("at the beginning of
      * the upkeep of enchanted creature's controller, ... destroy that creature"): the permanent the source was attached
      * to when the ability triggered or was activated, as the stack entry recorded it, not whatever it is attached to
-     * at resolution.
+     * at resolution. In an ability that triggers on an Aura becoming attached, the host it became attached to ("gain
+     * control of that permanent for as long as that Aura is attached to it", Eriette, the Beguiler).
      */
     record AttachedAtTrigger() implements PermanentSubject {
 

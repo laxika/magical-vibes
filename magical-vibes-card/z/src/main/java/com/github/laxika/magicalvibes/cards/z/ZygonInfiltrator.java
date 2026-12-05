@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetCreatureWhileTargetTappedEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
@@ -34,7 +35,8 @@ public class ZygonInfiltrator extends Card {
                 List.of(
                         new TapPermanentsEffect(Subjects.target()),
                         new PutCountersEffect(CounterType.STUN),
-                        new BecomeCopyOfTargetCreatureWhileTargetTappedEffect()
+                        BecomeCopyOfSubjectEffect.of(Subjects.target()).lasting(
+                                Duration.WHILE_SOURCE_REMAINS_TAPPED.tracking(Subjects.target()))
                 ),
                 "Body-print — {2}{U}: Tap another target creature and put a stun counter on it. "
                         + "This creature becomes a copy of that creature for as long as that creature remains tapped. "

@@ -128,13 +128,19 @@ public class AttachmentTriggers {
                 > gameQueryService.getPermanentManaValue(gameData, aura)) {
             return;
         }
+        // "That Aura" is the triggering permanent; "that permanent", the one it became attached to, is the host the
+        // entry records (Subjects.attachedAtTrigger()), not whatever the Aura is attached to later.
+        Permanent host = new Permanent(enchanted);
         for (Permanent watcher : List.copyOf(gameData.playerBattlefields.getOrDefault(auraControllerId, List.of()))) {
             for (TriggeredAbility ability : abilities.abilities(gameData, watcher,
                     AURA_TO_OPPONENT_NONLAND_PERMANENT)) {
+                TriggeredAbilityRequest.TriggerRecord record = EventAbilitySupport.eventRecord(watcher, null, null,
+                        null, aura, auraControllerId);
                 abilities.put(gameData, ability, watcher.getCard(), watcher, auraControllerId,
-                        ConditionContext.forPermanent(watcher, auraControllerId),
-                        EventAbilitySupport.eventRecord(watcher, enchanted.getId(), null, null, aura,
-                                auraControllerId));
+                        ConditionContext.forPermanent(watcher, auraControllerId), entry -> {
+                            record.stamp(entry);
+                            entry.setAttachedPermanentSnapshot(host);
+                        });
             }
         }
     }

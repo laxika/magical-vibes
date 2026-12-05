@@ -101,6 +101,23 @@ class ZygonInfiltratorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The copy ends as that creature leaves the battlefield, which it no longer remains tapped on")
+    void copyEndsWhenTargetLeaves() {
+        Permanent infiltrator = harness.addToBattlefieldAndReturn(player1, new ZygonInfiltrator());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, 0, null, target.getId());
+        harness.passBothPriorities();
+        assertThat(infiltrator.getCard().getName()).isEqualTo("Grizzly Bears");
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target));
+
+        assertThat(infiltrator.getCard().getName()).isEqualTo("Zygon Infiltrator");
+    }
+
+    @Test
     @DisplayName("The ability cannot target the source creature")
     void cannotTargetSelf() {
         Permanent infiltrator = harness.addToBattlefieldAndReturn(player1, new ZygonInfiltrator());

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import java.util.Objects;
+import java.util.UUID;
 
 /**
  * How long an effect lasts. An effect a resolving spell or ability makes lasts as long as the spell or ability states,
@@ -11,7 +12,9 @@ import java.util.Objects;
  * <p>Most effects begin as the spell or ability resolves; one that applies only "during your next turn" or "after this
  * turn" begins later ({@link #start}), and until then it does nothing.
  *
- * <p>The named constants are the durations cards write; every duration is one of them.
+ * <p>The named constants are the durations cards write; every duration is one of them, or one of them measured from
+ * another object or player than its effect's source and controller ({@link #anchor}): "for as long as that creature
+ * remains tapped" ({@link #tracking}), "for as long as they control it" ({@link #measuredFrom}).
  *
  * @param start    when the effect begins to apply; {@link Start#NOW} for one that applies as it is created
  * @param end      the event that ends the effect; {@link End#NEVER} for one that lasts to the end of the game or for
@@ -19,8 +22,38 @@ import java.util.Objects;
  * @param asLongAs what a "for as long as" duration holds while, or {@code null} for a duration that ends at an event
  * @param combatPhase for {@link Start#COMBAT_PHASE_OF_THIS_TURN}, which of this turn's combat phases it applies
  *                    during, counted from 1; 0 for every other start
+ * @param anchor      what it is measured from instead of its effect's source and controller, or {@code null} for those
  */
-public record Duration(Start start, End end, AsLongAs asLongAs, int combatPhase) {
+public record Duration(Start start, End end, AsLongAs asLongAs, int combatPhase, Anchor anchor) {
+
+    /**
+     * What a duration is measured from when that isn't its effect's source and its effect's controller. As a card
+     * writes it, it names subjects ({@link #tracked}, {@link #player}); as the effect resolves, the verb locks them to
+     * the object and player they name then ({@link #trackedId}, {@link #playerId}), so the duration keeps following
+     * those (CR 611.2b: "for as long as that creature remains tapped" follows that creature, wherever the effect's
+     * source goes). The duration clock reads only a locked anchor.
+     *
+     * @param tracked   the permanent a "for as long as" duration follows in place of its source: the one it stays on
+     *                  the battlefield, tapped or attached to the affected permanent while ("for as long as that Aura
+     *                  is attached to it", Eriette); {@code null} for the source
+     * @param player    the player whose control, turns and casts the duration reads in place of its effect's
+     *                  controller ("for as long as they control it", Vislor Turlough); {@code null} for the controller
+     * @param trackedId the permanent {@link #tracked} named as the effect resolved; set only on a locked anchor
+     * @param playerId  the player {@link #player} named as the effect resolved; set only on a locked anchor
+     */
+    public record Anchor(PermanentSubject tracked, PlayerSubject player, UUID trackedId, UUID playerId) {
+
+        public Anchor {
+            if ((tracked != null || player != null) == (trackedId != null || playerId != null)) {
+                throw new IllegalArgumentException("An anchor names subjects or is locked to what they named");
+            }
+        }
+
+        /** Whether it is locked to the object and player its subjects named as the effect resolved. */
+        public boolean isLocked() {
+            return trackedId != null || playerId != null;
+        }
+    }
 
     /** When an effect begins to apply. */
     public enum Start {
@@ -255,6 +288,11 @@ public record Duration(Start start, End end, AsLongAs asLongAs, int combatPhase)
         this(start, end, asLongAs, 0);
     }
 
+    /** A duration measured from its effect's source and controller. */
+    public Duration(Start start, End end, AsLongAs asLongAs, int combatPhase) {
+        this(start, end, asLongAs, combatPhase, null);
+    }
+
     public Duration {
         Objects.requireNonNull(start, "start");
         Objects.requireNonNull(end, "end");
@@ -265,6 +303,51 @@ public record Duration(Start start, End end, AsLongAs asLongAs, int combatPhase)
             throw new IllegalArgumentException("Only a duration that begins at a combat phase names one: " + start
                     + " " + combatPhase);
         }
+        if (anchor != null && (anchor.tracked() != null || anchor.trackedId() != null)
+                && (asLongAs == null || !asLongAs.needsSourceOnBattlefield())) {
+            throw new IllegalArgumentException("Only a duration that follows a permanent tracks another one: "
+                    + asLongAs);
+        }
+    }
+
+    /**
+     * This duration following the permanent {@code tracked} names in place of its source: "for as long as that
+     * creature remains tapped" is {@code WHILE_SOURCE_REMAINS_TAPPED.tracking(target())} (Zygon Infiltrator), "for as
+     * long as that Aura is attached to it" is {@code WHILE_REMAINS_ATTACHED.tracking(triggering())} (Eriette, the
+     * Beguiler). The verb locks it to the permanent it names as the effect resolves; if it names none, the duration
+     * never starts and the effect does nothing (CR 611.2b).
+     */
+    public Duration tracking(PermanentSubject tracked) {
+        Objects.requireNonNull(tracked, "tracked");
+        return withAnchor(new Anchor(tracked, anchor == null ? null : anchor.player(), null, null));
+    }
+
+    /**
+     * This duration measured from the player {@code player} names in place of its effect's controller: its "you
+     * control" and its "your" turn, step or cast are that player's. "It's goaded for as long as they control it" is
+     * {@code WHILE_SOURCE_CONTROLLED.measuredFrom(controllerOf(source()))} (Vislor Turlough), while the goading player
+     * stays the effect's controller. The verb locks it to the player it names as the effect resolves.
+     */
+    public Duration measuredFrom(PlayerSubject player) {
+        Objects.requireNonNull(player, "player");
+        return withAnchor(new Anchor(anchor == null ? null : anchor.tracked(), player, null, null));
+    }
+
+    /**
+     * This duration locked to the permanent {@code trackedId} and the player {@code playerId} its anchor's subjects
+     * named as the effect resolved ({@code null} for one it doesn't name).
+     */
+    public Duration locked(UUID trackedId, UUID playerId) {
+        return withAnchor(new Anchor(null, null, trackedId, playerId));
+    }
+
+    /** This duration measured from its effect's source and controller: the named duration it was made from. */
+    public Duration unanchored() {
+        return anchor == null ? this : withAnchor(null);
+    }
+
+    private Duration withAnchor(Anchor anchor) {
+        return new Duration(start, end, asLongAs, combatPhase, anchor);
     }
 
     /**

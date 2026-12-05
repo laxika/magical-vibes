@@ -28,6 +28,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -49,6 +50,7 @@ public class GainControlOfTargetEffectHandler implements NormalEffectHandlerBean
     private final GameLogService gameLogService;
     private final CreatureControlService creatureControlService;
     private final SubjectResolutionService subjectResolutionService;
+    private final DurationClock durationClock;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -66,7 +68,9 @@ public class GainControlOfTargetEffectHandler implements NormalEffectHandlerBean
         }
         Gain gain = new Gain(e.gainer() instanceof PlayerSubject.ItsChooser ? gainers : List.of(gainers.getFirst()));
         Duration duration = e.duration();
-        if (Duration.PERMANENT.equals(duration)) {
+        if (duration.anchor() != null) {
+            resolveAnchored(gameData, entry, e, gain);
+        } else if (Duration.PERMANENT.equals(duration)) {
             resolvePermanent(gameData, entry, e, gain);
         } else if (Duration.UNTIL_END_OF_TURN.equals(duration) || Duration.UNTIL_END_OF_COMBAT.equals(duration)
                 || Duration.UNTIL_END_OF_YOUR_NEXT_TURN.equals(duration)) {
@@ -106,6 +110,11 @@ public class GainControlOfTargetEffectHandler implements NormalEffectHandlerBean
      */
     private List<Permanent> apply(GameData gameData, StackEntry entry, GainControlOfTargetEffect e, Gain gain,
                                   List<Permanent> targets, UUID sourcePermanentId) {
+        return apply(gameData, entry, e, e.duration(), gain, targets, sourcePermanentId);
+    }
+
+    private List<Permanent> apply(GameData gameData, StackEntry entry, GainControlOfTargetEffect e, Duration duration,
+                                  Gain gain, List<Permanent> targets, UUID sourcePermanentId) {
         List<Permanent> eligible = new ArrayList<>();
         List<CreatureControlService.ControlGrant> grants = new ArrayList<>();
         Map<UUID, UUID> before = new HashMap<>();
@@ -130,10 +139,10 @@ public class GainControlOfTargetEffectHandler implements NormalEffectHandlerBean
         }
         String sourceName = FaceDownVisibility.sourceName(gameData, entry);
         List<Permanent> applied = e.gainer() instanceof PlayerSubject.ItsChooser
-                ? creatureControlService.applyControlEffects(gameData, grants, e, e.duration(), sourcePermanentId,
+                ? creatureControlService.applyControlEffects(gameData, grants, e, duration, sourcePermanentId,
                         sourceName)
                 : creatureControlService.applyControlEffects(gameData, gain.playerIds().getFirst(), eligible, e,
-                        e.duration(), sourcePermanentId, sourceName);
+                        duration, sourcePermanentId, sourceName);
         for (Permanent target : applied) {
             UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
             boolean gained = grants.stream().anyMatch(grant -> grant.permanent() == target
@@ -227,6 +236,26 @@ public class GainControlOfTargetEffectHandler implements NormalEffectHandlerBean
             targetIds = List.of(entry.getTargetId());
         }
         apply(gameData, entry, e, gain, live(gameData, targetIds), sourcePermanentId);
+    }
+
+    /**
+     * Control for a duration measured from another permanent or player ("for as long as that Aura is attached to it",
+     * Eriette, the Beguiler): the duration locked to what its anchor names now, and control gained only of the
+     * permanents it holds for as the effect begins (CR 611.2b: one that already ended does nothing).
+     */
+    private void resolveAnchored(GameData gameData, StackEntry entry, GainControlOfTargetEffect e, Gain gain) {
+        Duration duration = subjectResolutionService.lockDuration(gameData, entry, e, e.duration());
+        if (duration == null) {
+            return;
+        }
+        List<UUID> targetIds = !isTargeted(e) ? named(gameData, entry, e) : entry.targetsForEffect(e);
+        if (targetIds.isEmpty() && entry.getTargetId() != null && isTargeted(e)) {
+            targetIds = List.of(entry.getTargetId());
+        }
+        List<Permanent> beginning = live(gameData, targetIds).stream()
+                .filter(target -> durationClock.beginsAnchored(gameData, entry, e, duration, target.getId()))
+                .toList();
+        apply(gameData, entry, e, duration, gain, beginning, entry.getSourcePermanentId());
     }
 
     /** The permanents of {@code ids} still on the battlefield. */

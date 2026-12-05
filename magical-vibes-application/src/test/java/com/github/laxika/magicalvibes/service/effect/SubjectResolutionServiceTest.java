@@ -39,6 +39,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject.OtherPermanentsSharing.SharedQuality;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
@@ -3339,6 +3340,46 @@ class SubjectResolutionServiceTest extends BaseCardTest {
                     .isFalse();
             assertThat(SubjectResolutionService.namesCardsOf(source, player1.getId(), player2.getId(),
                     Subjects.allCardsOutsideTheBattlefield())).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("lockDuration(duration)")
+    class LockDuration {
+
+        @Test
+        @DisplayName("Locks a tracked permanent and a measured-from player to what they name now")
+        void locksWhatTheSubjectsNameNow() {
+            Permanent source = addCreatureReady(player1, new GrizzlyBears());
+            Permanent tracked = addCreatureReady(player2, new GrizzlyBears());
+            StackEntry entry = entry(player1, tracked.getId(), source.getId());
+            Duration written = Duration.WHILE_SOURCE_CONTROLLED.tracking(Subjects.target())
+                    .measuredFrom(Subjects.controllerOf(Subjects.target()));
+
+            Duration locked = subjects.lockDuration(gd, entry, EFFECT, written);
+
+            assertThat(locked).isEqualTo(Duration.WHILE_SOURCE_CONTROLLED.locked(tracked.getId(), player2.getId()));
+            assertThat(locked.unanchored()).isEqualTo(Duration.WHILE_SOURCE_CONTROLLED);
+        }
+
+        @Test
+        @DisplayName("A duration with no anchor, or a locked one, stays as it is")
+        void unanchoredAndLockedDurationsStay() {
+            StackEntry entry = entry(player1, null, null);
+            Duration locked = Duration.UNTIL_YOUR_NEXT_TURN.locked(null, player2.getId());
+
+            assertThat(subjects.lockDuration(gd, entry, EFFECT, Duration.UNTIL_END_OF_TURN))
+                    .isSameAs(Duration.UNTIL_END_OF_TURN);
+            assertThat(subjects.lockDuration(gd, entry, EFFECT, locked)).isSameAs(locked);
+        }
+
+        @Test
+        @DisplayName("Names nothing when the tracked permanent can't be found: the duration never starts")
+        void tracksNothingWhenTheSubjectNamesNone() {
+            StackEntry entry = entry(player1, null, null);
+
+            assertThat(subjects.lockDuration(gd, entry, EFFECT,
+                    Duration.WHILE_SOURCE_REMAINS_TAPPED.tracking(Subjects.triggering()))).isNull();
         }
     }
 }

@@ -581,4 +581,65 @@ class DurationClockTest extends BaseCardTest {
 
         assertThat(gd.floatingEffects).containsExactly(lasting);
     }
+
+    @Test
+    @DisplayName("A duration tracking another permanent ends as that one untaps, not as the source untaps or leaves")
+    void trackingDurationFollowsTheTrackedPermanent() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent tracked = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        tracked.tap();
+        Duration duration = Duration.WHILE_SOURCE_REMAINS_TAPPED.locked(tracked.getId(), null);
+        FloatingContinuousEffect untapping = gd.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
+                "Test", source.getId(), player1.getId(), BoostEffect.target(1, 1), source.getId(), null, null,
+                duration, 0));
+        FloatingContinuousEffect second = gd.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
+                "Test", source.getId(), player1.getId(), BoostEffect.target(2, 2), source.getId(), null, null,
+                duration, 0));
+
+        assertThat(clock().holds(gd, untapping)).isTrue();
+        assertThat(clock().sourceUntapped(gd, source.getId())).isEmpty();
+        assertThat(clock().sourceLeft(gd, source.getId())).isEmpty();
+        tracked.untap();
+        assertThat(clock().holds(gd, second)).isFalse();
+        assertThat(clock().sourceUntapped(gd, tracked.getId())).containsExactly(untapping, second);
+    }
+
+    @Test
+    @DisplayName("A duration measured from another player ends at that player's next turn, not the controller's")
+    void measuredDurationEndsAtThatPlayersTurn() {
+        FloatingContinuousEffect theirs = add(player1.getId(),
+                Duration.UNTIL_YOUR_NEXT_TURN.locked(null, player2.getId()));
+
+        assertThat(advance(new TurnEvent.Began(player1.getId()))).isEmpty();
+        assertThat(advance(new TurnEvent.Began(player2.getId()))).containsExactly(theirs);
+    }
+
+    @Test
+    @DisplayName("\"For as long as they control it\" ends as that player loses control, whoever made the effect")
+    void measuredControlDurationEndsAsThatPlayerLosesControl() {
+        Permanent source = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        FloatingContinuousEffect whileTheyControl = gd.addFloatingEffect(new FloatingContinuousEffect(
+                UUID.randomUUID(), "Test", source.getId(), player1.getId(), BoostEffect.target(1, 1), source.getId(),
+                null, null, Duration.WHILE_SOURCE_CONTROLLED.locked(null, player2.getId()), 0));
+
+        assertThat(clock().holds(gd, whileTheyControl)).isTrue();
+        assertThat(clock().sourceChangedControl(gd, source, player2.getId())).isEmpty();
+        assertThat(clock().sourceChangedControl(gd, source, player1.getId())).containsExactly(whileTheyControl);
+    }
+
+    @Test
+    @DisplayName("An anchored duration that already ended as its effect would begin doesn't begin (CR 611.2b)")
+    void anchoredDurationBeginsOnlyWhileItHolds() {
+        Permanent source = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent tracked = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(), player1.getId(),
+                "Test", List.of(), tracked.getId(), source.getId());
+        Duration duration = Duration.WHILE_SOURCE_REMAINS_TAPPED.locked(tracked.getId(), null);
+        CardEffect effect = BoostEffect.target(1, 1);
+
+        assertThat(clock().beginsAnchored(gd, entry, effect, duration, source.getId())).isFalse();
+        tracked.tap();
+        assertThat(clock().beginsAnchored(gd, entry, effect, duration, source.getId())).isTrue();
+        assertThat(clock().beginsAnchored(gd, entry, effect, Duration.UNTIL_END_OF_TURN, source.getId())).isTrue();
+    }
 }

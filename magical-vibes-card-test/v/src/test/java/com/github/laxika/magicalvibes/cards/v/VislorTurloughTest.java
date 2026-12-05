@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.cards.a.ActOfTreason;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.r.RealityRipple;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +18,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({VislorTurlough.class, Forest.class, RealityRipple.class})
+@CardUsed({VislorTurlough.class, Forest.class, RealityRipple.class, ActOfTreason.class})
 class VislorTurloughTest extends BaseCardTest {
 
     @Test
@@ -51,6 +52,27 @@ class VislorTurloughTest extends BaseCardTest {
         harness.performUntapStep(player2);
 
         harness.assertOnBattlefield(player2, "Vislor Turlough");
+        assertThat(als.getMustAttackRequirementCount(gd, vislor)).isZero();
+    }
+
+    @Test
+    @DisplayName("The goad lasts only for as long as they control Vislor: taking it back ends it for good")
+    void goadEndsAsTheyLoseControl() {
+        castVislor();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        Permanent vislor = findPermanent(player2, "Vislor Turlough");
+
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new ActOfTreason()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castAndResolveSorcery(player1, 0, vislor.getId());
+
+        harness.assertOnBattlefield(player1, "Vislor Turlough");
+        assertThat(gqs.isGoaded(gd, vislor)).isFalse();
         assertThat(als.getMustAttackRequirementCount(gd, vislor)).isZero();
     }
 

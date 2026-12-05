@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
@@ -201,6 +202,36 @@ public class SubjectResolutionService {
                     ? List.of(spellCardId) : List.of();
         }
         return permanentIds(gameData, entry, effect, subject);
+    }
+
+    /**
+     * {@code duration} locked to what its anchor's subjects name as {@code effect} resolves, so it keeps following that
+     * permanent and player ({@link Duration.Anchor}); a duration with no anchor, or one already locked, as it is. A
+     * tracked permanent is named as it is or last existed; {@code null} when the anchor names no permanent or no player:
+     * its duration never starts, and the effect does nothing (CR 611.2b).
+     */
+    public Duration lockDuration(GameData gameData, StackEntry entry, CardEffect effect, Duration duration) {
+        Duration.Anchor anchor = duration == null ? null : duration.anchor();
+        if (anchor == null || anchor.isLocked()) {
+            return duration;
+        }
+        UUID trackedId = null;
+        if (anchor.tracked() != null) {
+            List<UUID> tracked = permanentIds(gameData, entry, effect, anchor.tracked());
+            if (tracked.isEmpty()) {
+                return null;
+            }
+            trackedId = tracked.getFirst();
+        }
+        UUID playerId = null;
+        if (anchor.player() != null) {
+            List<UUID> players = players(gameData, entry, effect, anchor.player());
+            if (players.isEmpty()) {
+                return null;
+            }
+            playerId = players.getFirst();
+        }
+        return duration.locked(trackedId, playerId);
     }
 
     /** The players {@code subject} names, in APNAP order, for a resolving effect. */

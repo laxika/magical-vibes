@@ -67,6 +67,17 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
 (`RegisterGlobalTriggeredAbilityEffect`, `GrantStaticEffectToPlayerEffect`, `PlayerRestrictionEffect`,
 `ExileTopCardMayPlayThisTurnEffect.until(...)`).
 
+A duration measured from another object or player than its effect's source and controller carries an anchor
+(`Duration.Anchor`, entry 16 C92): `.tracking(permanentSubject)` follows that permanent in place of the source ("for as
+long as that creature remains tapped" = `WHILE_SOURCE_REMAINS_TAPPED.tracking(target())`, Zygon Infiltrator; "for as long
+as that Aura is attached to it" = `WHILE_REMAINS_ATTACHED.tracking(triggering())`, Eriette), `.measuredFrom(playerSubject)`
+reads that player's control, turns and casts in place of the controller's ("it's goaded for as long as they control it" =
+`WHILE_SOURCE_CONTROLLED.measuredFrom(controllerOf(source()))`, Vislor Turlough, the goader staying you). The verb locks
+the subjects as it resolves (`SubjectResolutionService.lockDuration`; `null` when they name nothing: the duration never
+starts) and begins only if the duration holds then (`DurationClock.beginsAnchored`, CR 611.2b); the clock reads the locked
+ids. Verbs that take one: `BecomeCopyOfSubjectEffect`, `GainControlOfTargetEffect`, `GoadTargetCreatureUntilNextTurnEffect`;
+another verb needs the same lock-and-begin step before it accepts an anchored duration.
+
 ## Conventions
 
 **Face-down and hidden information** (CR 406.3, 400.2, 708.2, 708.4, 708.5):

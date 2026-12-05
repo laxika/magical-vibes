@@ -150,4 +150,16 @@ class GameDataFloatingEffectObserverTest {
         assertThatThrownBy(() -> new Duration(Duration.Start.COMBAT_PHASE_OF_THIS_TURN, Duration.End.END_OF_COMBAT,
                 null)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    @DisplayName("Only a duration that follows a permanent tracks another one, and an anchor is written or locked")
+    void onlyAFollowingDurationTracksAnotherPermanent() {
+        assertThat(Duration.WHILE_REMAINS_ATTACHED.tracking(Subjects.triggering()).unanchored())
+                .isEqualTo(Duration.WHILE_REMAINS_ATTACHED);
+        assertThatThrownBy(() -> Duration.UNTIL_END_OF_TURN.tracking(Subjects.triggering()))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new Duration.Anchor(Subjects.triggering(), null, UUID.randomUUID(), null))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(Duration.UNTIL_YOUR_NEXT_TURN.measuredFrom(Subjects.targetPlayer()).anchor().isLocked()).isFalse();
+    }
 }

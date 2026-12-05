@@ -20,7 +20,10 @@ import java.util.Objects;
  * {@code narrowed(allPermanents(), filter)}, {@code controlledBy(targetPlayer(), filter)}) changes their control as one
  * simultaneous event.
  *
- * @param duration           how long control is retained
+ * @param duration           how long control is retained; one anchored on another permanent
+ *                           ({@link Duration#tracking}) follows that permanent ("for as long as that Aura is attached
+ *                           to it", Eriette, the Beguiler) and does nothing if it no longer holds as the effect
+ *                           begins (CR 611.2b)
  * @param grantedSubtype     if non-null, this subtype is permanently added to the stolen
  *                           permanent (e.g. Captivating Vampire's "It becomes a Vampire in
  *                           addition to its other types"). Only applied for {@code PERMANENT}

@@ -31,6 +31,7 @@ import com.github.laxika.magicalvibes.service.battlefield.PermanentCopierService
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService.LocatedCard;
 import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectSupport;
+import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -53,6 +54,7 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
     private final GameQueryService gameQueryService;
     private final PermanentCopierService permanentCopierService;
     private final GameLogService gameLogService;
+    private final DurationClock durationClock;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -62,8 +64,13 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var become = (BecomeCopyOfSubjectEffect) effect;
+        // "For as long as that creature remains tapped" follows the creature named now (CR 611.2b).
+        Duration duration = subjectResolutionService.lockDuration(gameData, entry, become, become.duration());
+        if (duration == null) {
+            return;
+        }
         List<Permanent> copiers = subjectResolutionService.permanents(gameData, entry, become, become.copier()).stream()
-                .filter(copier -> durationHolds(gameData, entry, become.duration(), copier))
+                .filter(copier -> durationHolds(gameData, entry, become, duration, copier))
                 .toList();
         if (copiers.isEmpty()) {
             return;
@@ -75,13 +82,13 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
         String copiedName = copied.getName() == null || copied.getName().isEmpty()
                 ? "a nameless permanent" : copied.getName();
         for (Permanent copier : copiers) {
-            becomeCopy(gameData, entry, become, copier, copied, copiedName);
+            becomeCopy(gameData, entry, become, duration, copier, copied, copiedName);
         }
     }
 
-    private void becomeCopy(GameData gameData, StackEntry entry, BecomeCopyOfSubjectEffect become, Permanent copier,
-                            Card copied, String copiedName) {
-        boolean lasting = !become.duration().equals(Duration.PERMANENT);
+    private void becomeCopy(GameData gameData, StackEntry entry, BecomeCopyOfSubjectEffect become, Duration duration,
+                            Permanent copier, Card copied, String copiedName) {
+        boolean lasting = !duration.equals(Duration.PERMANENT);
         // A copy effect with no duration over one that ends is recorded too, so the older one ending leaves this newer
         // one in place (CR 613.7).
         boolean recorded = lasting || !PermanentCopierService.resolvedCopies(gameData, copier.getId()).isEmpty();
@@ -125,10 +132,10 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
         }
         if (recorded) {
             PermanentCopierService.beginCopy(gameData, entry.getCard().getName(), entry.getSourcePermanentId(),
-                    entry.getControllerId(), copier, preCopyCard, become.duration());
+                    entry.getControllerId(), copier, preCopyCard, duration);
         }
         gameLogService.append(gameData, GameLog.text(originalName + " becomes a copy of " + copiedName
-                + durationText(become.duration()) + "."));
+                + durationText(duration) + "."));
     }
 
     /**
@@ -211,9 +218,17 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
 
     /**
      * Whether the copy's duration has not already ended as the effect would begin (CR 611.2b): "for as long as this
-     * Equipment remains attached to it" needs the source on the battlefield attached to the copier.
+     * Equipment remains attached to it" needs the source on the battlefield attached to the copier, "for as long as
+     * that creature remains tapped" that creature on the battlefield and tapped.
      */
-    private boolean durationHolds(GameData gameData, StackEntry entry, Duration duration, Permanent copier) {
+    private boolean durationHolds(GameData gameData, StackEntry entry, BecomeCopyOfSubjectEffect become,
+                                  Duration duration, Permanent copier) {
+        if (duration.anchor() != null) {
+            return durationClock.beginsAnchored(gameData, entry, become, duration, copier.getId());
+        }
+        if (duration.asLongAs() != null && duration.asLongAs().needsSourceTapped()) {
+            return durationClock.begins(gameData, entry, duration);
+        }
         if (duration.asLongAs() == null || !duration.asLongAs().needsAttachment()) {
             return true;
         }
@@ -228,6 +243,9 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
         }
         if (duration.equals(Duration.UNTIL_YOUR_NEXT_TURN)) {
             return " until its controller's next turn";
+        }
+        if (duration.unanchored().equals(Duration.WHILE_SOURCE_REMAINS_TAPPED)) {
+            return " for as long as it remains tapped";
         }
         return "";
     }

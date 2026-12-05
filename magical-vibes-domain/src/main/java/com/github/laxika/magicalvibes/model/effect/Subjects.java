@@ -185,7 +185,7 @@ public final class Subjects {
 
     /**
      * "That creature" naming the host from the trigger condition: the permanent the source was attached to when the
-     * ability triggered or was activated.
+     * ability triggered or was activated, or the one the triggering Aura became attached to.
      */
     public static PermanentSubject attachedAtTrigger() {
         return ATTACHED_AT_TRIGGER;

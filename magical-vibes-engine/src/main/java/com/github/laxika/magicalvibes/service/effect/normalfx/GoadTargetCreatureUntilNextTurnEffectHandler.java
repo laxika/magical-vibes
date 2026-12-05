@@ -15,6 +15,8 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -30,6 +32,7 @@ public class GoadTargetCreatureUntilNextTurnEffectHandler implements NormalEffec
 
     private final GameQueryService gameQueryService;
     private final SubjectResolutionService subjectResolutionService;
+    private final DurationClock durationClock;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -55,6 +58,11 @@ public class GoadTargetCreatureUntilNextTurnEffectHandler implements NormalEffec
         if (whileSource && entry.getSourcePermanentId() == null) {
             return;
         }
+        // "For as long as they control it" follows the player named now, while the goading player stays you.
+        Duration duration = subjectResolutionService.lockDuration(gameData, entry, goad, goad.duration());
+        if (duration == null) {
+            return;
+        }
         List<UUID> goadedIds = new ArrayList<>();
         List<UUID> controllers = new ArrayList<>();
         for (UUID targetId : targetIds) {
@@ -63,13 +71,15 @@ public class GoadTargetCreatureUntilNextTurnEffectHandler implements NormalEffec
                 continue;
             }
             UUID sourceId = whileSource ? entry.getSourcePermanentId() : null;
-            if (alreadyGoadedThisWay(gameData, targetId, entry.getControllerId(), sourceId, goad)) {
+            // A duration that already ended as the goad would begin does nothing (CR 611.2b).
+            if (!durationClock.beginsAnchored(gameData, entry, goad, duration, targetId)
+                    || alreadyGoadedThisWay(gameData, targetId, entry.getControllerId(), sourceId, duration)) {
                 continue;
             }
             gameData.addFloatingEffect(new FloatingContinuousEffect(
                     UUID.randomUUID(), FaceDownVisibility.sourceName(gameData, entry),
                     sourceId, entry.getControllerId(),
-                    effect, targetId, null, null, goad.duration(), 0));
+                    effect, targetId, null, null, duration, 0));
             goadedIds.add(targetId);
             UUID controllerId = gameQueryService.findPermanentController(gameData, targetId);
             if (controllerId != null) {
@@ -84,13 +94,13 @@ public class GoadTargetCreatureUntilNextTurnEffectHandler implements NormalEffec
      * has no effect (CR 701.15d), so it isn't goaded this way.
      */
     private static boolean alreadyGoadedThisWay(GameData gameData, UUID creatureId, UUID controllerId, UUID sourceId,
-                                                GoadTargetCreatureUntilNextTurnEffect goad) {
+                                                Duration duration) {
         synchronized (gameData.floatingEffects) {
             return gameData.floatingEffects.stream().anyMatch(floating ->
-                    floating.effect() instanceof GoadTargetCreatureUntilNextTurnEffect earlier
+                    floating.effect() instanceof GoadTargetCreatureUntilNextTurnEffect
                             && creatureId.equals(floating.affectedPermanentId())
                             && controllerId.equals(floating.controllerId())
-                            && earlier.duration().equals(goad.duration())
+                            && duration.equals(floating.duration())
                             && java.util.Objects.equals(sourceId, floating.sourcePermanentId()));
         }
     }

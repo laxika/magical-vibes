@@ -706,7 +706,6 @@ Reasoning behind the non-obvious mappings:
   statics: copy (`BecomeCopyOfTargetCreature*`,
   `CopyPermanentOnEnterEffect`) → L1; control
   (`GainControlOfTargetEffect`, `ControlEnchantedCreatureEffect`,
-  `GainControlOfAuraAttachedPermanentEffect`,
   `TargetPlayerGainsControlOfSourceCreatureEffect`) → L2; `ChangeColorTextEffect` (Mind Bend)
   → L3; `LoseAllCreatureTypesEffect` → L4; `BoostEffect.target` (Giant Growth) → 7c;
   `SwitchPowerToughnessEffect` → 7d.

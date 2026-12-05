@@ -514,7 +514,8 @@ public class CreatureControlService {
     private void expireStaleControlEffects(GameData gameData) {
         for (FloatingContinuousEffect fe : List.copyOf(gameData.floatingEffects)) {
             boolean sourceControllerDependent = fe.isControlEffect()
-                    || Duration.WHILE_SOURCE_CONTROLLED.equals(fe.duration())
+                    || fe.duration() != null
+                    && fe.duration().asLongAs() == Duration.AsLongAs.SOURCE_CONTROLLED
                     || (fe.effect() instanceof CombatAttackRequirementEffect requirement
                     && requirement.endsWhenSourceControllerChanges())
                     || fe.effect() instanceof GoadStatusEffect

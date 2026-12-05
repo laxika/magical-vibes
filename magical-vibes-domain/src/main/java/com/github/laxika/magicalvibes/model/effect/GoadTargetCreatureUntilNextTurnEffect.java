@@ -30,7 +30,9 @@ import java.util.Objects;
  * @param targetRestriction the target's restriction; only for a target
  * @param goaded            null for the target, else a subject that declares no target
  * @param duration          how long they are goaded: {@link Duration#UNTIL_YOUR_NEXT_TURN} (CR 701.15a) unless the
- *                          text says otherwise
+ *                          text says otherwise; one measured from another player keeps the goading player the effect's
+ *                          controller ("it's goaded for as long as they control it", Vislor Turlough:
+ *                          {@code WHILE_SOURCE_CONTROLLED.measuredFrom(controllerOf(source()))}, CR 701.15b)
  */
 public record GoadTargetCreatureUntilNextTurnEffect(PermanentPredicate targetRestriction, PermanentSubject goaded,
                                                     Duration duration)

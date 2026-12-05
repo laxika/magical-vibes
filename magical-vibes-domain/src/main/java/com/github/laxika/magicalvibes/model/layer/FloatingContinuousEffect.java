@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlEnchantedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfAuraAttachedPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MonarchBoundControlEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
@@ -116,7 +115,6 @@ public record FloatingContinuousEffect(
     public boolean isControlEffect() {
         return effect instanceof GainControlOfTargetEffect
                 || effect instanceof ControlEnchantedCreatureEffect
-                || effect instanceof GainControlOfAuraAttachedPermanentEffect
                 || effect instanceof MonarchBoundControlEffect;
     }
 

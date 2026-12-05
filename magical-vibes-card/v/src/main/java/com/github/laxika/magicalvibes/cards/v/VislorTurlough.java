@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.effect.ChooseOpponentGainsControlOfSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.GoadSourceCreatureWhileControllerControlsItEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GoadTargetCreatureUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -25,7 +26,9 @@ public class VislorTurlough extends Card {
         addTrigger(Triggers.enters(ObjectRelation.THIS), new MayEffect(
                 SequenceEffect.of(
                         new ChooseOpponentGainsControlOfSourceEffect(),
-                        new GoadSourceCreatureWhileControllerControlsItEffect()),
+                        GoadTargetCreatureUntilNextTurnEffect.of(Subjects.source(),
+                                Duration.WHILE_SOURCE_CONTROLLED.measuredFrom(
+                                        Subjects.controllerOf(Subjects.source())))),
                 "Have an opponent gain control of Vislor Turlough?"));
 
         addTrigger(Triggers.endStep(ActivePlayer.YOU), SequenceEffect.of(

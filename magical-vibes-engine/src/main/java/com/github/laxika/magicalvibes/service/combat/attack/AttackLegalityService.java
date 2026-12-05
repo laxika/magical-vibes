@@ -1114,13 +1114,12 @@ public class AttackLegalityService {
     }
 
     /**
-     * The player whose attack requirement a floating effect imposes: the effect's own affected player
-     * when it names one (Vislor Turlough's goad keeps the original controller as the goading player
-     * while its duration tracks the new controller), otherwise the effect's controller.
+     * The player whose attack requirement a floating effect imposes: the effect's controller (CR 701.15b: the
+     * controller of the spell or ability that goaded the creature), also when its duration is measured from another
+     * player ("for as long as they control it", Vislor Turlough).
      */
     private UUID goadingPlayerId(FloatingContinuousEffect floatingEffect) {
-        return floatingEffect.affectedPlayerId() != null
-                ? floatingEffect.affectedPlayerId() : floatingEffect.controllerId();
+        return floatingEffect.controllerId();
     }
 
     private List<FloatingContinuousEffect> floatingAttackRequirements(GameData gameData) {

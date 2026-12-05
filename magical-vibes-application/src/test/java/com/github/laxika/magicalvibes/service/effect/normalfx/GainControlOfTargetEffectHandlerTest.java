@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -50,6 +51,7 @@ class GainControlOfTargetEffectHandlerTest {
     @Mock private GameLogService gameLogService;
     @Mock private CreatureControlService creatureControlService;
     @Mock private SubjectResolutionService subjectResolutionService;
+    @Mock private DurationClock durationClock;
     private GameData gd;
     private UUID player1Id;
     private UUID player2Id;
@@ -69,7 +71,7 @@ class GainControlOfTargetEffectHandlerTest {
         gd.playerBattlefields.put(player1Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerBattlefields.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
         handler = new GainControlOfTargetEffectHandler(gameQueryService, gameLogService, creatureControlService,
-                subjectResolutionService);
+                subjectResolutionService, durationClock);
         // Every permanent handed to the control machinery takes the control effect.
         org.mockito.Mockito.lenient().when(creatureControlService.applyControlEffects(any(), any(), any(), any(), any(),
                 any(), any())).thenAnswer(invocation -> invocation.getArgument(2));
@@ -407,6 +409,72 @@ class GainControlOfTargetEffectHandlerTest {
             handler.resolve(gd, entry, effect);
 
             verify(creatureControlService, never()).applyControlEffects(any(), any(), any(), any(), any(), any(), any());
+        }
+    }
+
+    @Nested
+    @DisplayName("A duration measured from another permanent")
+    class Anchored {
+
+        private final Duration written = Duration.WHILE_REMAINS_ATTACHED.tracking(Subjects.triggering());
+
+        @Test
+        @DisplayName("Locks the duration to the permanent it tracks and gains control for it")
+        void gainsControlForTheLockedDuration() {
+            Card card = createCard("Eriette, the Beguiler");
+            Permanent target = createCreature("Grizzly Bears");
+            UUID auraId = UUID.randomUUID();
+            UUID sourceId = UUID.randomUUID();
+            GainControlOfTargetEffect effect = GainControlOfTargetEffect.of(Subjects.attachedAtTrigger(), written);
+            StackEntry entry = entryWithTargetAndSource(card, player1Id, List.of(effect), null, sourceId);
+            Duration locked = written.locked(auraId, null);
+
+            when(subjectResolutionService.lockDuration(gd, entry, effect, written)).thenReturn(locked);
+            when(subjectResolutionService.permanents(gd, entry, effect, Subjects.attachedAtTrigger()))
+                    .thenReturn(List.of(target));
+            when(gameQueryService.findPermanentById(gd, target.getId())).thenReturn(target);
+            when(durationClock.beginsAnchored(gd, entry, effect, locked, target.getId())).thenReturn(true);
+
+            handler.resolve(gd, entry, effect);
+
+            verify(creatureControlService).applyControlEffects(gd, player1Id, List.of(target), effect, locked,
+                    sourceId, "Eriette, the Beguiler");
+        }
+
+        @Test
+        @DisplayName("Does nothing when the duration already ended as the effect would begin (CR 611.2b)")
+        void doesNothingWhenTheDurationAlreadyEnded() {
+            Card card = createCard("Eriette, the Beguiler");
+            Permanent target = createCreature("Grizzly Bears");
+            GainControlOfTargetEffect effect = GainControlOfTargetEffect.of(Subjects.attachedAtTrigger(), written);
+            StackEntry entry = entryWithTargetAndSource(card, player1Id, List.of(effect), null, UUID.randomUUID());
+            Duration locked = written.locked(UUID.randomUUID(), null);
+
+            when(subjectResolutionService.lockDuration(gd, entry, effect, written)).thenReturn(locked);
+            when(subjectResolutionService.permanents(gd, entry, effect, Subjects.attachedAtTrigger()))
+                    .thenReturn(List.of(target));
+            when(gameQueryService.findPermanentById(gd, target.getId())).thenReturn(target);
+            when(durationClock.beginsAnchored(gd, entry, effect, locked, target.getId())).thenReturn(false);
+
+            handler.resolve(gd, entry, effect);
+
+            verify(creatureControlService, never()).applyControlEffects(any(), any(), any(), any(), any(), any(),
+                    any());
+        }
+
+        @Test
+        @DisplayName("Does nothing when the tracked permanent can't be named")
+        void doesNothingWhenNothingIsTracked() {
+            Card card = createCard("Eriette, the Beguiler");
+            GainControlOfTargetEffect effect = GainControlOfTargetEffect.of(Subjects.attachedAtTrigger(), written);
+            StackEntry entry = entryWithTargetAndSource(card, player1Id, List.of(effect), null, UUID.randomUUID());
+
+            when(subjectResolutionService.lockDuration(gd, entry, effect, written)).thenReturn(null);
+
+            handler.resolve(gd, entry, effect);
+
+            verify(creatureControlService, never()).applyControlEffects(any(), any(), any(), any(), any(), any(),
+                    any());
         }
     }
 

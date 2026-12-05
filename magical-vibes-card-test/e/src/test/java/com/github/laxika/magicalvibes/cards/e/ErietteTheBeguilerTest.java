@@ -91,6 +91,23 @@ class ErietteTheBeguilerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An Aura moved to another permanent before the trigger resolves steals neither permanent")
+    void auraMovedBeforeTriggerResolvesStealsNothing() {
+        addCreatureReady(player1, new ErietteTheBeguiler());
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
+        Permanent other = addCreatureReady(player2, new GrizzlyBears());
+
+        castZephidsEmbrace(target);
+        harness.passBothPriorities();
+        Permanent aura = findPermanent(player1, "Zephid's Embrace");
+        aura.setAttachedTo(other.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(target, other);
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(target, other);
+    }
+
+    @Test
     @DisplayName("The trigger still resolves after Eriette leaves the battlefield")
     void triggerStillResolvesAfterErietteLeaves() {
         Permanent eriette = addCreatureReady(player1, new ErietteTheBeguiler());

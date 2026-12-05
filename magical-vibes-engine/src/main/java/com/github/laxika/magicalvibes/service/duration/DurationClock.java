@@ -71,6 +71,10 @@ import java.util.function.Predicate;
  * reconciliation that catches a change made without telling the clock. Whatever ends an effect, the clock undoes what
  * it kept on the permanent it affected; control itself is recomputed by its caller, which may be iterating a
  * battlefield.
+ *
+ * <p>A duration with a locked {@link Duration.Anchor} is measured from the objects it names instead: its "source" is
+ * the permanent it tracks ({@link #tracked}), and its "you control" and "your" turn, step or cast are the player it
+ * names ({@link #durationPlayer}), not the effect's controller.
  */
 @Service
 public class DurationClock {
@@ -139,7 +143,7 @@ public class DurationClock {
         return switch (effect.duration().start()) {
             case NOW, AFTER_THIS_TURN -> true;
             case AFFECTED_CONTROLLERS_NEXT_COMBAT, COMBAT_PHASE_OF_THIS_TURN -> false;
-            case YOUR_NEXT_TURN -> activePlayerId.equals(effect.controllerId());
+            case YOUR_NEXT_TURN -> activePlayerId.equals(durationPlayer(effect));
             case AFFECTED_PLAYERS_NEXT_TURN -> effect.affectedPermanentId() != null
                     ? activePlayerId.equals(gameQueryService.findPermanentController(gameData,
                     effect.affectedPermanentId()))
@@ -153,7 +157,7 @@ public class DurationClock {
      */
     public List<FloatingContinuousEffect> sourceLeft(GameData gameData, UUID sourcePermanentId) {
         endDelayedAbilitiesWhileTapped(gameData, sourcePermanentId);
-        return end(gameData, effect -> sourcePermanentId.equals(effect.sourcePermanentId())
+        return end(gameData, effect -> sourcePermanentId.equals(tracked(effect))
                 && asLongAs(effect) != null && asLongAs(effect).needsSourceOnBattlefield());
     }
 
@@ -184,7 +188,7 @@ public class DurationClock {
             if (asLongAs == null) {
                 return false;
             }
-            if (asLongAs.endsAsSourcePhasesOut() && permanentId.equals(effect.sourcePermanentId())) {
+            if (asLongAs.endsAsSourcePhasesOut() && permanentId.equals(tracked(effect))) {
                 return true;
             }
             return (asLongAs == Duration.AsLongAs.AFFECTED_FACE_DOWN || asLongAs == Duration.AsLongAs.REMAINS_ATTACHED)
@@ -195,7 +199,7 @@ public class DurationClock {
     /** Ends the effects that last for as long as {@code sourcePermanentId} remains tapped, as it untaps. */
     public List<FloatingContinuousEffect> sourceUntapped(GameData gameData, UUID sourcePermanentId) {
         endDelayedAbilitiesWhileTapped(gameData, sourcePermanentId);
-        return end(gameData, effect -> sourcePermanentId.equals(effect.sourcePermanentId())
+        return end(gameData, effect -> sourcePermanentId.equals(tracked(effect))
                 && asLongAs(effect) != null && asLongAs(effect).needsSourceTapped());
     }
 
@@ -215,7 +219,7 @@ public class DurationClock {
      * becomes unattached or attached to another object.
      */
     public List<FloatingContinuousEffect> sourceUnattached(GameData gameData, UUID sourcePermanentId) {
-        return end(gameData, effect -> sourcePermanentId.equals(effect.sourcePermanentId())
+        return end(gameData, effect -> sourcePermanentId.equals(tracked(effect))
                 && asLongAs(effect) != null && asLongAs(effect).needsAttachment());
     }
 
@@ -225,25 +229,45 @@ public class DurationClock {
      */
     public List<FloatingContinuousEffect> sourceChangedControl(GameData gameData, Permanent source,
                                                                UUID controllerId) {
-        return end(gameData, effect -> source.getId().equals(effect.sourcePermanentId())
-                && needsCreatorToControlSource(effect) && !effect.controllerId().equals(controllerId));
+        return end(gameData, effect -> source.getId().equals(tracked(effect))
+                && needsCreatorToControlSource(effect) && !durationPlayer(effect).equals(controllerId));
     }
 
     /**
      * Whether an effect lasting {@code duration} begins as {@code entry} resolves (CR 611.2b: a "for as long as"
      * duration that already ended does nothing). A duration that holds while its source stays tapped begins only if the
      * source is on the battlefield, tapped, and hasn't untapped since the ability was put on the stack ("for as long as
-     * this creature remains tapped", Tawnos's Weaponry); every other duration begins.
+     * this creature remains tapped", Tawnos's Weaponry), and one that tracks another permanent only if that one is on
+     * the battlefield and tapped ("for as long as that creature remains tapped"); every other duration begins.
      */
     public boolean begins(GameData gameData, StackEntry entry, Duration duration) {
         if (duration == null || duration.asLongAs() == null || !duration.asLongAs().needsSourceTapped()) {
             return true;
+        }
+        if (duration.anchor() != null && duration.anchor().trackedId() != null) {
+            Permanent tracked = gameQueryService.findPermanentById(gameData, duration.anchor().trackedId());
+            return tracked != null && tracked.isTapped();
         }
         Permanent source = entry.getSourcePermanentId() == null ? null
                 : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         Permanent snapshot = entry.getSourcePermanentSnapshot();
         return source != null && source.isTapped()
                 && (snapshot == null || source.getUntapSequence() == snapshot.getUntapSequence());
+    }
+
+    /**
+     * Whether {@code effect} of {@code entry}, lasting the locked anchored {@code duration} on
+     * {@code affectedPermanentId}, begins (CR 611.2b: a "for as long as" duration that already ended as the effect would begin does nothing): what
+     * it tracks is on the battlefield, under its player's control, tapped or attached to the affected permanent as the
+     * duration needs, as {@link #holds} judges an effect that already began. Any other duration begins.
+     */
+    public boolean beginsAnchored(GameData gameData, StackEntry entry, CardEffect effect, Duration duration,
+                                  UUID affectedPermanentId) {
+        if (duration == null || duration.anchor() == null) {
+            return true;
+        }
+        return holds(gameData, new FloatingContinuousEffect(null, null, entry.getSourcePermanentId(),
+                entry.getControllerId(), effect, affectedPermanentId, null, null, duration, 0));
     }
 
     /**
@@ -257,17 +281,17 @@ public class DurationClock {
         if (asLongAs == null || !asLongAs.needsSourceOnBattlefield()) {
             return true;
         }
-        Permanent source = effect.sourcePermanentId() == null ? null
-                : gameQueryService.findPermanentById(gameData, effect.sourcePermanentId());
+        UUID sourceId = tracked(effect);
+        Permanent source = sourceId == null ? null : gameQueryService.findPermanentById(gameData, sourceId);
         if (source == null) {
             // "Until it leaves the battlefield" and "until you lose control of it" go on while it is phased out:
             // phasing out is neither (CR 702.26d).
-            return effect.sourcePermanentId() != null
+            return sourceId != null
                     && (asLongAs == Duration.AsLongAs.SOURCE_UNTIL_LEAVES
                     || asLongAs == Duration.AsLongAs.SOURCE_UNTIL_CONTROL_LOST)
-                    && phasingService.findPhasedOutPermanent(gameData, effect.sourcePermanentId()) != null;
+                    && phasingService.findPhasedOutPermanent(gameData, sourceId) != null;
         }
-        if (needsCreatorToControlSource(effect) && !effect.controllerId().equals(gameData.findControllerOf(source))) {
+        if (needsCreatorToControlSource(effect) && !durationPlayer(effect).equals(gameData.findControllerOf(source))) {
             return false;
         }
         if (asLongAs.needsSourceTapped() && !source.isTapped()) {
@@ -304,6 +328,21 @@ public class DurationClock {
         return effect.duration() == null ? null : effect.duration().asLongAs();
     }
 
+    /** The permanent the duration of {@code effect} follows: the one its locked anchor tracks, else its source. */
+    private static UUID tracked(FloatingContinuousEffect effect) {
+        Duration.Anchor anchor = effect.duration() == null ? null : effect.duration().anchor();
+        return anchor != null && anchor.trackedId() != null ? anchor.trackedId() : effect.sourcePermanentId();
+    }
+
+    /**
+     * The player the duration of {@code effect} is measured from, whose control, turns and casts it reads: the one its
+     * locked anchor names, else the effect's controller.
+     */
+    private static UUID durationPlayer(FloatingContinuousEffect effect) {
+        Duration.Anchor anchor = effect.duration() == null ? null : effect.duration().anchor();
+        return anchor != null && anchor.playerId() != null ? anchor.playerId() : effect.controllerId();
+    }
+
     /** Ends the floating effects {@code ends} matches, undoes what each kept, and returns them. */
     private List<FloatingContinuousEffect> end(GameData gameData, Predicate<FloatingContinuousEffect> ends) {
         List<FloatingContinuousEffect> ended = gameData.expireFloatingEffects(ends);
@@ -319,23 +358,23 @@ public class DurationClock {
         return switch (event) {
             case TurnEvent.Began began -> effect -> ends(effect, Duration.End.NEXT_TURN)
                     || (ends(effect, Duration.End.YOUR_NEXT_TURN)
-                    && began.activePlayerId().equals(effect.controllerId()));
+                    && began.activePlayerId().equals(durationPlayer(effect)));
             case TurnEvent.StepEnded ended when ended.step() == TurnStep.END_OF_COMBAT ->
                     effect -> ends(effect, Duration.End.END_OF_COMBAT);
             case TurnEvent.StepEnded ended when ended.step() == TurnStep.UPKEEP ->
                     effect -> ends(effect, Duration.End.END_OF_UPKEEP)
                             || (ended.activePlayerId() != null
                             && ends(effect, Duration.End.END_OF_YOUR_NEXT_UPKEEP)
-                            && ended.activePlayerId().equals(effect.controllerId())
+                            && ended.activePlayerId().equals(durationPlayer(effect))
                             && startedBefore(effect, gameData.upkeepStartTimestamp));
             case TurnEvent.Cleanup cleanup -> effect -> endsAtCleanup(gameData, cleanup.activePlayerId(), effect);
             case StepEvent step when step.moment() == StepTrigger.Moment.UPKEEP ->
                     effect -> ends(effect, Duration.End.YOUR_NEXT_UPKEEP)
-                            && step.activePlayerId().equals(effect.controllerId());
+                            && step.activePlayerId().equals(durationPlayer(effect));
             case StepEvent step when step.moment() == StepTrigger.Moment.END_STEP ->
                     effect -> ends(effect, Duration.End.NEXT_END_STEP)
                             || (ends(effect, Duration.End.YOUR_NEXT_END_STEP)
-                            && step.activePlayerId().equals(effect.controllerId()));
+                            && step.activePlayerId().equals(durationPlayer(effect)));
             case TapEvent.UntappedDuringUntapStep untapped ->
                     effect -> ends(effect, Duration.End.AFFECTED_CONTROLLERS_NEXT_UNTAP_STEP)
                             && effect.affectedPermanentId() != null
@@ -359,7 +398,7 @@ public class DurationClock {
      */
     private boolean endsAtCleanup(GameData gameData, UUID activePlayerId, FloatingContinuousEffect effect) {
         if (ends(effect, Duration.End.END_OF_YOUR_NEXT_TURN)) {
-            return activePlayerId != null && activePlayerId.equals(effect.controllerId())
+            return activePlayerId != null && activePlayerId.equals(durationPlayer(effect))
                     && startedBefore(effect, gameData.turnStartTimestamp);
         }
         if (ends(effect, Duration.End.END_OF_NEXT_TURN)) {
@@ -403,7 +442,7 @@ public class DurationClock {
     public boolean waitsForSpell(GameData gameData, FloatingContinuousEffect effect, Card spellCard,
                                  UUID castingPlayerId, boolean castFaceDown) {
         return effect.effect() instanceof NextMatchingSpellEffect next
-                && next.appliesToPlayer(castingPlayerId, effect.controllerId())
+                && next.appliesToPlayer(castingPlayerId, durationPlayer(effect))
                 && next.appliesToFaceDownCast(castFaceDown)
                 && predicateEvaluationService.matchesCardPredicate(
                 spellCard, next.predicate(), null, gameData, castingPlayerId);
