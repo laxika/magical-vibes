@@ -25,6 +25,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentSharesColorWithProducedManaPredicate;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -3825,6 +3826,56 @@ class PredicateEvaluationServiceTest {
         @DisplayName("Doesn't match when nothing is resolving")
         void doesNotMatchWithoutAResolvingEntry() {
             assertThat(evaluator.matchesPermanentPredicate(gd, withShield(), chosenKind)).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("PermanentSharesColorWithProducedManaPredicate")
+    class SharesColorWithProducedMana {
+
+        private final PermanentSharesColorWithProducedManaPredicate predicate =
+                new PermanentSharesColorWithProducedManaPredicate();
+
+        private Permanent greenBears() {
+            return new Permanent(createCreature("Grizzly Bears", 2, 2, CardColor.GREEN));
+        }
+
+        private void resolvingAfterManaOf(ManaColor... colors) {
+            StackEntry entry = StackEntry.carrier(new Card(), player1Id, "Source", List.of());
+            entry.setProducedManaColors(Set.of(colors));
+            gd.resolvingEntry = entry;
+        }
+
+        @Test
+        @DisplayName("Matches a creature of one of the colors the triggering tap produced")
+        void matchesOneOfTheProducedColors() {
+            resolvingAfterManaOf(ManaColor.RED, ManaColor.GREEN);
+
+            assertThat(evaluator.matchesPermanentPredicate(gd, greenBears(), predicate)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Doesn't match a creature of none of the produced colors")
+        void doesNotMatchAnotherColor() {
+            resolvingAfterManaOf(ManaColor.RED);
+
+            assertThat(evaluator.matchesPermanentPredicate(gd, greenBears(), predicate)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Colorless mana shares no color, not even with a colorless creature")
+        void colorlessManaSharesNoColor() {
+            resolvingAfterManaOf(ManaColor.COLORLESS);
+
+            assertThat(evaluator.matchesPermanentPredicate(gd,
+                    new Permanent(createCreature("Ornithopter", 0, 2, null)), predicate)).isFalse();
+            assertThat(evaluator.matchesPermanentPredicate(gd, greenBears(), predicate)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Doesn't match when nothing is resolving")
+        void doesNotMatchWithoutAResolvingEntry() {
+            assertThat(evaluator.matchesPermanentPredicate(gd, greenBears(), predicate)).isFalse();
         }
     }
 }

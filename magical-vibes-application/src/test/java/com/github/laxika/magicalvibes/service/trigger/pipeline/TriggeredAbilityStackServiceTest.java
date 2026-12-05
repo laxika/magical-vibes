@@ -23,6 +23,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentMatches;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
@@ -413,6 +415,31 @@ class TriggeredAbilityStackServiceTest {
         assertThat(entry.getTriggeringCardId()).isEqualTo(stolen.getId());
         assertThat(entry.getTriggeringPermanentControllerId()).isEqualTo(PLAYER2_ID);
         assertThat(gd.temporaryGlobalTriggeredAbilities).containsExactly(thisTurn);
+    }
+
+    @Test
+    @DisplayName("A delayed ability about a dying creature judges its intervening \"if\" with that creature as its triggering permanent")
+    void delayedAbilityAboutADyingCreatureJudgesItsIfOnThatCreature() {
+        Card maker = createCreature("Xira, the Golden Sting", 3, 3);
+        UUID makerPermanentId = UUID.randomUUID();
+        Card marked = createCreature("Marked Bear", 2, 2);
+        Permanent markedPermanent = new Permanent(marked);
+        var condition = new TriggeringPermanentMatches(new PermanentHasCountersPredicate(CounterType.EGG));
+        TemporaryGlobalTriggeredAbility delayed = TemporaryGlobalTriggeredAbility.about(PLAYER1_ID, maker,
+                new TriggeredAbility(Triggers.dies(ObjectRelation.THIS),
+                        TriggerOptions.DEFAULT.withInterveningIf(condition), new DrawCardEffect(1)),
+                markedPermanent.getId(), makerPermanentId, false);
+        gd.temporaryGlobalTriggeredAbilities.add(delayed);
+        when(conditionEvaluationService.isMet(eq(gd), eq(condition),
+                argThat((ConditionContext context) -> markedPermanent.getId().equals(context.triggeringPermanentId()))))
+                .thenReturn(true);
+        var ctx = dies(marked, PLAYER2_ID, markedPermanent);
+
+        stackService.trigger(gd, TriggerCandidate.of(delayed), ctx.event(), ctx.trigger());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getEffectsToResolve())
+                .containsExactly(new ConditionalEffect(condition, new DrawCardEffect(1)));
     }
 
     @Test

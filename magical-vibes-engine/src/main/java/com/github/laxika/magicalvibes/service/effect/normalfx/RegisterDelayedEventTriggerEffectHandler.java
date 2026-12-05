@@ -31,7 +31,7 @@ import java.util.UUID;
  * Registers the delayed triggered ability with what the exile step did, each card bound to its stay (CR 603.7c), so
  * its effects read that step as {@link RegisterDelayedStepTriggerEffectHandler}'s do; or, for one about a permanent,
  * about the source with that permanent as its entry's triggering permanent, which it doesn't affect once it has left
- * the battlefield (CR 603.7c, 400.7); or, for one on that permanent's leaving, about that permanent.
+ * the battlefield (CR 603.7c, 400.7); or, for one on that permanent's leaving or dying, about that permanent.
  */
 @Component
 @RequiredArgsConstructor
@@ -69,7 +69,8 @@ public class RegisterDelayedEventTriggerEffectHandler implements NormalEffectHan
                 if (sourceId != null && gameQueryService.findPermanentById(gameData, sourceId) != null) {
                     gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
                             controllerId, entry.getCard(),
-                            new TriggeredAbility(Triggers.leavesBattlefield(ObjectRelation.THIS), effects),
+                            new TriggeredAbility(Triggers.leavesBattlefield(ObjectRelation.THIS), options(register),
+                                    effects),
                             sourceId, sourceId, false).withReferents(referents));
                 }
             }
@@ -79,18 +80,19 @@ public class RegisterDelayedEventTriggerEffectHandler implements NormalEffectHan
                             controllerId, entry.getCard(),
                             new TriggeredAbility(Triggers.enters(
                                     new PermanentReturnedWhenSourceLeftPredicate(sourceId),
-                                    ObjectRelation.YOU_CONTROL), effects),
+                                    ObjectRelation.YOU_CONTROL), options(register), effects),
                             null, sourceId, false).withReferents(referents));
                 }
             }
-            case SOURCE_LEAVES_OR_UNTAPS, SOURCE_UNTAPS_OR_CONTROL_LOST, PERMANENT_LEAVES ->
-                    throw new IllegalStateException("An ability on an untap or a permanent's leaving is about a "
-                            + "permanent: " + register);
+            case SOURCE_LEAVES_OR_UNTAPS, SOURCE_UNTAPS_OR_CONTROL_LOST, PERMANENT_LEAVES, PERMANENT_DIES ->
+                    throw new IllegalStateException("An ability on an untap or a permanent's leaving or dying is about "
+                            + "a permanent: " + register);
             case YOU_CAST_EXILED_CARD -> cardIds.forEach(cardId ->
                     gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.nextThisTurn(
                             controllerId, entry.getCard(),
                             new TriggeredAbility(Triggers.youCastSpell()
-                                    .withStackEntryFilter(new StackEntryCardIdPredicate(cardId)), effects),
+                                    .withStackEntryFilter(new StackEntryCardIdPredicate(cardId)), options(register),
+                                    effects),
                             sourceId).withReferents(referents)));
         }
     }
@@ -102,8 +104,8 @@ public class RegisterDelayedEventTriggerEffectHandler implements NormalEffectHan
      * as it could affect nothing; one made while the source is untapped waits for its next untap (CR 603.7a).
      */
     private void registerAboutPermanent(GameData gameData, StackEntry entry, RegisterDelayedEventTriggerEffect register) {
-        if (register.event() == RegisterDelayedEventTriggerEffect.Event.PERMANENT_LEAVES) {
-            registerWhenPermanentLeaves(gameData, entry, register);
+        if (register.event().ofPermanent()) {
+            registerOnPermanentEvent(gameData, entry, register);
             return;
         }
         UUID sourceId = entry.getSourcePermanentId();
@@ -130,29 +132,36 @@ public class RegisterDelayedEventTriggerEffectHandler implements NormalEffectHan
         }
         gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
                 entry.getControllerId(), entry.getCard(),
-                new TriggeredAbility(conditions, TriggerOptions.DEFAULT,
+                new TriggeredAbility(conditions, options(register),
                         register.effects().stream().map(EffectRegistration::new).toList()),
                 sourceId, sourceId, register.thisTurn())
                 .withReferents(DelayedReferents.NONE.withTriggeringPermanent(about.getFirst())));
     }
 
     /**
-     * "When that creature leaves the battlefield [this turn], sacrifice this creature": about the permanent the subject
-     * names now, its source the ability's (CR 603.7e). None is made when the subject names nothing, nor for an ability
-     * with no source permanent; one whose source has already left is still made, and its "this" then affects nothing
-     * (CR 400.7).
+     * "When that creature leaves the battlefield [this turn], sacrifice this creature", "when that creature dies, if it
+     * has an egg counter on it, draw a card": about the permanent the subject names now, its source the ability's
+     * (CR 603.7e). None is made when the subject names nothing, nor for an ability with no source permanent; one whose
+     * source has already left is still made (Xira's ruling), and its "this" then affects nothing (CR 400.7).
      */
-    private void registerWhenPermanentLeaves(GameData gameData, StackEntry entry,
-                                             RegisterDelayedEventTriggerEffect register) {
+    private void registerOnPermanentEvent(GameData gameData, StackEntry entry,
+                                          RegisterDelayedEventTriggerEffect register) {
         UUID sourceId = entry.getSourcePermanentId();
         List<UUID> about = subjectResolutionService.permanentIds(gameData, entry, register, register.permanent());
         if (sourceId == null || about.isEmpty()) {
             return;
         }
+        var trigger = register.event() == RegisterDelayedEventTriggerEffect.Event.PERMANENT_DIES
+                ? Triggers.dies(ObjectRelation.THIS) : Triggers.leavesBattlefield(ObjectRelation.THIS);
         gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
                 entry.getControllerId(), entry.getCard(),
-                new TriggeredAbility(Triggers.leavesBattlefield(ObjectRelation.THIS),
-                        register.effects().toArray(CardEffect[]::new)),
+                new TriggeredAbility(trigger, options(register), register.effects().toArray(CardEffect[]::new)),
                 about.getFirst(), sourceId, register.thisTurn()));
+    }
+
+    /** The ability's intervening "if", checked as it triggers and as it resolves (CR 603.4). */
+    private static TriggerOptions options(RegisterDelayedEventTriggerEffect register) {
+        return register.interveningIf() == null ? TriggerOptions.DEFAULT
+                : TriggerOptions.DEFAULT.withInterveningIf(register.interveningIf());
     }
 }

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.SaturatingMath;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -17,6 +18,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageSource;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect.ExcessRead;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect.ExcessRedirect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect.ExileIfItWouldDie;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect.Recipient;
@@ -177,9 +179,14 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
         }
 
         boolean redirectsExcess = e.excessRedirect() != ExcessRedirect.NONE;
-        ExcessBaseline excess = single && !redirectsExcess && tracksExcess(entry, e)
+        boolean readsCreaturesExcess = e.excessRead() == ExcessRead.CREATURES_DEALT_DAMAGE;
+        ExcessBaseline excess = single && !redirectsExcess && !readsCreaturesExcess && tracksExcess(entry, e)
                 ? excessBaseline(gameData, dealing, targets.getFirst())
                 : null;
+        Map<UUID, ExcessBaseline> creatureBaselines = single && readsCreaturesExcess && tracksExcess(entry, e)
+                ? creatureBaselines(gameData, dealing) : null;
+        Map<UUID, Integer> creatureDamageBefore = creatureBaselines == null
+                ? Map.of() : new HashMap<>(gameData.damageDealtToPermanentsThisTurn);
         int redirected = 0;
         Map<UUID, Integer> damageBefore = e.exile() == ExileIfItWouldDie.DAMAGED_PERMANENT
                 ? new HashMap<>(gameData.damageDealtToPermanentsThisTurn) : Map.of();
@@ -222,6 +229,9 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
         }
         if (excess != null) {
             entry.setEventValue(excess.excessOf(damageSupport, damageDealt));
+        }
+        if (creatureBaselines != null) {
+            entry.setEventValue(excessDealtToCreatures(gameData, creatureBaselines, creatureDamageBefore));
         }
         if (redirectsExcess && single && tracksExcess(entry, e)) {
             entry.setEventValue(redirected);
@@ -364,6 +374,37 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
             return damageSupport.computeExcessDamageToAnyTarget(damageDealt, creature, lethalDamageThreshold,
                     markedDamage, deathtouch, planeswalker, loyalty, battle, defense);
         }
+    }
+
+    /**
+     * The baselines of every creature on the battlefield, as they are before the damage (CR 120.10), for
+     * {@link ExcessRead#CREATURES_DEALT_DAMAGE}: the damage may be redirected to any of them.
+     */
+    private Map<UUID, ExcessBaseline> creatureBaselines(GameData gameData, StackEntry dealing) {
+        Map<UUID, ExcessBaseline> baselines = new HashMap<>();
+        gameData.forEachPermanent((controllerId, permanent) -> {
+            if (gameQueryService.isCreature(gameData, permanent)) {
+                baselines.put(permanent.getId(), excessBaseline(gameData, dealing, permanent.getId()));
+            }
+        });
+        return baselines;
+    }
+
+    /**
+     * "Excess damage dealt to a creature this way": the excess of each creature dealt damage by this damage event,
+     * measured against its baseline from before it (CR 120.4a, 120.10), summed.
+     */
+    private int excessDealtToCreatures(GameData gameData, Map<UUID, ExcessBaseline> baselines,
+                                       Map<UUID, Integer> damageBefore) {
+        int total = 0;
+        for (Map.Entry<UUID, ExcessBaseline> creature : baselines.entrySet()) {
+            int dealt = gameData.damageDealtToPermanentsThisTurn.getOrDefault(creature.getKey(), 0)
+                    - damageBefore.getOrDefault(creature.getKey(), 0);
+            if (dealt > 0) {
+                total = SaturatingMath.add(total, creature.getValue().excessOf(damageSupport, dealt));
+            }
+        }
+        return total;
     }
 
     /** The baseline of {@code targetId}; a player is dealt no excess damage (all zero). */

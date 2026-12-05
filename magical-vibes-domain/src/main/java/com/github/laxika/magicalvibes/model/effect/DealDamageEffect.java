@@ -47,7 +47,8 @@ import java.util.Objects;
  * ({@link #byTriggeringPermanent}, {@link #unpreventable}, {@link #unpreventableWhen}, {@link #cantBeRegenerated},
  * {@link #withUnconditionalRegenerationPrevention}, {@link #exilingDamagedCreaturesThatWouldDie},
  * {@link #exilingIfItWouldDie}, {@link #exilingPermanentsDealtDamage}, {@link #recordingDamageDealt},
- * {@link #excessToControllerInstead}, {@link #excessToControllerInsteadIfDealerHasTrample}).
+ * {@link #excessToControllerInstead}, {@link #excessToControllerInsteadIfDealerHasTrample},
+ * {@link #excessDealtToCreatures}).
  *
  * <p>Damage another permanent deals ("target creature you control deals damage equal to its power to …", "each Wolf
  * you control deals …", "enchanted creature deals 1 damage to its owner") is the rider {@link #dealtBy} on any of
@@ -112,6 +113,8 @@ import java.util.Objects;
  *                                          permanent {@code damageSource} names
  * @param excessRedirect                    the target creature's excess damage is dealt to its controller instead
  *                                          ({@link #excessToControllerInstead}, CR 120.4a); one target creature only
+ * @param excessRead                        whose excess damage a later step of the entry reads: the target's, or the
+ *                                          creatures' dealt damage this way ({@link #excessDealtToCreatures})
  */
 public record DealDamageEffect(DynamicAmount damage, Recipient recipient, PermanentSubject subject,
                                PermanentPredicate targetFilter, PlayerRelation playerRelation, int targetGroup,
@@ -119,7 +122,7 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
                                boolean cantBeRedirectedWhenUnpreventable, boolean cantRegenerate,
                                boolean preventRegenerationWithoutDamage, ExileIfItWouldDie exile,
                                boolean recordDamageDealt, PlayerSubject players, boolean amountForEachRecipient,
-                               PermanentSubject dealers, ExcessRedirect excessRedirect)
+                               PermanentSubject dealers, ExcessRedirect excessRedirect, ExcessRead excessRead)
         implements DamageDealingEffect, BoardWipeEffect {
 
     /** What a damage effect may be dealt to; each fixes its target spec. */
@@ -185,6 +188,24 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
         TO_CONTROLLER_IF_DEALER_HAS_TRAMPLE
     }
 
+    /**
+     * Whose excess damage (CR 120.4a, 120.10) the entry's event value holds for a later step that reads it ("if excess
+     * damage was dealt …").
+     */
+    public enum ExcessRead {
+        /**
+         * The target's: over lethal damage for a creature (1 with the dealer's deathtouch), over loyalty for a
+         * planeswalker, over defense for a battle, the greatest for several of those types.
+         */
+        TARGET,
+        /**
+         * "If excess damage was dealt to a creature this way": the excess dealt to each creature the damage was dealt
+         * to, the target or one it was redirected to, summed; none for a planeswalker or battle that isn't a creature.
+         * A creature that is a planeswalker or battle too has the greatest of its excesses (CR 120.10).
+         */
+        CREATURES_DEALT_DAMAGE
+    }
+
     /** Which permanent a damage effect exiles instead if it would die this turn. */
     public enum ExileIfItWouldDie {
         NONE,
@@ -212,6 +233,7 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
         damageSource = damageSource == null ? DamageSource.ABILITY_SOURCE : damageSource;
         exile = exile == null ? ExileIfItWouldDie.NONE : exile;
         excessRedirect = excessRedirect == null ? ExcessRedirect.NONE : excessRedirect;
+        excessRead = excessRead == null ? ExcessRead.TARGET : excessRead;
         if (recipient.namesPlayers()) {
             if (players == null || subject != null) {
                 throw new IllegalArgumentException("Player damage names its players and no permanent subject");
@@ -249,6 +271,11 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
                 || dealers != null && !(dealers instanceof PermanentSubject.Target))) {
             throw new IllegalArgumentException("Excess damage is redirected from one target creature, dealt by the "
                     + "source or a target creature: " + recipient + " " + subject);
+        }
+        if (excessRead != ExcessRead.TARGET && (recipient.namesPlayers() || recipient.dealsToSeveral()
+                || excessRedirect != ExcessRedirect.NONE || recordDamageDealt)) {
+            throw new IllegalArgumentException("The creatures' excess is read after damage to one target, with no "
+                    + "redirected excess or recorded damage: " + recipient);
         }
         if (excessRedirect == ExcessRedirect.TO_CONTROLLER_IF_DEALER_HAS_TRAMPLE && dealers == null) {
             throw new IllegalArgumentException("The trample condition reads a dealing target creature");
@@ -377,7 +404,7 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
 
     private static DealDamageEffect of(DynamicAmount damage, Recipient recipient) {
         return new DealDamageEffect(damage, recipient, Subjects.target(), null, PlayerRelation.ANY, -1,
-                DamageSource.ABILITY_SOURCE, false, null, false, false, false, ExileIfItWouldDie.NONE, false, null, false, null, ExcessRedirect.NONE);
+                DamageSource.ABILITY_SOURCE, false, null, false, false, false, ExileIfItWouldDie.NONE, false, null, false, null, ExcessRedirect.NONE, ExcessRead.TARGET);
     }
 
     /** "Deals N damage to any target." */
@@ -464,7 +491,7 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
     /** {@code damage} to the one permanent the non-target {@code subject} names. */
     public static DealDamageEffect to(PermanentSubject subject, DynamicAmount damage) {
         return new DealDamageEffect(damage, Recipient.CREATURE, subject, null, PlayerRelation.ANY, -1,
-                DamageSource.ABILITY_SOURCE, false, null, false, false, false, ExileIfItWouldDie.NONE, false, null, false, null, ExcessRedirect.NONE);
+                DamageSource.ABILITY_SOURCE, false, null, false, false, false, ExileIfItWouldDie.NONE, false, null, false, null, ExcessRedirect.NONE, ExcessRead.TARGET);
     }
 
     /**
@@ -480,7 +507,7 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
     public static DealDamageEffect toTargetPermanentOfGroup(int targetGroup, DynamicAmount damage) {
         return new DealDamageEffect(damage, Recipient.PERMANENT, Subjects.target(targetGroup), null,
                 PlayerRelation.ANY, -1, DamageSource.ABILITY_SOURCE, false, null, false, false, false,
-                ExileIfItWouldDie.NONE, false, null, false, null, ExcessRedirect.NONE);
+                ExileIfItWouldDie.NONE, false, null, false, null, ExcessRedirect.NONE, ExcessRead.TARGET);
     }
 
     /**
@@ -518,7 +545,7 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
         }
         return new DealDamageEffect(damage, Recipient.CREATURE, set, null, PlayerRelation.ANY, -1,
                 DamageSource.ABILITY_SOURCE, false, null, false, false, false, ExileIfItWouldDie.NONE, false, null,
-                false, set, ExcessRedirect.NONE);
+                false, set, ExcessRedirect.NONE, ExcessRead.TARGET);
     }
 
     /** Whether each dealer deals the damage to itself ({@link #eachToItself}). */
@@ -584,7 +611,7 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
     public static DealDamageEffect toTargetOpponentOrPlaneswalker(DynamicAmount damage) {
         return new DealDamageEffect(damage, Recipient.PLAYER_OR_PLANESWALKER, Subjects.target(), null,
                 PlayerRelation.OPPONENT, -1, DamageSource.ABILITY_SOURCE, false, null, false, false, false,
-                ExileIfItWouldDie.NONE, false, null, false, null, ExcessRedirect.NONE);
+                ExileIfItWouldDie.NONE, false, null, false, null, ExcessRedirect.NONE, ExcessRead.TARGET);
     }
 
     /** "Deals N damage to target permanent" (one that can be dealt damage, CR 120.1). */
@@ -657,7 +684,7 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
     public static DealDamageEffect toEach(PermanentSubject set, DynamicAmount damage) {
         return new DealDamageEffect(damage, Recipient.EACH_PERMANENT, Objects.requireNonNull(set, "set"), null,
                 PlayerRelation.ANY, -1, DamageSource.ABILITY_SOURCE, false, null, false, false, false,
-                ExileIfItWouldDie.NONE, false, null, false, null, ExcessRedirect.NONE);
+                ExileIfItWouldDie.NONE, false, null, false, null, ExcessRedirect.NONE, ExcessRead.TARGET);
     }
 
     /** "Deals N damage to each creature" (every player's). */
@@ -717,7 +744,7 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
         DealDamageEffect each = toEach(set, damage);
         return new DealDamageEffect(each.damage, each.recipient, each.subject, null, PlayerRelation.ANY, -1,
                 DamageSource.ABILITY_SOURCE, false, null, false, false, false, ExileIfItWouldDie.NONE, false, null,
-                true, null, ExcessRedirect.NONE);
+                true, null, ExcessRedirect.NONE, ExcessRead.TARGET);
     }
 
     /**
@@ -731,7 +758,7 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
         return new DealDamageEffect(damage, recipient, subject, targetFilter, playerRelation, targetGroup,
                 damageSource, alwaysUnpreventable, unpreventableWhen, cantBeRedirectedWhenUnpreventable, cantRegenerate,
                 preventRegenerationWithoutDamage, exile, recordDamageDealt,
-                Objects.requireNonNull(alsoDealt, "alsoDealt"), amountForEachRecipient, dealers, excessRedirect);
+                Objects.requireNonNull(alsoDealt, "alsoDealt"), amountForEachRecipient, dealers, excessRedirect, excessRead);
     }
 
     /**
@@ -796,7 +823,7 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
                                               boolean amountForEachRecipient) {
         return new DealDamageEffect(damage, recipient, null, null, PlayerRelation.ANY, -1,
                 DamageSource.ABILITY_SOURCE, false, null, false, false, false, ExileIfItWouldDie.NONE, false,
-                Objects.requireNonNull(players, "players"), amountForEachRecipient, null, ExcessRedirect.NONE);
+                Objects.requireNonNull(players, "players"), amountForEachRecipient, null, ExcessRedirect.NONE, ExcessRead.TARGET);
     }
 
     /**
@@ -808,7 +835,7 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
         return new DealDamageEffect(damage, recipient, subject, targetFilter, playerRelation, targetGroup,
                 DamageSource.EVENT_DAMAGE_SOURCE, alwaysUnpreventable, unpreventableWhen,
                 cantBeRedirectedWhenUnpreventable, cantRegenerate, preventRegenerationWithoutDamage, exile,
-                recordDamageDealt, players, amountForEachRecipient, dealers, excessRedirect);
+                recordDamageDealt, players, amountForEachRecipient, dealers, excessRedirect, excessRead);
     }
 
     /**
@@ -824,7 +851,7 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
         return new DealDamageEffect(damage, recipient, subject, targetFilter, playerRelation, targetGroup,
                 damageSource, alwaysUnpreventable, unpreventableWhen, cantBeRedirectedWhenUnpreventable, cantRegenerate,
                 preventRegenerationWithoutDamage, exile, recordDamageDealt, players, amountForEachRecipient,
-                Objects.requireNonNull(newDealers, "dealers"), excessRedirect);
+                Objects.requireNonNull(newDealers, "dealers"), excessRedirect, excessRead);
     }
 
     /**
@@ -844,11 +871,24 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
         return withExcessRedirect(ExcessRedirect.TO_CONTROLLER_IF_DEALER_HAS_TRAMPLE);
     }
 
+    /**
+     * "If excess damage was dealt to a creature this way, …" (Vikya, Scorching Stalwart): the event value a later step
+     * reads is the excess dealt to the creatures this damage was dealt to, the target or one it was redirected to
+     * (CR 120.4a, 120.10), not the target's own: excess dealt to a planeswalker or battle that isn't a creature doesn't
+     * count. One-target kinds only.
+     */
+    public DealDamageEffect excessDealtToCreatures() {
+        return new DealDamageEffect(damage, recipient, subject, targetFilter, playerRelation, targetGroup,
+                damageSource, alwaysUnpreventable, unpreventableWhen, cantBeRedirectedWhenUnpreventable, cantRegenerate,
+                preventRegenerationWithoutDamage, exile, recordDamageDealt, players, amountForEachRecipient, dealers,
+                excessRedirect, ExcessRead.CREATURES_DEALT_DAMAGE);
+    }
+
     private DealDamageEffect withExcessRedirect(ExcessRedirect newExcessRedirect) {
         return new DealDamageEffect(damage, recipient, subject, targetFilter, playerRelation, targetGroup,
                 damageSource, alwaysUnpreventable, unpreventableWhen, cantBeRedirectedWhenUnpreventable, cantRegenerate,
                 preventRegenerationWithoutDamage, exile, recordDamageDealt, players, amountForEachRecipient, dealers,
-                newExcessRedirect);
+                newExcessRedirect, excessRead);
     }
 
     /** Whether the dealer and the recipient are the targets of two target groups (the bite). */
@@ -861,19 +901,19 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
     public DealDamageEffect withDamage(DynamicAmount newDamage) {
         return new DealDamageEffect(newDamage, recipient, subject, targetFilter, playerRelation, targetGroup,
                 damageSource, alwaysUnpreventable, unpreventableWhen, cantBeRedirectedWhenUnpreventable, cantRegenerate,
-                preventRegenerationWithoutDamage, exile, recordDamageDealt, players, amountForEachRecipient, dealers, excessRedirect);
+                preventRegenerationWithoutDamage, exile, recordDamageDealt, players, amountForEachRecipient, dealers, excessRedirect, excessRead);
     }
 
     private DealDamageEffect withTargetGroup(int newTargetGroup) {
         return new DealDamageEffect(damage, recipient, subject, targetFilter, playerRelation, newTargetGroup,
                 damageSource, alwaysUnpreventable, unpreventableWhen, cantBeRedirectedWhenUnpreventable, cantRegenerate,
-                preventRegenerationWithoutDamage, exile, recordDamageDealt, players, amountForEachRecipient, dealers, excessRedirect);
+                preventRegenerationWithoutDamage, exile, recordDamageDealt, players, amountForEachRecipient, dealers, excessRedirect, excessRead);
     }
 
     private DealDamageEffect withTargetFilter(PermanentPredicate newTargetFilter) {
         return new DealDamageEffect(damage, recipient, subject, newTargetFilter, playerRelation, targetGroup,
                 damageSource, alwaysUnpreventable, unpreventableWhen, cantBeRedirectedWhenUnpreventable, cantRegenerate,
-                preventRegenerationWithoutDamage, exile, recordDamageDealt, players, amountForEachRecipient, dealers, excessRedirect);
+                preventRegenerationWithoutDamage, exile, recordDamageDealt, players, amountForEachRecipient, dealers, excessRedirect, excessRead);
     }
 
     /**
@@ -884,35 +924,35 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
     public DealDamageEffect byTriggeringPermanent() {
         return new DealDamageEffect(damage, recipient, subject, targetFilter, playerRelation, targetGroup,
                 DamageSource.TRIGGERING_PERMANENT, alwaysUnpreventable, unpreventableWhen, cantBeRedirectedWhenUnpreventable,
-                cantRegenerate, preventRegenerationWithoutDamage, exile, recordDamageDealt, players, amountForEachRecipient, dealers, excessRedirect);
+                cantRegenerate, preventRegenerationWithoutDamage, exile, recordDamageDealt, players, amountForEachRecipient, dealers, excessRedirect, excessRead);
     }
 
     /** "The damage can't be prevented" (CR 615.12), for this one damage event. */
     public DealDamageEffect unpreventable() {
         return new DealDamageEffect(damage, recipient, subject, targetFilter, playerRelation, targetGroup,
                 damageSource, true, unpreventableWhen, cantBeRedirectedWhenUnpreventable, cantRegenerate,
-                preventRegenerationWithoutDamage, exile, recordDamageDealt, players, amountForEachRecipient, dealers, excessRedirect);
+                preventRegenerationWithoutDamage, exile, recordDamageDealt, players, amountForEachRecipient, dealers, excessRedirect, excessRead);
     }
 
     /** "If [condition], the damage can't be prevented" (Banefire's X of 5 or more, Urza's Rage kicked). */
     public DealDamageEffect unpreventableWhen(Condition condition) {
         return new DealDamageEffect(damage, recipient, subject, targetFilter, playerRelation, targetGroup,
                 damageSource, alwaysUnpreventable, condition, cantBeRedirectedWhenUnpreventable, cantRegenerate,
-                preventRegenerationWithoutDamage, exile, recordDamageDealt, players, amountForEachRecipient, dealers, excessRedirect);
+                preventRegenerationWithoutDamage, exile, recordDamageDealt, players, amountForEachRecipient, dealers, excessRedirect, excessRead);
     }
 
     /** "If [condition], the damage can't be prevented or redirected" (Lava Burst). */
     public DealDamageEffect unpreventableAndUnredirectableWhen(Condition condition) {
         return new DealDamageEffect(damage, recipient, subject, targetFilter, playerRelation, targetGroup,
                 damageSource, alwaysUnpreventable, condition, true, cantRegenerate, preventRegenerationWithoutDamage, exile,
-                recordDamageDealt, players, amountForEachRecipient, dealers, excessRedirect);
+                recordDamageDealt, players, amountForEachRecipient, dealers, excessRedirect, excessRead);
     }
 
     /** "A creature dealt damage this way can't be regenerated this turn" (Incinerate, CR 701.19c). */
     public DealDamageEffect cantBeRegenerated() {
         return new DealDamageEffect(damage, recipient, subject, targetFilter, playerRelation, targetGroup,
                 damageSource, alwaysUnpreventable, unpreventableWhen, cantBeRedirectedWhenUnpreventable, true,
-                preventRegenerationWithoutDamage, exile, recordDamageDealt, players, amountForEachRecipient, dealers, excessRedirect);
+                preventRegenerationWithoutDamage, exile, recordDamageDealt, players, amountForEachRecipient, dealers, excessRedirect, excessRead);
     }
 
     /**
@@ -923,7 +963,7 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
         return new DealDamageEffect(damage, recipient, subject, targetFilter, playerRelation, targetGroup,
                 damageSource, alwaysUnpreventable, unpreventableWhen, cantBeRedirectedWhenUnpreventable, true, true,
                 exile == ExileIfItWouldDie.DAMAGED_CREATURE ? ExileIfItWouldDie.TARGET : exile, recordDamageDealt,
-                players, amountForEachRecipient, dealers, excessRedirect);
+                players, amountForEachRecipient, dealers, excessRedirect, excessRead);
     }
 
     /** "If a creature dealt damage this way would die this turn, exile it instead" (Red Sun's Zenith). */
@@ -944,14 +984,14 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
     private DealDamageEffect withExile(ExileIfItWouldDie newExile) {
         return new DealDamageEffect(damage, recipient, subject, targetFilter, playerRelation, targetGroup,
                 damageSource, alwaysUnpreventable, unpreventableWhen, cantBeRedirectedWhenUnpreventable, cantRegenerate,
-                preventRegenerationWithoutDamage, newExile, recordDamageDealt, players, amountForEachRecipient, dealers, excessRedirect);
+                preventRegenerationWithoutDamage, newExile, recordDamageDealt, players, amountForEachRecipient, dealers, excessRedirect, excessRead);
     }
 
     /** The damage actually dealt is the entry's event value for the following effects (Corrupt's life gain). */
     public DealDamageEffect recordingDamageDealt() {
         return new DealDamageEffect(damage, recipient, subject, targetFilter, playerRelation, targetGroup,
                 damageSource, alwaysUnpreventable, unpreventableWhen, cantBeRedirectedWhenUnpreventable, cantRegenerate,
-                preventRegenerationWithoutDamage, exile, true, players, amountForEachRecipient, dealers, excessRedirect);
+                preventRegenerationWithoutDamage, exile, true, players, amountForEachRecipient, dealers, excessRedirect, excessRead);
     }
 
     /** Whether the any-target damage goes to the entry's non-targeting event object (Ghyrson Starn). */

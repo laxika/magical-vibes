@@ -6,10 +6,12 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentMatches;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.PutCounterAndWatchTargetCreatureDeathEffect;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedEventTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -39,9 +41,12 @@ public class XiraTheGoldenSting extends Card {
                 anotherCreatureWithoutEggCounter,
                 "Target must be another creature without an egg counter on it"))
                 .addTrigger(Triggers.attacks(),
-                        new PutCounterAndWatchTargetCreatureDeathEffect(
-                                CounterType.EGG,
-                                anotherCreatureWithoutEggCounter,
-                                SequenceEffect.of(new DrawCardEffect(), insect)));
+                        new PutCountersEffect(CounterType.EGG),
+                        // "When that creature dies, if it has an egg counter on it, ...": made even when no counter
+                        // could be put, and it triggers even after Xira has left (ruling); the "if" reads the creature
+                        // as it last existed on the battlefield (CR 603.4, 603.10a).
+                        RegisterDelayedEventTriggerEffect.whenDies(Subjects.target(),
+                                new TriggeringPermanentMatches(new PermanentHasCountersPredicate(CounterType.EGG)),
+                                new DrawCardEffect(), insect));
     }
 }

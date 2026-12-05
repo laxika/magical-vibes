@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Nested;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
@@ -300,6 +301,48 @@ class DealDamageEffectHandlerTest extends AbstractDamageHandlerTest {
                 verify(gameLogService, atLeastOnce()).append(eq(gd), argThat((GameLogEntry logEntry) ->
                         logEntry.plainText().contains("Shock") && logEntry.plainText().contains("2 damage") && logEntry.plainText().contains("Grizzly Bears")));
             }
+
+    @Nested
+    @DisplayName("Excess dealt to creatures this way")
+    class ExcessDealtToCreatures {
+
+        @Test
+        @DisplayName("The event value is the excess dealt to the creature the damage reached")
+        void readsTheExcessOfTheDamagedCreature() {
+            Card source = createCard("Vikya, Scorching Stalwart");
+            Permanent bears = addPermanent(player2Id, createCreature("Grizzly Bears", 2, 2));
+            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, source, player1Id, source.getName(),
+                    List.of(new ConditionalEffect(new EventValueAtLeast(1), new DrawCardEffect())));
+            entry.setTargetId(bears.getId());
+            stubDamagePreventable();
+            stubDamageFromSourceNotPrevented();
+            stubNoDamageMultiplier();
+            stubCreatureDamageCore(bears, 2);
+            stubNoKeywordsOnSource(entry);
+            when(gameQueryService.findPermanentById(gd, bears.getId())).thenReturn(bears);
+
+            handler.resolve(gd, entry, DealDamageEffect.toAnyTarget(3).excessDealtToCreatures());
+
+            assertThat(entry.getEventValue()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("Damage to a player reaches no creature, so no excess is read")
+        void damageToAPlayerHasNoCreatureExcess() {
+            Card source = createCard("Vikya, Scorching Stalwart");
+            Permanent bears = addPermanent(player2Id, createCreature("Grizzly Bears", 2, 2));
+            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, source, player1Id, source.getName(),
+                    List.of(new ConditionalEffect(new EventValueAtLeast(1), new DrawCardEffect())));
+            entry.setTargetId(player2Id);
+            stubCreatureDamageCore(bears, 2);
+            stubPlayerDamageCore(player2Id);
+
+            handler.resolve(gd, entry, DealDamageEffect.toAnyTarget(3).excessDealtToCreatures());
+
+            assertThat(entry.getEventValue()).isZero();
+            assertThat(bears.getMarkedDamage()).isZero();
+        }
+    }
 
     @Nested
     @DisplayName("Target creature")

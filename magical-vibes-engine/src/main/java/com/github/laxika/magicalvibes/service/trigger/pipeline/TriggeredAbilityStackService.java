@@ -186,6 +186,11 @@ public class TriggeredAbilityStackService extends StackDoor {
         TriggerOptions options = candidate.ability().options();
         Permanent source = candidate.sourceAsPermanent();
         ConditionContext context = ConditionContext.forPermanent(source, candidate.controllerId());
+        if (candidate.delayed() != null && event.permanent() != null) {
+            // A delayed ability about the permanent that moved ("when that creature dies, if it has an egg counter on
+            // it"): its "if" reads that permanent, as it last existed on the battlefield (CR 603.4, 603.10a).
+            context = context.withTriggeringPermanentId(event.permanent().getId());
+        }
         if (options.eventCondition() != null
                 && !conditionEvaluationService.isMet(gameData, options.eventCondition(), context)) {
             return;

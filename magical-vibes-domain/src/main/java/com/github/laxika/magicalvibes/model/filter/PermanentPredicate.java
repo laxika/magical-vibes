@@ -113,6 +113,7 @@ public sealed interface PermanentPredicate permits
         PermanentHasSourceChosenColorPredicate,
         PermanentHasChosenSpellColorPredicate,
         PermanentHasChosenParityPredicate,
+        PermanentSharesColorWithProducedManaPredicate,
         PermanentHasSourceChosenParityPredicate,
         PermanentHasSourceChosenSubtypePredicate,
         PermanentHasTypeChosenThisResolutionPredicate,

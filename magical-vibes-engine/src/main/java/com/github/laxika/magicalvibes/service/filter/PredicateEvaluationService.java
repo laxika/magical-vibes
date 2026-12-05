@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.AddManaOnEnchantedLandTapEffe
 import com.github.laxika.magicalvibes.model.effect.CraftMaterialCost;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -159,6 +160,7 @@ import com.github.laxika.magicalvibes.model.filter.CardToughnessLessThanSourceTo
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenParityPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentSharesColorWithProducedManaPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasTypeChosenThisResolutionPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledByPlayersPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerLessThanTargetPredicate;
@@ -522,6 +524,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
@@ -1519,10 +1522,10 @@ public class PredicateEvaluationService {
                                        Card second, UUID secondOwnerId) {
         Set<CardSubtype> firstTypes = gameQueryService.getCardSubtypes(first, gameData, firstOwnerId).stream()
                 .filter(gameQueryService::isCreatureSubtype)
-                .collect(java.util.stream.Collectors.toSet());
+                .collect(Collectors.toSet());
         Set<CardSubtype> secondTypes = gameQueryService.getCardSubtypes(second, gameData, secondOwnerId).stream()
                 .filter(gameQueryService::isCreatureSubtype)
-                .collect(java.util.stream.Collectors.toSet());
+                .collect(Collectors.toSet());
         boolean firstChangeling = first.getKeywords().contains(Keyword.CHANGELING);
         boolean secondChangeling = second.getKeywords().contains(Keyword.CHANGELING);
         if (firstChangeling) {
@@ -3334,6 +3337,16 @@ public class PredicateEvaluationService {
                     case POWER -> gameQueryService.getEffectivePower(gameData, permanent);
                 });
             }
+            case PermanentSharesColorWithProducedManaPredicate ignored -> {
+                StackEntry resolving = resolving(gameData);
+                Set<CardColor> producedColors = resolving == null ? Set.of()
+                        : resolving.getProducedManaColors().stream()
+                                .filter(manaColor -> manaColor != ManaColor.COLORLESS)
+                                .map(manaColor -> CardColor.valueOf(manaColor.name()))
+                                .collect(Collectors.toSet());
+                yield !producedColors.isEmpty() && matchesPermanentPredicate(permanent,
+                        new PermanentColorInPredicate(producedColors), filterContext);
+            }
             case PermanentHasChosenSpellColorPredicate chosen when chosen.byItsController() -> {
                 StackEntry resolving = resolving(gameData);
                 CardColor color = resolving == null ? null : resolving.getChosenColors()
@@ -3953,6 +3966,7 @@ public class PredicateEvaluationService {
             case PermanentHasTypeChosenThisResolutionPredicate ignored -> false;
             case PermanentControlledByPlayersPredicate ignored -> false;
             case PermanentHasChosenParityPredicate ignored -> false;
+            case PermanentSharesColorWithProducedManaPredicate ignored -> false;
             case PermanentHasSourceChosenParityPredicate parity -> hasSourceChosenParity(permanent, parity, context);
             // What each controller chose is a resolving effect's, never a static ability's.
             case PermanentHasChosenSpellColorPredicate chosen when chosen.byItsController() -> false;
@@ -4660,7 +4674,7 @@ public class PredicateEvaluationService {
         if (layered != null) {
             return layered.getSubtypes().stream()
                     .filter(gameQueryService::isCreatureSubtype)
-                    .collect(java.util.stream.Collectors.toSet());
+                    .collect(Collectors.toSet());
         }
         Set<CardSubtype> result = new HashSet<>();
         result.addAll(permanent.getCard().getSubtypes());

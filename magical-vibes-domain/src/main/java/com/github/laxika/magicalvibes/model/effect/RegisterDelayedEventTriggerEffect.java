@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.condition.Condition;
+
 import java.util.List;
 import java.util.Objects;
 
@@ -14,9 +16,11 @@ import java.util.Objects;
  *       "when this artifact leaves the battlefield this turn, destroy that creature". Its effects name that permanent
  *       as {@code Subjects.triggering()}, and don't affect it once it has left the battlefield, even if it came back
  *       (CR 603.7c, 400.7); none is made when {@code permanent} names none.</li>
- *   <li>the leaving of the permanent {@code permanent} names ({@link Event#PERMANENT_LEAVES}, {@link #whenLeavesThisTurn}):
- *       "when that creature leaves the battlefield this turn, sacrifice this creature". It is about that permanent, and
- *       its effects' "this" is the ability's source (CR 603.7e); none is made when {@code permanent} names none.</li>
+ *   <li>the leaving or the dying of the permanent {@code permanent} names ({@link Event#PERMANENT_LEAVES},
+ *       {@link #whenLeavesThisTurn}; {@link Event#PERMANENT_DIES}, {@link #whenDies}): "when that creature leaves the
+ *       battlefield this turn, sacrifice this creature", "when that creature dies, draw a card". It is about that
+ *       permanent, and its effects' "this" is the ability's source (CR 603.7e); none is made when {@code permanent}
+ *       names none.</li>
  * </ul>
  * None is made when its event can no longer happen: the source left the battlefield before this resolved (CR 603.7a).
  * One whose event already happened before this resolved ("becomes untapped") waits for the next time (CR 603.7a).
@@ -28,9 +32,11 @@ import java.util.Objects;
  *                  battlefield ({@code Subjects.returned()}); {@code null} for one about the exile step
  * @param thisTurn  whether it has the stated duration "this turn": it ends with the turn if it hasn't triggered;
  *                  without it, it triggers only the next time its event occurs (CR 603.7b)
+ * @param interveningIf the "if" after its trigger condition ("when that creature dies, if it has an egg counter on
+ *                  it"), checked as it triggers and again as it resolves (CR 603.4); {@code null} for none
  */
 public record RegisterDelayedEventTriggerEffect(Event event, List<CardEffect> effects, PermanentSubject permanent,
-                                                boolean thisTurn) implements CardEffect {
+                                                boolean thisTurn, Condition interveningIf) implements CardEffect {
 
     /** The events a delayed ability waits for. */
     public enum Event {
@@ -61,7 +67,18 @@ public record RegisterDelayedEventTriggerEffect(Event event, List<CardEffect> ef
          * "When that creature leaves the battlefield": the next time the permanent the ability is about leaves (Kjeldoran
          * Elite Guard, Runesword). Only for one about a permanent; its effects' "this" is the ability's source.
          */
-        PERMANENT_LEAVES;
+        PERMANENT_LEAVES,
+        /**
+         * "When that creature dies": the next time the permanent the ability is about is put into a graveyard from the
+         * battlefield (CR 700.4). Only for one about a permanent; its effects' "this" is the ability's source, and
+         * that creature is its triggering permanent as it last existed on the battlefield (CR 603.10a).
+         */
+        PERMANENT_DIES;
+
+        /** Whether this is an event of the permanent the ability is about, not of its source. */
+        public boolean ofPermanent() {
+            return this == PERMANENT_LEAVES || this == PERMANENT_DIES;
+        }
 
         /** Whether this is an event of the ability's source permanent. */
         public boolean ofSource() {
@@ -72,18 +89,24 @@ public record RegisterDelayedEventTriggerEffect(Event event, List<CardEffect> ef
     public RegisterDelayedEventTriggerEffect {
         Objects.requireNonNull(event, "event");
         effects = List.copyOf(effects);
-        if (permanent != null && !event.ofSource() && event != Event.PERMANENT_LEAVES) {
+        if (permanent != null && !event.ofSource() && !event.ofPermanent()) {
             throw new IllegalArgumentException("Only an ability on an event of its source is about a permanent: "
                     + event);
         }
         if (permanent == null && (event == Event.SOURCE_LEAVES_OR_UNTAPS
-                || event == Event.SOURCE_UNTAPS_OR_CONTROL_LOST || event == Event.PERMANENT_LEAVES)) {
+                || event == Event.SOURCE_UNTAPS_OR_CONTROL_LOST || event.ofPermanent())) {
             throw new IllegalArgumentException("An ability on an untap or a permanent's leaving is about a permanent: "
                     + event);
         }
         if (thisTurn && permanent == null) {
             throw new IllegalArgumentException("Only an ability about a permanent lasts this turn: " + event);
         }
+    }
+
+    /** {@code event}, about {@code permanent} (or the exile step when {@code null}), with no intervening "if". */
+    public RegisterDelayedEventTriggerEffect(Event event, List<CardEffect> effects, PermanentSubject permanent,
+                                             boolean thisTurn) {
+        this(event, effects, permanent, thisTurn, null);
     }
 
     /** {@code effects} on {@code event}, about the exile step. */
@@ -124,6 +147,17 @@ public record RegisterDelayedEventTriggerEffect(Event event, List<CardEffect> ef
                                                                        CardEffect... effects) {
         return new RegisterDelayedEventTriggerEffect(Event.PERMANENT_LEAVES, List.of(effects),
                 Objects.requireNonNull(permanent, "permanent"), true);
+    }
+
+    /**
+     * "When that creature dies, if [condition], [effects]" (Xira, the Golden Sting's "if it has an egg counter on it":
+     * {@code TriggeringPermanentMatches}, read as the creature last existed), about the permanent {@code permanent}
+     * names as this resolves, with no stated duration (CR 603.7b); {@code interveningIf} {@code null} for none.
+     */
+    public static RegisterDelayedEventTriggerEffect whenDies(PermanentSubject permanent, Condition interveningIf,
+                                                             CardEffect... effects) {
+        return new RegisterDelayedEventTriggerEffect(Event.PERMANENT_DIES, List.of(effects),
+                Objects.requireNonNull(permanent, "permanent"), false, interveningIf);
     }
 
     /**

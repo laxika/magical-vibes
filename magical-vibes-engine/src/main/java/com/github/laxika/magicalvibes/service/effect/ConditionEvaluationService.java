@@ -2113,6 +2113,12 @@ public class ConditionEvaluationService {
                             .filter(snapshot -> snapshot.getId().equals(ctx.triggeringPermanentId()))
                             .findFirst().orElse(null);
                 }
+                if (triggeringPermanent == null && ctx.triggeringPermanentId() == null
+                        && ctx.resolvingEntry() != null) {
+                    // A delayed ability about a permanent that left ("when that creature dies, if it has an egg counter
+                    // on it") records that permanent only as it last existed on the battlefield (CR 603.4, 603.10a).
+                    triggeringPermanent = ctx.resolvingEntry().getTriggeringPermanentSnapshot();
+                }
                 yield triggeringPermanent != null && matchesPermanent(gameData, triggeringPermanent, c.filter(), ctx);
             }
             case TriggeringPermanentHasKeyword c -> {
