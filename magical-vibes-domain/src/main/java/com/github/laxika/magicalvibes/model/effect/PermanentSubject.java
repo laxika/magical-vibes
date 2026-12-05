@@ -28,7 +28,7 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
         PermanentSubject.WithCreaturesSharingAColor, PermanentSubject.OtherPermanentsSharing, PermanentSubject.AttachedAndSharingCreatureType,
         PermanentSubject.Searched, PermanentSubject.Picked, PermanentSubject.ThisWay, PermanentSubject.DepartedThisWay,
         PermanentSubject.TargetDeclaredElsewhere, PermanentSubject.PaidAsCost, PermanentSubject.Voted,
-        PermanentSubject.Convoked, PermanentSubject.FlippedFor {
+        PermanentSubject.Convoked, PermanentSubject.FlippedFor, PermanentSubject.CombatOpponentsOf {
 
     /** Whether this subject is the effect's own target, chosen as the spell or ability is put on the stack. */
     default boolean declaresTarget() {
@@ -451,6 +451,34 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
         @Override
         public boolean needsStackEntry() {
             return blockers.needsStackEntry();
+        }
+
+        @Override
+        public boolean isSet() {
+            return true;
+        }
+    }
+
+    /**
+     * "Those creatures" of "whenever equipped creature blocks or becomes blocked by one or more creatures, you may exile
+     * one of those creatures" (Godsend): every permanent still on the battlefield that one of the permanents
+     * {@code creatures} names blocked or was blocked by in this combat (CR 509.1), as the blocks recorded it. A creature
+     * removed from combat since, or no longer a creature, is still one of them; the named permanent is read by its id,
+     * so it is found also after it left the battlefield (CR 608.2h).
+     */
+    record CombatOpponentsOf(PermanentSubject creatures) implements PermanentSubject {
+
+        public CombatOpponentsOf {
+            Objects.requireNonNull(creatures, "creatures");
+            if (creatures.declaresTarget()) {
+                throw new IllegalArgumentException("The blocks are read about a named creature, not a target: "
+                        + creatures);
+            }
+        }
+
+        @Override
+        public boolean needsStackEntry() {
+            return creatures.needsStackEntry();
         }
 
         @Override

@@ -430,6 +430,11 @@ public class StackEntry {
     @Setter private UUID beholdPermanentId;
     /** The hand card revealed to pay this spell's behold cost, when the choice was from a hand. */
     @Setter private UUID beholdCardId;
+    /**
+     * The hand stay ({@code GameData.handEntryVersions}) {@link #beholdCardId} was revealed in; once the card has left
+     * that hand it is a new object (CR 400.7). -1 for none.
+     */
+    @Setter private long beholdCardHandEntryVersion = -1;
     /** Whether this spell's optional reveal-a-card-from-hand additional cost was paid. */
     @Setter private boolean revealCardFromHandCostPaid;
     /** Whether this spell's optional casualty additional cost was paid. */
@@ -1601,6 +1606,7 @@ public class StackEntry {
         this.beholdPower = source.beholdPower;
         this.beholdPermanentId = source.beholdPermanentId;
         this.beholdCardId = source.beholdCardId;
+        this.beholdCardHandEntryVersion = source.beholdCardHandEntryVersion;
         this.revealCardFromHandCostPaid = source.revealCardFromHandCostPaid;
         this.casualtyCostPaid = source.casualtyCostPaid;
         this.waterbendCostPaid = source.waterbendCostPaid;
@@ -2359,6 +2365,7 @@ public class StackEntry {
         this.beholdPower = 0;
         this.beholdPermanentId = null;
         this.beholdCardId = null;
+        this.beholdCardHandEntryVersion = -1;
         this.revealCardFromHandCostPaid = false;
         this.casualtyCostPaid = false;
         this.waterbendCostPaid = false;

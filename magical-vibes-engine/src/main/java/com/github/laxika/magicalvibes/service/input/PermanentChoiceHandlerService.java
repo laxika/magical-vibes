@@ -520,8 +520,6 @@ public class PermanentChoiceHandlerService {
             battlefieldHandler.handleLossReplacementChoice(gameData, permanentId, lossReplacement);
         } else if (context instanceof PermanentChoiceContext.DestroyChosenCreature destroyChosenCreature) {
             battlefieldHandler.handleDestroyChosenCreature(gameData, permanentId, destroyChosenCreature);
-        } else if (context instanceof PermanentChoiceContext.ExileCombatOpponent exileCombatOpponent) {
-            battlefieldHandler.handleExileCombatOpponent(gameData, permanentId, exileCombatOpponent);
         } else if (context instanceof PermanentChoiceContext.MeldPartnerChoice meldChoice) {
             battlefieldHandler.handleMeldPartnerChoice(gameData, permanentId, meldChoice);
         } else if (context instanceof PermanentChoiceContext.BalduvianWarlordChoosesAttacker chooseAttacker) {

@@ -13,6 +13,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenParityPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenSpellColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasCardTypeChosenThisResolutionPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardHasGreatestManaValueAmongCardsPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardMinManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenCardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasTypeChosenThisResolutionPredicate;
@@ -89,6 +91,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.List;
 import java.util.Objects;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -348,6 +351,7 @@ public class SubjectResolutionService {
                     .toList();
             case CardSubject.Owned owned -> owned(gameData, entry, effect, owned);
             case CardSubject.CardsOf of -> cardsOf(gameData, entry, effect, of);
+            case CardSubject.Beheld ignored -> beheld(gameData, entry);
             case CardSubject.OutsideTheGame outside -> outsideTheGame(gameData, entry, effect, outside);
             case CardSubject.OutsideTheBattlefield ignored -> throw new IllegalArgumentException(
                     "Cards outside the battlefield are read only by a static grant, one card at a time: " + subject);
@@ -376,8 +380,10 @@ public class SubjectResolutionService {
      * nothing when they have none; each {@link CardSharesCardTypeWithPermanentsPredicate} to their card types
      * ({@link #cardTypes}); each {@code CardSharesColorWithPermanentsPredicate} to their colors ({@link #colors}); each
      * {@link CardSharesCreatureTypeWithPermanentsPredicate} to their creature types
-     * ({@link #creatureTypes}); and each {@link CardSharesNameWithCardsPredicate} to the names of the cards its subject
-     * names. A filter without the predicates is returned as it is.
+     * ({@link #creatureTypes}); each {@link CardSharesNameWithCardsPredicate} to the names of the cards its subject
+     * names; and each {@link CardHasGreatestManaValueAmongCardsPredicate} to "mana value at least" the greatest mana
+     * value among the cards its subject names, which matches nothing when it names none. A filter without the
+     * predicates is returned as it is.
      */
     public CardPredicate bindCardSubjects(GameData gameData, StackEntry entry, CardEffect effect, CardPredicate filter) {
         return switch (filter) {
@@ -416,6 +422,13 @@ public class SubjectResolutionService {
                     }
                 }
                 yield new CardAnyOfPredicate(cardNames.stream().<CardPredicate>map(CardNamedPredicate::new).toList());
+            }
+            case CardHasGreatestManaValueAmongCardsPredicate greatest -> {
+                OptionalInt manaValue = boundCards(gameData, entry, effect, greatest.cards()).stream()
+                        .mapToInt(located -> gameData.manaValueOf(located.card()))
+                        .max();
+                yield manaValue.isEmpty() ? new CardNotPredicate(new CardTruePredicate())
+                        : new CardMinManaValuePredicate(manaValue.getAsInt());
             }
             case CardAllOfPredicate all -> new CardAllOfPredicate(all.predicates().stream()
                     .map(part -> bindCardSubjects(gameData, entry, effect, part)).toList());
@@ -1078,10 +1091,11 @@ public class SubjectResolutionService {
     /** {@link CardSubject.InHand}, {@link CardSubject.InLibrary}, {@link CardSubject.InCommandZone}. */
     private List<LocatedCard> inZone(GameData gameData, StackEntry entry, CardEffect effect, PlayerSubject owners,
                                      CardPredicate filter, Zone zone, Map<UUID, List<Card>> zones) {
+        CardPredicate bound = bindCardSubjects(gameData, entry, effect, filter);
         List<LocatedCard> named = new ArrayList<>();
         for (UUID ownerId : players(gameData, entry, effect, owners)) {
             for (Card card : List.copyOf(zones.getOrDefault(ownerId, List.of()))) {
-                if (!card.isToken() && cardMatches(gameData, entry, card, ownerId, filter)) {
+                if (!card.isToken() && cardMatches(gameData, entry, card, ownerId, bound)) {
                     named.add(new LocatedCard(card, zone, ownerId));
                 }
             }
@@ -1161,13 +1175,39 @@ public class SubjectResolutionService {
     }
 
     /**
+     * {@link CardSubject.Beheld}: the permanent's physical card while it is still the permanent chosen for the behold
+     * cost, else the card revealed from the hand while it is still in the hand stay it was revealed in (CR 701.4a,
+     * 400.7).
+     */
+    private List<LocatedCard> beheld(GameData gameData, StackEntry entry) {
+        if (entry.getBeholdPermanentId() != null) {
+            Permanent permanent = gameQueryService.findPermanentById(gameData, entry.getBeholdPermanentId());
+            if (permanent == null) {
+                return List.of();
+            }
+            Card physical = permanent.getOriginalCard() != null ? permanent.getOriginalCard() : permanent.getCard();
+            return List.of(new LocatedCard(physical, Zone.BATTLEFIELD, Objects.requireNonNullElse(
+                    gameData.ownerOf(physical), gameQueryService.findPermanentController(gameData, permanent.getId()))));
+        }
+        UUID cardId = entry.getBeholdCardId();
+        if (cardId == null || entry.getBeholdCardHandEntryVersion() >= 0
+                && gameData.handEntryVersions.getOrDefault(cardId, 0L) != entry.getBeholdCardHandEntryVersion()) {
+            return List.of();
+        }
+        LocatedCard card = locate(gameData, cardId, Zone.HAND);
+        return card == null ? List.of() : List.of(card);
+    }
+
+    /**
      * "This card", "this creature", "it" of the ability's own object, for a change made to its card (a perpetual change,
      * a permission to cast it), while it is still the object the ability refers to (CR 400.7): the source permanent's
      * own physical card while it is that permanent; for an ability of a card in a graveyard or exile, or one that
      * triggered as its permanent went to the graveyard (CR 400.7e), the card in that stay
      * ({@link CardSubject.SourceCard}); for an ability of a card in a hand that keeps it there (Heir to Dragonfire), the
      * card in the hand stay it was activated from ({@code StackEntry.sourceHandEntryVersion}; an ability of a card in a
-     * hand, exile or a graveyard whose stay the entry doesn't record is looked for in those zones); else the permanent a step of this resolution put onto the battlefield from that card
+     * hand, exile or a graveyard whose stay the entry doesn't record is looked for in those zones); for a resolving
+     * spell, "this spell" is its own card on the stack ("this spell perpetually gains ...", Plunderer's Prize), none for
+     * a copy of a spell (CR 707.10); else the permanent a step of this resolution put onto the battlefield from that card
      * ("return this card ... It perpetually gets +1/+0", CR 400.7j). A copy's ability is about the copying permanent's
      * own card. {@code null} once the object has changed zones: a battlefield ability's card that went to a graveyard
      * since is a new object, not the card a dies trigger finds.
@@ -1207,6 +1247,12 @@ public class SubjectResolutionService {
         }
         if (found != null) {
             return found;
+        }
+        if (!entry.getEntryType().isAbility() && !entry.isCopy() && entry.getPhysicalCard() != null) {
+            // "This spell" as it resolves: its own card on the stack; a copy of a spell has none (CR 707.10).
+            Card spellCard = entry.getPhysicalCard();
+            return new LocatedCard(spellCard, Zone.STACK,
+                    Objects.requireNonNullElse(gameData.ownerOf(spellCard), entry.getControllerId()));
         }
         for (UUID returnedId : entry.getReturnedPermanentIds()) {
             Permanent returned = gameQueryService.findPermanentById(gameData, returnedId);
@@ -2281,6 +2327,7 @@ public class SubjectResolutionService {
                     .map(Permanent::getId)
                     .toList();
             case PermanentSubject.BlockedBy blocked -> blockedBy(ctx, blocked).stream().map(Permanent::getId).toList();
+            case PermanentSubject.CombatOpponentsOf opponents -> combatOpponentIds(ctx, opponents);
             case PermanentSubject.AttachedTo attachedTo -> attachedToIds(ctx, attachedTo);
             case PermanentSubject.AllOf allOf -> {
                 Set<UUID> union = new LinkedHashSet<>();
@@ -2915,6 +2962,22 @@ public class SubjectResolutionService {
             }
         }
         return matching;
+    }
+
+    /**
+     * {@link PermanentSubject.CombatOpponentsOf}: what each named permanent blocked or was blocked by in this combat
+     * ({@code GameData.combatBlockOpponentIdsThisCombat}), each once, while it is on the battlefield.
+     */
+    private List<UUID> combatOpponentIds(Context ctx, PermanentSubject.CombatOpponentsOf subject) {
+        Set<UUID> opponents = new LinkedHashSet<>();
+        for (UUID creatureId : ids(ctx, subject.creatures())) {
+            if (creatureId != null) {
+                opponents.addAll(ctx.gameData().combatBlockOpponentIdsThisCombat.getOrDefault(creatureId, Set.of()));
+            }
+        }
+        return opponents.stream()
+                .filter(id -> gameQueryService.findPermanentById(ctx.gameData(), id) != null)
+                .toList();
     }
 
     /**

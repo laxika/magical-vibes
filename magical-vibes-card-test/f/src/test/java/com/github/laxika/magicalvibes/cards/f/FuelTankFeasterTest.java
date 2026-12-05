@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class FuelTankFeasterTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Reduces the cost of the creature card with the greatest mana value in hand, not a lesser one")
     void reducesTheGreatestManaValueCreatureCardInHand() {
         addCreatureReady(player1, new FuelTankFeaster());
         harness.setHand(player1, List.of(new GrizzlyBears(), new CrawWurm()));
@@ -37,6 +39,7 @@ class FuelTankFeasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Taps for one mana of any color")
     void tapsForOneManaOfAnyColor() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -50,6 +53,7 @@ class FuelTankFeasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Reduces exactly one of two creature cards tied for the greatest mana value")
     void reducesExactlyOneOfTwoTiedCreatureCards() {
         addCreatureReady(player1, new FuelTankFeaster());
         harness.setHand(player1, List.of(new CrawWurm(), new CrawWurm()));
@@ -67,6 +71,7 @@ class FuelTankFeasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two Feasters' reductions add up on the same card")
     void multipleFeastersGrantCumulativeReductions() {
         addCreatureReady(player1, new FuelTankFeaster());
         addCreatureReady(player1, new FuelTankFeaster());
@@ -85,6 +90,7 @@ class FuelTankFeasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chooses among the cards in hand as the ability resolves")
     void selectsFromTheHandAtResolution() {
         addCreatureReady(player1, new FuelTankFeaster());
         harness.setHand(player1, List.of(new CrawWurm()));
@@ -101,6 +107,7 @@ class FuelTankFeasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing when no creature card is in hand as it resolves")
     void doesNothingWhenNoCreatureCardsRemainInHand() {
         addCreatureReady(player1, new FuelTankFeaster());
         harness.setHand(player1, List.of(new CrawWurm()));
@@ -117,6 +124,7 @@ class FuelTankFeasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger in an opponent's first main phase")
     void doesNotTriggerDuringOpponentsFirstMainPhase() {
         addCreatureReady(player1, new FuelTankFeaster());
         harness.setHand(player1, List.of(new CrawWurm()));
@@ -127,6 +135,7 @@ class FuelTankFeasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger in the second main phase")
     void doesNotTriggerDuringSecondMainPhase() {
         addCreatureReady(player1, new FuelTankFeaster());
         harness.setHand(player1, List.of(new CrawWurm()));
@@ -143,6 +152,7 @@ class FuelTankFeasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The reduction lowers only generic mana, never colored mana")
     void reductionsCannotPayColoredManaCosts() {
         addCreatureReady(player1, new FuelTankFeaster());
         addCreatureReady(player1, new FuelTankFeaster());
@@ -163,6 +173,7 @@ class FuelTankFeasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The reduction stays with the card on later turns")
     void reductionPersistsAndAccumulatesOnLaterTurns() {
         addCreatureReady(player1, new FuelTankFeaster());
         harness.setHand(player2, List.of());
@@ -184,6 +195,7 @@ class FuelTankFeasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its mana ability can't be activated while it is summoning sick")
     void manaAbilityCannotBeActivatedWhileSummoningSick() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -195,6 +207,7 @@ class FuelTankFeasterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A noncreature card with a greater mana value is ignored")
     void ignoresNoncreatureCardsWithGreaterManaValue() {
         addCreatureReady(player1, new FuelTankFeaster());
         harness.setHand(player1, List.of(new TimeStretch(), new CrawWurm()));

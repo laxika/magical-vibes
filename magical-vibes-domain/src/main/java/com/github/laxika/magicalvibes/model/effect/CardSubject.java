@@ -36,7 +36,8 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         CardSubject.TargetExiledCard, CardSubject.TopOfGraveyard, CardSubject.InHand, CardSubject.InLibrary,
         CardSubject.TopmostInLibrary, CardSubject.InCommandZone, CardSubject.ExiledAsCost, CardSubject.Voted,
         CardSubject.Owned, CardSubject.OutsideTheGame, CardSubject.TargetGraveyardCards, CardSubject.CardsOf,
-        CardSubject.SourceObjectCard, CardSubject.OutsideTheBattlefield, CardSubject.LinkedChosen {
+        CardSubject.SourceObjectCard, CardSubject.OutsideTheBattlefield, CardSubject.LinkedChosen,
+        CardSubject.Beheld {
 
     /** Whether this subject declares a target, chosen as the spell or ability is put on the stack. */
     default boolean declaresTarget() {
@@ -187,6 +188,15 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      * that has left exile since still counts (Soulflayer).
      */
     record ExiledAsCost() implements CardSubject {
+    }
+
+    /**
+     * "If a Dragon creature was beheld, it perpetually gets +2/+2": the object beheld to pay the spell's behold cost
+     * (CR 701.4a), the physical card of the permanent chosen while it is still that permanent on the battlefield, or the
+     * card revealed from the hand while it is still in that hand stay; nothing once it has left (CR 400.7) or when no
+     * object was beheld. Only for the perpetual verbs, like {@link CardsOf}: it may name a permanent's card.
+     */
+    record Beheld() implements CardSubject {
     }
 
     /**

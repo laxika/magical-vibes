@@ -7671,6 +7671,10 @@ public class SpellCastingService {
                     gameData.stack.getLast().setBeholdPower(beholdPowerSnapshot.power());
                     gameData.stack.getLast().setBeholdPermanentId(beholdPowerSnapshot.permanentId());
                     gameData.stack.getLast().setBeholdCardId(beholdPowerSnapshot.cardId());
+                    if (beholdPowerSnapshot.cardId() != null) {
+                        gameData.stack.getLast().setBeholdCardHandEntryVersion(
+                                gameData.handEntryVersions.getOrDefault(beholdPowerSnapshot.cardId(), 0L));
+                    }
                 }
                 gameData.stack.getLast().setRevealCardFromHandCostPaid(
                         isRevealCardFromHandCostPaid(additionalCosts, paymentCostSelection));

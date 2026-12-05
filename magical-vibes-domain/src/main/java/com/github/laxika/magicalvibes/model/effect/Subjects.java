@@ -494,6 +494,15 @@ public final class Subjects {
         return new CardSubject.SourceObjectCard();
     }
 
+    /**
+     * "It" of "if a Dragon creature was beheld, it perpetually gets +2/+2": the permanent's card or the hand card beheld
+     * to pay the spell's behold cost, while it is still that object ({@link CardSubject.Beheld}); only for the perpetual
+     * verbs.
+     */
+    public static CardSubject beheld() {
+        return new CardSubject.Beheld();
+    }
+
     /** "This card" in an ability that works from a graveyard. */
     public static CardSubject sourceCard() {
         return new CardSubject.SourceCard();
@@ -949,6 +958,15 @@ public final class Subjects {
      */
     public static PermanentSubject blockersOf(PermanentSubject blocked, PermanentPredicate filter) {
         return new PermanentSubject.BlockersOf(blocked, filter);
+    }
+
+    /**
+     * "Those creatures" of "whenever [it] blocks or becomes blocked by one or more creatures": the permanents a permanent
+     * {@code creatures} names blocked or was blocked by in this combat, on the battlefield now, whether or not they are
+     * still in combat ({@code combatOpponentsOf(triggering())}, Godsend).
+     */
+    public static PermanentSubject combatOpponentsOf(PermanentSubject creatures) {
+        return new PermanentSubject.CombatOpponentsOf(creatures);
     }
 
     /**

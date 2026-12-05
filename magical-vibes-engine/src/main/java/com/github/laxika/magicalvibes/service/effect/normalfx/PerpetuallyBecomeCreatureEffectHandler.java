@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.PerpetuallyBecomeCreatureEffe
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyGrantCardCharacteristicsEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -20,7 +21,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/** "It perpetually becomes a 2/1 Rat creature in addition to its other types": the source permanent's card. */
+/**
+ * "It perpetually becomes a 2/1 Rat creature in addition to its other types": the source permanent's card, or each card
+ * the effect's subject names, logged as {@link PerpetualChangeLog} says.
+ */
 @Component
 @RequiredArgsConstructor
 public class PerpetuallyBecomeCreatureEffectHandler implements NormalEffectHandlerBean {
@@ -29,6 +33,7 @@ public class PerpetuallyBecomeCreatureEffectHandler implements NormalEffectHandl
     private final DurationClock durationClock;
     private final GameLogService gameLogService;
     private final UnattachTriggerSupport unattachTriggerSupport;
+    private final SubjectResolutionService subjectResolutionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -38,6 +43,17 @@ public class PerpetuallyBecomeCreatureEffectHandler implements NormalEffectHandl
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         PerpetuallyBecomeCreatureEffect become = (PerpetuallyBecomeCreatureEffect) effect;
+        String change = " perpetually becomes a " + become.power() + "/" + become.toughness() + " "
+                + become.subtype().getDisplayName() + " creature in addition to its other types.";
+        if (become.cards() != null) {
+            List<SubjectResolutionService.LocatedCard> located =
+                    subjectResolutionService.locatedCards(gameData, entry, become, become.cards());
+            located.forEach(card -> become(gameData, card.card().getId(), become.power(), become.toughness(),
+                    become.subtype()));
+            PerpetualChangeLog.log(gameLogService, subjectResolutionService, gameData, entry, become, become.cards(),
+                    located, change);
+            return;
+        }
         Permanent source = entry.getSourcePermanentId() == null
                 ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         if (source == null) {
@@ -56,9 +72,7 @@ public class PerpetuallyBecomeCreatureEffectHandler implements NormalEffectHandl
             durationClock.sourceUnattached(gameData, source.getId());
         }
 
-        gameLogService.append(gameData, GameLog.cardThen(physical,
-                " perpetually becomes a " + become.power() + "/" + become.toughness() + " "
-                        + become.subtype().getDisplayName() + " creature in addition to its other types."));
+        gameLogService.append(gameData, GameLog.cardThen(physical, change));
     }
 
     /**

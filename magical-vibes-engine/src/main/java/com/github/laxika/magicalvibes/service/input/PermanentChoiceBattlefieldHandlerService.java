@@ -490,16 +490,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
-    public void handleExileCombatOpponent(GameData gameData, UUID permanentId,
-                                          PermanentChoiceContext.ExileCombatOpponent context) {
-        Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-        if (target != null) {
-            exileSupport.exilePermanentAndTrackWithSource(
-                    gameData, target, context.sourcePermanentId(), context.sourceCard());
-        }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
     public void handleMeldPartnerChoice(GameData gameData, UUID permanentId,
                                         PermanentChoiceContext.MeldPartnerChoice context) {
         meldWithNamedCreatureEffectHandler.completeMeldPartnerChoice(gameData, permanentId, context);

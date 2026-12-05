@@ -105,6 +105,7 @@ class GodsendTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Equip {3} attaches it to a creature you control")
     void equipPaysThreeManaAndAttachesToOwnCreature() {
         Permanent godsend = harness.addToBattlefieldAndReturn(player1, new Godsend());
         Permanent creature = addCreatureReady(player1, new PensiveMinotaur());
@@ -119,6 +120,7 @@ class GodsendTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Equip can't target an opponent's creature")
     void equipCannotTargetOpponentsCreature() {
         Permanent godsend = harness.addToBattlefieldAndReturn(player1, new Godsend());
         Permanent creature = addCreatureReady(player2, new PensiveMinotaur());
@@ -130,6 +132,7 @@ class GodsendTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent can't cast a spell with the same name as a card exiled with it")
     void opponentCannotCastSameNameAsExiledCard() {
         exileMinotaurWithGodsend();
         prepareMinotaurCast(player2);
@@ -141,6 +144,7 @@ class GodsendTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its controller can cast a spell with the same name as a card exiled with it")
     void godsendControllerCanCastSameNameAsExiledCard() {
         exileMinotaurWithGodsend();
         prepareMinotaurCast(player1);
@@ -152,6 +156,7 @@ class GodsendTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The restriction ends once the exiled card leaves exile")
     void cardLeavingExileEndsNameRestriction() {
         Permanent godsend = exileMinotaurWithGodsend();
         gd.removeFromExile(gd.getCardsExiledByPermanent(godsend.getId()).getFirst().getId());
@@ -163,6 +168,7 @@ class GodsendTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Godsend that returns is a new object with no restriction from the old one")
     void newGodsendDoesNotInheritOldGodsendsNameRestriction() {
         Permanent godsend = exileMinotaurWithGodsend();
         harness.setHand(player1, List.of(new ConsignToDust()));
@@ -179,6 +185,7 @@ class GodsendTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiles a hexproof blocker, as the ability doesn't target")
     void exileDoesNotTargetHexproofBlocker() {
         Permanent attacker = addCreatureReady(player1, new PensiveMinotaur());
         Permanent godsend = harness.addToBattlefieldAndReturn(player1, new Godsend());
@@ -196,6 +203,7 @@ class GodsendTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("When the equipped creature blocks, it exiles the blocked attacker")
     void blockingCreatureExilesAttacker() {
         Permanent attacker = addCreatureReady(player1, new PensiveMinotaur());
         attacker.setAttacking(true);
@@ -213,6 +221,7 @@ class GodsendTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Godsend's controller chooses even when an opponent controls the equipped creature")
     void godsendControllerChoosesEvenWhenOpponentControlsEquippedCreature() {
         Permanent attacker = addCreatureReady(player1, new PensiveMinotaur());
         attacker.setAttacking(true);
@@ -232,6 +241,7 @@ class GodsendTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The trigger still exiles after Godsend is destroyed, with no restriction left")
     void triggerStillExilesAfterGodsendIsDestroyed() {
         Permanent attacker = addCreatureReady(player1, new PensiveMinotaur());
         Permanent godsend = harness.addToBattlefieldAndReturn(player1, new Godsend());
@@ -256,6 +266,7 @@ class GodsendTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The restriction lets an opponent cast a spell with a different name")
     void restrictionAllowsOpponentToCastDifferentName() {
         exileMinotaurWithGodsend();
         harness.forceActivePlayer(player2);
@@ -270,6 +281,7 @@ class GodsendTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can exile a blocker that stopped being a creature before the trigger resolved")
     void canExileBlockerThatStoppedBeingCreatureBeforeResolution() {
         Permanent attacker = addCreatureReady(player1, new PensiveMinotaur());
         Permanent godsend = harness.addToBattlefieldAndReturn(player1, new Godsend());
@@ -282,6 +294,25 @@ class GodsendTest extends BaseCardTest {
         Permanent song = harness.addToBattlefieldAndReturn(player1, new SongOfTheDryads());
         song.setAttachedTo(blocker.getId());
         assertThat(gqs.isCreature(gd, blocker)).isFalse();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(blocker);
+        assertThat(gd.getCardsExiledByPermanent(godsend.getId())).containsExactly(blocker.getOriginalCard());
+    }
+
+    @Test
+    @DisplayName("Can still exile one of those creatures after the equipped creature left the battlefield")
+    void exilesAfterEquippedCreatureLeft() {
+        Permanent attacker = addCreatureReady(player1, new PensiveMinotaur());
+        Permanent godsend = harness.addToBattlefieldAndReturn(player1, new Godsend());
+        godsend.setAttachedTo(attacker.getId());
+        attacker.setAttacking(true);
+        Permanent blocker = addCreatureReady(player2, new PensiveMinotaur());
+        prepareDeclareBlockers(player1);
+        gs.declareBlockers(gd, player2, List.of(new BlockerAssignment(0, 0)));
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, attacker));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 

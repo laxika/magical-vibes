@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class WildgroveSummonerTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Forest cards in hand and library perpetually become 3/4 Treefolk creatures with reach and haste")
     void perpetuallyTurnsForestsInHandAndLibraryIntoTreefolk() {
         harness.setHand(player1, List.of(new Forest()));
         harness.setLibrary(player1, List.of(new DryadArbor(), new Island()));
@@ -48,7 +50,24 @@ class WildgroveSummonerTest extends BaseCardTest {
     }
 
     @Test
-    @org.junit.jupiter.api.DisplayName("A Clone of an animated Forest copies the printed Forest, not the perpetual Treefolk (CR 707.2)")
+    @DisplayName("The log names no Forest card in the hand or library (CR 400.2)")
+    void logNamesNoHiddenCard() {
+        harness.setHand(player1, List.of(new Forest()));
+        harness.setLibrary(player1, List.of(new Forest()));
+
+        harness.enterBattlefieldAndReturn(player1, new WildgroveSummoner());
+        resolveAllTriggers();
+
+        assertThat(gd.gameLog).anyMatch(line -> line.plainText().equals("Each affected card in "
+                + player1.getUsername() + "'s hand perpetually becomes a 3/4 Treefolk creature in addition to its"
+                + " other types."));
+        assertThat(gd.gameLog).anyMatch(line -> line.plainText().equals("Each affected card in "
+                + player1.getUsername() + "'s library perpetually gains haste and reach."));
+        assertThat(gd.gameLog).noneMatch(line -> line.plainText().startsWith("Forest"));
+    }
+
+    @Test
+    @DisplayName("A Clone of an animated Forest copies the printed Forest, not the perpetual Treefolk (CR 707.2)")
     @CardUsed(com.github.laxika.magicalvibes.cards.c.Clone.class)
     void cloneOfAnimatedForestIsOnlyAForest() {
         harness.setHand(player1, List.of(new Forest()));
@@ -74,6 +93,7 @@ class WildgroveSummonerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its death trigger seeks two Forest cards onto the battlefield")
     void deathTriggerSeeksUpToTwoForestsOntoTheBattlefield() {
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Island()));
         Permanent summoner = harness.addToBattlefieldAndReturn(player1, new WildgroveSummoner());
@@ -89,6 +109,7 @@ class WildgroveSummonerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its death trigger puts the only Forest card in the library onto the battlefield")
     void deathTriggerPutsTheOnlyAvailableForestOntoTheBattlefield() {
         harness.setLibrary(player1, List.of(new Island(), new Forest(), new Island()));
         Permanent summoner = harness.addToBattlefieldAndReturn(player1, new WildgroveSummoner());
@@ -104,6 +125,7 @@ class WildgroveSummonerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its death trigger leaves a library with no Forest card unchanged")
     void deathTriggerWithNoForestsLeavesLibraryUnchanged() {
         Card island = new Island();
         harness.setLibrary(player1, List.of(island));
@@ -118,6 +140,7 @@ class WildgroveSummonerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Forests it animated keep the changes when sought onto the battlefield")
     void deathTriggerPutsPerpetuallyAnimatedForestsOntoTheBattlefield() {
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
         Permanent summoner = harness.enterBattlefieldAndReturn(player1, new WildgroveSummoner());
@@ -140,7 +163,7 @@ class WildgroveSummonerTest extends BaseCardTest {
     }
 
     @Test
-    @org.junit.jupiter.api.DisplayName("Forests sought onto the battlefield pass through the hand, but have left it before a hand trigger's boost resolves (CR 400.7)")
+    @DisplayName("Forests sought onto the battlefield pass through the hand, but have left it before a hand trigger's boost resolves (CR 400.7)")
     void seekingAnimatedForestsOntoTheBattlefieldLeavesTheHandBeforeAHandTriggerResolves() {
         harness.addToBattlefield(player1, new VolatileRift());
         harness.setLibrary(player1, List.of(new Forest(), new Forest()));
@@ -160,6 +183,7 @@ class WildgroveSummonerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Changes no opponent's card and no Forest outside your hand and library")
     void animationDoesNotAffectOpponentsCardsOrOtherZones() {
         harness.setHand(player2, List.of(new Forest()));
         harness.setLibrary(player2, List.of(new Forest()));
@@ -189,6 +213,7 @@ class WildgroveSummonerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An animated Forest keeps its changes after dying and returning")
     void animatedForestKeepsItsChangesAfterDyingAndReturning() {
         harness.setHand(player1, List.of(new Forest()));
         harness.enterBattlefieldAndReturn(player1, new WildgroveSummoner());

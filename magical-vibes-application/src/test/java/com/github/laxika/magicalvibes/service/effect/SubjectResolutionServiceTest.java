@@ -30,6 +30,8 @@ import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardHasGreatestManaValueAmongCardsPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -413,6 +415,46 @@ class SubjectResolutionServiceTest extends BaseCardTest {
 
             assertThat(predicates.matchesCardPredicate(new HillGiant(), bound, null, gd, player1.getId())).isTrue();
             assertThat(predicates.matchesCardPredicate(new Forest(), bound, null, gd, player1.getId())).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("cardsInYourHand(filter) with a greatest-mana-value-among filter")
+    class GreatestManaValueAmongCards {
+
+        private CardSubject greatestCreatureCards() {
+            CardPredicate creature = new CardTypePredicate(CardType.CREATURE);
+            return Subjects.cardsInYourHand(new CardAllOfPredicate(List.of(creature,
+                    new CardHasGreatestManaValueAmongCardsPredicate(Subjects.cardsInYourHand(creature)))));
+        }
+
+        @Test
+        @DisplayName("Names only the creature card with the greatest mana value, a noncreature card not compared")
+        void namesTheGreatest() {
+            Card giant = new HillGiant();
+            harness.setHand(player1, List.of(new GrizzlyBears(), giant, new Forest()));
+
+            assertThat(subjects.cards(gd, entry(player1, null, null), EFFECT, greatestCreatureCards()))
+                    .containsExactly(giant);
+        }
+
+        @Test
+        @DisplayName("Names every creature card tied for the greatest mana value")
+        void namesEachTiedCard() {
+            Card first = new GrizzlyBears();
+            Card second = new RuneclawBear();
+            harness.setHand(player1, List.of(first, second, new Forest()));
+
+            assertThat(subjects.cards(gd, entry(player1, null, null), EFFECT, greatestCreatureCards()))
+                    .containsExactlyInAnyOrder(first, second);
+        }
+
+        @Test
+        @DisplayName("Names nothing when the cards it compares among are none")
+        void namesNothingWithoutCreatureCards() {
+            harness.setHand(player1, List.of(new Forest()));
+
+            assertThat(subjects.cards(gd, entry(player1, null, null), EFFECT, greatestCreatureCards())).isEmpty();
         }
     }
 

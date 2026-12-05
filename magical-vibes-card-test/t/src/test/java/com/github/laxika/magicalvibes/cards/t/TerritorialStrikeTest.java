@@ -50,8 +50,8 @@ class TerritorialStrikeTest extends BaseCardTest {
         assertThat(gd.perpetualCardPowerToughnessModifiers)
                 .containsEntry(dragon.getId(), new CardPowerToughnessModifier(2, 2))
                 .doesNotContainKey(target.getCard().getId());
-        assertThat(gameLogContains("A card in " + player1.getUsername() + "'s hand perpetually gets +2/+2."))
-                .isTrue();
+        assertThat(gameLogContains("Each affected card in " + player1.getUsername()
+                + "'s hand perpetually gets +2/+2.")).isTrue();
     }
 
     @Test
@@ -69,6 +69,37 @@ class TerritorialStrikeTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, dragon)).isEqualTo(7);
         assertThat(gqs.getEffectiveToughness(gd, dragon)).isEqualTo(7);
         assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(target.getCard().getId());
+    }
+
+    @Test
+    @DisplayName("A beheld Dragon card that left the hand and came back is a new object and gets nothing (CR 400.7)")
+    void beheldCardThatLeftTheHandIsNotBoosted() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        ShivanDragon dragon = new ShivanDragon();
+        harness.setHand(player1, List.of(new TerritorialStrike(), dragon));
+        addMana();
+
+        harness.castInstantWithBehold(player1, 0, target.getId(), List.of(), List.of(1));
+        gd.playerHands.get(player1.getId()).remove(dragon);
+        gd.addCardToHand(player1.getId(), dragon);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
+        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(dragon.getId());
+    }
+
+    @Test
+    @DisplayName("A beheld Dragon that is the destroyed target has left the battlefield and gets nothing")
+    void beheldDragonDestroyedByTheSpellIsNotBoosted() {
+        Permanent dragon = harness.addToBattlefieldAndReturn(player1, new ShivanDragon());
+        harness.setHand(player1, List.of(new TerritorialStrike()));
+        addMana();
+
+        harness.castInstantWithBehold(player1, 0, dragon.getId(), List.of(dragon.getId()), List.of());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(dragon);
+        assertThat(gd.perpetualCardPowerToughnessModifiers).doesNotContainKey(dragon.getCard().getId());
     }
 
     @Test

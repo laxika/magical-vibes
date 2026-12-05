@@ -537,6 +537,21 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps the card revealed for a spell's behold cost and the hand stay it was revealed in")
+    void deepCopyKeepsBeheldHandCard() {
+        StackEntry spell = TestStackDoor.triggered(new SerraAngel(), player1.getId(), "Spell", List.of());
+        UUID beheldId = UUID.randomUUID();
+        spell.setBeholdCardId(beheldId);
+        spell.setBeholdCardHandEntryVersion(3);
+        gd.stack.add(spell);
+
+        GameData copy = gd.simulationCopy();
+
+        assertThat(copy.stack.getFirst().getBeholdCardId()).isEqualTo(beheldId);
+        assertThat(copy.stack.getFirst().getBeholdCardHandEntryVersion()).isEqualTo(3);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps how many of its controller's upkeeps began since a permanent came under control")
     void deepCopyPreservesControllerUpkeepsSinceControlled() {
         Permanent origPerm = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
