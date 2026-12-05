@@ -31,20 +31,23 @@ class DubiousChallengeTest extends BaseCardTest {
 
         castDubiousChallenge();
 
-        PendingInteraction.LibraryRevealChoice controllerChoice =
-                gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
+        PendingInteraction.MultiGraveyardChoice controllerChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(controllerChoice.playerId()).isEqualTo(player1.getId());
-        assertThat(controllerChoice.validCardIds()).containsExactlyInAnyOrder(
-                opponentCreature.getId(), controllerCreature.getId());
+        assertThat(controllerChoice.maxCount()).isEqualTo(2);
+        assertThat(controllerChoice.cards()).containsExactlyInAnyOrder(opponentCreature, controllerCreature);
 
         harness.handleMultipleCardsChosen(player1, List.of(
                 opponentCreature.getId(), controllerCreature.getId()));
 
-        PendingInteraction.LibraryRevealChoice opponentChoice =
-                gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
+        PendingInteraction.MultiGraveyardChoice opponentChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(opponentChoice.playerId()).isEqualTo(player2.getId());
-        assertThat(opponentChoice.validCardIds()).containsExactlyInAnyOrder(
-                opponentCreature.getId(), controllerCreature.getId());
+        assertThat(opponentChoice.maxCount()).isEqualTo(1);
+        assertThat(opponentChoice.cards()).containsExactlyInAnyOrder(opponentCreature, controllerCreature);
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .containsExactlyInAnyOrder(opponentCreature, controllerCreature);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(8);
 
         harness.handleMultipleCardsChosen(player2, List.of(opponentCreature.getId()));
 
@@ -106,6 +109,18 @@ class DubiousChallengeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The spell cannot be cast without targeting an opponent")
+    void cannotBeCastWithoutATarget() {
+        harness.setHand(player1, List.of(new DubiousChallenge()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        assertThatThrownBy(() -> harness.castSorcery(player1, 0, 0))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("The controller may exile no creature cards, leaving the library shuffled")
     void controllerMayExileNoCreatures() {
         Card creature = new GrizzlyBears();
         List<Card> library = List.of(creature, new Forest());
@@ -122,6 +137,7 @@ class DubiousChallengeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The opponent may take the only exiled creature from a short library")
     void opponentMayTakeTheOnlyExiledCreatureFromAShortLibrary() {
         Card creature = new GrizzlyBears();
         Card land = new Forest();
@@ -141,6 +157,7 @@ class DubiousChallengeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only creature cards among the top ten may be exiled")
     void cannotChooseCreaturesBelowTheTopTenOrNoncreatureCards() {
         Card topCreature = new GrizzlyBears();
         Card eleventhCreature = new GrizzlyBears();
@@ -164,6 +181,7 @@ class DubiousChallengeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The controller exiles at most two cards and the opponent takes at most one")
     void neitherPlayerMayExceedTheirSelectionLimit() {
         Card first = new GrizzlyBears();
         Card second = new GrizzlyBears();
@@ -189,6 +207,7 @@ class DubiousChallengeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty library is still shuffled, triggering shuffle abilities")
     void emptyLibraryStillTriggersShuffleAbilities() {
         harness.addToBattlefield(player2, new PsychicSurgery());
         harness.setLibrary(player1, List.of());

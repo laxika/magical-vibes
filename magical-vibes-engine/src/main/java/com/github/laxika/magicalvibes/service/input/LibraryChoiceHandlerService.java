@@ -30,7 +30,6 @@ import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingAllureOfTheUnknownChoice;
-import com.github.laxika.magicalvibes.model.PendingDubiousChallengeChoice;
 import com.github.laxika.magicalvibes.model.PendingEachPlayerLibraryExile;
 import com.github.laxika.magicalvibes.model.PendingGuildFeud;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -3470,17 +3469,6 @@ public class LibraryChoiceHandlerService
             return;
         }
 
-        PendingDubiousChallengeChoice dubiousChallenge =
-                gameData.pollPendingInteraction(PendingDubiousChallengeChoice.class);
-        if (dubiousChallenge != null) {
-            if (dubiousChallenge.exiledCards().isEmpty()) {
-                handleDubiousChallengeInitialChoice(gameData, allRevealedCards, cardIds, dubiousChallenge);
-            } else {
-                handleDubiousChallengeOpponentChoice(gameData, allRevealedCards, cardIds, dubiousChallenge);
-            }
-            return;
-        }
-
         // Endless Horizons upkeep: controller chose which card exiled with the source to return.
         if (gameData.hasPendingInteraction(PendingReturnExiledWithSourceCard.class)) {
             handleReturnExiledWithSourceCard(gameData, allRevealedCards, cardIds, controllerId);
@@ -3979,91 +3967,6 @@ public class LibraryChoiceHandlerService
                 player.getUsername() + " chooses ", chosenCard,
                 " to put on the bottom of " + targetName + "'s library."));
         finishSearchAndResume(gameData);
-    }
-
-    private void handleDubiousChallengeInitialChoice(
-            GameData gameData, List<Card> allRevealedCards, List<UUID> selectedCardIds,
-            PendingDubiousChallengeChoice pending) {
-        Set<UUID> selectedIds = new HashSet<>(selectedCardIds);
-        List<Card> selectedCards = allRevealedCards.stream()
-                .filter(card -> selectedIds.contains(card.getId()))
-                .toList();
-        List<Card> deck = gameData.playerDecks.get(pending.controllerId());
-
-        for (Card card : selectedCards) {
-            deck.removeIf(libraryCard -> libraryCard.getId().equals(card.getId()));
-            exileService.exileCard(gameData, pending.controllerId(), card);
-        }
-        LibraryShuffleHelper.shuffleLibrary(gameData, pending.controllerId());
-
-        String controllerName = gameData.playerIdToName.get(pending.controllerId());
-        if (selectedCards.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(
-                    controllerName + " exiles no creature cards with Dubious Challenge. Library is shuffled."));
-            finishSearchAndResume(gameData);
-            return;
-        }
-
-        gameData.queueInteraction(new PendingDubiousChallengeChoice(
-                pending.controllerId(), pending.opponentId(), selectedCards));
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibraryRevealChoice(
-                pending.opponentId(), selectedCards, selectedCards.stream().map(Card::getId).toList(),
-                false, false, false, false, false, 0, null, 1,
-                "You may choose one of these exiled cards to put onto the battlefield under your control.",
-                0, false));
-        gameLogService.append(gameData,
-                appendCards(GameLog.builder().text(controllerName + " exiles "), selectedCards)
-                        .text(" with Dubious Challenge.").build());
-    }
-
-    private void handleDubiousChallengeOpponentChoice(
-            GameData gameData, List<Card> allExiledCards, List<UUID> selectedCardIds,
-            PendingDubiousChallengeChoice pending) {
-        Set<UUID> selectedIds = new HashSet<>(selectedCardIds);
-        List<Card> opponentCards = allExiledCards.stream()
-                .filter(card -> selectedIds.contains(card.getId()))
-                .toList();
-        List<Card> controllerCards = allExiledCards.stream()
-                .filter(card -> !selectedIds.contains(card.getId()))
-                .toList();
-
-        putDubiousChallengeCardsOntoBattlefield(gameData, opponentCards, pending.opponentId());
-        putDubiousChallengeCardsOntoBattlefield(gameData, controllerCards, pending.controllerId());
-
-        performStateBasedActionsIfResolutionComplete(gameData);
-        finishSearchAndResume(gameData);
-    }
-
-    private void putDubiousChallengeCardsOntoBattlefield(
-            GameData gameData, List<Card> cards, UUID controllerId) {
-        List<Card> cardsToEnter = cards.stream()
-                .filter(card -> gameData.removeFromExile(card.getId()))
-                .toList();
-        if (cardsToEnter.isEmpty()) {
-            return;
-        }
-
-        Set<CardType> enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
-        List<Permanent> batch = new ArrayList<>();
-        String controllerName = gameData.playerIdToName.get(controllerId);
-        for (Card card : cardsToEnter) {
-            Permanent permanent = new Permanent(card);
-            permanent.setEnteredFromExile(true);
-            battlefieldEntryService.putPermanentOntoBattlefield(
-                    gameData, controllerId, permanent, enterTappedTypes, batch);
-            batch.add(permanent);
-            gameLogService.append(gameData, GameLog.entersBattlefieldUnder(card, controllerName));
-            if (card.hasType(CardType.PLANESWALKER) && card.getLoyalty() != null) {
-                permanent.setSummoningSick(false);
-            }
-        }
-
-        for (Card card : cardsToEnter) {
-            if (card.hasType(CardType.CREATURE)) {
-                battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, controllerId,
-                        card, null, false);
-            }
-        }
     }
 
     /**

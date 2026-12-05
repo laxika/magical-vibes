@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.PendingMemoriesReturningChoice;
 import com.github.laxika.magicalvibes.model.PendingKnowledgePoolCast;
 import com.github.laxika.magicalvibes.model.PendingHostileNegotiations;
 import com.github.laxika.magicalvibes.model.PendingEachPlayerLibraryExile;
-import com.github.laxika.magicalvibes.model.PendingDubiousChallengeChoice;
 import com.github.laxika.magicalvibes.model.PendingBendOrBreak;
 import com.github.laxika.magicalvibes.model.PendingGuildFeud;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
@@ -85,7 +84,6 @@ class PendingInteractionContractTest {
             PendingMemoriesReturningChoice.class,
             PendingMakeAnExample.class,
             PendingReturnExiledWithSourceCard.class,
-            PendingDubiousChallengeChoice.class,
             PendingPortalPileSearch.class,
             PendingKarnRestart.class,
             PendingKnowledgePoolCast.class,
