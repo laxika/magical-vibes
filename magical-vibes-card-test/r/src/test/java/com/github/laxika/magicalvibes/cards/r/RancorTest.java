@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.b.BallLightning;
 import com.github.laxika.magicalvibes.cards.g.GhituSlinger;
 import com.github.laxika.magicalvibes.cards.g.GiantCockroach;
 import com.github.laxika.magicalvibes.cards.g.GrimMonolith;
@@ -18,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Rancor.class, GiantCockroach.class, GhituSlinger.class, GrimMonolith.class})
+@CardUsed({Rancor.class, GiantCockroach.class, GhituSlinger.class, GrimMonolith.class, BallLightning.class})
 class RancorTest extends BaseCardTest {
 
     @Test
@@ -89,6 +90,26 @@ class RancorTest extends BaseCardTest {
         harness.castCreature(player2, 0, creature.getId());
         resolveAllTriggers();
 
+        harness.assertNotOnBattlefield(player1, "Rancor");
+        harness.assertInHand(player1, "Rancor");
+        harness.assertNotInGraveyard(player1, "Rancor");
+    }
+
+    @Test
+    @DisplayName("Rancor returns to its owner's hand when an ability sacrifices the enchanted creature")
+    void returnsToHandWhenEnchantedCreatureIsSacrificedByAnAbility() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new BallLightning());
+        attachRancor(player1, creature);
+        harness.forceActivePlayer(player1);
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.passUntil(player1, TurnStep.END_STEP);
+
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Ball Lightning");
         harness.assertNotOnBattlefield(player1, "Rancor");
         harness.assertInHand(player1, "Rancor");
         harness.assertNotInGraveyard(player1, "Rancor");

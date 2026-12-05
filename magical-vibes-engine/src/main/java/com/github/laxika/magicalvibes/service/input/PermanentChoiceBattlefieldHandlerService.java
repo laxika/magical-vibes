@@ -444,51 +444,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
-    public void handleReattachSourceAuraAfterSacrifice(GameData gameData, UUID permanentId,
-                                                       PermanentChoiceContext.ReattachSourceAuraAfterSacrifice ctx) {
-        Permanent aura = gameQueryService.findPermanentById(gameData, ctx.auraPermanentId());
-        if (aura == null) {
-            throw new IllegalStateException("Aura permanent no longer exists");
-        }
-
-        Permanent newTarget = gameQueryService.findPermanentById(gameData, permanentId);
-        if (newTarget == null) {
-            throw new IllegalStateException("Target permanent no longer exists");
-        }
-
-        // Sacrifice the enchanted permanent, then move the Aura onto the chosen creature or land.
-        if (ctx.permanentToSacrificeId() != null) {
-            Permanent toSacrifice = gameQueryService.findPermanentById(gameData, ctx.permanentToSacrificeId());
-            if (toSacrifice == null || gameQueryService.cantBeSacrificed(gameData, toSacrifice)) {
-                // Nothing is sacrificed, so nothing after this may stop the completion to be redone.
-                gameData.deathReplacementsCanRerunEffect = false;
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-                return;
-            }
-            UUID controllerId = gameQueryService.findPermanentController(gameData, toSacrifice.getId());
-            if (!destructionSupport.sacrificeAndLog(gameData, toSacrifice, controllerId).left()) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-                return;
-            }
-            if (gameData.pendingEffectResolutionEntry != null) {
-                gameData.pendingEffectResolutionEntry.setSacrificedCard(toSacrifice.getCard());
-            }
-        }
-
-        durationClock.sourceUnattached(gameData, aura.getId());
-        aura.setAttachedTo(permanentId);
-        // CR 613.7e: an Aura receives a new timestamp each time it becomes attached.
-        aura.setTimestamp(gameData.nextTimestamp());
-        gameLogService.append(gameData, GameLog.cardTextCard(aura.getCard(), " is now attached to ", newTarget.getCard(), "."));
-        log.info("Game {} - {} reattached to {} after sacrifice", gameData.id,
-                aura.getCard().getName(), newTarget.getCard().getName());
-
-        gameData.rulesEvents.occur(new AttachmentEvent.AuraAttached(aura, permanentId));
-
-        permanentRemovalService.removeOrphanedAuras(gameData);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
     public void handlePutCounterOnEitherTarget(GameData gameData, UUID permanentId,
                                                 PermanentChoiceContext.PutCounterOnEitherTarget context) {
         putCounterOnEitherTargetEffectHandler.continueCounterPlacement(gameData, permanentId, context);

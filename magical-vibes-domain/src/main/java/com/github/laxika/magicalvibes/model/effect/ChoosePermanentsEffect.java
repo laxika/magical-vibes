@@ -701,7 +701,8 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     /**
      * Only the candidates that every permanent {@code attachments} names could be attached to ("another permanent with
      * the same controller" that each of the Auras could enchant, Glamer Spinners' and Simic Guildmage's rulings); with
-     * no such attachment, none.
+     * no such attachment, none. A candidate an attachment is already attached to stays one (choosing it leaves the
+     * attachment there, CR 701.3b): "another permanent" excludes it through the candidates.
      */
     public ChoosePermanentsEffect thatCanHost(PermanentSubject attachments) {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,

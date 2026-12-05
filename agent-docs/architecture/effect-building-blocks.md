@@ -455,7 +455,10 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `ChoosePermanentsEffect` (`exactly`, `upTo`, `anyNumber`, `atRandom`, `chosenBy(player)`, `oneForEach`, `eachChoosesOne`, `eachChoosesOneOf` / `eachChoosesOneTheyDontControl` (`startingWith`, `eachMayChooseNone`, `offeringEachOnce`), `eachChooses` / `eachChoosesUpTo` / `eachChoosesAnyNumber`, `eachChoosesOneOfEach` / `eachChoosesUpToOneOfEach` (`offeringEachOnce`), `withTotalPowerAtMost`, `payingForEach` / `eachChoosesWhichToPayFor`, `forEachVote`, `toSacrifice()`
   (only candidates the chooser could sacrifice, CR 608.2d, 701.21a; a `MayEffect` it leads isn't asked when none could be,
   `ChoosePermanentsEffectHandler.couldSacrificeAny`), `toBeSacrificedBy(player)` (another player chooses which of their
-  permanents `player` sacrifices, "a land of an opponent's choice"), `thatCanBeAttachedTo` / `thatCanHost` / `thatCanHostOneOf`,
+  permanents `player` sacrifices, "a land of an opponent's choice"), `thatCanBeAttachedTo` / `thatCanHost` / `thatCanHostOneOf` (a host an attachment is already on stays a
+  candidate, CR 701.3b; "another permanent" is `except(candidates, targetDeclaredElsewhere())`, Glamer Spinners; "sacrifice it and
+  attach this Aura to a creature you control" is the sacrifice step + `thatCanHost(aura)` + the attach verb, Breath of Fury, Nettlevine
+  Blight, entry 16 C88),
   `keptApart()` (also records CHOOSE_APART, which the next CHOOSE step doesn't replace: two choices of one resolution read
   together, `thisWay(CHOOSE_APART)` the first and `thisWay(CHOOSE)` / `playersThisWay(CHOOSE)` the second; Risky Move,
   Lynde, Gilgamesh; entry 16 C39),

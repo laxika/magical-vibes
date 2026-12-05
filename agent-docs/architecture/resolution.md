@@ -107,7 +107,7 @@ Owner: the two registering handlers, `EventAbilitySupport.DelayedRecord`, `Stack
 Why: a bespoke exile-and-register handler forgot the stay and returned a card that had left and come back (CR 400.7).
 
 ### A removal step asks before anything leaves (CR 616.1)
-A step removes through `DepartureService.departAsStep`; on `Pending` the handler returns and is not run again, so what follows goes through `StepDepartureSupport`. `DestructionSupport.tryDestroyAndLog` / `sacrificeAndLog` never end a step.
+A step removes through `DepartureService.departAsStep`; on `Pending` the handler returns and is not run again, so what follows goes through `StepDepartureSupport`. `DestructionSupport.tryDestroyAndLog` / `sacrificeAndLog` never end a step. A step departure leaves an Aura it unattached on the battlefield until the next state-based check (CR 704.5m), so a later step of the resolution can attach it elsewhere.
 Owner: `DepartureService`, `StepDepartureSupport`.
 Why: replacements are chosen with everything still on the battlefield; nothing is done twice.
 

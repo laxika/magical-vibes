@@ -166,10 +166,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                           int tokenIndex, List<UUID> chosenEquipmentIds)
             implements PermanentChoiceContext {}
 
-    /** Nettlevine Blight: sacrifice {@code permanentToSacrificeId}, then reattach the source Aura
-     *  {@code auraPermanentId} onto the chosen creature or land. */
-    record ReattachSourceAuraAfterSacrifice(UUID auraPermanentId, UUID permanentToSacrificeId) implements PermanentChoiceContext {}
-
 
     /** Inventory Management: choose the creature for one selected Aura or Equipment. */
     record InventoryManagementAttachment(UUID controllerId, UUID attachmentId,
@@ -564,7 +560,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      * {@code UnlessAnswer} until every player has answered.
      */
     record AnyPlayerPaymentPick(UUID playerId) implements PermanentChoiceContext {}
-
 
     /**
      * An activated ability whose permanent-choice cost is being paid one choice at a time.

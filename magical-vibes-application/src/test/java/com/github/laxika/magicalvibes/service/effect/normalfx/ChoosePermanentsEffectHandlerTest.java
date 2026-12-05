@@ -276,6 +276,31 @@ class ChoosePermanentsEffectHandlerTest {
         assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE)).isEqualTo(StepOutcome.NONE);
     }
 
+    @Test
+    @DisplayName("A host the attachment is already attached to stays a candidate, so the player may leave it there")
+    void hostForKeepsTheCurrentHost() {
+        Permanent currentHost = land("Enchanted creature");
+        Permanent otherHost = land("Other creature");
+        Permanent aura = land("Aura");
+        aura.setAttachedTo(currentHost.getId());
+        ChoosePermanentsEffect choose = ChoosePermanentsEffect.exactly(1, Subjects.creaturesYouControl(),
+                "a creature you control").thatCanHost(Subjects.source());
+        StackEntry entry = entry(choose);
+        when(subjectResolutionService.permanents(gd, entry, choose, choose.candidates()))
+                .thenReturn(List.of(currentHost, otherHost));
+        when(subjectResolutionService.permanents(gd, entry, choose, Subjects.source()))
+                .thenReturn(List.of(aura));
+        when(equipSupport.canAttach(gd, aura, currentHost)).thenReturn(true);
+        when(equipSupport.canAttach(gd, aura, otherHost)).thenReturn(false);
+        when(gameQueryService.findPermanentController(gd, currentHost.getId())).thenReturn(controllerId);
+        when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(1);
+
+        handler.resolve(gd, entry, choose);
+
+        assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                .containsExactly(currentHost.getId());
+    }
+
     @Nested
     @DisplayName("Each player choosing")
     class EachPlayerChoosing {

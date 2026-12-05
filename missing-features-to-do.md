@@ -890,30 +890,6 @@ Don't commit.
 
 ---
 
-## 100. An Aura left unattached by a departure goes to the graveyard before state-based actions
-
-**Status:** open · **Found:** 2026-12-05, refactors entry 16 C83 (`SacrificeEnchantedPermanentAndReattachSourceAuraEffect`)
-
-**Failing tests:** none yet.
-
-**What the rules require.** An Aura that is not attached to an object or player is put into its owner's graveyard as a
-state-based action (CR 704.5m), which isn't checked while a spell or ability is resolving. `DepartureService.departAsStep`
-puts the unattached Auras into the graveyard as soon as the departure step finishes, so a later step of the same
-resolution can't reattach the Aura ("sacrifice enchanted creature, then attach this to a creature that player controls").
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 100: leave an Aura whose host departs mid-resolution on the battlefield unattached
-until the next state-based check (CR 704.5m — verify with get_rule), instead of DepartureService.departAsStep putting it
-into the graveyard when the step finishes. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then the departure and
-state-based action docs. Write failing tests first (a step after the sacrifice reattaches the Aura; Hateful Eidolon still
-sees the creature die enchanted), then fix and fold SacrificeEnchantedPermanentAndReattachSourceAuraEffect onto
-SacrificeSelfEffect + the attach verb (refactors entry 16). Run the departure-related card tests by FQCN. Don't commit.
-```
-
----
-
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

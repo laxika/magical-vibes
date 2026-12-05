@@ -28,8 +28,11 @@ public class GlamerSpinners extends Card {
         target(TargetFilters.permanent()).addTrigger(Triggers.enters(ObjectRelation.THIS),
                 DeclareTargetEffect.of(TargetPredicates.permanent()),
                 ChoosePermanentsEffect.exactly(1,
-                                Subjects.controlledBy(Subjects.controllerOf(Subjects.target()),
-                                        new PermanentTruePredicate()),
+                                Subjects.except(
+                                        Subjects.controlledBy(
+                                                Subjects.controllerOf(Subjects.targetDeclaredElsewhere()),
+                                                new PermanentTruePredicate()),
+                                        Subjects.targetDeclaredElsewhere()),
                                 "another permanent with the same controller")
                         .thatCanHost(auras),
                 new AttachSourceEquipmentToTargetCreatureEffect(auras, Subjects.thisWay(StepKind.CHOOSE)));

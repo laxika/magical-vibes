@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.g.GrayscaledGharial;
 import com.github.laxika.magicalvibes.cards.c.CourierHawk;
+import com.github.laxika.magicalvibes.cards.h.HatefulEidolon;
 import com.github.laxika.magicalvibes.cards.s.SeedSpark;
 import com.github.laxika.magicalvibes.cards.t.TheMasterMultiplied;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -20,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BreathOfFury.class, GrayscaledGharial.class, BatheInLight.class,
-        CourierHawk.class, SeedSpark.class, TheMasterMultiplied.class})
+        CourierHawk.class, SeedSpark.class, TheMasterMultiplied.class, HatefulEidolon.class})
 class BreathOfFuryTest extends BaseCardTest {
 
     @Test
@@ -157,28 +158,51 @@ class BreathOfFuryTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("An unsuccessful sacrifice does not reattach the Aura or grant an extra combat")
-    void cannotPaySacrificeWithProtectedCreatureToken() {
+    @DisplayName("A creature token that can't be sacrificed stays, Breath of Fury still moves, and no extra combat follows")
+    void unsuccessfulSacrificeStillAttaches() {
         GrayscaledGharial tokenCopy = new GrayscaledGharial();
         tokenCopy.setToken(true);
         Permanent attacker = addCreatureReady(player1, tokenCopy);
         Permanent otherCreature = addCreatureReady(player1, new GrayscaledGharial());
         otherCreature.tap();
-        harness.addToBattlefield(player1, new TheMasterMultiplied());
+        Permanent master = harness.addToBattlefieldAndReturn(player1, new TheMasterMultiplied());
         Permanent aura = attachBreath(attacker);
 
         dealCombatDamage();
 
-        assertThat(gd.interaction.activeInteraction()).isNull();
+        PendingInteraction.PermanentChoice choice =
+                (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
+        assertThat(choice.validIds())
+                .containsExactlyInAnyOrder(attacker.getId(), otherCreature.getId(), master.getId());
+        harness.handlePermanentChosen(player1, otherCreature.getId());
+
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(attacker, aura);
-        assertThat(aura.getAttachedTo()).isEqualTo(attacker.getId());
+        assertThat(aura.getAttachedTo()).isEqualTo(otherCreature.getId());
         assertThat(otherCreature.isTapped()).isTrue();
         assertThat(gd.additionalCombatPhasesOnly).isZero();
+    }
 
-        harness.withAutoStop(TurnStep.POSTCOMBAT_MAIN, harness::passBothPriorities);
+    @Test
+    @DisplayName("Hateful Eidolon sees the sacrificed creature die enchanted by Breath of Fury, which then moves")
+    void sacrificedCreatureDiesEnchanted() {
+        Permanent attacker = addCreatureReady(player1, new GrayscaledGharial());
+        Permanent nextAttacker = addCreatureReady(player1, new GrayscaledGharial());
+        nextAttacker.tap();
+        Permanent eidolon = harness.addToBattlefieldAndReturn(player1, new HatefulEidolon());
+        Permanent aura = attachBreath(attacker);
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new GrayscaledGharial(), new GrayscaledGharial()));
 
-        assertThat(gd.currentStep).isEqualTo(TurnStep.POSTCOMBAT_MAIN);
-        assertThat(gd.combatPhasesThisTurn).isEqualTo(1);
+        dealCombatDamage();
+        PendingInteraction.PermanentChoice choice =
+                (PendingInteraction.PermanentChoice) gd.interaction.activeInteraction();
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(nextAttacker.getId(), eidolon.getId());
+        harness.handlePermanentChosen(player1, nextAttacker.getId());
+        resolveAllTriggers();
+
+        assertThat(aura.getAttachedTo()).isEqualTo(nextAttacker.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(aura).doesNotContain(attacker);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
 
     private void queueCombatDamageTrigger(Permanent attacker) {

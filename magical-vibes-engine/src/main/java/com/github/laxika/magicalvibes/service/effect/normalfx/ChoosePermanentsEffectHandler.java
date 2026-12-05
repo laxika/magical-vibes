@@ -231,10 +231,12 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
 
     /**
      * {@code candidates} narrowed by the choice's attach restrictions ({@link ChoosePermanentsEffect#attachableTo()},
-     * {@link ChoosePermanentsEffect#hostFor()}), judged by the attach verb's legality ({@link EquipSupport#canAttach});
-     * an attachment already attached to the host is no option either, as attaching it there would do nothing
-     * (CR 701.3b). With {@link ChoosePermanentsEffect#triggeringSpellCouldTarget()}, only those the triggering spell
-     * could target.
+     * {@link ChoosePermanentsEffect#hostFor()}), judged by the attach verb's legality ({@link EquipSupport#canAttach}).
+     * An attachment already attached to the {@code attachableTo} host is no option, as attaching it there would do
+     * nothing (CR 701.3b). A {@code hostFor} candidate the attachments are already attached to stays one: "attach this
+     * Aura to a creature you control" after a sacrifice that didn't happen lets the player leave it there ("another
+     * permanent" excludes that host through the candidates). With
+     * {@link ChoosePermanentsEffect#triggeringSpellCouldTarget()}, only those the triggering spell could target.
      */
     private List<Permanent> attachFits(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose,
                                        List<Permanent> candidates) {
@@ -251,9 +253,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
             fits = attachments.isEmpty() ? List.of() : fits.stream()
                     .filter(candidate -> {
                         Predicate<Permanent> canHost = attachment ->
-                                !attachment.getId().equals(candidate.getId())
-                                        && !candidate.getId().equals(attachment.getAttachedTo())
-                                        && equipSupport.canAttach(gameData, attachment, candidate);
+                                equipSupport.canAttach(gameData, attachment, candidate);
                         return choose.hostForAny() ? attachments.stream().anyMatch(canHost)
                                 : attachments.stream().allMatch(canHost);
                     })

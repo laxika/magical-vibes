@@ -377,8 +377,6 @@ public class PermanentChoiceHandlerService {
         return context instanceof PermanentChoiceContext.SacrificeCreature
                 || context instanceof PermanentChoiceContext.LegendRule
                 || context instanceof PermanentChoiceContext.ChampionCreature && permanentId == null
-                || context instanceof PermanentChoiceContext.ReattachSourceAuraAfterSacrifice reattach
-                        && reattach.permanentToSacrificeId() != null
                 || context instanceof PermanentChoiceContext.SacrificePermanentToEnter toEnter
                         && !toEnter.controllerId().equals(permanentId)
                 || context instanceof PermanentChoiceContext.LandCasualty casualty
@@ -420,8 +418,6 @@ public class PermanentChoiceHandlerService {
                     battlefieldHandler.handleLegendRule(gameData, choice.playerId(), permanentId, legendRule);
             case PermanentChoiceContext.ChampionCreature champion ->
                     battlefieldHandler.handleChampionDeclined(gameData, champion);
-            case PermanentChoiceContext.ReattachSourceAuraAfterSacrifice reattach ->
-                    battlefieldHandler.handleReattachSourceAuraAfterSacrifice(gameData, permanentId, reattach);
             case PermanentChoiceContext.SacrificePermanentToEnter toEnter ->
                     battlefieldHandler.handleSacrificePermanentToEnter(gameData, permanentId, toEnter);
             case PermanentChoiceContext.LandCasualty casualty ->
@@ -504,8 +500,6 @@ public class PermanentChoiceHandlerService {
             battlefieldHandler.handleAttachSacrificedEquipmentToTarget(gameData, permanentId, attachEquip);
         } else if (context instanceof PermanentChoiceContext.AuraGraft auraGraft) {
             battlefieldHandler.handleAuraGraft(gameData, permanentId, auraGraft);
-        } else if (context instanceof PermanentChoiceContext.ReattachSourceAuraAfterSacrifice reattach) {
-            battlefieldHandler.handleReattachSourceAuraAfterSacrifice(gameData, permanentId, reattach);
         } else if (context instanceof PermanentChoiceContext.InventoryManagementAttachment attachmentChoice) {
             inventoryManagementEffectHandler.completeCreatureChoice(gameData, permanentId, attachmentChoice);
         } else if (context instanceof PermanentChoiceContext.PermanentAuctionAuraHost auctionHost) {

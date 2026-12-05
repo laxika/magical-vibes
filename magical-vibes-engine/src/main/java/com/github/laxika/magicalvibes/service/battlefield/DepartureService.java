@@ -376,9 +376,10 @@ public class DepartureService {
      *
      * <p>Whatever must happen as each permanent leaves is done here, the same way whether the batch was paused or
      * not, since the handler isn't there when it resumes: a sacrificed permanent is logged and fires its "whenever
-     * you sacrifice" triggers, a destroyed one is logged, and Auras left attached to nothing are put into their
-     * owners' graveyards afterwards. Anything else a later step needs it reads from the recorded
-     * {@link DepartureResult}s.
+     * you sacrifice" triggers, and a destroyed one is logged. An Aura left attached to nothing stays on the
+     * battlefield until the next state-based check puts it into its owner's graveyard (CR 704.5m), so a later step of
+     * the same resolution can still attach it elsewhere ("sacrifice it and attach this Aura to a creature you
+     * control"). Anything else a later step needs it reads from the recorded {@link DepartureResult}s.
      */
     public Outcome departAsStep(GameData gameData, StackEntry entry, CardEffect step, DepartureBatch batch) {
         // A step already waiting on another prompt (a damage replacement it dealt, say) is parked for that prompt,
@@ -389,12 +390,12 @@ public class DepartureService {
         gameData.stepDepartureEffect = null;
         if (!endsStep) {
             Outcome.Done done = departNow(gameData, batch, stepHooks(gameData, batch));
-            finishStep(gameData, entry, done);
+            finishStep(entry, done);
             return done;
         }
         Outcome outcome = depart(gameData, batch.ownedBy(entry.getTargetableId()), stepHooks(gameData, batch));
         if (outcome instanceof Outcome.Done done) {
-            finishStep(gameData, entry, done);
+            finishStep(entry, done);
         }
         return outcome;
     }
@@ -417,7 +418,7 @@ public class DepartureService {
         }
         DepartureBatch pending = gameData.pendingDepartureBatch;
         if (depart(gameData, pending, stepHooks(gameData, pending)) instanceof Outcome.Done done) {
-            finishStep(gameData, entry, done);
+            finishStep(entry, done);
             return true;
         }
         return false;
@@ -448,8 +449,7 @@ public class DepartureService {
         });
     }
 
-    private void finishStep(GameData gameData, StackEntry entry, Outcome.Done done) {
-        permanentRemovalService.removeOrphanedAuras(gameData);
+    private static void finishStep(StackEntry entry, Outcome.Done done) {
         entry.recordDepartures(done.results());
     }
 
