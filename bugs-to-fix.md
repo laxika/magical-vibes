@@ -95,3 +95,66 @@ the beginning of combat step, on the opponent's turn, or with spells on the stac
 anything, for example by calling `validateActivationLegality` first or pulling its special-action branch into a
 helper both paths use. Add a Lazier Goblin test that Motivate is refused outside a main phase with an empty stack, and
 leaves the mana pool untouched.
+
+## 5. A defeated Siege's transformed cast skips the exile-cast checks, cost increases and EXILE origin
+
+**Found:** 2026-12-05, review of `BattleDefeatSupport`
+
+**Problem.** `BattleDefeatSupport.castExiledBattleTransformed` asks only
+`CastingPermissionService.canCastDuringResolution`, then removes the card from exile and pushes a bare `StackEntry`.
+Everything the shared exile free-cast path (`ExileFreeCastQueueSupport.castableFromExile`,
+`ExileFreeCastSupport.castSelectedFace`) does is skipped:
+
+- **Zone restrictions.** `gameQueryService.canCastSpellFromZone(..., Zone.EXILE, ...)` is never asked, so an
+  opponent's Drannith Magistrate ("Your opponents can't cast spells from anywhere other than their hands") doesn't
+  stop the cast.
+- **Cost increases and additional costs.** Casting without paying the mana cost still pays the total cost's
+  increases and additional costs (CR 601.2f). Neither `payCostIncreases`/`FreeCastCostIncreaseSupport` nor
+  `additionalSpellCostService.satisfiableWithoutManaCost` runs, so for example Thalia, Guardian of Thraben's tax on
+  a noncreature back face (Invasion of Alara's sorcery Awaken the Maelstrom, Invasion of Kaldheim's enchantment Pyre
+  of the World Tree) is never paid.
+- **Cast origin.** The entry keeps the `StackEntry` default `sourceZone = Zone.HAND` (`StackEntry.java:2408`), and
+  `StackResolutionService` copies that to `Permanent.setCastFromZone`. So the resulting permanent says it was cast from
+  hand: `PermanentCastFromZonePredicate` and the "cast from hand" checks in `LibraryChoiceHandlerService` and
+  `RevealAnyNumberOfCardsFromHandChoiceInteractionHandler` read it wrong. `spellEvents.cast` is told `Zone.EXILE`, so
+  cast triggers see the right zone while the permanent doesn't.
+- `gameData.recordCardPlayedFromExile` is not recorded either.
+
+**Needs.** Cast the back face through the shared exile free-cast preparation, with its face fixed to the back face and
+the card left in exile if it can't be cast (CR 310.12b says "you may", and a card that can't be cast stays where it
+is). Tests: Drannith Magistrate stops the cast and the card stays exiled; Thalia's tax is asked for a noncreature back
+face; the transformed permanent reports `castFromZone == EXILE`.
+
+## 6. A Siege's defeat trigger is missed when its last defense counter is removed as a cost
+
+**Found:** 2026-12-05, review of `BattleDefeatSupport`
+
+**Problem.** The Siege's intrinsic ability (CR 310.12b) is not on any card, so the counter-trigger pipeline
+(`CounterTriggers`, fed by `CounterChangeEvent`) never sees it. It is queued only by code that calls
+`BattleDefeatSupport.checkAfterDefenseRemoved`: damage (`DamageSupport`, `CombatDamageService`),
+`RemoveCountersEffectHandler`, `RemoveAllCountersFromTargetPermanentEffectHandler`,
+`RemoveUpToCountersFromAllPermanentsEffectHandler` and `PreEntryChoiceSupport`.
+`RemoveCounterFromPermanentCostHandler` removes counters as a cost without calling it. Power Conduit ("{T}, Remove a
+counter from a permanent you control: …") can take the last defense counter off a Siege its controller controls. Then
+no trigger is queued, and the state-based action puts the Siege into its owner's graveyard (CR 704.5v), instead of it
+being exiled and cast transformed. Any other counter-removal path that doesn't call the hook has the same gap.
+
+**Needs.** Queue the Siege ability from the counter-removal event itself, so every path that removes defense counters
+is covered: either a `CounterChangeEvent` listener, or by giving Sieges the ability where the pipeline collects
+triggers. Then drop the scattered `checkAfterDefenseRemoved` calls. Test: Power Conduit removes a Siege's last defense
+counter, the defeat trigger goes on the stack, and the Siege is exiled and offered for casting.
+
+## 7. A Siege that has lost all its abilities still gets its defeat trigger
+
+**Found:** 2026-12-05, review of `BattleDefeatSupport`
+
+**Problem.** `BattleDefeatSupport.checkAfterDefenseRemoved` queues `SIEGE_DEFEAT_ABILITY` without asking whether the
+Siege has its abilities. The official Siege rulings call it an "intrinsic triggered ability", so an effect that
+removes all abilities (CR 113.10) removes it too: for example, Immovable Rod's "another target permanent loses all
+abilities". Today such a Siege is still exiled and its back face offered when its last defense counter is removed.
+Rules-correct, nothing triggers and the state-based action puts it into its owner's graveyard (CR 704.5v).
+
+**Needs.** Don't queue the trigger when the Siege has lost all its abilities, judged as it was when the counter was
+removed (`gameQueryService.hasLostAllAbilities`). If entry 6 moves the ability into the normal trigger pipeline, the
+pipeline's own ability checks may cover this. Test: a Siege targeted by Immovable Rod is dealt damage equal to its
+defense and goes to its owner's graveyard with no defeat trigger.
