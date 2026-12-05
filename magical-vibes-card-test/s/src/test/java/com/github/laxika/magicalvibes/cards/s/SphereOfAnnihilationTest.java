@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.c.CircleOfTheMoonDruid;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
+import com.github.laxika.magicalvibes.cards.k.KetramoseTheNewDawn;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -23,7 +24,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({SphereOfAnnihilation.class, AirElemental.class, Forest.class, GrizzlyBears.class,
-        JaceBeleren.class, MindStone.class, CircleOfTheMoonDruid.class})
+        JaceBeleren.class, KetramoseTheNewDawn.class, MindStone.class, CircleOfTheMoonDruid.class})
 class SphereOfAnnihilationTest extends BaseCardTest {
 
     @Test
@@ -72,6 +73,7 @@ class SphereOfAnnihilationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no void counters it still exiles itself at its controller's upkeep")
     void zeroXStillExilesSphereAtItsControllersUpkeep() {
         harness.setHand(player1, List.of(new SphereOfAnnihilation()));
         harness.addMana(player1, ManaColor.BLACK, 1);
@@ -90,6 +92,7 @@ class SphereOfAnnihilationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not trigger during an opponent's upkeep")
     void doesNotTriggerDuringOpponentsUpkeep() {
         Permanent sphere = addSphere(player1, 3);
         Permanent druid = harness.addToBattlefieldAndReturn(player2, new CircleOfTheMoonDruid());
@@ -102,6 +105,7 @@ class SphereOfAnnihilationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Reads the void counters as the ability resolves")
     void usesCounterCountAtResolution() {
         Permanent sphere = addSphere(player1, 2);
         Permanent druid = harness.addToBattlefieldAndReturn(player2, new CircleOfTheMoonDruid());
@@ -115,6 +119,7 @@ class SphereOfAnnihilationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Reads the sphere's last-known void counters when it left before the ability resolved")
     void usesLastKnownCountersWhenSphereLeavesBeforeResolution() {
         Permanent sphere = addSphere(player1, 2);
         Permanent druid = harness.addToBattlefieldAndReturn(player2, new CircleOfTheMoonDruid());
@@ -134,6 +139,7 @@ class SphereOfAnnihilationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Face-down creatures have mana value 0 and are exiled with no void counters")
     void zeroCountersExileFaceDownCreaturesUsingTheirZeroManaValue() {
         Permanent sphere = addSphere(player1, 0);
         Permanent faceDownDruid = harness.addToBattlefieldAndReturn(player2, new CircleOfTheMoonDruid());
@@ -146,6 +152,24 @@ class SphereOfAnnihilationTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(faceUpDruid).doesNotContain(faceDownDruid);
         assertThat(gd.exiledCards).extracting(entry -> entry.card())
                 .contains(sphere.getCard(), faceDownDruid.getCard());
+    }
+
+    @Test
+    @DisplayName("The sphere, the permanents and the graveyard cards are exiled as one event, so Ketramose triggers once")
+    void exilesEverythingAsOneEvent() {
+        Permanent sphere = addSphere(player1, 2);
+        harness.addToBattlefield(player1, new KetramoseTheNewDawn());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Card graveyardBears = new GrizzlyBears();
+        harness.setGraveyard(player2, List.of(graveyardBears));
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        assertThat(gd.exiledCards).extracting(entry -> entry.card())
+                .contains(sphere.getCard(), bears.getCard(), graveyardBears);
+        assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals("Ketramose, the New Dawn"))
+                .hasSize(1);
     }
 
     private Permanent addSphere(Player owner, int voidCounters) {

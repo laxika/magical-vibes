@@ -60,20 +60,8 @@ composing removes that. Readers already in use on cards: `cardsThisWay(MILL, fil
 ### Gaps (engine changes a fold run needs)
 
 - **G4. Target-only player declaration**: built as `DeclareTargetEffect` (entry 16 C19); Oath of Scholars and Oath of Druids folded onto it in C22.
-- **G5. Simultaneous zone-change sequence** (Avatar Destiny): `SequenceEffect.simultaneous` batches only damage; a hand
-  return and a battlefield return from a graveyard can't be one graveyard-leave event.
-
-### MillControllerAndPutMilledCreaturesOntoBattlefieldEffect: blocked-other (G5)
-
-- Users: Avatar Destiny (TLA 165). Entry 16 C59 folded The Grand Evolution (MOM 213 back face) onto
-  `MillEffect(10, you())` + `ChooseCardEffect.upTo(cardsThisWay(MILL, creature), 2, ...)` +
-  `PutCardsOntoBattlefieldEffect(cardsThisWay(CHOOSE)).underControlOf(you())`.
-- Avatar Destiny: "When enchanted creature dies, mill cards equal to its power. Return this card to its owner's hand and up
-  to one creature card milled this way to the battlefield under your control." This would be
-  `MillEffect(EventValue)`, then `ChooseCardEffect.upTo(...,1)`, then `PutCardsIntoHandEffect(sourceCard())` and
-  `PutCardsOntoBattlefieldEffect(CHOOSE)`. Today the two returns are one graveyard-leave batch
-  (`beginGraveyardLeaveBatch`), so Ark of Hunger ("one or more cards leave", ruling: "trigger only once")
-  sees one event. Two steps would make two. Blocked until G5 exists.
+- **G5. Simultaneous zone-change sequence**: built in entry 16 C86 (`SequenceEffect.simultaneous` steps are one rules-event
+  batch); Avatar Destiny folded onto it.
 
 ## Entry 16 re-triage, batch E (mill, counter, put-into-library, surveil, tap; F4 and F5 folded the rest, the blocked ones remain)
 

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.r.RestInPeace;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
@@ -20,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AvatarDestiny.class, Forest.class, GrizzlyBears.class, Shock.class,
+@CardUsed({AvatarDestiny.class, ArkOfHunger.class, Forest.class, GrizzlyBears.class, RestInPeace.class, Shock.class,
         Ornithopter.class, TormodTheDesecrator.class})
 class AvatarDestinyTest extends BaseCardTest {
 
@@ -203,6 +204,44 @@ class AvatarDestinyTest extends BaseCardTest {
                 .anyMatch(permanent -> permanent.getCard().getId().equals(milledCreature.getId()));
         assertThat(findPermanents(player1, "Zombie")).hasSize(1);
         assertThat(findPermanent(player1, "Zombie").isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("The Aura and the milled creature leaving the graveyard together trigger Ark of Hunger once")
+    void auraAndMilledCreatureLeavingTogetherTriggerArkOfHungerOnce() {
+        harness.addToBattlefield(player1, new ArkOfHunger());
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        addAttachedAura(creature);
+        Card milledCreature = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(milledCreature, new Forest()));
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, creature));
+        resolveAllTriggers();
+        harness.handleMultipleCardsChosen(player1, List.of(milledCreature.getId()));
+
+        assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals("Ark of Hunger")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A creature card a replacement exiled instead of milling it into the graveyard can still be put onto the battlefield")
+    void milledCreatureExiledByReplacementCanStillBeReturned() {
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        addAttachedAura(creature);
+        Card milledCreature = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(milledCreature, new Forest()));
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, creature));
+        harness.addToBattlefield(player1, new RestInPeace());
+        resolveAllTriggers();
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).extracting(Card::getId).contains(milledCreature.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(milledCreature.getId()));
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard().getId().equals(milledCreature.getId()));
     }
 
     private Permanent addAttachedAura(Permanent creature) {

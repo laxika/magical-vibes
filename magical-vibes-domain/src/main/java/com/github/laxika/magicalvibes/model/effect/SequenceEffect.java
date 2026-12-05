@@ -67,10 +67,13 @@ public record SequenceEffect(List<CardEffect> steps, boolean optionalTarget, boo
 
     /**
      * Creates a sequence whose steps happen at the same time ("deals 4 damage to any target and 2
-     * damage to you"). The steps still resolve one after another, but the damage they deal is one
-     * damage event: a lifelink source gains life once for all of it, and a "whenever this deals
-     * damage" watcher sees one total. Steps of a plain sequence, like separate effects, are separate
-     * events ("… Then …", or a second sentence).
+     * damage to you"). The steps still resolve one after another, but what they do is one event
+     * (CR 603.2c): the damage they deal is one damage event (a lifelink source gains life once for all
+     * of it, and a "whenever this deals damage" watcher sees one total), and the cards they move are
+     * one batch of rules events ("return this card to its owner's hand and up to one creature card ...
+     * to the battlefield" makes a "whenever one or more cards leave your graveyard" ability trigger once).
+     * A step that stops for an answer splits the batch there. Steps of a plain sequence, like separate
+     * effects, are separate events ("… Then …", or a second sentence).
      */
     public static SequenceEffect simultaneous(CardEffect... steps) {
         return new SequenceEffect(List.of(steps), false, true);

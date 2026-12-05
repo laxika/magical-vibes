@@ -240,7 +240,6 @@ public class GraveyardTargetOperationState {
     public AsEntersGraveyardExileContext asEntersExile;
     /** As-enters choice that moves two opponent-owned exiled cards to their owners' graveyards. */
     public AsEntersOpponentExileToGraveyardContext asEntersOpponentExileToGraveyard;
-    public MilledCreatureReturnContext milledCreatureReturn;
     public MilledCreatureExileContext milledCreatureExile;
 
     /**
@@ -272,12 +271,6 @@ public class GraveyardTargetOperationState {
     }
 
     public record ExileMatchingCardsFromGraveyardAndLibraryContext(UUID controllerId, CardPredicate filter) {
-    }
-
-    public record MilledCreatureReturnContext(List<UUID> chosenCardIds) {
-        public MilledCreatureReturnContext {
-            chosenCardIds = chosenCardIds == null ? null : List.copyOf(chosenCardIds);
-        }
     }
 
     public record MilledCreatureExileContext(List<UUID> eligibleCardIds, List<UUID> chosenCardIds) {

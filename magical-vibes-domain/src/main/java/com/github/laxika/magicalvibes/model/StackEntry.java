@@ -2202,8 +2202,8 @@ public class StackEntry {
 
     /**
      * Splices a SequenceEffect's steps after the effect at {@code index}, like
-     * {@link #insertEffectsToResolve}. The steps of a simultaneous sequence become one damage event,
-     * and so do the steps of any sequence spliced from inside one.
+     * {@link #insertEffectsToResolve}. The steps of a simultaneous sequence become one event (one damage
+     * event, and one batch of rules events), and so do the steps of any sequence spliced from inside one.
      */
     public void spliceSequenceSteps(int index, List<CardEffect> steps, boolean simultaneous) {
         Integer group = simultaneousStepGroups.get(effectsToResolve.get(index));

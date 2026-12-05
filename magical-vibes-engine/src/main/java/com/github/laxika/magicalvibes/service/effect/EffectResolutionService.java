@@ -220,6 +220,16 @@ public class EffectResolutionService {
     }
 
     private void resolveEffectsLoop(GameData gameData, StackEntry entry, int startIndex) {
+        SimultaneousEventBatch simultaneousEvent = new SimultaneousEventBatch(gameData);
+        try {
+            resolveEffectsLoop(gameData, entry, startIndex, simultaneousEvent);
+        } finally {
+            simultaneousEvent.close();
+        }
+    }
+
+    private void resolveEffectsLoop(GameData gameData, StackEntry entry, int startIndex,
+                                    SimultaneousEventBatch simultaneousEvent) {
         // A step that ended on a pending departure (DepartureService.departAsStep) parked the resolution at the
         // step after it; that departure happens, and its results are recorded, before the next step resolves.
         if (departureService != null && !departureService.finishStepDeparture(gameData, entry)) {
@@ -238,6 +248,7 @@ public class EffectResolutionService {
                 parkResolution(gameData, entry, i);
                 return;
             }
+            simultaneousEvent.enter(entry, i);
             CardEffect effect = effects.get(i);
             CardEffect effectToResolve = effect;
             int effectOccurrence = 0;
@@ -666,6 +677,44 @@ public class EffectResolutionService {
         // Now that the whole resolution's damage is dealt, queue any "whenever a [color] source deals
         // damage" reflections (Justice) once per source with the summed total (CR ruling).
         damageSupport.flushSourceDamageReflections(gameData);
+    }
+
+    /**
+     * Holds one rules-event batch open across the steps of one simultaneous event ({@link StackEntry#damageEventAt}):
+     * the steps of a {@code SequenceEffect.simultaneous} or the effects a card adds simultaneously. What they do
+     * together is one event (CR 603.2c), so the cards they move are matched as one batch and a "one or more cards
+     * leave your graveyard" ability triggers once. The batch closes at the next event's first step, or when this
+     * resolution stops or ends; a step that waits for an answer therefore splits its event's batch there.
+     */
+    private static final class SimultaneousEventBatch {
+
+        private final GameData gameData;
+        private boolean open;
+        private int event;
+
+        private SimultaneousEventBatch(GameData gameData) {
+            this.gameData = gameData;
+        }
+
+        /** The effect at {@code index} of {@code entry} is about to resolve. */
+        void enter(StackEntry entry, int index) {
+            int stepEvent = entry.damageEventAt(index);
+            if (open && stepEvent != event) {
+                close();
+            }
+            if (!open && entry.isInSimultaneousDamageEvent(index)) {
+                gameData.rulesEvents.beginBatch();
+                open = true;
+                event = stepEvent;
+            }
+        }
+
+        void close() {
+            if (open) {
+                open = false;
+                gameData.rulesEvents.endBatch();
+            }
+        }
     }
 
     private void parkResolution(GameData gameData, StackEntry entry, int resumeIndex) {

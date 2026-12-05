@@ -461,6 +461,95 @@ class EffectResolutionServiceTest {
     // =========================================================================
 
     @Nested
+    @DisplayName("Simultaneous steps' rules events")
+    class SimultaneousRulesEvents {
+
+        private EffectHandler gainingHandler(CardEffect effect, int amount) {
+            EffectHandler handler = stubHandler(effect);
+            lenient().doAnswer(invocation -> {
+                gd.rulesEvents.emit(new com.github.laxika.magicalvibes.model.rules.LifeEvent.Gained(
+                        player1Id, amount, null, null));
+                return null;
+            }).when(handler).resolve(eq(gd), any(), eq(effect));
+            return handler;
+        }
+
+        @Test
+        @DisplayName("The steps of a simultaneous sequence are matched as one batch of rules events")
+        void simultaneousStepsShareOneBatch() {
+            CardEffect first = new DrawCardEffect(1);
+            CardEffect second = new DrawCardEffect(2);
+            gainingHandler(first, 1);
+            gainingHandler(second, 2);
+            StackEntry entry = createEntry(createCard("Together"), player1Id,
+                    List.of(SequenceEffect.simultaneous(first, second)));
+
+            effectResolutionService.resolveEffects(gd, entry);
+
+            assertThat(gd.rulesEvents.pending()).hasSize(1);
+            assertThat(gd.rulesEvents.pending().getFirst().events()).hasSize(2);
+            assertThat(gd.rulesEvents.isBatchOpen()).isFalse();
+        }
+
+        @Test
+        @DisplayName("The steps of a plain sequence are a batch each")
+        void plainSequenceStepsAreBatchesOfTheirOwn() {
+            CardEffect first = new DrawCardEffect(1);
+            CardEffect second = new DrawCardEffect(2);
+            gainingHandler(first, 1);
+            gainingHandler(second, 2);
+            StackEntry entry = createEntry(createCard("Apart"), player1Id,
+                    List.of(SequenceEffect.of(first, second)));
+
+            effectResolutionService.resolveEffects(gd, entry);
+
+            assertThat(gd.rulesEvents.pending()).hasSize(2);
+        }
+
+        @Test
+        @DisplayName("A step after the simultaneous ones starts a batch of its own")
+        void stepAfterTheSimultaneousOnesIsItsOwnBatch() {
+            CardEffect first = new DrawCardEffect(1);
+            CardEffect second = new DrawCardEffect(2);
+            CardEffect after = new DrawCardEffect(3);
+            gainingHandler(first, 1);
+            gainingHandler(second, 2);
+            gainingHandler(after, 3);
+            StackEntry entry = createEntry(createCard("Then"), player1Id,
+                    List.of(SequenceEffect.of(SequenceEffect.simultaneous(first, second), after)));
+
+            effectResolutionService.resolveEffects(gd, entry);
+
+            assertThat(gd.rulesEvents.pending()).extracting(batch -> batch.events().size())
+                    .containsExactly(2, 1);
+        }
+
+        @Test
+        @DisplayName("A simultaneous step that waits for an answer closes the batch until the resolution resumes")
+        void pausedSimultaneousStepClosesTheBatch() {
+            CardEffect first = new DrawCardEffect(1);
+            CardEffect second = new DrawCardEffect(2);
+            EffectHandler firstHandler = gainingHandler(first, 1);
+            gainingHandler(second, 2);
+            doAnswer(invocation -> {
+                gd.rulesEvents.emit(new com.github.laxika.magicalvibes.model.rules.LifeEvent.Gained(
+                        player1Id, 1, null, null));
+                gd.interaction.beginInteraction(new PendingInteraction.XValueChoice(
+                        player1Id, 0, 1, "Choose", "Paused"));
+                return null;
+            }).when(firstHandler).resolve(eq(gd), any(), eq(first));
+            StackEntry entry = createEntry(createCard("Paused"), player1Id,
+                    List.of(SequenceEffect.simultaneous(first, second)));
+
+            effectResolutionService.resolveEffects(gd, entry);
+
+            assertThat(gd.pendingEffectResolutionEntry).isSameAs(entry);
+            assertThat(gd.rulesEvents.isBatchOpen()).isFalse();
+            assertThat(gd.rulesEvents.pending()).hasSize(1);
+        }
+    }
+
+    @Nested
     @DisplayName("multiEffectResolution")
     class MultiEffectResolution {
 
