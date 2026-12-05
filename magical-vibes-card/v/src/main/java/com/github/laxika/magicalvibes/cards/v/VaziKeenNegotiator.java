@@ -11,8 +11,11 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetOpponentCreatesTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
+import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -33,9 +36,11 @@ public class VaziKeenNegotiator extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new TargetOpponentCreatesTokenEffect(
-                        CreateTokenEffect.ofTreasureToken(new TreasuresCreatedThisTurn()))),
-                "{T}: Target opponent creates X Treasure tokens, where X is the number of Treasure tokens you created this turn."));
+                List.of(CreateTokenEffect.ofTreasureToken(new TreasuresCreatedThisTurn())
+                        .forController(Subjects.targetPlayerDeclaredElsewhere())),
+                "{T}: Target opponent creates X Treasure tokens, where X is the number of Treasure tokens you created this turn.",
+                new PlayerPredicateTargetFilter(new PlayerRelationPredicate(PlayerRelation.OPPONENT),
+                        "Target must be an opponent")));
 
         addTrigger(Triggers.opponentCastsSpell().paidWithTreasureMana(),
                 PutCountersEffect.withTargetRestriction(

@@ -38,7 +38,7 @@ or wording you are changing and read that section.
 
 ### Options
 
-`TriggerOptions(interveningIf, limit, multiplicity, eventCondition)`.
+`TriggerOptions(interveningIf, limit, multiplicity, eventCondition, giftAbility)`.
 
 - **Intervening "if"** (`withInterveningIf`): judged as it triggers and wrapped by the door in a `ConditionalEffect`
   checked again on resolution (CR 603.4). Examples: `SourceDealtDamageToTargetPlayerThisTurn` (Vessel of the
@@ -47,6 +47,11 @@ or wording you are changing and read that section.
   (Grip of Chaos, on the spell whose targets were chosen), `NotCondition(TriggeringPermanentHasSubtype(KREE))` (Captain
   Marvel), renown's "if it isn't renowned" and Semblance Scanner's "if it's not a token" (with the damage dealer as
   triggering permanent), evolve's `TriggeringPermanentHasGreaterPowerOrToughnessThanSource`.
+- **Gift triggered ability** (`TriggerOptions.GIFT`): a permanent's "when this enters, if its gift was promised,
+  [gift]" (CR 702.174b), its gift to `Subjects.giftOpponent()`; only a "when this enters" ability alone takes it. The door
+  marks the entry (`StackEntry.giftAbility`) and `StackResolutionService` raises the gift-given event as it resolves
+  (CR 702.174c), as it does for a gift instant or sorcery. Another "if the gift was promised" enters ability of the same
+  card (Scrapshooter's destroy, Starforged Sword's attach) is no gift: `DEFAULT.withInterveningIf(new GiftPromised())`.
 - **Event condition** (`withEventCondition`): what the event itself requires ("attacks while you control a Dinosaur",
   `onlyDuringYourTurn()`, "Max speed", an unlocked door); checked only as the event occurs, never on resolution
   (CR 603.2). The Pandorica's untap ability has `SourceKeepsPermanentPhasedOut`; the player an engine-made ability names
@@ -672,7 +677,8 @@ as a value; use `StackEntryType.isAbility`.
   `InteractionState.beginInteraction` with a prompt (`InteractionHandlerRegistry.dispatchAnswer` returns it), and the
   first `TRIGGERED_ABILITY` entry of the same source card that reaches the stack or `enqueueTrigger` takes it through
   `StackEntry.carryTriggerRecord`: the trigger event (`copyTriggerEventFrom`), source snapshot, how it was cast
-  (alternative cost, kicker, optional and repeated costs, gift), once-each-turn key, active player, copy flag, X, and
+  (alternative cost, kicker, optional and repeated costs, gift), once-each-turn key, gift ability mark, active player,
+  copy flag, X, and
   the non-targeting "that player" when the entry has none. Putting the handed-off entry itself empties the hand.
 - So every route records what the plain entry records (CR 603.3c, 603.3d). Never copy event fields into a choice
   context or set them in a choice handler (the carry overwrites them); put missing data on the record in the matcher

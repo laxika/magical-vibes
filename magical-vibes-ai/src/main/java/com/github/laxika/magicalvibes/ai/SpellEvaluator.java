@@ -1683,13 +1683,15 @@ public class SpellEvaluator {
 
     /**
      * Players the AI's set effect reaches only on its opponents' side: a target player (the AI targets an opponent),
-     * each opponent, or "that player or that planeswalker's controller" of a targeted player or planeswalker.
+     * each opponent, the gift's opponent, or "that player or that planeswalker's controller" of a targeted player or
+     * planeswalker.
      */
     private static boolean namesOpponentsOnly(PlayerSubject players) {
         return switch (players) {
             case PlayerSubject.TargetPlayer ignored -> true;
             case PlayerSubject.Each each -> each.relation() == PlayerSubject.Relation.OPPONENTS;
             case PlayerSubject.OpponentsOf of -> of.player() instanceof PlayerSubject.You;
+            case PlayerSubject.GiftOpponent ignored -> true;
             case PlayerSubject.ControllerOf of -> of.permanent() instanceof PermanentSubject.Target;
             case PlayerSubject.AllOf all -> all.subjects().stream().allMatch(SpellEvaluator::namesOpponentsOnly);
             default -> false;

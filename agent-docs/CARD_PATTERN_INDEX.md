@@ -283,7 +283,7 @@
 | one-time boon that makes the next non-flying creature spell perpetually gain flying | `l/LuluForgetfulHollyphant.java` + `RegisterDelayedControllerSpellCastTriggerEffect.boon` + `PerpetuallyGrantKeywordsToTriggeringCardEffect` |
 | one-time end-step boon with a death-count condition plus a boon-presence end-step rider | `u/UnderbridgeWarlock.java` + `CreateBoonEffect.usedAsItResolves` + `ConsumeBoonEffect` + `ControllerHasBoon` |
 | excess-damage note that becomes a one-time instant/sorcery damage boon | `m/MoltenImpact.java` + `ConditionalEffect(EventValueAtLeast(1), SequenceEffect.of(NoteAmountEffect(EventValue), RegisterDelayedControllerSpellCastTriggerEffect.boon(...).withTargetFilter(...)))`, the boon's damage `AmountThisWay.noted()` |
-| Gift a named card onto an opponent's battlefield | `a/ArchivalWhorl.java` + `ConjureCardToOpponentBattlefieldEffect` |
+| Gift a named card onto an opponent's battlefield | `a/ArchivalWhorl.java` + `ConjureCardsEffect.named(..., ontoBattlefield()).conjuredBy(Subjects.giftOpponent())` |
 | ETB forage conjures a named card onto your battlefield; batched Squirrel combat damage may sacrifice a token to add acorn counters | `e/EuruAcornScrounger.java` + `ConjureCardsEffect.named(..., ontoBattlefield())` |
 | ETB conjures a named Aura onto the battlefield attached to each opposing creature | `p/PerforatorCrocodile.java` + `ConjureCardsAttachedToOpposingCreaturesEffect` |
 | death trigger conditionally conjures and may transform the created double-faced permanent, or creates replacement tokens | `h/HighMarshalArguel.java` + `ConditionalReplacementEffect` + `ConjureCardsEffect.named(..., ontoBattlefield())` + `TransformSelfEffect(Subjects.createdThisResolution())` |

@@ -888,6 +888,7 @@ public class TriggeredAbilityStackService extends StackDoor {
         StackEntry entry = newTriggeredEntry(request.sourceCard(), request.controllerId(), request.description(),
                 new ArrayList<>(effects), 0, null, request.entrySourcePermanentId(), null, null, null);
         entry.setOnceEachTurnActionKey(onceEachTurnActionKey(request.ability()));
+        entry.setGiftAbility(request.ability().options().giftAbility());
         entry.setGrantingPermanentId(request.ability().grantingPermanentId());
         entry.setTriggeredBySourceAttacking(request.attack() == TriggeredAbilityRequest.AttackCause.SOURCE_ATTACKED);
         if (request.ability().targetFilter() != null) {

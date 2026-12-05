@@ -23,7 +23,7 @@ import java.util.Objects;
 public sealed interface PlayerSubject permits PlayerSubject.You, PlayerSubject.TargetPlayer, PlayerSubject.Each,
         PlayerSubject.OpponentsOf, PlayerSubject.ControllerOf, PlayerSubject.OwnerOf, PlayerSubject.OwnersOfCards, PlayerSubject.TriggeringPlayer,
         PlayerSubject.ActivePlayer, PlayerSubject.DefendingPlayer, PlayerSubject.EnchantedPlayer,
-        PlayerSubject.ChosenPlayer, PlayerSubject.ChosenPlayers, PlayerSubject.AcceptedPlayers, PlayerSubject.ModeChooser,
+        PlayerSubject.ChosenPlayer, PlayerSubject.ChosenPlayers, PlayerSubject.GiftOpponent, PlayerSubject.AcceptedPlayers, PlayerSubject.ModeChooser,
         PlayerSubject.PlayersDealtDamage, PlayerSubject.SubgameWinners, PlayerSubject.Except, PlayerSubject.AllOf, PlayerSubject.Matching,
         PlayerSubject.PlayersThisWay, PlayerSubject.Voted, PlayerSubject.PlayersWhoChose,
         PlayerSubject.PlayersFlippedFor, PlayerSubject.ItsChooser {
@@ -204,6 +204,20 @@ public sealed interface PlayerSubject permits PlayerSubject.You, PlayerSubject.T
 
     /** "The chosen players": every player the source permanent chose as it entered, in APNAP order. */
     record ChosenPlayers() implements PlayerSubject {
+    }
+
+    /**
+     * "The chosen player" of gift: the opponent the spell's controller chose as its gift cost, to whom the gift was
+     * promised (CR 702.174a), whom an instant or sorcery's gift effect and a permanent's gift triggered ability give
+     * the gift (CR 702.174b). The choice isn't recorded yet, so this is the controller's one opponent: right with two
+     * players; {@code required-by-multiplayer.md} entry 3 records the chosen opponent and reads it here.
+     */
+    record GiftOpponent() implements PlayerSubject {
+
+        @Override
+        public boolean needsStackEntry() {
+            return true;
+        }
     }
 
     /**

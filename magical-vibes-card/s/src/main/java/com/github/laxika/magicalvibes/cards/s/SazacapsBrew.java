@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetOpponentCreatesTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -28,7 +27,7 @@ public class SazacapsBrew extends Card {
         addStaticEffect(new GiftEffect(1));
         addCastingCost(new DiscardCardTypeCost(null, null));
         addSpellEffect(new ConditionalEffect(new GiftPromised(),
-                TargetOpponentCreatesTokenEffect.gift(fishToken())));
+                fishToken().forController(Subjects.giftOpponent())));
 
         target(new PlayerPredicateTargetFilter(
                 new PlayerRelationPredicate(PlayerRelation.ANY),

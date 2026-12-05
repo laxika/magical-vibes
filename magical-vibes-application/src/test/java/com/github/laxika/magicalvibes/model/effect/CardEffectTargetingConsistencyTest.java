@@ -72,11 +72,7 @@ class CardEffectTargetingConsistencyTest {
             "TargetSpellControllerDrawsCardEffect",
             // Piggyback: Shuriken's effect reads the creature target already chosen for the
             // activated ability's damage effect; it does not choose a second target.
-            "TargetPermanentControllerGainsControlOfGrantingEquipmentEffect",
-            // Pre-resolved: the opponent is read from a target the ability's own target filters
-            // declare, leaving the entry's first target slot free for a sibling effect on the same
-            // ability that does target.
-            "TargetOpponentCreatesTokenEffect"
+            "TargetPermanentControllerGainsControlOfGrantingEquipmentEffect"
     );
 
     @Test

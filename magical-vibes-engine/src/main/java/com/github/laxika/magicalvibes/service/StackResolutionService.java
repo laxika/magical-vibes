@@ -1499,7 +1499,7 @@ public class StackResolutionService {
             if (entry.isExileAndReturnToHandAtNextEndStep()) {
                 entry.setExileInsteadOfGraveyard(true);
             }
-            giveSpellGiftIfPromised(gameData, entry);
+            giveGiftIfPromised(gameData, entry);
             effectResolutionService.resolveEffects(gameData, entry);
 
             // A spell that pauses for input must remain undisposed until its effects finish.
@@ -1605,12 +1605,14 @@ public class StackResolutionService {
 
     /**
      * An instant or sorcery spell whose gift was promised gives its controller's gift as it resolves, before its other
-     * effects (CR 702.174c, 702.174j), whether or not the chosen player gets the gift (Jolly Gerbils' ruling). A spell
-     * that doesn't resolve gives none.
+     * effects (CR 702.174c, 702.174j), and so does a permanent's gift triggered ability (CR 702.174c), whether or not
+     * the chosen player gets the gift (Jolly Gerbils' ruling). A spell or ability that doesn't resolve gives none.
      */
-    private static void giveSpellGiftIfPromised(GameData gameData, StackEntry entry) {
-        if (isInstantOrSorcerySpell(entry) && entry.isGiftPromised() && entry.getCard() != null
-                && entry.getCard().getStaticEffects().stream().anyMatch(GiftEffect.class::isInstance)) {
+    private static void giveGiftIfPromised(GameData gameData, StackEntry entry) {
+        boolean giftSpell = isInstantOrSorcerySpell(entry) && entry.getCard() != null
+                && entry.getCard().getStaticEffects().stream().anyMatch(GiftEffect.class::isInstance);
+        boolean giftAbility = entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY && entry.isGiftAbility();
+        if ((giftSpell || giftAbility) && entry.isGiftPromised()) {
             ActionEvents.giftGiven(gameData, entry.getControllerId());
         }
     }

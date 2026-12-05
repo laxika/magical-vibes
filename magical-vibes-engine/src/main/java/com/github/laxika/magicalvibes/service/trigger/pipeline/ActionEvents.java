@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.VotingResult;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.rules.ActionEvent;
@@ -52,19 +51,6 @@ public final class ActionEvents {
      */
     public static void giftGiven(GameData gameData, UUID giverId) {
         gameData.rulesEvents.occur(new ActionEvent.GiftGiven(giverId));
-    }
-
-    /**
-     * {@code entry}, a permanent's gift triggered ability, gave its controller's gift as it resolved. An instant or
-     * sorcery spell's gift is given as the spell resolves ({@code StackResolutionService}), so for one this emits
-     * nothing.
-     */
-    public static void giftAbilityResolved(GameData gameData, StackEntry entry) {
-        if (entry.getEntryType() == StackEntryType.INSTANT_SPELL
-                || entry.getEntryType() == StackEntryType.SORCERY_SPELL) {
-            return;
-        }
-        giftGiven(gameData, entry.getControllerId());
     }
 
     /**

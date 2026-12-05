@@ -1586,6 +1586,16 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("The gift's opponent is the controller's opponent, whatever the entry targets, and isn't a target")
+        void giftOpponentIsTheControllersOpponent() {
+            assertThat(players(entry(player1, player1.getId(), null), Subjects.giftOpponent()))
+                    .containsExactly(player2.getId());
+            assertThat(players(entry(player2, null, null), Subjects.giftOpponent()))
+                    .containsExactly(player1.getId());
+            assertThat(Subjects.giftOpponent().declaresTarget()).isFalse();
+        }
+
+        @Test
         @DisplayName("A target player declared elsewhere is read from the entry without declaring a target")
         void targetPlayerDeclaredElsewhereVariant() {
             StackEntry entry = entry(player1, player2.getId(), null);

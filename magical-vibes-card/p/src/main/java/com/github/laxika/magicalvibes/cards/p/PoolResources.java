@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.effect.SeekLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetOpponentCreatesTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
@@ -25,7 +25,7 @@ public class PoolResources extends Card {
     public PoolResources() {
         addStaticEffect(new GiftEffect());
         addSpellEffect(new ConditionalEffect(new GiftPromised(),
-                TargetOpponentCreatesTokenEffect.gift(fishToken())));
+                fishToken().forController(Subjects.giftOpponent())));
         addSpellEffect(new ConditionalEffect(new NotCondition(new GiftPromised()),
                 new DrawCardEffect(2)));
         addSpellEffect(new ConditionalEffect(new GiftPromised(),

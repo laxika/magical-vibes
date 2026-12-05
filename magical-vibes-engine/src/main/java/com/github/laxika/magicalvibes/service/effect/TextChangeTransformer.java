@@ -261,7 +261,7 @@ public final class TextChangeTransformer {
         }
         return new TriggeredAbility(conditionsChanged ? conditions : ability.conditions(),
                 optionsChanged ? new TriggerOptions(interveningIf, options.limit(), options.multiplicity(),
-                        eventCondition) : options,
+                        eventCondition, options.giftAbility()) : options,
                 effectsChanged ? effects : ability.effects(), ability.chapterTargets(), ability.instance(),
                 ability.grantingPermanentId(), ability.targetFilter());
     }

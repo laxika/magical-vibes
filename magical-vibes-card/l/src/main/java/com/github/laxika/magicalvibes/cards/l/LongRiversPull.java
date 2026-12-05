@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.EachOtherPlayerDrawsCardEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.condition.GiftPromised;
 import com.github.laxika.magicalvibes.model.filter.StackEntryAllOfPredicate;
@@ -24,7 +25,7 @@ public class LongRiversPull extends Card {
     public LongRiversPull() {
         addStaticEffect(new GiftEffect());
         addSpellEffect(new ConditionalEffect(
-                new GiftPromised(), new EachOtherPlayerDrawsCardEffect(1)));
+                new GiftPromised(), new DrawCardEffect(1, Subjects.giftOpponent())));
         target(new StackEntryPredicateTargetFilter(
                 new StackEntryAllOfPredicate(List.of(
                         new StackEntryTypeInPredicate(Set.of(

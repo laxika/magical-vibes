@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetOpponentCreatesTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -29,9 +28,8 @@ public class StarforgedSword extends Card {
         addStaticEffect(new GiftEffect(0));
         addStaticEffect(new StaticBoostEffect(3, 3, Subjects.attachedCreature()));
         addStaticEffect(new RemoveKeywordEffect(Keyword.FLYING, Subjects.attachedCreature()));
-        addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new GiftPromised()),
-                TargetOpponentCreatesTokenEffect.gift(fishToken()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), TriggerOptions.GIFT,
+                fishToken().forController(Subjects.giftOpponent()));
 
         targetWhenGiftPromised(TargetFilters.creatureYouControl(), 0, 1, 1)
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),

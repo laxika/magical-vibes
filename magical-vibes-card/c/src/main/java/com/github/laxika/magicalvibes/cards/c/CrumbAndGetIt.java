@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetOpponentCreatesTokenEffect;
 import com.github.laxika.magicalvibes.model.condition.GiftPromised;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -26,7 +25,7 @@ public class CrumbAndGetIt extends Card {
         addStaticEffect(new GiftEffect());
         target(TargetFilters.creatureYouControl())
                 .addSpellEffect(new ConditionalEffect(new GiftPromised(),
-                        TargetOpponentCreatesTokenEffect.gift(foodToken())))
+                        foodToken().forController(Subjects.giftOpponent())))
                 .addSpellEffect(BoostEffect.target(2, 2))
                 .addSpellEffect(new ConditionalEffect(new GiftPromised(),
                         new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.target())));

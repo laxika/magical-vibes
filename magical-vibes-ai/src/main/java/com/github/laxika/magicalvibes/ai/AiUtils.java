@@ -43,8 +43,8 @@ public final class AiUtils {
 
     /**
      * Who {@code draw} makes draw: the controller ({@code you()}, the source's controller), the opponents
-     * ({@code eachOpponent()}, the opponents of you), every player ({@code eachPlayer()}), a target player, or a player
-     * only the resolution knows. Only {@link DrawRecipients#CONTROLLER} is the AI's own card advantage.
+     * ({@code eachOpponent()}, the opponents of you, the gift's opponent), every player ({@code eachPlayer()}), a
+     * target player, or a player only the resolution knows. Only {@link DrawRecipients#CONTROLLER} is the AI's own card advantage.
      */
     public static DrawRecipients drawRecipients(CardDrawingEffect draw) {
         PlayerSubject player = draw.drawingPlayer();
@@ -57,7 +57,8 @@ public final class AiUtils {
             return each.relation() == PlayerSubject.Relation.OPPONENTS
                     ? DrawRecipients.OPPONENTS : DrawRecipients.EACH_PLAYER;
         }
-        if (player instanceof PlayerSubject.OpponentsOf opponents && opponents.player() instanceof PlayerSubject.You) {
+        if (player instanceof PlayerSubject.OpponentsOf opponents && opponents.player() instanceof PlayerSubject.You
+                || player instanceof PlayerSubject.GiftOpponent) {
             return DrawRecipients.OPPONENTS;
         }
         return player instanceof PlayerSubject.TargetPlayer ? DrawRecipients.TARGET_PLAYER : DrawRecipients.OTHER;

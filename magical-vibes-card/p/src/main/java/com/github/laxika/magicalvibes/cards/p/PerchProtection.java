@@ -27,8 +27,7 @@ public class PerchProtection extends Card {
 
     public PerchProtection() {
         addStaticEffect(new GiftEffect());
-        // The gift opponent is chosen, not targeted (CR 702.174a); with two players it is the opponent.
-        addSpellEffect(new ConditionalEffect(new GiftPromised(), new ExtraTurnEffect(1, Subjects.eachOpponent())));
+        addSpellEffect(new ConditionalEffect(new GiftPromised(), new ExtraTurnEffect(1, Subjects.giftOpponent())));
         addSpellEffect(new CreateTokenEffect(4, "Bird", 2, 2,
                 CardColor.BLUE, List.of(CardSubtype.BIRD), Set.of(Keyword.FLYING), Set.of()));
         addSpellEffect(new ConditionalEffect(new GiftPromised(),

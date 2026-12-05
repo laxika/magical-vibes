@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
-import com.github.laxika.magicalvibes.model.effect.TargetOpponentCreatesTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -25,7 +25,7 @@ public class NocturnalHunger extends Card {
         addStaticEffect(new GiftEffect());
         target(TargetFilters.creature())
                 .addSpellEffect(new ConditionalEffect(new GiftPromised(),
-                        TargetOpponentCreatesTokenEffect.gift(foodToken())))
+                        foodToken().forController(Subjects.giftOpponent())))
                 .addSpellEffect(new DestroyTargetPermanentEffect())
                 .addSpellEffect(new ConditionalEffect(new NotCondition(new GiftPromised()),
                         new LoseLifeEffect(2)));

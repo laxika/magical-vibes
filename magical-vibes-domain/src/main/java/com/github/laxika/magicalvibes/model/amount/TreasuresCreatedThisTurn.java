@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.model.amount;
 
-/** Number of Treasure tokens created under the controller's control this turn. */
+/**
+ * "The number of Treasure tokens you created this turn": "you" is the controller of the spell or ability (CR 109.5),
+ * also when another player creates or is dealt the amount ("target opponent creates X Treasure tokens").
+ */
 public record TreasuresCreatedThisTurn() implements DynamicAmount {
 }

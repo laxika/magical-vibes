@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetOpponentCreatesTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -18,7 +17,7 @@ public class BloomingBlast extends Card {
         addStaticEffect(new GiftEffect());
         target(TargetFilters.creature())
                 .addSpellEffect(new ConditionalEffect(new GiftPromised(),
-                        TargetOpponentCreatesTokenEffect.gift(CreateTokenEffect.ofTreasureToken(1))))
+                        CreateTokenEffect.ofTreasureToken(1).forController(Subjects.giftOpponent())))
                 .addSpellEffect(DealDamageEffect.toTargetCreature(2))
                 .addSpellEffect(new ConditionalEffect(new GiftPromised(),
                         DealDamageEffect.to(Subjects.controllerOf(Subjects.target()), 3)));

@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetOpponentCreatesTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -25,7 +24,7 @@ public class ValleyRally extends Card {
     public ValleyRally() {
         addStaticEffect(new GiftEffect(0));
         addSpellEffect(new ConditionalEffect(new GiftPromised(),
-                TargetOpponentCreatesTokenEffect.gift(foodToken())));
+                foodToken().forController(Subjects.giftOpponent())));
         addSpellEffect(BoostEffect.creaturesYouControl(2, 0));
 
         targetWhenGiftPromised(TargetFilters.creatureYouControl(), 0, 1, 1)

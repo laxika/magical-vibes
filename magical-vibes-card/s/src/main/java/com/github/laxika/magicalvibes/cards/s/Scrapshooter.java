@@ -4,7 +4,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.GiftPromised;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.EachOtherPlayerDrawsCardEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -25,9 +26,8 @@ public class Scrapshooter extends Card {
 
     public Scrapshooter() {
         addStaticEffect(new GiftEffect(0));
-        addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new GiftPromised()),
-                new EachOtherPlayerDrawsCardEffect(1));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), TriggerOptions.GIFT,
+                new DrawCardEffect(1, Subjects.giftOpponent()));
 
         PermanentPredicateTargetFilter targetArtifactOrEnchantmentAnOpponentControls =
                 new PermanentPredicateTargetFilter(

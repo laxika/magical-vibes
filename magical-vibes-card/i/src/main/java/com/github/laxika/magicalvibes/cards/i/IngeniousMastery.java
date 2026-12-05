@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.ScryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetOpponentCreatesTokenEffect;
 
 import java.util.List;
 
@@ -31,8 +30,8 @@ public class IngeniousMastery extends Card {
                 SequenceEffect.of(
                         new DrawCardEffect(3),
                         ChoosePlayerEffect.opponent(),
-                        TargetOpponentCreatesTokenEffect.createdBy(Subjects.playersThisWay(StepKind.CHOOSE),
-                                CreateTokenEffect.ofTreasureToken(2)),
+                        CreateTokenEffect.ofTreasureToken(2)
+                                .forController(Subjects.playersThisWay(StepKind.CHOOSE)),
                         new ScryEffect(2, Subjects.playersThisWay(StepKind.CHOOSE)))));
         addSpellEffect(new ConditionalEffect(
                 new NotCondition(new CastForAlternateCost()), new DrawCardEffect(new XValue())));

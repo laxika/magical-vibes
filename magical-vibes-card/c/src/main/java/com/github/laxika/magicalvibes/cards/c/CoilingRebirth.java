@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.condition.GiftPromised;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.EachOtherPlayerDrawsCardEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -29,7 +29,7 @@ public class CoilingRebirth extends Card {
         addStaticEffect(new GiftEffect());
         target(new GraveyardCardPredicateTargetFilter(creatureCards, GraveyardSearchScope.CONTROLLERS_GRAVEYARD))
                 .addSpellEffect(new ConditionalEffect(new GiftPromised(),
-                        new EachOtherPlayerDrawsCardEffect(1)))
+                        new DrawCardEffect(1, Subjects.giftOpponent())))
                 .addSpellEffect(ReturnCardFromGraveyardEffect.builder()
                         .destination(GraveyardChoiceDestination.BATTLEFIELD)
                         .filter(creatureCards)

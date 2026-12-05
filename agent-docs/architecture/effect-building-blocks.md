@@ -22,7 +22,9 @@ targets, whether a static ability may use it.
   (`thisWay(kind)`, `createdThisResolution()`, `returnedThisResolution()`, `exiledThisResolution()`).
 - `PlayerSubject`: `you()`, `targetPlayer([group])`, `targetPlayerDeclaredElsewhere([group])`, `eachPlayer()`, `eachOpponent()`,
   `opponentsOf(...)`, `controllerOf(p)`, `ownerOf(p)`, the event players (`triggeringPlayer()`, `activePlayer()`, `defendingPlayer()`,
-  `enchantedPlayer()`, `chosenPlayer()`), `playersThisWay(kind)`, `playersDealtDamageThisResolution()`.
+  `enchantedPlayer()`, `chosenPlayer()`), `playersThisWay(kind)`, `playersDealtDamageThisResolution()`, and gift's
+  `giftOpponent()` (the opponent a gift goes to: "gift a card" is `DrawCardEffect(1, giftOpponent())`, a token gift
+  `token.forController(giftOpponent())`, a permanent's gift trigger `TriggerOptions.GIFT`).
 - `CardSubject`: cards outside the battlefield. `cardsThisWay(kind[, filter])`, `targetCard(filter, scope)`,
   `triggeringCards(filter)`, `sourceCard()`, `exiledWithSource()`, `exiledCards(...)`, `cardsInYourHand(filter)` and the other zone
   sets, `revealedThisWay()`, `cardsThisWay(LOOK)` / `cardsThisWay(PUT_INTO_LIBRARY)` (a card still in the library a step looked at it

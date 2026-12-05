@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.GiftPromised;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.EachOtherPlayerDrawsCardEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -23,7 +24,7 @@ public class WildfireHowl extends Card {
     public WildfireHowl() {
         addStaticEffect(new GiftEffect(0));
         addSpellEffect(new ConditionalEffect(new GiftPromised(),
-                new EachOtherPlayerDrawsCardEffect(1)));
+                new DrawCardEffect(1, Subjects.giftOpponent())));
         ConditionalEffect giftTargetDamage = new ConditionalEffect(new GiftPromised(),
                 DealDamageEffect.toAnyTarget(1));
         targetWhenGiftPromised(anyTarget(), 0, 1, 1)

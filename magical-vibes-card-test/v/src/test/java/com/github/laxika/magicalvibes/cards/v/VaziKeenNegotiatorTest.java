@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -93,6 +94,19 @@ class VaziKeenNegotiatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("X counts the Treasure tokens Vazi's controller created this turn, not the opponent's")
+    void countsTheControllersTreasuresNotTheOpponents() {
+        addCreatureReady(player1, new VaziKeenNegotiator());
+        gd.treasureTokensCreatedThisTurn.put(player1.getId(), 1);
+        gd.treasureTokensCreatedThisTurn.put(player2.getId(), 3);
+
+        harness.activateAbility(player1, 0, null, player2.getId());
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player2, "Treasure")).hasSize(1);
+    }
+
+    @Test
     void createsNoTreasuresWhenNoneWereCreatedThisTurn() {
         Permanent vazi = addCreatureReady(player1, new VaziKeenNegotiator());
 
@@ -104,18 +118,13 @@ class VaziKeenNegotiatorTest extends BaseCardTest {
     }
 
     @Test
-    void soleOpponentIsTheTargetWhenNoneIsChosen() {
+    @DisplayName("Targets only an opponent")
+    void targetsOnlyAnOpponent() {
         Permanent vazi = addCreatureReady(player1, new VaziKeenNegotiator());
-        harness.setHand(player1, List.of(new WilyGoblin()));
-        harness.addMana(player1, ManaColor.RED, 2);
-        harness.castCreature(player1, 0);
-        resolveAllTriggers();
 
-        harness.activateAbility(player1, 0, null, null);
-        resolveAllTriggers();
-
-        assertThat(findPermanents(player2, "Treasure")).hasSize(1);
-        assertThat(vazi.isTapped()).isTrue();
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player1.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(vazi.isTapped()).isFalse();
     }
 
     @Test

@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromColorUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetOpponentCreatesTokenEffect;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate;
@@ -35,8 +34,8 @@ public class QuestingPhelddagrif extends Card {
 
         addActivatedAbility(new ActivatedAbility(false, "{G}",
                 List.of(BoostEffect.self(1, 1),
-                        new TargetOpponentCreatesTokenEffect(new CreateTokenEffect("Hippo", 1, 1,
-                                CardColor.GREEN, List.of(CardSubtype.HIPPO), Set.of(), Set.of()))),
+                        new CreateTokenEffect("Hippo", 1, 1, CardColor.GREEN, List.of(CardSubtype.HIPPO), Set.of(),
+                                Set.of()).forController(Subjects.targetPlayerDeclaredElsewhere())),
                 "{G}: Questing Phelddagrif gets +1/+1 until end of turn. Target opponent creates a 1/1 green Hippo creature token.",
                 targetOpponent));
 

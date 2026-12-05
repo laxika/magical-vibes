@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetOpponentCreatesTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -24,7 +24,7 @@ public class IntoTheFloodMaw extends Card {
                 TargetFilters.creatureAnOpponentControls(),
                 TargetFilters.nonlandPermanentAnOpponentControls()))
                 .addSpellEffect(new ConditionalEffect(new GiftPromised(),
-                        TargetOpponentCreatesTokenEffect.gift(fishToken())))
+                        fishToken().forController(Subjects.giftOpponent())))
                 .addSpellEffect(ReturnToHandEffect.target());
     }
 

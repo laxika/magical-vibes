@@ -560,8 +560,10 @@ public class AmountEvaluationService {
                     countCommanderCastsFromCommandZoneThisGame(gameData, c, ctx);
             case PermanentCount c ->
                     countPermanents(gameData, c, ctx);
-            case TreasuresCreatedThisTurn ignored ->
-                    gameData.getTreasureTokensCreatedThisTurn(ctx.controllerId());
+            // "You created" is the spell or ability's controller (CR 109.5), even when another player acts on the
+            // amount ("target opponent creates X Treasure tokens").
+            case TreasuresCreatedThisTurn ignored -> gameData.getTreasureTokensCreatedThisTurn(
+                    ctx.stackEntry() != null ? ctx.stackEntry().getControllerId() : ctx.controllerId());
             case PileGroupingOrGuessCountThisTurn ignored ->
                     gameData.pileGroupingOrGuessCountThisTurn;
             case UnlockedRoomDoorsCount c ->

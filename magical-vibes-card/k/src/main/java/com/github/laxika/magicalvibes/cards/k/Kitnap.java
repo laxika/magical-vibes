@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.condition.GiftPromised;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlEnchantedCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.EachOtherPlayerDrawsCardEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -22,9 +22,8 @@ public class Kitnap extends Card {
 
     public Kitnap() {
         addStaticEffect(new GiftEffect());
-        addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(new GiftPromised()),
-                new EachOtherPlayerDrawsCardEffect(1));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), TriggerOptions.GIFT,
+                new DrawCardEffect(1, Subjects.giftOpponent()));
         target(TargetFilters.creature())
                 .addStaticEffect(new ControlEnchantedCreatureEffect())
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),

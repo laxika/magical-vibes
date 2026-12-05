@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetSpellToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.TargetOpponentCreatesTokenEffect;
 
 @CardRegistration(set = "HOB", collectorNumber = "5")
 public class BilbosGambit extends Card {
@@ -18,7 +17,7 @@ public class BilbosGambit extends Card {
     public BilbosGambit() {
         addStaticEffect(new GiftEffect());
         addSpellEffect(new ConditionalEffect(new GiftPromised(),
-                TargetOpponentCreatesTokenEffect.gift(CreateTokenEffect.ofTreasureToken(1))));
+                CreateTokenEffect.ofTreasureToken(1).forController(Subjects.giftOpponent())));
         addSpellEffect(new ReturnTargetSpellToHandEffect());
         addSpellEffect(new ConditionalEffect(new GiftPromised(),
                 PlayerRestrictionEffect.thisTurn(Subjects.eachPlayer(),

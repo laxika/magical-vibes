@@ -2986,6 +2986,9 @@ public class SubjectResolutionService {
                     : gameQueryService.defendingPlayerOfAttackTarget(gameData, ctx.entry().getAttackedTargetId()));
             case PlayerSubject.EnchantedPlayer ignored -> listOf(enchantedPlayer(ctx));
             case PlayerSubject.ChosenPlayer ignored -> listOf(chosenPlayer(ctx));
+            // The gift's opponent isn't recorded: the controller's one opponent (required-by-multiplayer.md entry 3).
+            case PlayerSubject.GiftOpponent ignored -> ctx.controllerId() == null ? List.of()
+                    : listOf(gameQueryService.getOpponentId(gameData, ctx.controllerId()));
             case PlayerSubject.ModeChooser ignored -> listOf(ctx.entry().getModeChooserId()).stream()
                     .filter(gameData.playerIds::contains)
                     .toList();

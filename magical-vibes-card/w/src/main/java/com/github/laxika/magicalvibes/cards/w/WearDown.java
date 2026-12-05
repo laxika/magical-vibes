@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.GiftPromised;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.EachOtherPlayerDrawsCardEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -20,7 +21,7 @@ public class WearDown extends Card {
     public WearDown() {
         addStaticEffect(new GiftEffect(1));
         addSpellEffect(new ConditionalEffect(new GiftPromised(),
-                new EachOtherPlayerDrawsCardEffect(1)));
+                new DrawCardEffect(1, Subjects.giftOpponent())));
 
         PermanentPredicateTargetFilter artifactOrEnchantment = new PermanentPredicateTargetFilter(
                 new PermanentAnyOfPredicate(List.of(

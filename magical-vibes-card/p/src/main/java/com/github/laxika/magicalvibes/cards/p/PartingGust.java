@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.FlickerEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetOpponentCreatesTokenEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.condition.GiftPromised;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -33,7 +33,7 @@ public class PartingGust extends Card {
                 )),
                 "Target must be a nontoken creature"))
                 .addSpellEffect(new ConditionalEffect(new GiftPromised(),
-                        TargetOpponentCreatesTokenEffect.gift(fishToken())))
+                        fishToken().forController(Subjects.giftOpponent())))
                 .addSpellEffect(new ConditionalEffect(new GiftPromised(),
                         new ExileTargetPermanentEffect()))
                 .addSpellEffect(new ConditionalEffect(new NotCondition(new GiftPromised()),

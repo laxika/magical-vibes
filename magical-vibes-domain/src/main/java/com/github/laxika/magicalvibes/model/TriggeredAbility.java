@@ -445,11 +445,17 @@ public record TriggeredAbility(List<TriggerCondition> conditions, TriggerOptions
      * conditions); it marks no "do this only once each turn" (CR 603.2h) and reads no
      * "triggers only once" or "once each turn for each creature", and the permanent's own entry is one event, so "one or
      * more" is the multiplicity of another condition only. The legacy view checked these as a card's abilities were
-     * indexed; the collector reads the ability itself, so the ability checks them as it is built.
+     * indexed; the collector reads the ability itself, so the ability checks them as it is built. A gift triggered
+     * ability ({@link TriggerOptions#GIFT}) is a "when this enters" ability alone (CR 702.174b).
      */
     private static void requireOwnEntryOptions(List<TriggerCondition> conditions, TriggerOptions options) {
         boolean ownEntry = conditions.stream().anyMatch(condition -> condition.trigger() instanceof ZoneChangeTrigger move
                 && move.ownEntry());
+        if (options.giftAbility() && (!ownEntry || conditions.size() != 1)) {
+            // A permanent's gift triggered ability is "when this permanent enters" alone (CR 702.174b).
+            throw new IllegalArgumentException("A gift triggered ability triggers only as its permanent enters: "
+                    + conditions);
+        }
         if (!ownEntry) {
             return;
         }

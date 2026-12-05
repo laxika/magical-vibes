@@ -34,25 +34,25 @@ opponent's hand, since `GameStateMessage` and the frontend have one opponent han
 
 **Found:** 2026-11-23, effect cleanup step 9 (`missing-features-to-do.md` entry 80, refactors-to-do.md entry 18 line M9);
 moved here 2026-11-28 by the owner. Its two-player part was fixed then: Cruelclaw's Heist, Consumed by Greed and Perch
-Protection give their gift without targeting, and every gift instant or sorcery gives its gift as it resolves.
+Protection give their gift without targeting, and every gift instant or sorcery gives its gift as it resolves. On
+2026-12-05 (refactors entry 16 C100) every gift effect was moved onto one subject, `Subjects.giftOpponent()`, and a
+permanent's gift triggered ability onto `TriggerOptions.GIFT`, which gives the gift as the ability resolves.
 
 **Problem.** CR 702.174a: gift's first ability is "As an additional cost to cast this spell, you may choose an
-opponent", and each gift's effect goes to "the chosen player". The rulings say a copy of the spell has the gift
-promised to the same opponent. The engine records only that the gift was promised (`StackEntry.giftPromised`, copied
-to `Permanent.giftPromised`), never which opponent, so with three or more players:
-- `TargetOpponentCreatesTokenEffect` (Fish, Food, Treasure, Octopus) and `ConjureCardToOpponentBattlefieldEffect`
-  (Archival Whorl) give it to `GameQueryService.getOpponentId`, one opponent picked by the engine.
-- `EachOtherPlayerDrawsCardEffect` ("gift a card": Cruelclaw's Heist and Consumed by Greed too) makes every other
-  player draw.
-- Perch Protection's `ExtraTurnEffect(1, Subjects.eachOpponent())` gives every opponent an extra turn.
-Two ledger rows wait for it (`EachOtherPlayerDrawsCardEffect`, `TargetOpponentCreatesTokenEffect`).
+opponent", and each gift's effect goes to "the chosen player" (CR 702.174d-i). The rulings say a copy of the spell has
+the gift promised to the same opponent. The engine records only that the gift was promised (`StackEntry.giftPromised`,
+copied to `Permanent.giftPromised`), never which opponent, so `PlayerSubject.GiftOpponent` resolves to
+`GameQueryService.getOpponentId` of the controller, one opponent picked by the engine. With three or more players
+every gift (a card, a token, Archival Whorl's Rhystic Study, Perch Protection's extra turn) goes to that opponent rather
+than the chosen one.
 
 **Needs.** The gift choice as a real additional-cost choice: the cast protocol and the client's cast flow gain an
 opponent choice (today a boolean), the AI picks one, and `StackEntry` / `Permanent` carry the chosen player through
-copies (the same opponent), the permanent's enters trigger and the opponent leaving the game (CR 800.4a). Every gift
-effect then reads one "the chosen gift player" subject. Choosing the opponent isn't targeting, so hexproof or
-protection doesn't stop it. Tests: in a three-player game, a "gift a card" spell (Dewdrop Cure) and a "gift a tapped
-Fish" spell (Into the Flood Maw) promised to one opponent give only that opponent the gift.
+copies (the same opponent), the permanent's enters trigger and the opponent leaving the game (CR 800.4a).
+`SubjectResolutionService` then resolves `GiftOpponent` to that recorded player (no gift effect changes). Choosing the
+opponent isn't targeting, so hexproof or protection doesn't stop it. Tests: in a three-player game, a "gift a card"
+spell (Dewdrop Cure) and a "gift a tapped Fish" spell (Into the Flood Maw) promised to one opponent give only that
+opponent the gift.
 
 ## 4. "Other attacking creatures get" leaves out a teammate's attackers
 

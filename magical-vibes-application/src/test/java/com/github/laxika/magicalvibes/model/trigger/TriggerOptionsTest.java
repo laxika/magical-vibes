@@ -3,10 +3,12 @@ package com.github.laxika.magicalvibes.model.trigger;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.ControllerTurn;
+import com.github.laxika.magicalvibes.model.condition.GiftPromised;
 import com.github.laxika.magicalvibes.model.condition.SourceCardInGraveyard;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -80,5 +82,34 @@ class TriggerOptionsTest {
                 draw, gain);
         assertThat(wrapped.ownEntryEffects()).extracting(EffectRegistration::effect).containsExactly(
                 new ConditionalEffect(inGraveyard, draw));
+    }
+
+    @Test
+    @DisplayName("The gift options trigger only if the gift was promised, mark the gift ability and keep the mark")
+    void giftOptionsMarkTheGiftAbility() {
+        assertThat(TriggerOptions.GIFT.interveningIf()).isEqualTo(new GiftPromised());
+        assertThat(TriggerOptions.GIFT.giftAbility()).isTrue();
+        assertThat(TriggerOptions.GIFT.withLimit(TriggerLimit.ONCE_EACH_TURN).giftAbility()).isTrue();
+        assertThat(TriggerOptions.DEFAULT.withInterveningIf(new GiftPromised()).giftAbility()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A gift triggered ability needs its gift-promised intervening if")
+    void giftAbilityNeedsTheGiftPromisedInterveningIf() {
+        assertThatThrownBy(() -> new TriggerOptions(null, TriggerLimit.NONE, TriggerMultiplicity.EACH, null, true))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> TriggerOptions.GIFT.withInterveningIf(new ControllerTurn()))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("A gift triggered ability is a \"when this enters\" ability alone")
+    void giftAbilityTriggersOnlyAsItsPermanentEnters() {
+        DrawCardEffect draw = new DrawCardEffect();
+
+        assertThat(new TriggeredAbility(Triggers.enters(ObjectRelation.THIS), TriggerOptions.GIFT, draw)
+                .options().giftAbility()).isTrue();
+        assertThatThrownBy(() -> new TriggeredAbility(Triggers.dies(ObjectRelation.THIS), TriggerOptions.GIFT, draw))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 }

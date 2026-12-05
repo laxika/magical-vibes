@@ -71,6 +71,7 @@ public final class Subjects {
     private static final PlayerSubject ENCHANTED_PLAYER = new PlayerSubject.EnchantedPlayer();
     private static final PlayerSubject CHOSEN_PLAYER = new PlayerSubject.ChosenPlayer();
     private static final PlayerSubject CHOSEN_PLAYERS = new PlayerSubject.ChosenPlayers();
+    private static final PlayerSubject GIFT_OPPONENT = new PlayerSubject.GiftOpponent();
     private static final PlayerSubject ACCEPTED_PLAYERS = new PlayerSubject.AcceptedPlayers();
     private static final PlayerSubject MODE_CHOOSER = new PlayerSubject.ModeChooser();
     private static final PlayerSubject PLAYERS_DEALT_DAMAGE = new PlayerSubject.PlayersDealtDamage();
@@ -1061,6 +1062,14 @@ public final class Subjects {
     /** "The chosen players": every player the source chose as it entered. */
     public static PlayerSubject chosenPlayers() {
         return CHOSEN_PLAYERS;
+    }
+
+    /**
+     * "The chosen player" of gift: the opponent the gift was promised to, who gets the gift ("gift a card": the chosen
+     * player draws a card, CR 702.174e). Today the controller's one opponent (see {@link PlayerSubject.GiftOpponent}).
+     */
+    public static PlayerSubject giftOpponent() {
+        return GIFT_OPPONENT;
     }
 
     /** The players who said yes to the preceding "each player may" choice of this resolution. */
