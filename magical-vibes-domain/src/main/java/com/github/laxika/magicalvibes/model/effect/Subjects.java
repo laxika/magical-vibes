@@ -476,6 +476,14 @@ public final class Subjects {
     }
 
     /**
+     * "All cards put into a graveyard this way", "those creature cards" after an activated ability's sacrifice cost:
+     * {@link CardSubject.SacrificedAsCost}.
+     */
+    public static CardSubject sacrificedAsCost() {
+        return new CardSubject.SacrificedAsCost();
+    }
+
+    /**
      * "That creature", "that spell", "it" of a perpetual change to a permanent or a spell (digital only): the cards of the
      * permanents {@code permanents} names while they are still those permanents, or the triggering spell's card while
      * that spell is on the stack ({@link CardSubject.CardsOf}); only for the perpetual verbs.

@@ -115,6 +115,7 @@ public sealed interface CardPredicate permits
         CardSharesColorWithPermanentsPredicate,
         CardSharesCreatureTypeWithPermanentsPredicate,
         CardSharesNameWithCardsPredicate,
+        CardIsAmongCardsPredicate,
         CardHasGreatestManaValueAmongCardsPredicate,
         CardCouldEnchantPredicate,
         CardSharesNameWithTriggeringSpellPredicate,

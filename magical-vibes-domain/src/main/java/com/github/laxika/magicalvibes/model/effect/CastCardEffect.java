@@ -40,7 +40,7 @@ import java.util.UUID;
  * named there offered in one choice of one to cast (a subject naming cards in several libraries: the first one's), and
  * "put all revealed cards not cast this way on the bottom" a later step over {@code revealedThisWay()}, which names
  * those still in the library. A declined card stays where it is. "You may play that card" is {@link #play}: a land
- * named in a library is offered as the caster's land play.
+ * named in a library or in exile is offered as the caster's land play.
  *
  * @param filter                        which cards may be cast
  * @param scope                         whose graveyards
@@ -272,12 +272,15 @@ public record CastCardEffect(
 
     /**
      * "You may play {@code cards} [without paying its mana cost]" (Djinn of Wishes, Quicksilver Sea): the first card the
-     * subject names still in a library is offered, from that library and during the resolution. A land is played as
-     * the caster's land play, so it is offered only on the caster's turn with a land play left (CR 305.2a, 305.3; the
-     * main phase and empty stack a land play from a hand needs don't apply), and it counts toward the lands they
-     * play this turn; a nonland card is cast as {@link #of(CardSubject)} casts a library card, so only with
-     * {@link #withoutPayingItsManaCost}. A card that isn't played stays where it is: "if you don't, exile it" is a
-     * later step over {@code Subjects.revealedThisWay()}, which names it only while it is still in the library.
+     * subject names still in a library or in exile is offered, from that zone and during the resolution (CR 608.2g). A
+     * land is played as the caster's land play, so it is offered only on the caster's turn with a land play left
+     * (CR 305.2a, 305.3; the main phase and empty stack a land play from a hand needs don't apply), and it counts
+     * toward the lands they play this turn. A nonland library card is cast as {@link #of(CardSubject)} casts a library
+     * card, so only with {@link #withoutPayingItsManaCost}; a nonland exiled card is cast for its mana cost, or free with
+     * {@link #withoutPayingItsManaCost} ("exile a permanent card from your graveyard: you may play it",
+     * {@code play(Subjects.exiledAsCost())}). A card that isn't played stays where it is and can't be played later: "if
+     * you don't, exile it" is a later step over {@code Subjects.revealedThisWay()}, which names it only while it is
+     * still in the library.
      */
     public static CastCardEffect play(CardSubject cards) {
         Objects.requireNonNull(cards, "cards");

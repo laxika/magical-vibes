@@ -32,6 +32,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasGreatestManaValueAmongCardsPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardIsAmongCardsPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -455,6 +456,78 @@ class SubjectResolutionServiceTest extends BaseCardTest {
             harness.setHand(player1, List.of(new Forest()));
 
             assertThat(subjects.cards(gd, entry(player1, null, null), EFFECT, greatestCreatureCards())).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("cardsInYourHand(filter) with a filter naming the cards another subject names")
+    class AmongCards {
+
+        @Test
+        @DisplayName("Binds to the cards the subject names, by identity: another copy with the same name is not one of them")
+        void bindsToTheNamedCards() {
+            Card named = new GrizzlyBears();
+            Card other = new GrizzlyBears();
+            harness.setHand(player1, List.of(named, other));
+            StackEntry entry = entry(player1, null, null);
+            entry.recordStep(StepKind.SEEK, StepOutcome.ofObjects(List.of(named.getId()), List.of(player1.getId()),
+                    List.of(new MovedCard(named.getId(), named.getId(), Zone.HAND, player1.getId()))));
+
+            PredicateEvaluationService predicates =
+                    GameTestEngineContext.get().getBean(PredicateEvaluationService.class);
+
+            CardPredicate bound = subjects.bindCardSubjects(gd, entry, EFFECT,
+                    new CardIsAmongCardsPredicate(Subjects.cardsThisWay(StepKind.SEEK)));
+
+            assertThat(predicates.matchesCardPredicate(named, bound, null, gd, player1.getId())).isTrue();
+            assertThat(predicates.matchesCardPredicate(other, bound, null, gd, player1.getId())).isFalse();
+        }
+
+        @Test
+        @DisplayName("Matches nothing when the subject names no card")
+        void matchesNothingWhenNoCardIsNamed() {
+            Card card = new GrizzlyBears();
+            harness.setHand(player1, List.of(card));
+            StackEntry entry = entry(player1, null, null);
+
+            PredicateEvaluationService predicates =
+                    GameTestEngineContext.get().getBean(PredicateEvaluationService.class);
+
+            CardPredicate bound = subjects.bindCardSubjects(gd, entry, EFFECT,
+                    new CardIsAmongCardsPredicate(Subjects.cardsThisWay(StepKind.SEEK)));
+
+            assertThat(predicates.matchesCardPredicate(card, bound, null, gd, player1.getId())).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("sacrificedAsCost()")
+    class SacrificedAsCost {
+
+        @Test
+        @DisplayName("Names the cards the cost's sacrificed permanents became in a graveyard, in that graveyard stay")
+        void namesTheSacrificedCardsInTheirGraveyardStay() {
+            Card first = new GrizzlyBears();
+            Card second = new HillGiant();
+            harness.setGraveyard(player1, List.of(first, second));
+            StackEntry entry = entry(player1, null, null);
+            entry.setSacrificedCardIds(List.of(first.getId(), second.getId()));
+            entry.setSacrificedCardGraveyardVersions(java.util.Map.of(
+                    first.getId(), gd.graveyardEntryVersion(first.getId()),
+                    second.getId(), gd.graveyardEntryVersion(second.getId()) - 1));
+
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.sacrificedAsCost())).containsExactly(first);
+        }
+
+        @Test
+        @DisplayName("Names nothing for a sacrificed card that is no longer in a graveyard")
+        void namesNothingOutsideTheGraveyard() {
+            Card card = new GrizzlyBears();
+            harness.setHand(player1, List.of(card));
+            StackEntry entry = entry(player1, null, null);
+            entry.setSacrificedCardIds(List.of(card.getId()));
+
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.sacrificedAsCost())).isEmpty();
         }
     }
 

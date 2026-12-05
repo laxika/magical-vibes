@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.AllowPlayExiledCostCardThisTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
@@ -34,7 +34,7 @@ public class ChitinousCrawler extends Card {
                 List.of(
                         new ExileCardsFromGraveyardCost(
                                 1, null, new CardIsPermanentPredicate(), false, true),
-                        new AllowPlayExiledCostCardThisTurnEffect()),
+                        CastCardEffect.play(Subjects.exiledAsCost())),
                 "Exile a permanent card from your graveyard: You may play it. Activate only as a sorcery.",
                 ActivationTimingRestriction.SORCERY_SPEED)
                 .withRequiredGraveyardCards(

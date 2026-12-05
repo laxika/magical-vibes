@@ -94,6 +94,46 @@ class ChitinousCrawlerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land card exiled this way is played as the turn's land play while the ability resolves")
+    void descendPlaysAnExiledLandAsTheLandPlay() {
+        Plains land = new Plains();
+        List<Card> graveyard = new ArrayList<>();
+        graveyard.add(land);
+        IntStream.range(0, 7).mapToObj(ignored -> (Card) new Plains()).forEach(graveyard::add);
+        harness.setGraveyard(player1, graveyard);
+        harness.addToBattlefield(player1, new ChitinousCrawler());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleGraveyardCardChosen(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.findExiledCard(land.getId())).isNull();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard().getId().equals(land.getId()));
+        assertThat(gd.landsPlayedThisTurn.get(player1.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A land card exiled this way isn't offered when no land play is left, and stays in exile")
+    void descendOffersNoLandWithoutALandPlayLeft() {
+        Plains land = new Plains();
+        List<Card> graveyard = new ArrayList<>();
+        graveyard.add(land);
+        IntStream.range(0, 7).mapToObj(ignored -> (Card) new Plains()).forEach(graveyard::add);
+        harness.setGraveyard(player1, graveyard);
+        harness.addToBattlefield(player1, new ChitinousCrawler());
+        gd.landsPlayedThisTurn.put(player1.getId(), 1);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleGraveyardCardChosen(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.findExiledCard(land.getId())).isNotNull();
+    }
+
+    @Test
     void descendCannotBeActivatedWithFewerThanEightPermanentCards() {
         harness.setGraveyard(player1, IntStream.range(0, 7)
                 .mapToObj(ignored -> (Card) new Plains())

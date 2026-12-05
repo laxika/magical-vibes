@@ -43,7 +43,7 @@ import java.util.stream.IntStream;
  * Resolves {@link CastCardEffect}: offers the cards its subject names, in a graveyard or (a free cast, maybe exiled
  * instead of put into a graveyard, one for its mana cost with an "if you don't", or one for life) in exile, to the caster with a "may", or (a free cast) still revealed in a library in one cast-or-decline choice; without a subject,
  * the controller chooses one matching card in the graveyards of its scope. The play form ({@code CastCardEffect.play})
- * offers a land named in a library as the caster's land play.
+ * offers a land named in a library or in exile as the caster's land play, and a nonland exiled card for its mana cost.
  */
 @Component
 @RequiredArgsConstructor
@@ -245,15 +245,17 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * "You may play that card" ({@code CastCardEffect.play}): the first card the subject names in a library is offered.
-     * A land is offered with a "may" as the caster's land play, only when they could play it now (CR 305.2a, 305.3;
-     * {@code MayCastHandlerService.handlePlayLandFromLibraryChoice} plays it); a nonland card is offered as the free
-     * cast of a library card. A card that can be neither stays where it is.
+     * "You may play that card" ({@code CastCardEffect.play}): the first card the subject names in a library or in exile
+     * is offered. A land is offered with a "may" as the caster's land play, only when they could play it now
+     * (CR 305.2a, 305.3; {@code MayCastHandlerService.handlePlayLandFromLibraryChoice} plays a library land,
+     * {@code MayCastExiledCardWithNormalCostHandler} an exiled one); a nonland library card is offered as the free cast
+     * of a library card, a nonland exiled card for its mana cost or, free, as the exile free-cast offer. A card that can
+     * be neither stays where it is.
      */
     private void offerPlayFromLibrary(GameData gameData, StackEntry entry, CastCardEffect effect, UUID casterId) {
         SubjectResolutionService.LocatedCard located = subjectResolutionService
                 .locatedCards(gameData, entry, effect, effect.cards()).stream()
-                .filter(card -> card.zone() == Zone.LIBRARY)
+                .filter(card -> card.zone() == Zone.LIBRARY || card.zone() == Zone.EXILE)
                 .findFirst()
                 .orElse(null);
         if (located == null) {
@@ -264,12 +266,25 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
         Card card = located.card();
         if (card.hasType(CardType.LAND)) {
             if (!castingPermissionService.canPlayLandDuringResolution(gameData, casterId, card)
-                    || gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.LIBRARY)) {
+                    || gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, located.zone())) {
                 gameLogService.append(gameData, GameLog.cardThen(card, " can't be played now."));
                 return;
             }
-            gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, casterId, List.of(effect),
+            List<CardEffect> offer = located.zone() == Zone.EXILE
+                    ? List.of(new MayCastExiledCardWithNormalCostEffect(UUID.randomUUID(), false))
+                    : List.of(effect);
+            gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, casterId, offer,
                     entry.getCard().getName() + " — Play " + card.getName() + "?", card.getId()));
+            return;
+        }
+        if (located.zone() == Zone.EXILE) {
+            if (effect.withoutPayingManaCost()) {
+                offerCastFromExile(gameData, entry, effect, card, casterId);
+                return;
+            }
+            gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, casterId,
+                    List.of(new MayCastExiledCardWithNormalCostEffect(UUID.randomUUID(), false)),
+                    entry.getCard().getName() + " — Cast " + card.getName() + "?", card.getId()));
             return;
         }
         if (!castableFromLibrary(gameData, entry, effect, casterId, card)) {

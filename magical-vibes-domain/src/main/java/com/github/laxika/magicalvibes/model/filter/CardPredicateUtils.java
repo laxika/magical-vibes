@@ -281,6 +281,9 @@ public final class CardPredicateUtils {
         if (predicate instanceof CardSharesNameWithCardsPredicate) {
             return "card with the same name as that card";
         }
+        if (predicate instanceof CardIsAmongCardsPredicate) {
+            return "that card";
+        }
         if (predicate instanceof CardHasGreatestManaValueAmongCardsPredicate) {
             return "card with the greatest mana value among those cards";
         }

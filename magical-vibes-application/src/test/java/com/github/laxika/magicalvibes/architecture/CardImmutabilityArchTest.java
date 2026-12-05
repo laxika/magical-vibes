@@ -118,7 +118,6 @@ class CardImmutabilityArchTest {
             "CreateEmblemEffectHandler", // assembles and freezes the fresh emblem source card
             "EachPlayerDiscardsHandThenConjuresFromAdjacentPlayerLibraryEffectHandler", // stamps owner on fresh conjured copies
             "PayXManaConjureRandomCreatureWithManaValueAndCloakEffectHandler", // stamps the freshly created printing as conjured
-            "ReturnTargetCreatureCardToHandAndPerpetuallyModifyEffectHandler", // perpetual changes on a fresh runtime copy
             "ChoiceHandlerService", // as-enters P/T form on a fresh runtime copy
             "PreEntryChoiceSupport", // effective-subtype snapshot of a devoured creature on a fresh copy
             "PermanentChoiceBattlefieldHandlerService", // effective-characteristics snapshot of a sacrificed permanent on a fresh copy

@@ -11,8 +11,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Floats {@link GrantFreeCastForNextMatchingSpellEffect} on the controller until a matching spell is cast, with the
- * chosen values of its filter written in as it resolves ("of the chosen type": the source's choice as it is or last was,
- * CR 608.2h).
+ * chosen values and named cards of its filter written in as it resolves ("of the chosen type": the source's choice as it
+ * is or last was; "that card": the card a step sought, CR 608.2h).
  */
 @Component
 @RequiredArgsConstructor
@@ -29,7 +29,8 @@ public class GrantFreeCastForNextMatchingSpellEffectHandler implements NormalEff
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var grant = (GrantFreeCastForNextMatchingSpellEffect) effect;
         gameData.addPlayerEffect(entry, new GrantFreeCastForNextMatchingSpellEffect(
-                        subjectResolutionService.bindChosenValues(gameData, entry, effect, grant.predicate())),
+                        subjectResolutionService.bindChosenValues(gameData, entry, effect,
+                                subjectResolutionService.bindCardSubjects(gameData, entry, effect, grant.predicate()))),
                 entry.getControllerId(), Duration.UNTIL_MATCHING_SPELL_CAST);
     }
 }

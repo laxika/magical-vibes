@@ -222,6 +222,23 @@ class KarlachRagingTieflingTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The blue specialization frees only the sought card: another copy in hand still costs its mana")
+    void blueSpecializationFreesOnlyTheSoughtCard() {
+        harness.setLibrary(player1, List.of(new ShockingGrasp()));
+        Permanent karlach = specialize(1, new Island());
+        resolveAllTriggers();
+        if (gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class) != null) {
+            harness.handleMayAbilityChosen(player1, false);
+        }
+        ShockingGrasp other = new ShockingGrasp();
+        gd.playerHands.get(player1.getId()).add(other);
+        int index = gd.playerHands.get(player1.getId()).indexOf(other);
+
+        assertThatThrownBy(() -> harness.castInstant(player1, index, karlach.getId()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     @DisplayName("A Karlach that dies in response to its battlefield specialization stays unspecialized in the graveyard")
     void battlefieldSpecializationDoesNothingOnceKarlachHasDied() {
         Permanent karlach = addCreatureReady(player1, new KarlachRagingTiefling());

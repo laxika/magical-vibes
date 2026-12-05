@@ -114,6 +114,29 @@ class VekoDeathsDoorkeeperTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A target card that left the graveyard before resolution is neither returned nor changed")
+    void targetThatLeftTheGraveyardIsNotChanged() {
+        Permanent veko = addReadyVeko();
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of());
+        GrizzlyBears target = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(target));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        int index = gd.playerBattlefields.get(player1.getId()).indexOf(veko);
+        harness.activateAbilityWithGraveyardTargets(player1, index, 0, List.of(target.getId()));
+
+        harness.setGraveyard(player1, List.of());
+        gd.playerHands.get(player1.getId()).add(target);
+        harness.passBothPriorities();
+
+        assertThat(gqs.getCardSubtypes(target, gd, player1.getId())).containsExactly(CardSubtype.BEAR);
+        assertThat(gqs.getEffectiveCardPower(gd, target)).isEqualTo(2);
+        assertThat(gqs.handAlternativeCosts(gd, player1.getId(), target, null)).isEmpty();
+    }
+
+    @Test
     @DisplayName("Only a creature card in the controller's graveyard is a legal target")
     void onlyOwnCreatureCardsAreTargetable() {
         Permanent veko = addReadyVeko();

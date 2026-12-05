@@ -14,6 +14,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenParityPredi
 import com.github.laxika.magicalvibes.model.filter.PermanentHasChosenSpellColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasCardTypeChosenThisResolutionPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasGreatestManaValueAmongCardsPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardIsAmongCardsPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardMinManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenCardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenSubtypePredicate;
@@ -315,6 +317,7 @@ public class SubjectResolutionService {
             case CardSubject.InGraveyards in -> inGraveyards(gameData, entry, effect, in);
             case CardSubject.InExile in -> inExile(gameData, entry, effect, in);
             case CardSubject.ExiledAsCost ignored -> exiledAsCost(gameData, entry);
+            case CardSubject.SacrificedAsCost ignored -> sacrificedAsCost(gameData, entry);
             case CardSubject.ExiledWithSource with -> exiledWithSource(gameData, entry, effect, with);
             case CardSubject.TopOf top -> locatedCards(gameData, entry, effect, top.cards()).stream().limit(1).toList();
             case CardSubject.LinkedChosen chosen -> {
@@ -381,9 +384,10 @@ public class SubjectResolutionService {
      * ({@link #cardTypes}); each {@code CardSharesColorWithPermanentsPredicate} to their colors ({@link #colors}); each
      * {@link CardSharesCreatureTypeWithPermanentsPredicate} to their creature types
      * ({@link #creatureTypes}); each {@link CardSharesNameWithCardsPredicate} to the names of the cards its subject
-     * names; and each {@link CardHasGreatestManaValueAmongCardsPredicate} to "mana value at least" the greatest mana
-     * value among the cards its subject names, which matches nothing when it names none. A filter without the
-     * predicates is returned as it is.
+     * names; each {@link CardHasGreatestManaValueAmongCardsPredicate} to "mana value at least" the greatest mana
+     * value among the cards its subject names, which matches nothing when it names none; and each
+     * {@link CardIsAmongCardsPredicate} to the identities of the cards its subject names ("that card"). A filter without
+     * the predicates is returned as it is.
      */
     public CardPredicate bindCardSubjects(GameData gameData, StackEntry entry, CardEffect effect, CardPredicate filter) {
         return switch (filter) {
@@ -423,6 +427,10 @@ public class SubjectResolutionService {
                 }
                 yield new CardAnyOfPredicate(cardNames.stream().<CardPredicate>map(CardNamedPredicate::new).toList());
             }
+            case CardIsAmongCardsPredicate among -> new CardIdSetPredicate(
+                    boundCards(gameData, entry, effect, among.cards()).stream()
+                            .map(located -> located.card().getId())
+                            .collect(java.util.stream.Collectors.toSet()));
             case CardHasGreatestManaValueAmongCardsPredicate greatest -> {
                 OptionalInt manaValue = boundCards(gameData, entry, effect, greatest.cards()).stream()
                         .mapToInt(located -> gameData.manaValueOf(located.card()))
@@ -1406,6 +1414,22 @@ public class SubjectResolutionService {
                 .filter(Objects::nonNull)
                 .toList();
         return exiledMatching(gameData, entry, held, null);
+    }
+
+    /**
+     * {@link CardSubject.SacrificedAsCost}: the cards the permanents an activated ability's cost sacrificed became in a
+     * graveyard, each while it is still in the graveyard stay the activation recorded (CR 400.7).
+     */
+    private List<LocatedCard> sacrificedAsCost(GameData gameData, StackEntry entry) {
+        List<LocatedCard> named = new ArrayList<>();
+        for (UUID cardId : entry.getSacrificedCardIds()) {
+            Long stay = entry.getSacrificedCardGraveyardVersions().get(cardId);
+            LocatedCard located = locate(gameData, cardId, Zone.GRAVEYARD);
+            if (located != null && (stay == null || gameData.graveyardEntryVersion(cardId) == stay)) {
+                named.add(located);
+            }
+        }
+        return named;
     }
 
     private List<LocatedCard> exiledMatching(GameData gameData, StackEntry entry, List<ExiledCardEntry> exiled,

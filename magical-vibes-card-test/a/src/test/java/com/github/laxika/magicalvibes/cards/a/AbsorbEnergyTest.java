@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.cards.c.CarnageTyrant;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.z.ZoeticCavern;
 import org.junit.jupiter.api.DisplayName;
@@ -20,6 +21,27 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AbsorbEnergy.class, GrizzlyBears.class, AirElemental.class, Divination.class})
 class AbsorbEnergyTest extends BaseCardTest {
+
+    @Test
+    @CardUsed(CarnageTyrant.class)
+    @DisplayName("A spell that can't be countered still makes the matching cards in hand cheaper")
+    void uncounterableSpellStillReducesMatchingCards() {
+        CarnageTyrant target = new CarnageTyrant();
+        AirElemental matchingCard = new AirElemental();
+        Divination otherCard = new Divination();
+        harness.setHand(player1, List.of(target));
+        harness.addMana(player1, ManaColor.GREEN, 6);
+        harness.setHand(player2, List.of(new AbsorbEnergy(), matchingCard, otherCard));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        harness.castCreature(player1, 0);
+        harness.castAndResolveInstant(player2, 0, target.getId());
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(target.getId()));
+        assertThat(gd.perpetualGenericCastCostIncreases.get(matchingCard.getId())).isEqualTo(-1);
+        assertThat(gd.perpetualGenericCastCostIncreases).doesNotContainKey(otherCard.getId());
+    }
 
     @Test
     void perpetuallyReducesMatchingCreatureCardsInHand() {

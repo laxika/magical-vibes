@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
@@ -23,10 +24,13 @@ import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
-import com.github.laxika.magicalvibes.model.effect.SeekInstantOrSorceryAndMayCastFreeEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantFreeCastForNextMatchingSpellEffect;
+import com.github.laxika.magicalvibes.model.effect.SeekLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.SpecializeKarlachEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardIsAmongCardsPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -81,7 +85,10 @@ public class KarlachRagingTiefling extends Card {
                             new ConditionalEffect(HappenedThisWay.sacrificed(), SequenceEffect.of(new DrawCardEffect(2),
                                     new LoseLifeEffect(2, Subjects.eachOpponent())))),
                     "Sacrifice a creature?");
-            case BLUE -> new SeekInstantOrSorceryAndMayCastFreeEffect();
+            case BLUE -> SequenceEffect.of(
+                    new SeekLibraryEffect(1, CardPredicateUtils.instantOrSorceryWithManaValueAtMost(3)),
+                    new GrantFreeCastForNextMatchingSpellEffect(
+                            new CardIsAmongCardsPredicate(Subjects.cardsThisWay(StepKind.SEEK))));
             case RED -> new CantBlockThisTurnEffect(Subjects.target());
             case GREEN -> BoostEffect.target(4, 4, anotherCreatureYouControl());
             case WHITE -> SequenceEffect.of(

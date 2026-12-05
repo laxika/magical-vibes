@@ -34,7 +34,8 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         CardSubject.InAGraveyard, CardSubject.OwnedBy,
         CardSubject.InGraveyards, CardSubject.InExile, CardSubject.ExiledWithSource, CardSubject.TopOf, CardSubject.Except,
         CardSubject.TargetExiledCard, CardSubject.TopOfGraveyard, CardSubject.InHand, CardSubject.InLibrary,
-        CardSubject.TopmostInLibrary, CardSubject.InCommandZone, CardSubject.ExiledAsCost, CardSubject.Voted,
+        CardSubject.TopmostInLibrary, CardSubject.InCommandZone, CardSubject.ExiledAsCost, CardSubject.SacrificedAsCost,
+        CardSubject.Voted,
         CardSubject.Owned, CardSubject.OutsideTheGame, CardSubject.TargetGraveyardCards, CardSubject.CardsOf,
         CardSubject.SourceObjectCard, CardSubject.OutsideTheBattlefield, CardSubject.LinkedChosen,
         CardSubject.Beheld {
@@ -188,6 +189,15 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      * that has left exile since still counts (Soulflayer).
      */
     record ExiledAsCost() implements CardSubject {
+    }
+
+    /**
+     * "All cards put into a graveyard this way", "those creature cards" of an activated ability whose cost sacrificed
+     * permanents ("Sacrifice this artifact and any number of creatures you control: ..., then exile this artifact and
+     * those creature cards"): the cards the permanents its cost sacrificed became in a graveyard, while each is still in
+     * that graveyard stay (CR 400.7). A token, which ceases to exist, and a card a replacement put elsewhere name none.
+     */
+    record SacrificedAsCost() implements CardSubject {
     }
 
     /**

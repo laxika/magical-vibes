@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.EntersTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileSacrificedCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -28,8 +27,7 @@ public class SwordOfTheAges extends Card {
                         new SacrificeSelfCost(),
                         SacrificePermanentCost.anyNumber(new PermanentIsCreaturePredicate()).trackingPower().excludingSource(),
                         DealDamageEffect.toAnyTarget(new XValue()),
-                        ExileCardsEffect.cards(Subjects.sourceCard()),
-                        new ExileSacrificedCardsFromGraveyardEffect()),
+                        ExileCardsEffect.cards(Subjects.sacrificedAsCost())),
                 "{T}, Sacrifice this artifact and any number of creatures you control: This artifact deals X damage to any target, where X is the total power of the creatures sacrificed this way, then exile this artifact and those creature cards."));
     }
 }
