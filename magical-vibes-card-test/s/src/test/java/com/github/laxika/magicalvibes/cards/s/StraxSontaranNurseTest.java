@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class StraxSontaranNurseTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Sacrificing an artifact makes a reflexive ability that fights another creature")
     void sacrificesAnArtifactThenReflexivelyFightsAnotherCreature() {
         Permanent strax = addCreatureReady(player1, new StraxSontaranNurse());
         Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());
@@ -46,6 +48,7 @@ class StraxSontaranNurseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage to a creature puts one counter on Strax regardless of the amount")
     void combatDamageToACreatureAddsOneCounterRegardlessOfDamageAmount() {
         Permanent strax = addCreatureReady(player1, new StraxSontaranNurse());
         addCreatureReady(player2, new GrizzlyBears());
@@ -60,6 +63,7 @@ class StraxSontaranNurseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Another creature's combat damage puts no counter on Strax")
     void anotherCreaturesDamageDoesNotPutCountersOnStrax() {
         Permanent strax = addCreatureReady(player1, new StraxSontaranNurse());
         addCreatureReady(player1, new GrizzlyBears());
@@ -76,6 +80,7 @@ class StraxSontaranNurseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage to a player puts no counter on Strax")
     void damageToAPlayerDoesNotPutCountersOnStrax() {
         Permanent strax = addCreatureReady(player1, new StraxSontaranNurse());
         harness.setLife(player2, 20);
@@ -89,6 +94,7 @@ class StraxSontaranNurseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The reflexive ability can target only another creature of the player chosen at random")
     void reflexiveAbilityTargetsOnlyAnotherCreatureOfThePlayerChosenAtRandom() {
         Permanent strax = addCreatureReady(player1, new StraxSontaranNurse());
         addCreatureReady(player1, new GrizzlyBears());
@@ -116,6 +122,7 @@ class StraxSontaranNurseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not fight a target that player no longer controls")
     void doesNotFightATargetThatPlayerNoLongerControls() {
         Permanent strax = addCreatureReady(player1, new StraxSontaranNurse());
         addCreatureReady(player1, new GrizzlyBears());
@@ -142,6 +149,7 @@ class StraxSontaranNurseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With no other creatures the costs are still paid but nothing fights")
     void activationWithNoOtherCreaturesStillPaysCostsButDoesNotFight() {
         Permanent strax = addCreatureReady(player1, new StraxSontaranNurse());
         harness.addToBattlefield(player1, new MindStone());
@@ -158,6 +166,7 @@ class StraxSontaranNurseTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Lethal fight damage kills Strax before its counter can save it")
     void lethalFightDamageKillsStraxBeforeItsCounterCanSaveIt() {
         Permanent strax = addCreatureReady(player1, new StraxSontaranNurse());
         Permanent ownCreature = addCreatureReady(player1, new GrizzlyBears());

@@ -864,7 +864,6 @@ public class TargetPolarityClassifier {
             entry("AnimatePermanentsEffect", TargetPolarity.BENEFICIAL),
             entry("EarthbendTargetLandEffect", TargetPolarity.BENEFICIAL),
             entry("EarthbendTargetLandThenFightEffect", TargetPolarity.BENEFICIAL),
-            entry("AttachTargetEquipmentsToTargetCreatureThenEffect", TargetPolarity.BENEFICIAL),
             entry("AttachTargetToSourcePermanentEffect", TargetPolarity.BENEFICIAL),
             entry("DestroyCreaturesBlockedByTargetWallThenReturnFromGraveyardEffect", TargetPolarity.BENEFICIAL),
             entry("PreventAllDamageToTargetFromColorlessSourcesEffect", TargetPolarity.BENEFICIAL),

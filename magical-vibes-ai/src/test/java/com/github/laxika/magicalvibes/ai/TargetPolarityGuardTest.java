@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantEffectToTargetEffect;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.AttachTargetEquipmentsToTargetCreatureThenEffect;
 import com.github.laxika.magicalvibes.model.effect.AttachTargetToSourcePermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersFromTargetPermanentEffect;
@@ -201,8 +200,8 @@ class TargetPolarityGuardTest {
 
         assertThat(classifier.classify(gd, new AttachTargetToSourcePermanentEffect(), aiPlayerId))
                 .isEqualTo(TargetPolarity.BENEFICIAL);
-        assertThat(classifier.classify(gd, new AttachTargetEquipmentsToTargetCreatureThenEffect(
-                BoostEffect.target(1, 1)), aiPlayerId))
+        assertThat(classifier.classify(gd, new AttachSourceEquipmentToTargetCreatureEffect(
+                Subjects.target(1), Subjects.target(0)), aiPlayerId))
                 .isEqualTo(TargetPolarity.BENEFICIAL);
         assertThat(classifier.classify(gd, RemoveAllCountersFromTargetPermanentEffect.fromTargetCreature(), aiPlayerId))
                 .isEqualTo(TargetPolarity.HARMFUL);

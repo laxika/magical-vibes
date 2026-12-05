@@ -32,6 +32,8 @@ import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.amount.SourcePower;
+import com.github.laxika.magicalvibes.model.effect.ChoosePlayerAtRandomEffect;
 import com.github.laxika.magicalvibes.model.amount.VotesFor;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
@@ -1657,6 +1659,45 @@ class StepResultsTest extends BaseCardTest {
             resolveFor(scheme, new SacrificeSelfEffect(), ifDone(StepKind.ABANDON, new GainLifeEffect(3)));
 
             harness.assertLife(player1, 13);
+        }
+    }
+
+    @Nested
+    @DisplayName("A reflexive ability about what the resolution named")
+    class ReflexiveAbout {
+
+        @Test
+        @DisplayName("Thorin, Mountain-king: \"that creature deals damage equal to its power\": the named creature is the ability's source")
+        void namedPermanentIsTheSource() {
+            Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+            int lifeBefore = gd.getLife(player1.getId());
+
+            resolve(player1, giant.getId(), null,
+                    QueueReflexiveAbilityEffect.actedBy(new GainLifeEffect(new SourcePower()), Subjects.target()));
+
+            assertThat(gd.stack.getLast().getSourcePermanentId()).isEqualTo(giant.getId());
+            harness.passBothPriorities();
+            harness.assertLife(player1, lifeBefore + 3);
+        }
+
+        @Test
+        @DisplayName("With no permanent named, the ability is not put on the stack")
+        void noNamedPermanentNoAbility() {
+            resolve(player1, null, null,
+                    QueueReflexiveAbilityEffect.actedBy(new GainLifeEffect(1), Subjects.thisWay(StepKind.CHOOSE)));
+
+            assertThat(gd.stack).isEmpty();
+            harness.assertLife(player1, 20);
+        }
+
+        @Test
+        @DisplayName("Strax, Sontaran Nurse: \"that player\" is the player the random choice chose, the ability's triggering player")
+        void chosenPlayerIsThatPlayer() {
+            resolve(player1, null, null, new ChoosePlayerAtRandomEffect(Subjects.eachOpponent()),
+                    QueueReflexiveAbilityEffect.aboutPlayer(new GainLifeEffect(1),
+                            Subjects.playersThisWay(StepKind.CHOOSE)));
+
+            assertThat(gd.stack.getLast().getTriggeringPlayerId()).isEqualTo(player2.getId());
         }
     }
 

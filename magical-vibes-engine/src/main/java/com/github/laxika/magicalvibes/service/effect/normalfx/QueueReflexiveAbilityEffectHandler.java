@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -19,7 +20,10 @@ import org.springframework.stereotype.Component;
 
 /**
  * Resolves a continuation by making its effect a reflexive triggered ability (CR 603.12), which the stack door puts on
- * the stack: its targets are chosen as it goes there (CR 603.3d).
+ * the stack: its targets are chosen as it goes there (CR 603.3d). The ability carries what the earlier steps of the
+ * resolution that made it did, and is made about what they named: the permanent that acts
+ * ({@link QueueReflexiveAbilityEffect#actingPermanent()}) and "that player"
+ * ({@link QueueReflexiveAbilityEffect#thatPlayer()}), both found as it is made.
  */
 @Component
 @RequiredArgsConstructor
@@ -28,6 +32,7 @@ public class QueueReflexiveAbilityEffectHandler implements NormalEffectHandlerBe
     private final GameQueryService gameQueryService;
     private final TriggeredAbilityStackService triggeredAbilityStackService;
     private final AmountEvaluationService amountEvaluationService;
+    private final SubjectResolutionService subjectResolutionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -63,6 +68,17 @@ public class QueueReflexiveAbilityEffectHandler implements NormalEffectHandlerBe
                     FaceDownVisibility.sourceName(gameData, entry) + "'s reflexive ability", pickedPermanentId);
             Permanent reflexiveSource = gameQueryService.findPermanentById(gameData, pickedPermanentId);
             record.setSourcePermanentSnapshot(reflexiveSource == null ? null : new Permanent(reflexiveSource));
+        } else if (queueEffect.actingPermanent() != null) {
+            // "That creature deals damage equal to its power": the permanent an earlier step named is the ability's
+            // source permanent, the object that does it (CR 608.2h), found as the ability is made.
+            Permanent acting = subjectResolutionService.permanent(gameData, entry, queueEffect,
+                    queueEffect.actingPermanent());
+            if (acting == null) {
+                return;
+            }
+            record = ReflexiveAbilitySupport.record(gameData, entry, List.of(queueEffect.effect()),
+                    FaceDownVisibility.sourceName(gameData, entry) + "'s reflexive ability", acting.getId());
+            record.setSourcePermanentSnapshot(new Permanent(acting));
         } else {
             record = ReflexiveAbilitySupport.record(gameData, entry, List.of(queueEffect.effect()));
         }
@@ -89,6 +105,16 @@ public class QueueReflexiveAbilityEffectHandler implements NormalEffectHandlerBe
             // About the target the carrying ability declared: "that permanent", acted on without targeting it.
             record.setTargetId(entry.getTargetId());
             record.setNonTargeting(true);
+        }
+        if (queueEffect.thatPlayer() != null) {
+            // "That player": the player an earlier step of this resolution named, the ability's triggering player,
+            // which its target restriction reads as it goes on the stack (CR 603.3d).
+            UUID thatPlayerId = subjectResolutionService.player(gameData, entry, queueEffect,
+                    queueEffect.thatPlayer());
+            if (thatPlayerId == null) {
+                return;
+            }
+            record.setTriggeringPlayerId(thatPlayerId);
         }
         recordSetup.accept(record);
         triggeredAbilityStackService.putMade(gameData, record);
