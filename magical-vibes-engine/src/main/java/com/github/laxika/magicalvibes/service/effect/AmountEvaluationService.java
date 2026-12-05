@@ -193,7 +193,6 @@ import com.github.laxika.magicalvibes.model.amount.ImprintedCreatureToughness;
 import com.github.laxika.magicalvibes.model.amount.LandsEnteredBattlefieldThisTurn;
 import com.github.laxika.magicalvibes.model.amount.LandsMatchingImprintedName;
 import com.github.laxika.magicalvibes.model.amount.LastDiscardedCardManaValue;
-import com.github.laxika.magicalvibes.model.amount.LastMilledCardColorSymbols;
 import com.github.laxika.magicalvibes.model.amount.LifeGainedThisTurn;
 import com.github.laxika.magicalvibes.model.amount.LifeLostThisTurn;
 import com.github.laxika.magicalvibes.model.amount.LowestLifeTotalAmongPlayers;
@@ -1078,8 +1077,6 @@ public class AmountEvaluationService {
                             : gameData.lastDiscardedCardManaValue;
             case GreatestDiscardedCardManaValue ignored ->
                     gameData.greatestDiscardedCardManaValue;
-            case LastMilledCardColorSymbols a ->
-                    gameData.lastMilledCardColorSymbols.getOrDefault(a.color(), 0);
             case ImprintedCardManaValue ignored ->
                     imprintedCardManaValue(gameData, ctx);
             case ImprintedCreaturePower ignored ->

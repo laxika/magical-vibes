@@ -383,7 +383,6 @@ public class PermanentChoiceHandlerService {
                         && !casualty.controllerId().equals(permanentId)
                 || context instanceof PermanentChoiceContext.DestroyChosenCreature destroy
                         && !destroy.exile()
-                || context instanceof PermanentChoiceContext.SacrificeCreatureCreateSizedTokenEqualToPower
                 || context instanceof PermanentChoiceContext.SacrificeArtifactForDividedDamage
                 || context instanceof PermanentChoiceContext.ExploitSacrifice
                 || context instanceof PermanentChoiceContext.SacrificePermanentThen
@@ -425,8 +424,6 @@ public class PermanentChoiceHandlerService {
                     battlefieldHandler.handleLandEquilibriumSacrifice(gameData, permanentId, landEquilibrium);
             case PermanentChoiceContext.DestroyChosenCreature destroyChosenCreature ->
                     battlefieldHandler.handleDestroyChosenCreature(gameData, permanentId, destroyChosenCreature);
-            case PermanentChoiceContext.SacrificeCreatureCreateSizedTokenEqualToPower scsp ->
-                    battlefieldHandler.handleSacrificeCreatureCreateSizedTokenEqualToPower(gameData, permanentId, scsp);
             case PermanentChoiceContext.SacrificeArtifactForDividedDamage sadd ->
                     battlefieldHandler.handleSacrificeArtifactForDividedDamage(gameData, permanentId, sadd);
             case PermanentChoiceContext.ExploitSacrifice exploitSac ->
@@ -561,8 +558,6 @@ public class PermanentChoiceHandlerService {
         } else if (context instanceof PermanentChoiceContext.MausoleumTurnkeyOpponentChoice mausoleumTurnkeyChoice) {
             returnCardFromGraveyardToHandOfOpponentsChoiceEffectHandler.completeOpponentChoice(
                     gameData, permanentId, mausoleumTurnkeyChoice);
-        } else if (context instanceof PermanentChoiceContext.AwakenTheMaelstromPermanentCopyChoice copyChoice) {
-            battlefieldHandler.handleAwakenTheMaelstromPermanentCopyChoice(gameData, permanentId, copyChoice);
         } else if (context instanceof PermanentChoiceContext.ChosenPermanentCopyChoice copyChoice) {
             battlefieldHandler.handleChosenPermanentCopyChoice(gameData, permanentId, copyChoice);
         } else if (context instanceof PermanentChoiceContext.ExploreOrderChoice exploreOrder) {
@@ -571,8 +566,6 @@ public class PermanentChoiceHandlerService {
         } else if (context instanceof PermanentChoiceContext.ChangeSpellTargetToSource changeTarget) {
             changeTargetOfTargetSpellToSourceEffectHandler.completeChoice(gameData, permanentId, changeTarget);
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        } else if (context instanceof PermanentChoiceContext.AwakenTheMaelstromCounterCreatureChoice) {
-            battlefieldHandler.handleAwakenTheMaelstromCounterCreatureChoice(gameData, permanentId);
         } else if (context instanceof PermanentChoiceContext.GainControlOfDefendingPlayerCreatureAndAttack gainControl) {
             battlefieldHandler.handleGainControlOfDefendingPlayerCreatureAndAttack(gameData, permanentId, gainControl);
         } else if (context instanceof PermanentChoiceContext.ActivatedAbilityCostChoice costChoice) {

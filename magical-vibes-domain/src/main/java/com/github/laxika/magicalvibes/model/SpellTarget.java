@@ -26,8 +26,6 @@ import java.util.List;
 public final class SpellTarget {
 
     /** Effective maximum for an "any number of targets" group; large enough to never constrain play. */
-    public static final int ANY_NUMBER_OF_TARGETS = TargetGroup.ANY_NUMBER_OF_TARGETS;
-
     private final Card card;
     private final int index;
 

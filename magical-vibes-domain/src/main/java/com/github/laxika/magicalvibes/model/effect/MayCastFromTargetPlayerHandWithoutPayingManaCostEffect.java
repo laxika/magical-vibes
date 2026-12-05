@@ -43,12 +43,6 @@ public record MayCastFromTargetPlayerHandWithoutPayingManaCostEffect(CardPredica
         return new MayCastFromTargetPlayerHandWithoutPayingManaCostEffect(null, false, true);
     }
 
-    /** A filtered spell from the player dealt combat damage by the source. */
-    public static MayCastFromTargetPlayerHandWithoutPayingManaCostEffect damagedPlayer(
-            CardPredicate spellFilter) {
-        return new MayCastFromTargetPlayerHandWithoutPayingManaCostEffect(spellFilter, false);
-    }
-
     @Override
     public TargetSpec targetSpec() {
         return targetsPlayer ? TargetSpec.harmful(TargetPredicates.player()) : TargetSpec.NONE;

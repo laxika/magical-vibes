@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
 /**
@@ -12,10 +11,6 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 public record LookAtTopCardsMayCastExiledNonlandCardEffect(DynamicAmount count,
                                                            CardPredicate castPredicate)
         implements CardEffect {
-
-    public LookAtTopCardsMayCastExiledNonlandCardEffect(int count) {
-        this(new Fixed(count), null);
-    }
 
     public LookAtTopCardsMayCastExiledNonlandCardEffect(DynamicAmount count) {
         this(count, null);

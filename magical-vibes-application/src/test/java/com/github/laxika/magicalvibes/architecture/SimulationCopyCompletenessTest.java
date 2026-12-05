@@ -42,8 +42,6 @@ class SimulationCopyCompletenessTest {
      * an entry without one is a bug being hidden rather than a decision being recorded.
      */
     private static final Map<String, String> DELIBERATELY_NOT_COPIED = Map.ofEntries(
-            Map.entry("createdAt",
-                    "Creation metadata; final and assigned by the constructor the copy already calls."),
             Map.entry("layeredBoardCache",
                     "A simulation copy must start with a cold CR 613 board cache so a simulated board can "
                             + "never be served for the real game or vice versa (documented on the field)."),

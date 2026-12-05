@@ -62,8 +62,4 @@ public record CantAttackOrBlockUnlessEffect(Condition condition, String requirem
         return restrictsBlocking ? condition : null;
     }
 
-    @Override
-    public String restrictionDescription() {
-        return requirementDescription;
-    }
 }

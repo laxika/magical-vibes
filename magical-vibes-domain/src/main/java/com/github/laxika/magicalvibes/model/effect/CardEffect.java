@@ -86,13 +86,6 @@ public interface CardEffect {
     default boolean targetChosenAtRandom() { return targetSpec().chosenAtRandom(); }
 
     /**
-     * Returns whether this effect reads the numeric value captured from the event that triggered
-     * its stack entry. Death-trigger collectors use this to snapshot last-known information before
-     * the triggering permanent leaves the battlefield.
-     */
-    default boolean referencesEventValue() { return false; }
-
-    /**
      * Returns {@code true} when an activated ability with this effect may target cards anywhere in
      * exile rather than only cards exiled with its source permanent.
      */

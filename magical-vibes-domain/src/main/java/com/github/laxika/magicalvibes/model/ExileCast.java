@@ -20,10 +20,6 @@ public record ExileCast(boolean onlyIfExiledByOwnHandAbility) implements Casting
         this(false);
     }
 
-    @Override
-    public Disposition disposition() {
-        return Disposition.GRAVEYARD;
-    }
 
     @Override
     public List<CastingCost> costs() {

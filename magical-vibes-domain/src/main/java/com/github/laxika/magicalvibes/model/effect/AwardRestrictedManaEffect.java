@@ -16,7 +16,4 @@ public record AwardRestrictedManaEffect(ManaColor color, DynamicAmount amount, M
         this(color, new Fixed(amount), restriction);
     }
 
-    public void applyTo(ManaPool pool, int resolvedAmount) {
-        restriction.applyTo(pool, color, resolvedAmount);
-    }
 }

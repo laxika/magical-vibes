@@ -52,12 +52,6 @@ public record ExilePlayPermissionEffect(UUID holderId, Condition condition, Card
         this(holderId, null, null, false, false, null, false, false, null, null, false);
     }
 
-    public ExilePlayPermissionEffect withHolder(UUID holder) {
-        return new ExilePlayPermissionEffect(holder, condition, spellFilter, anyManaType, withoutPayingManaCost,
-                costModifier, forLifeEqualToManaValue, entersTapped, groupId, staticSourcePermanentId,
-                untilAnotherCard, asThoughAnyColor);
-    }
-
     public ExilePlayPermissionEffect withCondition(Condition value) {
         return new ExilePlayPermissionEffect(holderId, value, spellFilter, anyManaType, withoutPayingManaCost,
                 costModifier, forLifeEqualToManaValue, entersTapped, groupId, staticSourcePermanentId,

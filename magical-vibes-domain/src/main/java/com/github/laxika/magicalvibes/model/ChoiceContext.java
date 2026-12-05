@@ -327,10 +327,6 @@ public sealed interface ChoiceContext {
             previews = List.copyOf(previews);
         }
 
-        public ReplacementEffectOrder(com.github.laxika.magicalvibes.model.replacement.ReplacementEvent event,
-                                      List<com.github.laxika.magicalvibes.model.replacement.ReplacementOption> options) {
-            this(event, options, List.of());
-        }
     }
 
     /** Chooses a legal front or Adventure spell face for a cast granted during resolution. */
@@ -597,13 +593,6 @@ public sealed interface ChoiceContext {
                              CardSubtype excludedReplacementCreatureType,
                              CardSubtype fixedReplacementCreatureType,
                              String sourceCardName, UUID sourcePermanentId) implements ChoiceContext {
-        public TextChangeFromWord(UUID targetId, boolean untilEndOfTurn) {
-            this(targetId, untilEndOfTurn, CardSubtype.WALL, null, null, null);
-        }
-
-        public TextChangeFromWord(UUID targetId, boolean untilEndOfTurn, CardSubtype excludedReplacementCreatureType) {
-            this(targetId, untilEndOfTurn, excludedReplacementCreatureType, null, null, null);
-        }
     }
 
     /** The replacement word of a text change begun by a {@link TextChangeFromWord}, with its source. */
@@ -611,14 +600,6 @@ public sealed interface ChoiceContext {
                             boolean isCreatureType, CardSubtype excludedReplacementCreatureType,
                             String sourceCardName, UUID sourcePermanentId) implements ChoiceContext {
 
-        public TextChangeToWord(UUID targetId, String fromWord, boolean isColor, boolean untilEndOfTurn,
-                                boolean isCreatureType) {
-            this(targetId, fromWord, isColor, untilEndOfTurn, isCreatureType, CardSubtype.WALL, null, null);
-        }
-
-        public TextChangeToWord(UUID targetId, String fromWord, boolean isColor, boolean untilEndOfTurn) {
-            this(targetId, fromWord, isColor, untilEndOfTurn, false);
-        }
     }
 
     record ManaColorSpellChoice(UUID playerId, int amount, Set<CardSubtype> subtypes,
@@ -720,9 +701,6 @@ public sealed interface ChoiceContext {
     record PersistentSpellOnlyManaColorChoice(UUID playerId, int amount, boolean anyColorCombination)
             implements ChoiceContext {}
     record TreasureManaColorChoice(UUID playerId, int amount) implements ChoiceContext {}
-    record SourceTrackedManaColorChoice(UUID playerId, UUID sourcePermanentId, UUID recipientPlayerId,
-                                        boolean fromCreature, int amount, boolean fromSnowSource,
-                                        boolean fromCaveSource) implements ChoiceContext {}
     record NonHumanCreatureCounterManaColorChoice(UUID playerId, boolean fromCreature, int amount)
             implements ChoiceContext {}
     record CreatureCounterManaColorChoice(UUID playerId, boolean fromCreature, int amount)
@@ -813,14 +791,6 @@ public sealed interface ChoiceContext {
 
     record ChosenPlayerManaColorChoice(UUID playerId, UUID sourceControllerId, UUID recipientPlayerId,
                                        boolean fromCreature, int amount) implements ChoiceContext {}
-
-    record CommanderCastCounterManaColorChoice(UUID playerId, boolean fromCreature, int amount,
-                                               UUID sourcePermanentId, List<ManaColor> allowedColors)
-            implements ChoiceContext {
-        public CommanderCastCounterManaColorChoice {
-            allowedColors = List.copyOf(allowedColors);
-        }
-    }
 
     record EnchantedManaCostChoice(UUID playerId, List<List<ManaCost.ManaProductionOption>> choices,
                                    boolean fromCreature) implements ChoiceContext {
@@ -1273,13 +1243,6 @@ public sealed interface ChoiceContext {
                     false, null, false, false, false, false, false, null, subtypes, false);
         }
 
-        public static ManaColorChoice subtypeSpellOnly(UUID playerId, int amount,
-                                                        ManaRestriction.SubtypeOrPlaneswalkerSpells restriction) {
-            return new ManaColorChoice(playerId, false, amount, null, false, false, false,
-                    false, null, false, false, false, false, false, null, null, false, null,
-                    false, false, false, false, restriction, false, false);
-        }
-
         /** "Add one mana of any color" restricted to the four party creature types. */
         public static ManaColorChoice partySpellOrAbility(UUID playerId, int amount) {
             return new ManaColorChoice(playerId, false, amount, null, false, false, true,
@@ -1338,10 +1301,6 @@ public sealed interface ChoiceContext {
          * (Ancient Ziggurat). The color is chosen at activation; the mana routes to the pool's
          * creature-spell-only bucket.
          */
-        public static ManaColorChoice creatureSpellOnly(UUID playerId, int amount) {
-            return creatureSpellOnly(playerId, false, amount);
-        }
-
         public static ManaColorChoice creatureSpellOnly(UUID playerId, boolean fromCreature, int amount) {
             return new ManaColorChoice(playerId, fromCreature, amount, null, false, false, false, null, true);
         }
@@ -1487,25 +1446,14 @@ public sealed interface ChoiceContext {
             this(card, controllerId, excludedTypes, nonbasicLandOnly, attachedTo, null);
         }
 
-        public CardNameChoice(Card card, UUID controllerId, List<CardType> excludedTypes, CardType requiredType) {
-            this(card, controllerId, excludedTypes, false, null, requiredType);
-        }
-
         public CardNameChoice(Card card, UUID controllerId, List<CardType> excludedTypes) {
             this(card, controllerId, excludedTypes, false, null);
         }
 
-        public CardNameChoice(Card card, UUID controllerId, List<CardType> excludedTypes,
-                              boolean nonbasicLandOnly) {
-            this(card, controllerId, excludedTypes, nonbasicLandOnly, null);
-        }
     }
 
     record CardTypeOnEnterChoice(Card card, UUID controllerId, List<CardType> excludedTypes,
                                  Permanent preparedPermanent) implements ChoiceContext {
-        public CardTypeOnEnterChoice(Card card, UUID controllerId, List<CardType> excludedTypes) {
-            this(card, controllerId, excludedTypes, null);
-        }
     }
 
     record CraftedCardTypeOnEnterChoice(Permanent permanent, UUID controllerId,
@@ -1603,13 +1551,6 @@ public sealed interface ChoiceContext {
             this(permanentId, false, false, false);
         }
 
-        public SubtypeChoice(UUID permanentId, boolean landPlay) {
-            this(permanentId, landPlay, false, false);
-        }
-
-        public SubtypeChoice(UUID permanentId, boolean landPlay, boolean continueGameStart) {
-            this(permanentId, landPlay, continueGameStart, false);
-        }
     }
 
     /** The controller chooses one of the newly encountered creature types for their buddy list. */
@@ -1707,14 +1648,6 @@ public sealed interface ChoiceContext {
                                      List<CounterType> counterTypes,
                                      boolean requireDifferentCounterTypes,
                                      BattlefieldEntryRequest entryRequest) implements ChoiceContext {
-        public AsEntersCounterTypeChoice(UUID permanentId, UUID controllerId, Card card, UUID targetId,
-                                         boolean wasCastFromHand, int etbMode, int xValue, boolean kicked,
-                                         List<UUID> targetIds, int exiledCardCount,
-                                         List<CounterType> counterTypes) {
-            this(permanentId, controllerId, card, targetId, wasCastFromHand, etbMode, xValue, kicked,
-                    targetIds, exiledCardCount, counterTypes, false);
-        }
-
         public AsEntersCounterTypeChoice(UUID permanentId, UUID controllerId, Card card, UUID targetId,
                                          boolean wasCastFromHand, int etbMode, int xValue, boolean kicked,
                                          List<UUID> targetIds, int exiledCardCount,
@@ -1870,9 +1803,6 @@ public sealed interface ChoiceContext {
             this(permanentId, false, false, List.of());
         }
 
-        public BasicLandTypeChoice(UUID permanentId, boolean isSecondChoice, boolean chainSecondAfter) {
-            this(permanentId, isSecondChoice, chainSecondAfter, List.of());
-        }
     }
 
     /**
@@ -1899,13 +1829,6 @@ public sealed interface ChoiceContext {
             this(List.of(targetLandId), duration, replacing, allowedTypes);
         }
 
-        public AddBasicLandTypeChoice(UUID targetLandId, Duration duration, boolean replacing) {
-            this(targetLandId, duration, replacing, List.of());
-        }
-
-        public AddBasicLandTypeChoice(UUID targetLandId, Duration duration) {
-            this(targetLandId, duration, false, List.of());
-        }
     }
 
     /**
@@ -1955,9 +1878,6 @@ public sealed interface ChoiceContext {
     record MasterOfPredicamentsGuessChoice(UUID controllerId, Card sourceCard, Card selectedCard,
                                            int guessThreshold, CardEffect incorrectGuessDeclineEffect)
             implements ChoiceContext {
-        public MasterOfPredicamentsGuessChoice(UUID controllerId, Card sourceCard, Card selectedCard) {
-            this(controllerId, sourceCard, selectedCard, 4, null);
-        }
     }
 
     /**
@@ -2609,30 +2529,6 @@ public sealed interface ChoiceContext {
                                     boolean rememberLastChosenMode) {
             this(sourceCard, controllerId, effect, sourcePermanentId, modesResetEachTurn, consumeModes, chosenModes,
                     triggeringCardId, attackedTargetId, triggeringPermanentId, rememberLastChosenMode, null);
-        }
-
-        public TriggeredModalChoice(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
-                                    UUID sourcePermanentId) {
-            this(sourceCard, controllerId, effect, sourcePermanentId, false, false, List.of(), null, null, null, false);
-        }
-
-        public TriggeredModalChoice(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
-                                    UUID sourcePermanentId, boolean modesResetEachTurn) {
-            this(sourceCard, controllerId, effect, sourcePermanentId, modesResetEachTurn, false, List.of(), null, null, null, false);
-        }
-
-        public TriggeredModalChoice(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
-                                    UUID sourcePermanentId, boolean modesResetEachTurn, boolean consumeModes,
-                                    List<ChooseOneEffect.ChooseOneOption> chosenModes) {
-            this(sourceCard, controllerId, effect, sourcePermanentId, modesResetEachTurn, consumeModes,
-                    chosenModes, null, null, null, false);
-        }
-
-        public TriggeredModalChoice(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
-                                    UUID sourcePermanentId, boolean modesResetEachTurn,
-                                    List<ChooseOneEffect.ChooseOneOption> chosenModes, UUID triggeringCardId) {
-            this(sourceCard, controllerId, effect, sourcePermanentId, modesResetEachTurn, false,
-                    chosenModes, triggeringCardId, null, null, false);
         }
 
     }

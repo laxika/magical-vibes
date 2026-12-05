@@ -58,10 +58,6 @@ public record PermanentPredicateTargetFilter(
         return kicked && kickedPredicate != null ? kickedPredicate : predicate;
     }
 
-    public PermanentPredicate predicateFor(boolean kicked, boolean giftPromised) {
-        return giftPromised && giftPredicate != null ? giftPredicate : predicateFor(kicked);
-    }
-
     public PermanentPredicate predicateFor(boolean kicked, boolean giftPromised, boolean teamworkCostPaid) {
         if (giftPromised && giftPredicate != null) {
             return giftPredicate;
@@ -70,10 +66,6 @@ public record PermanentPredicateTargetFilter(
             return teamworkPredicate;
         }
         return predicateFor(kicked);
-    }
-
-    public String errorMessageFor(boolean giftPromised) {
-        return giftPromised && giftErrorMessage != null ? giftErrorMessage : errorMessage;
     }
 
     public String errorMessageFor(boolean giftPromised, boolean teamworkCostPaid) {

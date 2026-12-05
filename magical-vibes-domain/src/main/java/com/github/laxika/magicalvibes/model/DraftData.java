@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.model;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -14,11 +13,8 @@ public class DraftData {
     // Identity
     public final UUID id;
     public final String draftName;
-    public final UUID createdByUserId;
-    public final String createdByUsername;
     public final String setCode;
     public final AiDifficulty aiDifficulty;
-    public final LocalDateTime createdAt;
 
     // Status
     public volatile DraftStatus status;
@@ -48,14 +44,11 @@ public class DraftData {
     public final Set<UUID> tournamentGameIds = ConcurrentHashMap.newKeySet();
     public UUID tournamentWinnerId;
 
-    public DraftData(UUID id, String draftName, UUID createdByUserId, String createdByUsername, String setCode, AiDifficulty aiDifficulty) {
+    public DraftData(UUID id, String draftName, String setCode, AiDifficulty aiDifficulty) {
         this.id = id;
         this.draftName = draftName;
-        this.createdByUserId = createdByUserId;
-        this.createdByUsername = createdByUsername;
         this.setCode = setCode;
         this.aiDifficulty = aiDifficulty != null ? aiDifficulty : AiDifficulty.EASY;
-        this.createdAt = LocalDateTime.now();
         this.status = DraftStatus.WAITING;
     }
 }

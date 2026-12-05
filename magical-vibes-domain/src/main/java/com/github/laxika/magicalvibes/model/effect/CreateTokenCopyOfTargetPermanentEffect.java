@@ -1002,10 +1002,6 @@ public record CreateTokenCopyOfTargetPermanentEffect(
                 false, new Fixed(1), true, Set.of(), false);
     }
 
-    public static CreateTokenCopyOfTargetPermanentEffect tappedAndAttackingExiledAtEndOfCombat() {
-        return tappedAndAttackingExiledAtEndOfCombat(false);
-    }
-
     /** Creates a tapped and attacking copy exiled at end of combat, optionally nonlegendary. */
     public static CreateTokenCopyOfTargetPermanentEffect tappedAndAttackingExiledAtEndOfCombat(
             boolean removeLegendary) {

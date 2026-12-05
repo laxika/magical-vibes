@@ -7,10 +7,6 @@ package com.github.laxika.magicalvibes.model.effect;
 public record TargetPlayersCreaturesMustAttackEachOtherUntilNextTurnEffect(int targetGroup)
         implements CardEffect {
 
-    public TargetPlayersCreaturesMustAttackEachOtherUntilNextTurnEffect() {
-        this(0);
-    }
-
     @Override
     public TargetSpec targetSpec() {
         return TargetSpec.benign(TargetPredicates.player());

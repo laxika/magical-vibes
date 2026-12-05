@@ -33,9 +33,4 @@ public record SeekCardsToHandEffect(DynamicAmount amount, CardPredicate filter, 
         this(new EventValue(), filter, null);
     }
 
-    @Override
-    public boolean referencesEventValue() {
-        return amount instanceof EventValue
-                || manaValueBound != null && manaValueBound.amount() instanceof EventValue;
-    }
 }

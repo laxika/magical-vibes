@@ -115,10 +115,6 @@ public final class GameLog {
         return cardThen(card, "'s ability triggers.");
     }
 
-    public static GameLogEntry isSacrificed(Card card) {
-        return cardThen(card, " is sacrificed.");
-    }
-
     public static GameLogEntry isExiled(Card card) {
         return cardThen(card, " is exiled.");
     }

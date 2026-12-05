@@ -4,10 +4,6 @@ package com.github.laxika.magicalvibes.model.condition;
 public record ControllerControlsMorePermanentsThanEachOtherPlayer(boolean requireDampingRestrictionActive)
         implements Condition {
 
-    public ControllerControlsMorePermanentsThanEachOtherPlayer() {
-        this(false);
-    }
-
     @Override
     public String conditionName() {
         return "you control more permanents than each other player";

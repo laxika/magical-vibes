@@ -72,11 +72,6 @@ public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToG
             this(predicate, effect, useSelectedCardManaValue, effectIfNoCardChosen, null);
         }
 
-        public SelectedCardFollowUp(CardPredicate predicate, CardEffect effect,
-                                    boolean useSelectedCardManaValue) {
-            this(predicate, effect, useSelectedCardManaValue, null, null);
-        }
-
         public SelectedCardFollowUp(CardPredicate predicate, CardEffect effect) {
             this(predicate, effect, false, null, null);
         }
@@ -206,15 +201,6 @@ public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToG
         public SecondBoundedPick {
             remainingSubtypes = List.copyOf(remainingSubtypes);
             remainingPredicatePicks = List.copyOf(remainingPredicatePicks);
-        }
-
-        public SecondBoundedPick(CardType type, boolean restToGraveyard) {
-            this(type, restToGraveyard, null, List.of(), false, LibrarySearchDestination.HAND);
-        }
-
-        public static SecondBoundedPick subtype(CardSubtype subtype, List<CardSubtype> remaining,
-                                                boolean randomRest) {
-            return subtype(subtype, remaining, randomRest, LibrarySearchDestination.HAND);
         }
 
         public static SecondBoundedPick subtype(CardSubtype subtype, List<CardSubtype> remaining,
@@ -432,21 +418,9 @@ public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToG
         }
 
         public BasicLandSearchQueue(List<BasicLandsPick> remainingPicks,
-                                    List<PendingForcedSacrifice> sacrifices) {
-            this(remainingPicks, sacrifices, false, List.of(), false);
-        }
-
-        public BasicLandSearchQueue(List<BasicLandsPick> remainingPicks,
                                     List<PendingForcedSacrifice> sacrifices,
                                     boolean shuffleAfterQueue) {
             this(remainingPicks, sacrifices, shuffleAfterQueue, List.of(), false);
-        }
-
-        public BasicLandSearchQueue(List<BasicLandsPick> remainingPicks,
-                                    List<PendingForcedSacrifice> sacrifices,
-                                    boolean shuffleAfterQueue,
-                                    List<UUID> searchedPlayerIds) {
-            this(remainingPicks, sacrifices, shuffleAfterQueue, searchedPlayerIds, false);
         }
 
         public BasicLandSearchQueue {
@@ -546,10 +520,6 @@ public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToG
                 secondBoundedPick, remainingSameNamePicks, remainingToHandPicks, basicLandSearchQueue, grimReminderSearch, null);
     }
 
-    public static LibrarySearchFollowUp forBasicLandToHand() {
-        return forBasicLandToHand(1, null);
-    }
-
     public static LibrarySearchFollowUp forSelectedCard(CardPredicate predicate, CardEffect effect) {
         return new LibrarySearchFollowUp(null, null, null, null, List.of(), null, null, List.of(), null, null,
                 new SelectedCardFollowUp(predicate, effect));
@@ -599,19 +569,10 @@ public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToG
                 List.of(), null, null);
     }
 
-    /** Final Parting: unrestricted mandatory second pick to graveyard. */
-    public static LibrarySearchFollowUp forCardToGraveyard() {
-        return forCardToGraveyard(CardToGraveyardPick.unrestricted());
-    }
-
     /** Second pick to graveyard with the same filter / fail / reveal settings as the first pick. */
     public static LibrarySearchFollowUp forCardToGraveyard(CardToGraveyardPick pick) {
         return new LibrarySearchFollowUp(null, pick, null, null, null, null,
                 List.of(), null, null);
-    }
-
-    public static LibrarySearchFollowUp forSecondBoundedPick(CardType type, boolean restToGraveyard) {
-        return forSecondBoundedPick(type, restToGraveyard, LibrarySearchDestination.HAND);
     }
 
     public static LibrarySearchFollowUp forSecondBoundedPick(CardType type, boolean restToGraveyard,
@@ -674,11 +635,6 @@ public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToG
     /** The queue of colours still to search for, one card per colour to hand (Conflux). */
     public static LibrarySearchFollowUp colorToHandPicks(List<CardColor> colors) {
         return toHandPicks(colors.stream().map(ToHandPick::ofColor).toList());
-    }
-
-    /** The queue of subtypes still to search for, one card per subtype to hand (Gem of Becoming). */
-    public static LibrarySearchFollowUp subtypeToHandPicks(List<CardSubtype> subtypes) {
-        return subtypeToHandPicks(subtypes, false);
     }
 
     /** As {@link #subtypeToHandPicks(List)}; {@code basicOnly} restricts each pick to basic lands. */
@@ -774,11 +730,6 @@ public record LibrarySearchFollowUp(BasicLandToHandPick basicLandToHand, CardToG
     public LibrarySearchFollowUp withSubtypeToBattlefieldPicks(SubtypeToBattlefieldPickQueue queue) {
         return new LibrarySearchFollowUp(basicLandToHand, cardToGraveyard, opponentExileChoice, imprintSourcePermanentId, remainingTargetPlayerTopSearches,
                 secondBoundedPick, remainingSameNamePicks, remainingToHandPicks, basicLandSearchQueue, grimReminderSearch, selectedCardFollowUp, queue);
-    }
-
-    /** The same follow-up with the consumed basic-land-to-hand pick cleared. */
-    public LibrarySearchFollowUp clearBasicLandToHand() {
-        return withBasicLandToHand(null);
     }
 
     /** The same follow-up with the basic-land-to-hand pick replaced (null = no picks left). */

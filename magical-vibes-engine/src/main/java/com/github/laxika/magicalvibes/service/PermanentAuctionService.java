@@ -107,7 +107,7 @@ public class PermanentAuctionService {
             playerOrder.add(ordered.get((start + i) % ordered.size()));
         }
 
-        beginPick(gameData, controllerId, pool, playerOrder, new ArrayList<>());
+        beginPick(gameData, controllerId, pool, playerOrder);
     }
 
     /** Applies one player's auction pick and advances the auction (or finishes it). */
@@ -127,7 +127,7 @@ public class PermanentAuctionService {
             // Mandatory pick — an empty/invalid selection re-prompts the same player.
             log.warn("Game {} - {} sent an invalid auction pick, re-prompting", gameData.id, player.getUsername());
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.PermanentAuctionChoice(
-                    choice.choosingPlayerId(), pool, choice.playerOrder(), choice.placed()));
+                    choice.choosingPlayerId(), pool, choice.playerOrder()));
             return;
         }
 
@@ -229,7 +229,7 @@ public class PermanentAuctionService {
                                                                PendingInteraction.PermanentAuctionChoice previous) {
         List<UUID> order = previous.playerOrder();
         UUID next = order.get((order.indexOf(chooserId) + 1) % order.size());
-        return new PendingInteraction.PermanentAuctionChoice(next, pool, order, previous.placed());
+        return new PendingInteraction.PermanentAuctionChoice(next, pool, order);
     }
 
     private void continueAfterEntry(GameData gameData, PendingInteraction.PermanentAuctionChoice next) {
@@ -251,11 +251,10 @@ public class PermanentAuctionService {
                 || !auraHosts(gameData, next.choosingPlayerId(), card).isEmpty());
     }
 
-    private void beginPick(GameData gameData, UUID chooserId, List<Card> pool, List<UUID> playerOrder,
-                           List<PendingInteraction.PermanentAuctionPlacement> placed) {
+    private void beginPick(GameData gameData, UUID chooserId, List<Card> pool, List<UUID> playerOrder) {
         mutationCoordinator.invalidateAllPlayerViews(gameData);
         interactionHandlerRegistry.begin(gameData,
-                new PendingInteraction.PermanentAuctionChoice(chooserId, pool, playerOrder, placed));
+                new PendingInteraction.PermanentAuctionChoice(chooserId, pool, playerOrder));
     }
 
     /**

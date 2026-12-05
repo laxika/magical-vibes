@@ -10,10 +10,6 @@ import java.util.List;
  */
 public record Retrace() implements CastingOption {
 
-    @Override
-    public Disposition disposition() {
-        return Disposition.GRAVEYARD;
-    }
 
     @Override
     public List<CastingCost> costs() {

@@ -137,11 +137,6 @@ public sealed interface MultiPermanentChoiceContext {
                                 PermanentChoiceContext.HandCastSpellTarget spellCast)
             implements MultiPermanentChoiceContext {
 
-        public CounterDistribution(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                   UUID sourcePermanentId, CounterType counterType, int total) {
-            this(sourceCard, controllerId, effects, sourcePermanentId, counterType, total, null);
-        }
-
         public CounterDistribution {
             effects = List.copyOf(effects);
         }
@@ -374,29 +369,12 @@ public sealed interface MultiPermanentChoiceContext {
         public ForcedSacrifice(UUID sacrificingPlayerId,
                                java.util.List<PendingForcedSacrifice> remainingChoosers,
                                java.util.List<UUID> accumulatedSacrificeIds,
-                               boolean simultaneousFlow) {
-            this(sacrificingPlayerId, remainingChoosers, accumulatedSacrificeIds,
-                    simultaneousFlow, false, false, null);
-        }
-
-        public ForcedSacrifice(UUID sacrificingPlayerId,
-                               java.util.List<PendingForcedSacrifice> remainingChoosers,
-                               java.util.List<UUID> accumulatedSacrificeIds,
                                boolean simultaneousFlow,
                                boolean recordSacrificedCount) {
             this(sacrificingPlayerId, remainingChoosers, accumulatedSacrificeIds,
                     simultaneousFlow, recordSacrificedCount, false, null);
         }
 
-        public ForcedSacrifice(UUID sacrificingPlayerId,
-                               java.util.List<PendingForcedSacrifice> remainingChoosers,
-                               java.util.List<UUID> accumulatedSacrificeIds,
-                               boolean simultaneousFlow,
-                               boolean recordSacrificedCount,
-                               LibrarySearchFollowUp afterSacrifices) {
-            this(sacrificingPlayerId, remainingChoosers, accumulatedSacrificeIds,
-                    simultaneousFlow, recordSacrificedCount, false, afterSacrifices);
-        }
     }
 
     /** The target player chooses a creature and a planeswalker to sacrifice when possible. */
@@ -492,9 +470,6 @@ public sealed interface MultiPermanentChoiceContext {
     /** Put {@code count} counters of {@code counterType} on the single chosen own permanent. */
     record OwnPermanentCounterPlacement(CounterType counterType, int count, boolean mandatory)
             implements MultiPermanentChoiceContext {
-        public OwnPermanentCounterPlacement(CounterType counterType, int count) {
-            this(counterType, count, false);
-        }
     }
 
     /** Put one or more counters on each chosen matching permanent the controller controls. */
@@ -516,9 +491,6 @@ public sealed interface MultiPermanentChoiceContext {
                                                 boolean mandatory)
             implements MultiPermanentChoiceContext {
 
-        public OwnPermanentCounterPlacementByPlayer(CounterType counterType, int count, UUID placingPlayerId) {
-            this(counterType, count, placingPlayerId, false);
-        }
     }
 
     /** Put one counter on an opponent's creature for each remaining cumulative-upkeep payment. */
@@ -530,9 +502,6 @@ public sealed interface MultiPermanentChoiceContext {
     record OwnPermanentCounterPlacementWithChosenReference(CounterType counterType, int count, boolean mandatory)
             implements MultiPermanentChoiceContext {
 
-        public OwnPermanentCounterPlacementWithChosenReference(CounterType counterType, int count) {
-            this(counterType, count, false);
-        }
     }
 
     /**

@@ -9,8 +9,6 @@ import java.util.Optional;
  */
 public sealed interface CastingOption permits FlashbackCast, HarmonizeCast, DisturbCast, AlternateHandCast, BestowCast, GraveyardCast, ExileCast, FlashforwardCast, Retrace, JumpStartCast, MiracleCast, ReverseMiracleCast, MadnessCast, ForetellCast, OmenCast, AdventureCast, ScrycastCast {
 
-    Disposition disposition();
-
     List<CastingCost> costs();
 
     default <T extends CastingCost> Optional<T> getCost(Class<T> type) {

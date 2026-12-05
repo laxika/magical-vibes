@@ -5,7 +5,4 @@ package com.github.laxika.magicalvibes.model.filter;
  * imposed the filter, or of the entering permanent when {@code useTriggeringPermanent} is true.
  */
 public record PermanentManaValueLessThanSourceManaValuePredicate(boolean useTriggeringPermanent) implements PermanentPredicate {
-    public PermanentManaValueLessThanSourceManaValuePredicate() {
-        this(false);
-    }
 }

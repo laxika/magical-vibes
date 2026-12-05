@@ -2238,22 +2238,6 @@ public class Card {
         addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{3}"))));
     }
 
-    /** Adds morph with a card that must be revealed from hand as part of the face-down cost. */
-    public void addMorph(String morphCost, CardPredicate revealPredicate, String revealLabel) {
-        assertMutable();
-        this.morphCost = morphCost;
-        this.spellmorph = false;
-        this.morphCostReduction = null;
-        this.morphRevealCost = null;
-        this.morphAdditionalCost = null;
-        this.morphSacrificeCost = null;
-        this.morphDiscardCost = null;
-        this.morphLifeCost = null;
-        addCastingOption(new AlternateHandCast(List.of(
-                new ManaCastingCost("{3}"),
-                new RevealCardsFromHandCastingCost(revealPredicate, revealLabel))));
-    }
-
     /** Adds morph with a permanent-return component to its face-up cost. */
     public void addMorph(String morphCost, ReturnPermanentsCost additionalCost) {
         assertMutable();

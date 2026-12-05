@@ -27,8 +27,4 @@ public record MatchingCreaturesCantAttackOrBlockEffect(PermanentPredicate affect
         return affectedPredicate;
     }
 
-    @Override
-    public String restrictionDescription() {
-        return description;
-    }
 }

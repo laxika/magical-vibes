@@ -39,9 +39,4 @@ public interface AttackOrBlockRestrictionEffect extends CardEffect {
     default Condition cantAttackUnless() {
         return null;
     }
-
-    /** Human-readable phrase for the restriction (the affected-creatures phrase or the "unless" clause). */
-    default String restrictionDescription() {
-        return null;
-    }
 }

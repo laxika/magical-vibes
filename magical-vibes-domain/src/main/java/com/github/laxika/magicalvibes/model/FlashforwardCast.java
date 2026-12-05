@@ -16,8 +16,4 @@ public record FlashforwardCast(List<CastingCost> costs) implements CastingOption
         costs = costs == null ? List.of() : List.copyOf(costs);
     }
 
-    @Override
-    public Disposition disposition() {
-        return Disposition.BOTTOM_OF_LIBRARY;
-    }
 }

@@ -88,12 +88,6 @@ public record CounterChangeEvent(Kind kind, Permanent permanent, List<Permanent>
                 previousCount, first, excluded, removed);
     }
 
-    /** This event about the exiled {@code card}. */
-    public CounterChangeEvent withCard(Card card) {
-        return new CounterChangeEvent(kind, permanent, permanents, card, playerId, controllerId, counterType, amount,
-                previousCount, first, excluded, removed);
-    }
-
     @Override
     public CounterChangeEvent deepCopy() {
         return new CounterChangeEvent(kind, permanent == null ? null : new Permanent(permanent),

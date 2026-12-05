@@ -247,12 +247,6 @@ public record AwardAnyColorManaEffect(DynamicAmount amount,
                 ManaColor.COLORS, false, false, false, true);
     }
 
-    /** "Add mana in the commander's color identity. If spent to cast the commander, it enters with additional counters." */
-    public static AwardAnyColorManaEffect forCommanderCounter(int amount) {
-        return new AwardAnyColorManaEffect(new Fixed(amount), ManaSpendRestriction.COMMANDER_COLOR_IDENTITY, null,
-                false, false, false, false, false, false, Set.of(), false, ManaColor.COLORS, true);
-    }
-
     /** "Add one mana of any color. This creature becomes that color until end of turn." */
     public AwardAnyColorManaEffect(boolean sourceBecomesProducedColorUntilEndOfTurn) {
         this(new Fixed(1), ManaSpendRestriction.NONE, null, sourceBecomesProducedColorUntilEndOfTurn,

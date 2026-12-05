@@ -17,9 +17,4 @@ public record MayPutSelectedCardOntoBattlefieldEffect(
         this(manaValueAtMost, new CardTypePredicate(CardType.CREATURE), false, true);
     }
 
-    /** Offers any selected card matching {@code predicate}, optionally entering tapped. */
-    public static MayPutSelectedCardOntoBattlefieldEffect forCard(
-            CardPredicate predicate, boolean tapped) {
-        return new MayPutSelectedCardOntoBattlefieldEffect(Integer.MAX_VALUE, predicate, tapped, false);
-    }
 }

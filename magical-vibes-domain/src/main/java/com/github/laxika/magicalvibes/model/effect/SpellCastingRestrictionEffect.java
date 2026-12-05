@@ -25,7 +25,4 @@ public interface SpellCastingRestrictionEffect extends CardEffect {
         return false;
     }
 
-    default boolean restrictsDefendingPlayerWhileSourceAttacking() {
-        return false;
-    }
 }

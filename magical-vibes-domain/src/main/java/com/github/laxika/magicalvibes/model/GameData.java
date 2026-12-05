@@ -54,7 +54,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.trigger.Trigger;
-import java.time.LocalDateTime;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -101,7 +100,6 @@ public class GameData {
     public final String gameName;
     public final UUID createdByUserId;
     public final String createdByUsername;
-    public final LocalDateTime createdAt;
     public volatile GameStatus status;
     /** "All Random" game mode: every player is dealt a randomly generated deck. */
     public volatile boolean allRandom;
@@ -2720,7 +2718,6 @@ public class GameData {
     public int greatestDiscardedCardManaValue;
 
     /** Counts colored mana symbols on the most recently milled card. */
-    public final Map<ManaColor, Integer> lastMilledCardColorSymbols = new ConcurrentHashMap<>();
 
 
     /** Revealed hand cards waiting to be stamped onto the spell whose additional cost they paid. */
@@ -3184,12 +3181,6 @@ public class GameData {
         recordPermanentDealtExcessDamageThisTurn(permanentId);
     }
 
-    /** Records actual damage dealt to a permanent by a particular source object this turn. */
-    public void recordDamageToPermanent(UUID permanentId, int amount, UUID sourceId, String sourceName) {
-        recordDamageToPermanent(permanentId, amount);
-        recordDamageToPermanentFromSource(permanentId, amount, sourceId, sourceName);
-    }
-
     /** Records actual damage dealt to a permanent together with the controller of its source. */
     public void recordDamageToPermanent(UUID permanentId, int amount, UUID sourceId, String sourceName,
                                         UUID sourceControllerId) {
@@ -3513,9 +3504,6 @@ public class GameData {
 
     /** Creatures that were able to attack as each player reached their declare-attackers step this turn. */
     public final Map<UUID, Set<UUID>> creaturesAbleToAttackAtDeclareAttackersThisTurn = new ConcurrentHashMap<>();
-
-    /** Stores context for a pending Leonin Arbiter search tax MayAbility choice. */
-    public PendingSearchContext pendingSearchContext;
 
     /**
      * Controller of the spell or ability currently resolving off the stack, or {@code null} when no
@@ -4215,14 +4203,6 @@ public class GameData {
     }
 
     /**
-     * Whether a "skip your next …" effect of {@code kind} waits on {@code playerId} (CR 614.10): a floating
-     * {@link com.github.laxika.magicalvibes.model.effect.SkipNextEffect} on that player.
-     */
-    public boolean hasSkipNext(UUID playerId, com.github.laxika.magicalvibes.model.effect.SkipKind kind) {
-        return nextSkip(playerId, kind) != null;
-    }
-
-    /**
      * Applies one "skip your next …" effect of {@code kind} waiting on {@code playerId}, as the turn, step or phase it
      * replaces would begin, and returns whether one applied. Each effect is its own replacement and is used up as it
      * applies, so two make the player skip the next two (CR 614.10a); one that lasts only this turn applies first.
@@ -4502,40 +4482,8 @@ public class GameData {
         }
     }
 
-    private static <K, V> Set<Map.Entry<K, V>> mapEntries(Map<K, Set<V>> map) {
-        Set<Map.Entry<K, V>> entries = new HashSet<>();
-        map.forEach((key, values) -> values.forEach(value -> entries.add(Map.entry(key, value))));
-        return entries;
-    }
-
-    private static <K, V> void addMapEntries(Map<K, Set<V>> map, Set<Map.Entry<K, V>> entries) {
-        entries.forEach(entry ->
-                map.computeIfAbsent(entry.getKey(), key -> ConcurrentHashMap.newKeySet()).add(entry.getValue()));
-    }
-
-    private static <K, V> List<Map.Entry<K, V>> plainMapEntries(Map<K, V> map) {
-        return map.entrySet().stream().map(entry -> Map.entry(entry.getKey(), entry.getValue())).toList();
-    }
-
-    private static <K, V> Map<Map.Entry<K, V>, Integer> nestedCounts(Map<K, Map<V, Integer>> map) {
-        Map<Map.Entry<K, V>, Integer> counts = new HashMap<>();
-        map.forEach((key, inner) -> inner.forEach((value, count) -> counts.put(Map.entry(key, value), count)));
-        return counts;
-    }
-
     private static <K> void addCounts(Map<K, Integer> map, Map<K, Integer> counts) {
         counts.forEach((key, count) -> map.merge(key, count, Integer::sum));
-    }
-
-    private static <K, V> List<Map.Entry<K, V>> listMapEntries(Map<K, List<V>> map) {
-        List<Map.Entry<K, V>> entries = new ArrayList<>();
-        map.forEach((key, values) -> values.forEach(value -> entries.add(Map.entry(key, value))));
-        return entries;
-    }
-
-    private static <K, V> void addListMapEntries(Map<K, List<V>> map, List<Map.Entry<K, V>> entries) {
-        entries.forEach(entry ->
-                map.computeIfAbsent(entry.getKey(), key -> new CopyOnWriteArrayList<>()).add(entry.getValue()));
     }
 
     /** Marks the beginning of an upkeep for effects that last through the end of that upkeep. */
@@ -5802,24 +5750,6 @@ public class GameData {
                 sourceCardName, sourcePermanentId, controllerId, shield, playerId, duration));
     }
 
-    /** Ends the oldest shield that is this very payload object. Returns whether there was one. */
-    public final boolean endShield(CardEffect shield) {
-        FloatingContinuousEffect found = null;
-        synchronized (floatingEffects) {
-            for (FloatingContinuousEffect fe : floatingEffects) {
-                if (fe.effect() == shield) {
-                    found = fe;
-                    break;
-                }
-            }
-        }
-        if (found == null) {
-            return false;
-        }
-        endFloatingEffect(found);
-        return true;
-    }
-
     /** Ends every shield of {@code type} that {@code which} matches. */
     public final <T extends CardEffect> void endShields(Class<T> type, Predicate<T> which) {
         for (FloatingContinuousEffect fe : shieldEffects(type)) {
@@ -5911,11 +5841,6 @@ public class GameData {
      */
     public final Map<UUID, Integer> playerDamagePreventionShields() {
         return playerDamagePreventionShieldTotals(false);
-    }
-
-    /** As {@link #playerDamagePreventionShields()} for the shields that prevent combat damage only. */
-    public final Map<UUID, Integer> playerCombatDamagePreventionShields() {
-        return playerDamagePreventionShieldTotals(true);
     }
 
     private Map<UUID, Integer> playerDamagePreventionShieldTotals(boolean combatOnly) {
@@ -6296,7 +6221,6 @@ public class GameData {
         this.gameName = gameName;
         this.createdByUserId = createdByUserId;
         this.createdByUsername = createdByUsername;
-        this.createdAt = LocalDateTime.now();
         this.status = GameStatus.WAITING;
     }
 
@@ -7203,13 +7127,6 @@ public class GameData {
                 .getOrDefault(sourceZone, 0);
     }
 
-    public int getTotalSpellsCastThisTurnCount(Zone sourceZone) {
-        if (sourceZone == null) return getTotalSpellsCastThisTurnCount();
-        return spellCastCountsByZoneThisTurn.values().stream()
-                .mapToInt(counts -> counts.getOrDefault(sourceZone, 0))
-                .sum();
-    }
-
     public boolean wasSpellCastFromHandThisTurn(UUID cardId) {
         return cardId != null && spellsCastFromHandThisTurn.contains(cardId);
     }
@@ -7543,11 +7460,6 @@ public class GameData {
     /** Counts the currently resolving spell or ability for a player-choice flow. */
     public void recordPileGroupingOrGuess() {
         recordPileGroupingOrGuess(pendingEffectResolutionEntry);
-    }
-
-    /** Returns how many commanders the player has cast from the command zone this game. */
-    public int getCommanderCastsFromCommandZoneThisGame(UUID playerId) {
-        return commanderCastsFromCommandZoneThisGame.getOrDefault(playerId, 0);
     }
 
     public void addSpellCastManaSpent(UUID spellCardId, int manaSpent) {
@@ -7927,13 +7839,6 @@ public class GameData {
         return cardId != null && spellsCastUsingTreasureManaThisTurn.contains(cardId);
     }
 
-    /** Returns the number of spells cast with Treasure-produced mana by the player this turn. */
-    public long getSpellsCastUsingTreasureManaThisTurnCount(UUID playerId) {
-        return spellsCastThisTurn.getOrDefault(playerId, List.of()).stream()
-                .filter(card -> spellsCastUsingTreasureManaThisTurn.contains(card.getId()))
-                .count();
-    }
-
     /**
      * The most spells {@code playerId} may cast this turn under the limits the resolving "you can cast only one more
      * spell this turn" effects made: the most restrictive of them, or {@link Integer#MAX_VALUE} when none applies.
@@ -8213,9 +8118,6 @@ public class GameData {
         if (pendingCommanderZoneMoves.stream().noneMatch(move -> move.card().getId().equals(card.getId())))
             pendingCommanderZoneMoves.add(new CommanderZoneMove(owner, card, destination, index, false));
         return true;
-    }
-    public boolean isPendingCommanderMove(UUID cardId) {
-        return pendingCommanderZoneMoves.stream().anyMatch(move -> move.card().getId().equals(cardId));
     }
     public final Set<UUID> commanderReturnCandidates = ConcurrentHashMap.newKeySet();
     public void commanderEnteredReturnZone(Card card) {
@@ -9187,11 +9089,6 @@ public class GameData {
         addExiledCardCounters(card.getId(), CounterType.VOID, 1);
     }
 
-    public void addToExileWithVoidCounter(UUID ownerId, Card card, UUID sourcePermanentId) {
-        addToExile(ownerId, card, sourcePermanentId, false);
-        addExiledCardCounters(card.getId(), CounterType.VOID, 1);
-    }
-
     /** Adds a card to exile with a fetch counter and records the player whose ability exiled it. */
     public void addToExileWithFetchCounter(UUID ownerId, Card card, UUID exilerId) {
         addToExileWithFetchCounter(ownerId, card, null, exilerId);
@@ -9239,11 +9136,6 @@ public class GameData {
         exiledCards.add(new ExiledCardEntry(card, ownerId, sourcePermanentId, faceDown, exilerId, -1, -1, null,
                 copyScopeOfExilingAbility(sourcePermanentId)));
         notifyCardsExiled(card, faceDown);
-    }
-
-    /** Exiles a card from hand face down as a foretell special action. */
-    public void addForetoldCardToExile(UUID playerId, Card card) {
-        addForetoldCardToExile(playerId, card, null);
     }
 
     /** Exiles a card from hand face down and remembers the foretell cost used for that action. */
@@ -9805,11 +9697,6 @@ public class GameData {
         return exileLookViewers(cardId).contains(playerId);
     }
 
-    /** Ends every permission to look at the exiled card {@code cardId}. */
-    public void endExileLookPermissions(UUID cardId) {
-        endFloatingEffectsOnCard(cardId, ExileLookPermissionEffect.class);
-    }
-
     /**
      * Makes the exiled card {@code cardId} renew its play permission each time a lore counter is put on the Saga
      * {@code sagaPermanentId} (Summon: Brynhildr), for as long as it remains exiled.
@@ -9968,19 +9855,6 @@ public class GameData {
         }
     }
 
-    /** The first (top) exile entry tracked with the given source permanent, or null if the pile is empty. */
-    public ExiledCardEntry topOfExilePile(UUID sourcePermanentId) {
-        if (sourcePermanentId == null) return null;
-        synchronized (exiledCards) {
-            for (ExiledCardEntry e : exiledCards) {
-                if (sourcePermanentId.equals(e.sourcePermanentId())) {
-                    return e;
-                }
-            }
-        }
-        return null;
-    }
-
     /** Removes source tracking from exile entries (sets sourcePermanentId to null). Used by Karn restart. */
     public void clearAllSourceTracking() {
         expireFloatingEffects(fe -> fe.effect() instanceof ExilePlayPermissionEffect
@@ -10015,34 +9889,6 @@ public class GameData {
                 null,
                 choicePlayerId,
                 sourcePermanentSnapshot
-        ));
-    }
-
-    /** Queues a may ability with the triggering permanent's last-known power snapshot. */
-    public void queueMayAbilityForPlayer(Card sourceCard, UUID controllerId, MayEffect may,
-                                         UUID targetCardId, UUID sourcePermanentId, UUID choicePlayerId,
-                                         Permanent sourcePermanentSnapshot, UUID sourceControllerId,
-                                         UUID triggeringPermanentId, Integer triggeringPermanentPowerAtTrigger) {
-        pendingMayAbilities.add(new PendingMayAbility(
-                sourceCard,
-                controllerId,
-                new ArrayList<>(List.of(may.wrapped())),
-                sourceCard.getName() + " - " + may.prompt(),
-                targetCardId,
-                null,
-                sourcePermanentId,
-                0,
-                0,
-                null,
-                null,
-                choicePlayerId,
-                sourcePermanentSnapshot,
-                sourceControllerId,
-                null,
-                0,
-                triggeringPermanentId,
-                triggeringPermanentPowerAtTrigger,
-                null
         ));
     }
 
@@ -10703,7 +10549,6 @@ public class GameData {
         copy.discardEventCards.addAll(this.discardEventCards);
         copy.lastDiscardedCardManaValue = this.lastDiscardedCardManaValue;
         copy.greatestDiscardedCardManaValue = this.greatestDiscardedCardManaValue;
-        copy.lastMilledCardColorSymbols.putAll(this.lastMilledCardColorSymbols);
         copy.pendingRevealedPowerCostCards.putAll(this.pendingRevealedPowerCostCards);
         copy.pendingDiscardedCostCards.putAll(this.pendingDiscardedCostCards);
         copy.lifeGainedThisTurn.putAll(this.lifeGainedThisTurn);
@@ -11528,8 +11373,6 @@ public class GameData {
 
         // --- Pending discard / search follow-ups (immutable, so the reference is safe to share) ---
         copy.pendingConnive = this.pendingConnive;
-        copy.pendingSearchContext = this.pendingSearchContext;
-
         // --- Game-creation config ---
         copy.allRandom = this.allRandom;
         copy.planechase = this.planechase == null ? null : this.planechase.copy();

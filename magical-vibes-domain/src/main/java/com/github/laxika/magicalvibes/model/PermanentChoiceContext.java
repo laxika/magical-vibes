@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -126,10 +125,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                     boolean choosingProtector) {
             this(remaining, ready, choosingProtector, List.of());
         }
-        public AuraEntryBatchChoice(List<BattlefieldEntryCard> remaining, List<BattlefieldEntryCard> ready) {
-            this(remaining, ready, false);
-        }
-        public AuraEntryBatchChoice {
+                public AuraEntryBatchChoice {
             remaining = List.copyOf(remaining);
             ready = List.copyOf(ready);
             libraryRemainders = List.copyOf(libraryRemainders);
@@ -156,10 +152,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      */
     record AttachEquipmentToCreature(UUID equipmentPermanentId, UUID controllerId,
                                      boolean shuffleLibraryAfterAttach) implements PermanentChoiceContext {
-        public AttachEquipmentToCreature(UUID equipmentPermanentId, UUID controllerId) {
-            this(equipmentPermanentId, controllerId, false);
-        }
-    }
+            }
 
     record AttachSacrificedEquipmentToTarget(UUID targetCreatureId, List<UUID> equipmentPermanentIds)
             implements PermanentChoiceContext {
@@ -205,10 +198,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /** Enchantment Alteration: move the targeted Aura to another permanent of the same type. */
     record AttachTargetAuraToAnotherPermanentOfSameType(UUID auraPermanentId, boolean creaturesOnly)
             implements PermanentChoiceContext {
-        public AttachTargetAuraToAnotherPermanentOfSameType(UUID auraPermanentId) {
-            this(auraPermanentId, false);
-        }
-    }
+            }
 
     /** Legend rule: {@code candidateIds} are the non-exempt same-named legends; all but the kept one leave. */
     record LegendRule(String cardName, List<UUID> candidateIds) implements PermanentChoiceContext {
@@ -245,10 +235,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /** Triarch Stalker: choose the opponent remembered by its targeting relay. */
     record ChooseOpponentForTargetingRelay(UUID controllerId, UUID sourcePermanentId, String sourceCardName,
                                            boolean secret) implements PermanentChoiceContext {
-        public ChooseOpponentForTargetingRelay(UUID controllerId, UUID sourcePermanentId, String sourceCardName) {
-            this(controllerId, sourcePermanentId, sourceCardName, false);
-        }
-    }
+            }
     /** Boreas Charger: choose an opponent before searching for the land-count difference. */
     record ChooseOpponentThenSearchLandDifference(UUID controllerId, CardSubtype subtype,
                                                    String sourceCardName) implements PermanentChoiceContext {}
@@ -339,15 +326,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record DestroyChosenCreature(UUID choosingPlayerId, String sourceCardName, boolean exile,
                                  boolean cannotBeRegenerated, UUID sourcePermanentId, Card sourceCard)
             implements PermanentChoiceContext {
-        public DestroyChosenCreature(UUID choosingPlayerId, String sourceCardName) {
-            this(choosingPlayerId, sourceCardName, false, false, null, null);
-        }
-
-        public DestroyChosenCreature(UUID choosingPlayerId, String sourceCardName, boolean exile) {
-            this(choosingPlayerId, sourceCardName, exile, false, null, null);
-        }
-
-        public DestroyChosenCreature(UUID choosingPlayerId, String sourceCardName, boolean exile,
+                        public DestroyChosenCreature(UUID choosingPlayerId, String sourceCardName, boolean exile,
                                      boolean cannotBeRegenerated) {
             this(choosingPlayerId, sourceCardName, exile, cannotBeRegenerated, null, null);
         }
@@ -466,10 +445,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
-    /** Awaken the Maelstrom: choose a permanent you control for the token-copy effect. */
-    record AwakenTheMaelstromPermanentCopyChoice(UUID controllerId, Card sourceCard)
-            implements PermanentChoiceContext {}
-
     /** Resolution-time choice of a permanent controlled by the ability's controller to copy. */
     record ChosenPermanentCopyChoice(UUID controllerId, Card sourceCard, PermanentPredicate filter)
             implements PermanentChoiceContext {}
@@ -480,9 +455,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      */
     record ExploreOrderChoice(StackEntry resolvingEntry, java.util.List<UUID> candidateIds)
             implements PermanentChoiceContext {}
-
-    /** Awaken the Maelstrom: choose a creature for the next counter allocation. */
-    record AwakenTheMaelstromCounterCreatureChoice() implements PermanentChoiceContext {}
 
     /** The attacking player chooses a defending player's creature to gain control of until end of turn. */
     record GainControlOfDefendingPlayerCreatureAndAttack(
@@ -529,15 +501,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      */
     record MaySacrificeForCounterOnSource(UUID controllerId, UUID sourcePermanentId, Card sourceCard,
                                           CounterType counterType, DynamicAmount counterAmount) implements PermanentChoiceContext {
-        public MaySacrificeForCounterOnSource(UUID controllerId, UUID sourcePermanentId, Card sourceCard) {
-            this(controllerId, sourcePermanentId, sourceCard, CounterType.PLUS_ONE_PLUS_ONE, new Fixed(1));
-        }
-
-        public MaySacrificeForCounterOnSource(UUID controllerId, UUID sourcePermanentId, Card sourceCard,
-                                              CounterType counterType) {
-            this(controllerId, sourcePermanentId, sourceCard, counterType, new Fixed(1));
-        }
-    }
+                    }
 
     /**
      * A player who chose to pay a "[any player] may sacrifice / tap a [permanent]" ransom paid together
@@ -627,15 +591,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             requiredColors = Set.copyOf(requiredColors);
         }
 
-        public PreventDamageSourceChoice(UUID controllerId, boolean controllerOnly,
-                                         boolean gainLifeForBlackOrRedSource) {
-            this(controllerId, controllerOnly, gainLifeForBlackOrRedSource, Set.of());
-        }
-
-        public PreventDamageSourceChoice(UUID controllerId, boolean controllerOnly) {
-            this(controllerId, controllerOnly, false);
-        }
-    }
+                    }
 
     /** Guard Dogs: choose a permanent you control to compare with the targeted creature's colors. */
     record GuardDogsPermanentChoice(UUID controllerId) implements PermanentChoiceContext {}
@@ -649,10 +605,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /** {@code cardName}: the card whose shield this becomes, for the damage order prompt. */
     record PreventDamageToTargetFromSourceChoice(UUID controllerId, int amount, UUID targetId,
                                                  boolean allDamage, String cardName) implements PermanentChoiceContext {
-        public PreventDamageToTargetFromSourceChoice(UUID controllerId, int amount, UUID targetId) {
-            this(controllerId, amount, targetId, false, "");
-        }
-    }
+            }
 
     /** "The next time a source of your choice would deal damage to you this turn, prevent that damage."
      *  Any-color source. When {@code gainLife} is true the controller also gains life equal to the
@@ -674,16 +627,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                     preventHalfDamage, drawCards, requiredDamageColors, null);
         }
 
-        public PreventNextDamageFromSourceChoice(UUID controllerId, boolean gainLife,
-                                                 boolean exileFromLibrary) {
-            this(controllerId, gainLife, exileFromLibrary, null, false, false, null);
-        }
-
-        public PreventNextDamageFromSourceChoice(UUID controllerId, boolean gainLife,
-                                                 boolean exileFromLibrary, Card damageSourceControllerCard) {
-            this(controllerId, gainLife, exileFromLibrary, damageSourceControllerCard, false, false, null);
-        }
-    }
+                    }
 
     /** Forcefield: choose a creature whose next unblocked combat damage to the controller leaves 1. */
     record PreventNextCombatDamageFromUnblockedCreatureChoice(UUID controllerId)
@@ -697,16 +641,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                                         Card passageCard,
                                                         com.github.laxika.magicalvibes.model.filter.PermanentPredicate requiredSourceFilter)
             implements PermanentChoiceContext {
-        public PreventNextDamageFromSourceToAnyTargetChoice(UUID controllerId, boolean damageRedSourceController,
-                                                            Card passageCard) {
-            this(controllerId, damageRedSourceController, passageCard, null);
-        }
-
-        /** Sanctum Guardian / Circle of Despair: prevention only. */
-        public PreventNextDamageFromSourceToAnyTargetChoice(UUID controllerId) {
-            this(controllerId, false, null, null);
-        }
-    }
+                    }
 
     /**
      * {@code ChooseDamageSourceEffect}: the chosen source of damage (a permanent, a spell or another object CR 609.7a
@@ -965,16 +900,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                     targetSourcePermanentId, targetFilter, choosingPlayerId,
                     lastKnown == null ? null : new Permanent(lastKnown), onceEachTurnActionKey,
                     triggerRecord);
-        }
-
-        /**
-         * This choice for an ability whose "do this only once each turn" (CR 603.2h) is used up as the action is taken:
-         * the stack entry it makes marks the ability {@code key} is the limit key of, on its source, as the action
-         * resolves. {@code null} marks nothing.
-         */
-        public EntersTriggerTarget withOnceEachTurnActionKey(String key) {
-            return new EntersTriggerTarget(sourceCard, controllerId, effects, sourcePermanentId, enteringPermanentId,
-                    targetSourcePermanentId, targetFilter, choosingPlayerId, triggeringPermanent, key, triggerRecord);
         }
 
         public EntersTriggerTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects, UUID sourcePermanentId) {
@@ -1342,24 +1267,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                     0, resolutionCast, lifeLossAfterCast, false, false);
         }
 
-        public static ExileCastSpellTarget resolutionCastCopy(Card cardToCast, UUID controllerId,
-                                                               List<CardEffect> spellEffects,
-                                                               StackEntryType spellType,
-                                                               int lifeLossAfterCast) {
-            return new ExileCastSpellTarget(cardToCast, controllerId, spellEffects, spellType,
-                    true, List.of(), 0, true, lifeLossAfterCast, false, false);
-        }
-
-        public static ExileCastSpellTarget resolutionCastCopy(Card cardToCast, UUID controllerId,
-                                                               List<CardEffect> spellEffects,
-                                                               StackEntryType spellType,
-                                                               int lifeLossAfterCast,
-                                                               CardEffect afterSuccessfulCastEffect,
-                                                               UUID sourcePermanentId) {
-            return new ExileCastSpellTarget(cardToCast, controllerId, spellEffects, spellType,
-                    true, List.of(), 0, true, lifeLossAfterCast, false, false,
-                    afterSuccessfulCastEffect, sourcePermanentId, 0);
-        }
     }
 
     /**
@@ -1504,31 +1411,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
         public HandCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects, StackEntryType spellType) {
             this(cardToCast, controllerId, spellEffects, spellType, 0, false, false, Zone.HAND, null, null);
-        }
-
-        public HandCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                   StackEntryType spellType, int xValue) {
-            this(cardToCast, controllerId, spellEffects, spellType, xValue, false, false, Zone.HAND, null, null);
-        }
-
-        public HandCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                   StackEntryType spellType, int xValue, boolean castForMadnessCost) {
-            this(cardToCast, controllerId, spellEffects, spellType, xValue, castForMadnessCost, false,
-                    Zone.HAND, null, null);
-        }
-
-        public HandCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                   StackEntryType spellType, int xValue, boolean castForMadnessCost,
-                                   boolean exileInsteadOfGraveyard) {
-            this(cardToCast, controllerId, spellEffects, spellType, xValue, castForMadnessCost,
-                    exileInsteadOfGraveyard, Zone.HAND, null, null);
-        }
-
-        public HandCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                   StackEntryType spellType, int xValue, boolean castForMadnessCost,
-                                   boolean exileInsteadOfGraveyard, Zone sourceZone) {
-            this(cardToCast, controllerId, spellEffects, spellType, xValue, castForMadnessCost,
-                    exileInsteadOfGraveyard, sourceZone, null, null);
         }
 
     }
@@ -1850,14 +1732,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                     groupIndex == currentGroupIndex ? groupCandidates : null);
         }
 
-        public ETBTokenMultiTargetTrigger withStateTriggerEffectIndex(int index) {
-            return new ETBTokenMultiTargetTrigger(
-                    sourceCard, controllerId, effects, sourcePermanentId, chosenTargetsSoFar,
-                    currentGroupIndex, chosenInCurrentGroup, groupSizes, xValue,
-                    repeatedAdditionalCosts, resumePendingMayResolution, triggeringCardId,
-                    triggeringPermanentId, eventValue, planarSource, index, triggerRecord, groupCandidates);
-        }
-
         /** This choice with {@code eventValue} as the amount of the event the ability triggered on. */
         public ETBTokenMultiTargetTrigger withEventValue(int eventValue) {
             return new ETBTokenMultiTargetTrigger(
@@ -2136,18 +2010,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                     onceEachTurnActionKey, attackingPermanentSnapshots, null);
         }
 
-        /**
-         * This choice with its graveyard target's mana value limit fixed at {@code maxManaValue}, as the ability
-         * that triggered gave it (a reflexive "when you do" ability's "this creature's power", read from its source
-         * as it last existed); the stack entry carries it ({@code StackEntry.graveyardTargetMaxManaValue}).
-         */
-        public SpellGraveyardTargetTrigger withGraveyardTargetMaxManaValue(Integer maxManaValue) {
-            return new SpellGraveyardTargetTrigger(sourceCard, controllerId, effects, graveyardOwnerId, minCount,
-                    xValue, maxCount, sourcePowerAtTrigger, sourceAlternateCostAtTrigger, triggeringPermanentId,
-                    sourcePermanentId, onceEachTurnActionKey, attackingPermanentSnapshots, maxManaValue,
-                    triggeringSpell, triggerRecord, deferredTargeting);
-        }
-
         /** This choice for a spell-cast ability that triggered on {@code spell}, as it was on the stack then. */
         public SpellGraveyardTargetTrigger withTriggeringSpell(StackEntry spell) {
             return new SpellGraveyardTargetTrigger(sourceCard, controllerId, effects, graveyardOwnerId, minCount,
@@ -2279,21 +2141,12 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             int count
     ) implements PermanentChoiceContext {}
 
-    /** "Sacrifice a creature. If you do, create one token whose power and toughness are each equal to
-     *  the sacrificed creature's power." (e.g. Ooze Garden). */
-    record SacrificeCreatureCreateSizedTokenEqualToPower(UUID controllerId, Card sourceCard,
-                                                         com.github.laxika.magicalvibes.model.effect.CreateTokenEffect tokenTemplate) implements PermanentChoiceContext {}
-
     /** A mana ability where the activating player chooses the recipient. */
     record ManaAbilityAddToChosenPlayer(ManaColor color, int amount, boolean creatureSource,
                                         String sourceCardName, boolean anyColor, UUID controllerId)
             implements PermanentChoiceContext {
 
-        public ManaAbilityAddToChosenPlayer(ManaColor color, int amount, boolean creatureSource,
-                                            String sourceCardName) {
-            this(color, amount, creatureSource, sourceCardName, false, null);
-        }
-    }
+            }
 
     /** Bend or Break: a player chooses which opponent will choose one of their land piles. */
     record BendOrBreakOpponentChoice(UUID playerId) implements PermanentChoiceContext {}

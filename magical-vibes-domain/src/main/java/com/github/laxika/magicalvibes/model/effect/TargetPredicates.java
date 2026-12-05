@@ -160,11 +160,6 @@ public final class TargetPredicates {
         return CREATURE_OR_PLANESWALKER;
     }
 
-    /** A creature or a player, layer-aware for the permanent half. */
-    public static TargetPredicate creatureOrPlayer() {
-        return CREATURE_OR_PLAYER;
-    }
-
     /** A player or <em>any</em> permanent — declares no restriction on the permanent half. */
     public static TargetPredicate playerOrPermanent() {
         return PLAYER_OR_PERMANENT;

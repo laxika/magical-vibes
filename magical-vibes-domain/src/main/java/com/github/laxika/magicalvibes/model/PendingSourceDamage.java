@@ -113,10 +113,6 @@ public final class PendingSourceDamage {
         return singleCreatureSpellTargetId;
     }
 
-    public Set<UUID> getDamageToPermanentControllers() {
-        return Set.copyOf(damageToPermanentControllers);
-    }
-
     public List<DamageRecipient> getDamageRecipients() {
         return List.copyOf(damageRecipients);
     }
@@ -128,20 +124,6 @@ public final class PendingSourceDamage {
      */
     public List<TriggeredAbility> getSelfDealsDamageAbilities() {
         return selfDealsDamageAbilities;
-    }
-
-    public void add(int extra) {
-        this.amount += extra;
-    }
-
-    public void add(int extra, UUID damagedPlayerId) {
-        this.amount += extra;
-        addToPlayer(damagedPlayerId, extra);
-        addDamageRecipient(damagedPlayerId, null, null);
-    }
-
-    public void add(int extra, UUID damagedPlayerId, UUID damagedPermanentControllerId) {
-        add(extra, damagedPlayerId, damagedPermanentControllerId, null);
     }
 
     public void add(int extra, UUID damagedPlayerId, UUID damagedPermanentControllerId,

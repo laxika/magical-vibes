@@ -87,10 +87,6 @@ public record GraveyardCast(PermanentPredicate controllerControlsPredicate, Stri
         return new GraveyardCast(null, null, List.of(), null, true, false, false);
     }
 
-    @Override
-    public Disposition disposition() {
-        return Disposition.GRAVEYARD;
-    }
 
     @Override
     public List<CastingCost> costs() {

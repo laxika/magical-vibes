@@ -27,11 +27,6 @@ public record PlayLandAndCastSpellFromCardsPutIntoGraveyardsFromLibrariesThisTur
     }
 
     @Override
-    public boolean permitsLandPlayFromGraveyard() {
-        return true;
-    }
-
-    @Override
     public boolean onlyDuringControllerTurn() {
         return true;
     }

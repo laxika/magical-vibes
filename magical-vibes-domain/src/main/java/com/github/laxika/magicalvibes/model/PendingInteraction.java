@@ -400,10 +400,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             this(playerId, cards, toGraveyard, playerId, !toGraveyard);
         }
 
-        public Scry(UUID playerId, java.util.List<Card> cards, boolean toGraveyard, UUID libraryOwnerId) {
-            this(playerId, cards, toGraveyard, libraryOwnerId, !toGraveyard);
-        }
-
         @Override
         public UUID decidingPlayerId() {
             return playerId;
@@ -1037,20 +1033,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
 
         public ExiledCardMayPlayChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                       Duration duration) {
-            this(playerId, validCardIds, duration, false, false);
-        }
-
-        public ExiledCardMayPlayChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                       Duration duration, boolean anyManaType) {
-            this(playerId, validCardIds, duration, anyManaType, false);
-        }
-
-        public ExiledCardMayPlayChoice(UUID playerId, java.util.List<UUID> validCardIds, boolean expiresAtEndOfTurn, boolean anyManaType) {
-            this(playerId, validCardIds, expiresAtEndOfTurn ? Duration.UNTIL_END_OF_TURN : Duration.UNTIL_END_OF_YOUR_NEXT_TURN, anyManaType, false);
-        }
-
-        public ExiledCardMayPlayChoice(UUID playerId, java.util.List<UUID> validCardIds,
                                        boolean expiresAtEndOfTurn, boolean anyManaType,
                                        boolean withoutPayingManaCost) {
             this(playerId, validCardIds,
@@ -1062,18 +1044,8 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             this(playerId, validCardIds, Duration.UNTIL_END_OF_YOUR_NEXT_TURN, false, false);
         }
 
-        public ExiledCardMayPlayChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                       boolean expiresAtEndOfTurn) {
-            this(playerId, validCardIds,
-                    expiresAtEndOfTurn ? Duration.UNTIL_END_OF_TURN : Duration.UNTIL_END_OF_YOUR_NEXT_TURN, false, false);
-        }
-
         public ExiledCardMayPlayChoice {
             validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        public boolean expiresAtEndOfTurn() {
-            return Duration.UNTIL_END_OF_TURN.equals(duration);
         }
 
         @Override
@@ -1162,18 +1134,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                                 java.util.List<UUID> validCardIds,
                                                 boolean anySpell, UUID targetId, Zone targetZone)
             implements PendingInteraction {
-
-        public ExileInstantOrSorcerySpellCostChoice(UUID playerId, UUID sourcePermanentId,
-                                                     int abilityIndex, int xValue,
-                                                     java.util.List<UUID> validCardIds) {
-            this(playerId, sourcePermanentId, abilityIndex, xValue, validCardIds, false, null, null);
-        }
-
-        public ExileInstantOrSorcerySpellCostChoice(UUID playerId, UUID sourcePermanentId,
-                                                     int abilityIndex, int xValue,
-                                                     java.util.List<UUID> validCardIds, boolean anySpell) {
-            this(playerId, sourcePermanentId, abilityIndex, xValue, validCardIds, anySpell, null, null);
-        }
 
         public ExileInstantOrSorcerySpellCostChoice {
             validCardIds = java.util.List.copyOf(validCardIds);
@@ -1394,12 +1354,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                                       boolean includeGraveyard, boolean enterTapped)
             implements PendingInteraction {
 
-        public PutUpToCardsFromHandOntoBattlefieldChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                          int maxCount, String cardName) {
-            this(playerId, validCardIds, maxCount, cardName, false, false);
-        }
-
-        public PutUpToCardsFromHandOntoBattlefieldChoice {
+                public PutUpToCardsFromHandOntoBattlefieldChoice {
             validCardIds = java.util.List.copyOf(validCardIds);
         }
 
@@ -1512,12 +1467,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             this(playerId, validCardIds, cardName, null, null, null, duplicateManaValueRevealContext);
         }
 
-        public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                   String cardName) {
-            this(playerId, validCardIds, cardName, null, null, (BattlefieldEntryRequest) null);
-        }
-
-        public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
+                public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
                                                    String cardName, ManaAbilityRevealContext manaAbilityContext) {
             this(playerId, validCardIds, cardName, manaAbilityContext, null, (BattlefieldEntryRequest) null);
         }
@@ -1862,17 +1812,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             this(playerId, pool, cardLabel, -1, pool.size(), true);
         }
 
-        public SearchLibraryToTopChoice(UUID playerId, java.util.List<Card> pool, String cardLabel,
-                                        int requiredCount, boolean revealCards) {
-            this(playerId, pool, cardLabel, requiredCount, pool.size(), revealCards);
-        }
-
-        public SearchLibraryToTopChoice(UUID playerId, java.util.List<Card> pool, String cardLabel,
-                                        int maxCount) {
-            this(playerId, pool, cardLabel, -1, maxCount, true);
-        }
-
-        /** The selectable card IDs, in begin-time pool order. */
+                        /** The selectable card IDs, in begin-time pool order. */
         public java.util.List<UUID> validCardIds() {
             return pool.stream().map(Card::getId).toList();
         }
@@ -2026,14 +1966,12 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * begins a fresh record with the reduced pool, next chooser, and grown {@code placed}.
      */
     record PermanentAuctionChoice(UUID choosingPlayerId, java.util.List<Card> pool,
-                                  java.util.List<UUID> playerOrder,
-                                  java.util.List<PermanentAuctionPlacement> placed)
+                                  java.util.List<UUID> playerOrder)
             implements PendingInteraction {
 
         public PermanentAuctionChoice {
             pool = java.util.List.copyOf(pool);
             playerOrder = java.util.List.copyOf(playerOrder);
-            placed = java.util.List.copyOf(placed);
         }
 
         /** The selectable card IDs, in current pool order. */
@@ -2050,10 +1988,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         public InteractionOptions legalOptions() {
             return new InteractionOptions.MultiCardPick(validCardIds(), 1, 1);
         }
-    }
-
-    /** One card picked during a permanent auction, held for deferred enter-the-battlefield processing. */
-    record PermanentAuctionPlacement(UUID controllerId, Card card) {
     }
 
     /**
@@ -2113,10 +2047,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
 
             /** Nothing is shown but the cards that can be chosen. */
             public static final SearchedZones NONE = new SearchedZones(java.util.Set.of(), 0);
-
-            /** The hand, the graveyard and the whole library. */
-            public static final SearchedZones HAND_GRAVEYARD_AND_LIBRARY = new SearchedZones(
-                    java.util.Set.of(Zone.HAND, Zone.GRAVEYARD, Zone.LIBRARY), Integer.MAX_VALUE);
 
             public SearchedZones {
                 zones = java.util.Set.copyOf(zones);
@@ -2270,16 +2200,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     record AttachAurasChoice(UUID playerId, java.util.List<UUID> validCardIds, UUID hostPermanentId,
                              String sourceName, int maxCount, boolean includeEquipment)
             implements PendingInteraction {
-
-        public AttachAurasChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                 UUID hostPermanentId, String sourceName) {
-            this(playerId, validCardIds, hostPermanentId, sourceName, validCardIds.size(), false);
-        }
-
-        public AttachAurasChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                 UUID hostPermanentId, String sourceName, int maxCount) {
-            this(playerId, validCardIds, hostPermanentId, sourceName, maxCount, false);
-        }
 
         public AttachAurasChoice {
             validCardIds = java.util.List.copyOf(validCardIds);
@@ -2739,17 +2659,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                     grantPlayPermission, returnAtNextEndStep, 0, plot, null, null, null, 0);
         }
 
-        public RevealedHandChoice withDeclineEffect(CardEffect effect) {
-            return new RevealedHandChoice(choosingPlayerId, targetPlayerId, validIndices, remainingCount,
-                    discardMode, exileMode, chosenCards, sourcePermanentId, prompt,
-                    optional,
-                    declineFallbackDiscardCount, choosableFilter,
-                    imprintOnSource, shuffleIntoLibraryMode,
-                    grantPlayPermission, returnAtNextEndStep,
-                    exilePlayOpponentTax, plot, effect, chosenCardCondition, chosenCardThenEffect,
-                    libraryPosition);
-        }
-
         public RevealedHandChoice withKeepInHand() {
             return new RevealedHandChoice(choosingPlayerId, targetPlayerId, validIndices, remainingCount,
                     discardMode, exileMode, chosenCards, sourcePermanentId, prompt,
@@ -2759,18 +2668,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                     grantPlayPermission, returnAtNextEndStep,
                     exilePlayOpponentTax, plot, declineEffect, chosenCardCondition,
                     chosenCardThenEffect, libraryPosition, true);
-        }
-
-        public RevealedHandChoice withChosenCardThen(
-                com.github.laxika.magicalvibes.model.filter.CardPredicate condition,
-                CardEffect thenEffect) {
-            return new RevealedHandChoice(choosingPlayerId, targetPlayerId, validIndices, remainingCount,
-                    discardMode, exileMode, chosenCards, sourcePermanentId, prompt,
-                    optional,
-                    declineFallbackDiscardCount, choosableFilter,
-                    imprintOnSource, shuffleIntoLibraryMode,
-                    grantPlayPermission, returnAtNextEndStep,
-                    exilePlayOpponentTax, plot, declineEffect, condition, thenEffect, libraryPosition);
         }
 
         public RevealedHandChoice(UUID choosingPlayerId, UUID targetPlayerId,
@@ -3320,26 +3217,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                          SpellCastingAbilityGrantingEffect spellCastingAbilityGrant)
             implements PendingInteraction, HandChoice {
 
-        public PerpetualPowerToughnessChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                             String prompt, int power, int toughness) {
-            this(playerId, validIndices, prompt, power, toughness, java.util.Set.of(), 0, 0, null, null, null);
-        }
-
-        public PerpetualPowerToughnessChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                             String prompt, int power, int toughness,
-                                             java.util.Set<Keyword> grantedKeywords) {
-            this(playerId, validIndices, prompt, power, toughness, grantedKeywords, 0, 0, null, null, null);
-        }
-
-        public PerpetualPowerToughnessChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                             String prompt, int power, int toughness,
-                                             java.util.Set<Keyword> grantedKeywords,
-                                             int genericCostReduction) {
-            this(playerId, validIndices, prompt, power, toughness, grantedKeywords,
-                    genericCostReduction, 0, null, null, null);
-        }
-
-        public PerpetualPowerToughnessChoice(UUID playerId, java.util.List<Integer> validIndices,
+                                public PerpetualPowerToughnessChoice(UUID playerId, java.util.List<Integer> validIndices,
                                              String prompt, int power, int toughness,
                                              java.util.Set<Keyword> grantedKeywords,
                                              int genericCostReduction, int noncombatDamageBonus) {
@@ -3429,17 +3307,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                        int powerBoost, int toughnessBoost, Set<Keyword> keywords, boolean grantBlitz)
             implements PendingInteraction, HandChoice {
 
-        public PerpetualCreatureCardChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt,
-                                            int powerBoost, Set<Keyword> keywords) {
-            this(playerId, validIndices, prompt, powerBoost, 0, keywords, false);
-        }
-
-        public PerpetualCreatureCardChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt,
-                                            int powerBoost, Set<Keyword> keywords, boolean grantBlitz) {
-            this(playerId, validIndices, prompt, powerBoost, 0, keywords, grantBlitz);
-        }
-
-        public PerpetualCreatureCardChoice {
+                        public PerpetualCreatureCardChoice {
             validIndices = java.util.List.copyOf(validIndices);
             keywords = Set.copyOf(keywords);
         }
@@ -3763,12 +3631,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                           int guessThreshold, CardEffect incorrectGuessDeclineEffect)
             implements PendingInteraction, HandChoice {
 
-        public MasterOfPredicamentsCardChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                              String prompt, UUID guessingPlayerId, Card sourceCard) {
-            this(playerId, validIndices, prompt, guessingPlayerId, sourceCard, 4, null);
-        }
-
-        public MasterOfPredicamentsCardChoice {
+                public MasterOfPredicamentsCardChoice {
             validIndices = java.util.List.copyOf(validIndices);
         }
 
@@ -3813,12 +3676,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             this(playerId, validIndices, targetId, prompt, null, null);
         }
 
-        public TargetedHandCardChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                      UUID targetId, String prompt, UUID exileSourceIfDeclinedId) {
-            this(playerId, validIndices, targetId, prompt, exileSourceIfDeclinedId, null);
-        }
-
-        @Override
+                @Override
         public UUID decidingPlayerId() {
             return playerId;
         }
@@ -3866,14 +3724,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                 java.util.List<UUID> validCardIds, java.util.List<Card> cards, int count,
                 HandToLibraryPlacement placement) {
             return new PutCardsFromHandOnLibraryCardChoice(playerId, validCardIds, cards, count, count, placement,
-                    false);
-        }
-
-        /** "Put a card from your hand on top of your library" (mandatory when the hand is nonempty). */
-        public static PutCardsFromHandOnLibraryCardChoice putRequiredCardOnLibrary(UUID playerId,
-                java.util.List<UUID> validCardIds, java.util.List<Card> cards,
-                HandToLibraryPlacement placement) {
-            return new PutCardsFromHandOnLibraryCardChoice(playerId, validCardIds, cards, 1, 1, placement,
                     false);
         }
 
@@ -4109,40 +3959,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                     false, null, 0, false, null, 0);
         }
 
-        public ExileFromHandChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                   UUID sourcePermanentId, UUID playPermissionControllerId,
-                                   int remainingCount, String prompt,
-                                   java.util.List<UUID> remainingChoosers, int cardsPerPlayer) {
-            this(playerId, validIndices, sourcePermanentId, playPermissionControllerId,
-                    remainingCount, prompt, remainingChoosers, cardsPerPlayer, false, false,
-                    false, null, 0, false, null, 0);
-        }
-
-        public ExileFromHandChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                   UUID sourcePermanentId, UUID playPermissionControllerId,
-                                   int remainingCount, String prompt,
-                                   java.util.List<UUID> remainingChoosers, int cardsPerPlayer,
-                                   boolean faceDown, boolean returnOnSourceLeave) {
-            this(playerId, validIndices, sourcePermanentId, playPermissionControllerId,
-                    remainingCount, prompt, remainingChoosers, cardsPerPlayer,
-                    faceDown, returnOnSourceLeave, false, null, 0, false, null, 0);
-        }
-
-        public ExileFromHandChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                   UUID sourcePermanentId, UUID playPermissionControllerId,
-                                   int remainingCount, String prompt,
-                                   java.util.List<UUID> remainingChoosers, int cardsPerPlayer,
-                                   boolean faceDown, boolean returnOnSourceLeave,
-                                   boolean playPermissionToChooser,
-                                   UUID playPermissionTaxSourceControllerId, int exilePlayOpponentTax,
-                                   boolean landsEnterTapped, CardEffect chosenCardThenEffect) {
-            this(playerId, validIndices, sourcePermanentId, playPermissionControllerId, remainingCount,
-                    prompt, remainingChoosers, cardsPerPlayer, faceDown, returnOnSourceLeave,
-                    playPermissionToChooser, playPermissionTaxSourceControllerId,
-                    exilePlayOpponentTax, landsEnterTapped, chosenCardThenEffect, 0);
-        }
-
-        @Override
+                                @Override
         public UUID decidingPlayerId() {
             return playerId;
         }
@@ -4164,12 +3981,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             this(playerId, validIndices, sourcePermanentId, prompt, false, false);
         }
 
-        public ImprintFromHandChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                     UUID sourcePermanentId, String prompt, boolean grantCastPermission) {
-            this(playerId, validIndices, sourcePermanentId, prompt, grantCastPermission, false);
-        }
-
-        @Override
+                @Override
         public UUID decidingPlayerId() {
             return playerId;
         }
@@ -4816,17 +4628,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                int minCount, int maxCount, boolean conjure)
             implements PendingInteraction {
 
-        public SpellbookCardChoice(UUID playerId, java.util.List<Card> cards, String prompt) {
-            this(playerId, cards, prompt, DraftFromSpellbookEffect.DraftMode.CONJURE_TO_HAND,
-                    1, 1, false);
-        }
-
-        public SpellbookCardChoice(UUID playerId, java.util.List<Card> cards, String prompt,
-                                   DraftFromSpellbookEffect.DraftMode draftMode) {
-            this(playerId, cards, prompt, draftMode, 1, 1, false);
-        }
-
-        public SpellbookCardChoice {
+                        public SpellbookCardChoice {
             cards = java.util.List.copyOf(cards);
             if (minCount < 1 || maxCount < minCount || maxCount > cards.size()) {
                 throw new IllegalArgumentException("Invalid spellbook choice bounds");
@@ -5295,23 +5097,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                     true, false, null, null, false);
         }
 
-        public PutCardFromHandOrGraveyardChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                 String label, String cardName,
-                                                 CounterType enterWithCounter) {
-            this(playerId, validCardIds, label, cardName, enterWithCounter,
-                    enterWithCounter == null ? 0 : 1, false, false,
-                    true, false, null, null, false);
-        }
-
-        public PutCardFromHandOrGraveyardChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                 String label, String cardName,
-                                                 CounterType enterWithCounter, int enterWithCounterCount,
-                                                 boolean grantHaste, boolean returnToHandAtEndStep) {
-            this(playerId, validCardIds, label, cardName, enterWithCounter, enterWithCounterCount,
-                    grantHaste, returnToHandAtEndStep, true, false, null, null, false);
-        }
-
-        public PutCardFromHandOrGraveyardChoice {
+                        public PutCardFromHandOrGraveyardChoice {
             validCardIds = java.util.List.copyOf(validCardIds);
         }
 

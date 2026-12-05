@@ -25,8 +25,4 @@ public record FlashbackCast(List<CastingCost> costs, Condition availabilityCondi
         this(List.of(new ManaCastingCost(manaCost)), availabilityCondition);
     }
 
-    @Override
-    public Disposition disposition() {
-        return Disposition.EXILE;
-    }
 }

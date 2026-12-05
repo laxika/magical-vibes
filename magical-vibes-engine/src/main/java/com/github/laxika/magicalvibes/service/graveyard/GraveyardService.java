@@ -252,7 +252,6 @@ public class GraveyardService {
                                  boolean includeCardsDivertedToExile, boolean includeAllMilledCards,
                                  int[] simultaneousNonlandCardsMilled) {
         List<Card> deck = gameData.playerDecks.get(targetPlayerId);
-        gameData.lastMilledCardColorSymbols.clear();
         int cardsToMill = Math.max(0, Math.min(cardsToMillBeforeLimit, deck.size()));
         List<Card> milledCards = new ArrayList<>(deck.subList(0, cardsToMill));
         deck.subList(0, cardsToMill).clear();
@@ -288,7 +287,6 @@ public class GraveyardService {
                 for (ManaColor color : ManaColor.COLORS) {
                     int symbols = manaCost.countColorSymbols(color);
                     if (symbols > 0) {
-                        gameData.lastMilledCardColorSymbols.put(color, symbols);
                     }
                 }
             }

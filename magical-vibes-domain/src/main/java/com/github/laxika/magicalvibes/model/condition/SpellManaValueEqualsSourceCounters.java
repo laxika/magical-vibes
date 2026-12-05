@@ -6,10 +6,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 public record SpellManaValueEqualsSourceCounters(CounterType counterType, int offset)
         implements Condition {
 
-    public SpellManaValueEqualsSourceCounters(CounterType counterType) {
-        this(counterType, 0);
-    }
-
     @Override
     public String conditionName() {
         return "spell mana value equals " + counterType.name().toLowerCase()

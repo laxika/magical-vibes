@@ -13,8 +13,4 @@ public record AdventureCast(List<CastingCost> costs) implements CastingOption {
         this(List.of(new ManaCastingCost(manaCost)));
     }
 
-    @Override
-    public Disposition disposition() {
-        return Disposition.EXILE;
-    }
 }

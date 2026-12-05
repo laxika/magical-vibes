@@ -1683,7 +1683,6 @@ public class GraveyardChoiceHandlerService {
         for (UUID cardId : cardIds) {
             Permanent permanent = findPermanentByCardId(gameData, cardId);
             if (permanent != null) {
-                entry.rememberBattlefieldChosenTargetCard(cardId);
                 entry.getMixedZoneTargetPermanentIds().put(cardId, permanent.getId());
             } else {
                 entry.getMixedZoneTargetGraveyardVersions().put(cardId, gameData.graveyardEntryVersion(cardId));

@@ -255,13 +255,6 @@ public record PreventDamageFromChosenSourceEffect(
                 ChosenSourcePreventionScope.ALL_DAMAGE_THIS_TURN, false, true, null, null, false, true, false, false);
     }
 
-    /** Prevent all damage to you from a chosen source matching the supplied filter. */
-    public static PreventDamageFromChosenSourceEffect allDamageToYou(PermanentPredicate sourceFilter,
-                                                                     String sourceLabel) {
-        return new PreventDamageFromChosenSourceEffect(
-                ChosenSourcePreventionScope.ALL_DAMAGE_THIS_TURN, false, true, sourceFilter, sourceLabel, false, false, false, false);
-    }
-
     /** Burrenton Forge-Tender: prevent all damage a matching chosen source would deal this turn. */
     public static PreventDamageFromChosenSourceEffect allDamage(PermanentPredicate sourceFilter,
                                                                 String sourceLabel) {

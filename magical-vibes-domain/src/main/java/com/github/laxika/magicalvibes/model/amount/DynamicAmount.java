@@ -175,7 +175,6 @@ public sealed interface DynamicAmount permits
         OpponentsWithAtLeastLandsEnteredBattlefieldThisTurn,
         LastDiscardedCardManaValue,
         GreatestDiscardedCardManaValue,
-        LastMilledCardColorSymbols,
         LifeGainedThisTurn,
         LifeLostThisTurn,
         LowestLifeTotalAmongPlayers,

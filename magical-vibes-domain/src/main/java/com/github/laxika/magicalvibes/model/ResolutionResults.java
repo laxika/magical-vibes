@@ -171,23 +171,6 @@ public record ResolutionResults(List<DepartureResult> departures, List<UUID> pic
         return departures.stream().anyMatch(DepartureResult::sacrificed);
     }
 
-    /** Whether a permanent was destroyed this way, wherever it ended up. */
-    public boolean anyDestroyed() {
-        return departures.stream().anyMatch(DepartureResult::destroyed);
-    }
-
-    /**
-     * The total last-known toughness of the permanents removed this way (CR 608.2h), each counted as at least 0. A
-     * permanent that wasn't a creature counts 0.
-     */
-    public int lastKnownToughness() {
-        int total = 0;
-        for (DepartureResult result : departures) {
-            total = SaturatingMath.add(total, nonNegative(result.lastKnownToughness()));
-        }
-        return total;
-    }
-
     private static StepOutcome departed(List<DepartureResult> results, boolean destroyed) {
         List<UUID> permanents = new ArrayList<>();
         List<UUID> controllers = new ArrayList<>();

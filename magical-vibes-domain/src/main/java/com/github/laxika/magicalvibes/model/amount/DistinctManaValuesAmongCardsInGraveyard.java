@@ -9,11 +9,6 @@ public record DistinctManaValuesAmongCardsInGraveyard(
         this(scope, nonlandOnly, null);
     }
 
-    public DistinctManaValuesAmongCardsInGraveyard(CountScope scope) {
-        this(scope, false, null);
-    }
-
-
     public DistinctManaValuesAmongCardsInGraveyard() {
         this(CountScope.CONTROLLER, false, null);
     }

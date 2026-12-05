@@ -125,14 +125,6 @@ public record ReturnTargetCardsFromGraveyardToBattlefieldEffect(
                 GraveyardSearchScope.CONTROLLERS_GRAVEYARD, false, false, false);
     }
 
-    /** Creates an any-number form that can return selected cards from any graveyard. */
-    public static ReturnTargetCardsFromGraveyardToBattlefieldEffect withinTotalManaValueFromAllGraveyards(
-            CardPredicate filter, int maxTotalManaValue) {
-        return new ReturnTargetCardsFromGraveyardToBattlefieldEffect(
-                filter, 0, false, false, null, maxTotalManaValue, null, null, null, 0,
-                GraveyardSearchScope.ALL_GRAVEYARDS, false, false, false);
-    }
-
     /** Creates a fixed-cap form that also permanently grants a color and subtype. */
     public ReturnTargetCardsFromGraveyardToBattlefieldEffect(CardPredicate filter, int maxTargets,
                                                               boolean fromBattlefieldThisTurn,
@@ -403,12 +395,6 @@ public record ReturnTargetCardsFromGraveyardToBattlefieldEffect(
                 GraveyardSearchScope.ALL_GRAVEYARDS, false, false, false, 0, 0, false, true);
     }
 
-    /** Creates an all-graveyards form that puts counters on each returned permanent. */
-    public static ReturnTargetCardsFromGraveyardToBattlefieldEffect fromAllGraveyards(
-            CardPredicate filter, CounterType counterType, int counterCount) {
-        return fromAllGraveyards(filter, Integer.MAX_VALUE, 0, counterType, counterCount);
-    }
-
     /** Creates a bounded all-graveyards form that puts counters on each returned permanent. */
     public static ReturnTargetCardsFromGraveyardToBattlefieldEffect fromAllGraveyards(
             CardPredicate filter, int maxTargets, int minTargets,
@@ -440,10 +426,6 @@ public record ReturnTargetCardsFromGraveyardToBattlefieldEffect(
 
     public static ReturnTargetCardsFromGraveyardToBattlefieldEffect withinTotalManaValue(CardPredicate filter, DynamicAmount maxTotalManaValue, boolean grantHasteUntilEndOfTurn) {
         return new ReturnTargetCardsFromGraveyardToBattlefieldEffect(filter, 0, false, false, maxTotalManaValue, 0, maxTotalManaValue, null, null, null, 0, GraveyardSearchScope.CONTROLLERS_GRAVEYARD, false, grantHasteUntilEndOfTurn, false, 0, 0);
-    }
-
-    public boolean grantHasteUntilEndOfTurn() {
-        return grantHaste;
     }
 
     public boolean xScaled() {

@@ -381,11 +381,6 @@ public record LibrarySearchParams(
             return this;
         }
 
-        public Builder attachToPlayerId(UUID attachToPlayerId) {
-            this.attachToPlayerId = attachToPlayerId;
-            return this;
-        }
-
         public Builder attachToPermanentId(UUID attachToPermanentId) {
             this.attachToPermanentId = attachToPermanentId;
             return this;

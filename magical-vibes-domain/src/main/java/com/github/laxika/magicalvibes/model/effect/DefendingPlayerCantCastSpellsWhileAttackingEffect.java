@@ -16,8 +16,4 @@ public record DefendingPlayerCantCastSpellsWhileAttackingEffect()
         return false;
     }
 
-    @Override
-    public boolean restrictsDefendingPlayerWhileSourceAttacking() {
-        return true;
-    }
 }

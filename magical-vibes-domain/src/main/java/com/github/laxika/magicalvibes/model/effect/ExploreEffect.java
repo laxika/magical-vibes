@@ -49,15 +49,6 @@ public record ExploreEffect(boolean targeted, PermanentSubject subject, DynamicA
         this(targeted, subject, amount, false, null, null);
     }
 
-    public static ExploreEffect afterReplacement(boolean targeted, PermanentSubject subject) {
-        return afterReplacement(targeted, subject, null, null);
-    }
-
-    public static ExploreEffect afterReplacement(boolean targeted, PermanentSubject subject,
-                                                 UUID permanentId) {
-        return afterReplacement(targeted, subject, permanentId, null);
-    }
-
     public static ExploreEffect afterReplacement(boolean targeted, PermanentSubject subject,
                                                  UUID permanentId, PermanentPredicate targetPredicate) {
         return new ExploreEffect(targeted, subject, null, true, permanentId, targetPredicate);

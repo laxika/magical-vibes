@@ -24,8 +24,4 @@ public record GrantedCardAbilityEffect(Ability ability, String cost, boolean wit
         return new GrantedCardAbilityEffect(ability, null, false, false);
     }
 
-    /** A grant of {@code ability} at the fixed {@code cost}. */
-    public static GrantedCardAbilityEffect of(Ability ability, String cost) {
-        return new GrantedCardAbilityEffect(ability, cost, false, false);
-    }
 }

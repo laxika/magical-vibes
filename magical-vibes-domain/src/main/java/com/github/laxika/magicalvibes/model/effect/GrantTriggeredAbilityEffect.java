@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.model.effect;
 import java.util.UUID;
 
 import com.github.laxika.magicalvibes.model.Ability;
-import com.github.laxika.magicalvibes.model.AbilityEffects;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 /**
@@ -46,8 +45,4 @@ public record GrantTriggeredAbilityEffect(Ability grantedAbility,
         return new GrantTriggeredAbilityEffect(grantedAbility, Subjects.target(), null, expirationCardId);
     }
 
-    /** The effect of {@link #grantedAbility}, or {@code null} when there is none. */
-    public CardEffect grantedEffect() {
-        return grantedAbility == null ? null : AbilityEffects.effectsOf(grantedAbility).getFirst();
-    }
 }

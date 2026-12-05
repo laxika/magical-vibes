@@ -845,6 +845,8 @@ public class ManaPool {
         throw new IllegalStateException("No multicolored-source mana available");
     }
 
+
+
     /** Copies a legendary-source provenance tag onto mana already present in this pool. */
     public void addLegendarySourceManaTag(ManaColor color, int amount) {
         if (color != null && amount > 0) {
@@ -858,11 +860,6 @@ public class ManaPool {
 
     public int getLegendarySourceManaTotal() {
         return legendarySourceMana.values().stream().mapToInt(Integer::intValue).sum();
-    }
-
-    /** Returns a defensive snapshot of legendary-source provenance tags by color. */
-    public EnumMap<ManaColor, Integer> getLegendarySourceManaTotals() {
-        return new EnumMap<>(legendarySourceMana);
     }
 
     /** Spends up to {@code amount} mana carrying the legendary-source tag. */
@@ -939,31 +936,23 @@ public class ManaPool {
         }
     }
 
+
+
+
+
     /** Copies a snow tag onto mana already present in this pool. */
     public void addSnowManaTag(ManaColor color, int amount) {
         snowMana.merge(color, amount, Integer::sum);
     }
 
-    /** Adds mana produced by a Cave source. */
-    public void addCaveMana(ManaColor color, int amount) {
-        add(color, amount);
-        addCaveManaTag(color, amount);
+    /** Copies a Desert-source tag onto mana already present in this pool. */
+    public void addDesertManaTag(ManaColor color, int amount) {
+        desertMana.merge(color, amount, Integer::sum);
     }
 
     /** Copies a Cave-source tag onto mana already present in this pool. */
     public void addCaveManaTag(ManaColor color, int amount) {
         caveMana.merge(color, amount, Integer::sum);
-    }
-
-    /** Adds mana produced by a Desert source. */
-    public void addDesertMana(ManaColor color, int amount) {
-        add(color, amount);
-        addDesertManaTag(color, amount);
-    }
-
-    /** Copies a Desert-source tag onto mana already present in this pool. */
-    public void addDesertManaTag(ManaColor color, int amount) {
-        desertMana.merge(color, amount, Integer::sum);
     }
 
     /** Copies a Treasure-source tag onto mana already present in this pool. */
@@ -1057,26 +1046,18 @@ public class ManaPool {
         }
     }
 
-    public int getCaveMana(ManaColor color) {
-        return caveMana.getOrDefault(color, 0);
-    }
 
-    public int getCaveManaTotal() {
-        return caveMana.values().stream().mapToInt(Integer::intValue).sum();
-    }
+
+
 
     /** Returns a defensive snapshot of Cave-source tags currently available by color. */
     public EnumMap<ManaColor, Integer> getCaveManaTotals() {
         return new EnumMap<>(caveMana);
     }
 
-    public int getDesertMana(ManaColor color) {
-        return desertMana.getOrDefault(color, 0);
-    }
 
-    public int getDesertManaTotal() {
-        return desertMana.values().stream().mapToInt(Integer::intValue).sum();
-    }
+
+
 
     /** Returns a defensive snapshot of Desert-source tags currently available by color. */
     public EnumMap<ManaColor, Integer> getDesertManaTotals() {
@@ -1123,9 +1104,7 @@ public class ManaPool {
         treasureMana.merge(color, amount, Integer::sum);
     }
 
-    public int getTreasureMana(ManaColor color) {
-        return treasureMana.getOrDefault(color, 0);
-    }
+
 
 
     /** Changes the color a snow mana may be spent as while retaining its snow tag. */
@@ -1587,10 +1566,7 @@ public class ManaPool {
         return devoidSpellOnlyMana.values().stream().mapToInt(Integer::intValue).sum();
     }
 
-    public void removeDevoidSpellOnlyMana(ManaColor color, int amount) {
-        int current = devoidSpellOnlyMana.getOrDefault(color, 0);
-        devoidSpellOnlyMana.put(color, Math.max(0, current - amount));
-    }
+
 
     /** Temporarily exposes devoid-only mana to the spell-payment algorithm. */
     public DevoidSpellManaState promoteDevoidSpellOnlyMana() {
@@ -1894,9 +1870,7 @@ public class ManaPool {
         return total;
     }
 
-    public int getUncounterableGrantingMana(ManaColor color) {
-        return uncounterableGrantingMana.getOrDefault(color, 0);
-    }
+
 
     /** Adds mana carrying the "spent on a multicolored creature spell -> additional +1/+1 counter" rider. */
     public void addAdditionalCounterGrantingMana(ManaColor color, int amount) {
@@ -2138,10 +2112,7 @@ public class ManaPool {
         landAbilityOnlyMana.merge(color, amount, Integer::sum);
     }
 
-    public void removeLandAbilityOnlyMana(ManaColor color, int amount) {
-        int current = landAbilityOnlyMana.getOrDefault(color, 0);
-        landAbilityOnlyMana.put(color, Math.max(0, current - amount));
-    }
+
 
     /** Temporarily makes land-ability-only mana visible to the ordinary payment code. */
     public int promoteLandAbilityOnlyMana() {
@@ -2176,15 +2147,7 @@ public class ManaPool {
         abilityOnlyMana.merge(color, amount, Integer::sum);
     }
 
-    /**
-     * Removes ability-only mana. Untagged mana goes first, so mana that could also pay a special
-     * action (Thran Turbine) is kept for as long as possible.
-     */
-    public void removeAbilityOnlyMana(ManaColor color, int amount) {
-        int current = abilityOnlyMana.getOrDefault(color, 0);
-        abilityOnlyMana.put(color, Math.max(0, current - amount));
-        clampSpellProhibitedMana(color);
-    }
+
 
     /** Mana of {@code color} that only can't be spent to cast spells (Thran Turbine). */
     public int getSpellProhibitedMana(ManaColor color) {
@@ -2266,10 +2229,7 @@ public class ManaPool {
         powerUpAbilityOnlyMana.merge(color, amount, Integer::sum);
     }
 
-    public void removePowerUpAbilityOnlyMana(ManaColor color, int amount) {
-        int current = powerUpAbilityOnlyMana.getOrDefault(color, 0);
-        powerUpAbilityOnlyMana.put(color, Math.max(0, current - amount));
-    }
+
 
     /** Temporarily makes Power-up-only mana visible to the ordinary payment code. */
     public int promotePowerUpAbilityOnlyMana() {
@@ -2340,40 +2300,6 @@ public class ManaPool {
     public void addNonartifactSpellProhibitedMana(ManaColor color, int amount) {
         artifactSpellOrAbilityOnlyMana.merge(color, amount, Integer::sum);
         nonartifactSpellProhibitedMana.merge(color, amount, Integer::sum);
-    }
-
-    /**
-     * Temporarily makes nonartifact-spell-prohibited mana visible to the ordinary payment code, for
-     * a cost paid while a spell or ability resolves (Mana Leak's {3}): that payment isn't casting a
-     * spell, so the restriction doesn't apply.
-     */
-    public int promoteNonartifactSpellProhibitedMana() {
-        int promoted = 0;
-        for (ManaColor color : ManaColor.values()) {
-            int amount = getNonartifactSpellProhibitedMana(color);
-            if (amount > 0) {
-                pool.merge(color, amount, Integer::sum);
-                artifactSpellOrAbilityOnlyMana.merge(color, -amount, Integer::sum);
-                nonartifactSpellProhibitedMana.merge(color, -amount, Integer::sum);
-                promotedNonartifactSpellProhibitedMana.merge(color, amount, Integer::sum);
-                promoted += amount;
-            }
-        }
-        return promoted;
-    }
-
-    /** Returns unused promoted nonartifact-spell-prohibited mana to its restricted bucket. */
-    public void restorePromotedNonartifactSpellProhibitedMana() {
-        for (ManaColor color : ManaColor.values()) {
-            int amount = promotedNonartifactSpellProhibitedMana.getOrDefault(color, 0);
-            if (amount > 0) {
-                int returned = Math.min(amount, pool.getOrDefault(color, 0));
-                pool.merge(color, -returned, Integer::sum);
-                artifactSpellOrAbilityOnlyMana.merge(color, returned, Integer::sum);
-                nonartifactSpellProhibitedMana.merge(color, returned, Integer::sum);
-            }
-            promotedNonartifactSpellProhibitedMana.put(color, 0);
-        }
     }
 
     private void clampNonartifactSpellProhibitedMana(ManaColor color) {
@@ -2631,9 +2557,7 @@ public class ManaPool {
         colorlessSubtypeSpellOrAbilityMana.merge(null, amount, Integer::sum);
     }
 
-    public void removeColorlessSpellOrPermanentAbilityMana(int amount) {
-        removeColorlessSubtypeSpellOrAbilityMana(null, amount);
-    }
+
 
     /** Temporarily makes this restricted mana regular colorless mana for one eligible payment. */
     public int promoteColorlessSpellOrPermanentAbilityMana() {
@@ -2664,9 +2588,7 @@ public class ManaPool {
         colorlessSpellOnlyColorless += amount;
     }
 
-    public void removeColorlessSpellOnlyMana(int amount) {
-        colorlessSpellOnlyColorless = Math.max(0, colorlessSpellOnlyColorless - amount);
-    }
+
 
     /** Temporarily exposes colorless-spell-only mana to the ordinary spell payment algorithm. */
     public ColorlessSpellOnlyManaState promoteColorlessSpellOnlyMana() {
@@ -2921,10 +2843,7 @@ public class ManaPool {
         return graveyardOnlyMana.values().stream().mapToInt(Integer::intValue).sum();
     }
 
-    public void removeGraveyardOnlyMana(ManaColor color, int amount) {
-        int current = graveyardOnlyMana.getOrDefault(color, 0);
-        graveyardOnlyMana.put(color, Math.max(0, current - amount));
-    }
+
 
     /** Temporarily exposes graveyard-only mana to the ordinary spell-payment algorithm. */
     public GraveyardOnlyManaState promoteGraveyardOnlyMana() {
@@ -3154,25 +3073,17 @@ public class ManaPool {
         foretellOrInstantSorceryOnlyColorless += amount;
     }
 
-    public int getForetellOrInstantSorceryOnlyColorless() {
-        return foretellOrInstantSorceryOnlyColorless;
-    }
 
-    public void removeForetellOrInstantSorceryOnlyColorless(int amount) {
-        foretellOrInstantSorceryOnlyColorless = Math.max(0, foretellOrInstantSorceryOnlyColorless - amount);
-    }
+
+
 
     public void addDisturbOrInstantSorceryOnlyColorless(int amount) {
         disturbOrInstantSorceryOnlyColorless += amount;
     }
 
-    public int getDisturbOrInstantSorceryOnlyColorless() {
-        return disturbOrInstantSorceryOnlyColorless;
-    }
 
-    public void removeDisturbOrInstantSorceryOnlyColorless(int amount) {
-        disturbOrInstantSorceryOnlyColorless = Math.max(0, disturbOrInstantSorceryOnlyColorless - amount);
-    }
+
+
 
     public void addInstantSorceryOnlyColorless(int amount) {
         instantSorceryOnlyColorless += amount;
@@ -3206,18 +3117,11 @@ public class ManaPool {
         }
     }
 
-    public int getInstantSorceryOrClassLevelOnlyColorless() {
-        return instantSorceryOrClassLevelOnlyColorless;
-    }
 
-    public void removeInstantSorceryOrClassLevelOnlyColorless(int amount) {
-        instantSorceryOrClassLevelOnlyColorless = Math.max(0,
-                instantSorceryOrClassLevelOnlyColorless - amount);
-    }
 
-    public int getInstantSorceryOrClassLevelOnlyColored(ManaColor color) {
-        return instantSorceryOrClassLevelOnlyColored.getOrDefault(color, 0);
-    }
+
+
+
 
     public int getInstantSorceryOrClassLevelOnlyColoredTotal() {
         return instantSorceryOrClassLevelOnlyColored.values().stream()
@@ -3229,17 +3133,13 @@ public class ManaPool {
         instantSorceryOrClassLevelOnlyColored.put(color, Math.max(0, current - amount));
     }
 
-    public int getForetellSpellOnlyColorless() {
-        return foretellSpellOnlyColorless;
-    }
+
 
     public void addForetellSpellOnlyColorless(int amount) {
         foretellSpellOnlyColorless += amount;
     }
 
-    public void removeForetellSpellOnlyColorless(int amount) {
-        foretellSpellOnlyColorless = Math.max(0, foretellSpellOnlyColorless - amount);
-    }
+
 
     public void addForetellSpellOnlyMana(ManaColor color, int amount) {
         if (color == ManaColor.COLORLESS) {
@@ -3269,10 +3169,7 @@ public class ManaPool {
         foretellSpellOnlyColored.merge(color, amount, Integer::sum);
     }
 
-    public void removeForetellSpellOnlyColored(ManaColor color, int amount) {
-        int current = foretellSpellOnlyColored.getOrDefault(color, 0);
-        foretellSpellOnlyColored.put(color, Math.max(0, current - amount));
-    }
+
 
     /** Temporarily exposes foretell-only mana to the ordinary spell payment algorithm. */
     public ForetellSpellOnlyManaState promoteForetellSpellOnlyMana() {
@@ -3475,10 +3372,7 @@ public class ManaPool {
         xCostOnlyMana.merge(color, amount, Integer::sum);
     }
 
-    public void removeXSpellOnlyMana(ManaColor color, int amount) {
-        int current = xCostOnlyMana.getOrDefault(color, 0);
-        xCostOnlyMana.put(color, Math.max(0, current - amount));
-    }
+
 
     public int getXSpellOnlyColorless() {
         return xSpellOnlyColorless;
@@ -3488,9 +3382,7 @@ public class ManaPool {
         xSpellOnlyColorless += amount;
     }
 
-    public void removeXSpellOnlyColorless(int amount) {
-        xSpellOnlyColorless = Math.max(0, xSpellOnlyColorless - amount);
-    }
+
 
     /** Temporarily exposes colored {X}-cost-only mana to the ordinary spell-payment algorithm. */
     public XSpellOnlyManaState promoteXSpellOnlyMana() {
@@ -3543,9 +3435,7 @@ public class ManaPool {
         coloredSpellWithoutXOnlyColorless += amount;
     }
 
-    public void removeColoredSpellWithoutXOnlyColorless(int amount) {
-        coloredSpellWithoutXOnlyColorless = Math.max(0, coloredSpellWithoutXOnlyColorless - amount);
-    }
+
 
     /** Temporarily exposes Titans' Nest mana to the ordinary payment algorithm for a matching spell. */
     public ColoredSpellWithoutXManaState promoteColoredSpellWithoutXOnlyMana() {
@@ -3655,13 +3545,7 @@ public class ManaPool {
         return foretellOrInstantSorceryOnlyColored.getOrDefault(color, 0);
     }
 
-    public int getForetellOrInstantSorceryOnlyColoredTotal() {
-        int total = 0;
-        for (int value : foretellOrInstantSorceryOnlyColored.values()) {
-            total += value;
-        }
-        return total;
-    }
+
 
     public void addForetellOrInstantSorceryOnlyColored(ManaColor color, int amount) {
         foretellOrInstantSorceryOnlyColored.merge(color, amount, Integer::sum);
@@ -3676,13 +3560,7 @@ public class ManaPool {
         return disturbOrInstantSorceryOnlyColored.getOrDefault(color, 0);
     }
 
-    public int getDisturbOrInstantSorceryOnlyColoredTotal() {
-        int total = 0;
-        for (int value : disturbOrInstantSorceryOnlyColored.values()) {
-            total += value;
-        }
-        return total;
-    }
+
 
     public void addDisturbOrInstantSorceryOnlyColored(ManaColor color, int amount) {
         disturbOrInstantSorceryOnlyColored.merge(color, amount, Integer::sum);
@@ -3890,21 +3768,7 @@ public class ManaPool {
         return total;
     }
 
-    public void removeInstantSorceryOrSubtypeSpellOnlyMana(Set<CardSubtype> subtypes,
-                                                            ManaColor color, int amount) {
-        int remaining = amount;
-        for (Map.Entry<Set<CardSubtype>, EnumMap<ManaColor, Integer>> entry
-                : instantSorceryOrSubtypeSpellOnlyMana.entrySet()) {
-            if (remaining <= 0 || !entry.getKey().equals(Set.copyOf(subtypes))) {
-                continue;
-            }
-            EnumMap<ManaColor, Integer> colorMap = entry.getValue();
-            int available = colorMap.getOrDefault(color, 0);
-            int removed = Math.min(remaining, available);
-            colorMap.put(color, available - removed);
-            remaining -= removed;
-        }
-    }
+
 
     /** Temporarily exposes Séance Board mana to the ordinary spell payment algorithm. */
     public InstantSorceryOrSubtypeSpellManaState promoteInstantSorceryOrSubtypeSpellOnlyMana(
@@ -4173,10 +4037,7 @@ public class ManaPool {
         return creatureSpellWithoutAbilitiesOnlyMana.values().stream().mapToInt(Integer::intValue).sum();
     }
 
-    public void removeCreatureSpellWithoutAbilitiesOnlyMana(ManaColor color, int amount) {
-        int current = creatureSpellWithoutAbilitiesOnlyMana.getOrDefault(color, 0);
-        creatureSpellWithoutAbilitiesOnlyMana.put(color, Math.max(0, current - amount));
-    }
+
 
     /** Temporarily exposes no-abilities creature-spell-only mana to a qualifying creature spell. */
     public CreatureSpellWithoutAbilitiesManaState promoteCreatureSpellWithoutAbilitiesOnlyMana() {
@@ -4301,10 +4162,7 @@ public class ManaPool {
         return noncreatureSpellOnlyMana.values().stream().mapToInt(Integer::intValue).sum();
     }
 
-    public void removeNoncreatureSpellOnlyMana(ManaColor color, int amount) {
-        int current = noncreatureSpellOnlyMana.getOrDefault(color, 0);
-        noncreatureSpellOnlyMana.put(color, Math.max(0, current - amount));
-    }
+
 
     public void addMulticoloredSpellOnlyMana(ManaColor color, int amount) {
         multicoloredSpellOnlyMana.merge(color, amount, Integer::sum);
@@ -4318,10 +4176,7 @@ public class ManaPool {
         return multicoloredSpellOnlyMana.values().stream().mapToInt(Integer::intValue).sum();
     }
 
-    public void removeMulticoloredSpellOnlyMana(ManaColor color, int amount) {
-        int current = multicoloredSpellOnlyMana.getOrDefault(color, 0);
-        multicoloredSpellOnlyMana.put(color, Math.max(0, current - amount));
-    }
+
 
     public void addMonocoloredSpellOnlyMana(ManaColor color, int amount) {
         monocoloredSpellOnlyMana.merge(color, amount, Integer::sum);
@@ -4335,10 +4190,7 @@ public class ManaPool {
         return monocoloredSpellOnlyMana.values().stream().mapToInt(Integer::intValue).sum();
     }
 
-    public void removeMonocoloredSpellOnlyMana(ManaColor color, int amount) {
-        int current = monocoloredSpellOnlyMana.getOrDefault(color, 0);
-        monocoloredSpellOnlyMana.put(color, Math.max(0, current - amount));
-    }
+
 
     /** Temporarily exposes matching monocolored-spell-only mana to spell payment. */
     public MonocoloredSpellManaState promoteMonocoloredSpellOnlyMana(ManaColor color) {
@@ -4452,10 +4304,7 @@ public class ManaPool {
         return exactlyThreeColorSpellOnlyMana.values().stream().mapToInt(Integer::intValue).sum();
     }
 
-    public void removeExactlyThreeColorSpellOnlyMana(ManaColor color, int amount) {
-        int current = exactlyThreeColorSpellOnlyMana.getOrDefault(color, 0);
-        exactlyThreeColorSpellOnlyMana.put(color, Math.max(0, current - amount));
-    }
+
 
     public ExactlyThreeColorSpellManaState promoteExactlyThreeColorSpellOnlyMana() {
         EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
@@ -4505,10 +4354,7 @@ public class ManaPool {
         return total;
     }
 
-    public void removeCreatureOrEnchantmentSpellOnlyMana(ManaColor color, int amount) {
-        int current = creatureOrEnchantmentSpellOnlyMana.getOrDefault(color, 0);
-        creatureOrEnchantmentSpellOnlyMana.put(color, Math.max(0, current - amount));
-    }
+
 
     /** Temporarily exposes this restricted mana to the ordinary spell-payment algorithm. */
     public CreatureOrEnchantmentSpellManaState promoteCreatureOrEnchantmentSpellOnlyMana() {
@@ -4554,19 +4400,7 @@ public class ManaPool {
         return total;
     }
 
-    public void removeSubtypeOrLegendaryCreatureMana(Set<CardSubtype> subtypes, ManaColor color, int amount) {
-        int remaining = amount;
-        for (CardSubtype subtype : subtypes) {
-            if (remaining <= 0) break;
-            EnumMap<ManaColor, Integer> colorMap = subtypeOrLegendaryCreatureMana.get(subtype);
-            if (colorMap != null) {
-                int available = colorMap.getOrDefault(color, 0);
-                int toRemove = Math.min(remaining, available);
-                colorMap.put(color, available - toRemove);
-                remaining -= toRemove;
-            }
-        }
-    }
+
 
     /** Temporarily exposes matching subtype-or-legendary creature mana to spell payment. */
     public SubtypeOrLegendaryCreatureManaState promoteSubtypeOrLegendaryCreatureMana(
@@ -4663,10 +4497,7 @@ public class ManaPool {
         return total;
     }
 
-    public void removeCreatureSpellOrAbilityMana(ManaColor color, int amount) {
-        int current = creatureSpellOrAbilityMana.getOrDefault(color, 0);
-        creatureSpellOrAbilityMana.put(color, Math.max(0, current - amount));
-    }
+
 
     /** Temporarily exposes creature-source-only mana to the ordinary payment algorithm. */
     public EnumMap<ManaColor, Integer> promoteCreatureSpellOrAbilityMana() {
@@ -4799,10 +4630,7 @@ public class ManaPool {
         return total;
     }
 
-    public void removeCreatureAbilityOnlyMana(ManaColor color, int amount) {
-        int current = creatureAbilityOnlyMana.getOrDefault(color, 0);
-        creatureAbilityOnlyMana.put(color, Math.max(0, current - amount));
-    }
+
 
     /** Temporarily exposes creature-source ability-only mana during an ability payment. */
     public CreatureAbilityManaState promoteCreatureAbilityMana() {
@@ -4882,10 +4710,7 @@ public class ManaPool {
         return total;
     }
 
-    public void removeManaValueAtLeastFiveOrXOnlyMana(ManaColor color, int amount) {
-        int current = manaValueAtLeastFiveOrXOnlyMana.getOrDefault(color, 0);
-        manaValueAtLeastFiveOrXOnlyMana.put(color, Math.max(0, current - amount));
-    }
+
 
     public void addCreatureSpellManaValueAtLeastFourOrXOnlyMana(ManaColor color, int amount) {
         creatureSpellManaValueAtLeastFourOrXOnlyMana.merge(color, amount, Integer::sum);
@@ -5199,18 +5024,15 @@ public class ManaPool {
         combatMana.merge(color, amount, Integer::sum);
     }
 
-    /**
-     * Changes the mana that would drain at the next step or phase boundary to colorless mana.
-     * Persistent mana remains in its original color until it would actually drain.
-     */
-    public void convertNonPersistentManaToColorless() {
-        convertNonPersistentManaToColorless(Set.of());
-    }
+
+
+
 
     /**
-     * Like {@link #convertNonPersistentManaToColorless()}, except that mana of the given colors is
-     * left alone (it is protected from draining, so it is not converted either).
+     * Like {@link #convertNonPersistentManaTo(ManaColor)}, except that mana of the given colors is
+     * left alone, because it is protected from draining.
      */
+    /** Converts draining colored mana to colorless while preserving protected colors. */
     public void convertNonPersistentManaToColorless(Set<ManaColor> unconvertedColors) {
         for (ManaColor color : ManaColor.COLORS) {
             if (unconvertedColors.contains(color)) {
@@ -5318,15 +5140,6 @@ public class ManaPool {
         moveColoredManaToColorless(exiledSpellOnlyMana);
     }
 
-    /** Changes all mana that would drain at the next boundary to the requested color. */
-    public void convertNonPersistentManaTo(ManaColor replacementColor) {
-        convertNonPersistentManaTo(replacementColor, Set.of());
-    }
-
-    /**
-     * Like {@link #convertNonPersistentManaTo(ManaColor)}, except that mana of the given colors is
-     * left alone, because it is protected from draining.
-     */
     public void convertNonPersistentManaTo(ManaColor replacementColor, Set<ManaColor> unconvertedColors) {
         if (replacementColor == ManaColor.COLORLESS) {
             convertNonPersistentManaToColorless(unconvertedColors);

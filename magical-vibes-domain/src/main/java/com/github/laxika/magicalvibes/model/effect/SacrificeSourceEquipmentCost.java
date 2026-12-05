@@ -11,8 +11,4 @@ package com.github.laxika.magicalvibes.model.effect;
  */
 public record SacrificeSourceEquipmentCost() implements CostEffect {
 
-    @Override
-    public boolean sacrificesSourcePermanent() {
-        return true;
-    }
 }

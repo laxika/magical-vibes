@@ -83,12 +83,6 @@ public record ZoneChangeTrigger(ObjectRelation relation, PermanentPredicate filt
                 duringYourTurn,                castingSpell);
     }
 
-    /** This trigger, for a move during any turn. */
-    public ZoneChangeTrigger anyTurn() {
-        return new ZoneChangeTrigger(relation, filter, from, excludedFrom, to, excludedTo, causes, causedBy, false,
-                castingSpell);
-    }
-
     /** This trigger, for a move during its controller's turn only. */
     public ZoneChangeTrigger onlyDuringYourTurn() {
         return new ZoneChangeTrigger(relation, filter, from, excludedFrom, to, excludedTo, causes, causedBy, true,

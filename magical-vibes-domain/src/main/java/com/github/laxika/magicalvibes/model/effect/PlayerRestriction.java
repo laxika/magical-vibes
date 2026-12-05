@@ -210,10 +210,6 @@ public record PlayerRestriction(Kind kind, List<CardType> spellTypes, CardPredic
     }
 
     /** Whether this restriction covers an action taken from the restricted player's own {@code zone}. */
-    public boolean appliesFrom(Zone zone) {
-        return appliesFrom(zone, true);
-    }
-
     /**
      * Whether this restriction covers an action taken from {@code zone}, {@code ownZone} telling whether the card is in
      * the restricted player's own zone of that kind (a graveyard, hand or library of theirs).

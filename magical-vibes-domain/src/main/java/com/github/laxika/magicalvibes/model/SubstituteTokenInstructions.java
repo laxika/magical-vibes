@@ -52,7 +52,4 @@ public record SubstituteTokenInstructions(CreateTokenCopyOfTargetPermanentEffect
     }
 
     /** The instructions of {@code copyEffect}, with no named attack target or follow-up. */
-    public static SubstituteTokenInstructions of(CreateTokenCopyOfTargetPermanentEffect copyEffect) {
-        return new SubstituteTokenInstructions(copyEffect, null, null);
-    }
 }

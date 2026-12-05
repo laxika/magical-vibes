@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.Ability;
-import com.github.laxika.magicalvibes.model.AbilityEffects;
 
 import java.util.Objects;
 
@@ -90,8 +89,4 @@ public record RegisterGlobalTriggeredAbilityEffect(Ability grantedAbility, Durat
                 Objects.requireNonNull(player, "player"));
     }
 
-    /** The effect of {@link #grantedAbility}, or {@code null} when there is none. */
-    public CardEffect triggeredEffect() {
-        return grantedAbility == null ? null : AbilityEffects.effectsOf(grantedAbility).getFirst();
-    }
 }

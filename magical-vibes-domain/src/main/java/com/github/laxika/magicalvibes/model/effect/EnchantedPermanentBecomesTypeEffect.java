@@ -42,11 +42,6 @@ public record EnchantedPermanentBecomesTypeEffect(List<CardSubtype> subtypes) im
         this(List.of(Objects.requireNonNull(subtype, "subtype")));
     }
 
-    /** First (or only) subtype — kept for text-change / single-type call sites. */
-    public CardSubtype subtype() {
-        return subtypes.getFirst();
-    }
-
     public boolean isBasicLandSubtype() {
         return BASIC_LAND_SUBTYPES.containsAll(subtypes);
     }

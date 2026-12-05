@@ -27,8 +27,4 @@ public record CastSurveilledCardsFromGraveyardByPayingLifeEffect()
         return new PayLifeEqualToSpellManaValueCost();
     }
 
-    @Override
-    public boolean permitsLandPlayFromGraveyard() {
-        return true;
-    }
 }

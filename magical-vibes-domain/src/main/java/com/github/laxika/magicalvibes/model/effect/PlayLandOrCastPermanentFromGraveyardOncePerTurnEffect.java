@@ -47,11 +47,6 @@ public record PlayLandOrCastPermanentFromGraveyardOncePerTurnEffect(
     }
 
     @Override
-    public boolean permitsLandPlayFromGraveyard() {
-        return true;
-    }
-
-    @Override
     public CardPredicate landFilter() {
         return landFilter == null ? filter : landFilter;
     }

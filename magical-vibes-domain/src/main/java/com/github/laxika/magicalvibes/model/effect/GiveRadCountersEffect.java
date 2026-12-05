@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 
 /**
@@ -26,8 +25,4 @@ public record GiveRadCountersEffect(DynamicAmount amount, PlayerSubject player) 
                 : TargetSpec.NONE;
     }
 
-    @Override
-    public boolean referencesEventValue() {
-        return amount instanceof EventValue;
-    }
 }

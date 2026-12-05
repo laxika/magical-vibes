@@ -139,7 +139,7 @@ public class DraftService {
 
     public DraftData createDraft(String draftName, UUID creatorId, String creatorName, String setCode, int aiCount, AiDifficulty aiDifficulty) {
         UUID draftId = UUID.randomUUID();
-        DraftData draftData = new DraftData(draftId, draftName, creatorId, creatorName, setCode, aiDifficulty);
+        DraftData draftData = new DraftData(draftId, draftName, setCode, aiDifficulty);
         draftData.playerIds.add(creatorId);
         draftData.playerNames.put(creatorId, creatorName);
         draftData.draftPools.put(creatorId, new ArrayList<>());

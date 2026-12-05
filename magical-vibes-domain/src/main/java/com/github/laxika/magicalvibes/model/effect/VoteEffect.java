@@ -126,11 +126,6 @@ public record VoteEffect(Candidates candidates, PlayerSubject firstVoter, boolea
         this(new Words(options), firstVoter, secret, false);
     }
 
-    /** The words voted for, or no words for a vote among objects or players. */
-    public List<String> options() {
-        return candidates instanceof Words words ? words.options() : List.of();
-    }
-
     /** "Starting with you, each player votes for [options]". */
     public static VoteEffect startingWithYou(String... options) {
         return new VoteEffect(List.of(options), Subjects.you(), false);

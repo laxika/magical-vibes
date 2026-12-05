@@ -44,7 +44,6 @@ import com.github.laxika.magicalvibes.model.condition.AnOpponentDiscardedCardThi
 import com.github.laxika.magicalvibes.model.condition.AnOpponentHandEmpty;
 import com.github.laxika.magicalvibes.model.condition.AnOpponentHasMoreCardsInHandThanController;
 import com.github.laxika.magicalvibes.model.condition.AnOpponentHasMoreLifeThanController;
-import com.github.laxika.magicalvibes.model.condition.AnOpponentIsMonarch;
 import com.github.laxika.magicalvibes.model.condition.AnOpponentLifeAtMost;
 import com.github.laxika.magicalvibes.model.condition.AnOpponentLifeAtOrBelowHalfStartingLife;
 import com.github.laxika.magicalvibes.model.condition.AnotherCreatureDiedThisTurn;
@@ -232,7 +231,6 @@ import com.github.laxika.magicalvibes.model.condition.ControlledOtherPermanentsP
 import com.github.laxika.magicalvibes.model.condition.ControlledPermanentCounterTotalAtLeast;
 import com.github.laxika.magicalvibes.model.condition.ControllerControlsMoreCreaturesThanTargetSpellController;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasCityBlessing;
-import com.github.laxika.magicalvibes.model.condition.ControllerHasCommanderAsCast;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasCompletedDungeon;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasBoon;
 import com.github.laxika.magicalvibes.model.condition.ControllerHasEmblem;
@@ -533,7 +531,6 @@ import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.RemovalEffect;
 import com.github.laxika.magicalvibes.model.effect.RemovalKind;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
-import com.github.laxika.magicalvibes.model.condition.TargetGraveyardCardManaValueAtMostControllerExperienceCounters;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentHasUniqueGreatestPowerAmongAllCreatures;
 import com.github.laxika.magicalvibes.model.filter.CardHasAdventurePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -953,10 +950,6 @@ public class ConditionEvaluationService {
             case ControllerControlsCommander ignored -> controllerControlsCommander(gameData, ctx);
             case ControllerControlsOwnCommander ignored -> controllerControlsOwnCommander(gameData, ctx);
             case ControlledFaerieAsCast ignored -> ctx.controlledFaerieAsCast();
-            case ControllerHasCommanderAsCast ignored ->
-                    ctx.controllerId() != null
-                            && !gameData.playerCommandZones
-                            .getOrDefault(ctx.controllerId(), List.of()).isEmpty();
             case ControlledModifiedCreatureAsCast ignored -> ctx.controlledModifiedCreatureAsCast();
             case GiantWizardOrSpellDealtDamageToTargetThisTurn ignored ->
                     ctx.controllerId() != null
@@ -1719,10 +1712,6 @@ public class ConditionEvaluationService {
                     opponentCastThreeOrMoreSpellsThisTurn(gameData, ctx);
             case OpponentPermanentEnteredThisTurn c ->
                     opponentPermanentEnteredThisTurn(gameData, ctx, c);
-            case AnOpponentIsMonarch ignored ->
-                    ctx.controllerId() != null
-                            && gameData.monarchPlayerId != null
-                            && !gameData.monarchPlayerId.equals(ctx.controllerId());
             case NoncreaturePermanentDestroyedByOpponentThisTurn ignored ->
                     ctx.controllerId() != null
                             && gameData.playersWhoseNoncreaturePermanentsWereDestroyedByOpponentThisTurn
@@ -1762,8 +1751,6 @@ public class ConditionEvaluationService {
                     targetManaValueAtMostControllerGraveyardCount(gameData, ctx);
             case TargetGraveyardCardManaValueAtMost c ->
                     targetGraveyardCardManaValueAtMost(gameData, ctx, c.maxManaValue());
-            case TargetGraveyardCardManaValueAtMostControllerExperienceCounters ignored ->
-                    targetGraveyardCardManaValueAtMostControllerExperienceCounters(gameData, ctx);
             case TargetGraveyardCardManaValueAtLeast c ->
                     targetGraveyardCardManaValueAtLeast(gameData, ctx, c.minManaValue());
             case TargetGraveyardCardMatches c -> targetGraveyardCardMatches(gameData, ctx, c);
@@ -4258,17 +4245,6 @@ public class ConditionEvaluationService {
                 ? null
                 : gameQueryService.findCardInGraveyardById(gameData, ctx.targetId());
         return target != null && gameData.manaValueOf(target) <= maxManaValue;
-    }
-
-    private boolean targetGraveyardCardManaValueAtMostControllerExperienceCounters(
-            GameData gameData, ConditionContext ctx) {
-        Card target = ctx.targetId() == null
-                ? null
-                : gameQueryService.findCardInGraveyardById(gameData, ctx.targetId());
-        return target != null
-                && ctx.controllerId() != null
-                && gameData.manaValueOf(target) <= gameData.playerExperienceCounters
-                .getOrDefault(ctx.controllerId(), 0);
     }
 
     /**

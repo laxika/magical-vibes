@@ -269,7 +269,6 @@ public class KarnRestartGameEffectHandler implements NormalEffectHandlerBean {
         gameData.additionalCombatMainPhasePairs = 0;
         gameData.discardCausedByOpponent = false;
         gameData.cleanupDiscardPending = false;
-        gameData.pendingSearchContext = null;
         gameData.pendingETBDamageAssignments = Map.of();
         gameData.combatDamageFirstStrikeAssignmentPhase = false;
         gameData.combatDamageFirstStrikeStepComplete = false;

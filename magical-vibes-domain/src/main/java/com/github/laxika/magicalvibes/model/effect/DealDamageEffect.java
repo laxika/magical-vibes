@@ -994,11 +994,6 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
                 preventRegenerationWithoutDamage, exile, true, players, amountForEachRecipient, dealers, excessRedirect, excessRead);
     }
 
-    /** Whether the any-target damage goes to the entry's non-targeting event object (Ghyrson Starn). */
-    public boolean dealtToEventObject() {
-        return recipient == Recipient.ANY_TARGET && targetGroup == EVENT_OBJECT;
-    }
-
     @Override
     public boolean targetChosenByAnOpponent() {
         return recipient == Recipient.ANY_TARGET && targetGroup == OF_AN_OPPONENTS_CHOICE;
@@ -1119,11 +1114,6 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
             }
         }
         return TargetSpec.NONE;
-    }
-
-    @Override
-    public TargetFilter triggeredTargetFilter() {
-        return recipient == Recipient.ANY_TARGET && targetGroup == ANY_OTHER_TARGET ? anyOtherTargetFilter() : null;
     }
 
     @Override

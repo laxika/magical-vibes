@@ -66,13 +66,6 @@ public record SplitCardCast(UUID controllerId, Card physicalCard, Zone sourceZon
                 origin, alternativeManaCost);
     }
 
-    /** This cast stopping its caster from casting other spells this turn. */
-    public SplitCardCast restrictingAdditionalSpellsThisTurn() {
-        return new SplitCardCast(controllerId, physicalCard, sourceZone, sourceIndex, ownerId,
-                exileInsteadOfGraveyard, maxManaValue, afterSuccessfulCastEffect, sourcePermanentId,
-                payManaCost, anyManaType, copyCount, true, allowedModes, origin, alternativeManaCost);
-    }
-
     /** This cast limited to the given modes of the card's modal spell, or to any when null. */
     public SplitCardCast limitedToModes(List<Integer> modes) {
         return new SplitCardCast(controllerId, physicalCard, sourceZone, sourceIndex, ownerId,

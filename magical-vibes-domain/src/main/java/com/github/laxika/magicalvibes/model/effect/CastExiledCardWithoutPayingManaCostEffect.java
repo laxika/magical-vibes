@@ -13,7 +13,4 @@ public record CastExiledCardWithoutPayingManaCostEffect(UUID exiledCardId, boole
         this(exiledCardId, false, false);
     }
 
-    public CastExiledCardWithoutPayingManaCostEffect(UUID exiledCardId, boolean grantHaste) {
-        this(exiledCardId, grantHaste, false);
-    }
 }

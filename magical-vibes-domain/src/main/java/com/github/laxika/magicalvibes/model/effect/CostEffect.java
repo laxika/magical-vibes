@@ -21,11 +21,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  */
 public interface CostEffect extends CardEffect {
 
-    enum PermanentChoiceKind {
-        NONE,
-        UNATTACH_EQUIPMENT_FROM_SOURCE
-    }
-
     /**
      * True when paying this cost puts one card an opponent owns from exile into that player's
      * graveyard.
@@ -48,18 +43,6 @@ public interface CostEffect extends CardEffect {
      */
     default boolean derivesXValueFromPayment() {
         return false;
-    }
-
-    /**
-     * True when the payer may choose a permanent controlled by another player to pay this cost.
-     */
-    default boolean allowsOpponentControlledPermanentChoice() {
-        return false;
-    }
-
-    /** Identifies a non-sacrifice permanent-choice payment shape for the activation flow. */
-    default PermanentChoiceKind permanentChoiceKind() {
-        return PermanentChoiceKind.NONE;
     }
 
     /**
@@ -99,14 +82,6 @@ public interface CostEffect extends CardEffect {
      * {@link #consumedPermanentFilter()}, which selects among other battlefield permanents.
      */
     default boolean consumesSourcePermanent() {
-        return false;
-    }
-
-    /**
-     * True when paying this cost sacrifices the source permanent itself (or the permanent that
-     * granted the ability), rather than merely moving it to another zone.
-     */
-    default boolean sacrificesSourcePermanent() {
         return false;
     }
 

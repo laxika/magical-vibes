@@ -8,10 +8,6 @@ import java.util.List;
  */
 public record JumpStartCast() implements CastingOption {
 
-    @Override
-    public Disposition disposition() {
-        return Disposition.EXILE;
-    }
 
     @Override
     public List<CastingCost> costs() {

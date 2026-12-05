@@ -10,8 +10,4 @@ import com.github.laxika.magicalvibes.model.CounterType;
  *                         finality counter), or {@code null} for none
  */
 public record ExileSpellAndReturnTransformedEffect(CounterType enterWithCounter) implements CardEffect {
-
-    public ExileSpellAndReturnTransformedEffect() {
-        this(null);
-    }
 }

@@ -30,10 +30,6 @@ public record ModifierLine(String source, int power, int toughness,
                            Set<Keyword> gainedKeywords, Set<Keyword> removedKeywords,
                            boolean losesAllAbilities, boolean switchesPt) {
 
-    public static ModifierLine boost(String source, int power, int toughness) {
-        return new ModifierLine(source, power, toughness, null, null, Set.of(), Set.of(), false, false);
-    }
-
     public static ModifierLine abilities(String source, Set<Keyword> gained, Set<Keyword> removed,
                                          boolean losesAllAbilities) {
         return new ModifierLine(source, 0, 0, null, null, Set.copyOf(gained), Set.copyOf(removed),

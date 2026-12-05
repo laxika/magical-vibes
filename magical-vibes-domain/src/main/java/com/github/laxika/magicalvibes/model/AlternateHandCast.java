@@ -157,8 +157,4 @@ public record AlternateHandCast(List<CastingCost> costs, Set<CardSubtype> prowlD
         return prototypeColor != null;
     }
 
-    @Override
-    public Disposition disposition() {
-        return Disposition.GRAVEYARD;
-    }
 }

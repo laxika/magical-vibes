@@ -206,12 +206,6 @@ public class StackEntry {
     private boolean divisionAnnounced;
     @Getter(AccessLevel.NONE)
     private final Map<UUID, Card> lastKnownPermanentCards = new HashMap<>();
-    /**
-     * Copies of permanents an effect of this resolution referenced, as they last existed on the battlefield before
-     * the effect removed them (CR 608.2h), for a later step in which they still do something.
-     */
-    @Getter(AccessLevel.NONE)
-    private final Map<UUID, Permanent> lastKnownPermanents = new HashMap<>();
     /** Results of {@code DeterminedOnce} amounts already evaluated during this resolution (CR 608.2h). */
     private final Map<com.github.laxika.magicalvibes.model.amount.DynamicAmount, Integer> amountsDeterminedOnce =
             new HashMap<>();
@@ -278,7 +272,6 @@ public class StackEntry {
     /** Target counts per independently optional graveyard target group, in group order. */
     @Setter private List<Integer> targetCardGroupSizes = List.of();
     /** Cards chosen from the battlefield by a mixed battlefield-and-graveyard target choice. */
-    private final Set<UUID> battlefieldChosenTargetCardIds = new HashSet<>();
     private Map<CardEffect, List<UUID>> targetCardIdsByEffect = Map.of();
     @Setter private TargetFilter targetFilter;
     /** Per-position filters declared by a multi-target activated ability. */
@@ -1529,8 +1522,6 @@ public class StackEntry {
         this.damageAssignments = source.damageAssignments.isEmpty() ? Map.of() : new LinkedHashMap<>(source.damageAssignments);
         this.divisionAnnounced = source.divisionAnnounced;
         this.lastKnownPermanentCards.putAll(source.lastKnownPermanentCards);
-        this.lastKnownPermanents.putAll(source.lastKnownPermanents);
-        this.battlefieldChosenTargetCardIds.addAll(source.battlefieldChosenTargetCardIds);
         this.lastKnownPermanentPowers.putAll(source.lastKnownPermanentPowers);
         this.lastKnownPermanentToughnesses.putAll(source.lastKnownPermanentToughnesses);
         this.lastKnownPermanentAttachments.putAll(source.lastKnownPermanentAttachments);
@@ -1934,18 +1925,6 @@ public class StackEntry {
     }
 
     public static StackEntry carrier(Card card, UUID controllerId, String description, List<CardEffect> effects,
-                                     int xValue) {
-        return asCarrier(new StackEntry(StackEntryType.TRIGGERED_ABILITY, card, controllerId, description, effects,
-                xValue, null, null, null, null, null, null, true));
-    }
-
-    public static StackEntry carrier(Card card, UUID controllerId, String description, List<CardEffect> effects,
-                                     int xValue, UUID targetId, Map<UUID, Integer> damageAssignments) {
-        return asCarrier(new StackEntry(StackEntryType.TRIGGERED_ABILITY, card, controllerId, description, effects,
-                xValue, targetId, null, damageAssignments, null, null, null, true));
-    }
-
-    public static StackEntry carrier(Card card, UUID controllerId, String description, List<CardEffect> effects,
                                      int xValue, UUID sourcePermanentId) {
         return asCarrier(new StackEntry(StackEntryType.TRIGGERED_ABILITY, card, controllerId, description, effects,
                 xValue, null, sourcePermanentId, null, null, null, null, true));
@@ -1958,21 +1937,9 @@ public class StackEntry {
     }
 
     public static StackEntry carrier(Card card, UUID controllerId, String description, List<CardEffect> effects,
-                                     UUID targetId, Zone targetZone) {
-        return asCarrier(new StackEntry(StackEntryType.TRIGGERED_ABILITY, card, controllerId, description, effects,
-                0, targetId, null, null, targetZone, null, null, true));
-    }
-
-    public static StackEntry carrier(Card card, UUID controllerId, String description, List<CardEffect> effects,
                                      UUID sourcePermanentId, List<UUID> targetIds) {
         return asCarrier(new StackEntry(StackEntryType.TRIGGERED_ABILITY, card, controllerId, description, effects,
                 0, null, sourcePermanentId, null, null, null, targetIds, true));
-    }
-
-    public static StackEntry carrier(Card card, UUID controllerId, String description, List<CardEffect> effects,
-                                     List<UUID> targetCardIds) {
-        return asCarrier(new StackEntry(StackEntryType.TRIGGERED_ABILITY, card, controllerId, description, effects,
-                0, null, null, null, null, targetCardIds, null, true));
     }
 
     public static StackEntry carrier(Card card, UUID controllerId, String description, List<CardEffect> effects,
@@ -1989,59 +1956,15 @@ public class StackEntry {
      * handler resolves for, CR 608.2): the arguments of the {@code StackEntry} constructor of the same shape, without
      * the entry type. A copy of a triggered ability is a triggered ability without the stack door building it anew.
      */
-    public static StackEntry derivedFrom(StackEntry source, Card card, UUID controllerId, String description, List<CardEffect> effects) {
-        return derived(source, card, controllerId, description, effects, 0, null, null, null, null, null, null);
-    }
-
-    /** {@link #derivedFrom(StackEntry, Card, UUID, String, List)} of another constructor shape. */
-    public static StackEntry derivedFrom(StackEntry source, Card card, UUID controllerId, String description, List<CardEffect> effects, int xValue) {
-        return derived(source, card, controllerId, description, effects, xValue, null, null, null, null, null, null);
-    }
-
-    /** {@link #derivedFrom(StackEntry, Card, UUID, String, List)} of another constructor shape. */
-    public static StackEntry derivedFrom(StackEntry source, Card card, UUID controllerId, String description, List<CardEffect> effects, int xValue, UUID targetId, Map<UUID, Integer> damageAssignments) {
-        return derived(source, card, controllerId, description, effects, xValue, targetId, null, damageAssignments, null, null, null);
-    }
-
-    /** {@link #derivedFrom(StackEntry, Card, UUID, String, List)} of another constructor shape. */
-    public static StackEntry derivedFrom(StackEntry source, Card card, UUID controllerId, String description, List<CardEffect> effects, int xValue, UUID sourcePermanentId) {
-        return derived(source, card, controllerId, description, effects, xValue, null, sourcePermanentId, null, null, null, null);
-    }
-
     /** {@link #derivedFrom(StackEntry, Card, UUID, String, List)} of another constructor shape. */
     public static StackEntry derivedFrom(StackEntry source, Card card, UUID controllerId, String description, List<CardEffect> effects, UUID targetId, UUID sourcePermanentId) {
         return derived(source, card, controllerId, description, effects, 0, targetId, sourcePermanentId, null, null, null, null);
     }
 
     /** {@link #derivedFrom(StackEntry, Card, UUID, String, List)} of another constructor shape. */
-    public static StackEntry derivedFrom(StackEntry source, Card card, UUID controllerId, String description, List<CardEffect> effects, UUID targetId, Zone targetZone) {
-        return derived(source, card, controllerId, description, effects, 0, targetId, null, null, targetZone, null, null);
-    }
-
-    /** {@link #derivedFrom(StackEntry, Card, UUID, String, List)} of another constructor shape. */
-    public static StackEntry derivedFrom(StackEntry source, Card card, UUID controllerId, String description, List<CardEffect> effects, UUID targetId, Zone targetZone, UUID sourcePermanentId) {
-        return derived(source, card, controllerId, description, effects, 0, targetId, sourcePermanentId, null, targetZone, null, null);
-    }
-
-    /** {@link #derivedFrom(StackEntry, Card, UUID, String, List)} of another constructor shape. */
     public static StackEntry derivedFrom(StackEntry source, Card card, UUID controllerId, String description, List<CardEffect> effects, int xValue, UUID targetId, UUID sourcePermanentId, Map<UUID, Integer> damageAssignments, Zone targetZone,
                                          List<UUID> targetCardIds, List<UUID> targetIds) {
         return derived(source, card, controllerId, description, effects, xValue, targetId, sourcePermanentId, damageAssignments, targetZone, targetCardIds, targetIds);
-    }
-
-    /** {@link #derivedFrom(StackEntry, Card, UUID, String, List)} of another constructor shape. */
-    public static StackEntry derivedFrom(StackEntry source, Card card, UUID controllerId, String description, List<CardEffect> effects, List<UUID> targetCardIds) {
-        return derived(source, card, controllerId, description, effects, 0, null, null, null, null, targetCardIds, null);
-    }
-
-    /** {@link #derivedFrom(StackEntry, Card, UUID, String, List)} of another constructor shape. */
-    public static StackEntry derivedFrom(StackEntry source, Card card, UUID controllerId, String description, List<CardEffect> effects, UUID sourcePermanentId, List<UUID> targetIds) {
-        return derived(source, card, controllerId, description, effects, 0, null, sourcePermanentId, null, null, null, targetIds);
-    }
-
-    /** {@link #derivedFrom(StackEntry, Card, UUID, String, List)} of another constructor shape. */
-    public static StackEntry derivedFrom(StackEntry source, Card card, UUID controllerId, String description, List<CardEffect> effects, int xValue, List<UUID> targetIds) {
-        return derived(source, card, controllerId, description, effects, xValue, null, null, null, null, null, targetIds);
     }
 
     private static StackEntry derived(StackEntry source, Card card, UUID controllerId, String description,
@@ -2434,13 +2357,6 @@ public class StackEntry {
         return replaced;
     }
 
-    public void replaceEffectsForBombardment(List<CardEffect> missileEffects) {
-        if (bombardmentOriginalEffectsToResolve == null) {
-            bombardmentOriginalEffectsToResolve = new ArrayList<>(effectsToResolve);
-        }
-        effectsToResolve = List.copyOf(missileEffects);
-    }
-
     public void setEntryType(StackEntryType entryType) {
         this.entryType = requireNotTriggered(entryType);
     }
@@ -2478,10 +2394,6 @@ public class StackEntry {
     public boolean isTargetCardSameGraveyardObject(UUID cardId, long currentVersion) {
         Long recorded = targetCardGraveyardVersions.get(cardId);
         return recorded == null || recorded == currentVersion;
-    }
-
-    public Map<UUID, Long> getTargetCardGraveyardVersions() {
-        return targetCardGraveyardVersions;
     }
 
     /**
@@ -2904,18 +2816,6 @@ public class StackEntry {
     }
 
     /**
-     * Returns the targets for the target group currently being resolved, or {@code null} when the
-     * current effect is not associated with a target group.
-     *
-     * <p>This is also used when a target-bound wrapper resolves an inner effect: the inner effect
-     * is not present in the card's effect-to-target map, but it still applies to the wrapper's
-     * target group.</p>
-     */
-    public List<UUID> targetsForResolvingEffectGroup() {
-        return resolvingEffectTargetGroup == null ? null : targetsForGroup(resolvingEffectTargetGroup);
-    }
-
-    /**
      * Whether any effect that will actually resolve on this entry is bound to the given target
      * group. A group with no surviving bound effect (a gated-out intervening-if trigger) consumed
      * no targets from the flat {@link #targetIds} list. Returns {@code true} when the card declares
@@ -2945,20 +2845,6 @@ public class StackEntry {
             }
         }
         return false;
-    }
-
-    public void rememberBattlefieldChosenTargetCard(UUID cardId) {
-        if (cardId != null) {
-            battlefieldChosenTargetCardIds.add(cardId);
-        }
-    }
-
-    /**
-     * Whether the card was chosen as a battlefield target. Per CR 608.2b a target that is no longer
-     * in the zone it was targeted in is illegal, so such a card must not be treated as a graveyard target.
-     */
-    public boolean isBattlefieldChosenTargetCard(UUID cardId) {
-        return battlefieldChosenTargetCardIds.contains(cardId);
     }
 
     /**
@@ -3119,18 +3005,6 @@ public class StackEntry {
     /** The controller {@code permanentId} had when it left the battlefield, if this entry recorded it. */
     public UUID lastKnownPermanentController(UUID permanentId) {
         return permanentId == null ? null : removedPermanentControllers.get(permanentId);
-    }
-
-    /** Records a copy of {@code permanent} as it is now, before an effect of this resolution removes it. */
-    public void rememberLastKnownPermanent(Permanent permanent) {
-        if (permanent != null) {
-            lastKnownPermanents.put(permanent.getId(), new Permanent(permanent));
-        }
-    }
-
-    /** The copy {@link #rememberLastKnownPermanent} recorded of {@code permanentId}, or {@code null}. */
-    public Permanent lastKnownPermanent(UUID permanentId) {
-        return permanentId == null ? null : lastKnownPermanents.get(permanentId);
     }
 
     public Card lastKnownPermanentCard(UUID permanentId) {

@@ -39,7 +39,6 @@ import com.github.laxika.magicalvibes.model.amount.SacrificedPermanentPower;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOpponentOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlEnchantedCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -649,27 +648,13 @@ public class PermanentChoiceBattlefieldHandlerService {
         }
     }
 
-    public void handleAwakenTheMaelstromPermanentCopyChoice(GameData gameData, UUID permanentId,
-            PermanentChoiceContext.AwakenTheMaelstromPermanentCopyChoice context) {
-        createTokenCopyOfChosenPermanentYouControlEffectHandler.completeChoice(gameData, permanentId, context);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleChosenPermanentCopyChoice(GameData gameData, UUID permanentId,
+        public void handleChosenPermanentCopyChoice(GameData gameData, UUID permanentId,
             PermanentChoiceContext.ChosenPermanentCopyChoice context) {
         createTokenCopyOfChosenPermanentYouControlEffectHandler.completeChoice(gameData, permanentId, context);
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
-    public void handleAwakenTheMaelstromCounterCreatureChoice(GameData gameData, UUID permanentId) {
-        if (gameData.pendingEffectResolutionEntry != null) {
-            gameData.pendingEffectResolutionEntry.setChosenPermanentId(permanentId);
-        }
-        gameData.rerunCurrentEffectAfterInteraction = true;
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleGainControlOfDefendingPlayerCreatureAndAttack(GameData gameData, UUID permanentId,
+        public void handleGainControlOfDefendingPlayerCreatureAndAttack(GameData gameData, UUID permanentId,
             PermanentChoiceContext.GainControlOfDefendingPlayerCreatureAndAttack context) {
         gainControlOfDefendingPlayerCreatureAndAttackEffectHandler.completeChoice(gameData, permanentId, context);
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
@@ -1362,39 +1347,7 @@ public class PermanentChoiceBattlefieldHandlerService {
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
-    public void handleSacrificeCreatureCreateSizedTokenEqualToPower(GameData gameData, UUID permanentId,
-                                                                    PermanentChoiceContext.SacrificeCreatureCreateSizedTokenEqualToPower ctx) {
-        Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-        if (target == null) {
-            throw new IllegalStateException("Chosen creature no longer exists");
-        }
-
-        // Capture effective power before removing from battlefield (static bonuses still apply)
-        int power = Math.max(0, gameQueryService.getEffectivePower(gameData, target));
-
-        destructionSupport.sacrificeAndLog(gameData, target, ctx.controllerId());
-
-        // One token whose power and toughness are each the sacrificed creature's power, which the entry records.
-        CreateTokenEffect t = ctx.tokenTemplate();
-        CreateTokenEffect sized = new CreateTokenEffect(
-                t.primaryType(), new Fixed(1), t.tokenName(),
-                new SacrificedPermanentPower(), new SacrificedPermanentPower(),
-                t.color(), t.colors(), t.subtypes(), t.keywords(), t.additionalTypes(),
-                t.tappedAndAttacking(), t.tapped(), t.tokenEffects(), t.tokenAbilities(),
-                t.exileAtEndOfCombat(), t.exileAtEndStep(), t.legendary(), t.initialPlusOnePlusOneCounters(),
-                t.grantedKeywordsUntilEndOfTurn(), t.supertypes());
-        // "If you do" is part of the ability that asked for the sacrifice (CR 608.2c): the token is created as that
-        // ability resolves, sized by the power the sacrifice recorded, and never as a stack object of its own.
-        StackEntry tokenEntry = ReflexiveAbilitySupport.recordFor(gameData,
-                ReflexiveAbilitySupport.resolvingEntryOf(gameData, ctx.sourceCard(), null),
-                ctx.sourceCard(), ctx.controllerId(), List.of(sized), ctx.sourceCard().getName() + "'s effect",
-                null);
-        tokenEntry.setSacrificedPower(power);
-        createTokenEffectHandler.resolve(gameData, tokenEntry, sized);
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-    public void handleJuxtaposeTieBreak(GameData gameData, UUID permanentId,
+        public void handleJuxtaposeTieBreak(GameData gameData, UUID permanentId,
                                         PermanentChoiceContext.JuxtaposeTieBreak context) {
         juxtaposeSupport.handleTieBreakChosen(gameData, permanentId, context);
     }

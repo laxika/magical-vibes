@@ -15,7 +15,4 @@ public record LearnEffect(boolean checkReplacement, Set<UUID> excludedReplacemen
         this(true, Set.of());
     }
 
-    public LearnEffect(boolean checkReplacement) {
-        this(checkReplacement, Set.of());
-    }
 }

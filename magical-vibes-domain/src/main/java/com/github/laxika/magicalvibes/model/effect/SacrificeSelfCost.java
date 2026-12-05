@@ -43,8 +43,4 @@ public record SacrificeSelfCost(boolean trackPower, boolean recordSacrificedPerm
         return true;
     }
 
-    @Override
-    public boolean sacrificesSourcePermanent() {
-        return true;
-    }
 }

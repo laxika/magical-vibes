@@ -13,9 +13,4 @@ public record DisturbCast(List<CastingCost> costs) implements CastingOption {
         this(List.of(new ManaCastingCost(manaCost)));
     }
 
-    @Override
-    public Disposition disposition() {
-        // Back-face exile replacement handles disposition; casting option itself does not force exile.
-        return Disposition.GRAVEYARD;
-    }
 }

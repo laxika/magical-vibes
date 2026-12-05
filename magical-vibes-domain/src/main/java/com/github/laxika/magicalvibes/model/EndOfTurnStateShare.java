@@ -57,10 +57,6 @@ public record EndOfTurnStateShare(Map<EndOfTurnStateField, Object> values) {
         return values.isEmpty();
     }
 
-    public Object get(EndOfTurnStateField field) {
-        return values.get(field);
-    }
-
     /**
      * Treating this share as the current state, returns what changed since {@code attributed}, the
      * combination of every share already credited to some player.
@@ -158,16 +154,6 @@ public record EndOfTurnStateShare(Map<EndOfTurnStateField, Object> values) {
         return new EndOfTurnStateShare(capped);
     }
 
-    /** Reads an {@code int} field, {@code 0} when absent. */
-    public int intValue(EndOfTurnStateField field) {
-        return intValue(values.get(field));
-    }
-
-    /** Reads a {@code boolean} field, {@code false} when absent. */
-    public boolean flag(EndOfTurnStateField field) {
-        return values.containsKey(field);
-    }
-
     /** Reads a collection field as a list (empty when absent). */
     @SuppressWarnings("unchecked")
     public <T> List<T> elements(EndOfTurnStateField field) {
@@ -176,12 +162,6 @@ public record EndOfTurnStateShare(Map<EndOfTurnStateField, Object> values) {
             return List.of();
         }
         return value instanceof Set<?> set ? List.copyOf((Set<T>) set) : (List<T>) value;
-    }
-
-    /** Reads a {@code COUNTS} field (empty when absent). */
-    @SuppressWarnings("unchecked")
-    public <K> Map<K, Integer> counts(EndOfTurnStateField field) {
-        return (Map<K, Integer>) countsValue(values.get(field));
     }
 
     private static Object immutableCopy(EndOfTurnStateField field, Object value) {

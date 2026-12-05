@@ -117,12 +117,6 @@ public record ReturnCardExiledWithSourceToBattlefieldEffect(
                 enterTapped, false, false, true, additionalPlusOnePlusOneCounters, false, false, null);
     }
 
-    /** Returns one source-tracked card owned by the ability controller. */
-    public static ReturnCardExiledWithSourceToBattlefieldEffect ownedByController() {
-        return new ReturnCardExiledWithSourceToBattlefieldEffect(
-                null, false, null, false, false, false, false, 0, true, false, null);
-    }
-
     /**
      * Returns one source-tracked card owned by the active player, who chooses it and returns it, while the
      * ability stays controlled by whoever created it (Dimensional Breach: CR 603.7d keeps the spell's

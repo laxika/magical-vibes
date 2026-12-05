@@ -26,11 +26,6 @@ public record Emblem(UUID controllerId, List<CardEffect> staticEffects, Card sou
         this(controllerId, staticEffects, sourceCard, activatedAbilities, timestamp, List.of());
     }
 
-    public Emblem(UUID controllerId, List<CardEffect> staticEffects, Card sourceCard,
-                  List<ActivatedAbility> activatedAbilities) {
-        this(controllerId, staticEffects, sourceCard, activatedAbilities, 0L);
-    }
-
     public Emblem(UUID controllerId, List<CardEffect> staticEffects, Card sourceCard) {
         this(controllerId, staticEffects, sourceCard, List.of(), 0L);
     }

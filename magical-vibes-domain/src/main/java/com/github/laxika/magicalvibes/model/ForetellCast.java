@@ -12,10 +12,6 @@ public record ForetellCast(List<CastingCost> costs) implements CastingOption {
         this(List.of(new ManaCastingCost(manaCost)));
     }
 
-    @Override
-    public Disposition disposition() {
-        return Disposition.GRAVEYARD;
-    }
 
     public String manaCostString() {
         return getCost(ManaCastingCost.class).map(ManaCastingCost::manaCost).orElse(null);

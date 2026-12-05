@@ -102,11 +102,4 @@ public record OracleData(
         return type == cardType || additionalTypes.contains(cardType);
     }
 
-    /** This card's data with its split halves attached. */
-    public OracleData withSplitHalves(List<OracleData> halves) {
-        return new OracleData(name, type, additionalTypes, manaCost, color, colors, colorIdentity,
-                supertypes, subtypes, cardText, power, toughness, keywords, loyalty, defense,
-                watermark, combinedManaValue, halves);
-    }
-
 }

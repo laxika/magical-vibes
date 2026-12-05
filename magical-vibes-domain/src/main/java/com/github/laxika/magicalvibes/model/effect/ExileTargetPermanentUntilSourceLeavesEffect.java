@@ -91,11 +91,6 @@ public record ExileTargetPermanentUntilSourceLeavesEffect(boolean imprint,
         this(imprint, targetPredicate, false);
     }
 
-    /** Models separate enter and leave triggers, where the enter trigger can resolve second. */
-    public static ExileTargetPermanentUntilSourceLeavesEffect evenIfSourceAlreadyLeft() {
-        return new ExileTargetPermanentUntilSourceLeavesEffect(false, null, true);
-    }
-
     /** Hostage Taker: the ability's controller may cast the exiled card with mana of any type. */
     public static ExileTargetPermanentUntilSourceLeavesEffect castableByControllerWithAnyMana() {
         return new ExileTargetPermanentUntilSourceLeavesEffect(false, null, false, false, true);

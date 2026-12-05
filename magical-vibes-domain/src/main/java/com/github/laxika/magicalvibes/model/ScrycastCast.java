@@ -8,13 +8,4 @@ public record ScrycastCast(List<CastingCost> costs) implements CastingOption {
     public ScrycastCast(String manaCost) {
         this(List.of(new ManaCastingCost(manaCost)));
     }
-
-    @Override
-    public Disposition disposition() {
-        return Disposition.GRAVEYARD;
-    }
-
-    public String manaCostString() {
-        return getCost(ManaCastingCost.class).map(ManaCastingCost::manaCost).orElse(null);
-    }
 }

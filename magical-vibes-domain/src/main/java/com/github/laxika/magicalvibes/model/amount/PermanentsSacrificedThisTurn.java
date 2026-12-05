@@ -14,7 +14,4 @@ public record PermanentsSacrificedThisTurn(CardPredicate filter, CountScope scop
         this(null, scope, false);
     }
 
-    public PermanentsSacrificedThisTurn(CardPredicate filter, CountScope scope) {
-        this(filter, scope, false);
-    }
 }

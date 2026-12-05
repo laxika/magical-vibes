@@ -9,10 +9,6 @@ public record ReverseMiracleCast(List<CastingCost> costs) implements CastingOpti
         this(List.of(new ManaCastingCost(manaCost)));
     }
 
-    @Override
-    public Disposition disposition() {
-        return Disposition.GRAVEYARD;
-    }
 
     public String manaCostString() {
         return getCost(ManaCastingCost.class).map(ManaCastingCost::manaCost).orElse(null);

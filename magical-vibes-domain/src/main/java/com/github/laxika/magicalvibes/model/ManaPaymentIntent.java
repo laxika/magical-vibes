@@ -39,10 +39,6 @@ public record ManaPaymentIntent(Integer handCardIndex, Integer xValue,
         return new ManaPaymentIntent(handCardIndex, xValue, null, null);
     }
 
-    public static ManaPaymentIntent forAbility(UUID permanentId, int abilityIndex) {
-        return new ManaPaymentIntent(null, null, permanentId, abilityIndex);
-    }
-
     /** A payment in progress whose cost the engine should not try to narrow colours for. */
     public static ManaPaymentIntent unspecified() {
         return new ManaPaymentIntent(null, null, null, null);

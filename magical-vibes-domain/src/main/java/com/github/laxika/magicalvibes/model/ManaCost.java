@@ -130,13 +130,6 @@ public class ManaCost {
 
     private ManaCost(int genericCost, Map<ManaColor, Integer> coloredCosts,
                      Map<ManaColor, Integer> phyrexianCosts, List<HybridSymbol> hybridCosts,
-                     int snowCost, int xSymbolCount, boolean cumulativeUpkeepPayment) {
-        this(genericCost, coloredCosts, phyrexianCosts, hybridCosts, snowCost, 0,
-                xSymbolCount, cumulativeUpkeepPayment);
-    }
-
-    private ManaCost(int genericCost, Map<ManaColor, Integer> coloredCosts,
-                     Map<ManaColor, Integer> phyrexianCosts, List<HybridSymbol> hybridCosts,
                      int snowCost, int legendarySourceCost, int xSymbolCount,
                      boolean cumulativeUpkeepPayment) {
         this.genericCost = genericCost;
@@ -470,24 +463,6 @@ public class ManaCost {
         return Collections.unmodifiableMap(coloredCosts);
     }
 
-    /**
-     * Returns this cost with each ordinary black mana symbol also payable as Phyrexian mana.
-     * The colored requirement is moved to the existing Phyrexian-payment path, preserving the
-     * symbol's mana value while allowing the caller to charge 2 life when black mana is absent.
-     */
-    public ManaCost withBlackManaPayableWithLife() {
-        int blackCost = coloredCosts.getOrDefault(ManaColor.BLACK, 0);
-        if (blackCost == 0) {
-            return this;
-        }
-        Map<ManaColor, Integer> remainingColored = new EnumMap<>(coloredCosts);
-        remainingColored.remove(ManaColor.BLACK);
-        Map<ManaColor, Integer> updatedPhyrexian = new EnumMap<>(phyrexianCosts);
-        updatedPhyrexian.merge(ManaColor.BLACK, blackCost, Integer::sum);
-        return new ManaCost(genericCost, remainingColored, updatedPhyrexian, hybridCosts,
-                snowCost, legendarySourceCost, xSymbolCount, cumulativeUpkeepPayment);
-    }
-
     /** The generic (colorless-symbol) portion of the cost, e.g. 5 for "{5}" or "{5}{W}". */
     public int getGenericCost() {
         return genericCost;
@@ -576,16 +551,6 @@ public class ManaCost {
                 .toList();
         return new ManaCost(genericCost, remainingColored, additionalPhyrexian, remainingHybrids,
                 snowCost, legendarySourceCost, xSymbolCount, cumulativeUpkeepPayment);
-    }
-
-    /**
-     * Pays Phyrexian mana costs. For each Phyrexian symbol, uses colored mana from the pool
-     * if available; otherwise the cost must be paid with 2 life per symbol.
-     *
-     * @return the total life that must be paid for Phyrexian symbols not covered by mana
-     */
-    public int payPhyrexianMana(ManaPool pool) {
-        return payPhyrexianMana(pool, null);
     }
 
     /**
@@ -1398,15 +1363,6 @@ public class ManaCost {
         return Math.min(requiredFromRegular, pool.get(color));
     }
 
-    private int artifactAbilityOnlyManaUsedForColoredCosts(ManaPool pool) {
-        int used = 0;
-        for (Map.Entry<ManaColor, Integer> entry : coloredCosts.entrySet()) {
-            int need = Math.max(0, entry.getValue() - pool.get(entry.getKey()));
-            used += Math.min(need, pool.getArtifactAbilityOnlyMana(entry.getKey()));
-        }
-        return used;
-    }
-
     // ── Hybrid mana support (shared by the core canPay/pay path) ───────
 
     private static int coloredManaAvailable(ManaPool pool, ManaColor color) {
@@ -1459,17 +1415,6 @@ public class ManaCost {
             available.put(color, amount);
         }
         return available;
-    }
-
-    private boolean reserveColoredCosts(Map<ManaColor, Integer> available) {
-        for (Map.Entry<ManaColor, Integer> entry : coloredCosts.entrySet()) {
-            int left = available.get(entry.getKey()) - entry.getValue();
-            if (left < 0) {
-                return false;
-            }
-            available.put(entry.getKey(), left);
-        }
-        return true;
     }
 
     private boolean reserveColoredCosts(Map<ManaColor, Integer> available,
@@ -4510,15 +4455,7 @@ public class ManaCost {
     }
 
     /**
-     * Checks whether the pool has enough total mana to pay the mana value,
-     * ignoring color requirements (mana of any type can be spent).
-     */
-    public boolean canPayAsGeneric(ManaPool pool) {
-        return pool.getTotal() >= getManaValue();
-    }
-
-    /**
-     * {@link #canPayAsGeneric(ManaPool)} including the chosen X (times the {X} multiplier) and an
+     * Checks whether the pool has enough total mana to pay the cost, including the chosen X and an
      * additional generic cost modifier (positive taxes, negative reductions).
      */
     public boolean canPayAsGeneric(ManaPool pool, int xValue, int additionalGenericCost) {

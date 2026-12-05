@@ -37,11 +37,6 @@ public record LifeTrigger(LifeEvent event, PlayerRelation player, boolean firstE
         }
     }
 
-    /** A trigger on every such event, or only the player's first each turn, from any source. */
-    public LifeTrigger(LifeEvent event, PlayerRelation player, boolean firstEachTurn) {
-        this(event, player, firstEachTurn, null);
-    }
-
     /** A trigger on every such event. */
     public LifeTrigger(LifeEvent event, PlayerRelation player) {
         this(event, player, false, null);

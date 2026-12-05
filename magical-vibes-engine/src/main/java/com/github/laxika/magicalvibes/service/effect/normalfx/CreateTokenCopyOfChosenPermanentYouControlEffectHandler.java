@@ -21,7 +21,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-/** Resolves the non-targeted permanent-copy choice on Awaken the Maelstrom. */
+/** Resolves the non-targeted permanent-copy choice. */
 @Component
 @RequiredArgsConstructor
 public class CreateTokenCopyOfChosenPermanentYouControlEffectHandler implements NormalEffectHandlerBean {
@@ -72,11 +72,6 @@ public class CreateTokenCopyOfChosenPermanentYouControlEffectHandler implements 
                 .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                 .map(Permanent::getId)
                 .toList();
-    }
-
-    public void completeChoice(GameData gameData, UUID permanentId,
-                               PermanentChoiceContext.AwakenTheMaelstromPermanentCopyChoice context) {
-        createCopy(gameData, context.controllerId(), context.sourceCard(), permanentId);
     }
 
     public void completeChoice(GameData gameData, UUID permanentId,

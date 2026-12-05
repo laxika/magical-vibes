@@ -25,31 +25,4 @@ public interface TriggeredModalEffect extends CardEffect {
         return maximumChoices();
     }
 
-    /**
-     * The modal of an ability made of {@code effect} alone, whose modes its controller chooses as the ability is put
-     * on the stack (CR 700.2b): a {@link TriggeredModalEffect}'s choice, a {@link ChooseOneEffect} itself; {@code
-     * null} for an effect that is not modal.
-     */
-    static ChooseOneEffect modesOf(CardEffect effect) {
-        return switch (effect) {
-            case TriggeredModalEffect modal -> modal.choice();
-            case ChooseOneEffect modal -> modal;
-            case null, default -> null;
-        };
-    }
-
-    /** {@link #maximumChoices()} of the modal ability made of {@code effect} alone, or {@code null}. */
-    static DynamicAmount maximumModesOf(CardEffect effect) {
-        return effect instanceof TriggeredModalEffect modal ? modal.maximumChoices() : null;
-    }
-
-    /**
-     * The modal whose mode is chosen as {@code effect}'s triggered ability is put on the stack (CR 603.3c), by the
-     * trigger-time mode choice: a {@link TriggeredModalEffect}'s, or a {@link ChooseOneEffect} whose modes depend on
-     * what its source chose before ({@link ChooseOneEffect#modeRestriction()}: "choose one that hasn't been chosen");
-     * {@code null} for any other effect.
-     */
-    static ChooseOneEffect choiceMadeAsTriggered(CardEffect effect) {
-        return effect == null ? null : effect.modesChosenAsItTriggers();
-    }
 }

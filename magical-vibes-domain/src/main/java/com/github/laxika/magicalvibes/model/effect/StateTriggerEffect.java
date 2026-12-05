@@ -77,14 +77,4 @@ public record StateTriggerEffect(
         this(null, sourcePredicate, null, 0, 0, null, effects, description);
     }
 
-    public static StateTriggerEffect whenBattlefieldHasAtMost(
-            int maximumMatches, PermanentPredicate predicate, List<CardEffect> effects, String description) {
-        return new StateTriggerEffect(null, null, predicate, maximumMatches, 0, null, effects, description);
-    }
-
-    public static StateTriggerEffect whenBattlefieldHasAtLeast(
-            int minimumMatches, PermanentPredicate predicate, List<CardEffect> effects, String description) {
-        return new StateTriggerEffect(null, null, predicate, Integer.MAX_VALUE, minimumMatches,
-                null, effects, description);
-    }
 }

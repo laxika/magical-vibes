@@ -59,12 +59,6 @@ public record DiscardFollowUp(int rummageDrawCount,
         discardedCardIds = List.copyOf(discardedCardIds);
     }
 
-    public static DiscardFollowUp rummage(int drawCount) {
-        Builder b = new Builder();
-        b.rummageDrawCount = drawCount;
-        return b.build();
-    }
-
     public static DiscardFollowUp eachPlayer(List<UUID> remainingChoosers, UUID controllerId, int amount) {
         Builder b = new Builder();
         b.remainingEachPlayerDiscards = remainingChoosers;

@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.AbilityEffects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
@@ -45,8 +44,4 @@ public record PerpetuallyGrantKeywordToMatchingCardsEffect(
         return permanentFilter;
     }
 
-    /** The effect of {@link #grantedAbility}, or {@code null} when there is none. */
-    public CardEffect triggeredAbility() {
-        return grantedAbility == null ? null : AbilityEffects.effectsOf(grantedAbility).getFirst();
-    }
 }

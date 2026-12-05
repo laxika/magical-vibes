@@ -31,11 +31,6 @@ public interface CastSpellsFromGraveyardPermission extends GraveyardPlayPermissi
         return false;
     }
 
-    /** True if this permission also permits playing a land from the controller's graveyard. */
-    default boolean permitsLandPlayFromGraveyard() {
-        return false;
-    }
-
     /** True if this permission applies only during its controller's turn. */
     default boolean onlyDuringControllerTurn() {
         return false;

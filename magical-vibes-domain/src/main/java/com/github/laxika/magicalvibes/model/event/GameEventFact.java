@@ -251,10 +251,7 @@ public sealed interface GameEventFact permits GameEventFact.StateInvalidated,
         TURN_AND_PRIORITY,
         BATTLEFIELD,
         STACK,
-        PLAYER_RESOURCES,
-        PUBLIC_ZONES,
         PRIVATE_PLAYER_VIEW,
-        PLAYABLE_ACTIONS,
         GAME_LOG
     }
 

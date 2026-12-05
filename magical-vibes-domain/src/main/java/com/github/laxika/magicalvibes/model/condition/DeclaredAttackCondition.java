@@ -10,18 +10,4 @@ package com.github.laxika.magicalvibes.model.condition;
  */
 public interface DeclaredAttackCondition extends EventFactCondition {
 
-    /**
-     * Whether {@code condition} is a fact about the attack as declared: a {@link DeclaredAttackCondition}, or an
-     * {@link AllOf} / {@link AllConditions} of nothing else.
-     */
-    static boolean isDeclaredAttackFact(Condition condition) {
-        return switch (condition) {
-            case DeclaredAttackCondition ignored -> true;
-            case AllOf all -> !all.conditions().isEmpty()
-                    && all.conditions().stream().allMatch(DeclaredAttackCondition::isDeclaredAttackFact);
-            case AllConditions all -> !all.conditions().isEmpty()
-                    && all.conditions().stream().allMatch(DeclaredAttackCondition::isDeclaredAttackFact);
-            case null, default -> false;
-        };
-    }
 }

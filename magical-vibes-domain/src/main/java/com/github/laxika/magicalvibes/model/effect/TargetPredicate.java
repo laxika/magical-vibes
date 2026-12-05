@@ -274,14 +274,4 @@ public sealed interface TargetPredicate permits TargetPredicate.Leaf, TargetPred
         return leaf(Kind.GRAVEYARD_CARD).map(leaf -> ((GraveyardCards) leaf).inner());
     }
 
-    /** The card predicate applied within an exiled-card target, or empty when this predicate
-     * admits no exiled card target. */
-    default Optional<CardPredicate> exiledCardPredicate() {
-        return leaf(Kind.EXILED_CARD).map(leaf -> ((ExiledCards) leaf).inner());
-    }
-
-    /** The card predicate applied within a hand-card target. */
-    default Optional<CardPredicate> handCardPredicate() {
-        return leaf(Kind.HAND_CARD).map(leaf -> ((HandCards) leaf).inner());
-    }
 }

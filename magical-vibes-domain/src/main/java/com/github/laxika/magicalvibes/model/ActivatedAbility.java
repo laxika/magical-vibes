@@ -950,11 +950,6 @@ public non-sealed class ActivatedAbility implements Ability {
         return this;
     }
 
-    /** Backward-compatible shorthand for abilities that reveal white cards from hand. */
-    public ActivatedAbility withXValueFromWhiteCardsInHand() {
-        return withXValueFromCardsInHand(CardColor.WHITE);
-    }
-
     /**
      * Minimum number of targets required for the given X. Exact-X abilities require X targets;
      * bounded X scaling clamps the configured minimum to X (zero permits fewer targets).
