@@ -1,14 +1,27 @@
 package com.github.laxika.magicalvibes.model.condition;
 
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.LibraryOwner;
+import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 
-/** The top card of the selected library has the given card type. */
-public record TopCardOfLibraryType(CardType cardType, LibraryOwner libraryOwner) implements Condition {
+import java.util.Objects;
+
+/**
+ * The top card of {@code libraryOwner}'s library has the given card type: "if it's a land card" of "reveal the top card
+ * of that player's library" (Paroxysm, {@code Subjects.triggeringPlayer()}). The owner is the first player the subject
+ * names; {@link PlayerSubject.You} is the condition's controller wherever it is checked, any other subject is judged
+ * as {@link PlayerMatches} judges its subject.
+ */
+public record TopCardOfLibraryType(CardType cardType, PlayerSubject libraryOwner) implements Condition {
+
+    public TopCardOfLibraryType {
+        Objects.requireNonNull(cardType, "cardType");
+        Objects.requireNonNull(libraryOwner, "libraryOwner");
+    }
 
     /** Checks the controller's library. */
     public TopCardOfLibraryType(CardType cardType) {
-        this(cardType, LibraryOwner.CONTROLLER);
+        this(cardType, Subjects.you());
     }
 
     @Override

@@ -54,7 +54,6 @@ import com.github.laxika.magicalvibes.model.effect.CantBlockSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
-import com.github.laxika.magicalvibes.model.effect.DestroyGrantingPermanentIfNoCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventNextDamageToSourceFromCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyNonlandPermanentsWithManaValueEqualToChargeCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleManaPoolEffect;
@@ -1191,6 +1190,7 @@ public class ActivatedAbilityExecutionService {
         );
         snapshot.setActivePlayerId(gameData.activePlayerId);
         snapshot.setLoyaltyAbility(ability.getLoyaltyCost() != null);
+        snapshot.setGrantingPermanentId(ability.getGrantSourcePermanentId());
         snapshot.setTargetFilter(ability.getTargetFilter());
         if (!ability.getMultiTargetFilters().isEmpty()) {
             snapshot.setTargetFilters(new ArrayList<>(ability.getMultiTargetFilters()));
@@ -1317,9 +1317,6 @@ public class ActivatedAbilityExecutionService {
                 // Bind the granting object now (Torrent of Lava): a spell or its copy shields only
                 // against itself as the damage source.
                 snapshotEffects.add(new PreventNextDamageToSourceFromCardEffect(ability.getGrantSourcePermanentId()));
-            } else if (effect instanceof DestroyGrantingPermanentIfNoCountersEffect destroy) {
-                snapshotEffects.add(new DestroyGrantingPermanentIfNoCountersEffect(
-                        destroy.counterType(), ability.getGrantSourcePermanentId()));
             } else if (effect instanceof RemoveCountersEffect remove
                     && remove.subject() instanceof PermanentSubject.Granter) {
                 // Bind the granting Aura now (Heliod's Punishment): the enchanted creature is the
@@ -2253,6 +2250,9 @@ public class ActivatedAbilityExecutionService {
         );
         stackEntry.setActivePlayerId(gameData.activePlayerId);
         stackEntry.setLoyaltyAbility(ability.getLoyaltyCost() != null);
+        // "Heliod's Punishment" in an ability the Aura grants: an unbound Subjects.granter() anywhere in the ability, an
+        // effect's "if" included, names the permanent that granted it as it was activated.
+        stackEntry.setGrantingPermanentId(ability.getGrantSourcePermanentId());
         if (permanent.getCard().isAura()) {
             stackEntry.setSourcePermanentSnapshot(new Permanent(permanent));
         }

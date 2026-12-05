@@ -52,6 +52,15 @@ subject)`, which rejects a subject with `needsStackEntry()`. Its rules:
 
 `source()` is strict: it never falls back to the entry's target.
 
+A condition names a subject the same way (entry 16 C96): `PermanentMatches(PermanentSubject, PermanentPredicate)` ("then if it
+has no task counters on it" over `granter()`, Heliod's Punishment) and `PlayerMatches(PlayerSubject, PlayerPredicate)` ("if that
+player has more cards in hand than each other player" over `triggeringPlayer()` with `PlayerHasMostCardsInHandPredicate.strictly()`,
+Battle Angels of Tyr); the top-card conditions `TopCardOfLibraryType` / `TopCardOfLibraryMatchesPredicate` take the library's owner
+as a `PlayerSubject`. `ConditionEvaluationService` resolves the subject through `ConditionContext.resolvingEntry()` (set by
+`forStackEntry`) as that entry's effects would, a departed permanent as it last existed (CR 608.2h); with no entry only a subject
+that reads none, for the condition's source; `you()` is always the condition's controller. A granted activated ability's entry
+records its granting permanent, so an unbound `granter()` names it in an effect's "if" too.
+
 An amount about another instance of "target" than the effect's own wraps in `OfTargetGroup(group, amount)`: "-1/-1 for each Zombie
 that player controls" over group 0's player (Dark Salvation), "that permanent's mana value" of a target an earlier step destroyed
 (Orim's Thunder, `TargetManaValue` as it last existed, CR 608.2h); an illegal target there gives no information (CR 608.2b). A

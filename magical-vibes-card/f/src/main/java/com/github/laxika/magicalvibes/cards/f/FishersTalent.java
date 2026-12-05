@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.effect.ClassLevelUpEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.LibraryOwner;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.ReplaceTokenSubtypeCreationEffect;
@@ -39,7 +38,7 @@ public class FishersTalent extends Card {
 
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), SequenceEffect.of(
                 new ConditionalEffect(
-                        new TopCardOfLibraryType(CardType.LAND, LibraryOwner.CONTROLLER),
+                        new TopCardOfLibraryType(CardType.LAND),
                         new MayEffect(
                                 SequenceEffect.of(
                                         new RevealTopCardOfLibraryEffect(Subjects.you()),

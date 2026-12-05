@@ -3350,4 +3350,53 @@ class TargetLegalityServiceTest {
         assertThat(sut.matchesPlayerPredicate(gd, player1Id, player1Id, predicate, source.getId())).isFalse();
         assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, predicate, null)).isFalse();
     }
+
+    @Test
+    @DisplayName("Most-life predicate counts a tie, its strict form only more life than each other player")
+    void mostLifePredicateCountsATieOnlyWhenNotStrict() {
+        var tied = new com.github.laxika.magicalvibes.model.filter.PlayerHasMostLifePredicate();
+        var strict = com.github.laxika.magicalvibes.model.filter.PlayerHasMostLifePredicate.strictly();
+        gd.playerLifeTotals.put(player1Id, 20);
+        gd.playerLifeTotals.put(player2Id, 20);
+
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, tied)).isTrue();
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, strict)).isFalse();
+
+        gd.playerLifeTotals.put(player2Id, 21);
+
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, strict)).isTrue();
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player1Id, strict)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Most-cards-in-hand predicate counts a tie, its strict form only more cards than each other player")
+    void mostCardsInHandPredicateCountsATieOnlyWhenNotStrict() {
+        var tied = new com.github.laxika.magicalvibes.model.filter.PlayerHasMostCardsInHandPredicate();
+        var strict = com.github.laxika.magicalvibes.model.filter.PlayerHasMostCardsInHandPredicate.strictly();
+        gd.playerHands.put(player1Id, new ArrayList<>(List.of(new Card())));
+        gd.playerHands.put(player2Id, new ArrayList<>(List.of(new Card())));
+
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, tied)).isTrue();
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, strict)).isFalse();
+
+        gd.playerHands.get(player2Id).add(new Card());
+
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, strict)).isTrue();
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player1Id, strict)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Most-lands predicate counts a tie, its strict form only more lands than each other player")
+    void mostLandsPredicateCountsATieOnlyWhenNotStrict() {
+        var tied = new com.github.laxika.magicalvibes.model.filter.PlayerControlsMostLandsPredicate();
+        var strict = com.github.laxika.magicalvibes.model.filter.PlayerControlsMostLandsPredicate.strictly();
+
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, tied)).isTrue();
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, strict)).isFalse();
+
+        when(gameQueryService.controlsMoreLandsThan(gd, player2Id, player1Id)).thenReturn(true);
+
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, strict)).isTrue();
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player1Id, tied)).isFalse();
+    }
 }

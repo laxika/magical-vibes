@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.condition.TopCardOfLibraryType;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.LibraryOwner;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -23,7 +22,7 @@ public class Paroxysm extends Card {
                 SequenceEffect.of(
                         new RevealTopCardOfLibraryEffect(Subjects.triggeringPlayer()),
                         new ConditionalReplacementEffect(
-                                new TopCardOfLibraryType(CardType.LAND, LibraryOwner.ENCHANTED_PERMANENT_CONTROLLER),
+                                new TopCardOfLibraryType(CardType.LAND, Subjects.triggeringPlayer()),
                                 BoostEffect.of(Subjects.attachedAtTrigger(), 3, 3),
                                 new DestroyTargetPermanentEffect(Subjects.attachedAtTrigger()))));
     }

@@ -586,10 +586,11 @@ public class StackEntry {
      */
     @Setter private UUID modeChooserId;
     /**
-     * The permanent that granted the triggered ability this entry is ({@link TriggeredAbility#grantingPermanentId()}):
-     * "sacrifice this Equipment", "transform Optimus Prime", "other than Animal Friend" in an ability an Aura,
-     * Equipment or one-shot grant gave another permanent. Set by the collector that puts the ability on the stack;
-     * {@code null} for an ability that wasn't granted. An effect that names the granting permanent fails loudly when it
+     * The permanent that granted the triggered ability this entry is ({@link TriggeredAbility#grantingPermanentId()}),
+     * or the activated ability ({@code ActivatedAbility.getGrantSourcePermanentId()}, as it was activated): "sacrifice
+     * this Equipment", "transform Optimus Prime", "other than Animal Friend", "destroy Heliod's Punishment" in an
+     * ability an Aura, Equipment or one-shot grant gave another permanent. Set by the collector or activation that puts
+     * the ability on the stack; {@code null} for an ability that wasn't granted. An effect that names the granting permanent fails loudly when it
      * resolves without one, so a collector that drops it is found rather than resolving against the wrong object.
      */
     @Setter private UUID grantingPermanentId;

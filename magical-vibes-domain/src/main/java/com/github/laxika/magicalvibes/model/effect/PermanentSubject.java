@@ -308,8 +308,8 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
     /**
      * "Return this Equipment to its owner's hand" in an ability the Equipment grants: the permanent that granted the
      * resolving ability, not the creature that has it. {@code boundPermanentId} is the granting permanent an activated
-     * ability recorded as it was activated ({@code null} until then); a granted triggered ability's entry records it
-     * itself.
+     * ability recorded as it was activated ({@code null} until then); a granted ability's entry records it itself, so
+     * an unbound granter also names it there (in an effect's "if" too, {@code PermanentMatches}).
      */
     record Granter(UUID boundPermanentId) implements PermanentSubject {
 

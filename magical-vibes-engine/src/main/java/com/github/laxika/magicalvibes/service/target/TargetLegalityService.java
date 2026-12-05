@@ -6530,10 +6530,12 @@ public class TargetLegalityService {
                     matchingCreatureCount(gameData, candidateId, most.creatureFilter(), controllerId, sourcePermanentId)
                             > matchingCreatureCount(gameData, targetPlayerId, most.creatureFilter(), controllerId,
                             sourcePermanentId));
-            case PlayerHasMostCardsInHandPredicate ignored -> targetPlayerId != null
-                    && gameData.orderedPlayerIds.stream().noneMatch(candidateId ->
-                    gameData.playerHands.getOrDefault(candidateId, List.of()).size()
-                            > gameData.playerHands.getOrDefault(targetPlayerId, List.of()).size());
+            case PlayerHasMostCardsInHandPredicate most -> targetPlayerId != null
+                    && gameData.orderedPlayerIds.stream()
+                    .filter(candidateId -> !candidateId.equals(targetPlayerId))
+                    .noneMatch(candidateId -> exceeds(
+                            gameData.playerHands.getOrDefault(candidateId, List.of()).size(),
+                            gameData.playerHands.getOrDefault(targetPlayerId, List.of()).size(), most.strict()));
             case PlayerHasLeastLifePredicate ignored -> targetPlayerId != null
                     && gameData.orderedPlayerIds.stream()
                     .noneMatch(candidateId -> gameData.getLife(candidateId) < gameData.getLife(targetPlayerId));
@@ -6557,12 +6559,13 @@ public class TargetLegalityService {
                     sourcePermanentId != null && targetPlayerId != null
                             && gameData.playersAttackedThisTurn.getOrDefault(sourcePermanentId, Set.of())
                             .contains(targetPlayerId);
-            case PlayerControlsMostLandsPredicate ignored ->
+            case PlayerControlsMostLandsPredicate most ->
                     targetPlayerId != null
                             && gameData.orderedPlayerIds.stream()
                             .filter(candidateId -> !candidateId.equals(targetPlayerId))
-                            .noneMatch(candidateId -> gameQueryService.controlsMoreLandsThan(
-                                    gameData, candidateId, targetPlayerId));
+                            .noneMatch(candidateId -> most.strict()
+                                    ? !gameQueryService.controlsMoreLandsThan(gameData, targetPlayerId, candidateId)
+                                    : gameQueryService.controlsMoreLandsThan(gameData, candidateId, targetPlayerId));
             case PlayerHasFewerCreatureCardsInGraveyardThanControllerPredicate graveyardPredicate ->
                     controllerId != null
                             && targetPlayerId != null
@@ -6570,10 +6573,12 @@ public class TargetLegalityService {
                             && countCreatureCardsInGraveyard(gameData, controllerId)
                             >= countCreatureCardsInGraveyard(gameData, targetPlayerId)
                             + graveyardPredicate.minimumDifference();
-            case PlayerHasMostLifePredicate ignored ->
+            case PlayerHasMostLifePredicate most ->
                     targetPlayerId != null
                             && gameData.orderedPlayerIds.stream()
-                            .noneMatch(candidateId -> gameData.getLife(candidateId) > gameData.getLife(targetPlayerId));
+                            .filter(candidateId -> !candidateId.equals(targetPlayerId))
+                            .noneMatch(candidateId -> exceeds(
+                                    gameData.getLife(candidateId), gameData.getLife(targetPlayerId), most.strict()));
             case PlayerLifeExactlyPredicate lifeExactly ->
                     targetPlayerId != null && gameData.getLife(targetPlayerId) == amountEvaluationService.evaluate(
                             gameData, lifeExactly.life(), AmountContext.forEstimation(controllerId));
@@ -6589,6 +6594,14 @@ public class TargetLegalityService {
                             >= gameData.playerHands.getOrDefault(controllerId, List.of()).size()
                             + handPredicate.minimumDifference();
         };
+    }
+
+    /**
+     * Whether another player's {@code other} keeps the judged player's {@code judged} from being the most: more than it,
+     * or, {@code strictly}, as much as it too ("more than each other player": a tie isn't more).
+     */
+    private static boolean exceeds(int other, int judged, boolean strictly) {
+        return strictly ? other >= judged : other > judged;
     }
 
     private boolean matchesPlayerPredicateAtResolution(GameData gameData, UUID controllerId,

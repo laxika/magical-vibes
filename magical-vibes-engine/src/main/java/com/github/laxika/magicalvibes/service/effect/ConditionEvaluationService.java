@@ -194,6 +194,8 @@ import com.github.laxika.magicalvibes.model.condition.TargetPlayerLifeAtMost;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerTurn;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerMatches;
+import com.github.laxika.magicalvibes.model.condition.PermanentMatches;
+import com.github.laxika.magicalvibes.model.condition.PlayerMatches;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerCouldCastSorcery;
 import com.github.laxika.magicalvibes.model.condition.StackIsEmpty;
 import com.github.laxika.magicalvibes.model.condition.SourceHasAtLeastAttachedEquipment;
@@ -523,7 +525,8 @@ import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerJudge;
 import com.github.laxika.magicalvibes.model.effect.DestroyAllPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.LibraryOwner;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
+import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.PartyAlwaysFullEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerDestroysPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
@@ -549,6 +552,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.room.RoomNameSupport;
 import com.github.laxika.magicalvibes.service.turn.TurnCleanupService;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -599,6 +603,10 @@ public class ConditionEvaluationService {
     @Autowired
     @Lazy
     private com.github.laxika.magicalvibes.service.target.TargetLegalityService targetLegalityService;
+
+    @Autowired
+    @Lazy
+    private SubjectResolutionService subjectResolutionService;
 
     /**
      * Evaluates whether the given condition is currently met.
@@ -1208,6 +1216,17 @@ public class ConditionEvaluationService {
                 UUID judgedPlayerId = judgedPlayer(gameData, ctx);
                 yield judgedPlayerId != null && targetLegalityService.matchesPlayerPredicate(
                         gameData, ctx.controllerId(), judgedPlayerId, c.predicate(), ctx.sourcePermanentId());
+            }
+            case PlayerMatches c -> {
+                List<UUID> players = conditionPlayers(gameData, ctx, c.player());
+                yield !players.isEmpty() && players.stream().allMatch(playerId ->
+                        targetLegalityService.matchesPlayerPredicate(
+                                gameData, ctx.controllerId(), playerId, c.filter(), ctx.sourcePermanentId()));
+            }
+            case PermanentMatches c -> {
+                List<Permanent> permanents = conditionPermanents(gameData, ctx, c.permanent());
+                yield !permanents.isEmpty() && permanents.stream()
+                        .allMatch(permanent -> matchesPermanent(gameData, permanent, c.filter(), ctx));
             }
             case TargetPlayerCouldCastSorcery ignored ->
                     ctx.targetId() != null && ctx.targetId().equals(gameData.activePlayerId)
@@ -2271,9 +2290,9 @@ public class ConditionEvaluationService {
                     isTopCardOfLibraryColor(gameData, ctx.controllerId(), c);
             case TopCardOfLibraryMatchesPredicate c ->
                     isTopCardOfLibraryMatchesPredicate(
-                            gameData, ctx, resolveLibraryOwner(gameData, ctx, c.libraryOwner()), c);
+                            gameData, ctx, firstConditionPlayer(gameData, ctx, c.libraryOwner()), c);
             case TopCardOfLibraryType c ->
-                    isTopCardOfLibraryType(gameData, resolveLibraryOwner(gameData, ctx, c.libraryOwner()), c);
+                    isTopCardOfLibraryType(gameData, firstConditionPlayer(gameData, ctx, c.libraryOwner()), c);
             case BlockedByMinCreatures c ->
                     countBlockersOfSource(gameData, ctx) >= c.minBlockers();
             case BlockPairLesserPower c -> {
@@ -5174,11 +5193,54 @@ public class ConditionEvaluationService {
                 ctx.sourcePermanentId(), null, ctx.xValue(), sourcePermanent(gameData, ctx));
     }
 
-    private UUID resolveLibraryOwner(GameData gameData, ConditionContext ctx, LibraryOwner owner) {
-        return switch (owner) {
-            case CONTROLLER -> ctx.controllerId();
-            case ENCHANTED_PERMANENT_CONTROLLER -> ctx.targetId();
-        };
+    /**
+     * The players a condition's {@code subject} names: "you" is the condition's controller wherever it is checked; any
+     * other subject is resolved through the stack entry the condition is judged for, as that entry's effects resolve
+     * it, or, with no entry, for the condition's source permanent when the subject reads no stack entry. None when
+     * neither can name them.
+     */
+    private List<UUID> conditionPlayers(GameData gameData, ConditionContext ctx, PlayerSubject subject) {
+        if (subject instanceof PlayerSubject.You) {
+            return ctx.controllerId() == null ? List.of() : List.of(ctx.controllerId());
+        }
+        if (ctx.resolvingEntry() != null) {
+            return subjectResolutionService.players(gameData, ctx.resolvingEntry(), null, subject);
+        }
+        Permanent source = sourcePermanent(gameData, ctx);
+        return source != null && !subject.needsStackEntry()
+                ? subjectResolutionService.players(gameData, source, subject)
+                : List.of();
+    }
+
+    /** The first player {@link #conditionPlayers} names, or {@code null}. */
+    private UUID firstConditionPlayer(GameData gameData, ConditionContext ctx, PlayerSubject subject) {
+        List<UUID> players = conditionPlayers(gameData, ctx, subject);
+        return players.isEmpty() ? null : players.getFirst();
+    }
+
+    /**
+     * The permanents a condition's {@code subject} names, each as it is on the battlefield or, once it has left, as it
+     * last existed there (CR 608.2h): resolved through the stack entry the condition is judged for, as that entry's
+     * effects resolve it, or, with no entry, for the condition's source permanent when the subject reads no stack entry.
+     */
+    private List<Permanent> conditionPermanents(GameData gameData, ConditionContext ctx, PermanentSubject subject) {
+        if (ctx.resolvingEntry() == null) {
+            Permanent source = sourcePermanent(gameData, ctx);
+            return source != null && !subject.needsStackEntry()
+                    ? subjectResolutionService.permanents(gameData, source, subject)
+                    : List.of();
+        }
+        List<Permanent> permanents = new ArrayList<>();
+        for (UUID id : subjectResolutionService.permanentIds(gameData, ctx.resolvingEntry(), null, subject)) {
+            Permanent permanent = gameQueryService.findPermanentById(gameData, id);
+            if (permanent == null) {
+                permanent = lastKnownPermanent(gameData, id);
+            }
+            if (permanent != null) {
+                permanents.add(permanent);
+            }
+        }
+        return permanents;
     }
 
     /**

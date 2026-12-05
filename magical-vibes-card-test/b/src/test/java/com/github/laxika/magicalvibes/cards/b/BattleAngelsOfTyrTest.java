@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -16,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class BattleAngelsOfTyrTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Draws, creates a Treasure and gains 3 life when the damaged player leads in hand, lands and life")
     void combatDamageAppliesEachRiderWhenDamagedPlayerLeads() {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of(new Forest(), new Forest()));
@@ -37,6 +39,7 @@ class BattleAngelsOfTyrTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Gives no reward when the damaged player leads in nothing")
     void combatDamageSkipsRidersWhenDamagedPlayerDoesNotLead() {
         harness.setHand(player1, List.of(new Forest()));
         harness.setHand(player2, List.of(new Forest()));
@@ -57,6 +60,7 @@ class BattleAngelsOfTyrTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each condition is checked on its own: Treasure and life without the draw")
     void landAndLifeRewardsDoNotRequireTheHandReward() {
         harness.setHand(player1, List.of(new Forest()));
         harness.setHand(player2, List.of());
@@ -75,6 +79,7 @@ class BattleAngelsOfTyrTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Conditions are checked as the ability resolves, not when the damage was dealt")
     void rewardsCompareStateAtResolutionRatherThanWhenDamageWasDealt() {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
@@ -97,6 +102,29 @@ class BattleAngelsOfTyrTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A damaged player tied with you in hand, lands and life gives no reward")
+    void tieWithControllerPreventsEachReward() {
+        harness.setHand(player1, List.of(new Forest()));
+        harness.setHand(player2, List.of(new Forest()));
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.addToBattlefield(player1, new Forest());
+        harness.addToBattlefield(player2, new Forest());
+        harness.setLife(player1, 20);
+        harness.setLife(player2, 24);
+        Permanent angels = addCreatureReady(player1, new BattleAngelsOfTyr());
+        angels.setAttacking(true);
+
+        resolveCombat();
+        resolveAllTriggers();
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(findPermanents(player1, "Treasure")).isEmpty();
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
+    }
+
+    @Test
+    @DisplayName("A third player tied with the damaged player prevents each reward")
     void tiedThirdPlayerPreventsEachReward() {
         Player thirdPlayer = harness.addOpponent("Charlie");
         harness.setHand(player1, List.of());
@@ -121,6 +149,7 @@ class BattleAngelsOfTyrTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Myriad creates an attacking copy for the other opponent and exiles it at end of combat")
     void myriadCreatesAttackingCopyAndExilesItAtEndOfCombat() {
         Player thirdPlayer = harness.addOpponent("Charlie");
         Permanent angels = addCreatureReady(player1, new BattleAngelsOfTyr());

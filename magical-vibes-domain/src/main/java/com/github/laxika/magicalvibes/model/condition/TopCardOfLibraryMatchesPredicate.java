@@ -1,15 +1,27 @@
 package com.github.laxika.magicalvibes.model.condition;
 
-import com.github.laxika.magicalvibes.model.effect.LibraryOwner;
+import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 
-/** The top card of the selected library matches the given card predicate. */
-public record TopCardOfLibraryMatchesPredicate(CardPredicate predicate, LibraryOwner libraryOwner)
+import java.util.Objects;
+
+/**
+ * The top card of {@code libraryOwner}'s library matches the given card predicate. The owner is the first player the
+ * subject names; {@link PlayerSubject.You} is the condition's controller wherever it is checked, any other subject is
+ * judged as {@link PlayerMatches} judges its subject.
+ */
+public record TopCardOfLibraryMatchesPredicate(CardPredicate predicate, PlayerSubject libraryOwner)
         implements Condition {
+
+    public TopCardOfLibraryMatchesPredicate {
+        Objects.requireNonNull(predicate, "predicate");
+        Objects.requireNonNull(libraryOwner, "libraryOwner");
+    }
 
     /** Checks the controller's library. */
     public TopCardOfLibraryMatchesPredicate(CardPredicate predicate) {
-        this(predicate, LibraryOwner.CONTROLLER);
+        this(predicate, Subjects.you());
     }
 
     @Override

@@ -444,6 +444,8 @@ public sealed interface Condition permits
         TargetPermanentManaValueEqualsControllerUnspentMana,
         TargetPermanentManaValueAtMostColorsSpent,
         TargetPermanentMatches,
+        PermanentMatches,
+        PlayerMatches,
         TriggeringPermanentPowerGreaterThanSourcePower,
         TriggeringPermanentHasGreaterPowerOrToughnessThanSource,
         TriggeringPermanentHasUniqueGreatestPowerAmongAllCreatures,
