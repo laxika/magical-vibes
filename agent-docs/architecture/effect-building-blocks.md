@@ -327,7 +327,12 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   is `GrantKeywordEffect` with the same duration); it does nothing if the source untapped before it resolved (`DurationClock.begins`,
   CR 611.2b). "All creatures get -X/-X" (toughness lowered, every player's creatures) is a board wipe for the AI (`sweepsBoard`).
   "Creatures of the creature type of your choice get" is `ChooseCreatureTypeAtResolutionEffect` + the set form filtered by
-  `PermanentHasTypeChosenThisResolutionPredicate` (entry 16 P9).
+  `PermanentHasTypeChosenThisResolutionPredicate` (entry 16 P9). `perBoosted(subject, p, t[, keywords])`
+  (`AmountsRead.EACH_BOOSTED`, entry 16 C84) boosts each creature a non-target subject names (a set or an `allOf`),
+  the amounts read once for each with it as their source (CR 608.2h): Haunted One's "it and other creatures you control
+  that share a creature type with it each get +2/+0 and gain undying", Jurin's "each creature you control attacking a player
+  gets +1/+0 for each creature that player controls" (`PermanentCount(creature, DEFENDING_PLAYER)` read against an attacker
+  other than the entry's source reads the player that attacker attacks).
 - `UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffect ifNotPaid, CardEffect ifPaid)` (runs U1 to U3b'): "[X] unless [P]
   pays [cost]" (CR 118.12a) and "[P] may pay. If they do" (`ifNotPaid` null). Counter factories `counterUnlessPays(int | String |
   DynamicAmount)`, `counterUnlessPays(mana, life)`, `counterUnlessPaysX()`, `counterUnlessPaysLife(int | DynamicAmount)`,

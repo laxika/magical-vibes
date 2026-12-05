@@ -4,10 +4,13 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.BoostAndGrantKeywordToTriggeringAndSharingCreaturesUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject.OtherPermanentsSharing.SharedQuality;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCommanderPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentOwnedBySourceControllerPredicate;
@@ -25,11 +28,16 @@ public class HauntedOne extends Card {
                 new PermanentIsCommanderPredicate(),
                 new PermanentIsCreaturePredicate(),
                 new PermanentOwnedBySourceControllerPredicate()));
+        PermanentPredicate creatureYouControl = new PermanentAllOfPredicate(List.of(
+                new PermanentIsCreaturePredicate(),
+                new PermanentControlledBySourceControllerPredicate()));
 
         addStaticEffect(new GrantTriggeredAbilityEffect(
                 new TriggeredAbility(Triggers.becomesTapped(),
-                        new BoostAndGrantKeywordToTriggeringAndSharingCreaturesUntilEndOfTurnEffect(
-                                2, 0, Set.of(Keyword.UNDYING))),
+                        BoostEffect.perBoosted(
+                                Subjects.allOf(Subjects.source(), Subjects.otherPermanentsSharing(
+                                        Subjects.source(), SharedQuality.CREATURE_TYPE, creatureYouControl)),
+                                new Fixed(2), new Fixed(0), Set.of(Keyword.UNDYING))),
                 Subjects.otherCreatures(),
                 commanderCreatureYouOwn));
     }

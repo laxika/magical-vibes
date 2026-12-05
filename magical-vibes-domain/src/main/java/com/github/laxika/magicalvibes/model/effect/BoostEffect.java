@@ -26,6 +26,10 @@ import java.util.Set;
  *   <li>{@link #each} — the target and the creatures named with it, or what an earlier step named ("target creature
  *       and all other creatures with the same name", "that creature gets +7/+0" after a token step): only creatures,
  *       the set found once as the effect resolves (CR 611.2c);</li>
+ *   <li>{@link #perBoosted} — each creature a subject names gets a bonus read against that creature, optionally
+ *       gaining keywords ("it and other creatures you control that share a creature type with it each get +2/+0 and
+ *       gain undying", "each creature you control attacking a player gets +1/+0 for each creature that player
+ *       controls"): only creatures, the set found once as the effect resolves (CR 611.2c);</li>
  *   <li>{@link #creaturesYouControl} / {@link #allCreatures} / {@link #creaturesTargetPlayerControls} — "creatures you
  *       control get", "all creatures get", "creatures target player controls get", the optional filter narrowing the
  *       set ({@link Subjects#narrowed}); the set is found once as the effect resolves (CR 611.2c), and "those
@@ -34,7 +38,8 @@ import java.util.Set;
  *
  * <p>{@code amountsRead} says which permanent the amounts read as their source (CR 608.2h: found once, as the
  * effect is applied): {@link AmountsRead#BOOSTED} the boosted permanent ({@code self} and {@code of}: "double its
- * power"), {@link AmountsRead#SOURCE} the effect's source, live or as it last existed (every target and set form:
+ * power"), {@link AmountsRead#EACH_BOOSTED} each boosted creature of a set ({@code perBoosted}),
+ * {@link AmountsRead#SOURCE} the effect's source, live or as it last existed (every target and set form:
  * "gets +X/+X where X is this creature's power"). The factory sets it; the subject can't tell, since
  * {@link Subjects#thisWay} is used both ways.
  *
@@ -52,7 +57,9 @@ public record BoostEffect(DynamicAmount powerBoost, DynamicAmount toughnessBoost
         /** The effect's source, live or as it last existed (CR 608.2h). */
         SOURCE,
         /** The one permanent being boosted. */
-        BOOSTED
+        BOOSTED,
+        /** Each creature being boosted, its amounts read once for it as the effect is applied (CR 608.2h). */
+        EACH_BOOSTED
     }
 
     private static final int UNBOUND_TARGET_GROUP = -1;
@@ -78,8 +85,12 @@ public record BoostEffect(DynamicAmount powerBoost, DynamicAmount toughnessBoost
         if (!subject.declaresTarget() && (filter != null || targetsPermanent || targetGroup >= 0)) {
             throw new IllegalArgumentException("A target filter, kind or group needs a target subject: " + subject);
         }
-        if (!keywords.isEmpty() && amountsRead != AmountsRead.BOOSTED) {
-            throw new IllegalArgumentException("Only a boost of one named permanent grants keywords");
+        if (amountsRead == AmountsRead.EACH_BOOSTED && subject.declaresTarget()) {
+            throw new IllegalArgumentException("A boost reading each boosted creature names them without targeting: "
+                    + subject);
+        }
+        if (!keywords.isEmpty() && amountsRead == AmountsRead.SOURCE) {
+            throw new IllegalArgumentException("Only a boost reading the boosted permanent grants keywords");
         }
     }
 
@@ -192,6 +203,23 @@ public record BoostEffect(DynamicAmount powerBoost, DynamicAmount toughnessBoost
     public static BoostEffect each(PermanentSubject subject, DynamicAmount powerBoost, DynamicAmount toughnessBoost) {
         return new BoostEffect(powerBoost, toughnessBoost, subject, AmountsRead.SOURCE, Duration.UNTIL_END_OF_TURN,
                 Set.of(), null, false, UNBOUND_TARGET_GROUP, null);
+    }
+
+    /**
+     * "Each creature you control attacking a player gets +1/+0 for each creature that player controls": each creature
+     * {@code subject} names gets +X/+Y until end of turn, X and Y read with that creature as their source, once, as
+     * the effect is applied (CR 608.2h); the set is found once (CR 611.2c).
+     */
+    public static BoostEffect perBoosted(PermanentSubject subject, DynamicAmount powerBoost,
+                                         DynamicAmount toughnessBoost) {
+        return perBoosted(subject, powerBoost, toughnessBoost, Set.of());
+    }
+
+    /** "It and other creatures that share a creature type with it each get +2/+0 and gain undying until end of turn." */
+    public static BoostEffect perBoosted(PermanentSubject subject, DynamicAmount powerBoost,
+                                         DynamicAmount toughnessBoost, Set<Keyword> keywords) {
+        return new BoostEffect(powerBoost, toughnessBoost, subject, AmountsRead.EACH_BOOSTED,
+                Duration.UNTIL_END_OF_TURN, keywords, null, false, UNBOUND_TARGET_GROUP, null);
     }
 
     /** "Creatures you control get +p/+t until end of turn." */

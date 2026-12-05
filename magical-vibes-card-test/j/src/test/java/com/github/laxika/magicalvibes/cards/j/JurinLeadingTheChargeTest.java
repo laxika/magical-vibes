@@ -77,6 +77,7 @@ class JurinLeadingTheChargeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature attacking a planeswalker gets no bonus")
     void doesNotBoostCreaturesAttackingPlaneswalkers() {
         Permanent jurin = addCreatureReady(player1, new JurinLeadingTheCharge());
         Permanent otherAttacker = addCreatureReady(player1, new GrizzlyBears());
@@ -96,6 +97,7 @@ class JurinLeadingTheChargeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Jurin attacking a planeswalker still boosts creatures attacking a player")
     void attackingPlaneswalkerStillBoostsCreaturesAttackingPlayers() {
         Permanent jurin = addCreatureReady(player1, new JurinLeadingTheCharge());
         Permanent otherAttacker = addCreatureReady(player1, new GrizzlyBears());
@@ -115,6 +117,7 @@ class JurinLeadingTheChargeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The defending creature count is taken as the trigger resolves, tapped creatures included")
     void countsDefendingCreaturesAtResolutionIncludingTappedCreatures() {
         Permanent jurin = addCreatureReady(player1, new JurinLeadingTheCharge());
         addCreatureReady(player2, new GrizzlyBears());
@@ -128,6 +131,7 @@ class JurinLeadingTheChargeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creatures attacking without Jurin get no bonus")
     void otherCreaturesAttackingWithoutJurinDoNotReceiveBoost() {
         addCreatureReady(player1, new JurinLeadingTheCharge());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
@@ -140,6 +144,7 @@ class JurinLeadingTheChargeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Jurin can attack the turn it enters thanks to haste")
     void jurinCanAttackTheTurnItEntersTheBattlefield() {
         Permanent jurin = harness.addToBattlefieldAndReturn(player1, new JurinLeadingTheCharge());
         jurin.setSummoningSick(true);
@@ -153,6 +158,7 @@ class JurinLeadingTheChargeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The trigger still boosts the other attackers after Jurin leaves the battlefield")
     void attackTriggerStillBoostsOtherAttackersAfterJurinLeavesBattlefield() {
         Permanent jurin = addCreatureReady(player1, new JurinLeadingTheCharge());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
@@ -167,6 +173,7 @@ class JurinLeadingTheChargeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A tapped defender does not have to block Jurin")
     void tappedDefenderDoesNotHaveToBlockJurin() {
         Permanent jurin = addCreatureReady(player1, new JurinLeadingTheCharge());
         addCreatureReady(player2, new GrizzlyBears()).tap();
@@ -180,6 +187,7 @@ class JurinLeadingTheChargeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each attacker counts the creatures of the player it attacks")
     void eachAttackerUsesTheCreatureCountOfThePlayerItAttacks() {
         Player thirdPlayer = new Player(UUID.randomUUID(), "Charlie");
         UUID id = thirdPlayer.getId();

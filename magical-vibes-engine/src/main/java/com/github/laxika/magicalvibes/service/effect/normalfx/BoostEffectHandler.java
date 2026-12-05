@@ -34,6 +34,8 @@ import java.util.stream.Collectors;
  * <ul>
  *   <li>{@link BoostEffect.AmountsRead#BOOSTED}: the one permanent the subject names (nothing if it left, CR 400.7),
  *       the amounts read with it as their source.</li>
+ *   <li>{@link BoostEffect.AmountsRead#EACH_BOOSTED}: each creature the subject names, found once (CR 611.2c), the
+ *       amounts read once for each with it as their source.</li>
  *   <li>{@link BoostEffect.AmountsRead#SOURCE}: the amounts read from the effect's source, live or as it last existed;
  *       a target subject boosts each of the effect's targets still there (CR 608.2b), any other subject the creatures
  *       it names, found once (CR 611.2c); a mass boost ({@link BoostEffect#isMassBoost()}) logs one summary line.</li>
@@ -69,10 +71,15 @@ public class BoostEffectHandler implements NormalEffectHandlerBean {
             if (boosted == null) {
                 return;
             }
-            AmountContext ctx = AmountContext.forStackEntry(entry, boosted);
-            applyBoost(gameData, entry, boosted, boost,
-                    amountEvaluationService.evaluate(gameData, boost.powerBoost(), ctx),
-                    amountEvaluationService.evaluate(gameData, boost.toughnessBoost(), ctx));
+            applyBoostReadingItself(gameData, entry, boosted, boost);
+            return;
+        }
+        if (boost.amountsRead() == BoostEffect.AmountsRead.EACH_BOOSTED) {
+            for (Permanent permanent : subjectResolutionService.permanents(gameData, entry, effect, boost.subject())) {
+                if (gameQueryService.isCreature(gameData, permanent)) {
+                    applyBoostReadingItself(gameData, entry, permanent, boost);
+                }
+            }
             return;
         }
 
@@ -122,6 +129,14 @@ public class BoostEffectHandler implements NormalEffectHandlerBean {
         AmountContext ctx = AmountContext.forStackEntry(entry,
                 gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()));
         applyBoost(gameData, entry, target, boost,
+                amountEvaluationService.evaluate(gameData, boost.powerBoost(), ctx),
+                amountEvaluationService.evaluate(gameData, boost.toughnessBoost(), ctx));
+    }
+
+    /** {@code boost} applied to {@code boosted}, its amounts read once with {@code boosted} as their source. */
+    private void applyBoostReadingItself(GameData gameData, StackEntry entry, Permanent boosted, BoostEffect boost) {
+        AmountContext ctx = AmountContext.forStackEntry(entry, boosted);
+        applyBoost(gameData, entry, boosted, boost,
                 amountEvaluationService.evaluate(gameData, boost.powerBoost(), ctx),
                 amountEvaluationService.evaluate(gameData, boost.toughnessBoost(), ctx));
     }

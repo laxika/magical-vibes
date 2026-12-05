@@ -5194,9 +5194,19 @@ public class AmountEvaluationService {
     /**
      * The player the source permanent is attacking (its attack target when that is a player,
      * otherwise the controller of the attacked planeswalker), or {@code null} when the source is
-     * not attacking or has no attack target. See {@link CountScope#DEFENDING_PLAYER}.
+     * not attacking or has no attack target. See {@link CountScope#DEFENDING_PLAYER}. The defender a stack entry
+     * captured is that of the attack it is about; an amount read against another attacking permanent (each creature a
+     * boost names, "for each creature that player controls") reads the player that permanent attacks.
      */
     private UUID defendingPlayerId(GameData gameData, AmountContext ctx) {
+        Permanent readAgainst = ctx.sourcePermanent();
+        if (readAgainst != null && ctx.stackEntry() != null
+                && !readAgainst.getId().equals(ctx.stackEntry().getSourcePermanentId())
+                && readAgainst.isAttacking() && readAgainst.getAttackTarget() != null) {
+            UUID attackTarget = readAgainst.getAttackTarget();
+            return gameData.orderedPlayerIds.contains(attackTarget) ? attackTarget
+                    : gameQueryService.findPermanentController(gameData, attackTarget);
+        }
         if (ctx.stackEntry() != null && ctx.stackEntry().getDefendingPlayerId() != null) {
             return ctx.stackEntry().getDefendingPlayerId();
         }
