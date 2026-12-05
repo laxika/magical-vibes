@@ -121,7 +121,6 @@ class CostEffectClassificationTest {
     private static final Set<String> NON_PERMANENT_SPELL_COST_TYPES = Set.of(
             "LandDropCost",
             "PayLifeCost",
-            "PayLifeOrPayManaCost",
             "ChooseXValueCost",
             "ChooseCreatureTypeCost",
             "ExileCardFromHandCost",

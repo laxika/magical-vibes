@@ -5,9 +5,12 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
+import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
+import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -141,6 +144,36 @@ class AdditionalSpellCostServiceTest {
             assertThat(costs.returnAnyNumberCost()).isSameAs(anyNumber);
             assertThat(costs.returnPermanentToHand()).isSameAs(single);
             assertThat(effects).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Life-or-mana costs are extracted together as units, apart from another any-of cost")
+        void extractsLifeOrManaCostsAsUnits() {
+            AnyOfCost printed = AnyOfCost.lifeOrMana(5, "{2}");
+            AnyOfCost granted = AnyOfCost.lifeOrMana(2, "{W}");
+            AnyOfCost sacrificeOrMana = AnyOfCost.of(SacrificePermanentCost.creature(), new PayManaCost("{3}"));
+            List<CardEffect> effects = new ArrayList<>(List.of(printed, sacrificeOrMana, granted));
+
+            AdditionalSpellCostService.ExtractedCosts costs = svc.extractAndRemove(effects);
+
+            assertThat(costs.lifeOrManaCost().units()).containsExactly(printed, granted);
+            assertThat(costs.lifeOrManaCost().lifeAmount()).isEqualTo(7);
+            assertThat(costs.lifeOrManaCost().manaCost()).isEqualTo("{2}{W}");
+            assertThat(costs.lifeOrManaCost().baseManaCostWaived()).isFalse();
+            assertThat(costs.anyOfCost()).isSameAs(sacrificeOrMana);
+            assertThat(effects).isEmpty();
+        }
+
+        @Test
+        @DisplayName("An any-of cost of life or something other than mana is not a life-or-mana cost")
+        void lifeOrSacrificeIsTheAnyOfCost() {
+            AnyOfCost lifeOrSacrifice = AnyOfCost.of(new PayLifeCost(5), SacrificePermanentCost.creature());
+
+            AdditionalSpellCostService.ExtractedCosts costs =
+                    svc.extractAndRemove(new ArrayList<>(List.of(lifeOrSacrifice)));
+
+            assertThat(costs.lifeOrManaCost()).isNull();
+            assertThat(costs.anyOfCost()).isSameAs(lifeOrSacrifice);
         }
     }
 

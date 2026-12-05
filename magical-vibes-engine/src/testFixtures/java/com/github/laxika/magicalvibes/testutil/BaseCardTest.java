@@ -20,7 +20,7 @@ import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.MayPayLifeForColorlessManaUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.MayPayLifeForColorlessManaEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantCardTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
@@ -254,7 +254,7 @@ public abstract class BaseCardTest {
      */
     protected void giveManaSource(Player player) {
         gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test mana source", null, player.getId(),
-                new MayPayLifeForColorlessManaUntilEndOfTurnEffect(), player.getId(), Duration.PERMANENT));
+                new MayPayLifeForColorlessManaEffect(), player.getId(), Duration.PERMANENT));
     }
 
     /**

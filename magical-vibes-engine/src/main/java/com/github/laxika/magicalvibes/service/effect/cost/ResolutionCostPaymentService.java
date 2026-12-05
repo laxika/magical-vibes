@@ -87,7 +87,7 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegi
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.MayPayLifeForColorlessManaUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.MayPayLifeForColorlessManaEffect;
 import com.github.laxika.magicalvibes.model.effect.MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -519,7 +519,7 @@ public class ResolutionCostPaymentService {
         if (abilityActivationService == null) {
             return false;
         }
-        if (gameData.hasFloatingEffectOnPlayer(playerId, MayPayLifeForColorlessManaUntilEndOfTurnEffect.class)
+        if (gameData.hasFloatingEffectOnPlayer(playerId, MayPayLifeForColorlessManaEffect.class)
                 || gameData.hasFloatingEffectOnPlayer(playerId,
                 MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect.class)) {
             return true;

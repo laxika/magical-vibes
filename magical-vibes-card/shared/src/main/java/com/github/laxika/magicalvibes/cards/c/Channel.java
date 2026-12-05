@@ -2,7 +2,8 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.MayPayLifeForColorlessManaUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.MayPayLifeForColorlessManaEffect;
 
 @CardRegistration(set = "4ED", collectorNumber = "236")
 @CardRegistration(set = "LEA", collectorNumber = "188")
@@ -18,6 +19,6 @@ import com.github.laxika.magicalvibes.model.effect.MayPayLifeForColorlessManaUnt
 public class Channel extends Card {
 
     public Channel() {
-        addSpellEffect(new MayPayLifeForColorlessManaUntilEndOfTurnEffect());
+        addSpellEffect(GrantStaticEffectToPlayerEffect.untilEndOfTurn(new MayPayLifeForColorlessManaEffect()));
     }
 }

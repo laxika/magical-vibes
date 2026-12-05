@@ -90,7 +90,7 @@ import com.github.laxika.magicalvibes.model.effect.ImprintedCardXCostEffect;
 import com.github.laxika.magicalvibes.model.effect.LibraryNinjutsuEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
-import com.github.laxika.magicalvibes.model.effect.MayPayLifeForColorlessManaUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.MayPayLifeForColorlessManaEffect;
 import com.github.laxika.magicalvibes.model.effect.MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.MillControllerCost;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
@@ -996,7 +996,7 @@ public class AbilityActivationService {
     /**
      * Pays 1 life to add {@code {C}} to the player's mana pool (Channel). This is a mana ability special
      * action, legal only while the player is marked in
-     * a {@link MayPayLifeForColorlessManaUntilEndOfTurnEffect} floating effect and only if they have at least 1 life.
+     * a {@link MayPayLifeForColorlessManaEffect} floating effect and only if they have at least 1 life.
      *
      * @param gameData the current game state
      * @param player   the player paying life for mana
@@ -1062,7 +1062,7 @@ public class AbilityActivationService {
 
     public void payLifeForColorlessMana(GameData gameData, Player player) {
         UUID playerId = player.getId();
-        if (!gameData.hasFloatingEffectOnPlayer(playerId, MayPayLifeForColorlessManaUntilEndOfTurnEffect.class)) {
+        if (!gameData.hasFloatingEffectOnPlayer(playerId, MayPayLifeForColorlessManaEffect.class)) {
             throw new IllegalStateException("You may not pay life for mana");
         }
         if (!gameQueryService.canPlayerLoseLife(gameData, playerId)) {

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 import java.util.List;
@@ -19,6 +20,11 @@ import java.util.Objects;
  * {@code AdditionalSpellCostService.chosenAlternative} reads the choice from the cast request. A free cast offers the
  * payable alternatives in this record's order.
  * The AI's cost facets below read the first alternative that has one.
+ *
+ * <p>A life-or-mana cost ("pay 5 life or pay {2}", {@link #lifeOrMana}: exactly a fixed life payment and a plain mana
+ * payment) is announced with the cast request's one "pay life" answer, beside the life-or-mana costs a permanent adds to
+ * the spell ("you may pay 2 life; those spells cost {W} less", the Defilers' life payment or the colored mana it would
+ * have removed). {@code AdditionalSpellCostService} pays them together, each one by its life or its mana.
  *
  * @param alternatives the ways to pay, in Oracle order, at least two
  */
@@ -41,6 +47,34 @@ public record AnyOfCost(List<CostEffect> alternatives) implements CostEffect {
 
     public static AnyOfCost of(CostEffect first, CostEffect second, CostEffect third) {
         return new AnyOfCost(List.of(first, second, third));
+    }
+
+    /** "Pay {@code life} life or pay {@code manaCost}". */
+    public static AnyOfCost lifeOrMana(int life, String manaCost) {
+        return of(new PayLifeCost(life), new PayManaCost(manaCost));
+    }
+
+    /** Whether this is a life-or-mana cost: exactly a fixed life payment and a plain mana payment, in either order. */
+    public boolean isLifeOrMana() {
+        return alternatives.size() == 2
+                && alternatives.stream().anyMatch(alternative ->
+                        alternative instanceof PayLifeCost life && life.amount() instanceof Fixed)
+                && alternatives.stream().anyMatch(alternative -> alternative instanceof PayManaCost mana
+                        && mana.manaCost() != null && mana.equals(new PayManaCost(mana.manaCost())));
+    }
+
+    /** The life a life-or-mana cost's life alternative pays. */
+    public int lifeAlternative() {
+        return alternatives.stream().filter(PayLifeCost.class::isInstance).map(PayLifeCost.class::cast)
+                .findFirst().orElseThrow(() -> new IllegalStateException("No life alternative: " + alternatives))
+                .fixedAmount();
+    }
+
+    /** The mana a life-or-mana cost's mana alternative pays. */
+    public String manaAlternative() {
+        return alternatives.stream().filter(PayManaCost.class::isInstance).map(PayManaCost.class::cast)
+                .findFirst().orElseThrow(() -> new IllegalStateException("No mana alternative: " + alternatives))
+                .manaCost();
     }
 
     @Override

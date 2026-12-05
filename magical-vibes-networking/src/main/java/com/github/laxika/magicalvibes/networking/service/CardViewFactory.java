@@ -35,7 +35,7 @@ import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeCost;
 import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
 import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
-import com.github.laxika.magicalvibes.model.effect.PayLifeOrPayManaCost;
+import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
@@ -229,9 +229,9 @@ public class CardViewFactory {
                 .map(CardSubtype::getDisplayName)
                 .toList()
                 : List.of();
-        PayLifeOrPayManaCost additionalCost = card.getCastingCosts().stream()
-                .filter(PayLifeOrPayManaCost.class::isInstance)
-                .map(PayLifeOrPayManaCost.class::cast)
+        AnyOfCost additionalCost = card.getCastingCosts().stream()
+                .filter(cost -> cost instanceof AnyOfCost anyOf && anyOf.isLifeOrMana())
+                .map(AnyOfCost.class::cast)
                 .findFirst()
                 .orElse(null);
         Card additionalCostCard = card.getCastingOption(AdventureCast.class).isPresent()
@@ -371,8 +371,8 @@ public class CardViewFactory {
                 flashforwardCost,
                 chooseCreatureTypeCost,
                 creatureTypeChoices,
-                additionalCost != null ? additionalCost.lifeAmount() : 0,
-                additionalCost != null ? additionalCost.manaCost() : null,
+                additionalCost != null ? additionalCost.lifeAlternative() : 0,
+                additionalCost != null ? additionalCost.manaAlternative() : null,
                 additionalSacrificeCreature,
                 collectEvidenceAlternativeCost != null,
                 collectEvidenceAlternativeCost != null ? collectEvidenceAlternativeCost.minimumManaValue() : 0,

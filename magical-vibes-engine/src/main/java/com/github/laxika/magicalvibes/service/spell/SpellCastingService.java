@@ -121,7 +121,6 @@ import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeEqualToSpellManaValueCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeInsteadOfCommanderTaxEffect;
-import com.github.laxika.magicalvibes.model.effect.PayLifeOrPayManaCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyBecomeCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect;
@@ -6041,7 +6040,7 @@ public class SpellCastingService {
                     && sacrificePermanentId == null
                     && (exileGraveyardCardIndices == null || exileGraveyardCardIndices.isEmpty()))
                     || (buyback && buybackEffect != null)
-                    || additionalCosts.payLifeOrPayManaCost() != null
+                    || additionalCosts.lifeOrManaCost() != null
                     || additionalCosts.additionalManaCost() != null
                     ? new ManaPool(gameData.playerManaPools.get(playerId)) : null;
             // Converge or Sunburst on a permanent: snapshot the pool before payment so the number
@@ -6474,7 +6473,7 @@ public class SpellCastingService {
                     && (exileGraveyardCardIndices == null || exileGraveyardCardIndices.isEmpty()))
                     || (buyback && buybackEffect != null)
                     || !pendingSpliceCosts.isEmpty()
-                    || additionalCosts.payLifeOrPayManaCost() != null
+                    || additionalCosts.lifeOrManaCost() != null
                     || additionalCosts.additionalManaCost() != null
                     ? new ManaPool(gameData.playerManaPools.get(playerId)) : null;
             String spliceManaCost = usingAlternateCost ? "" : spliceManaCostSuffix(pendingSpliceCosts);
@@ -8184,7 +8183,7 @@ public class SpellCastingService {
         if (costs.payLifeCost() != null) {
             paySpellLifeCost(gameData, player, card, costs.payLifeCost(), resolvedXValue);
         }
-        payLifeOrPayManaCost(gameData, player, card, costs.payLifeOrPayManaCost(),
+        payLifeOrManaCost(gameData, player, card, costs.lifeOrManaCost(),
                 selection.payLifeForAdditionalCost(), preManaPaymentPool);
         SacrificeCostPayment sacrificeCostPayment = payAllSacrificeCosts(
                 gameData, player, card, selection.sacrificePermanentId(), costs, resolvedXValue,
@@ -8484,9 +8483,9 @@ public class SpellCastingService {
         lifeSupport.applyLifePayment(gameData, playerId, amount, card.getName());
     }
 
-    private void payLifeOrPayManaCost(GameData gameData, Player player, Card card,
-                                      PayLifeOrPayManaCost cost, Boolean payLife,
-                                      ManaPool preManaPaymentPool) {
+    private void payLifeOrManaCost(GameData gameData, Player player, Card card,
+                                   AdditionalSpellCostService.LifeOrManaCost cost, Boolean payLife,
+                                   ManaPool preManaPaymentPool) {
         if (cost == null) {
             return;
         }
@@ -9038,7 +9037,7 @@ public class SpellCastingService {
                 gameData, costs.payLifeCost().amount(), player.getId(), null, xLife) > 0) {
             payments++;
         }
-        if (costs.payLifeOrPayManaCost() != null && Boolean.TRUE.equals(selection.payLifeForAdditionalCost())) {
+        if (costs.lifeOrManaCost() != null && Boolean.TRUE.equals(selection.payLifeForAdditionalCost())) {
             payments++;
         }
         if (kicker != null && kicker.hasLifeCost() && kicker.lifeCost().fixedAmount() > 0) {
