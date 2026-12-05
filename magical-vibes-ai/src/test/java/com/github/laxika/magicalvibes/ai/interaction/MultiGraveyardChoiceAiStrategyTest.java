@@ -8,10 +8,10 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.BattlefieldAndGraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetNonlandPermanentAndCardWithSourceEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,7 +50,26 @@ class MultiGraveyardChoiceAiStrategyTest {
         aiPlayerId = UUID.randomUUID();
         gameData = new GameData(UUID.randomUUID(), "test", aiPlayerId, "AI");
         gameData.graveyardTargetOperation.effects = new ArrayList<>(
-                List.of(new ExileTargetNonlandPermanentAndCardWithSourceEffect()));
+                List.of(new UpToOneFromEachZone()));
+    }
+
+    /** A mixed-zone choice of up to one permanent and up to one graveyard card. */
+    private record UpToOneFromEachZone() implements BattlefieldAndGraveyardCardChoosingEffect {
+
+        @Override
+        public int mixedZoneMaxTargets() {
+            return 2;
+        }
+
+        @Override
+        public int mixedZoneMaxBattlefieldTargets() {
+            return 1;
+        }
+
+        @Override
+        public int mixedZoneMaxGraveyardTargets() {
+            return 1;
+        }
     }
 
     @Test

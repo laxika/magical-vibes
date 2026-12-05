@@ -545,7 +545,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   Vault 0), `.actedBy(effect, PermanentSubject)` makes the permanent an earlier step named its source ("that creature deals damage
   equal to its power", Thorin; CR 608.2h) and `.aboutPlayer(effect, PlayerSubject)` its triggering player ("another target creature
   that player controls" after `ChoosePlayerAtRandomEffect`, Strax), both found as it is made; `RepeatEffect(n, effect)` (`addingUp(n, kind, effect)`: the repetitions' steps add up to one; `forEachTarget(effect)`: "for each of them", each target `target()` in turn order; `youMayRepeat(effect, prompt, offeredWhile)`: asked after each repetition); `SeparateIntoPilesEffect`;
-  `TemptingOfferEffect.of` / `.offeredOnlyTo` (all decide, then act; CR 608.2d); `EachPlayerMayEffect.of` ("each player may", CR 101.4); `IntuitionEffect`; `RollTwoDiceChooseOneEffect` and
+  `TemptingOfferEffect.of` / `.offeredOnlyTo` (all decide, then act; CR 608.2d); `EachPlayerMayEffect.of` ("each player may", CR 101.4); `IntuitionEffect` (`.andGraveyard()`: one search over the library and graveyard, found cards revealed where they are, CR 701.20b); `RollTwoDiceChooseOneEffect` and
   `DiceRollService.rollDice` (CR 706.6).
 - `EffectResolutionService.resolveNestedInCurrentResolution(gameData, nested)`: steps resolved inside whatever is resolving, without the
   stack; if they stop for an answer they resume first.

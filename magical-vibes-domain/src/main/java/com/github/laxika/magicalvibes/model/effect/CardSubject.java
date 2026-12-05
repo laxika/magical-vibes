@@ -63,14 +63,15 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      * for {@link StepKind#MILL} the milled cards, in the graveyard or in exile where a replacement put them
      * (CR 701.17c); for {@link StepKind#CHOOSE} the chosen cards, in the zone they were chosen in (also a revealed
      * hand), while they are still the objects that were chosen; for {@link StepKind#REVEAL} the cards revealed from the
-     * top of libraries or from hands, while each is still in that library or hand (CR 701.20b); for {@link StepKind#RETURN} the cards
+     * top of libraries or from hands, while each is still in that library or hand (CR 701.20b), and the graveyard cards a
+     * search of a library and graveyard found, while each is still in that graveyard; for {@link StepKind#RETURN} the cards
      * returned to a hand, followed into that hand as a sought card is, for "it perpetually gets +3/+3" and "discard
      * those cards" of a delayed ability about them (digital only:
      * otherwise a card put into a hidden zone is no longer found, CR 400.7j); for {@link StepKind#CONJURE} the conjured
      * cards, in the hand, graveyard, exile or library they were put into (digital only: "you may cast that card", "the
      * duplicate perpetually gets +1/+1"); for {@link StepKind#SEARCH} the cards a library search found, in the hand,
      * graveyard (or exile, where a replacement put a graveyard card instead) or exile it put them in, or in the library
-     * for a search that reveals and keeps them there ("put that card into your hand", CR 701.20b); a card it put onto
+     * (or the graveyard searched with it) for a search that reveals and keeps them there ("put that card into your hand", CR 701.20b); a card it put onto
      * the battlefield is {@code Subjects.searched()}; for {@link StepKind#DRAW} "that card" of "draw a card and reveal
      * it": each card the draw instruction drew with no replacement effect changing its draw, while it is in the hand it
      * was drawn into (a replaced draw has no "that card", even when replaced by draws, CR 121.6c; a card that left the

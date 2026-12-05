@@ -12,9 +12,9 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Answers the search of Intuition and Burning-Rune Demon: the AI reveals the first cards of the library (the first
- * of each name where the names must differ, or none when too few names are left), which is as good a pick as any
- * without deck evaluation.
+ * Answers the search of Intuition, Burning-Rune Demon and Ecological Appreciation: the AI reveals the first cards
+ * offered (the first of each name where the names must differ, or none when too few names are left for an exact
+ * search), which is as good a pick as any without deck evaluation.
  */
 @Slf4j
 class IntuitionSearchChoiceAiStrategy
@@ -39,7 +39,7 @@ class IntuitionSearchChoiceAiStrategy
                 chosen.add(card.getId());
             }
         }
-        if (interaction.requireDifferentNames() && chosen.size() < interaction.count()) {
+        if (interaction.requireDifferentNames() && !interaction.upTo() && chosen.size() < interaction.count()) {
             chosen.clear();
         }
         log.info("AI: Finding {} cards in a library search in game {}", chosen.size(), ctx.gameId());

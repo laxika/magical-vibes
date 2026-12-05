@@ -149,10 +149,6 @@ public class InteractionPromptProjectionRegistry {
                 this::projectTurtlesForeverSearchChoice);
         register(PendingInteraction.TurtlesForeverOpponentChoice.class,
                 this::projectTurtlesForeverOpponentChoice);
-        register(PendingInteraction.EcologicalAppreciationSearchChoice.class,
-                this::projectEcologicalAppreciationSearchChoice);
-        register(PendingInteraction.EcologicalAppreciationOpponentChoice.class,
-                this::projectEcologicalAppreciationOpponentChoice);
         register(PendingInteraction.VerdantMasterySearchChoice.class,
                 this::projectVerdantMasterySearchChoice);
         register(PendingInteraction.VerdantMasteryLandChoice.class,
@@ -833,9 +829,12 @@ public class InteractionPromptProjectionRegistry {
                 new ArrayList<>(interaction.validCardIds()),
                 cardViews(interaction.pool()),
                 interaction.count(),
-                "Search your library for " + (interaction.requireDifferentNames() ? "exactly " : "")
-                        + interaction.count() + " cards" + (interaction.requireDifferentNames()
-                        ? " with different names (or none)" : "") + " to reveal.");
+                "Search your library" + (interaction.graveyardCardIds().isEmpty() ? "" : " and graveyard")
+                        + " for " + (interaction.upTo() ? "up to " : interaction.requireDifferentNames()
+                        ? "exactly " : "") + interaction.count() + " cards"
+                        + (interaction.requireDifferentNames() ? " with different names" : "")
+                        + (interaction.requireDifferentNames() && !interaction.upTo() ? " (or none)" : "")
+                        + " to reveal.");
     }
 
     private InteractionPromptMessage projectTurtlesForeverSearchChoice(
@@ -857,25 +856,6 @@ public class InteractionPromptProjectionRegistry {
                 "Choose two cards to put into "
                         + gameData.playerIdToName.get(interaction.controllerId())
                         + "'s hand. Shuffle the rest into their library.");
-    }
-
-    private InteractionPromptMessage projectEcologicalAppreciationSearchChoice(
-            GameData gameData, PendingInteraction.EcologicalAppreciationSearchChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                cardViews(interaction.pool()),
-                Math.min(4, interaction.pool().size()),
-                "Choose up to four creature cards with different names and mana value "
-                        + interaction.maxManaValue() + " or less to reveal.");
-    }
-
-    private InteractionPromptMessage projectEcologicalAppreciationOpponentChoice(
-            GameData gameData, PendingInteraction.EcologicalAppreciationOpponentChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                cardViews(interaction.cards()),
-                2,
-                "Choose two cards to shuffle into the library. Put the rest onto the battlefield.");
     }
 
     private InteractionPromptMessage projectVerdantMasterySearchChoice(

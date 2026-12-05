@@ -23,8 +23,6 @@ public final class AiInteractionStrategies {
         register(new ScryAiStrategy());
         register(new HandTopBottomChoiceAiStrategy());
         register(new HandBottomExileChoiceAiStrategy());
-        register(new EcologicalAppreciationSearchChoiceAiStrategy());
-        register(new EcologicalAppreciationOpponentChoiceAiStrategy());
         register(new VerdantMasterySearchChoiceAiStrategy());
         register(new VerdantMasteryLandChoiceAiStrategy());
         register(new PutCardsFromHandOnLibraryCardChoiceAiStrategy());

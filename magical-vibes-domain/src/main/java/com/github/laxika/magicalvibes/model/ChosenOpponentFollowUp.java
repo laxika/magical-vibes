@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -30,15 +29,6 @@ public sealed interface ChosenOpponentFollowUp {
 
     /** Hostile Negotiations: the pile turned face up, before an opponent chooses a pile (the piles stay queued). */
     record HostileNegotiationsPiles(boolean pile1FaceUp) implements ChosenOpponentFollowUp {}
-
-    /** Ecological Appreciation: the revealed cards, before an opponent chooses two of them. */
-    record EcologicalAppreciationReveal(UUID controllerId, List<Card> revealedCards, Set<UUID> graveyardCardIds)
-            implements ChosenOpponentFollowUp {
-        public EcologicalAppreciationReveal {
-            revealedCards = List.copyOf(revealedCards);
-            graveyardCardIds = Set.copyOf(graveyardCardIds);
-        }
-    }
 
     /** Threats Undetected: the revealed cards, before an opponent chooses two of them. */
     record ThreatsUndetectedReveal(UUID controllerId, List<Card> revealedCards) implements ChosenOpponentFollowUp {

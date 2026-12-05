@@ -85,8 +85,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.IntuitionSearchChoice,
         PendingInteraction.TurtlesForeverSearchChoice,
         PendingInteraction.TurtlesForeverOpponentChoice,
-        PendingInteraction.EcologicalAppreciationSearchChoice,
-        PendingInteraction.EcologicalAppreciationOpponentChoice,
         PendingInteraction.VerdantMasterySearchChoice,
         PendingInteraction.VerdantMasteryLandChoice,
         PendingInteraction.GuidedPassageChoice,
@@ -186,52 +184,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return InteractionOptions.UNENUMERATED;
-        }
-    }
-
-    record EcologicalAppreciationSearchChoice(UUID playerId, java.util.List<Card> pool,
-                                               int maxManaValue, UUID decisionPlayerId)
-            implements PendingInteraction {
-        public EcologicalAppreciationSearchChoice {
-            pool = java.util.List.copyOf(pool);
-        }
-
-        public java.util.List<UUID> validCardIds() {
-            return pool.stream().map(Card::getId).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return decisionPlayerId != null ? decisionPlayerId : playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), 0, Math.min(4, pool.size()));
-        }
-    }
-
-    record EcologicalAppreciationOpponentChoice(UUID playerId, UUID controllerId,
-                                                 java.util.List<Card> cards,
-                                                 java.util.Set<UUID> graveyardCardIds)
-            implements PendingInteraction {
-        public EcologicalAppreciationOpponentChoice {
-            cards = java.util.List.copyOf(cards);
-            graveyardCardIds = java.util.Set.copyOf(graveyardCardIds);
-        }
-
-        public java.util.List<UUID> validCardIds() {
-            return cards.stream().map(Card::getId).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), 2, 2);
         }
     }
 
@@ -1949,17 +1901,26 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /**
-     * The search of {@code IntuitionEffect} (Intuition, Burning-Rune Demon): the searcher picks {@code count} cards
-     * from {@code pool} (what of their library may be found) to reveal; with {@code requireDifferentNames} the cards
-     * have different names and none may be found instead. The found cards stay in the library for the steps that
-     * follow.
+     * The search of {@code IntuitionEffect} (Intuition, Burning-Rune Demon, Ecological Appreciation): the searcher
+     * picks {@code count} cards from {@code pool} (what of their library, and of their graveyard for the cards
+     * {@code graveyardCardIds} names, may be found) to reveal; with {@code requireDifferentNames} the cards have
+     * different names and none may be found instead; with {@code upTo} any number up to {@code count}. The found cards
+     * stay where they are for the steps that follow.
      */
     record IntuitionSearchChoice(UUID playerId, java.util.List<Card> pool, int count,
-                                 boolean requireDifferentNames, UUID decisionPlayerId)
+                                 boolean requireDifferentNames, UUID decisionPlayerId, boolean upTo,
+                                 java.util.Set<UUID> graveyardCardIds)
             implements PendingInteraction {
 
         public IntuitionSearchChoice {
             pool = java.util.List.copyOf(pool);
+            graveyardCardIds = java.util.Set.copyOf(graveyardCardIds);
+        }
+
+        /** A search of the library alone for exactly {@code count} cards. */
+        public IntuitionSearchChoice(UUID playerId, java.util.List<Card> pool, int count,
+                                     boolean requireDifferentNames, UUID decisionPlayerId) {
+            this(playerId, pool, count, requireDifferentNames, decisionPlayerId, false, java.util.Set.of());
         }
 
         /** The selectable card IDs, in begin-time pool order. */
@@ -1975,7 +1936,8 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
 
         @Override
         public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), requireDifferentNames ? 0 : count, count);
+            return new InteractionOptions.MultiCardPick(validCardIds(), requireDifferentNames || upTo ? 0 : count,
+                    count);
         }
     }
 

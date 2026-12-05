@@ -56,7 +56,11 @@ public class IntuitionSearchChoiceInteractionHandler
         if (cardIds == null) {
             cardIds = List.of();
         }
-        if (interaction.requireDifferentNames()
+        if (interaction.upTo()) {
+            if (cardIds.size() > interaction.count()) {
+                throw new IllegalStateException("Must choose at most " + interaction.count() + " cards");
+            }
+        } else if (interaction.requireDifferentNames()
                 ? !cardIds.isEmpty() && cardIds.size() != interaction.count()
                 : cardIds.size() != interaction.count()) {
             throw new IllegalStateException("Must choose exactly " + interaction.count() + " cards"

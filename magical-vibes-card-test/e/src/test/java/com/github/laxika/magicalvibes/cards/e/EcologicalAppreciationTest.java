@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.a.AvenMindcensor;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.m.MindlockOrb;
 import com.github.laxika.magicalvibes.cards.o.OppositionAgent;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.r.RagingGoblin;
@@ -22,7 +23,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({EcologicalAppreciation.class, GrizzlyBears.class, LlanowarElves.class,
-        Ornithopter.class, RagingGoblin.class, Shock.class, AvenMindcensor.class, OppositionAgent.class})
+        Ornithopter.class, RagingGoblin.class, Shock.class, AvenMindcensor.class, OppositionAgent.class,
+        MindlockOrb.class})
 class EcologicalAppreciationTest extends BaseCardTest {
 
     @Test
@@ -35,14 +37,14 @@ class EcologicalAppreciationTest extends BaseCardTest {
         Card spell = new EcologicalAppreciation();
         setUpAndCast(spell, 2, List.of(bears, elves, goblin), List.of(ornithopter));
 
-        PendingInteraction.EcologicalAppreciationSearchChoice search =
-                gd.interaction.activeInteraction(PendingInteraction.EcologicalAppreciationSearchChoice.class);
+        PendingInteraction.IntuitionSearchChoice search =
+                gd.interaction.activeInteraction(PendingInteraction.IntuitionSearchChoice.class);
         assertThat(search.pool()).containsExactly(bears, elves, goblin, ornithopter);
 
         harness.handleMultipleCardsChosen(player1,
                 List.of(bears.getId(), elves.getId(), goblin.getId(), ornithopter.getId()));
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.EcologicalAppreciationOpponentChoice.class);
+                .isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
 
         harness.handleMultipleCardsChosen(player2, List.of(bears.getId(), goblin.getId()));
 
@@ -73,9 +75,7 @@ class EcologicalAppreciationTest extends BaseCardTest {
         assertThat(opponentChoice.validPlayerIds()).containsExactlyInAnyOrder(player2.getId(), player3.getId());
         harness.handlePermanentChosen(player1, player3.getId());
 
-        assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.EcologicalAppreciationOpponentChoice.class).playerId())
-                .isEqualTo(player3.getId());
+        assertThat(gd.interaction.activeInteraction().decidingPlayerId()).isEqualTo(player3.getId());
         harness.handleMultipleCardsChosen(player3, List.of(bears.getId(), goblin.getId()));
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -92,7 +92,7 @@ class EcologicalAppreciationTest extends BaseCardTest {
         setUpAndCast(new EcologicalAppreciation(), 1, List.of(goblin, shock), List.of(elves));
 
         assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.EcologicalAppreciationSearchChoice.class).pool())
+                PendingInteraction.IntuitionSearchChoice.class).pool())
                 .containsExactly(goblin, elves);
 
         harness.handleMultipleCardsChosen(player1, List.of(goblin.getId(), elves.getId()));
@@ -161,7 +161,7 @@ class EcologicalAppreciationTest extends BaseCardTest {
         setUpAndCast(spell, 0, List.of(ornithopter, bears), List.of(elves));
 
         assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.EcologicalAppreciationSearchChoice.class).pool())
+                PendingInteraction.IntuitionSearchChoice.class).pool())
                 .containsExactly(ornithopter);
         harness.handleMultipleCardsChosen(player1, List.of(ornithopter.getId()));
 
@@ -198,7 +198,7 @@ class EcologicalAppreciationTest extends BaseCardTest {
                 List.of(graveyardCreature));
 
         assertThat(gd.interaction.activeInteraction(
-                PendingInteraction.EcologicalAppreciationSearchChoice.class).pool())
+                PendingInteraction.IntuitionSearchChoice.class).pool())
                 .containsExactly(topCreature, graveyardCreature);
     }
 
@@ -216,6 +216,51 @@ class EcologicalAppreciationTest extends BaseCardTest {
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(bears);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(bears, spell);
         assertThat(gd.exilePlayPermissionHolder(bears.getId())).isEqualTo(player2.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A chosen graveyard card is shuffled into the library and an unchosen library card enters")
+    void chosenGraveyardCardIsShuffledIntoLibrary() {
+        Card bears = new GrizzlyBears();
+        Card elves = new LlanowarElves();
+        Card goblin = new RagingGoblin();
+        setUpAndCast(new EcologicalAppreciation(), 2, List.of(bears), List.of(elves, goblin));
+
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), elves.getId(), goblin.getId()));
+        harness.handleMultipleCardsChosen(player2, List.of(elves.getId(), goblin.getId()));
+
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(elves, goblin);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .extracting(permanent -> permanent.getCard().getId()).containsExactly(bears.getId());
+    }
+
+    @Test
+    @DisplayName("When the library can't be searched, the graveyard is still searched")
+    void graveyardIsSearchedWhenLibrarySearchIsPrevented() {
+        harness.addToBattlefield(player2, new MindlockOrb());
+        Card bears = new GrizzlyBears();
+        Card elves = new LlanowarElves();
+        setUpAndCast(new EcologicalAppreciation(), 2, List.of(bears), List.of(elves));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.IntuitionSearchChoice.class).pool())
+                .containsExactly(elves);
+    }
+
+    @Test
+    @DisplayName("Opposition Agent also exiles the cards found in the graveyard")
+    void oppositionAgentExilesGraveyardCardsFoundToo() {
+        harness.addToBattlefield(player2, new OppositionAgent());
+        Card bears = new GrizzlyBears();
+        Card elves = new LlanowarElves();
+        setUpAndCast(new EcologicalAppreciation(), 2, List.of(bears), List.of(elves));
+
+        harness.handleMultipleCardsChosen(player2, List.of(bears.getId(), elves.getId()));
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(elves);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(bears, elves);
+        assertThat(gd.exilePlayPermissionHolder(elves.getId())).isEqualTo(player2.getId());
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
     }
 

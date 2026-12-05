@@ -420,8 +420,13 @@ public record ExileCardsEffect(
 
     /** Exiles up to one card from any graveyard and tracks it with the source permanent. */
     public static ExileCardsEffect upToOneTargetFromAnyGraveyardWithSource() {
+        return upToOneTargetFromAnyGraveyardWithSource(null);
+    }
+
+    /** "Exile up to one target [filter] card from a graveyard", tracked with the source permanent. */
+    public static ExileCardsEffect upToOneTargetFromAnyGraveyardWithSource(CardPredicate filter) {
         return new ExileCardsEffect(1, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD,
-                null, false, true, false, null, false, true);
+                filter, false, true, false, null, false, true);
     }
 
     /**

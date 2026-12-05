@@ -1,9 +1,12 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -15,9 +18,9 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({TheSpotLivingPortal.class, FountainOfYouth.class, GrizzlyBears.class, HillGiant.class})
+@CardUsed({TheSpotLivingPortal.class, FountainOfYouth.class, GrizzlyBears.class, HillGiant.class, Forest.class,
+        Shock.class})
 class TheSpotLivingPortalTest extends BaseCardTest {
 
     @Test
@@ -28,8 +31,8 @@ class TheSpotLivingPortalTest extends BaseCardTest {
         TheSpotLivingPortal spot = castSpot();
         UUID graveyardTargetId = gd.playerGraveyards.get(player2.getId()).getFirst().getId();
 
-        harness.handleMultipleCardsChosen(player1,
-                List.of(battlefieldTarget.getCard().getId(), graveyardTargetId));
+        harness.handlePermanentChosen(player1, battlefieldTarget.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(graveyardTargetId));
         harness.passBothPriorities();
 
         Permanent spotPermanent = findPermanentByCardId(spot.getId());
@@ -60,7 +63,7 @@ class TheSpotLivingPortalTest extends BaseCardTest {
     void etbAllowsNoTargets() {
         TheSpotLivingPortal spot = castSpot();
 
-        harness.handleMultipleCardsChosen(player1, List.of());
+        harness.handlePermanentChosen(player1, player1.getId());
         harness.passBothPriorities();
 
         assertThat(findPermanentByCardId(spot.getId())).isNotNull();
@@ -68,26 +71,32 @@ class TheSpotLivingPortalTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("The ETB allows at most one target from each zone")
-    void etbAllowsAtMostOneTargetFromEachZone() {
-        Permanent firstTarget = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
-        Permanent secondTarget = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+    @DisplayName("Only nonland permanents and nonland permanent cards in graveyards can be targeted")
+    void targetsOnlyNonlandPermanentsAndNonlandPermanentCards() {
+        Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
+        Permanent artifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
+        HillGiant creatureCard = new HillGiant();
+        harness.setGraveyard(player2, List.of(new Forest(), new Shock(), creatureCard));
         castSpot();
 
-        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
-                List.of(firstTarget.getCard().getId(), secondTarget.getCard().getId())))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("battlefield");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .contains(artifact.getId())
+                .doesNotContain(land.getId());
+        harness.handlePermanentChosen(player1, artifact.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validCardIds())
+                .containsExactly(creatureCard.getId());
     }
 
     @Test
+    @DisplayName("A permanent target that died in response isn't exiled from the graveyard; the card target still is")
     void battlefieldTargetThatDiesInResponseIsNotExiledFromGraveyard() {
         Permanent battlefieldTarget = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         HillGiant graveyardTarget = new HillGiant();
         harness.setGraveyard(player2, List.of(graveyardTarget));
         castSpot();
-        harness.handleMultipleCardsChosen(player1,
-                List.of(battlefieldTarget.getCard().getId(), graveyardTarget.getId()));
+        harness.handlePermanentChosen(player1, battlefieldTarget.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(graveyardTarget.getId()));
 
         harness.getPermanentRemovalService().removePermanentToGraveyard(gd, battlefieldTarget);
         harness.passBothPriorities();
@@ -101,11 +110,13 @@ class TheSpotLivingPortalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A graveyard card alone is exiled and returned to its owner's hand when The Spot dies")
     void graveyardOnlyTargetIsExiledAndReturned() {
         HillGiant target = new HillGiant();
         harness.setGraveyard(player1, List.of(target));
         TheSpotLivingPortal spot = castSpot();
-        harness.handleMultipleCardsChosen(player1, List.of(target.getId()));
+        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(target.getId()));
         harness.passBothPriorities();
 
         Permanent spotPermanent = findPermanentByCardId(spot.getId());
@@ -119,10 +130,11 @@ class TheSpotLivingPortalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The exiled cards stay exiled when The Spot left its graveyard before the death ability resolves")
     void exiledCardsStayExiledWhenSpotLeavesGraveyardBeforeDeathAbilityResolves() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
         TheSpotLivingPortal spot = castSpot();
-        harness.handleMultipleCardsChosen(player1, List.of(target.getCard().getId()));
+        harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         Permanent spotPermanent = findPermanentByCardId(spot.getId());
 
@@ -139,9 +151,10 @@ class TheSpotLivingPortalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Spot can exile itself, which is no death")
     void spotCanTargetItselfWithoutTriggeringDeathAbility() {
         TheSpotLivingPortal spot = castSpot();
-        harness.handleMultipleCardsChosen(player1, List.of(spot.getId()));
+        harness.handlePermanentChosen(player1, findPermanentByCardId(spot.getId()).getId());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).extracting(permanent -> permanent.getCard().getId())
@@ -156,7 +169,7 @@ class TheSpotLivingPortalTest extends BaseCardTest {
     void doesNothingAfterLeavingTheGraveyardAndComingBack() {
         Permanent battlefieldTarget = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
         TheSpotLivingPortal spot = castSpot();
-        harness.handleMultipleCardsChosen(player1, List.of(battlefieldTarget.getCard().getId()));
+        harness.handlePermanentChosen(player1, battlefieldTarget.getId());
         harness.passBothPriorities();
 
         Permanent spotPermanent = findPermanentByCardId(spot.getId());
