@@ -140,7 +140,6 @@ class DreadfulApathyTest extends BaseCardTest {
 
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(aura), null, null);
         harness.castAndResolveInstant(player1, 0, aura.getId());
-        harness.handlePermanentChosen(player1, destination.getId());
         assertThat(aura.getAttachedTo()).isEqualTo(destination.getId());
         harness.passBothPriorities();
 

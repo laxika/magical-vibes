@@ -833,7 +833,6 @@ public class TargetPolarityClassifier {
             entry("FightEffect", TargetPolarity.HARMFUL),
             // Perpetually granted by Traumatic Prank.
             entry("CantBlockEffect", TargetPolarity.HARMFUL),
-            entry("GainControlOfTargetAuraEffect", TargetPolarity.HARMFUL),
             entry("GainControlOfTargetUntilRansomEffect", TargetPolarity.HARMFUL),
             entry("LockTargetPermanentEffect", TargetPolarity.HARMFUL),
             entry("LoseAllCreatureTypesEffect", TargetPolarity.HARMFUL),

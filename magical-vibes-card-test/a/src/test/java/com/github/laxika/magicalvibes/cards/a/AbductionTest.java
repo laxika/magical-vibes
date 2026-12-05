@@ -163,7 +163,6 @@ class AbductionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AuraGraft()));
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castAndResolveInstant(player1, 0, aura.getId());
-        harness.handlePermanentChosen(player1, replacement.getId());
         resolveAllTriggers();
 
         assertThat(original.isTapped()).isTrue();

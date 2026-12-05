@@ -101,7 +101,7 @@ on what the mana may pay for.
 | Targeted burn | `s/Shock.java` | SPELL DealDamageEffect (targeting auto-derived) |
 | Random-discard burn | `s/SonicBurst.java` | SPELL `DiscardRandomCardCost` + `DealDamageEffect.toAnyTarget(4)`; the random discard is paid automatically before the spell is put on the stack |
 | Burn creature + controller | `c/ChandrasOutrage.java` | DealDamageEffect + DealDamageEffect.to(Subjects.controllerOf(Subjects.target()), 2) |
-| Two-target choice burn + block restriction | `t/TrialOfAgony.java` | Two opponent-creature target groups with `MultiTargetConstraint.CONTROLLED_BY_FIRST_TARGET` + `DealDamageToOneOfTwoTargetCreaturesThenOtherCantBlockEffect(5)` |
+| Two-target choice burn + block restriction | `t/TrialOfAgony.java` | Two opponent-creature target groups with `MultiTargetConstraint.CONTROLLED_BY_FIRST_TARGET` + `ChoosePermanentsEffect.exactly(1, allTargets()).chosenBy(controllerOf(allTargets()))` + `DealDamageEffect.to(thisWay(CHOOSE), 5)` + `CantBlockThisTurnEffect(except(allTargets(), thisWay(CHOOSE)))` |
 | Burn player/PW + delayed "pay or take more" | `q/QuenchableFire.java` | DealDamageEffect.toTargetPlayerOrPlaneswalker(3) + RegisterDamageAtNextUpkeepUnlessPaysEffect(3, "{U}") — 3 damage now, then 3 more at the caster's next upkeep (a delayed triggered ability) unless the target's controller paid {U} before that upkeep with the `payDelayedTriggerCost` special action. Registrar piggybacks on the damage target |
 | Uncounterable + unpreventable burn | `c/Combust.java` | STATIC CantBeCounteredEffect + DealDamageEffect.toTargetCreature(5).unpreventable() + PermanentColorInPredicate target filter |
 | X burn | `b/Blaze.java` | DealDamageEffect.toAnyTarget(new XValue()) |

@@ -108,7 +108,6 @@ class AquitectsDefensesTest extends BaseCardTest {
                 .findFirst().orElseThrow();
 
         harness.castAndResolveInstant(player1, 0, aura.getId());
-        harness.handlePermanentChosen(player1, destination.getId());
         assertThat(aura.getAttachedTo()).isEqualTo(destination.getId());
         harness.passBothPriorities();
 

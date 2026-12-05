@@ -105,7 +105,6 @@ class GiltLeafsEmbraceTest extends BaseCardTest {
         Permanent aura = findPermanent(player1, "Gilt-Leaf's Embrace");
         harness.castInstant(player1, 0, aura.getId());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, newHost.getId());
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, original)).isEqualTo(2);

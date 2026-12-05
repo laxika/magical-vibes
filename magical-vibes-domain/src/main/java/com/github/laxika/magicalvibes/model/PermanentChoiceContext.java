@@ -153,8 +153,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
     record Teach() implements PermanentChoiceContext {}
 
-    record AuraGraft(UUID auraPermanentId) implements PermanentChoiceContext {}
-
     /**
      * Stonehewer Giant and Quest for the Holy Relic: attach the just-placed Equipment
      * {@code equipmentPermanentId} to the chosen creature. When {@code shuffleLibraryAfterAttach} is set,
@@ -215,10 +213,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             this(auraPermanentId, false);
         }
     }
-
-    /** Simic Guildmage: move the targeted Aura to another permanent controlled by its host's controller. */
-    record AttachTargetAuraToAnotherPermanentWithSameController(UUID auraPermanentId)
-            implements PermanentChoiceContext {}
 
     /** Legend rule: {@code candidateIds} are the non-exempt same-named legends; all but the kept one leave. */
     record LegendRule(String cardName, List<UUID> candidateIds) implements PermanentChoiceContext {
@@ -508,12 +502,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             UUID sourcePermanentId,
             String sourceCardName
     ) implements PermanentChoiceContext {}
-
-    /** Trial of Agony: the targeted creatures' controller picks which one receives damage; the
-     *  other one can't block this turn. */
-    record DealDamageToOneOfTwoThenOtherCantBlock(UUID choosingPlayerId, Card sourceCard, UUID controllerId,
-                                                  UUID firstPermanentId, UUID secondPermanentId, int damage)
-            implements PermanentChoiceContext {}
 
     /** Pack hunt (Master of the Wild Hunt): the controller of the creature that is dividing its damage
      *  assigns that damage one point at a time among {@code hunterIds}; {@code assigned} holds the

@@ -496,8 +496,6 @@ public class PermanentChoiceHandlerService {
             battlefieldHandler.handleAttachEquipmentToCreature(gameData, permanentId, attachEquip);
         } else if (context instanceof PermanentChoiceContext.AttachSacrificedEquipmentToTarget attachEquip) {
             battlefieldHandler.handleAttachSacrificedEquipmentToTarget(gameData, permanentId, attachEquip);
-        } else if (context instanceof PermanentChoiceContext.AuraGraft auraGraft) {
-            battlefieldHandler.handleAuraGraft(gameData, permanentId, auraGraft);
         } else if (context instanceof PermanentChoiceContext.InventoryManagementAttachment attachmentChoice) {
             inventoryManagementEffectHandler.completeCreatureChoice(gameData, permanentId, attachmentChoice);
         } else if (context instanceof PermanentChoiceContext.PermanentAuctionAuraHost auctionHost) {
@@ -507,12 +505,8 @@ public class PermanentChoiceHandlerService {
                     gameData, permanentId, attachAura);
         } else if (context instanceof PermanentChoiceContext.AttachTargetAuraToAnotherPermanentOfSameType attachAura) {
             battlefieldHandler.handleAttachTargetAuraToAnotherPermanentOfSameType(gameData, permanentId, attachAura);
-        } else if (context instanceof PermanentChoiceContext.AttachTargetAuraToAnotherPermanentWithSameController attachAura) {
-            battlefieldHandler.handleAttachTargetAuraToAnotherPermanentWithSameController(gameData, permanentId, attachAura);
         } else if (context instanceof PermanentChoiceContext.LegendRule legendRule) {
             battlefieldHandler.handleLegendRule(gameData, playerId, permanentId, legendRule);
-        } else if (context instanceof PermanentChoiceContext.DealDamageToOneOfTwoThenOtherCantBlock dealDamage) {
-            battlefieldHandler.handleDealDamageToOneOfTwoThenOtherCantBlock(gameData, permanentId, dealDamage);
         } else if (context instanceof PermanentChoiceContext.PackHuntDamageAssignment packHunt) {
             battlefieldHandler.handlePackHuntDamageAssignment(gameData, permanentId, packHunt);
         } else if (context instanceof PermanentChoiceContext.CannibalizeChoice cannibalize) {

@@ -271,6 +271,19 @@ public class CreatureControlService {
         for (ControlChange change : changes) {
             moveControl(gameData, change.permanent(), change.previousControllerId(), change.newControllerId());
         }
+        // An Aura's "you control enchanted creature" is the Aura's controller's from the moment the Aura changes
+        // control (CR 611.3a, 613.1b), so the permanents the moved ones are attached to are recomputed with them.
+        List<Permanent> hosts = new ArrayList<>();
+        for (ControlChange change : changes) {
+            UUID hostId = change.permanent().getAttachedTo();
+            Permanent host = hostId == null ? null : gameQueryService.findPermanentById(gameData, hostId);
+            if (host != null && !hosts.contains(host)) {
+                hosts.add(host);
+            }
+        }
+        if (!hosts.isEmpty()) {
+            recomputeControls(gameData, hosts);
+        }
     }
 
     private record ControlChange(Permanent permanent, UUID previousControllerId, UUID newControllerId) {

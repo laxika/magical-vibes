@@ -124,7 +124,6 @@ class WaterknotTest extends BaseCardTest {
         assertThat(originalCreature.isTapped()).isFalse();
         Permanent aura = findPermanent(player1, "Waterknot");
         harness.castAndResolveInstant(player1, 0, aura.getId());
-        harness.handlePermanentChosen(player1, newCreature.getId());
         assertThat(aura.getAttachedTo()).isEqualTo(newCreature.getId());
 
         harness.passBothPriorities();

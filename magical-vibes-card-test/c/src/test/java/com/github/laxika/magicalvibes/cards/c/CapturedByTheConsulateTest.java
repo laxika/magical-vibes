@@ -180,7 +180,6 @@ class CapturedByTheConsulateTest extends BaseCardTest {
         harness.castInstant(player2, 0, originalTarget.getId());
 
         harness.castAndResolveInstant(player1, 0, aura.getId());
-        harness.handlePermanentChosen(player1, currentlyEnchanted.getId());
         assertThat(aura.getAttachedTo()).isEqualTo(currentlyEnchanted.getId());
         resolveAllTriggers();
 

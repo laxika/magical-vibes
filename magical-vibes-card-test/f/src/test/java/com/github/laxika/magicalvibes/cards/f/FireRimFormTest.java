@@ -125,7 +125,6 @@ class FireRimFormTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, original, Keyword.FIRST_STRIKE)).isFalse();
 
         harness.castAndResolveInstant(player1, 0, aura.getId());
-        harness.handlePermanentChosen(player1, replacement.getId());
         resolveAllTriggers();
 
         assertThat(aura.getAttachedTo()).isEqualTo(replacement.getId());

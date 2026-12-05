@@ -126,7 +126,6 @@ class EnchantedRiversGraspTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player2, 0, aura.getId());
-        harness.handlePermanentChosen(player2, newHost.getId());
         harness.passBothPriorities();
 
         assertThat(original.isTapped()).isFalse();

@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.cards.p.Persuasion;
 import com.github.laxika.magicalvibes.cards.u.UnholyStrength;
 import com.github.laxika.magicalvibes.cards.t.TrollAscetic;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -51,7 +50,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 })
 class AuraGraftTest extends BaseCardTest {
 
-    // ===== Casting =====
 
     @Test
     @DisplayName("Casting Aura Graft targeting an aura puts it on the stack")
@@ -70,7 +68,6 @@ class AuraGraftTest extends BaseCardTest {
         assertThat(entry.getTargetId()).isEqualTo(aura.getId());
     }
 
-    // ===== Target validation =====
 
     @Test
     @DisplayName("Cannot target a creature with Aura Graft")
@@ -141,13 +138,13 @@ class AuraGraftTest extends BaseCardTest {
                 .hasMessageContaining("Aura attached to a permanent");
     }
 
-    // ===== Resolution: gain control + reattach =====
 
     @Test
     @DisplayName("Resolving gains control of opponent's aura and prompts reattachment")
     void resolvingGainsControlAndPromptsReattachment() {
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
         Permanent aura = addAuraAttachedTo(player2, new HolyStrength(), opponentCreature);
+        addCreatureReady(player1, new GrizzlyBears());
         addCreatureReady(player1, new GrizzlyBears());
 
         harness.setHand(player1, List.of(new AuraGraft()));
@@ -162,8 +159,6 @@ class AuraGraftTest extends BaseCardTest {
         // Should prompt for permanent choice to reattach
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId()).isEqualTo(player1.getId());
-        assertThat(gd.interaction.permanentChoiceContext()).isInstanceOf(PermanentChoiceContext.AuraGraft.class);
-        assertThat(((PermanentChoiceContext.AuraGraft) gd.interaction.permanentChoiceContext()).auraPermanentId()).isEqualTo(aura.getId());
     }
 
     @Test
@@ -172,6 +167,7 @@ class AuraGraftTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
         Permanent aura = addAuraAttachedTo(player2, new HolyStrength(), opponentCreature);
         Permanent myCreature = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
 
         harness.setHand(player1, List.of(new AuraGraft()));
         harness.addMana(player1, ManaColor.BLUE, 2);
@@ -185,7 +181,6 @@ class AuraGraftTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, myCreature.getId());
 
         assertThat(aura.getAttachedTo()).isEqualTo(myCreature.getId());
-        assertThat(gd.interaction.permanentChoiceContext()).isNull();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         assertThat(gd.pendingEffectResolutionEntry).isNull();
         assertThat(harness.getConn1().getMessagesContaining("\"type\":\"GAME_STATE\"")).hasSize(1);
@@ -198,6 +193,7 @@ class AuraGraftTest extends BaseCardTest {
         Permanent opponentCreature1 = addCreatureReady(player2, new GrizzlyBears());
         Permanent opponentCreature2 = addCreatureReady(player2, new GrizzlyBears());
         Permanent aura = addAuraAttachedTo(player2, new Pacifism(), opponentCreature1);
+        addCreatureReady(player1, new GrizzlyBears());
 
         harness.setHand(player1, List.of(new AuraGraft()));
         harness.addMana(player1, ManaColor.BLUE, 2);
@@ -215,6 +211,7 @@ class AuraGraftTest extends BaseCardTest {
     void reattachingControlAuraTransfersControl() {
         Permanent originalCreature = addCreatureReady(player1, new GrizzlyBears());
         Permanent destinationCreature = addCreatureReady(player2, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -255,6 +252,7 @@ class AuraGraftTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
         Permanent aura = addAuraAttachedTo(player2, new HolyStrength(), opponentCreature);
         Permanent myCreature = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
 
         harness.setHand(player1, List.of(new AuraGraft()));
         harness.addMana(player1, ManaColor.BLUE, 2);
@@ -278,9 +276,8 @@ class AuraGraftTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         harness.castAndResolveInstant(player1, 0, aura.getId());
-        harness.handlePermanentChosen(player1, myCreature.getId());
 
-        // Holy Strength gives +1/+2, Grizzly Bears is 2/2 → should be 3/4
+        // The only other creature is the new host, chosen unasked. Holy Strength gives +1/+2, Grizzly Bears is 2/2 → should be 3/4
         assertThat(harness.getGameQueryService().getEffectivePower(gd, myCreature)).isEqualTo(3);
         assertThat(harness.getGameQueryService().getEffectiveToughness(gd, myCreature)).isEqualTo(4);
 
@@ -289,7 +286,6 @@ class AuraGraftTest extends BaseCardTest {
         assertThat(harness.getGameQueryService().getEffectiveToughness(gd, opponentCreature)).isEqualTo(2);
     }
 
-    // ===== Aura's enchant restriction respected on reattach =====
 
     @Test
     @DisplayName("Land-enchanting aura can only be reattached to a land")
@@ -298,6 +294,7 @@ class AuraGraftTest extends BaseCardTest {
         Permanent aura = addAuraAttachedTo(player2, new EvilPresence(), sourceLand);
         Permanent creature = addCreatureReady(player2, new GrizzlyBears());
         Permanent otherLand = harness.addToBattlefieldAndReturn(player1, new Island());
+        harness.addToBattlefield(player1, new Island());
 
         harness.setHand(player1, List.of(new AuraGraft()));
         harness.addMana(player1, ManaColor.BLUE, 2);
@@ -318,6 +315,7 @@ class AuraGraftTest extends BaseCardTest {
         Permanent aura = addAuraAttachedTo(player2, new UnholyStrength(), opponentCreature);
         Permanent protectedCreature = addCreatureReady(player1, new PaladinEnVec());
         Permanent legalCreature = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
 
         harness.setHand(player1, List.of(new AuraGraft()));
         harness.addMana(player1, ManaColor.BLUE, 2);
@@ -329,13 +327,13 @@ class AuraGraftTest extends BaseCardTest {
                 .doesNotContain(protectedCreature.getId());
     }
 
-    // ===== Self-targeting (own aura) =====
 
     @Test
     @DisplayName("Can target own aura and reattach to different creature")
     void canTargetOwnAura() {
         Permanent myCreature1 = addCreatureReady(player1, new GrizzlyBears());
         Permanent myCreature2 = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
         Permanent aura = addAuraAttachedTo(player1, new HolyStrength(), myCreature1);
 
         harness.setHand(player1, List.of(new AuraGraft()));
@@ -354,7 +352,6 @@ class AuraGraftTest extends BaseCardTest {
         assertThat(aura.getAttachedTo()).isEqualTo(myCreature2.getId());
     }
 
-    // ===== No other valid creature: aura stays =====
 
     @Test
     @DisplayName("When only one creature exists, aura stays attached (no reattachment prompt)")
@@ -372,16 +369,11 @@ class AuraGraftTest extends BaseCardTest {
 
         // No permanent choice should be prompted (only creature is the current target)
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
-        assertThat(gd.interaction.permanentChoiceContext()).isNull();
 
-        // Aura stays attached to the same creature
+        // Aura stays attached to the same creature, and player1 still controls it (its ruling)
         assertThat(aura.getAttachedTo()).isEqualTo(opponentCreature.getId());
-
-        // Log should mention it stays attached
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("stays attached"));
     }
 
-    // ===== Fizzle =====
 
     @Test
     @DisplayName("Aura Graft fizzles if target aura is removed before resolution")
@@ -416,18 +408,18 @@ class AuraGraftTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
 
         harness.castAndResolveInstant(player1, 0, aura.getId());
-        harness.handlePermanentChosen(player1, myCreature.getId());
 
+        assertThat(aura.getAttachedTo()).isEqualTo(myCreature.getId());
         harness.assertInGraveyard(player1, "Aura Graft");
     }
 
-    // ===== Validation errors for permanent choice =====
 
     @Test
     @DisplayName("Cannot choose invalid permanent during reattachment")
     void cannotChooseInvalidPermanent() {
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
         Permanent aura = addAuraAttachedTo(player2, new HolyStrength(), opponentCreature);
+        addCreatureReady(player1, new GrizzlyBears());
         addCreatureReady(player1, new GrizzlyBears());
 
         harness.setHand(player1, List.of(new AuraGraft()));
@@ -446,6 +438,7 @@ class AuraGraftTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
         Permanent aura = addAuraAttachedTo(player2, new HolyStrength(), opponentCreature);
         Permanent myCreature = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
 
         harness.setHand(player1, List.of(new AuraGraft()));
         harness.addMana(player1, ManaColor.BLUE, 2);
@@ -476,7 +469,6 @@ class AuraGraftTest extends BaseCardTest {
                 .doesNotContain(opponentCreature1.getId());
     }
 
-    // ===== Game log =====
 
     @Test
     @DisplayName("Game log records control change and reattachment")
@@ -484,6 +476,7 @@ class AuraGraftTest extends BaseCardTest {
         Permanent opponentCreature = addCreatureReady(player2, new GrizzlyBears());
         Permanent aura = addAuraAttachedTo(player2, new HolyStrength(), opponentCreature);
         Permanent myCreature = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new GrizzlyBears());
 
         harness.setHand(player1, List.of(new AuraGraft()));
         harness.addMana(player1, ManaColor.BLUE, 2);
@@ -504,6 +497,7 @@ class AuraGraftTest extends BaseCardTest {
     void reattachmentDoesNotTargetDestination() {
         Permanent originalCreature = addCreatureReady(player2, new GrizzlyBears());
         Permanent destination = addCreatureReady(player2, new TrollAscetic());
+        addCreatureReady(player2, new GrizzlyBears());
         Permanent aura = addAuraAttachedTo(player2, new HolyStrength(), originalCreature);
 
         harness.setHand(player1, List.of(new AuraGraft()));
@@ -539,7 +533,6 @@ class AuraGraftTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AuraGraft()));
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castAndResolveInstant(player1, 0, aura.getId());
-        harness.handlePermanentChosen(player1, destination.getId());
         harness.runStateBasedActions();
 
         assertThat(aura.getAttachedTo()).isEqualTo(destination.getId());

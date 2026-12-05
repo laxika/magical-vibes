@@ -107,7 +107,6 @@ class MireBlightTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, original.getId());
         assertThat(gd.stack).hasSize(1);
         harness.castAndResolveInstant(player1, 0, aura.getId());
-        harness.handlePermanentChosen(player1, destination.getId());
         assertThat(aura.getAttachedTo()).isEqualTo(destination.getId());
         resolveAllTriggers();
 

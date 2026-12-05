@@ -297,6 +297,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingSourceCon
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAuraAttachedToAttackingCreatureControlledByOpponentOfSourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAuraAttachedToCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAuraAttachedToLandPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsAuraAttachedToPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAuraAttachedToPermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAuraAttachedToSourcePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsBattlePredicate;
@@ -1968,6 +1969,9 @@ public class PredicateEvaluationService {
                 Permanent host = gameQueryService.findPermanentById(gameData, permanent.getAttachedTo());
                 yield host != null && gameQueryService.isLand(gameData, host);
             }
+            case PermanentIsAuraAttachedToPermanentPredicate ignored -> gameData != null
+                    && permanent.getCard().isAura() && permanent.isAttached()
+                    && gameQueryService.findPermanentById(gameData, permanent.getAttachedTo()) != null;
             case PermanentIsAuraAttachedToPermanentControlledBySourceControllerPredicate ignored -> {
                 if (gameData == null || sourceControllerId == null
                         || !permanent.getCard().isAura() || !permanent.isAttached()) {

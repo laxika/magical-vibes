@@ -287,7 +287,6 @@ class PersuasionTest extends BaseCardTest {
         harness.setHand(player2, List.of(new AuraGraft()));
         harness.addMana(player2, ManaColor.BLUE, 2);
         harness.castAndResolveInstant(player2, 0, aura.getId());
-        harness.handlePermanentChosen(player2, newCreature.getId());
 
         assertThat(aura.getAttachedTo()).isEqualTo(newCreature.getId());
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(aura, originalCreature, newCreature);

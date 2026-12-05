@@ -117,7 +117,6 @@ class PsychicOverloadTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castInstant(player2, 0, aura.getId());
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player2, destination.getId());
         assertThat(aura.getAttachedTo()).isEqualTo(destination.getId());
         harness.passBothPriorities();
 

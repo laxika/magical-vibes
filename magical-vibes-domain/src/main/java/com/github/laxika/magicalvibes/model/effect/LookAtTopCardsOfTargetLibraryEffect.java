@@ -55,7 +55,15 @@ public record LookAtTopCardsOfTargetLibraryEffect(DynamicAmount count, TargetLib
      * Joint), {@code targetPlayerDeclaredElsewhere()} (Spy Network); only {@code targetPlayer()} declares a target.
      */
     public static LookAtTopCardsOfTargetLibraryEffect lookingAt(int count, PlayerSubject libraries) {
-        return new LookAtTopCardsOfTargetLibraryEffect(new Fixed(count), TargetLibraryAction.LOOK_ONLY, 1,
+        return lookingAt(new Fixed(count), libraries);
+    }
+
+    /**
+     * "Look at the top X cards of your library, where X is your life total" (Ajani, Outland Chaperone): the count read
+     * as the look resolves.
+     */
+    public static LookAtTopCardsOfTargetLibraryEffect lookingAt(DynamicAmount count, PlayerSubject libraries) {
+        return new LookAtTopCardsOfTargetLibraryEffect(count, TargetLibraryAction.LOOK_ONLY, 1,
                 java.util.Objects.requireNonNull(libraries, "libraries"));
     }
 

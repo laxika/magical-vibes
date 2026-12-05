@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnStepSupport;
-import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 
 import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
 import com.github.laxika.magicalvibes.model.PlayerSourceDamagePrevention;
@@ -71,7 +70,6 @@ import com.github.laxika.magicalvibes.service.effect.LandEquilibriumSupport;
 import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.effect.entryfx.UpgradeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.AttachTargetAuraToAnotherPermanentWithSameControllerEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CipherSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
@@ -224,7 +222,6 @@ public class PermanentChoiceBattlefieldHandlerService {
 
     private final AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler attachTargetAuraHandler;
 
-    private final AttachTargetAuraToAnotherPermanentWithSameControllerEffectHandler attachTargetAuraWithSameControllerHandler;
 
     private final PreventCombatDamageByTargetCreatureIfSharesColorWithChosenPermanentEffectHandler guardDogsHandler;
 
@@ -412,31 +409,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
-    public void handleAuraGraft(GameData gameData, UUID permanentId, PermanentChoiceContext.AuraGraft auraGraft) {
-        Permanent aura = gameQueryService.findPermanentById(gameData, auraGraft.auraPermanentId());
-        if (aura == null) {
-            throw new IllegalStateException("Aura permanent no longer exists");
-        }
-
-        Permanent newTarget = gameQueryService.findPermanentById(gameData, permanentId);
-        if (newTarget == null) {
-            throw new IllegalStateException("Target permanent no longer exists");
-        }
-
-        durationClock.sourceUnattached(gameData, aura.getId());
-        aura.setAttachedTo(permanentId);
-        // CR 613.7e: an Aura receives a new timestamp each time it becomes attached.
-        aura.setTimestamp(gameData.nextTimestamp());
-
-        gameLogService.append(gameData, GameLog.cardTextCard(aura.getCard(), " is now attached to ", newTarget.getCard(), "."));
-        log.info("Game {} - {} reattached to {}", gameData.id, aura.getCard().getName(), newTarget.getCard().getName());
-
-        gameData.rulesEvents.occur(new AttachmentEvent.AuraAttached(aura, permanentId));
-
-        // Begun mid-resolution (Aura Graft's own spell entry is parked) — canonical epilogue resumes it.
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
     public void handlePutCounterOnEitherTarget(GameData gameData, UUID permanentId,
                                                 PermanentChoiceContext.PutCounterOnEitherTarget context) {
         putCounterOnEitherTargetEffectHandler.continueCounterPlacement(gameData, permanentId, context);
@@ -446,13 +418,6 @@ public class PermanentChoiceBattlefieldHandlerService {
     public void handleAttachTargetAuraToAnotherPermanentOfSameType(GameData gameData, UUID permanentId,
                                                                     PermanentChoiceContext.AttachTargetAuraToAnotherPermanentOfSameType ctx) {
         attachTargetAuraHandler.attachChosen(gameData, permanentId, ctx);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleAttachTargetAuraToAnotherPermanentWithSameController(
-            GameData gameData, UUID permanentId,
-            PermanentChoiceContext.AttachTargetAuraToAnotherPermanentWithSameController ctx) {
-        attachTargetAuraWithSameControllerHandler.attachChosen(gameData, permanentId, ctx);
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
@@ -1871,33 +1836,6 @@ public class PermanentChoiceBattlefieldHandlerService {
 
         // Aura placements are begun by normalfx handlers mid-resolution (including Warp World,
         // whose own entry is parked while the choices run) — the epilogue resumes the parked entry.
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /** Trial of Agony: the targeted creatures' controller has chosen which creature receives the
-     * damage; the other target can't block this turn. */
-    public void handleDealDamageToOneOfTwoThenOtherCantBlock(GameData gameData, UUID permanentId,
-                                                             PermanentChoiceContext.DealDamageToOneOfTwoThenOtherCantBlock context) {
-        Permanent chosen = gameQueryService.findPermanentById(gameData, permanentId);
-        if (chosen == null) {
-            throw new IllegalStateException("Chosen creature no longer exists");
-        }
-
-        UUID otherId = permanentId.equals(context.firstPermanentId())
-                ? context.secondPermanentId()
-                : context.firstPermanentId();
-        StackEntry entry = gameData.pendingEffectResolutionEntry;
-        if (entry == null) {
-            entry = new StackEntry(context.sourceCard(), context.controllerId());
-        }
-        damageSupport.dealCreatureDamage(gameData, entry, chosen, context.damage());
-
-        Permanent other = gameQueryService.findPermanentById(gameData, otherId);
-        if (other != null) {
-            gameData.addEffectOnPermanent(entry, new CantBlockEffect(), other.getId(), Duration.UNTIL_END_OF_TURN);
-            gameLogService.append(gameData, GameLog.cardThen(other.getCard(), " can't block this turn."));
-        }
-
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 

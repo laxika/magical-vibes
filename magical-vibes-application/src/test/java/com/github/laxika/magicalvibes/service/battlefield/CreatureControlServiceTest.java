@@ -506,6 +506,25 @@ class CreatureControlServiceTest {
 
             assertThat(gd.playerBattlefields.get(player2Id)).contains(bear);
         }
+
+        @Test
+        @DisplayName("Gaining control of a control Aura moves the enchanted creature with it at once")
+        void gainingControlOfControlAuraMovesEnchantedCreature() {
+            Permanent bear = addCreature(player1Id, "Grizzly Bears");
+            Card auraCard = createCreatureCard("Persuasion");
+            auraCard.addStaticEffect(new ControlEnchantedCreatureEffect());
+            Permanent aura = new Permanent(auraCard);
+            aura.setAttachedTo(bear.getId());
+            gd.playerBattlefields.get(player2Id).add(aura);
+            creatureControlService.applyControlEffect(gd, player2Id, bear,
+                    new ControlEnchantedCreatureEffect(), Duration.WHILE_ATTACHED,
+                    aura.getId(), auraCard.getName());
+            assertThat(gd.playerBattlefields.get(player2Id)).contains(bear);
+
+            applySteal(player1Id, aura, Duration.PERMANENT, null);
+
+            assertThat(gd.playerBattlefields.get(player1Id)).contains(aura, bear);
+        }
     }
 
     @Nested

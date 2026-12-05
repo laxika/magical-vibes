@@ -135,6 +135,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingPredicate
 import com.github.laxika.magicalvibes.model.filter.PermanentAttacksPlayerWithMoreLifeThanControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAttackingSameTargetAsSourcePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsAuraAttachedToAttackingCreatureControlledByOpponentOfSourceControllerPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsAuraAttachedToPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsBlockingPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsUnblockedAttackingPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -2548,6 +2549,27 @@ class PredicateEvaluationServiceTest {
             assertThat(evaluator.matchesPermanentPredicate(aura, predicate, ctx)).isTrue();
 
             attacker.setAttacking(false);
+            assertThat(evaluator.matchesPermanentPredicate(aura, predicate, ctx)).isFalse();
+        }
+
+        @Test
+        @DisplayName("PermanentIsAuraAttachedToPermanentPredicate matches an Aura on a permanent, not one on a player or unattached")
+        void auraAttachedToPermanentMatchesOnlyAPermanentHost() {
+            Permanent host = addPermanent(player2Id, createCreature("Host", 2, 2, CardColor.GREEN));
+            Card auraCard = new Card();
+            auraCard.setName("Aura");
+            auraCard.setType(CardType.ENCHANTMENT);
+            auraCard.setSubtypes(List.of(CardSubtype.AURA));
+            Permanent aura = addPermanent(player1Id, auraCard);
+            FilterContext ctx = FilterContext.of(gd).withSourceControllerId(player1Id);
+            PermanentIsAuraAttachedToPermanentPredicate predicate = new PermanentIsAuraAttachedToPermanentPredicate();
+
+            assertThat(evaluator.matchesPermanentPredicate(aura, predicate, ctx)).isFalse();
+
+            aura.setAttachedTo(host.getId());
+            assertThat(evaluator.matchesPermanentPredicate(aura, predicate, ctx)).isTrue();
+
+            aura.setAttachedTo(player2Id);
             assertThat(evaluator.matchesPermanentPredicate(aura, predicate, ctx)).isFalse();
         }
 

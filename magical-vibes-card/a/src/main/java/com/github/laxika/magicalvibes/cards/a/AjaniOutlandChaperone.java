@@ -4,7 +4,19 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.effect.AjaniUltimateEffect;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.ControllerLifeTotal;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsOfTargetLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardIsPermanentPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardMaxManaValuePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
@@ -47,7 +59,14 @@ public class AjaniOutlandChaperone extends Card {
         // the battlefield. Then shuffle.
         addActivatedAbility(new ActivatedAbility(
                 -8,
-                List.of(new AjaniUltimateEffect()),
+                List.of(LookAtTopCardsOfTargetLibraryEffect.lookingAt(new ControllerLifeTotal(), Subjects.you()),
+                        ChooseCardEffect.upTo(Subjects.cardsThisWay(StepKind.LOOK, new CardAllOfPredicate(List.of(
+                                        new CardIsPermanentPredicate(),
+                                        new CardNotPredicate(new CardTypePredicate(CardType.LAND)),
+                                        new CardMaxManaValuePredicate(3)))), Integer.MAX_VALUE,
+                                "nonland permanent cards with mana value 3 or less to put onto the battlefield"),
+                        new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE)),
+                        new ShuffleLibraryEffect(Subjects.you())),
                 "\u22128: Look at the top X cards of your library, where X is your life total. You may put any number of nonland permanent cards with mana value 3 or less from among them onto the battlefield. Then shuffle."
         ));
     }

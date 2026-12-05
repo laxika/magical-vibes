@@ -143,7 +143,6 @@ class UncontrolledInfestationTest extends BaseCardTest {
         harness.tapPermanent(player2, 0);
         assertThat(gd.stack).hasSize(1);
         harness.castAndResolveInstant(player1, 0, aura.getId());
-        harness.handlePermanentChosen(player1, destination.getId());
         assertThat(aura.getAttachedTo()).isEqualTo(destination.getId());
         resolveAllTriggers();
 

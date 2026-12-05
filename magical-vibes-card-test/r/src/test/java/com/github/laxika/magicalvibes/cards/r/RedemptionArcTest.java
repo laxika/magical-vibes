@@ -141,7 +141,6 @@ class RedemptionArcTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player1, 0, aura.getId());
-        harness.handlePermanentChosen(player1, newCreature.getId());
         assertThat(aura.getAttachedTo()).isEqualTo(newCreature.getId());
         harness.passBothPriorities();
 

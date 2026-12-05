@@ -705,7 +705,7 @@ Reasoning behind the non-obvious mappings:
 - **One-shot continuous effects** (future floating effects) are classified alongside the
   statics: copy (`BecomeCopyOfTargetCreature*`,
   `CopyPermanentOnEnterEffect`) → L1; control
-  (`GainControlOfTargetEffect`, `ControlEnchantedCreatureEffect`, `GainControlOfTargetAuraEffect`,
+  (`GainControlOfTargetEffect`, `ControlEnchantedCreatureEffect`,
   `GainControlOfAuraAttachedPermanentEffect`,
   `TargetPlayerGainsControlOfSourceCreatureEffect`) → L2; `ChangeColorTextEffect` (Mind Bend)
   → L3; `LoseAllCreatureTypesEffect` → L4; `BoostEffect.target` (Giant Growth) → 7c;

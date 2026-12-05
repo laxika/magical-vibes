@@ -15,7 +15,8 @@ package com.github.laxika.magicalvibes.model.effect;
  * {@code thisWay(DEAL_DAMAGE, creature)} ("a creature dealt damage this way can't block this turn", Ballista Wielder),
  * {@code except(controlledBy(targetPlayer(), creature), thisWay(CHOOSE))} ("other creatures they control" after
  * "target opponent chooses a creature they control", Goblin War Cry): the set's rule without the permanents the
- * exception names as it resolves. {@code controlledBy(eachPlayer(), creature ∧ PermanentHasChosenParityPredicate)}
+ * exception names as it resolves. {@code except(allTargets(), thisWay(CHOOSE))} ("the other can't block this turn" after
+ * "that player chooses one of those creatures", Trial of Agony) is the targets the choice left, each named. {@code controlledBy(eachPlayer(), creature ∧ PermanentHasChosenParityPredicate)}
  * ("creatures with mana value of that quality", Twins of Discord) binds the parity chosen this resolution into the
  * rule. {@code Duration.UNTIL_END_OF_COMBAT} is "this creature / that creature can't block this combat" (Forgestoker
  * Dragon, Flummoxed Cyclops).
@@ -40,7 +41,8 @@ public record CantBlockThisTurnEffect(PermanentSubject subject, Duration duratio
         if (!(subject instanceof PermanentSubject.Target || subject instanceof PermanentSubject.Attached
                 || subject instanceof PermanentSubject.Source || subject instanceof PermanentSubject.ControlledBy || subject instanceof PermanentSubject.ThisWay
                 || subject instanceof PermanentSubject.Except except
-                        && except.permanents() instanceof PermanentSubject.ControlledBy)) {
+                        && (except.permanents() instanceof PermanentSubject.ControlledBy
+                        || except.permanents() instanceof PermanentSubject.AllTargets))) {
             throw new IllegalArgumentException("Unsupported can't-block subject: " + subject);
         }
     }

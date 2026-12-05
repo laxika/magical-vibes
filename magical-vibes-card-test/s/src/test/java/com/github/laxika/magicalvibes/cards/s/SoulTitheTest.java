@@ -201,7 +201,6 @@ class SoulTitheTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AuraGraft()));
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castAndResolveInstant(player1, 0, aura.getId());
-        harness.handlePermanentChosen(player1, replacement.getId());
         assertThat(aura.getAttachedTo()).isEqualTo(replacement.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, false);
@@ -222,7 +221,6 @@ class SoulTitheTest extends BaseCardTest {
         harness.setHand(player1, List.of(new AuraGraft()));
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castAndResolveInstant(player1, 0, aura.getId());
-        harness.handlePermanentChosen(player1, replacement.getId());
         harness.passBothPriorities();
         harness.withAutoStop(TurnStep.UPKEEP, () -> harness.handleMayAbilityChosen(player2, true));
 

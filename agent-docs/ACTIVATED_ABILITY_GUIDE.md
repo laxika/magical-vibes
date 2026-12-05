@@ -284,8 +284,11 @@ new ActivatedAbility(loyaltyCost, effects, description)
 new ActivatedAbility(+1, List.of(new CreateTokenEffect("Kithkin", 1, 1, CardColor.WHITE, Set.of(CardColor.GREEN, CardColor.WHITE), List.of(CardSubtype.KITHKIN))),
     "+1: Create a 1/1 green and white Kithkin creature token.")
 
-// -8: Ultimate
-new ActivatedAbility(-8, List.of(new AjaniUltimateEffect()),
+// -8: look at the top X cards (X = your life total), put any number of matching ones onto the battlefield, shuffle
+new ActivatedAbility(-8, List.of(LookAtTopCardsOfTargetLibraryEffect.lookingAt(new ControllerLifeTotal(), Subjects.you()),
+        ChooseCardEffect.upTo(Subjects.cardsThisWay(StepKind.LOOK, filter), Integer.MAX_VALUE, label),
+        new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.CHOOSE)),
+        new ShuffleLibraryEffect(Subjects.you())),
     "\u22128: Look at the top X cards...")
 ```
 

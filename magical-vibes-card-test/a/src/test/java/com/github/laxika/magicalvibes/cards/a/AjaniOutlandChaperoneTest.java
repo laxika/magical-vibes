@@ -245,6 +245,7 @@ class AjaniOutlandChaperoneTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-2 ability does nothing to a creature that untapped before it resolves")
     void minusTwoDoesNotDamageCreatureThatUntapsBeforeResolution() {
         Permanent ajani = addReadyAjani(player1);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -259,6 +260,7 @@ class AjaniOutlandChaperoneTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-8 offers only nonland permanent cards with mana value 3 or less and leaves the rest in the library")
     void ultimateSelectsOnlyCheapNonlandPermanentsAndReturnsTheRestToLibrary() {
         Permanent ajani = addReadyAjani(player1);
         ajani.setCounterCount(CounterType.LOYALTY, 8);
@@ -273,8 +275,8 @@ class AjaniOutlandChaperoneTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 2, null, null);
         harness.passBothPriorities();
 
-        PendingInteraction.LibraryRevealChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(bears.getId(), stone.getId(), otherAjani.getId());
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), stone.getId()));
 
@@ -286,6 +288,7 @@ class AjaniOutlandChaperoneTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-8 looks at as many cards as the life total as it resolves, and every card may be declined")
     void ultimateCanDeclineAllCardsAndUsesLifeTotalAtResolution() {
         Permanent ajani = addReadyAjani(player1);
         ajani.setCounterCount(CounterType.LOYALTY, 9);
@@ -299,10 +302,10 @@ class AjaniOutlandChaperoneTest extends BaseCardTest {
         harness.setLife(player1, 2);
         harness.passBothPriorities();
 
-        PendingInteraction.LibraryRevealChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(below);
+        assertThat(choice.cards()).doesNotContain(below);
         harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(first, second, below);
@@ -312,6 +315,7 @@ class AjaniOutlandChaperoneTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-8 with no eligible card asks nothing and keeps every card in the library")
     void ultimateWithNoEligibleCardsKeepsAllCardsInLibrary() {
         Permanent ajani = addReadyAjani(player1);
         ajani.setCounterCount(CounterType.LOYALTY, 9);
@@ -328,6 +332,7 @@ class AjaniOutlandChaperoneTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-8 with an empty library finishes without a choice")
     void ultimateWithEmptyLibraryFinishesWithoutAChoice() {
         Permanent ajani = addReadyAjani(player1);
         ajani.setCounterCount(CounterType.LOYALTY, 9);
@@ -342,6 +347,7 @@ class AjaniOutlandChaperoneTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("-8 puts the chosen cards onto the battlefield together")
     void ultimateEnteringCreaturesSeeEachOthersEntryRegardlessOfLibraryOrder() {
         Permanent ajani = addReadyAjani(player1);
         ajani.setCounterCount(CounterType.LOYALTY, 9);

@@ -186,7 +186,6 @@ class GhostlyWingsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player1, 0, wings.getId());
-        harness.handlePermanentChosen(player1, destination.getId());
         assertThat(wings.getAttachedTo()).isEqualTo(destination.getId());
 
         if (auraLeavesBeforeResolution) {

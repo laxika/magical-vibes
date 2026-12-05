@@ -113,7 +113,6 @@ class FatalMutationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player1, 0, aura.getId());
-        harness.handlePermanentChosen(player1, destination.getId());
         assertThat(aura.getAttachedTo()).isEqualTo(destination.getId());
         assertThat(gd.stack).hasSize(1);
 

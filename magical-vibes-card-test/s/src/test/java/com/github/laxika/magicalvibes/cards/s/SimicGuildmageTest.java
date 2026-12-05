@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -128,8 +127,6 @@ class SimicGuildmageTest extends BaseCardTest {
                 .contains(recipient.getId(), secondRecipient.getId())
                 .doesNotContain(host.getId(), invalidRecipient.getId(),
                         gd.playerBattlefields.get(player1.getId()).getFirst().getId());
-        assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.AttachTargetAuraToAnotherPermanentWithSameController.class);
 
         harness.handlePermanentChosen(player1, recipient.getId());
 

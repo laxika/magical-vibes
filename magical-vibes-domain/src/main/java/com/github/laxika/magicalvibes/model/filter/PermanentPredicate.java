@@ -153,6 +153,7 @@ public sealed interface PermanentPredicate permits
         PermanentIsAttackingSourceControllerOrPlaneswalkerPredicate,
         PermanentIsAuraAttachedToCreaturePredicate,
         PermanentIsAuraAttachedToLandPredicate,
+        PermanentIsAuraAttachedToPermanentPredicate,
         PermanentIsAuraAttachedToPermanentControlledBySourceControllerPredicate,
         PermanentIsAuraAttachedToAttackingCreatureControlledByOpponentOfSourceControllerPredicate,
         PermanentIsAuraAttachedToSourcePredicate,

@@ -144,7 +144,6 @@ class GuiltyConscienceTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player2, 0, aura.getId());
-        harness.handlePermanentChosen(player2, destination.getId());
         assertThat(aura.getAttachedTo()).isEqualTo(destination.getId());
         resolveAllTriggers();
 

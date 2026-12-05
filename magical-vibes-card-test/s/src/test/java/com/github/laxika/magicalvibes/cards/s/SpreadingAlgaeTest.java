@@ -214,7 +214,6 @@ class SpreadingAlgaeTest extends BaseCardTest {
         // so Aura Graft is cast in response to it rather than above it.
         harness.passPriority(player1);
         harness.castAndResolveInstant(player1, 0, aura.getId());
-        harness.handlePermanentChosen(player1, otherSwamp.getId());
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(originalSwamp).contains(otherSwamp, aura);
@@ -229,7 +228,6 @@ class SpreadingAlgaeTest extends BaseCardTest {
         harness.setHand(player2, List.of(new AuraGraft()));
         harness.addMana(player2, ManaColor.BLUE, 2);
         harness.castAndResolveInstant(player2, 0, aura.getId());
-        harness.handlePermanentChosen(player2, otherSwamp.getId());
         harness.tapPermanent(player2, 0);
         resolveAllTriggers();
 

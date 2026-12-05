@@ -82,6 +82,7 @@ class TrialOfAgonyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The controller may choose the second target, and the first can't block")
     void opponentCanChooseSecondTarget() {
         Permanent first = addToughWickerfolkThresher();
         Permanent second = addToughWickerfolkThresher();
@@ -97,6 +98,7 @@ class TrialOfAgonyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The same creature can't be chosen as both targets")
     void cannotChooseSameCreatureTwice() {
         Permanent creature = addToughWickerfolkThresher();
         harness.setHand(player1, List.of(new TrialOfAgony()));
@@ -108,6 +110,7 @@ class TrialOfAgonyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nothing happens when both targets leave the battlefield")
     void noEffectWhenBothTargetsLeaveBattlefield() {
         Permanent first = addToughWickerfolkThresher();
         Permanent second = addToughWickerfolkThresher();
@@ -128,6 +131,7 @@ class TrialOfAgonyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("If the first target leaves, the second is dealt the damage")
     void remainingSecondTargetTakesDamageWhenFirstLeaves() {
         Permanent removed = addToughWickerfolkThresher();
         Permanent remaining = addToughWickerfolkThresher();

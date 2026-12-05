@@ -108,7 +108,6 @@ class ThunderousMightTest extends BaseCardTest {
         declareAttackers(List.of(0));
         assertThat(gd.stack).hasSize(1);
         harness.castAndResolveInstant(player1, 0, aura.getId());
-        harness.handlePermanentChosen(player1, otherCreature.getId());
         assertThat(aura.getAttachedTo()).isEqualTo(otherCreature.getId());
         resolveAllTriggers();
 
