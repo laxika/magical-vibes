@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
 import com.github.laxika.magicalvibes.cards.c.CripplingFear;
 import com.github.laxika.magicalvibes.cards.d.DefensiveManeuvers;
+import com.github.laxika.magicalvibes.cards.i.InciteRebellion;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.cards.a.ActOfTreason;
@@ -899,6 +900,12 @@ class SpellEvaluatorTest {
         // No lands: the early game, where a board wipe is worth less.
         assertThat(spellEvaluator.gamePhaseMultiplier(gd, new CripplingFear(), player1.getId())).isEqualTo(0.7);
         assertThat(spellEvaluator.gamePhaseMultiplier(gd, new DefensiveManeuvers(), player1.getId())).isEqualTo(1.0);
+    }
+
+    @Test
+    @DisplayName("Damage to each player and each creature, one step of a sequence, is a board wipe for the game phase")
+    void sweepInsideASequenceIsABoardWipeForTheGamePhase() {
+        assertThat(spellEvaluator.gamePhaseMultiplier(gd, new InciteRebellion(), player1.getId())).isEqualTo(0.7);
     }
 
     @Test

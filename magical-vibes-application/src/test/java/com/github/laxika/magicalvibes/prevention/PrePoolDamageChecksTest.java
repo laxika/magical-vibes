@@ -17,16 +17,19 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageDividedEvenlyAmongCreaturesTargetControlsEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.DealDamageToEachPlayerAndTheirCreaturesEqualToControlledCreatureCountEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageToEndStepPlayerUnlessOpponentWasDealtDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageToTargetAndTheirCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.Prevention;
@@ -94,7 +97,13 @@ class PrePoolDamageChecksTest extends BaseCardTest {
         @DisplayName("Damage to each player and each creature they control")
         void eachPlayerAndTheirCreatures() {
             Permanent bears = shielded(addCreatureReady(player2, new GrizzlyBears()));
-            redAbility(null, new DealDamageToEachPlayerAndTheirCreaturesEqualToControlledCreatureCountEffect());
+            redAbility(null, SequenceEffect.simultaneous(
+                    DealDamageEffect.eachEvaluatedFor(
+                            new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CONTROLLER),
+                            Subjects.eachPlayer()),
+                    DealDamageEffect.eachEvaluatedFor(
+                            new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.SOURCE_CONTROLLER),
+                            Subjects.allCreatures())));
             chooseShieldFirst(bears, 4);
             harness.assertLife(player2, 20);
         }

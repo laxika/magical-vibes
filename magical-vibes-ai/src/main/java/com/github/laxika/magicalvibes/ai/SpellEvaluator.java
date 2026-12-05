@@ -785,6 +785,11 @@ public class SpellEvaluator {
         if (effect instanceof BoardWipeEffect wipe && wipe.sweepsBoard()) {
             return true;
         }
+        // "For each player, deals damage to that player and each creature that player controls" (Incite Rebellion):
+        // a sweep that is one step of a sequence.
+        if (effect instanceof SequenceEffect sequence) {
+            return sequence.steps().stream().anyMatch(this::isBoardWipeEffect);
+        }
         if (effect instanceof ChooseOneEffect coe) {
             return coe.options().stream()
                     .flatMap(option -> option.effects().stream())

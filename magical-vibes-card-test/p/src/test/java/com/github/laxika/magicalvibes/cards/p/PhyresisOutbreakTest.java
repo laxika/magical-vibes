@@ -44,4 +44,20 @@ class PhyresisOutbreakTest extends BaseCardTest {
         assertThat(PermanentGrants.powerBoostOf(gd, opposingCreature)).isZero();
         assertThat(PermanentGrants.toughnessBoostOf(gd, opposingCreature)).isZero();
     }
+
+    @Test
+    @DisplayName("The reduction is fixed as it resolves: poison counters gained later don't change it")
+    void reductionIsFixedAtResolution() {
+        Permanent opposingCreature = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        harness.setHand(player1, List.of(new PhyresisOutbreak()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castSorcery(player1, 0);
+        harness.passBothPriorities();
+        gd.playerPoisonCounters.put(player2.getId(), 5);
+
+        assertThat(PermanentGrants.powerBoostOf(gd, opposingCreature)).isEqualTo(-1);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, opposingCreature)).isEqualTo(-1);
+    }
 }

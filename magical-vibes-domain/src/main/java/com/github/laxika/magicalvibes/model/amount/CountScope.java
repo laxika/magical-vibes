@@ -39,5 +39,13 @@ public enum CountScope {
      * The player whose turn it is ("that opponent" of an "on each opponent's turn" trigger: "the number of cards in
      * their hand", Champions of Minas Tirith).
      */
-    ACTIVE_PLAYER
+    ACTIVE_PLAYER,
+    /**
+     * The controller of the permanent the amount is read against ({@code AmountContext.sourcePermanent}): for an amount
+     * read once for each permanent of a set, that permanent's controller ("each creature your opponents control gets
+     * -1/-1 for each poison counter its controller has", Phyresis Outbreak; "damage to each creature that player
+     * controls equal to the number of creatures they control", Incite Rebellion), else the effect's source's
+     * controller. Evaluates to nothing without that permanent.
+     */
+    SOURCE_CONTROLLER
 }

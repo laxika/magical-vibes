@@ -3,8 +3,9 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.amount.CountScope;
+import com.github.laxika.magicalvibes.model.amount.PoisonCounters;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.amount.DefendingPlayerPoisonCounters;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -27,7 +28,7 @@ public class BlightwingWhelp extends Card {
         ));
         addTrigger(Triggers.dealsCombatDamageToPlayer(), new SeekCardsToHandEffect(
                 new Fixed(1), null,
-                new ManaValueBound(new DefendingPlayerPoisonCounters(), true, 0)));
+                new ManaValueBound(new PoisonCounters(CountScope.DEFENDING_PLAYER), true, 0)));
         addStaticEffect(new ToxicEffect(1));
     }
 }

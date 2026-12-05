@@ -21,6 +21,10 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.layer.CharacteristicState;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.model.effect.BushidoEffect;
+import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.amount.PlayerCount;
 import com.github.laxika.magicalvibes.model.amount.AllCountersOnSource;
@@ -53,7 +57,6 @@ import com.github.laxika.magicalvibes.model.amount.CardsInGraveyard;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CardsInLibrary;
 import com.github.laxika.magicalvibes.model.amount.CardsLookedAtWhileScrying;
-import com.github.laxika.magicalvibes.model.amount.DefendingPlayerPoisonCounters;
 import com.github.laxika.magicalvibes.model.amount.CardsPutIntoGraveyardByTargetPlayerThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CardsPutIntoGraveyardFromHandOrLibraryThisTurn;
 import com.github.laxika.magicalvibes.model.amount.ArtifactManaSpentToCast;
@@ -202,7 +205,8 @@ import com.github.laxika.magicalvibes.model.amount.NoncombatDamageDealtToOpponen
 import com.github.laxika.magicalvibes.model.amount.NontokenCreatureDeathsThisTurn;
 import com.github.laxika.magicalvibes.model.amount.NontokenCreaturesPutIntoOwnGraveyardThisTurn;
 import com.github.laxika.magicalvibes.model.amount.NonCreatureSubtypesAmongCardsInGraveyard;
-import com.github.laxika.magicalvibes.model.amount.OpponentPoisonCounters;
+import com.github.laxika.magicalvibes.model.amount.PoisonCounters;
+import com.github.laxika.magicalvibes.model.amount.SourceCharacteristicCount;
 import com.github.laxika.magicalvibes.model.amount.OpponentsWithCreaturePowerAtLeast;
 import com.github.laxika.magicalvibes.model.amount.OpponentsWithAtLeastCardsDrawnThisTurn;
 import com.github.laxika.magicalvibes.model.amount.OpponentsWithAtLeastLandsEnteredBattlefieldThisTurn;
@@ -264,7 +268,6 @@ import com.github.laxika.magicalvibes.model.amount.TargetGroupCount;
 import com.github.laxika.magicalvibes.model.amount.TargetManaValue;
 import com.github.laxika.magicalvibes.model.amount.TargetPermanentColorCount;
 import com.github.laxika.magicalvibes.model.amount.TargetPlayerLifeTotal;
-import com.github.laxika.magicalvibes.model.amount.TargetPlayerPoisonCounters;
 import com.github.laxika.magicalvibes.model.amount.TargetPower;
 import com.github.laxika.magicalvibes.model.amount.TargetPowerPlusToughness;
 import com.github.laxika.magicalvibes.model.amount.TargetSpellManaSpent;
@@ -915,14 +918,14 @@ public class AmountEvaluationService {
                     countCreaturesBlockedBySource(gameData, ctx);
             case CreaturesBlockingSource count ->
                     countCreaturesBlockingSource(gameData, ctx, count.useTarget());
-            case OpponentPoisonCounters ignored ->
-                    countOpponentPoisonCounters(gameData, ctx);
+            case PoisonCounters c ->
+                    countPoisonCounters(gameData, c, ctx);
+            case SourceCharacteristicCount c ->
+                    sourceCharacteristicCount(gameData, c, ctx);
             case OpponentsWithAtLeastPoisonCounters c ->
                     opponentsWithAtLeastPoisonCounters(gameData, c, ctx);
             case OpponentsControllingPermanentMatching c ->
                     opponentsControllingPermanentMatching(gameData, c, ctx);
-            case DefendingPlayerPoisonCounters ignored ->
-                    countDefendingPlayerPoisonCounters(gameData, ctx);
             case OtherAttackersSharingCreatureTypeWithTarget ignored ->
                     countOtherAttackersSharingCreatureTypeWithTarget(gameData, ctx);
             case OtherControlledCreaturesSharingCreatureTypeWithTarget ignored ->
@@ -972,9 +975,6 @@ public class AmountEvaluationService {
                     countSpellsCastSinceBeginningOfLastTurn(gameData, c, ctx);
             case SpellsCastFromOutsideHandThisTurn c ->
                     countSpellsCastFromOutsideHandThisTurn(gameData, c, ctx);
-            case TargetPlayerPoisonCounters ignored ->
-                    ctx.targetPermanentId() == null ? 0
-                            : gameData.playerPoisonCounters.getOrDefault(ctx.targetPermanentId(), 0);
             case ControllerEnergyCounters ignored ->
                     ctx.controllerId() == null ? 0
                             : gameData.playerEnergyCounters.getOrDefault(ctx.controllerId(), 0);
@@ -4828,14 +4828,70 @@ public class AmountEvaluationService {
         return count;
     }
 
-    private int countOpponentPoisonCounters(GameData gameData, AmountContext ctx) {
+    private int countPoisonCounters(GameData gameData, PoisonCounters poison, AmountContext ctx) {
         int total = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
-            if (!playerId.equals(ctx.controllerId())) {
+            if (isPlayerInScope(gameData, playerId, poison.scope(), ctx)) {
                 total += gameData.playerPoisonCounters.getOrDefault(playerId, 0);
             }
         }
         return total;
+    }
+
+    /**
+     * A count read off the permanent the amount is read against, as it is now (see {@link SourceCharacteristicCount}):
+     * its layered state while a layer pass is assembling it (a static boost reading the creature it boosts), else its
+     * effective characteristics.
+     */
+    private int sourceCharacteristicCount(GameData gameData, SourceCharacteristicCount count, AmountContext ctx) {
+        Permanent source = ctx.sourcePermanent();
+        if (source == null && ctx.stackEntry() != null) {
+            source = ctx.stackEntry().getSourcePermanentSnapshot();
+        }
+        if (source == null) {
+            return 0;
+        }
+        CharacteristicState layered = LayerSystemService.activeStateFor(source.getId());
+        return switch (count.characteristic()) {
+            case COLORS -> layered != null ? layered.getColors().size()
+                    : gameQueryService.getEffectiveColors(gameData, source).size();
+            case CREATURE_TYPES -> creatureTypeCount(gameData, source, layered);
+            case MANA_SYMBOLS -> {
+                // A face-down permanent has no mana cost (CR 708.2a).
+                ManaCost cost = source.isFaceDown() ? null
+                        : gameData.manaCostOf(source.getCard(), source.getOriginalCard().getId());
+                yield cost == null ? 0 : cost.countColorSymbols(count.manaColor());
+            }
+            case BUSHIDO -> bushidoValue(gameData, source, ctx);
+        };
+    }
+
+    private int creatureTypeCount(GameData gameData, Permanent permanent, CharacteristicState layered) {
+        boolean changeling = layered != null ? layered.hasKeyword(Keyword.CHANGELING)
+                : gameQueryService.hasKeyword(gameData, permanent, Keyword.CHANGELING);
+        Set<CardSubtype> subtypes = changeling ? EnumSet.allOf(CardSubtype.class)
+                : layered != null ? Set.copyOf(layered.getSubtypes()) : gameQueryService.getEffectiveSubtypes(gameData, permanent);
+        return (int) subtypes.stream().filter(gameQueryService::isCreatureSubtype).count();
+    }
+
+    /**
+     * The total N of the permanent's bushido abilities (CR 702.45a), printed or granted; a permanent that lost its
+     * printed abilities has none to count.
+     */
+    private int bushidoValue(GameData gameData, Permanent permanent, AmountContext ctx) {
+        if (gameQueryService.hasLostPrintedAbilities(gameData, permanent)) {
+            return 0;
+        }
+        List<CardEffect> effects = new ArrayList<>(WatchedAbilities.rawEffects(
+                WatchedAbilities.printed(permanent.getCard(), Triggers.blocks(), Zone.BATTLEFIELD)));
+        effects.addAll(WatchedAbilities.rawEffects(
+                WatchedAbilities.grantedByEffects(gameData, permanent, Triggers.blocks())));
+        AmountContext bushidoContext = AmountContext.forStaticEffect(permanent, gameData.findControllerOf(permanent));
+        return effects.stream()
+                .filter(BushidoEffect.class::isInstance)
+                .map(BushidoEffect.class::cast)
+                .mapToInt(e -> evaluate(gameData, e.amount(), bushidoContext))
+                .sum();
     }
 
     private int opponentsControllingPermanentMatching(GameData gameData,
@@ -4866,13 +4922,6 @@ public class AmountEvaluationService {
             }
         }
         return qualifyingOpponents;
-    }
-
-    private int countDefendingPlayerPoisonCounters(GameData gameData, AmountContext ctx) {
-        UUID defendingPlayerId = defendingPlayerId(gameData, ctx);
-        return defendingPlayerId == null
-                ? 0
-                : gameData.playerPoisonCounters.getOrDefault(defendingPlayerId, 0);
     }
 
     /**
@@ -5134,6 +5183,8 @@ public class AmountEvaluationService {
             case DEFENDING_PLAYER -> playerId.equals(defendingPlayerId(gameData, ctx));
             case ATTACHED_CONTROLLER -> playerId.equals(attachedControllerId(gameData, ctx));
             case ACTIVE_PLAYER -> playerId.equals(gameData.activePlayerId);
+            case SOURCE_CONTROLLER -> ctx.sourcePermanent() != null
+                    && playerId.equals(gameData.findControllerOf(ctx.sourcePermanent()));
         };
     }
 

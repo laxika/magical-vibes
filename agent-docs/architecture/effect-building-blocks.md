@@ -334,6 +334,11 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   that share a creature type with it each get +2/+0 and gain undying", Jurin's "each creature you control attacking a player
   gets +1/+0 for each creature that player controls" (`PermanentCount(creature, DEFENDING_PLAYER)` read against an attacker
   other than the entry's source reads the player that attacker attacks).
+  Amounts read off the permanent they are read against (entry 16 C91): `SourceCharacteristicCount` (its colors, creature
+  types, mana symbols of a color, bushido) and `CountScope.SOURCE_CONTROLLER` (its controller: `PoisonCounters(SOURCE_CONTROLLER)`,
+  `PermanentCount(creature, SOURCE_CONTROLLER)`), with `perBoosted`, `DealDamageEffect.eachEvaluatedFor(amount, set)` or a
+  static `DynamicStaticBoostEffect(..., amountsFromTarget = true)`: Phyresis Outbreak, Incite Rebellion, Knight of New Alara,
+  Diligent Zookeeper, Light from Within, Takeno.
 - `UnlessPaysEffect(PlayerSubject payer, CostEffect ransom, CardEffect ifNotPaid, CardEffect ifPaid)` (runs U1 to U3b'): "[X] unless [P]
   pays [cost]" (CR 118.12a) and "[P] may pay. If they do" (`ifNotPaid` null). Counter factories `counterUnlessPays(int | String |
   DynamicAmount)`, `counterUnlessPays(mana, life)`, `counterUnlessPaysX()`, `counterUnlessPaysLife(int | DynamicAmount)`,

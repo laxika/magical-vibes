@@ -2,9 +2,9 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.amount.PoisonCounters;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
-import com.github.laxika.magicalvibes.model.amount.DefendingPlayerPoisonCounters;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.Max;
 import com.github.laxika.magicalvibes.model.amount.Sum;
@@ -26,7 +26,7 @@ public class KozilekCompleated extends Card {
                         new Max(new Fixed(0), new Sum(new CardsInHand(CountScope.CONTROLLER), new Fixed(-2))),
                         Subjects.eachOpponent()));
         addTrigger(Triggers.attacks(), new SacrificePermanentsEffect(
-                new DefendingPlayerPoisonCounters(), new PermanentTruePredicate(),
+                new PoisonCounters(CountScope.DEFENDING_PLAYER), new PermanentTruePredicate(),
                 Subjects.defendingPlayer()));
     }
 }
