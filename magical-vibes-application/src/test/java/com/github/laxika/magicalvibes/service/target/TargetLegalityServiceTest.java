@@ -3399,4 +3399,26 @@ class TargetLegalityServiceTest {
         assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, strict)).isTrue();
         assertThat(sut.matchesPlayerPredicate(gd, player1Id, player1Id, tied)).isFalse();
     }
+
+    @Test
+    @DisplayName("Most-creatures predicate with a filter counts a tie, its strict form only more than each other player")
+    void mostMatchingCreaturesPredicateCountsATieOnlyWhenNotStrict() {
+        var bears = new com.github.laxika.magicalvibes.model.filter.PermanentNamedPredicate("Bear");
+        var tied = new com.github.laxika.magicalvibes.model.filter.PlayerControlsMostCreaturesPredicate(bears);
+        var strict = com.github.laxika.magicalvibes.model.filter.PlayerControlsMostCreaturesPredicate.strictly(bears);
+        when(predicateEvaluationService.matchesPermanentPredicate(any(Permanent.class), eq(bears),
+                any(FilterContext.class)))
+                .thenAnswer(invocation -> "Bear".equals(invocation.<Permanent>getArgument(0).getCard().getName()));
+        addPermanent(player1Id, createCreature("Bear", CardColor.GREEN));
+        addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
+
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player1Id, tied)).isTrue();
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player1Id, strict)).isFalse();
+
+        addPermanent(player2Id, createCreature("Strider", CardColor.GREEN));
+        addPermanent(player1Id, createCreature("Bear", CardColor.GREEN));
+
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player1Id, strict)).isTrue();
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, tied)).isFalse();
+    }
 }

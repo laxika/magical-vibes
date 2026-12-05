@@ -5,13 +5,18 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileUntilCardPredicateMayPlayWhileSourceControlledEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSupertypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -24,9 +29,14 @@ import java.util.List;
 public class TheDayOfTheDoctor extends Card {
 
     public TheDayOfTheDoctor() {
-        ExileUntilCardPredicateMayPlayWhileSourceControlledEffect search =
-                new ExileUntilCardPredicateMayPlayWhileSourceControlledEffect(
-                        new CardSupertypePredicate(CardSupertype.LEGENDARY));
+        CardPredicate legendary = new CardSupertypePredicate(CardSupertype.LEGENDARY);
+        // Every card exiled before the legendary one is "the rest"; with none found, all of them are.
+        CardEffect[] search = {
+                new ExileCardsFromTopUntilEffect(Subjects.you(), legendary),
+                AllowPlayCardsFromExileEffect.whileSourceRemains(Subjects.cardsThisWay(StepKind.EXILE, legendary)),
+                PutCardsIntoLibraryEffect.onBottomInRandomOrder(
+                        Subjects.cardsThisWay(StepKind.EXILE, new CardNotPredicate(legendary)))
+        };
         addTrigger(Triggers.chapter(1), search);
         addTrigger(Triggers.chapter(2), search);
         addTrigger(Triggers.chapter(3), search);

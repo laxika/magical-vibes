@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.EnchantedCreatureCantAttackOrBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeGrantingPermanentAndControllerDrawsEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
@@ -22,7 +23,12 @@ public class HoldForRansom extends Card {
                         new ActivatedAbility(
                                 false,
                                 "{7}",
-                                List.of(new SacrificeGrantingPermanentAndControllerDrawsEffect(1)),
+                                List.of(
+                                        // The player who controls Hold for Ransom as it is sacrificed draws, or the
+                                        // one who last controlled it if it already left (CR 608.2h).
+                                        new SacrificeSelfEffect(Subjects.granter(),
+                                                Subjects.controllerOf(Subjects.granter())),
+                                        new DrawCardEffect(1, Subjects.controllerOf(Subjects.granter()))),
                                 "{7}: Hold for Ransom's controller sacrifices it and draws a card.",
                                 ActivationTimingRestriction.SORCERY_SPEED),
                         Subjects.attachedCreature()));

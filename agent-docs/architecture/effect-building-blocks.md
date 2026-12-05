@@ -644,7 +644,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 
 **Permissions, restrictions and grants:**
 
-- `AllowPlayCardsFromExileEffect` over a `CardSubject` (`thisTurn`, `untilEndOfYourNextTurn`, `whileExiled`, `whileYouControlSource`,
+- `AllowPlayCardsFromExileEffect` over a `CardSubject` (`thisTurn`, `untilEndOfYourNextTurn`, `whileExiled`, `whileYouControlSource`, `whileSourceRemains`,
   `untilYourNextEndStep`, `untilYourNextTurn`, `alsoCardsExiledLaterThisTurn()` (CR 611.2c); `playableByOwner()` (the owner's
   clock), `playableByEachOwnerOnYourClock()` (the owner holds it, the duration counts your turns: Rocco, Memory Vessel, entry 16
   C31), `mayOnlyCast()` (no land card), `playableOnlyIf`, `withAnyManaType` / `withManaAsThoughAnyColor`, `withoutPayingManaCost`,

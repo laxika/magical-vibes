@@ -194,9 +194,13 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
             throw new IllegalArgumentException("Only a power, toughness or mana value has a greatest: " + stat);
         }
         boolean damagedPermanents = kind == StepKind.DEAL_DAMAGE && stat == Stat.AMOUNT && filter != null && !yours;
-        if ((stat == Stat.DIED || stat == Stat.COLORS || filter != null) && !removal && !damagedPermanents) {
+        boolean exiledPermanents = kind == StepKind.EXILE && stat == Stat.AMOUNT && filter != null && !yours
+                && cardFilter == null;
+        if ((stat == Stat.DIED || stat == Stat.COLORS || filter != null) && !removal && !damagedPermanents
+                && !exiledPermanents) {
             throw new IllegalArgumentException("Only a sacrifice or destroy step records what it removed, its colors "
-                    + "and whether it died, and a damage step's count of the permanents dealt damage: " + kind);
+                    + "and whether it died, a damage step's count of the permanents dealt damage and an exile step's "
+                    + "count of the permanents it exiled: " + kind);
         }
         boolean byPlayer = kind == StepKind.PAY_MANA || kind == StepKind.PAY_ENERGY || kind == StepKind.PAY_LIFE
                 || kind == StepKind.SHUFFLE_INTO_LIBRARY || kind == StepKind.DISCARD;
@@ -301,7 +305,12 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
                 false, false);
     }
 
-    /** "For each nontoken creature destroyed this way": this amount over only the removed permanents matching it. */
+    /**
+     * "For each nontoken creature destroyed this way": this amount over only the removed permanents matching it. Over an
+     * exile step's count it is "for each nontoken creature exiled this way" (Declaration in Stone): the permanents the
+     * step exiled from the battlefield that match it as they last existed there (CR 608.2h), a card exiled from another
+     * zone never.
+     */
     public AmountThisWay matching(PermanentPredicate filter) {
         return new AmountThisWay(kind, stat, Objects.requireNonNull(filter, "filter"), yours, includesUnremoved,
                 negativeKept);

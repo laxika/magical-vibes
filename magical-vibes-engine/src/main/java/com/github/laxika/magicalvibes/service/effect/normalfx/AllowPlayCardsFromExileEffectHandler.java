@@ -32,7 +32,8 @@ import java.util.UUID;
  * controller (or by the card's owner, on the owner's clock or the controller's) for the effect's duration, a land card
  * none when only casting is allowed, with its riders (free, any type of mana, exile instead of a graveyard, a
  * condition that must hold as the card is played). A permission for as long as the controller controls the source is
- * granted only while they control it, linked to that source. A permission that also covers the cards exiled with the
+ * granted only while they control it, and one for as long as the source remains only while it is on the battlefield,
+ * each linked to that source. A permission that also covers the cards exiled with the
  * source later this turn leaves an {@link ExilePlayGrantBySource} on the source, which the exile service applies to each
  * card as it is exiled with it (CR 611.2c). An amount in a filter on a step's cards ("each other card exiled this way with
  * lesser mana value than it", Triple Triad) is fixed as the effect applies (CR 608.2h). A play limit ("you may play one of
@@ -57,12 +58,13 @@ public class AllowPlayCardsFromExileEffectHandler implements NormalEffectHandler
         var permission = (AllowPlayCardsFromExileEffect) effect;
         UUID controllerId = entry.getControllerId();
         UUID sourcePermanentId = entry.getSourcePermanentId();
-        boolean whileSourceControlled = Duration.WHILE_SOURCE_CONTROLLED.equals(permission.duration());
-        if (whileSourceControlled) {
+        boolean sourceBound = AllowPlayCardsFromExileEffect.sourceBound(permission.duration());
+        if (sourceBound) {
+            // A duration that ends with its source never begins once the source is gone (CR 611.2b).
             Permanent source = sourcePermanentId == null
                     ? null : gameQueryService.findPermanentById(gameData, sourcePermanentId);
-            if (source == null || !controllerId.equals(gameQueryService.findPermanentController(gameData,
-                    sourcePermanentId))) {
+            if (source == null || Duration.WHILE_SOURCE_CONTROLLED.equals(permission.duration())
+                    && !controllerId.equals(gameQueryService.findPermanentController(gameData, sourcePermanentId))) {
                 return;
             }
         }
@@ -94,19 +96,19 @@ public class AllowPlayCardsFromExileEffectHandler implements NormalEffectHandler
             UUID holderId = permission.ownerPlays() && located.ownerId() != null ? located.ownerId() : controllerId;
             // Whose turns and end steps the duration counts: the holder's, unless it stays the controller's.
             UUID clockId = permission.ownersOnYourClock() ? controllerId : holderId;
-            if (whileSourceControlled) {
-                // The permission held while you control the source carries its own mana spending: a floating
-                // any-mana effect has no source permanent to end with.
+            if (sourceBound) {
+                // The permission held while the source remains carries its own mana spending: a floating any-mana
+                // effect has no source permanent to end with.
                 gameData.grantExilePlayPermission(cardId, new ExilePlayPermissionEffect(controllerId)
                                 .withManaSpending(permission.freeCast() ? AnyManaSpending.NONE
                                         : permission.manaSpending()),
-                        sourcePermanentId, controllerId, Duration.WHILE_SOURCE_CONTROLLED);
+                        sourcePermanentId, controllerId, permission.duration());
             } else {
                 gameData.grantExilePlayPermission(cardId, holderId, clockId, permission.duration());
             }
             if (permission.freeCast()) {
                 gameData.setExilePlayWithoutPayingManaCost(cardId, true);
-            } else if (permission.anyManaType() && !whileSourceControlled) {
+            } else if (permission.anyManaType() && !sourceBound) {
                 // On a land card too: it may have a spell to cast (an Adventure), and playing a land costs no mana.
                 gameData.grantExileManaSpending(cardId, clockId, permission.duration(), permission.manaSpending());
             }

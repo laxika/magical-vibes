@@ -1278,6 +1278,17 @@ public class AmountEvaluationService {
         if (thisWay.kind() == StepKind.REVEAL) {
             return revealedStat(gameData, entry, results.outcome(StepKind.REVEAL), thisWay, ctx.controllerId());
         }
+        if (thisWay.kind() == StepKind.EXILE && thisWay.filter() != null) {
+            // "For each nontoken creature exiled this way": each permanent as it last existed on the battlefield.
+            FilterContext filterContext = FilterContext.of(gameData)
+                    .withSourceControllerId(ctx.controllerId())
+                    .withSourceCardId(entry.getCard() == null ? null : entry.getCard().getId());
+            return (int) results.outcome(StepKind.EXILE).objectIds().stream()
+                    .map(id -> ConditionEvaluationService.lastKnownPermanent(gameData, id))
+                    .filter(lastKnown -> lastKnown != null && predicateEvaluationService.matchesPermanentPredicate(
+                            lastKnown, thisWay.filter(), filterContext))
+                    .count();
+        }
         if (thisWay.kind() == StepKind.EXILE) {
             StepOutcome exiled = results.outcome(StepKind.EXILE);
             int total = exiledStat(gameData, entry, exiled, thisWay.stat(),

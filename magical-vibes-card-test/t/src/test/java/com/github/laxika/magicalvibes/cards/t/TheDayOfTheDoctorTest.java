@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -197,6 +198,27 @@ class TheDayOfTheDoctorTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "The Tenth Doctor");
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(saga);
+    }
+
+    @Test
+    @DisplayName("A chapter ability resolving after the Saga left still exiles the card but grants no permission")
+    void chapterResolvingAfterTheSagaLeftGrantsNoPermission() {
+        Permanent saga = addSagaWithLore(0);
+        Forest skipped = new Forest();
+        TheTenthDoctor found = new TheTenthDoctor();
+        harness.setLibrary(player1, List.of(skipped, found));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DRAW);
+        harness.clearPriorityPassed();
+        harness.passUntil(TurnStep.PRECOMBAT_MAIN);
+        assertThat(gd.stack).hasSize(1);
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, saga));
+
+        harness.passBothPriorities();
+
+        assertThat(gd.findExiledCard(found.getId())).isNotNull();
+        assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(found.getId());
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(skipped);
     }
 
     @Test

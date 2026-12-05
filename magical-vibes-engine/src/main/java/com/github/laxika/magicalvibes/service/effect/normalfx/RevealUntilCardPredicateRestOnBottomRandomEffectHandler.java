@@ -135,13 +135,6 @@ public class RevealUntilCardPredicateRestOnBottomRandomEffectHandler
         return revealEntry;
     }
 
-    void resolveUsingSourcePermanentSnapshot(GameData gameData, StackEntry entry, CardEffect effect,
-                                             Permanent sourcePermanentSnapshot) {
-        StackEntry snapshotEntry = new StackEntry(entry);
-        snapshotEntry.setSourcePermanentSnapshot(sourcePermanentSnapshot);
-        resolve(gameData, snapshotEntry, effect);
-    }
-
     void resolve(GameData gameData, StackEntry entry,
                  RevealUntilCardPredicateRestOnBottomRandomEffect typedEffect, boolean shuffleLibrary) {
         resolve(gameData, entry, typedEffect, shuffleLibrary, null, null);

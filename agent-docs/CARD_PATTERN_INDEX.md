@@ -546,7 +546,7 @@ This index has been split into smaller files for faster lookup. Each file is und
 | planeswalker, loyalty | CARD_PATTERNS_ABILITIES_WALKERS_SAGAS.md |
 | Aura turns a creature into a planeswalker whose toughness is its loyalty | CARD_PATTERNS_ABILITIES_WALKERS_SAGAS.md |
 | saga, chapter, lore counter | CARD_PATTERNS_ABILITIES_WALKERS_SAGAS.md |
-| Saga searches until a legendary card, then grants source-duration normal-cost play permission | `t/TheDayOfTheDoctor.java` + `ExileUntilCardPredicateMayPlayWhileSourceControlledEffect` |
+| Saga searches until a legendary card, then grants source-duration normal-cost play permission | `t/TheDayOfTheDoctor.java` + `ExileCardsFromTopUntilEffect` + `AllowPlayCardsFromExileEffect.whileSourceRemains` + `PutCardsIntoLibraryEffect.onBottomInRandomOrder` |
 | upkeep life loss, exile top card, and indefinite play permission | `r/RassilonTheWarPresident.java` + `new ExileTopCardMayPlayThisTurnEffect(1, false).until(Duration.PERMANENT)` |
 | attacking tokens gain double strike and exile a top card with a turn-condition play permission | `n/NeyaliSunsVanguard.java` + `GrantKeywordEffect` + `Triggers.youAttackPlayer()` + `withEventCondition(new HasAttacker(token))`, `new ExileTopCardMayPlayThisTurnEffect(1, false).until(Duration.PERMANENT).playableOnlyIf(new AttackedWithTokenThisTurn())` |
 | targeted opponent upkeep exile, mana-value life loss, and face-down indefinite play permission | `y/ThoughtStringAnalyst.java` + `ExileTopCardMayPlayThisTurnEffect(...).fromLibraryOf(targetPlayer()).exiledFaceDown().withAnyManaType().until(Duration.PERMANENT)` + `LoseLifeEffect(AmountThisWay.exiledManaValue())` |

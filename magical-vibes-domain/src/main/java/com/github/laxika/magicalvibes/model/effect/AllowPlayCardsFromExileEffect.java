@@ -16,6 +16,9 @@ import java.util.Objects;
  *
  * <p>{@link Duration#WHILE_SOURCE_CONTROLLED} ("for as long as you control Victor Mancha") is granted only while the
  * effect's controller controls the source permanent as the effect applies; it ends when they stop.
+ * {@link Duration#WHILE_SOURCE_REMAINS} ("for as long as this Saga remains on the battlefield", The Day of the Doctor)
+ * is granted only while the source permanent is on the battlefield, whoever controls it, and ends as it leaves; a
+ * source that already left grants nothing (CR 611.2b).
  *
  * @param cards                  the cards that may be played
  * @param duration               how long the permission lasts
@@ -61,8 +64,8 @@ public record AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration
         if (cards.declaresTarget()) {
             throw new IllegalArgumentException("The permission names the cards an earlier step moved: " + cards);
         }
-        if (ownerPlays && Duration.WHILE_SOURCE_CONTROLLED.equals(duration)) {
-            throw new IllegalArgumentException("A permission held while you control the source is yours");
+        if (ownerPlays && sourceBound(duration)) {
+            throw new IllegalArgumentException("A permission held while the source remains is yours");
         }
         if (laterExiles && (!(cards instanceof CardSubject.ExiledWithSource)
                 || !Duration.UNTIL_END_OF_TURN.equals(duration) || ownerPlays || exileInsteadOfGraveyard)) {
@@ -75,7 +78,7 @@ public record AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration
         if (playLimit < 0) {
             throw new IllegalArgumentException("A play limit is not negative: " + playLimit);
         }
-        if (playLimit > 0 && (laterExiles || Duration.WHILE_SOURCE_CONTROLLED.equals(duration))) {
+        if (playLimit > 0 && (laterExiles || sourceBound(duration))) {
             throw new IllegalArgumentException("A shared play limit covers the cards found as the effect applies");
         }
         if (graveyardToo && (!castOnly || !Duration.UNTIL_END_OF_TURN.equals(duration) || playLimit > 1
@@ -146,6 +149,19 @@ public record AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration
     /** "You may play it for as long as you control this creature." */
     public static AllowPlayCardsFromExileEffect whileYouControlSource(CardSubject cards) {
         return new AllowPlayCardsFromExileEffect(cards, Duration.WHILE_SOURCE_CONTROLLED, false, false, false);
+    }
+
+    /** "You may play that card for as long as this Saga remains on the battlefield." */
+    public static AllowPlayCardsFromExileEffect whileSourceRemains(CardSubject cards) {
+        return new AllowPlayCardsFromExileEffect(cards, Duration.WHILE_SOURCE_REMAINS, false, false, false);
+    }
+
+    /**
+     * Whether the permission lasts only while the source permanent stays on the battlefield
+     * ({@link Duration#WHILE_SOURCE_CONTROLLED}, {@link Duration#WHILE_SOURCE_REMAINS}), so it is linked to that source.
+     */
+    public static boolean sourceBound(Duration duration) {
+        return Duration.WHILE_SOURCE_CONTROLLED.equals(duration) || Duration.WHILE_SOURCE_REMAINS.equals(duration);
     }
 
     /** "… without paying its mana cost." */

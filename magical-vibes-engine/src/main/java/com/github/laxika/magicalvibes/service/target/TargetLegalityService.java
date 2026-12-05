@@ -6526,10 +6526,13 @@ public class TargetLegalityService {
                             && gameData.playerHands.getOrDefault(targetPlayerId, List.of()).isEmpty();
             case PlayerControlsMostCreaturesPredicate most -> most.creatureFilter() == null
                     ? gameQueryService.controlsMostCreaturesOrTied(gameData, targetPlayerId)
-                    : targetPlayerId != null && gameData.orderedPlayerIds.stream().noneMatch(candidateId ->
-                    matchingCreatureCount(gameData, candidateId, most.creatureFilter(), controllerId, sourcePermanentId)
-                            > matchingCreatureCount(gameData, targetPlayerId, most.creatureFilter(), controllerId,
-                            sourcePermanentId));
+                    : targetPlayerId != null && gameData.orderedPlayerIds.stream()
+                    .filter(candidateId -> !candidateId.equals(targetPlayerId))
+                    .noneMatch(candidateId -> exceeds(
+                            matchingCreatureCount(gameData, candidateId, most.creatureFilter(), controllerId,
+                                    sourcePermanentId),
+                            matchingCreatureCount(gameData, targetPlayerId, most.creatureFilter(), controllerId,
+                                    sourcePermanentId), most.strict()));
             case PlayerHasMostCardsInHandPredicate most -> targetPlayerId != null
                     && gameData.orderedPlayerIds.stream()
                     .filter(candidateId -> !candidateId.equals(targetPlayerId))

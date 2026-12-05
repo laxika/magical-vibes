@@ -3,11 +3,13 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.AllowPlayCardsFromExileEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
@@ -166,6 +168,37 @@ class AllowPlayCardsFromExileEffectHandlerTest {
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
+    @Test
+    @DisplayName("A permission while the source remains is granted under another controller and linked to the source")
+    void whileSourceRemainsGrantsWhoeverControlsTheSource() {
+        Card found = card("Found", CardType.SORCERY);
+        exile(found);
+        var effect = AllowPlayCardsFromExileEffect.whileSourceRemains(Subjects.cardsThisWay(StepKind.EXILE));
+        Card sourceCard = card("Source", CardType.ENCHANTMENT);
+        Permanent source = new Permanent(sourceCard);
+        StackEntry entry = entry(effect, source.getId());
+        when(gameQueryService.findPermanentById(gd, source.getId())).thenReturn(source);
+        locate(effect, new LocatedCard(found, Zone.EXILE, opponentId));
+
+        handler.resolve(gd, entry, effect);
+
+        assertThat(gd.exilePlayPermissionHolders()).containsEntry(found.getId(), playerId);
+        assertThat(gd.exilePlayPermissionDuration(found.getId())).isEqualTo(Duration.WHILE_SOURCE_REMAINS);
+    }
+
+    @Test
+    @DisplayName("A permission while the source remains is not granted once the source has left (CR 611.2b)")
+    void whileSourceRemainsGrantsNothingOnceTheSourceLeft() {
+        Card found = card("Found", CardType.SORCERY);
+        exile(found);
+        var effect = AllowPlayCardsFromExileEffect.whileSourceRemains(Subjects.cardsThisWay(StepKind.EXILE));
+        StackEntry entry = entry(effect, UUID.randomUUID());
+
+        handler.resolve(gd, entry, effect);
+
+        assertThat(gd.exilePlayPermission(found.getId())).isEmpty();
+    }
+
     private void locate(AllowPlayCardsFromExileEffect effect, LocatedCard... cards) {
         when(subjectResolutionService.locatedCards(eq(gd), any(), eq(effect), any())).thenReturn(List.of(cards));
     }
@@ -181,6 +214,13 @@ class AllowPlayCardsFromExileEffectHandlerTest {
         source.setName("Source");
         return new StackEntry(StackEntryType.INSTANT_SPELL, source, playerId, "Source",
                 new ArrayList<>(List.of(effect)), 0);
+    }
+
+    private StackEntry entry(AllowPlayCardsFromExileEffect effect, UUID sourcePermanentId) {
+        Card source = new Card();
+        source.setName("Source");
+        return new StackEntry(StackEntryType.ACTIVATED_ABILITY, source, playerId, "Source",
+                new ArrayList<>(List.of(effect)), 0, sourcePermanentId);
     }
 
     private static Card card(String name, CardType type) {

@@ -87,7 +87,6 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.RevealAnyNumberOfCardsFromHandEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeGrantingPermanentAndControllerDrawsEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.RevealSourceChosenSubtypeCost;
@@ -1337,12 +1336,6 @@ public class ActivatedAbilityExecutionService {
                 // Bind the granting Equipment before the ability resolves: the equipped creature is
                 // the ability's source, but the Equipment is the permanent that returns to hand.
                 snapshotEffects.add(bounce.withSubject(Subjects.granter(ability.getGrantSourcePermanentId())));
-            } else if (effect instanceof SacrificeGrantingPermanentAndControllerDrawsEffect sacrifice) {
-                UUID grantSourceId = ability.getGrantSourcePermanentId();
-                snapshotEffects.add(new SacrificeGrantingPermanentAndControllerDrawsEffect(
-                        sacrifice.cards(), grantSourceId,
-                        grantSourceId == null ? null
-                                : gameQueryService.findPermanentController(gameData, grantSourceId)));
             } else if (effect instanceof GrantKeywordToChosenCreatureUntilEndOfTurnEffect gk) {
                 snapshotEffects.add(new GrantKeywordToChosenCreatureUntilEndOfTurnEffect(gk.keyword(),
                         permanent.getLinkedChoice(LinkedChoice.CHOSEN_PERMANENT)));
