@@ -1011,4 +1011,89 @@ class PermanentRemovalServiceTest {
         }
     }
 
+    @Nested
+    @DisplayName("Permanent leave batches")
+    class PermanentLeaveBatches {
+
+        private final List<Integer> matchedBatchSizes = new ArrayList<>();
+        private final List<Set<UUID>> snapshotsAtMatch = new ArrayList<>();
+
+        @BeforeEach
+        void listen() {
+            gd.setRulesEventListener((game, batch) -> {
+                matchedBatchSizes.add(batch.events().size());
+                snapshotsAtMatch.add(Set.copyOf(game.simultaneousDyingPermanents.keySet()));
+            });
+        }
+
+        private void leave(Card card) {
+            gd.rulesEvents.arrived(card, player1Id, Zone.EXILE);
+        }
+
+        @Test
+        @DisplayName("Outside a simultaneous event, a leave batch is matched on its own as it ends, with its snapshots")
+        void leaveBatchOutsideSimultaneousEventIsIsolated() {
+            Permanent leaving = new Permanent(createCreature("Leaving"));
+            gd.rulesEvents.beginBatch();
+            leave(new Card());
+
+            prs.beginPermanentLeaveBatch(gd);
+            leave(leaving.getCard());
+            gd.simultaneousDyingPermanents.put(leaving.getId(), leaving);
+            prs.endPermanentLeaveBatch(gd);
+            gd.simultaneousDyingPermanents.clear();
+
+            assertThat(matchedBatchSizes).containsExactly(1);
+            assertThat(snapshotsAtMatch).containsExactly(Set.of(leaving.getId()));
+            assertThat(gd.rulesEvents.isBatchOpen()).isTrue();
+
+            gd.rulesEvents.endBatch();
+
+            assertThat(matchedBatchSizes).containsExactly(1, 1);
+        }
+
+        @Test
+        @DisplayName("Inside a simultaneous event, a leave batch joins its batch and its snapshots are published when it is matched")
+        void leaveBatchJoinsSimultaneousEventAndHoldsItsSnapshots() {
+            Permanent leaving = new Permanent(createCreature("Leaving"));
+            gd.beginSimultaneousEventBatch();
+            leave(new Card());
+
+            prs.beginPermanentLeaveBatch(gd);
+            leave(leaving.getCard());
+            gd.simultaneousDyingPermanents.put(leaving.getId(), leaving);
+            prs.endPermanentLeaveBatch(gd);
+            gd.simultaneousDyingPermanents.clear();
+
+            assertThat(matchedBatchSizes).isEmpty();
+            assertThat(gd.permanentLeaveBatchJoined).isFalse();
+
+            leave(new Card());
+            gd.endSimultaneousEventBatch();
+
+            assertThat(matchedBatchSizes).containsExactly(3);
+            assertThat(snapshotsAtMatch).containsExactly(Set.of(leaving.getId()));
+            assertThat(gd.simultaneousDyingPermanents).isEmpty();
+            assertThat(gd.rulesEvents.isBatchOpen()).isFalse();
+        }
+
+        @Test
+        @DisplayName("Inside an isolated batch within a simultaneous event, a leave batch stays isolated")
+        void leaveBatchInsideIsolatedBatchOfSimultaneousEventIsIsolated() {
+            gd.beginSimultaneousEventBatch();
+            gd.rulesEvents.beginIsolatedBatch();
+
+            prs.beginPermanentLeaveBatch(gd);
+            leave(new Card());
+            prs.endPermanentLeaveBatch(gd);
+
+            assertThat(matchedBatchSizes).containsExactly(1);
+
+            gd.rulesEvents.endIsolatedBatch();
+            gd.endSimultaneousEventBatch();
+
+            assertThat(matchedBatchSizes).containsExactly(1);
+            assertThat(gd.rulesEvents.isBatchOpen()).isFalse();
+        }
+    }
 }

@@ -683,8 +683,10 @@ public class EffectResolutionService {
      * Holds one rules-event batch open across the steps of one simultaneous event ({@link StackEntry#damageEventAt}):
      * the steps of a {@code SequenceEffect.simultaneous} or the effects a card adds simultaneously. What they do
      * together is one event (CR 603.2c), so the cards they move are matched as one batch and a "one or more cards
-     * leave your graveyard" ability triggers once. The batch closes at the next event's first step, or when this
-     * resolution stops or ends; a step that waits for an answer therefore splits its event's batch there.
+     * leave your graveyard" ability triggers once. Permanents a step removes together join it rather than being an
+     * isolated batch of their own ({@code PermanentRemovalService.beginPermanentLeaveBatch}). The batch closes at the
+     * next event's first step, or when this resolution stops or ends; a step that waits for an answer therefore
+     * splits its event's batch there.
      */
     private static final class SimultaneousEventBatch {
 
@@ -703,7 +705,7 @@ public class EffectResolutionService {
                 close();
             }
             if (!open && entry.isInSimultaneousDamageEvent(index)) {
-                gameData.rulesEvents.beginBatch();
+                gameData.beginSimultaneousEventBatch();
                 open = true;
                 event = stepEvent;
             }
@@ -712,7 +714,7 @@ public class EffectResolutionService {
         void close() {
             if (open) {
                 open = false;
-                gameData.rulesEvents.endBatch();
+                gameData.endSimultaneousEventBatch();
             }
         }
     }

@@ -2155,6 +2155,91 @@ public class GameData {
     /** Depth counter for batching non-dying battlefield departures into one trigger event. */
     public int permanentLeaveNotificationDepth;
     /**
+     * Whether the outermost open permanent-leave batch joined the open simultaneous event's batch
+     * ({@link com.github.laxika.magicalvibes.model.rules.RulesEventLog#isJoinableBatchOpen}) instead of being isolated.
+     */
+    public boolean permanentLeaveBatchJoined;
+    /**
+     * The look-back snapshots ({@link #simultaneousDyingPermanents} and the maps beside it) of each permanent-leave
+     * batch that joined the open simultaneous event's batch, as they were when that leave batch ended: an isolated
+     * leave batch is matched right then, a joined one only when the simultaneous event ends, which publishes them
+     * again for that match (CR 603.10a).
+     */
+    private final List<HeldLeaveSnapshots> heldLeaveSnapshots = new ArrayList<>();
+
+    /** One joined permanent-leave batch's look-back snapshots ({@link #heldLeaveSnapshots}). */
+    private record HeldLeaveSnapshots(Map<UUID, Permanent> permanents, Map<UUID, UUID> permanentControllers,
+                                      Map<UUID, Permanent> creatures, Map<UUID, UUID> creatureControllers,
+                                      Map<UUID, Integer> powers, Map<UUID, Map<Keyword, Integer>> keywordInstances,
+                                      Map<UUID, List<TriggeredAbility>> grantedZoneChangeAbilities) {
+    }
+
+    /**
+     * Opens the one rules-event batch of a simultaneous event made of several steps (CR 603.2c): the permanents a
+     * step removes together join it ({@link com.github.laxika.magicalvibes.model.rules.RulesEventLog#beginJoinableBatch}).
+     */
+    public void beginSimultaneousEventBatch() {
+        rulesEvents.beginJoinableBatch();
+    }
+
+    /**
+     * Closes what {@link #beginSimultaneousEventBatch} opened. When that closes the batch, the snapshots of the
+     * permanent-leave batches that joined it are published while it is matched, so its leaves-the-battlefield
+     * abilities look back in time as an isolated leave batch's do (CR 603.10a), and are then put back as they were.
+     */
+    public void endSimultaneousEventBatch() {
+        if (heldLeaveSnapshots.isEmpty()) {
+            rulesEvents.endBatch();
+            return;
+        }
+        HeldLeaveSnapshots current = currentLeaveSnapshots();
+        List<HeldLeaveSnapshots> held = new ArrayList<>(heldLeaveSnapshots);
+        heldLeaveSnapshots.clear();
+        held.forEach(this::publishLeaveSnapshots);
+        try {
+            rulesEvents.endBatch();
+        } finally {
+            clearLeaveSnapshots();
+            publishLeaveSnapshots(current);
+        }
+    }
+
+    /**
+     * Holds the look-back snapshots published right now for the open simultaneous event's batch, which the
+     * permanent-leave batch now ending joined ({@link #heldLeaveSnapshots}).
+     */
+    public void holdLeaveSnapshots() {
+        heldLeaveSnapshots.add(currentLeaveSnapshots());
+    }
+
+    private HeldLeaveSnapshots currentLeaveSnapshots() {
+        return new HeldLeaveSnapshots(new HashMap<>(simultaneousDyingPermanents),
+                new HashMap<>(simultaneousDyingPermanentControllers), new HashMap<>(simultaneousDyingCreatures),
+                new HashMap<>(simultaneousDyingControllers), new HashMap<>(simultaneousDyingPowers),
+                new HashMap<>(simultaneousDyingTriggerKeywordInstances),
+                new HashMap<>(simultaneousDyingGrantedZoneChangeAbilities));
+    }
+
+    private void publishLeaveSnapshots(HeldLeaveSnapshots snapshots) {
+        simultaneousDyingPermanents.putAll(snapshots.permanents());
+        simultaneousDyingPermanentControllers.putAll(snapshots.permanentControllers());
+        simultaneousDyingCreatures.putAll(snapshots.creatures());
+        simultaneousDyingControllers.putAll(snapshots.creatureControllers());
+        simultaneousDyingPowers.putAll(snapshots.powers());
+        simultaneousDyingTriggerKeywordInstances.putAll(snapshots.keywordInstances());
+        simultaneousDyingGrantedZoneChangeAbilities.putAll(snapshots.grantedZoneChangeAbilities());
+    }
+
+    private void clearLeaveSnapshots() {
+        simultaneousDyingPermanents.clear();
+        simultaneousDyingPermanentControllers.clear();
+        simultaneousDyingCreatures.clear();
+        simultaneousDyingControllers.clear();
+        simultaneousDyingPowers.clear();
+        simultaneousDyingTriggerKeywordInstances.clear();
+        simultaneousDyingGrantedZoneChangeAbilities.clear();
+    }
+    /**
      * Depth counter for a group of simultaneous deaths. While it is positive, CR 616.1 death
      * replacement prompts wait in {@link #deferredDeathReplacementChoices} and are opened in APNAP
      * order when the outermost group ends.
@@ -11302,6 +11387,8 @@ public class GameData {
                 .addAll(this.playersWhoseCreatureCardsLeftGraveyardThisTurn);
         copy.cardsLeftGraveyardCountThisTurn.putAll(this.cardsLeftGraveyardCountThisTurn);
         copy.permanentLeaveNotificationDepth = this.permanentLeaveNotificationDepth;
+        copy.permanentLeaveBatchJoined = this.permanentLeaveBatchJoined;
+        copy.heldLeaveSnapshots.addAll(this.heldLeaveSnapshots);
         copy.deathReplacementChoiceBatchDepth = this.deathReplacementChoiceBatchDepth;
         copy.deferredDeathReplacementChoices.addAll(this.deferredDeathReplacementChoices);
         copy.deathReplacementsCanRerunEffect = this.deathReplacementsCanRerunEffect;

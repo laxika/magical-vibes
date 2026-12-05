@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model.rules;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -100,6 +101,61 @@ class RulesEventLogTest {
         assertThat(outer.getFirst().events()).hasSize(2)
                 .allSatisfy(event -> assertThat(((ZoneChangeEvent) event).to()).isEqualTo(Zone.GRAVEYARD));
         assertThat(log.isBatchOpen()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A batch a joinable scope opens is joinable, and stays so in scopes nested inside it")
+    void aJoinableScopeOpensAJoinableBatch() {
+        log.beginJoinableBatch();
+        log.beginBatch();
+
+        assertThat(log.isJoinableBatchOpen()).isTrue();
+
+        log.endBatch();
+        log.endBatch();
+
+        assertThat(log.isJoinableBatchOpen()).isFalse();
+        assertThat(log.isBatchOpen()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A joinable scope inside an open batch does not make that batch joinable")
+    void aJoinableScopeInsideAnOpenBatchJoinsItWithoutMakingItJoinable() {
+        log.beginBatch();
+        log.beginJoinableBatch();
+
+        assertThat(log.isJoinableBatchOpen()).isFalse();
+
+        log.endBatch();
+        assertThat(log.isBatchOpen()).isTrue();
+        log.endBatch();
+    }
+
+    @Test
+    @DisplayName("An isolated batch inside a joinable batch is not joinable, and the joinable one is back after it")
+    void anIsolatedBatchSetsTheJoinableBatchAside() {
+        log.beginJoinableBatch();
+        log.beginIsolatedBatch();
+
+        assertThat(log.isJoinableBatchOpen()).isFalse();
+
+        log.endIsolatedBatch();
+
+        assertThat(log.isJoinableBatchOpen()).isTrue();
+        log.endBatch();
+    }
+
+    @Test
+    @DisplayName("A copy of the log keeps its open batch joinable")
+    void aCopyKeepsTheOpenBatchJoinable() {
+        log.beginJoinableBatch();
+        log.arrived(new Card(), owner, Zone.GRAVEYARD);
+        RulesEventLog copy = new RulesEventLog();
+
+        copy.copyFrom(log);
+
+        assertThat(copy.isJoinableBatchOpen()).isTrue();
+        log.endBatch();
     }
 
     @Test

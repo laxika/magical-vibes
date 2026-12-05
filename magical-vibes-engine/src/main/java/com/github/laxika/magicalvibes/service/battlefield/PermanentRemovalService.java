@@ -191,15 +191,22 @@ public class PermanentRemovalService {
         this.visualCueService = visualCueService;
     }
 
-    /** Opens a scope whose permanents leave the battlefield as one event (CR 603.2c). */
     /**
-     * Opens a scope in which permanents leave the battlefield together. The outermost one is an isolated rules event
-     * batch, matched as it ends even inside a resolving effect's batch, while the snapshots of what left are still
-     * published (CR 603.10a).
+     * Opens a scope in which permanents leave the battlefield together (CR 603.2c). The outermost one is an isolated
+     * rules event batch, matched as it ends even inside a resolving effect's batch, while the snapshots of what left
+     * are still published (CR 603.10a). Inside a simultaneous event's batch
+     * ({@link GameData#beginSimultaneousEventBatch}) it joins that batch instead, since they leave in the same event as
+     * what the event's other steps move; its snapshots are then held until that batch is matched
+     * ({@link GameData#holdLeaveSnapshots}).
      */
     public void beginPermanentLeaveBatch(GameData gameData) {
         if (gameData.permanentLeaveNotificationDepth == 0) {
-            gameData.rulesEvents.beginIsolatedBatch();
+            gameData.permanentLeaveBatchJoined = gameData.rulesEvents.isJoinableBatchOpen();
+            if (gameData.permanentLeaveBatchJoined) {
+                gameData.rulesEvents.beginBatch();
+            } else {
+                gameData.rulesEvents.beginIsolatedBatch();
+            }
         } else {
             gameData.rulesEvents.beginBatch();
         }
@@ -211,10 +218,14 @@ public class PermanentRemovalService {
             return;
         }
         gameData.permanentLeaveNotificationDepth--;
-        if (gameData.permanentLeaveNotificationDepth == 0) {
-            gameData.rulesEvents.endIsolatedBatch();
-        } else {
+        if (gameData.permanentLeaveNotificationDepth > 0) {
             gameData.rulesEvents.endBatch();
+        } else if (gameData.permanentLeaveBatchJoined) {
+            gameData.permanentLeaveBatchJoined = false;
+            gameData.holdLeaveSnapshots();
+            gameData.rulesEvents.endBatch();
+        } else {
+            gameData.rulesEvents.endIsolatedBatch();
         }
     }
 

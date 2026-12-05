@@ -55,6 +55,8 @@ public final class RulesEventLog {
     private static final class Batch {
         private final long id;
         private final List<RulesEvent> events = new ArrayList<>();
+        /** Opened by {@link #beginJoinableBatch}: a permanent-leave batch inside it joins it. */
+        private boolean joinable;
 
         private Batch(long id) {
             this.id = id;
@@ -128,6 +130,27 @@ public final class RulesEventLog {
                 onClose.accept(closing.freeze());
             }
         }
+    }
+
+    /**
+     * Opens a batch scope as {@link #beginBatch} does, for one simultaneous event made of several steps. If it opens
+     * a new batch, that batch is joinable ({@link #isJoinableBatchOpen}): the permanents a step removes together join
+     * it instead of being matched as an isolated batch of their own, since they leave in the same event as the rest.
+     */
+    public void beginJoinableBatch() {
+        boolean opensBatch = openDepth == 0;
+        beginBatch();
+        if (opensBatch) {
+            open.joinable = true;
+        }
+    }
+
+    /**
+     * Whether the open batch is one {@link #beginJoinableBatch} opened; an isolated batch opened inside it sets it
+     * aside, so this is {@code false} there.
+     */
+    public boolean isJoinableBatchOpen() {
+        return open != null && open.joinable;
     }
 
     /**
@@ -468,6 +491,7 @@ public final class RulesEventLog {
 
     private static Batch copyBatch(Batch batch, Map<RulesEvent, RulesEvent> copies) {
         Batch copy = new Batch(batch.id);
+        copy.joinable = batch.joinable;
         batch.events.forEach(event -> copy.events.add(copies.computeIfAbsent(event, RulesEvent::deepCopy)));
         return copy;
     }

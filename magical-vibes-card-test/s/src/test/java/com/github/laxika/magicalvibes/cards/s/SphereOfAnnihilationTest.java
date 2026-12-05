@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.c.CircleOfTheMoonDruid;
+import com.github.laxika.magicalvibes.cards.d.DourPortMage;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
@@ -24,7 +25,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({SphereOfAnnihilation.class, AirElemental.class, Forest.class, GrizzlyBears.class,
-        JaceBeleren.class, KetramoseTheNewDawn.class, MindStone.class, CircleOfTheMoonDruid.class})
+        JaceBeleren.class, KetramoseTheNewDawn.class, DourPortMage.class, MindStone.class, CircleOfTheMoonDruid.class})
 class SphereOfAnnihilationTest extends BaseCardTest {
 
     @Test
@@ -169,6 +170,20 @@ class SphereOfAnnihilationTest extends BaseCardTest {
         assertThat(gd.exiledCards).extracting(entry -> entry.card())
                 .contains(sphere.getCard(), bears.getCard(), graveyardBears);
         assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals("Ketramose, the New Dawn"))
+                .hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A creature exiled with the others looks back and sees them leave, so Dour Port-Mage triggers once")
+    void exiledWatcherLooksBackAtTheOthersLeaving() {
+        addSphere(player1, 2);
+        harness.addToBattlefield(player1, new DourPortMage());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals("Dour Port-Mage"))
                 .hasSize(1);
     }
 
