@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.a.AlhammarretsArchive;
 import com.github.laxika.magicalvibes.cards.s.SigilOfTheEmptyThrone;
-import com.github.laxika.magicalvibes.cards.c.ClericOfTheForwardOrder;
 import com.github.laxika.magicalvibes.cards.b.BondedConstruct;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;

@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.s.SickleRipper;
-import com.github.laxika.magicalvibes.cards.c.CrabappleCohort;
 import com.github.laxika.magicalvibes.cards.s.Scuttlemutt;
 import com.github.laxika.magicalvibes.cards.b.BlowflyInfestation;
 import com.github.laxika.magicalvibes.cards.i.InkfathomInfiltrator;

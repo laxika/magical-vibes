@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.b;
 
-import com.github.laxika.magicalvibes.cards.b.BarbaryApes;
 import com.github.laxika.magicalvibes.cards.c.ChainLightning;
 import com.github.laxika.magicalvibes.cards.g.GiantStrength;
 import com.github.laxika.magicalvibes.cards.e.EnchantmentAlteration;

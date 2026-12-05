@@ -41,7 +41,6 @@ import com.github.laxika.magicalvibes.cards.t.TurfWar;
 import com.github.laxika.magicalvibes.cards.v.Vault11VotersDilemma;
 import com.github.laxika.magicalvibes.cards.w.WildUnraveling;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;

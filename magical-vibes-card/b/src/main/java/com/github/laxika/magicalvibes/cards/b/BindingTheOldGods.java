@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * Binding the Old Gods — {2}{B}{G} Enchantment — Saga

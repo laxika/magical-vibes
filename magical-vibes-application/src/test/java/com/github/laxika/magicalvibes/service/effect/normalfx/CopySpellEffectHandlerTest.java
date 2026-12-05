@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
-import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -66,7 +65,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import static org.mockito.ArgumentMatchers.any;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import static org.mockito.ArgumentMatchers.anyString;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import static org.mockito.ArgumentMatchers.eq;
 import com.github.laxika.magicalvibes.model.amount.Fixed;

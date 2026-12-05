@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.r;
 
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.c.ChainerDementiaMaster;
 import com.github.laxika.magicalvibes.cards.p.PitchstoneWall;
 import com.github.laxika.magicalvibes.model.Card;

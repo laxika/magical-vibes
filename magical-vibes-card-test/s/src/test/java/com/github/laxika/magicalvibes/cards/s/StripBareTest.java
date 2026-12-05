@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.b.BlightSickle;
-import com.github.laxika.magicalvibes.cards.s.ShieldOfTheOversoul;
 import com.github.laxika.magicalvibes.cards.w.WiltLeafCavaliers;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;

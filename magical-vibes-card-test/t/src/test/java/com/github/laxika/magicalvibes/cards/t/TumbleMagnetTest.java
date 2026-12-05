@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.cards.g.GraftedExoskeleton;
 import com.github.laxika.magicalvibes.cards.a.AlphaTyrranax;
-import com.github.laxika.magicalvibes.cards.t.TemperedSteel;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.g.GolgariSignet;
 import com.github.laxika.magicalvibes.cards.g.GruulSignet;
 import com.github.laxika.magicalvibes.cards.i.IzzetSignet;
 import com.github.laxika.magicalvibes.cards.o.OrzhovSignet;
-import com.github.laxika.magicalvibes.cards.r.RakdosSignet;
 import com.github.laxika.magicalvibes.cards.s.SelesnyaSignet;
 import com.github.laxika.magicalvibes.cards.s.SimicSignet;
 import com.github.laxika.magicalvibes.model.Card;

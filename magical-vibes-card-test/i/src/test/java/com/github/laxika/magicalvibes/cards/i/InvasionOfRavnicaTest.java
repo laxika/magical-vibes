@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.i;
 import com.github.laxika.magicalvibes.cards.g.Godsire;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GuildpactParagon;
-import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.k.KitchenFinks;
 import com.github.laxika.magicalvibes.cards.o.OonaQueenOfTheFae;
 import com.github.laxika.magicalvibes.cards.p.Plains;

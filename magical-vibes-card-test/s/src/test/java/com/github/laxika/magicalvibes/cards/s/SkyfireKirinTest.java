@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.a.ArabaMothrider;
 import com.github.laxika.magicalvibes.cards.g.GhostLitRedeemer;
 import com.github.laxika.magicalvibes.cards.i.IntoTheFray;
-import com.github.laxika.magicalvibes.cards.s.SakuraTribeScout;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;

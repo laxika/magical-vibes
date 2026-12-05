@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.d.DebtorsKnell;
-import com.github.laxika.magicalvibes.cards.g.Gristleback;
 import com.github.laxika.magicalvibes.cards.s.SilhanaLedgewalker;
 import com.github.laxika.magicalvibes.cards.s.SinstrikersWill;
 import com.github.laxika.magicalvibes.model.Permanent;

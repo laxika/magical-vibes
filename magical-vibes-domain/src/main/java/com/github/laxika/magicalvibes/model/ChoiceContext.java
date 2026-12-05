@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;

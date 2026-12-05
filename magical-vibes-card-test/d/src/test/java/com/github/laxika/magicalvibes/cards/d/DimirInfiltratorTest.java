@@ -1,8 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.b.BorosRecruit;
-import com.github.laxika.magicalvibes.cards.d.DimirCutpurse;
-import com.github.laxika.magicalvibes.cards.d.DimirSignet;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;

@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.UUID;
 
 /**
  * Handles the "exile a card from your graveyard as an activation cost" choice. The pending

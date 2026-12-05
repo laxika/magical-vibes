@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.e.EpharasDispersal;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
-import com.github.laxika.magicalvibes.cards.j.JacesSanctum;
 import com.github.laxika.magicalvibes.cards.p.PhyrexianCensor;
 import com.github.laxika.magicalvibes.cards.s.Syncopate;
 import com.github.laxika.magicalvibes.cards.t.TheGreatSynthesis;

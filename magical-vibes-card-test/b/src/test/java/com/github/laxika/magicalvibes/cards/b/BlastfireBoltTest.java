@@ -1,8 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.a.AvariceAmulet;
-import com.github.laxika.magicalvibes.cards.b.BrawlersPlate;
-import com.github.laxika.magicalvibes.cards.b.BronzeSable;
 import com.github.laxika.magicalvibes.cards.d.DivineFavor;
 import com.github.laxika.magicalvibes.cards.s.ShieldOfTheAvatar;
 import com.github.laxika.magicalvibes.cards.s.SoulOfNewPhyrexia;

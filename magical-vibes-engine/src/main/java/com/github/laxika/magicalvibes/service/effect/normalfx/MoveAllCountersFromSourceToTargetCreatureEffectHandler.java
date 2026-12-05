@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.Map;
 
 /** Resolves the Ozolith-style move of all counters from the source onto its target creature. */
 @Component

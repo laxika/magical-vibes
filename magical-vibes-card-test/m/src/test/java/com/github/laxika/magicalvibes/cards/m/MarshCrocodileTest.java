@@ -1,8 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.a.AlphaKavu;
-import com.github.laxika.magicalvibes.cards.m.ManaCylix;
-import com.github.laxika.magicalvibes.cards.m.MoggSentry;
 import com.github.laxika.magicalvibes.cards.n.NightscapeFamiliar;
 import com.github.laxika.magicalvibes.cards.s.StormscapeFamiliar;
 import com.github.laxika.magicalvibes.model.GameData;

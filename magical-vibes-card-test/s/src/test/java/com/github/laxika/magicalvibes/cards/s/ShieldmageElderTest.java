@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.cards.d.DaruHealer;
 import com.github.laxika.magicalvibes.cards.g.GoblinSharpshooter;
 import com.github.laxika.magicalvibes.cards.g.GlorySeeker;
 import com.github.laxika.magicalvibes.cards.i.InformationDealer;
-import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.Threaten;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;

@@ -14,8 +14,6 @@ import com.github.laxika.magicalvibes.cards.l.LuminousBonds;
 import com.github.laxika.magicalvibes.cards.o.Outflank;
 import com.github.laxika.magicalvibes.cards.r.RaiseTheAlarm;
 import com.github.laxika.magicalvibes.cards.r.Reprobation;
-import com.github.laxika.magicalvibes.cards.s.SealAway;
-import com.github.laxika.magicalvibes.cards.s.SummaryJudgment;
 import com.github.laxika.magicalvibes.cards.t.ThrabenInspector;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;

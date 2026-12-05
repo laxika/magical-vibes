@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.cards.m.MetamorphicAlteration;
 import com.github.laxika.magicalvibes.cards.o.OnSerrasWings;
 import com.github.laxika.magicalvibes.cards.q.QuintoriusFieldHistorian;
 import com.github.laxika.magicalvibes.cards.r.RousingRead;
-import com.github.laxika.magicalvibes.cards.s.StaggeringInsight;
 import com.github.laxika.magicalvibes.cards.t.TakeFlight;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;

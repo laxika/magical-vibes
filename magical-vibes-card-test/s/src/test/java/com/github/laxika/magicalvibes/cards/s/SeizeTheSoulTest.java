@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.a.AbyssalNocturnus;
 import com.github.laxika.magicalvibes.cards.m.Mortify;
-import com.github.laxika.magicalvibes.cards.s.SkyriderTrainee;
 import com.github.laxika.magicalvibes.cards.w.WildCantor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;

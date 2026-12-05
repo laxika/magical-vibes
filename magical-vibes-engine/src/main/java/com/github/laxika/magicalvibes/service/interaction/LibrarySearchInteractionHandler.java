@@ -7,8 +7,6 @@ import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
-import java.util.UUID;
 
 /**
  * Handles search-style single-card picks from a presented library subset (tutors,

@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.a.AvenTrooper;
-import com.github.laxika.magicalvibes.cards.c.CabalTorturer;
 import com.github.laxika.magicalvibes.cards.k.KrosanConstrictor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;

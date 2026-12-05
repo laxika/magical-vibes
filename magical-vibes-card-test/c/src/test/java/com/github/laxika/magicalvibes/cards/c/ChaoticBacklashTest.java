@@ -1,8 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.b.BallynockTrapper;
-import com.github.laxika.magicalvibes.cards.c.CinderPyromancer;
-import com.github.laxika.magicalvibes.cards.c.CreakwoodGhoul;
 import com.github.laxika.magicalvibes.cards.f.FableOfWolfAndOwl;
 import com.github.laxika.magicalvibes.cards.i.IndigoFaerie;
 import com.github.laxika.magicalvibes.model.ManaColor;

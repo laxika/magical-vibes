@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.model;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;

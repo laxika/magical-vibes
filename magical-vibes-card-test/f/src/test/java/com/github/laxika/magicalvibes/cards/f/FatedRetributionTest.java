@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HandOfEmrakul;
 import com.github.laxika.magicalvibes.cards.p.PathrazerOfUlamog;
 import com.github.laxika.magicalvibes.cards.r.RuleOfLaw;
-import com.github.laxika.magicalvibes.cards.s.SphereOfResistance;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;

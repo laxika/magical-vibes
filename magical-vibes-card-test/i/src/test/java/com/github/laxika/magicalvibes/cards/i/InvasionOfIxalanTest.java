@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.i;
 import com.github.laxika.magicalvibes.cards.b.BelligerentRegisaur;
 import com.github.laxika.magicalvibes.cards.c.CopperHostCrusher;
 import com.github.laxika.magicalvibes.cards.f.Forest;
-import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.v.VolcanicSpite;
 import com.github.laxika.magicalvibes.model.Card;

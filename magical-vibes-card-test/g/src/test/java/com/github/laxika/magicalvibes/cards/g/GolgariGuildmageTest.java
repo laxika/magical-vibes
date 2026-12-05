@@ -1,8 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.b.BorosRecruit;
-import com.github.laxika.magicalvibes.cards.g.GolgariSignet;
-import com.github.laxika.magicalvibes.cards.g.GolgariThug;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;

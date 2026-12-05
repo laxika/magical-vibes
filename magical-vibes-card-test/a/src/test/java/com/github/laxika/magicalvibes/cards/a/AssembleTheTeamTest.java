@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.b.BrainFreeze;
-import com.github.laxika.magicalvibes.cards.a.AvenFarseer;
 import com.github.laxika.magicalvibes.cards.w.WipeClean;
 import com.github.laxika.magicalvibes.cards.z.ZealousInquisitor;
 import com.github.laxika.magicalvibes.model.Card;

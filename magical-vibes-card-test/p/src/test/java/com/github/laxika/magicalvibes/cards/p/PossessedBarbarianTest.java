@@ -1,8 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.a.AvenTrooper;
-import com.github.laxika.magicalvibes.cards.p.PardicLancer;
-import com.github.laxika.magicalvibes.cards.p.Pyromania;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.model.CardColor;

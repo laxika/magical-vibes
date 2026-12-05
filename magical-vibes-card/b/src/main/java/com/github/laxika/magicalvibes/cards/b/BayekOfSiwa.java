@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsHistoricPredicate;
-import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "ACR", collectorNumber = "50")
 @CardRegistration(set = "ACR", collectorNumber = "142")

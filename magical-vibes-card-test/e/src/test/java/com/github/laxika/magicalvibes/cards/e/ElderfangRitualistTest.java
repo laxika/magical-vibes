@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.d.DwynensElite;
-import com.github.laxika.magicalvibes.cards.e.ElectrostaticBolt;
 import com.github.laxika.magicalvibes.cards.g.GoblinStriker;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;

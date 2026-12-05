@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.d.DefiantFalcon;
 import com.github.laxika.magicalvibes.cards.l.Lashknife;
 import com.github.laxika.magicalvibes.cards.m.Mossdog;
 import com.github.laxika.magicalvibes.cards.t.Topple;
-import com.github.laxika.magicalvibes.cards.v.ViciousHunger;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;

@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.cards.e.EiganjoUprising;
 import com.github.laxika.magicalvibes.cards.u.UnstoppableOgre;
 import com.github.laxika.magicalvibes.cards.p.PapercraftDecoy;
 import com.github.laxika.magicalvibes.cards.h.HeikoYamazakiTheGeneral;
-import com.github.laxika.magicalvibes.cards.i.ImperialSubduer;
 import com.github.laxika.magicalvibes.cards.n.NorikaYamazakiThePoet;
 import com.github.laxika.magicalvibes.cards.p.PeerlessSamurai;
 import com.github.laxika.magicalvibes.cards.r.ReinforcedRonin;

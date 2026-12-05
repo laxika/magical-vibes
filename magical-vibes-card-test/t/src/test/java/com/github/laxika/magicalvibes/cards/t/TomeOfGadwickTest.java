@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.cards.q.Quicken;
 import com.github.laxika.magicalvibes.cards.s.SerumVisions;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SleightOfHand;
-import com.github.laxika.magicalvibes.cards.t.ThoughtScour;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;

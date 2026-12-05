@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.cards.m.MerfolkLooter;
 import com.github.laxika.magicalvibes.cards.o.OakenSiren;
 import com.github.laxika.magicalvibes.cards.q.QuintoriusKand;
 import com.github.laxika.magicalvibes.cards.r.RiverHeraldScout;
-import com.github.laxika.magicalvibes.cards.t.ThrashingBrontodon;
 import com.github.laxika.magicalvibes.cards.v.VampireNoble;
 import com.github.laxika.magicalvibes.cards.v.VitosInquisitor;
 import com.github.laxika.magicalvibes.model.Card;

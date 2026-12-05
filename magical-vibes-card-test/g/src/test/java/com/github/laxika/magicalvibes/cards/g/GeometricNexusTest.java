@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.g;
 
-import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.Cultivate;
 import com.github.laxika.magicalvibes.cards.t.TellingTime;
 import com.github.laxika.magicalvibes.model.CounterType;

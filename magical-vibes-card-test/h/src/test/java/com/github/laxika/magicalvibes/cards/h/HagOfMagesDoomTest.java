@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({HagOfMagesDoom.class, Shock.class})
 class HagOfMagesDoomTest extends BaseCardTest {

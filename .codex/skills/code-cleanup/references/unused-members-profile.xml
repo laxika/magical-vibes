@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component name="InspectionProjectProfileManager">
+  <profile version="1.0">
+    <option name="myName" value="Code Cleanup" />
+    <inspection_tool class="UnusedDeclaration"
+                     enabled="true"
+                     level="WARNING"
+                     enabled_by_default="true"
+                     field="private"
+                     method="private"
+                     INNER_CLASS="false"
+                     test_entries="true">
+      <option name="FIELD" value="true" />
+      <option name="METHOD" value="true" />
+      <option name="CLASS" value="false" />
+      <option name="LOCAL_VARIABLE" value="false" />
+      <option name="PARAMETER" value="false" />
+    </inspection_tool>
+  </profile>
+</component>

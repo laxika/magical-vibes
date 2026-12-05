@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.FencersMagemark;
 import com.github.laxika.magicalvibes.cards.o.OrderOfTheStars;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;

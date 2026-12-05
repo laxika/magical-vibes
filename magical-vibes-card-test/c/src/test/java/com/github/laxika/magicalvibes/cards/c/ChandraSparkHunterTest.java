@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.c;
 
-import com.github.laxika.magicalvibes.cards.c.ConfirmSuspicions;
 import com.github.laxika.magicalvibes.cards.a.AirResponseUnit;
 import com.github.laxika.magicalvibes.cards.d.DuskLegionDreadnought;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;

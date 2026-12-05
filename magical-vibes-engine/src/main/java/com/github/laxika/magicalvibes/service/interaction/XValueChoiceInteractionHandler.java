@@ -24,7 +24,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
-import java.util.UUID;
 
 /**
  * Handles X value choice interactions: prompts the deciding player, validates the chosen

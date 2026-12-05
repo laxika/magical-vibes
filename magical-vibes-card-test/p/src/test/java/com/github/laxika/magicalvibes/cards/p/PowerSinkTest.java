@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GlacialChasm;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
-import com.github.laxika.magicalvibes.cards.p.PriestOfTitania;
 import com.github.laxika.magicalvibes.cards.s.SavageSummoning;
 import com.github.laxika.magicalvibes.cards.s.Scragnoth;
 import com.github.laxika.magicalvibes.model.ManaColor;

@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.i.Island;
-import com.github.laxika.magicalvibes.cards.c.ControlMagic;
 import com.github.laxika.magicalvibes.cards.s.ShelteringBoughs;
 import com.github.laxika.magicalvibes.cards.s.SporeCrawler;
 import com.github.laxika.magicalvibes.cards.v.VelaTheNightClad;

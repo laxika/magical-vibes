@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service;
 
 
-import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ForetellCast;

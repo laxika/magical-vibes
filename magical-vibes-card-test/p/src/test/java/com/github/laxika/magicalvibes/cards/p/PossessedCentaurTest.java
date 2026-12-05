@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.k.KrosanConstrictor;
 import com.github.laxika.magicalvibes.cards.n.Narcissism;
-import com.github.laxika.magicalvibes.cards.p.PardicLancer;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;

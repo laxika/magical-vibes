@@ -33,7 +33,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 
 /**
  * Moves the controller's venture marker (CR 309.5): into the first room of a dungeon they choose

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.a.AssaultFormation;
 import com.github.laxika.magicalvibes.cards.a.AncestralStatue;
 import com.github.laxika.magicalvibes.cards.t.TerritorialRoc;
 import com.github.laxika.magicalvibes.cards.s.SpidersilkNet;
-import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;

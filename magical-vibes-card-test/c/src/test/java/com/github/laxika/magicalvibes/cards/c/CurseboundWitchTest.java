@@ -2,9 +2,6 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.b.BlackCat;
 import com.github.laxika.magicalvibes.cards.b.BloodhunterBat;
-import com.github.laxika.magicalvibes.cards.c.CauldronFamiliar;
-import com.github.laxika.magicalvibes.cards.c.CurseOfLeeches;
-import com.github.laxika.magicalvibes.cards.c.CruelReality;
 import com.github.laxika.magicalvibes.cards.e.ExpandedAnatomy;
 import com.github.laxika.magicalvibes.cards.s.SorcerersBroom;
 import com.github.laxika.magicalvibes.cards.t.TormentOfScarabs;

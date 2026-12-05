@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.a.AvianChangeling;
 import com.github.laxika.magicalvibes.cards.c.CribSwap;
 import com.github.laxika.magicalvibes.cards.e.ElvishWarrior;
-import com.github.laxika.magicalvibes.cards.g.GoblinSledder;
 import com.github.laxika.magicalvibes.cards.t.TormodTheDesecrator;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;

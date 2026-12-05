@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.f;
 
-import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GravpackMonoist;
 import com.github.laxika.magicalvibes.cards.l.LumenClassFrigate;
 import com.github.laxika.magicalvibes.model.Card;

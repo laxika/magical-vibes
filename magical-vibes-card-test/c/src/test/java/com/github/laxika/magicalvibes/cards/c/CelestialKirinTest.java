@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.a.ArabaMothrider;
-import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.d.DeathDenied;
 import com.github.laxika.magicalvibes.cards.g.GhostLitRedeemer;
 import com.github.laxika.magicalvibes.cards.m.ManrikiGusari;

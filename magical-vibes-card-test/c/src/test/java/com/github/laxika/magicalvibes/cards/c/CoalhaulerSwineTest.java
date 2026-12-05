@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.cards.c;
 
-import com.github.laxika.magicalvibes.cards.c.Char;
 import com.github.laxika.magicalvibes.cards.f.FieryConclusion;
 import com.github.laxika.magicalvibes.cards.v.VotaryOfTheConclave;
 import com.github.laxika.magicalvibes.model.ManaColor;

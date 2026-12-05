@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
-import java.util.List;
 
 @CardRegistration(set = "CHR", collectorNumber = "62")
 @CardRegistration(set = "ME4", collectorNumber = "148")

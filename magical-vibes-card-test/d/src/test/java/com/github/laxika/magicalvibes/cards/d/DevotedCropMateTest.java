@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.g.GustWalker;
 import com.github.laxika.magicalvibes.cards.u.UnwaveringInitiate;
-import com.github.laxika.magicalvibes.cards.d.DjerusResolve;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.SupplyCaravan;
 import com.github.laxika.magicalvibes.model.Card;
