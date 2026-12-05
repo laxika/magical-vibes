@@ -52,7 +52,9 @@ import java.util.function.Predicate;
  * names, each knowing the earlier choices (CR 101.4b), and all they chose is recorded together; one choosing one of
  * each of several qualities ({@link ChoosePermanentsEffect.EachChoice#each()}) is asked for each quality in turn
  * before the next player; the controller choosing one of each quality for each player
- * ({@link ChoosePermanentsEffect#oneOfEachForEach}) is asked for each player's qualities in turn the same way.
+ * ({@link ChoosePermanentsEffect#oneOfEachForEach}) is asked for each player's qualities in turn the same way. One for
+ * each host ({@link ChoosePermanentsEffect#upToOneForEachHost}) is asked for each host in turn, among the candidates
+ * that could be attached to it and weren't chosen for an earlier host, each choice recorded with its host.
  *
  * <p>A choice paid for ({@link ChoosePermanentsEffect.PaidFor}) offers each chooser as many as they could pay for, read
  * as they are asked, and after the last answer has each chooser pay for all they chose at once
@@ -129,6 +131,11 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
             List<Permanent> drawn = new ArrayList<>(candidates);
             Collections.shuffle(drawn, ThreadLocalRandom.current());
             record(gameData, entry, choose, List.copyOf(drawn.subList(0, maximum)));
+            return;
+        }
+        if (choose.oneForEachHost()) {
+            askForEach(gameData, entry, choose, List.of(), hostOffers(gameData, entry, choose, chooserId, candidates),
+                    Map.of());
             return;
         }
         if (choose.oneForEach() != null) {
@@ -230,6 +237,29 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
+     * {@link ChoosePermanentsEffect#upToOneForEachHost}: one offer for each permanent the hosts name, in their order, of
+     * the candidates that could be attached to it (CR 701.3a) and aren't attached to it already, made for that host; a
+     * host none could be attached to gets none.
+     */
+    private List<Offer> hostOffers(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose, UUID chooserId,
+                                   List<Permanent> candidates) {
+        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+        List<Offer> offers = new ArrayList<>();
+        for (Permanent host : subjectResolutionService.permanents(gameData, entry, choose, choose.attachableTo())) {
+            List<UUID> fitting = candidates.stream()
+                    .filter(candidate -> !host.getId().equals(candidate.getAttachedTo())
+                            && equipSupport.canAttach(gameData, candidate, host))
+                    .map(Permanent::getId)
+                    .toList();
+            if (!fitting.isEmpty()) {
+                offers.add(new Offer(chooserId, fitting, sourceName + " — you may choose " + choose.label() + " for "
+                        + FaceDownVisibility.publicName(gameData, host) + ".", host.getId()));
+            }
+        }
+        return offers;
+    }
+
+    /**
      * {@code candidates} narrowed by the choice's attach restrictions ({@link ChoosePermanentsEffect#attachableTo()},
      * {@link ChoosePermanentsEffect#hostFor()}), judged by the attach verb's legality ({@link EquipSupport#canAttach}).
      * An attachment already attached to the {@code attachableTo} host is no option, as attaching it there would do
@@ -241,7 +271,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
     private List<Permanent> attachFits(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose,
                                        List<Permanent> candidates) {
         List<Permanent> fits = candidates;
-        if (choose.attachableTo() != null) {
+        if (choose.attachableTo() != null && !choose.oneForEachHost()) {
             Permanent host = subjectResolutionService.permanent(gameData, entry, choose, choose.attachableTo());
             fits = host == null ? List.of() : fits.stream()
                     .filter(candidate -> !host.getId().equals(candidate.getAttachedTo())
@@ -296,7 +326,9 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
             Offer offer = choices.get(i);
             // A permanent chosen for one quality is no option for the next where each is chosen once (CR 700.8b), nor
             // one an earlier chooser chose where each chooses a different one.
-            boolean offeredOnce = choose.eachChoice() != null && choose.eachChoice().offeredOnce();
+            // One chosen for a host is no option for the next host (Reckless Crew's ruling).
+            boolean offeredOnce = choose.oneForEachHost()
+                    || choose.eachChoice() != null && choose.eachChoice().offeredOnce();
             List<UUID> offered = offer.permanentIds().stream()
                     .filter(id -> gameQueryService.findPermanentById(gameData, id) != null)
                     .filter(id -> !offeredOnce || chosen.stream().noneMatch(choice -> choice.objectId().equals(id)))
@@ -310,13 +342,13 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                 continue;
             }
             if (least == offered.size()) {
-                offered.forEach(id -> chosen.add(new StepOutcome.Choice(offer.chooserId(), id)));
+                offered.forEach(id -> chosen.add(StepOutcome.Choice.of(offer.chooserId(), id, offer.forId())));
                 continue;
             }
             List<Offer> later = List.copyOf(choices.subList(i + 1, choices.size()));
             if (least != 1 || most != 1 || choose.totalPowerAtMost() != null || choose.paidFor() != null) {
                 var next = new MultiPermanentChoiceContext.ChoosePermanents(choose, least, offer.chooserId(),
-                        List.copyOf(chosen), later, askedAbout);
+                        List.copyOf(chosen), later, askedAbout, offer.forId());
                 if (choose.paidFor() != null && choose.paidFor().eachAskedAbout()) {
                     playerInputService.beginRuleMultiPermanentChoice(gameData, offer.chooserId(), offered, most, next,
                             offer.prompt());
@@ -327,7 +359,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                 return true;
             }
             var next = new PermanentChoiceContext.RecordChosenPermanents(choose, offer.chooserId(),
-                    List.copyOf(chosen), later);
+                    List.copyOf(chosen), later, offer.forId());
             gameData.interaction.setPermanentChoiceContext(next);
             playerInputService.beginPermanentChoice(gameData, offer.chooserId(), offered, next, offer.prompt());
             return true;
@@ -353,12 +385,12 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
     /** The answer to a choice of one; returns whether the choice for the next player follows. */
     public boolean completeSingleChoice(GameData gameData, UUID chosenId,
                                         PermanentChoiceContext.RecordChosenPermanents context) {
-        if (context.effect().oneForEach() == null && context.effect().forEachVote() == null) {
+        if (!context.effect().chosenInTurn()) {
             completeChoice(gameData, List.of(chosenId), context.effect());
             return false;
         }
         List<StepOutcome.Choice> chosen = new ArrayList<>(context.chosenBefore());
-        chosen.add(new StepOutcome.Choice(context.chooserId(), chosenId));
+        chosen.add(StepOutcome.Choice.of(context.chooserId(), chosenId, context.chosenFor()));
         return askForEach(gameData, gameData.pendingEffectResolutionEntry, context.effect(), chosen,
                 context.laterChoices(), Map.of());
     }
@@ -369,12 +401,12 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
      */
     public boolean completeMultiChoice(GameData gameData, List<UUID> chosenIds,
                                        MultiPermanentChoiceContext.ChoosePermanents context) {
-        if (context.effect().oneForEach() == null) {
+        if (!context.effect().chosenInTurn()) {
             completeChoice(gameData, chosenIds, context.effect());
             return false;
         }
         List<StepOutcome.Choice> chosen = new ArrayList<>(context.chosenBefore());
-        chosenIds.forEach(id -> chosen.add(new StepOutcome.Choice(context.chooserId(), id)));
+        chosenIds.forEach(id -> chosen.add(StepOutcome.Choice.of(context.chooserId(), id, context.chosenFor())));
         return askForEach(gameData, gameData.pendingEffectResolutionEntry, context.effect(), chosen,
                 context.laterChoices(), context.askedAbout());
     }

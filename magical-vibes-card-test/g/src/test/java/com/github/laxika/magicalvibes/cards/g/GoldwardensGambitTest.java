@@ -52,10 +52,10 @@ class GoldwardensGambitTest extends BaseCardTest {
 
         List<Permanent> rebels = findPermanents(player1, "Rebel");
         assertThat(rebels).hasSize(5);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
 
-        harness.handlePermanentChosen(player1, hammer.getId());
-        harness.handlePermanentChosen(player1, scimitar.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(hammer.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(scimitar.getId()));
 
         assertThat(hammer.getAttachedTo()).isEqualTo(rebels.get(0).getId());
         assertThat(scimitar.getAttachedTo()).isEqualTo(rebels.get(1).getId());

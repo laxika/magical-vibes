@@ -38,14 +38,15 @@ class RecklessCrewTest extends BaseCardTest {
                 .filter(option -> option.startsWith("Anointed Procession")).findFirst().orElseThrow());
 
         assertThat(findPermanents(player1, "Dwarf Berserker")).hasSize(2);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, hammer.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(hammer.getId()));
 
         assertThat(findPermanents(player1, "Dwarf Berserker"))
                 .anyMatch(token -> token.getId().equals(hammer.getAttachedTo()));
     }
 
     @Test
+    @DisplayName("With no Equipment, creates the tokens without asking for an attachment")
     void createsTokensWithoutEquipmentWithoutOpeningAnAttachmentChoice() {
         harness.addToBattlefield(player1, new TheOmenkeel());
 
@@ -56,6 +57,7 @@ class RecklessCrewTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creates one token per Vehicle and Equipment and attaches a chosen Equipment to each token")
     void createsOneTokenPerVehicleOrEquipmentAndAttachesDistinctEquipment() {
         Permanent hammer = harness.addToBattlefieldAndReturn(player1, new DwarvenHammer());
         Permanent pick = harness.addToBattlefieldAndReturn(player1, new GoldveinPick());
@@ -71,17 +73,18 @@ class RecklessCrewTest extends BaseCardTest {
             assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(2);
             assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(1);
         });
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
 
-        harness.handlePermanentChosen(player1, hammer.getId());
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, pick.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(hammer.getId()));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(pick.getId()));
 
         assertThat(hammer.getAttachedTo()).isEqualTo(tokens.get(0).getId());
         assertThat(pick.getAttachedTo()).isEqualTo(tokens.get(1).getId());
     }
 
     @Test
+    @DisplayName("May choose no Equipment for a token and attach it to a later one")
     void maySkipAPlacementAndAttachTheEquipmentToALaterToken() {
         Permanent hammer = harness.addToBattlefieldAndReturn(player1, new DwarvenHammer());
         harness.addToBattlefield(player1, new TheOmenkeel());
@@ -90,14 +93,15 @@ class RecklessCrewTest extends BaseCardTest {
         List<Permanent> tokens = findPermanents(player1, "Dwarf Berserker");
         assertThat(tokens).hasSize(2);
 
-        harness.handlePermanentChosen(player1, player1.getId());
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, hammer.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(hammer.getId()));
 
         assertThat(hammer.getAttachedTo()).isEqualTo(tokens.get(1).getId());
     }
 
     @Test
+    @DisplayName("Creates no tokens when only the opponent controls Vehicles and Equipment")
     void createsNoTokensWhenOnlyOpponentControlsVehiclesAndEquipment() {
         harness.addToBattlefield(player2, new TheOmenkeel());
         harness.addToBattlefield(player2, new DwarvenHammer());
@@ -110,13 +114,14 @@ class RecklessCrewTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May choose no Equipment for every token")
     void mayDeclineEveryAttachment() {
         Permanent hammer = harness.addToBattlefieldAndReturn(player1, new DwarvenHammer());
         harness.addToBattlefield(player1, new TheOmenkeel());
 
         castRecklessCrew();
-        harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
 
         assertThat(findPermanents(player1, "Dwarf Berserker")).hasSize(2);
         assertThat(hammer.getAttachedTo()).isNull();
@@ -124,6 +129,7 @@ class RecklessCrewTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Attaches nothing until an Equipment was chosen for every token")
     void attachmentsWaitUntilAllChoicesAreMade() {
         Permanent hammer = harness.addToBattlefieldAndReturn(player1, new DwarvenHammer());
         Permanent pick = harness.addToBattlefieldAndReturn(player1, new GoldveinPick());
@@ -131,12 +137,12 @@ class RecklessCrewTest extends BaseCardTest {
         castRecklessCrew();
         List<Permanent> tokens = findPermanents(player1, "Dwarf Berserker");
         assertThat(tokens).hasSize(2);
-        harness.handlePermanentChosen(player1, hammer.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(hammer.getId()));
 
         assertThat(hammer.getAttachedTo()).isNull();
         assertThat(pick.getAttachedTo()).isNull();
 
-        harness.handlePermanentChosen(player1, pick.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(pick.getId()));
 
         assertThat(hammer.getAttachedTo()).isEqualTo(tokens.get(0).getId());
         assertThat(pick.getAttachedTo()).isEqualTo(tokens.get(1).getId());
@@ -144,6 +150,7 @@ class RecklessCrewTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Moves an Equipment already attached elsewhere to a token without paying its equip cost")
     void movesAlreadyAttachedEquipmentToANewTokenWithoutPayingEquipCost() {
         Permanent hammer = harness.addToBattlefieldAndReturn(player1, new DwarvenHammer());
         Permanent oldHost = harness.addToBattlefieldAndReturn(player1, new TheOmenkeel());
@@ -153,7 +160,7 @@ class RecklessCrewTest extends BaseCardTest {
         castRecklessCrew();
         List<Permanent> tokens = findPermanents(player1, "Dwarf Berserker");
         assertThat(tokens).hasSize(2);
-        harness.handlePermanentChosen(player1, hammer.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(hammer.getId()));
 
         assertThat(hammer.getAttachedTo()).isEqualTo(tokens.get(0).getId());
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -161,17 +168,50 @@ class RecklessCrewTest extends BaseCardTest {
 
     @Test
     @CardUsed({EnormousEnergyBlade.class})
+    @DisplayName("Attaching an Equipment triggers its becomes-attached ability")
     void attachingEquipmentTriggersItsBecomesAttachedAbility() {
         Permanent blade = harness.addToBattlefieldAndReturn(player1, new EnormousEnergyBlade());
 
         castRecklessCrew();
         Permanent token = findPermanent(player1, "Dwarf Berserker");
-        harness.handlePermanentChosen(player1, blade.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(blade.getId()));
 
         assertThat(blade.getAttachedTo()).isEqualTo(token.getId());
         harness.passBothPriorities();
 
         assertThat(token.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("An Equipment chosen for one token isn't offered for the next")
+    void anEquipmentChosenForOneTokenIsNotOfferedAgain() {
+        Permanent hammer = harness.addToBattlefieldAndReturn(player1, new DwarvenHammer());
+        Permanent pick = harness.addToBattlefieldAndReturn(player1, new GoldveinPick());
+
+        castRecklessCrew();
+        PendingInteraction.MultiPermanentChoice first =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(first.validIds()).containsExactlyInAnyOrder(hammer.getId(), pick.getId());
+        assertThat(first.maxCount()).isEqualTo(1);
+        harness.handleMultiplePermanentsChosen(player1, List.of(hammer.getId()));
+
+        PendingInteraction.MultiPermanentChoice second =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(second.validIds()).containsExactly(pick.getId());
+    }
+
+    @Test
+    @DisplayName("Once the only Equipment is chosen, no later token is asked about")
+    void noLaterTokenIsAskedAboutOnceTheOnlyEquipmentIsChosen() {
+        Permanent hammer = harness.addToBattlefieldAndReturn(player1, new DwarvenHammer());
+        harness.addToBattlefield(player1, new TheOmenkeel());
+
+        castRecklessCrew();
+        List<Permanent> tokens = findPermanents(player1, "Dwarf Berserker");
+        harness.handleMultiplePermanentsChosen(player1, List.of(hammer.getId()));
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(hammer.getAttachedTo()).isEqualTo(tokens.get(0).getId());
     }
 
     private void castRecklessCrew() {

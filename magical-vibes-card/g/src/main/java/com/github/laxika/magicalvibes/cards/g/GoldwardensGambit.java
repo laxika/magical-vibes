@@ -8,9 +8,10 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
+import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokensAndAttachEquipmentEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
@@ -28,6 +29,9 @@ public class GoldwardensGambit extends Card {
                 CardType.CREATURE, 5, "Rebel", 2, 2, CardColor.RED, null,
                 List.of(CardSubtype.REBEL), Set.of(), Set.of(), false, false,
                 List.of(), List.of(), false, false, false, 0, Set.of(Keyword.HASTE));
-        addSpellEffect(new CreateTokensAndAttachEquipmentEffect(rebels));
+        addSpellEffect(rebels);
+        addSpellEffect(AttachSourceEquipmentToTargetCreatureEffect.upToOneEachToCreatedPermanents(
+                Subjects.controlledBy(Subjects.you(), new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT)),
+                "an Equipment you control"));
     }
 }

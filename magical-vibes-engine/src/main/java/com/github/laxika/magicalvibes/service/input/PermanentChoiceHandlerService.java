@@ -492,8 +492,6 @@ public class PermanentChoiceHandlerService {
             battlefieldHandler.handleCipherEncode(gameData, permanentId);
         } else if (context instanceof PermanentChoiceContext.Teach) {
             battlefieldHandler.handleTeach(gameData, permanentId);
-        } else if (context instanceof PermanentChoiceContext.CreateTokensAndAttachEquipment attachEquipment) {
-            battlefieldHandler.handleCreateTokensAndAttachEquipment(gameData, permanentId, attachEquipment);
         } else if (context instanceof PermanentChoiceContext.AttachEquipmentToCreature attachEquip) {
             battlefieldHandler.handleAttachEquipmentToCreature(gameData, permanentId, attachEquip);
         } else if (context instanceof PermanentChoiceContext.AttachSacrificedEquipmentToTarget attachEquip) {

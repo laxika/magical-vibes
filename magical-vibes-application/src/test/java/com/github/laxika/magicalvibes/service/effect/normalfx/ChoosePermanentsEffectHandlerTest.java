@@ -38,6 +38,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -51,6 +52,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -834,6 +836,96 @@ class ChoosePermanentsEffectHandlerTest {
                     .isInstanceOf(IllegalArgumentException.class);
             assertThatThrownBy(() -> ChoosePermanentsEffect.exactly(1, Subjects.allCreatures(), "a creature")
                     .payingForEach(new PayManaCost("{1}"))).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Test
+    @DisplayName("One for each host is the controller's own choice of up to one")
+    void oneForEachHostIsTheControllersChoiceOfUpToOne() {
+        ChoosePermanentsEffect choose = ChoosePermanentsEffect.upToOneForEachHost(Subjects.createdThisResolution(),
+                Subjects.controlledBy(Subjects.you()), "an Equipment you control");
+
+        assertThatThrownBy(() -> choose.chosenBy(Subjects.eachOpponent()))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(choose::toSacrifice).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Nested
+    @DisplayName("Up to one for each host")
+    class UpToOneForEachHost {
+
+        private final Permanent firstToken = land("Dwarf Berserker A");
+        private final Permanent secondToken = land("Dwarf Berserker B");
+        private final Permanent sword = land("Sword");
+        private final Permanent axe = land("Axe");
+        private final ChoosePermanentsEffect choose = ChoosePermanentsEffect.upToOneForEachHost(
+                Subjects.createdThisResolution(),
+                Subjects.controlledBy(Subjects.you(), new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT)),
+                "an Equipment you control");
+        private StackEntry entry;
+
+        @BeforeEach
+        void setUpHosts() {
+            entry = entry(choose);
+            gd.pendingEffectResolutionEntry = entry;
+            when(subjectResolutionService.permanents(gd, entry, choose, choose.candidates()))
+                    .thenReturn(List.of(sword, axe));
+            when(subjectResolutionService.permanents(gd, entry, choose, Subjects.createdThisResolution()))
+                    .thenReturn(List.of(firstToken, secondToken));
+            when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(1);
+        }
+
+        private MultiPermanentChoiceContext.ChoosePermanents asked(List<UUID> offered) {
+            var context = ArgumentCaptor.forClass(MultiPermanentChoiceContext.class);
+            verify(playerInputService).beginMultiPermanentChoice(eq(gd), eq(controllerId), eq(offered), eq(1),
+                    context.capture(), anyString());
+            return (MultiPermanentChoiceContext.ChoosePermanents) context.getValue();
+        }
+
+        @Test
+        @DisplayName("Each host is asked about in turn, one chosen for a host isn't offered for the next, and each"
+                + " choice is recorded with its host")
+        void eachHostInTurnWithDistinctChoices() {
+            for (Permanent token : List.of(firstToken, secondToken)) {
+                for (Permanent equipment : List.of(sword, axe)) {
+                    when(equipSupport.canAttach(gd, equipment, token)).thenReturn(true);
+                }
+            }
+            when(gameQueryService.findPermanentById(gd, sword.getId())).thenReturn(sword);
+            when(gameQueryService.findPermanentById(gd, axe.getId())).thenReturn(axe);
+
+            handler.resolve(gd, entry, choose);
+            var first = asked(List.of(sword.getId(), axe.getId()));
+            assertThat(first.minimum()).isZero();
+            assertThat(first.chosenFor()).isEqualTo(firstToken.getId());
+
+            clearInvocations(playerInputService);
+            assertThat(handler.completeMultiChoice(gd, List.of(sword.getId()), first)).isTrue();
+            var second = asked(List.of(axe.getId()));
+            assertThat(second.chosenFor()).isEqualTo(secondToken.getId());
+
+            assertThat(handler.completeMultiChoice(gd, List.of(axe.getId()), second)).isFalse();
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).choices()).containsExactly(
+                    StepOutcome.Choice.of(controllerId, sword.getId(), firstToken.getId()),
+                    StepOutcome.Choice.of(controllerId, axe.getId(), secondToken.getId()));
+        }
+
+        @Test
+        @DisplayName("A host no candidate could be attached to isn't asked about, and choosing none records nothing")
+        void hostNoCandidateFitsIsSkipped() {
+            when(equipSupport.canAttach(gd, sword, firstToken)).thenReturn(false);
+            when(equipSupport.canAttach(gd, axe, firstToken)).thenReturn(false);
+            when(equipSupport.canAttach(gd, sword, secondToken)).thenReturn(true);
+            when(equipSupport.canAttach(gd, axe, secondToken)).thenReturn(false);
+            when(gameQueryService.findPermanentById(gd, sword.getId())).thenReturn(sword);
+
+            handler.resolve(gd, entry, choose);
+            var only = asked(List.of(sword.getId()));
+            assertThat(only.chosenFor()).isEqualTo(secondToken.getId());
+            assertThat(only.laterChoices()).isEmpty();
+
+            assertThat(handler.completeMultiChoice(gd, List.of(), only)).isFalse();
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE)).isEqualTo(StepOutcome.NONE);
         }
     }
 }

@@ -109,7 +109,7 @@ Owner: `TokenCopySupport` (`createCopiesAfterReplacementOrder`), `TokenCopyBatch
 Why: they aren't copies, but "those tokens gain haste" applies (rulings).
 
 ### Follow-ups on created tokens run after the creation finishes
-Pass the follow-up as `TokenCopyBatch.afterEntry` or splice it as the next step (`AttachCreatedTokensToHostsEffect`, `AttachEquipmentToCreatedTokensEffect`, `LinkCreatedTokensToExiledCardsEffect` read the entry's created permanents), and look permanents up through the game given.
+Pass the follow-up as `TokenCopyBatch.afterEntry` or splice it as the next step (`AttachCreatedTokensToHostsEffect`, `LinkCreatedTokensToExiledCardsEffect` read the entry's created permanents; a card's later steps read them as `createdThisResolution()`), and look permanents up through the game given.
 Owner: `TokenCopySupport` (`createTokenCopiesThen`), `StackEntry` (`insertEffectsToResolve`).
 Why: a creation may pause; the follow-up must see every token once.
 

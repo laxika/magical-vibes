@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -24,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class NahiriTheLithomancerTest extends BaseCardTest {
 
     @Test
+    @DisplayName("+2 creates a Kor Soldier and attaches a chosen Equipment you control to it")
     void createsKorSoldierAndMayAttachControlledEquipment() {
         Permanent nahiri = addReadyNahiri(player1, 3);
         Permanent bonesplitter = harness.addToBattlefieldAndReturn(player1, new Bonesplitter());
@@ -34,9 +36,9 @@ class NahiriTheLithomancerTest extends BaseCardTest {
         Permanent token = findPermanent(player1, "Kor Soldier");
         assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(1);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
 
-        harness.handlePermanentChosen(player1, bonesplitter.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bonesplitter.getId()));
 
         assertThat(bonesplitter.getAttachedTo()).isEqualTo(token.getId());
         assertThat(nahiri.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
@@ -99,13 +101,14 @@ class NahiriTheLithomancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+2 may attach no Equipment")
     void mayDeclineAttachingEquipment() {
         addReadyNahiri(player1, 3);
         Permanent equipment = harness.addToBattlefieldAndReturn(player1, new Bonesplitter());
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
 
         assertThat(equipment.getAttachedTo()).isNull();
         assertThat(gqs.getEffectivePower(gd, findPermanent(player1, "Kor Soldier"))).isEqualTo(1);
@@ -113,6 +116,7 @@ class NahiriTheLithomancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+2 doesn't offer an opponent's Equipment")
     void createsTokenWithoutOfferingOpponentsEquipment() {
         addReadyNahiri(player1, 3);
         Permanent equipment = harness.addToBattlefieldAndReturn(player2, new Bonesplitter());
@@ -162,6 +166,7 @@ class NahiriTheLithomancerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Attaching an Equipment with +2 triggers its becomes-attached ability")
     void attachingEquipmentTriggersItsAttachmentAbility() {
         addReadyNahiri(player1, 3);
         Permanent blade = harness.addToBattlefieldAndReturn(player1, new EnormousEnergyBlade());
@@ -169,7 +174,7 @@ class NahiriTheLithomancerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
         Permanent token = findPermanent(player1, "Kor Soldier");
-        harness.handlePermanentChosen(player1, blade.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(blade.getId()));
         resolveAllTriggers();
 
         assertThat(blade.getAttachedTo()).isEqualTo(token.getId());

@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +30,9 @@ import java.util.UUID;
  * attached to it doesn't move but still counts as attached for the reflexive continuation (CR 701.3b); the legality
  * and the move are {@link EquipSupport#canAttach} and {@link EquipSupport#attach} (a new timestamp, CR 613.7e, the
  * unattach and "becomes attached" events, control recomputed). Records {@link StepKind#ATTACH}: the attachments that
- * moved and their controllers.
+ * moved and their controllers. Each chosen to its own host ({@link AttachSourceEquipmentToTargetCreatureEffect#eachToItsHost()})
+ * reads the hosts from the CHOOSE step's choices ({@link StepOutcome.Choice#forId()}) and judges every pair before
+ * moving any, so they are attached at the same time.
  */
 @Slf4j
 @Component
@@ -39,6 +42,7 @@ public class AttachSourceEquipmentToTargetCreatureEffectHandler implements Norma
     private final SubjectResolutionService subjectResolutionService;
     private final GameLogService gameLogService;
     private final EquipSupport equipSupport;
+    private final GameQueryService gameQueryService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -49,6 +53,10 @@ public class AttachSourceEquipmentToTargetCreatureEffectHandler implements Norma
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var attachEffect = (AttachSourceEquipmentToTargetCreatureEffect) effect;
         entry.recordStep(StepKind.ATTACH, StepOutcome.NONE);
+        if (attachEffect.eachToItsHost()) {
+            attachEachToItsHost(gameData, entry);
+            return;
+        }
         List<Permanent> attachments = subjectResolutionService.permanents(gameData, entry, effect,
                 attachEffect.equipment());
         if (attachments.isEmpty()) {
@@ -121,6 +129,44 @@ public class AttachSourceEquipmentToTargetCreatureEffectHandler implements Norma
             entry.insertEffectsToResolve(effectIndex + 1, List.of(
                     QueueReflexiveAbilityEffect.of(attachEffect.thenEffect(), attachEffect.thenEffectOptionalTarget())));
         }
+    }
+
+    /**
+     * Attaches each permanent the CHOOSE step chose for a host to that host: every pair still on the battlefield and
+     * legal (CR 701.3a) is found first, then all of them are attached.
+     */
+    private void attachEachToItsHost(GameData gameData, StackEntry entry) {
+        List<Permanent[]> pairs = new ArrayList<>();
+        for (StepOutcome.Choice choice : entry.getResolutionResults().outcome(StepKind.CHOOSE).choices()) {
+            if (choice.forId() == null) {
+                continue;
+            }
+            Permanent attachment = gameQueryService.findPermanentById(gameData, choice.objectId());
+            Permanent host = gameQueryService.findPermanentById(gameData, choice.forId());
+            if (attachment != null && host != null && equipSupport.canAttach(gameData, attachment, host)) {
+                pairs.add(new Permanent[]{attachment, host});
+            }
+        }
+        List<UUID> moved = new ArrayList<>();
+        List<UUID> controllers = new ArrayList<>();
+        for (Permanent[] pair : pairs) {
+            Permanent attachment = pair[0];
+            Permanent host = pair[1];
+            if (!equipSupport.attach(gameData, attachment, host.getId())) {
+                continue;
+            }
+            moved.add(attachment.getId());
+            UUID controllerId = gameData.findControllerOf(attachment);
+            if (controllerId != null) {
+                controllers.add(controllerId);
+            }
+            gameLogService.append(gameData,
+                    GameLog.cardTextCard(attachment.getCard(), " is now attached to ", host.getCard(), "."));
+            log.info("Game {} - {} attached to {} via {}", gameData.id, attachment.getCard().getName(),
+                    host.getId(), entry.getCard().getName());
+        }
+        entry.recordStep(StepKind.ATTACH, moved.isEmpty() ? StepOutcome.NONE
+                : StepOutcome.ofObjects(moved, controllers));
     }
 
     private int findEffectIndex(StackEntry entry, CardEffect effect) {

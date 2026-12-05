@@ -571,21 +571,29 @@ public sealed interface MultiPermanentChoiceContext {
 
     /**
      * The choice of a {@code ChoosePermanentsEffect}: at least {@code minimum} of the offered. Of one by each of several
-     * players that may choose none, {@code chooserId} makes this choice, {@code chosenBefore} is who chose what in the
-     * choices before this one and {@code laterChoices} who makes each choice after it and what it offers. Of a choice
-     * each player makes of which of their objects to pay for, {@code askedAbout} is how many each chooser was asked
-     * about as it resolved ({@code ChoosePermanentsEffect.PaidFor}); empty otherwise.
+     * players or for each of several hosts that may choose none, {@code chooserId} makes this choice, for the permanent
+     * {@code chosenFor} names when it is made for one, {@code chosenBefore} is who chose what in the choices before this
+     * one and {@code laterChoices} who makes each choice after it and what it offers. Of a choice each player makes of
+     * which of their objects to pay for, {@code askedAbout} is how many each chooser was asked about as it resolved
+     * ({@code ChoosePermanentsEffect.PaidFor}); empty otherwise.
      */
     record ChoosePermanents(com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect effect, int minimum,
                             UUID chooserId, List<StepOutcome.Choice> chosenBefore,
                             List<PermanentChoiceContext.RecordChosenPermanents.Offer> laterChoices,
-                            java.util.Map<UUID, Integer> askedAbout)
+                            java.util.Map<UUID, Integer> askedAbout, UUID chosenFor)
             implements MultiPermanentChoiceContext {
 
         public ChoosePermanents {
             chosenBefore = List.copyOf(chosenBefore);
             laterChoices = List.copyOf(laterChoices);
             askedAbout = java.util.Map.copyOf(askedAbout);
+        }
+
+        public ChoosePermanents(com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect effect, int minimum,
+                                UUID chooserId, List<StepOutcome.Choice> chosenBefore,
+                                List<PermanentChoiceContext.RecordChosenPermanents.Offer> laterChoices,
+                                java.util.Map<UUID, Integer> askedAbout) {
+            this(effect, minimum, chooserId, chosenBefore, laterChoices, askedAbout, null);
         }
 
         public ChoosePermanents(com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect effect, int minimum,

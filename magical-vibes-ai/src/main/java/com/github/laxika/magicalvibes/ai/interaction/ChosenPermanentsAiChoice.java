@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AttachAnyNumberOfControlledEquipmentToTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -135,6 +136,9 @@ final class ChosenPermanentsAiChoice {
                         && counters.counterType() == CounterType.PLUS_ONE_PLUS_ONE;
                 case AttachAnyNumberOfControlledEquipmentToTargetCreatureEffect attach ->
                         chosen.equals(attach.subject());
+                // "For each of those tokens, you may attach an Equipment you control to it": each one chosen is equipped.
+                case AttachSourceEquipmentToTargetCreatureEffect attach -> attach.eachToItsHost()
+                        && aiPlayerId.equals(resolving.getControllerId());
                 case BoostEffect boost -> chosen.equals(boost.subject())
                         && !(boost.powerBoost() instanceof Fixed fixed && fixed.value() < 0);
                 // "Tap any number of untapped creatures you control. [Something] for each creature tapped this way."

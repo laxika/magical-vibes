@@ -42,7 +42,10 @@ import java.util.UUID;
  * ({@code controllerOf(allTargets())}): with one target left legal, it is chosen unasked. "For each [option] vote, the
  * voter chooses a creature they control" and "for each [option] vote, choose a permanent owned by the voter" are
  * {@link #forEachVote}: one choice per vote of the resolution's last vote ({@code VoteEffect}), in the order the votes
- * were cast. "Choose any number of … and pay {2} for each of those" is {@link #payingForEach}, and "for each creature,
+ * were cast. "For each of those tokens, you may attach an Equipment you control to it" is {@link #upToOneForEachHost}:
+ * one choice for each permanent its hosts name, of a candidate that could be attached to it and wasn't chosen for an
+ * earlier one, recorded with what it was chosen for. "Choose any number of … and pay {2} for each of those" is
+ * {@link #payingForEach}, and "for each creature,
  * its controller [does X] unless they pay" is {@link #eachChoosesWhichToPayFor}: each chooser offered only as many as
  * they could pay for, each paying once for all theirs after the last answer ({@link PaidFor}).
  *
@@ -63,8 +66,9 @@ import java.util.UUID;
  * @param chooser    who makes the one choice; {@code null} for the controller
  * @param forEachVote for each vote of which option one is chosen, and by and about whom; {@code null} for none
  * @param attachableTo "an Equipment you control [that could be attached to it]": only the candidates that could be
- *                     attached to the one permanent this names as the choice is made (CR 701.3a); {@code null} for no
- *                     such restriction
+ *                     attached to the one permanent this names as the choice is made (CR 701.3a), or, with
+ *                     {@code oneForEachHost}, the permanents one is chosen for each of; {@code null} for no such
+ *                     restriction
  * @param hostFor    "another permanent [every one of those Auras could enchant]": only the candidates every permanent
  *                   this names could be attached to, none of them a candidate itself; {@code null} for no such
  *                   restriction
@@ -90,6 +94,8 @@ import java.util.UUID;
  *                   step doesn't replace: the first of two choices a later step reads together
  * @param paidFor    what each chooser pays for each permanent they choose ({@link #payingForEach},
  *                   {@link #eachChoosesWhichToPayFor}); {@code null} for a choice that costs nothing
+ * @param oneForEachHost whether one of the candidates is chosen for each permanent {@code attachableTo} names, among
+ *                   those that could be attached to it, no candidate for two of them ({@link #upToOneForEachHost})
  */
 public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount minimum, DynamicAmount maximum,
                                      Different different, String label, PlayerSubject oneForEach,
@@ -98,7 +104,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
                                      boolean triggeringSpellCouldTarget, boolean sacrificing,
                                      PlayerSubject sacrificer, LinkedChoice keptAs, EachChoice eachChoice,
                                      Integer totalPowerAtMost, boolean hostForAny, boolean recordedApart,
-                                     PaidFor paidFor)
+                                     PaidFor paidFor, boolean oneForEachHost)
         implements CardEffect {
 
     /**
@@ -355,6 +361,11 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         if (keptAs != null && (oneForEach != null || forEachVote != null || !new Fixed(1).equals(maximum))) {
             throw new IllegalArgumentException("Only one choice of one permanent is kept by the source: " + keptAs);
         }
+        if (oneForEachHost && (attachableTo == null || oneForEach != null || forEachVote != null || random
+                || chooser != null || different != null || sacrificing || keptAs != null || eachChoice != null
+                || totalPowerAtMost != null || paidFor != null || !new Fixed(1).equals(maximum))) {
+            throw new IllegalArgumentException("One of the candidates is chosen for each of the hosts: " + attachableTo);
+        }
         if (hostForAny && hostFor == null) {
             throw new IllegalArgumentException("Only a host for some attachments is a host for one of them");
         }
@@ -376,7 +387,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
                                   Integer totalPowerAtMost, boolean hostForAny, boolean recordedApart) {
         this(candidates, minimum, maximum, different, label, oneForEach, random, chooser, forEachVote, attachableTo,
                 hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs, eachChoice, totalPowerAtMost,
-                hostForAny, recordedApart, null);
+                hostForAny, recordedApart, null, false);
     }
 
     public ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount minimum, DynamicAmount maximum,
@@ -404,6 +415,24 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
                                                     String label) {
         return new ChoosePermanentsEffect(candidates, new Fixed(1), new Fixed(1), null, label,
                 Objects.requireNonNull(players, "players"), false, null);
+    }
+
+    /**
+     * "For each of those tokens, you may attach an Equipment you control to it" (Reckless Crew, Goldwardens' Gambit;
+     * "attach an Equipment you control to it", Nahiri): for each permanent {@code hosts} names, in turn, the controller
+     * may choose one of the candidates that could be attached to it (CR 701.3a), not one chosen for an earlier host
+     * ("you can't have more than one Equipment become attached to the same token", and each Equipment is attached to
+     * one: Reckless Crew's and Goldwardens' Gambit's rulings), asked even about one. The CHOOSE step is what was chosen,
+     * each choice naming the host it was chosen for ({@link com.github.laxika.magicalvibes.model.StepOutcome.Choice#forId()}),
+     * for the attach verb's {@code eachChosenToItsHost()} to attach them all at once.
+     *
+     * @param label what is chosen for each host, for the prompts ("an Equipment you control")
+     */
+    public static ChoosePermanentsEffect upToOneForEachHost(PermanentSubject hosts, PermanentSubject candidates,
+                                                            String label) {
+        return new ChoosePermanentsEffect(candidates, new Fixed(0), new Fixed(1), null, label, null, false, null, null,
+                Objects.requireNonNull(hosts, "hosts"), null, false, false, null, null, null, null, false, false,
+                null, true);
     }
 
     /**
@@ -503,7 +532,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     private ChoosePermanentsEffect paying(PaidFor payment) {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs,
-                eachChoice, totalPowerAtMost, hostForAny, recordedApart, payment);
+                eachChoice, totalPowerAtMost, hostForAny, recordedApart, payment, oneForEachHost);
     }
 
     /**
@@ -570,7 +599,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs,
                 new EachChoice(eachChoice.among(), eachChoice.first(), eachChoice.each(), true),
-                totalPowerAtMost, hostForAny, recordedApart, paidFor);
+                totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost);
     }
 
     private static ChoosePermanentsEffect eachChooses(PlayerSubject players, PermanentSubject candidates,
@@ -595,7 +624,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different,
                 label + " with total power " + power + " or less", oneForEach, random, chooser, forEachVote,
                 attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs, eachChoice, power,
-                hostForAny, recordedApart, paidFor);
+                hostForAny, recordedApart, paidFor, oneForEachHost);
     }
 
     /**
@@ -607,7 +636,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs,
                 new EachChoice(eachChoice.among(), first, eachChoice.each(), eachChoice.offeredOnce()),
-                totalPowerAtMost, hostForAny, recordedApart, paidFor);
+                totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost);
     }
 
     /**
@@ -618,13 +647,21 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         requireEachChoice();
         return new ChoosePermanentsEffect(candidates, new Fixed(0), maximum, different, label, oneForEach, random,
                 chooser, forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs,
-                eachChoice, totalPowerAtMost, hostForAny, recordedApart, paidFor);
+                eachChoice, totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost);
     }
 
     private void requireEachChoice() {
         if (eachChoice == null) {
             throw new IllegalStateException("Only a choice each player makes has an order of choosers: " + this);
         }
+    }
+
+    /**
+     * Whether the choice is several choices made one after another, recorded with who chose what: one for each player
+     * ({@link #oneForEach}), vote ({@link #forEachVote}) or host ({@link #upToOneForEachHost}).
+     */
+    public boolean chosenInTurn() {
+        return oneForEach != null || forEachVote != null || oneForEachHost;
     }
 
     /** Whether each player {@link #oneForEach} names makes their own choice ({@link #eachChoosesOne}). */
@@ -676,7 +713,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         return new ChoosePermanentsEffect(candidates, minimum, maximum, quality,
                 label + " with different " + quality.plural(), oneForEach, random, chooser, forEachVote,
                 attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs, eachChoice, totalPowerAtMost,
-                hostForAny, recordedApart, paidFor);
+                hostForAny, recordedApart, paidFor, oneForEachHost);
     }
 
     /** The same choice made by {@code player} ("target opponent chooses a creature they control"). */
@@ -684,7 +721,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random,
                 Objects.requireNonNull(player, "player"), forEachVote, attachableTo, hostFor,
                 triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs, eachChoice, totalPowerAtMost,
-                hostForAny, recordedApart, paidFor);
+                hostForAny, recordedApart, paidFor, oneForEachHost);
     }
 
     /**
@@ -695,7 +732,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     public ChoosePermanentsEffect thatCanBeAttachedTo(PermanentSubject host) {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, Objects.requireNonNull(host, "host"), hostFor, triggeringSpellCouldTarget, sacrificing,
-                sacrificer, keptAs, eachChoice, totalPowerAtMost, hostForAny, recordedApart, paidFor);
+                sacrificer, keptAs, eachChoice, totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost);
     }
 
     /**
@@ -707,7 +744,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     public ChoosePermanentsEffect thatCanHost(PermanentSubject attachments) {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, Objects.requireNonNull(attachments, "attachments"),
-                triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs, eachChoice, totalPowerAtMost, false, recordedApart, paidFor);
+                triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs, eachChoice, totalPowerAtMost, false, recordedApart, paidFor, oneForEachHost);
     }
 
     /**
@@ -718,7 +755,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     public ChoosePermanentsEffect thatCanHostOneOf(PermanentSubject attachments) {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, Objects.requireNonNull(attachments, "attachments"),
-                triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs, eachChoice, totalPowerAtMost, true, recordedApart, paidFor);
+                triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs, eachChoice, totalPowerAtMost, true, recordedApart, paidFor, oneForEachHost);
     }
 
     /**
@@ -729,7 +766,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     public ChoosePermanentsEffect keptApart() {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs,
-                eachChoice, totalPowerAtMost, hostForAny, true, paidFor);
+                eachChoice, totalPowerAtMost, hostForAny, true, paidFor, oneForEachHost);
     }
 
     /**
@@ -740,7 +777,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     public ChoosePermanentsEffect thatTheTriggeringSpellCouldTarget() {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, true, sacrificing, sacrificer, keptAs, eachChoice, totalPowerAtMost,
-                hostForAny, recordedApart, paidFor);
+                hostForAny, recordedApart, paidFor, oneForEachHost);
     }
 
     /**
@@ -753,7 +790,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     public ChoosePermanentsEffect toSacrifice() {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, true, sacrificer, keptAs, eachChoice, totalPowerAtMost,
-                hostForAny, recordedApart, paidFor);
+                hostForAny, recordedApart, paidFor, oneForEachHost);
     }
 
     /**
@@ -766,7 +803,7 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, true,
                 Objects.requireNonNull(player, "player"), keptAs, eachChoice, totalPowerAtMost,
-                hostForAny, recordedApart, paidFor);
+                hostForAny, recordedApart, paidFor, oneForEachHost);
     }
 
     /**
@@ -777,7 +814,8 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     public ChoosePermanentsEffect keptAs(LinkedChoice link) {
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer,
-                Objects.requireNonNull(link, "link"), eachChoice, totalPowerAtMost, hostForAny, recordedApart, paidFor);
+                Objects.requireNonNull(link, "link"), eachChoice, totalPowerAtMost, hostForAny, recordedApart, paidFor,
+                oneForEachHost);
     }
 
     /** Who makes the choice. */

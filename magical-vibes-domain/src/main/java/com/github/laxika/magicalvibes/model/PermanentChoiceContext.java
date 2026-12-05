@@ -68,29 +68,42 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
     /**
      * {@code ChoosePermanentsEffect} of exactly one: the chosen permanent becomes the resolving entry's CHOOSE step.
-     * Of one for each of several players or votes, {@code chooserId} makes this choice, {@code chosenBefore} is who
-     * chose what in the choices before this one and {@code laterChoices} who makes each choice after it and what it
-     * offers.
+     * Of one for each of several players, votes or hosts, {@code chooserId} makes this choice, for the permanent
+     * {@code chosenFor} names when it is made for one, {@code chosenBefore} is who chose what in the choices before this
+     * one and {@code laterChoices} who makes each choice after it and what it offers.
      */
     record RecordChosenPermanents(com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect effect,
                                   UUID chooserId,
                                   java.util.List<StepOutcome.Choice> chosenBefore,
-                                  java.util.List<Offer> laterChoices)
+                                  java.util.List<Offer> laterChoices,
+                                  UUID chosenFor)
             implements PermanentChoiceContext {
 
         /**
-         * One choice of one of {@code permanentIds}, made by {@code chooserId}, asked with {@code prompt}.
+         * One choice of one of {@code permanentIds}, made by {@code chooserId}, asked with {@code prompt}, for the
+         * permanent {@code forId} names; {@code null} when it is made for none in particular.
          */
-        public record Offer(UUID chooserId, java.util.List<UUID> permanentIds, String prompt) {
+        public record Offer(UUID chooserId, java.util.List<UUID> permanentIds, String prompt, UUID forId) {
 
             public Offer {
                 permanentIds = java.util.List.copyOf(permanentIds);
+            }
+
+            /** A choice made for no permanent in particular. */
+            public Offer(UUID chooserId, java.util.List<UUID> permanentIds, String prompt) {
+                this(chooserId, permanentIds, prompt, null);
             }
         }
 
         public RecordChosenPermanents {
             chosenBefore = java.util.List.copyOf(chosenBefore);
             laterChoices = java.util.List.copyOf(laterChoices);
+        }
+
+        public RecordChosenPermanents(com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect effect,
+                                      UUID chooserId, java.util.List<StepOutcome.Choice> chosenBefore,
+                                      java.util.List<Offer> laterChoices) {
+            this(effect, chooserId, chosenBefore, laterChoices, null);
         }
 
         public RecordChosenPermanents(com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect effect) {
@@ -160,11 +173,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             equipmentPermanentIds = List.copyOf(equipmentPermanentIds);
         }
     }
-
-    /** Reckless Crew: choose at most one distinct Equipment for each created token. */
-    record CreateTokensAndAttachEquipment(Card sourceCard, UUID controllerId, List<UUID> tokenIds,
-                                          int tokenIndex, List<UUID> chosenEquipmentIds)
-            implements PermanentChoiceContext {}
 
 
     /** Inventory Management: choose the creature for one selected Aura or Equipment. */

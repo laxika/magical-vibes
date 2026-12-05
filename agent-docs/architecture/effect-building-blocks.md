@@ -455,7 +455,9 @@ triggered ability is a `TemporaryGlobalTriggeredAbility`. Never a `Permanent` or
   `ChoosePermanentsEffect` (`exactly`, `upTo`, `anyNumber`, `atRandom`, `chosenBy(player)`, `oneForEach`, `eachChoosesOne`, `eachChoosesOneOf` / `eachChoosesOneTheyDontControl` (`startingWith`, `eachMayChooseNone`, `offeringEachOnce`), `eachChooses` / `eachChoosesUpTo` / `eachChoosesAnyNumber`, `eachChoosesOneOfEach` / `eachChoosesUpToOneOfEach` (`offeringEachOnce`), `withTotalPowerAtMost`, `payingForEach` / `eachChoosesWhichToPayFor`, `forEachVote`, `toSacrifice()`
   (only candidates the chooser could sacrifice, CR 608.2d, 701.21a; a `MayEffect` it leads isn't asked when none could be,
   `ChoosePermanentsEffectHandler.couldSacrificeAny`), `toBeSacrificedBy(player)` (another player chooses which of their
-  permanents `player` sacrifices, "a land of an opponent's choice"), `thatCanBeAttachedTo` / `thatCanHost` / `thatCanHostOneOf` (a host an attachment is already on stays a
+  permanents `player` sacrifices, "a land of an opponent's choice"), `upToOneForEachHost` (one choice per host, each candidate for one host only, each `StepOutcome.Choice` naming its
+  host as `forId`, read by the attach verb's `eachChosenToItsHost()`: Reckless Crew, entry 16 C89),
+  `thatCanBeAttachedTo` / `thatCanHost` / `thatCanHostOneOf` (a host an attachment is already on stays a
   candidate, CR 701.3b; "another permanent" is `except(candidates, targetDeclaredElsewhere())`, Glamer Spinners; "sacrifice it and
   attach this Aura to a creature you control" is the sacrifice step + `thatCanHost(aura)` + the attach verb, Breath of Fury, Nettlevine
   Blight, entry 16 C88),

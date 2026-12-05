@@ -9,12 +9,13 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
+import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokensAndAttachEquipmentEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromHandOrGraveyardOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 
 import java.util.List;
 import java.util.Set;
@@ -30,7 +31,9 @@ public class NahiriTheLithomancer extends Card {
                 List.of(CardSubtype.KOR, CardSubtype.SOLDIER), Set.of(), Set.of());
         addActivatedAbility(new ActivatedAbility(
                 +2,
-                List.of(new CreateTokensAndAttachEquipmentEffect(korSoldier)),
+                List.of(korSoldier, AttachSourceEquipmentToTargetCreatureEffect.upToOneEachToCreatedPermanents(
+                        Subjects.controlledBy(Subjects.you(), new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT)),
+                        "an Equipment you control")),
                 "+2: Create a 1/1 white Kor Soldier creature token. You may attach an Equipment you control to it."
         ));
 

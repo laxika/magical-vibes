@@ -26,7 +26,9 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  *       attach this Equipment to that creature", {@code returnedThisResolution()}); a created host is chosen first
  *       ({@link #toCreatedPermanent});</li>
  *   <li>a player host ({@link #toPlayer}): "attach this Aura to that player", "attach a Curse to one of your
- *       opponents".</li>
+ *       opponents";</li>
+ *   <li>each attachment to its own host ({@link #eachChosenToItsHost}): "for each of those tokens, you may attach an
+ *       Equipment you control to it" after {@code ChoosePermanentsEffect.upToOneForEachHost}, all at once.</li>
  * </ul>
  * An Aura is attached only to an object or player it could enchant (its enchant ability, protection, "can't be
  * enchanted"; never itself, never while it is a creature, CR 303.4d), an Equipment only to a creature it could equip
@@ -42,18 +44,25 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * @param equipment       the Auras, Equipment and Fortifications to attach
  * @param host            the permanent they are attached to; {@code null} with a player host
  * @param playerHost      the player they are attached to; {@code null} with a permanent host
+ * @param eachToItsHost   whether each permanent the CHOOSE step chose is attached to the permanent it was chosen for
+ *                        ({@link #eachChosenToItsHost}); then neither host is named
  */
 public record AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect,
                                                           boolean thenEffectOptionalTarget,
                                                           PermanentPredicate targetPredicate,
                                                           PermanentSubject equipment,
                                                           PermanentSubject host,
-                                                          PlayerSubject playerHost)
+                                                          PlayerSubject playerHost,
+                                                          boolean eachToItsHost)
         implements CardEffect {
 
     public AttachSourceEquipmentToTargetCreatureEffect {
         equipment = equipment == null ? Subjects.source() : equipment;
-        host = host == null && playerHost == null ? Subjects.target() : host;
+        if (eachToItsHost && (host != null || playerHost != null || thenEffect != null || targetPredicate != null
+                || !Subjects.thisWay(StepKind.CHOOSE).equals(equipment))) {
+            throw new IllegalArgumentException("What a choice for each host chose is attached to its own host");
+        }
+        host = host == null && playerHost == null && !eachToItsHost ? Subjects.target() : host;
         if (host != null && playerHost != null) {
             throw new IllegalArgumentException("An attach effect names one host: " + host + ", " + playerHost);
         }
@@ -72,6 +81,15 @@ public record AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect,
         if (targetPredicate != null && !equipment.declaresTarget() && (host == null || !host.declaresTarget())) {
             throw new IllegalArgumentException("A target restriction needs a target subject");
         }
+    }
+
+    public AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect,
+                                                       boolean thenEffectOptionalTarget,
+                                                       PermanentPredicate targetPredicate,
+                                                       PermanentSubject equipment,
+                                                       PermanentSubject host,
+                                                       PlayerSubject playerHost) {
+        this(thenEffect, thenEffectOptionalTarget, targetPredicate, equipment, host, playerHost, false);
     }
 
     public AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect,
@@ -164,6 +182,31 @@ public record AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect,
                 ChoosePermanentsEffect.exactly(1, Subjects.createdThisResolution(), "a created creature")
                         .thatCanHostOneOf(attachments),
                 new AttachSourceEquipmentToTargetCreatureEffect(attachments, Subjects.thisWay(StepKind.CHOOSE)));
+    }
+
+    /**
+     * "For each of those tokens, you may attach an Equipment you control to it" after the step that creates the tokens
+     * (Reckless Crew, Goldwardens' Gambit; "you may attach an Equipment you control to it", Nahiri): for each permanent
+     * the resolution created, in turn, the controller may choose one of {@code attachments} that could be attached to
+     * it and wasn't chosen for an earlier one; then every chosen one is attached to the permanent it was chosen for, all
+     * at once (Reckless Crew's and Goldwardens' Gambit's rulings).
+     *
+     * @param label what is chosen for each created permanent, for the prompts ("an Equipment you control")
+     */
+    public static SequenceEffect upToOneEachToCreatedPermanents(PermanentSubject attachments, String label) {
+        return SequenceEffect.of(
+                ChoosePermanentsEffect.upToOneForEachHost(Subjects.createdThisResolution(), attachments, label),
+                eachChosenToItsHost());
+    }
+
+    /**
+     * After {@code ChoosePermanentsEffect.upToOneForEachHost}: attaches each permanent it chose to the permanent it was
+     * chosen for, every legality judged before any moves, so they are attached at the same time. One that can't be
+     * attached to its host then doesn't move (CR 701.3b).
+     */
+    public static AttachSourceEquipmentToTargetCreatureEffect eachChosenToItsHost() {
+        return new AttachSourceEquipmentToTargetCreatureEffect(null, false, null, Subjects.thisWay(StepKind.CHOOSE),
+                null, null, true);
     }
 
     /** A host is one permanent: named by the entry, or the one an earlier step of the resolution named. */

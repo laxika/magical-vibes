@@ -8,10 +8,11 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
+import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokensAndAttachEquipmentEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -28,7 +29,9 @@ public class NahiriHeirOfTheAncients extends Card {
                 List.of(CardSubtype.KOR, CardSubtype.WARRIOR), Set.of(), Set.of());
         addActivatedAbility(new ActivatedAbility(
                 +1,
-                List.of(new CreateTokensAndAttachEquipmentEffect(korWarrior)),
+                List.of(korWarrior, AttachSourceEquipmentToTargetCreatureEffect.upToOneEachToCreatedPermanents(
+                        Subjects.controlledBy(Subjects.you(), new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT)),
+                        "an Equipment you control")),
                 "+1: Create a 1/1 white Kor Warrior creature token. You may attach an Equipment you control to it."
         ));
 

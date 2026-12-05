@@ -73,7 +73,6 @@ import com.github.laxika.magicalvibes.service.effect.entryfx.UpgradeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachTargetAuraToAnotherPermanentOfSameTypeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AttachTargetAuraToAnotherPermanentWithSameControllerEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CipherSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokensAndAttachEquipmentSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
@@ -124,7 +123,6 @@ public class PermanentChoiceBattlefieldHandlerService {
     private com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService
             triggeredAbilityStackService;
 
-    private final CreateTokensAndAttachEquipmentSupport createTokensAndAttachEquipmentSupport;
     private final DurationClock durationClock;
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenEffectHandler createTokenEffectHandler;
@@ -412,11 +410,6 @@ public class PermanentChoiceBattlefieldHandlerService {
             PermanentChoiceContext.AttachSacrificedEquipmentToTarget context) {
         sacrificedEquipmentSupport.attachChosenEquipment(gameData, equipmentId, context);
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleCreateTokensAndAttachEquipment(GameData gameData, UUID chosenId,
-                                                     PermanentChoiceContext.CreateTokensAndAttachEquipment context) {
-        createTokensAndAttachEquipmentSupport.handleChoice(gameData, chosenId, context);
     }
 
     public void handleAuraGraft(GameData gameData, UUID permanentId, PermanentChoiceContext.AuraGraft auraGraft) {

@@ -65,9 +65,11 @@ public record StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds
 
     /**
      * One player's choice in a choice step several players made: of one object ({@code objectId}), or of one of the
-     * options the step offered ({@code option}, "money, friends, or secrets"), never both.
+     * options the step offered ({@code option}, "money, friends, or secrets"), never both. A choice made for one
+     * permanent ("for each of those tokens, you may attach an Equipment you control to it") names that permanent as
+     * {@code forId}; {@code null} for every other choice.
      */
-    public record Choice(UUID chooserId, UUID objectId, String option) {
+    public record Choice(UUID chooserId, UUID objectId, String option, UUID forId) {
 
         public Choice {
             Objects.requireNonNull(chooserId, "chooserId");
@@ -75,11 +77,24 @@ public record StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds
                 throw new IllegalArgumentException("A choice is of an object or of an option: " + objectId + " "
                         + option);
             }
+            if (forId != null && objectId == null) {
+                throw new IllegalArgumentException("A choice made for a permanent is of an object: " + option);
+            }
+        }
+
+        /** A choice of one object or of one option, made for no permanent in particular. */
+        public Choice(UUID chooserId, UUID objectId, String option) {
+            this(chooserId, objectId, option, null);
         }
 
         /** A choice of one object. */
         public Choice(UUID chooserId, UUID objectId) {
             this(chooserId, Objects.requireNonNull(objectId, "objectId"), null);
+        }
+
+        /** A choice of one object made for the permanent {@code forId}. */
+        public static Choice of(UUID chooserId, UUID objectId, UUID forId) {
+            return new Choice(chooserId, Objects.requireNonNull(objectId, "objectId"), null, forId);
         }
 
         /** A choice of one of the options the step offered. */

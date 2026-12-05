@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.AttachAnyNumberOfControlledEquipmentToTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -215,6 +216,23 @@ class MultiPermanentChoiceAiStrategyTest {
                 new AttachAnyNumberOfControlledEquipmentToTargetCreatureEffect(Subjects.thisWay(StepKind.CHOOSE)));
 
         assertChosen(List.of(strong.getId()));
+    }
+
+    @Test
+    @DisplayName("A choice of an Equipment for each created token takes the AI's own most valuable one")
+    void equipsACreatedTokenWithItsMostValuableEquipment() throws Exception {
+        Permanent cheap = creature("Cheap Equipment", 0);
+        Permanent costly = creature("Costly Equipment", 0);
+        gameData.playerBattlefields.get(aiPlayerId).addAll(List.of(cheap, costly));
+        when(gameQueryService.getPermanentManaValue(gameData, cheap)).thenReturn(1);
+        when(gameQueryService.getPermanentManaValue(gameData, costly)).thenReturn(3);
+
+        ChoosePermanentsEffect choose = ChoosePermanentsEffect.upToOneForEachHost(Subjects.createdThisResolution(),
+                Subjects.controlledBy(Subjects.you()), "an Equipment you control");
+        answerChoice(choose, List.of(cheap, costly), 1,
+                AttachSourceEquipmentToTargetCreatureEffect.eachChosenToItsHost());
+
+        assertChosen(List.of(costly.getId()));
     }
 
     @Test
