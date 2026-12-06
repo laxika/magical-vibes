@@ -2254,7 +2254,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
      */
     private boolean isGoodTimingForAbility(GameData gameData, ActivatedAbility ability,
                                            Permanent source, UUID targetId) {
-        List<CardEffect> nonCostEffects = ability.getEffects().stream()
+        List<CardEffect> nonCostEffects = AiUtils.withDrawsDelayedFromOwnLibrary(ability.getEffects()).stream()
                 .filter(e -> !(e instanceof CostEffect))
                 .toList();
 

@@ -768,7 +768,11 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   draw ...": `controllerOf(targetSpell())`; `targetPlayer()` declares the target) and a `CHOSEN_PLAYER` step waits for; `RegisterDelayedEventTriggerEffect` (`aboutWhenSourceLeavesThisTurn`, `whenLeavesThisTurn`, `whenDies` with an intervening "if", ...);
   `RegisterGlobalTriggeredAbilityEffect` with a `Duration`, `.nextThisTurn(ability)` (used up once, CR 603.7b),
   `.untilEndOfYourNextTurn(ability)` and `.untilEndOfNextTurnOf(player, ability)` (watches that player, ends with their next turn);
-  `ScheduleCreatedPermanentsEffect`, `SacrificeCreatedPermanentsAtEndStepEffect`; `AiUtils.withEffectsDelayedAboutTheTarget`.
+  `ScheduleCreatedPermanentsEffect`, `SacrificeCreatedPermanentsAtEndStepEffect`; `AiUtils.withEffectsDelayedAboutTheTarget`;
+  `AiUtils.withDrawsDelayedFromOwnLibrary` (the AI reads "exile the top card of your library ... put that card into your hand
+  at the beginning of your next end step", Necropotence, as a draw). `RegisterDelayedControllerSpellCastTriggerEffect`
+  `.forTheFirstTimeThisTurn()` ("when you cast a spell with the chosen name for the first time this turn", Medomai's Prophecy;
+  "the chosen name" is fixed as the ability is made).
 - "The next time [you / they] would draw a card this turn, [effects] instead": `RegisterNextDrawReplacementEffect.of(effects…)` /
   `.forDrawer(triggeringPlayer(), effects…)` (entry 16 C5, CR 614.1a). `DrawService` resolves the effects as a no-stack entry in place
   of the draw (`StackEntry.drawReplacement`; the drawer is `triggeringPlayer()`), the rest of a draw sequence waiting until they finish

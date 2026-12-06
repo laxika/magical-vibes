@@ -54,22 +54,6 @@ public final class DelayedExiledCardReturns {
                                                                       Card sourceCard, UUID sourcePermanentId,
                                                                       List<UUID> cardIds, int thenDraw,
                                                                       boolean onlyIfStillExiled) {
-        return toHandAtEndStep(ActivePlayer.ANY, gameData, controllerId, sourceCard, sourcePermanentId, cardIds,
-                thenDraw, onlyIfStillExiled);
-    }
-
-    /** "At the beginning of your next end step, put that card into your hand" (Necropotence). */
-    public static TemporaryGlobalTriggeredAbility toHandAtYourNextEndStep(GameData gameData, UUID controllerId,
-                                                                          Card sourceCard, UUID sourcePermanentId,
-                                                                          UUID cardId) {
-        return toHandAtEndStep(ActivePlayer.YOU, gameData, controllerId, sourceCard, sourcePermanentId,
-                List.of(cardId), 0, false);
-    }
-
-    private static TemporaryGlobalTriggeredAbility toHandAtEndStep(ActivePlayer endStepOf, GameData gameData,
-                                                                   UUID controllerId, Card sourceCard,
-                                                                   UUID sourcePermanentId, List<UUID> cardIds,
-                                                                   int thenDraw, boolean onlyIfStillExiled) {
         List<CardEffect> effects = new ArrayList<>();
         effects.add(new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.EXILE)));
         if (thenDraw > 0) {
@@ -80,7 +64,7 @@ public final class DelayedExiledCardReturns {
                         new CardsStillInZone(Zone.EXILE, gameData.exileEntryVersionsOf(cardIds)))
                 : TriggerOptions.DEFAULT;
         return TemporaryGlobalTriggeredAbility.atNextStep(controllerId, sourceCard,
-                new TriggeredAbility(Triggers.endStep(endStepOf), options, effects.toArray(CardEffect[]::new)),
+                new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY), options, effects.toArray(CardEffect[]::new)),
                 sourcePermanentId, null, null, exiled(gameData, cardIds));
     }
 }

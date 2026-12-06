@@ -3,10 +3,15 @@ package com.github.laxika.magicalvibes.cards.n;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ExileDiscardedCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.NecropotenceSetAsideTopCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipDrawStepEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
@@ -34,7 +39,10 @@ public class Necropotence extends Card {
         // Pay 1 life: Exile the top card of your library face down. Put that card into your hand at
         // the beginning of your next end step.
         addActivatedAbility(new ActivatedAbility(false, null,
-                List.of(new PayLifeCost(1), new NecropotenceSetAsideTopCardEffect()),
+                List.of(new PayLifeCost(1),
+                        ExileTopCardOfOwnLibraryEffect.of(Subjects.you()).exiledFaceDown(),
+                        RegisterDelayedStepTriggerEffect.aboutExiled(Triggers.endStep(ActivePlayer.YOU),
+                                new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.EXILE)))),
                 "Pay 1 life: Exile the top card of your library face down. Put that card into your hand at the beginning of your next end step."));
     }
 }

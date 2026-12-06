@@ -414,7 +414,7 @@ public class SpellEvaluator {
         List<Permanent> aiBattlefield = gameData.playerBattlefields.getOrDefault(aiPlayerId, List.of());
 
         double value = 0;
-        for (CardEffect effect : effects) {
+        for (CardEffect effect : AiUtils.withDrawsDelayedFromOwnLibrary(effects)) {
             if (effect instanceof CostEffect) continue;
             value += evaluateAbilityEffect(gameData, effect, aiPlayerId, opponentId,
                     aiBattlefield, oppBattlefield);

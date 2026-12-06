@@ -5,7 +5,12 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardDrawingEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
@@ -116,6 +121,28 @@ public final class AiUtils {
             if (effect instanceof RegisterDelayedStepTriggerEffect delayed && delayed.permanent() != null
                     && delayed.permanent().declaresTarget()) {
                 all.addAll(delayed.effects());
+            }
+        }
+        return all;
+    }
+
+    /**
+     * {@code effects} with a draw for its controller after each delayed ability that puts into a hand the cards an
+     * earlier step exiled from the top of the controller's own library ("exile the top card of your library face down.
+     * Put that card into your hand at the beginning of your next end step", Necropotence): those cards are the
+     * controller's card advantage, read as the draw of as many cards as the exile step exiles.
+     */
+    public static List<CardEffect> withDrawsDelayedFromOwnLibrary(List<? extends CardEffect> effects) {
+        List<CardEffect> all = new ArrayList<>();
+        ExileTopCardOfOwnLibraryEffect ownTopExile = null;
+        for (CardEffect effect : effects) {
+            all.add(effect);
+            if (effect instanceof ExileTopCardOfOwnLibraryEffect exile) {
+                ownTopExile = exile.player() instanceof PlayerSubject.You ? exile : null;
+            } else if (ownTopExile != null && effect instanceof RegisterDelayedStepTriggerEffect delayed
+                    && delayed.about() == StepKind.EXILE && delayed.effects().contains(
+                            new PutCardsIntoHandEffect(Subjects.cardsThisWay(StepKind.EXILE)))) {
+                all.add(new DrawCardEffect(ownTopExile.count()));
             }
         }
         return all;

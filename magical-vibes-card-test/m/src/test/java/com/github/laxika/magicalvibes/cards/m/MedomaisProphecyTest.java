@@ -116,6 +116,7 @@ class MedomaisProphecyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter I can put a scried card on the bottom")
     void chapterIAllowsPuttingOneCardOnTheBottom() {
         addSagaWithLore(0);
         Forest first = new Forest();
@@ -131,6 +132,7 @@ class MedomaisProphecyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter II can name a card that is not in the game")
     void chapterIICanNameACardAbsentFromTheGame() {
         Permanent saga = addSagaWithLore(1);
         harness.setHand(player1, List.of());
@@ -145,6 +147,7 @@ class MedomaisProphecyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III does not draw when a spell with the chosen name was already cast this turn")
     void chapterIIIDoesNotDrawIfNamedSpellWasAlreadyCastThisTurn() {
         addSagaWithLore(1);
         harness.setHand(player1, List.of(new Shock(), new Shock()));
@@ -165,6 +168,7 @@ class MedomaisProphecyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III keeps the chosen name when the Saga leaves before it resolves")
     void chapterIIICreatesDelayedTriggerEvenIfSagaLeavesBeforeResolution() {
         Permanent saga = addSagaWithLore(1);
         harness.setHand(player1, List.of(new Shock()));
@@ -187,6 +191,7 @@ class MedomaisProphecyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III does not trigger for an opponent's spell with the chosen name")
     void chapterIIIDoesNotTriggerForOpponentsSpell() {
         addSagaWithLore(1);
         harness.setHand(player1, List.of(new Shock()));
@@ -207,6 +212,7 @@ class MedomaisProphecyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III without a chosen name never triggers")
     void chapterIIIWithoutAChosenNameDoesNotTrigger() {
         addSagaWithLore(2);
         harness.setHand(player1, List.of(new Shock()));
@@ -220,6 +226,7 @@ class MedomaisProphecyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III still triggers after the Saga leaves the battlefield")
     void chapterIIIDelayedTriggerSurvivesSagaLeavingAfterResolution() {
         Permanent saga = addSagaWithLore(1);
         harness.setHand(player1, List.of(new ReturnToNature(), new Shock()));
@@ -242,6 +249,7 @@ class MedomaisProphecyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III ends with the turn")
     void chapterIIIDelayedTriggerExpiresAtEndOfTurn() {
         addSagaWithLore(1);
         harness.setHand(player1, List.of(new Shock()));
@@ -260,6 +268,7 @@ class MedomaisProphecyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter IV skips an empty library and the Saga is still sacrificed")
     void chapterIVSkipsAnEmptyLibraryAndStillSacrificesSaga() {
         Permanent saga = addSagaWithLore(3);
         harness.setLibrary(player1, List.of());

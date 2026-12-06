@@ -636,6 +636,24 @@ class PredicateEvaluationServiceTest {
         }
 
         @Test
+        @DisplayName("bindSourceChosenName fixes the chosen name inside a filter, and matches nothing with none chosen")
+        void bindSourceChosenNameFixesTheName() {
+            Card bears = createCreature("Grizzly Bears", 2, 2, CardColor.GREEN);
+            Card elves = createCreature("Llanowar Elves", 1, 1, CardColor.GREEN);
+            CardPredicate filter = new CardAllOfPredicate(List.of(new CardTypePredicate(CardType.CREATURE),
+                    new CardHasSourceChosenNamePredicate()));
+
+            CardPredicate bound = PredicateEvaluationService.bindSourceChosenName(filter, "Grizzly Bears");
+            assertThat(evaluator.matchesCardPredicate(bears, bound, null, gd)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(elves, bound, null, gd)).isFalse();
+
+            CardPredicate unnamed = PredicateEvaluationService.bindSourceChosenName(filter, null);
+            assertThat(evaluator.matchesCardPredicate(bears, unnamed, null, gd)).isFalse();
+            assertThat(PredicateEvaluationService.bindSourceChosenName(new CardTypePredicate(CardType.CREATURE),
+                    null)).isEqualTo(new CardTypePredicate(CardType.CREATURE));
+        }
+
+        @Test
         @DisplayName("CardManaValueAtMostSourceCountersPredicate includes equal mana value")
         void cardManaValueAtMostSourceCountersPredicateIncludesEqualValue() {
             Card sourceCard = createCreature("Arcade Gannon", 2, 3, CardColor.WHITE);

@@ -19,7 +19,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 138 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 136 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
 ledger steps `entry 16 F1` to `entry 16 F5`); and 13 step-10 lines stay on their own records. The retired effect merge
 plan's sibling merges are all done (the last, `TapCreatureCost`, ledger step `entry 16 M16`). One line each: the class or
@@ -61,7 +61,7 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Reveal heads (the Reveal records of three or more cards; audited in P7, which folded the mass sacrifice, mass regeneration, Mirrorform and five reveal heads; P8 folded the reveal-until-count, choose-to-discard and chosen-type heads and the 15 stack users of the any-number hand reveal): `RevealAnyNumberOfCardsFromHandEffect` (2, Metalworker and Sacellum Godspeaker, no handler: a mana ability resolves at once off the stack in `ActivatedAbilityExecutionService`, so there are no step records for `AmountThisWay(REVEAL)` to read; folds once mana abilities run steps).
 - Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileCardsEffect.eventValueFilter` (7 card files); checked in P7: `RevealSubtypeOrEntersTappedEffect` (an as-enters replacement read by battlefield entry, 21 lands, as its counters twin), `RevealDrawnCardsEffect` (a static read by `DrawService` as each card is drawn), the reveal costs `RevealCardFromHandCost`, `RevealXCardsFromHandCost`, `RevealChosenPlayerCost` (paid before the ability is on the stack, not steps). Checked in P10: `RemoveAllCountersFromTargetPermanentEffect` (every counter kind at once, from permanents and players, a player-or-permanent target; `RemoveCountersEffect` is one kind over permanents only), `RemoveAllCountersAsEntersForCountersEffect` (an as-enters replacement asked before entry, CR 614.1c). Checked in P11: `DealDividedDamageEffect` (the division is announced as it is cast, CR 601.2d, not an amount read at resolution), the fight records (`FightTargetsEffect`, `FightEffect`, `EachFightsADifferentOneEffect`: fight is its own keyword action with its fought events, neither creature dealing damage if either is gone, no longer a creature or an illegal target, CR 701.14b; not a dealer rider on `DealDamageEffect`). Checked in C2: `DrawUpToNCardsEffect` (the drawer's choice of how many to draw, which an effect allowing one draw a turn restricts, CR 121.2b; its recipient is a `PlayerSubject` now), Grist, the Hunger Tide's `BecomeCreatureOutsideBattlefieldEffect` (one card's own ability that functions everywhere but the battlefield, CR 113.6c, read through `SelfOutsideBattlefieldCreatureEffect` by `GameQueryService` and `DeckValidationService`).
 
-#### Blocked records by cause (138)
+#### Blocked records by cause (136)
 
 #### The first half prompts mid-step (blocked-step-model) (4)
 
@@ -231,7 +231,7 @@ Spider-Man); the rest are one card each, each with its C107 re-check.
 - `SharedColorDiscardAlternativeCostEffect`: Dream Halls' discard is a non-mana alternative cost with a choice the cast request carries (sharedColorDiscardHandCardIndex: PlayCardRequest, SpellCastingService, GameActionAvailabilityService, the projection, AiDecisionEngine, the frontend).
 - `WebSlingingEffect`: Amazing Spider-Man's text is a keyword grant (each legendary coloured spell you cast has web-slinging {G}{W}{U}, CR 702.188a), not a plain alternative cost: a cast using it is a web-slinging cast (Scarlet Spider's WebSlingingReturnedCreatureManaValue reads ….
 
-#### A delayed trigger shape (7)
+#### A delayed trigger shape (5)
 
 A one-shot "at end of combat / at the beginning of the next end step / cleanup step, [do X to it]" about the source, the
 attached or the triggering permanent (or a set found as it resolves) is `RegisterDelayedStepTriggerEffect.aboutSourceAtNext` /
@@ -241,8 +241,8 @@ C21 added `aboutConjured` (the conjured cards) and `aboutPutIntoHand` (the cards
 `PutCardsIntoHandEffect` now records one), each card in its stay, and folded Scalesoul Gnome, Spellchain Scatter, Kardum and
 Goblin Crash Pilot (whose reflexive damage reads the delayed entry's sacrifice). C66 folded Power Pack
 (`ExileCardsEffect.oneTargetFromControllerGraveyard(filter).chosenAtRandom()`, then `aboutExiled` over a free `CastCardEffect`
-that exiles the spell instead). What is left needs another part: one about what a put step put from the command zone, an AI
-reader for a delayed put-into-hand, or the engine-built `PendingExileReturns` payload. C42 made the engine-built delayed moves
+that exiles the spell instead). What is left needs another part: one about what a put step put from the command zone, or the
+engine-built `PendingExileReturns` payload. C42 made the engine-built delayed moves
 (`DelayedPermanentActions`: unearth, warp, blitz, tokens exiled or sacrificed at end step or end of combat, ...) ordinary
 delayed abilities about their permanents whose effect is the verb over `Subjects.triggeringAll()`. C43 to C45 did the
 `PendingExileReturns` payload: every scheduled exile return is a `PendingExileReturns.returnAtNext` / `exiledNow` ability
@@ -253,15 +253,16 @@ attacking" is `PutCardsOntoBattlefieldEffect(sourceCard()).enteringAttacking()`,
 + `DrawCardEffect(AmountThisWay.exiledPower(), you())` + `RegisterDelayedStepTriggerEffect.aboutExiled(your upkeep, put,
 discard)`, and `StepTriggerService`'s scheduled-return path and the `PendingExileReturn` fields only it read are gone.
 `PendingExileReturn` now carries only the until-leaves and until-monarch returns (`PermanentRemovalService`); its
-counter, haste, additional-card and attach-to-primary fields are set by no producer any more but are still read there.
+counter, haste, additional-card and attach-to-primary fields are set by no producer any more but are still read there. C108 folded Medomai's Prophecy
+(`RegisterDelayedControllerSpellCastTriggerEffect.forTheFirstTimeThisTurn()`, the chosen name fixed as the ability is made) and
+Necropotence (`aboutExiled` over `PutCardsIntoHandEffect`, the AI reading the pair as a draw through
+`AiUtils.withDrawsDelayedFromOwnLibrary`).
 
-- `ChosenNameSpellCastTriggerEffect`: the triage's RegisterDelayedControllerSpellCastTriggerEffect.nextThisTurn(CardHasSourceChosenNamePredicate) reads the Saga's chosen name at cast time and finds none once Medomai's Prophecy left.
-- `CreateTokenAndLinkToSourceEffect`: the token step records CREATE_TOKEN, but the source link and the per-token delayed triggers have no step over createdThisResolution().
-- `DealDamageToDamageSourceCreatureOrSpellControllerEffect`: Tephraderm: DamageTrigger's damageSourceFilter is judged only by a delayed ability's collector and has no spell-source form, so the card's two abilities (a creature source, a spell source) can't be two dealtDamage() triggers yet.
-- `NecropotenceSetAsideTopCardEffect`: Necropotence: the steps exist (ExileTopCardOfOwnLibraryEffect.of(you()).exiledFaceDown() + RegisterDelayedStepTriggerEffect.aboutCardAtNext(your end step, cardsThisWay(EXILE), PutCardsIntoHandEffect)), but neither is a CardDrawingEffect, which ….
-- `PutCommanderFromCommandZoneOntoBattlefieldEffect`: the command-zone subject exists; left: a delayed ability about what the put step put and a return-to-command-zone effect; one card (Hellkite Courser).
-- `PutLesserManaValueCreatureFromHandOrCommandZoneAndReturnAuraEffect`: re-checked in entry 16 C95: the choice over a hand and the command zone needs a card subject naming both (`ChooseCardEffect` takes one zone's subject; no union subject), and the delayed return attached to what the put step put is the 'delayed ability about a command-zone put' part; one card (Next of Kin).
-- `RegisterDrawCardsAtNextUpkeepEffect`: Lodestone Bauble only (C8 moved the other 57 cards to `atNextTurnsUpkeep` + `ofThatPlayer`): `ofThatPlayer(ownersOf(targetGraveyardCards(...)))` names the targets' owner, but with zero targets its ruling still has a player chosen (the handler takes the controller), and no player subject falls back to another when the first names none; a player choice with zero graveyard targets would make it honest.
+- `CreateTokenAndLinkToSourceEffect`: the token step records CREATE_TOKEN, but the source link and the per-token delayed triggers have no step over createdThisResolution(). Re-checked in entry 16 C108: still open; five cards (Stangg, Tetravus, Splintering Wind, Mysterio, Mechtitan Core), the paired leaves-the-battlefield sacrifice and `ExileTetraviteTokensToPutCountersOnSelfEffect` read `sourceCreatedTokens` and the CREATOR link, so it needs a link step over `createdThisResolution()` and per-token `RegisterDelayedEventTriggerEffect` abouts: a larger change than this batch.
+- `DealDamageToDamageSourceCreatureOrSpellControllerEffect`: Tephraderm: DamageTrigger's damageSourceFilter is judged only by a delayed ability's collector and has no spell-source form, so the card's two abilities (a creature source, a spell source) can't be two dealtDamage() triggers yet. Re-checked in entry 16 C108: still open; `DamageTriggers` judges `damageSourceFilter` only for delayed abilities about the damaged creature, so the non-delayed collector needs the filter plus a spell-source form (not a delayed shape).
+- `PutCommanderFromCommandZoneOntoBattlefieldEffect`: the command-zone subject exists; left: a delayed ability about what the put step put and a return-to-command-zone effect; one card (Hellkite Courser). Re-checked in entry 16 C108: still open; the choice among several commanders is its own `PendingInteraction.CommanderBattlefieldChoice`, and the end-step return is the engine-built `RETURN_TO_COMMAND_ZONE_AT_END_STEP` action: needs a command-zone put verb with a choice and a return-to-command-zone step.
+- `PutLesserManaValueCreatureFromHandOrCommandZoneAndReturnAuraEffect`: re-checked in entry 16 C95: the choice over a hand and the command zone needs a card subject naming both (`ChooseCardEffect` takes one zone's subject; no union subject), and the delayed return attached to what the put step put is the 'delayed ability about a command-zone put' part; one card (Next of Kin). Re-checked in entry 16 C108: unchanged.
+- `RegisterDrawCardsAtNextUpkeepEffect`: Lodestone Bauble only (C8 moved the other 57 cards to `atNextTurnsUpkeep` + `ofThatPlayer`): `ofThatPlayer(ownersOf(targetGraveyardCards(...)))` names the targets' owner, but with zero targets its ruling still has a player chosen (the handler takes the controller), and no player subject falls back to another when the first names none; a player choice with zero graveyard targets would make it honest. Re-checked in entry 16 C108: unchanged; needs a player choice when no card is targeted (a new prompt), so skipped.
 
 #### Next-draw replacement payloads (DrawService) (5)
 

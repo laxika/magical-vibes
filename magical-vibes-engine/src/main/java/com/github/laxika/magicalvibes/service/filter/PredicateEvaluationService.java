@@ -706,6 +706,26 @@ public class PredicateEvaluationService {
         };
     }
 
+    /**
+     * {@code filter} with "the chosen name" ({@link CardHasSourceChosenNamePredicate}) fixed to {@code chosenName}, the
+     * name its source has now, for an ability that keeps the name it was made with (a delayed ability, CR 603.7a); with
+     * none chosen it matches no card. A filter without the predicate is returned as it is.
+     */
+    public static CardPredicate bindSourceChosenName(CardPredicate filter, String chosenName) {
+        return switch (filter) {
+            case null -> null;
+            case CardHasSourceChosenNamePredicate ignored -> chosenName == null
+                    ? new CardNotPredicate(new CardTruePredicate())
+                    : new CardNamedPredicate(chosenName);
+            case CardAllOfPredicate all -> new CardAllOfPredicate(all.predicates().stream()
+                    .map(part -> bindSourceChosenName(part, chosenName)).toList());
+            case CardAnyOfPredicate any -> new CardAnyOfPredicate(any.predicates().stream()
+                    .map(part -> bindSourceChosenName(part, chosenName)).toList());
+            case CardNotPredicate not -> new CardNotPredicate(bindSourceChosenName(not.predicate(), chosenName));
+            default -> filter;
+        };
+    }
+
     /** The spell or ability resolving, parked for a choice or not; what it chose so far is on it. */
     /**
      * The creature types chosen while {@code entry} resolved: the controller's, or each player's after "each player
