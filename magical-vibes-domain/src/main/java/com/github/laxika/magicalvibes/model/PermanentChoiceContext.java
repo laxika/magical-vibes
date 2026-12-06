@@ -411,14 +411,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
-    /** Allure of the Unknown: the controller chooses which opponent makes the revealed-card choice. */
-    record AllureOfTheUnknownOpponentChoice(UUID controllerId, List<Card> revealedCards)
-            implements PermanentChoiceContext {
-        public AllureOfTheUnknownOpponentChoice {
-            revealedCards = List.copyOf(revealedCards);
-        }
-    }
-
     record MemoriesReturningOpponentChoice(UUID controllerId, List<Card> remainingCards,
                                            int phase, String sourceCardName)
             implements PermanentChoiceContext {

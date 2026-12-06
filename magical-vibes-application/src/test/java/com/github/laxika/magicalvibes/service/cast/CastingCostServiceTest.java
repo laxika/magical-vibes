@@ -510,6 +510,26 @@ class CastingCostServiceTest {
         }
 
         @Test
+        @DisplayName("A cost reduction floated on a player is judged from that player, not the effect's controller")
+        void floatingCostReductionOnAPlayerIsThatPlayers() {
+            gd.addFloatingEffect(new FloatingContinuousEffect(
+                    UUID.randomUUID(), "Granted reducer", null, player1Id,
+                    new ReduceCastCostForMatchingSpellsEffect(
+                            new CardTypePredicate(CardType.ARTIFACT), 2, CostModificationScope.SELF),
+                    null, player2Id, null, Duration.UNTIL_END_OF_TURN, 0));
+            evaluateCardTypePredicates();
+
+            Card artifact = new Card();
+            artifact.setName("Mind Stone");
+            artifact.setType(CardType.ARTIFACT);
+
+            assertThat(svc.getCastCostModifier(gd, player2Id, artifact, svc.buildCostModifierSnapshot(gd, player2Id)))
+                    .isEqualTo(-2);
+            assertThat(svc.getCastCostModifier(gd, player1Id, artifact, svc.buildCostModifierSnapshot(gd, player1Id)))
+                    .isZero();
+        }
+
+        @Test
         @DisplayName("Conditional battlefield cost reduction applies only at max speed")
         void conditionalBattlefieldCostReductionUsesSourceControllerSpeed() {
             Card reducer = new Card();

@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.FlipCoinsCost;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.OpponentCreatesTokensCost;
 import com.github.laxika.magicalvibes.model.effect.OpponentGainsLifeCost;
-import com.github.laxika.magicalvibes.model.effect.PutCardsFromSingleGraveyardOnBottomOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnOpponentCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.MillControllerCost;
@@ -317,7 +316,8 @@ public class SpellEvaluator {
             case PayEnergyCost energy -> Math.max(0, amountEvaluationService.evaluate(gameData, energy.amount(),
                     context)) * 0.5;
             case ExileTopCardOfGraveyardCost ignored -> 0.5;
-            case PutCardsFromGraveyardOnBottomOfLibraryCost bottom -> bottom.count() * 0.5;
+            case PutCardsFromGraveyardOnBottomOfLibraryCost bottom -> bottom.fromSingleGraveyard() ? 0
+                    : bottom.count() * 0.5;
             case ReturnCardFromGraveyardToHandCost ignored -> 0;
             case MillControllerCost mill -> mill.count() * 0.25;
             case RemoveCounterFromSourceCost counters -> counters.count() * 1.0;
@@ -328,7 +328,6 @@ public class SpellEvaluator {
             case PutCounterOnOpponentCreatureCost counters -> counters.count() * 1.0;
             case DrawCardsCost ignored -> 0;
             case ExileTopCardOfLibraryCost exile -> exile.count() * 0.25;
-            case PutCardsFromSingleGraveyardOnBottomOfLibraryCost ignored -> 0;
             case OpponentGainsLifeCost gain -> gain.amount() * 0.5;
             case GainControlOfPermanentsCost ignored -> 0;
             case PayEchoCost echo -> echo.handCardCost() != null ? ransomCost(gameData, echo.handCardCost(), payerId)

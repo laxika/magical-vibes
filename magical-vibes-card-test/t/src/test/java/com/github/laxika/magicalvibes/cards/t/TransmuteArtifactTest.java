@@ -54,6 +54,24 @@ class TransmuteArtifactTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining to pay the difference puts the more expensive artifact into its owner's graveyard")
+    void decliningThePaymentPutsTheArtifactIntoItsOwnersGraveyard() {
+        harness.addToBattlefield(player1, new Ornithopter());
+        harness.setLibrary(player1, List.of(new Millstone()));
+        castTransmuteArtifact();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, false);
+
+        harness.assertInGraveyard(player1, "Millstone");
+        harness.assertNotOnBattlefield(player1, "Millstone");
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("With no mana source and an empty pool the difference can't be paid: nothing is asked and the more expensive artifact goes to its owner's graveyard")
     void declinesDifferencePaymentAndPutsMoreExpensiveArtifactIntoOwnersGraveyard() {
         harness.addToBattlefield(player1, new Ornithopter());

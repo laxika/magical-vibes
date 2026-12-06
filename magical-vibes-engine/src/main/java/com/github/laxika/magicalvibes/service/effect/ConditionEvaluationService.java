@@ -610,6 +610,18 @@ public class ConditionEvaluationService {
     private AmountEvaluationService amountEvaluationService;
 
     /**
+     * {@code filter} with its amounts read for the resolving entry as the condition is judged ("if that card's mana value
+     * is less than or equal to the sacrificed artifact's mana value", {@code CardManaValueAtMostAmountPredicate}); unbound
+     * with no resolving entry, where an amount predicate matches nothing.
+     */
+    private CardPredicate boundCardFilter(GameData gameData, ConditionContext ctx, CardPredicate filter) {
+        StackEntry entry = ctx.resolvingEntry();
+        return entry == null || amountEvaluationService == null ? filter
+                : amountEvaluationService.bindAmounts(gameData, filter,
+                AmountContext.forStackEntry(entry, ctx.sourcePermanent()));
+    }
+
+    /**
      * The least amount a {@link HappenedThisWay} needs: its counted minimum read for the resolving entry as the condition
      * is judged ("sacrifice that many", the entry's event value), else its written one.
      */
@@ -3066,9 +3078,10 @@ public class ConditionEvaluationService {
      * permanent's mana value").
      */
     private boolean searchedCardMatches(GameData gameData, ConditionContext ctx, HappenedThisWay condition) {
+        CardPredicate filter = boundCardFilter(gameData, ctx, condition.cardFilter());
         return ctx.resolutionResults().outcome(StepKind.SEARCH).objectIds().stream().anyMatch(id -> {
             Card card = gameQueryService.findCardById(gameData, id);
-            return card != null && predicateEvaluationService.matchesCardPredicate(card, condition.cardFilter(),
+            return card != null && predicateEvaluationService.matchesCardPredicate(card, filter,
                     ctx.sourceCard() == null ? null : ctx.sourceCard().getId(), gameData, gameData.ownerOf(card),
                     ctx.sourcePermanentId(), null, ctx.xValue(), ctx.sourcePermanent());
         });

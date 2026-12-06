@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.FlipCoinsCost;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.OpponentCreatesTokensCost;
 import com.github.laxika.magicalvibes.model.effect.OpponentGainsLifeCost;
-import com.github.laxika.magicalvibes.model.effect.PutCardsFromSingleGraveyardOnBottomOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnOpponentCreatureCost;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CoinFlipCostSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CoinFlipService;
@@ -193,7 +192,7 @@ import org.springframework.stereotype.Component;
  *   {@link PutCounterOnOpponentCreatureCost} (one creature an opponent controls chosen for each counter, the same one
  *   again allowed, through the counter action); {@link DrawCardsCost} (the draw action, payable unless the payer
  *   can't draw; a replaced draw still pays it, Psychic Vortex's ruling); {@link ExileTopCardOfLibraryCost} (while
- *   the library has that many cards); {@link PutCardsFromSingleGraveyardOnBottomOfLibraryCost} (each payment's cards
+ *   the library has that many cards); {@link PutCardsFromGraveyardOnBottomOfLibraryCost#fromSingleGraveyard} (each payment's cards
  *   chosen from one graveyard, Jötun Grunt's ruling); {@link OpponentGainsLifeCost} (the life-gain action, payable
  *   while the opponent can gain life); {@link GainControlOfPermanentsCost} (a different matching permanent the payer
  *   doesn't control for each counter, Herald of Leshrac's ruling, chosen one at a time).</li>
@@ -406,8 +405,9 @@ public class ResolutionCostPaymentService {
             case RemoveCounterFromSourceCost counters -> sourceWithCounters(gameData, entry, counters) != null;
             case RemoveCounterFromControlledPermanentCost counters ->
                     removableCounters(gameData, payerId, counters, entry) >= counters.count();
-            case PutCardsFromGraveyardOnBottomOfLibraryCost bottom ->
-                    gameData.playerGraveyards.getOrDefault(payerId, List.of()).size() >= bottom.count();
+            case PutCardsFromGraveyardOnBottomOfLibraryCost bottom -> bottom.fromSingleGraveyard()
+                    ? singleGraveyardPayments(gameData, bottom) >= bottom.payments()
+                    : gameData.playerGraveyards.getOrDefault(payerId, List.of()).size() >= bottom.count();
             case ReturnCardFromGraveyardToHandCost toHand ->
                     !graveyardReturnIndices(gameData, payerId, toHand, entry).isEmpty();
             case MillControllerCost mill -> gameData.playerDecks.getOrDefault(payerId, List.of()).size()
@@ -423,8 +423,6 @@ public class ResolutionCostPaymentService {
                             .opponentCreaturesThatCanReceiveCounter(gameData, payerId, counters.counterType())).isEmpty();
             case DrawCardsCost ignored -> !drawService.isDrawPrevented(gameData, payerId);
             case ExileTopCardOfLibraryCost exile -> libraryExileSupport.hasAtLeast(gameData, payerId, exile.count());
-            case PutCardsFromSingleGraveyardOnBottomOfLibraryCost bottom -> singleGraveyardPayments(gameData, bottom)
-                    >= bottom.payments();
             case OpponentGainsLifeCost ignored -> !opponentsForPayment(gameData, payerId, ignored).isEmpty();
             case GainControlOfPermanentsCost control ->
                     gainControlCandidates(gameData, payerId, control).size() >= control.count();
@@ -841,6 +839,19 @@ public class ResolutionCostPaymentService {
                 yield removeNextCounters(gameData, payerId, counters,
                         payment.entry() == null ? null : payment.entry().getSourcePermanentId(), counters.count(), true);
             }
+            case PutCardsFromGraveyardOnBottomOfLibraryCost bottom when bottom.fromSingleGraveyard() -> {
+                if (singleGraveyardPayments(gameData, bottom) < bottom.payments()) {
+                    yield Outcome.NOT_PAID;
+                }
+                gameData.graveyardTargetOperation.cumulativeUpkeepPayment =
+                        new GraveyardTargetOperationState.CumulativeUpkeepPaymentContext(payerId,
+                                bottom.count(), bottom.payments(), List.of());
+                gameData.graveyardTargetOperation.singleGraveyard = true;
+                playerInputService.beginMultiGraveyardChoice(gameData, payerId, graveyardCardsExcept(gameData, List.of()),
+                        bottom.count(), bottom.count(), "Choose " + bottom.count()
+                                + " cards from a single graveyard for the first cumulative upkeep payment.");
+                yield Outcome.ASKING;
+            }
             case PutCardsFromGraveyardOnBottomOfLibraryCost bottom -> {
                 List<Card> graveyard = gameData.playerGraveyards.getOrDefault(payerId, List.of());
                 if (graveyard.size() < bottom.count()) {
@@ -971,19 +982,6 @@ public class ResolutionCostPaymentService {
                 }
                 libraryExileSupport.exileTopCards(gameData, payerId, exile.count());
                 yield afterImmediatePayment(gameData);
-            }
-            case PutCardsFromSingleGraveyardOnBottomOfLibraryCost bottom -> {
-                if (singleGraveyardPayments(gameData, bottom) < bottom.payments()) {
-                    yield Outcome.NOT_PAID;
-                }
-                gameData.graveyardTargetOperation.cumulativeUpkeepPayment =
-                        new GraveyardTargetOperationState.CumulativeUpkeepPaymentContext(payerId,
-                                bottom.cardsPerPayment(), bottom.payments(), List.of());
-                gameData.graveyardTargetOperation.singleGraveyard = true;
-                playerInputService.beginMultiGraveyardChoice(gameData, payerId, graveyardCardsExcept(gameData, List.of()),
-                        bottom.cardsPerPayment(), bottom.cardsPerPayment(), "Choose " + bottom.cardsPerPayment()
-                                + " cards from a single graveyard for the first cumulative upkeep payment.");
-                yield Outcome.ASKING;
             }
             case OpponentGainsLifeCost life -> payToOpponents(gameData, payerId, life, life.payments(), payment);
             case GainControlOfPermanentsCost control -> {
@@ -1211,10 +1209,10 @@ public class ResolutionCostPaymentService {
     }
 
     /** How many payments of {@code bottom}'s size the graveyards hold, each from one graveyard. */
-    private static int singleGraveyardPayments(GameData gameData, PutCardsFromSingleGraveyardOnBottomOfLibraryCost bottom) {
+    private static int singleGraveyardPayments(GameData gameData, PutCardsFromGraveyardOnBottomOfLibraryCost bottom) {
         int payments = 0;
         for (UUID playerId : gameData.orderedPlayerIds) {
-            payments += gameData.playerGraveyards.getOrDefault(playerId, List.of()).size() / bottom.cardsPerPayment();
+            payments += gameData.playerGraveyards.getOrDefault(playerId, List.of()).size() / bottom.count();
         }
         return payments;
     }

@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.effect.MayEffectHandlerRegistry;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChosenOpponentSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CelestialJudgmentEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.AllureOfTheUnknownEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BendOrBreakEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DawnbreakReclaimerEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopyOfChosenCreatureEffectHandler;
@@ -80,7 +79,6 @@ public class PermanentChoiceHandlerService {
     private final AbilityActivationService abilityActivationService;
     private final BendOrBreakEffectHandler bendOrBreakEffectHandler;
     private final DawnbreakReclaimerEffectHandler dawnbreakReclaimerEffectHandler;
-    private final AllureOfTheUnknownEffectHandler allureOfTheUnknownEffectHandler;
     private final GuidedPassageEffectHandler guidedPassageEffectHandler;
     private final GrantKeywordToChosenCreatureUntilEndOfTurnEffectHandler grantChosenCreatureKeywordEffectHandler;
     private final PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSourceEffectHandler
@@ -547,8 +545,6 @@ public class PermanentChoiceHandlerService {
             battlefieldHandler.handleChooseOpponentForSubtype(gameData, permanentId, chooseOpponent);
         } else if (context instanceof PermanentChoiceContext.ExileChosenPermanents exileChoice) {
             battlefieldHandler.handleExileChosenPermanents(gameData, permanentId, exileChoice);
-        } else if (context instanceof PermanentChoiceContext.AllureOfTheUnknownOpponentChoice allureChoice) {
-            allureOfTheUnknownEffectHandler.completeOpponentChoice(gameData, permanentId, allureChoice);
         } else if (context instanceof PermanentChoiceContext.ChooseOpponentThen chooseOpponent) {
             chosenOpponentSupport.complete(gameData, permanentId, chooseOpponent);
         } else if (context instanceof PermanentChoiceContext.MemoriesReturningOpponentChoice memoriesChoice) {

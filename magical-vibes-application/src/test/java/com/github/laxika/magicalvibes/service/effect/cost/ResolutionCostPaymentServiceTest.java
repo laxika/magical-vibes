@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.FlipCoinsCost;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.OpponentGainsLifeCost;
-import com.github.laxika.magicalvibes.model.effect.PutCardsFromSingleGraveyardOnBottomOfLibraryCost;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CoinFlipCostSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
@@ -812,7 +811,7 @@ class ResolutionCostPaymentServiceTest {
             gd.playerGraveyards.put(payerId, new ArrayList<>(List.of(new GrizzlyBears(), new GrizzlyBears(),
                     new GrizzlyBears())));
             gd.playerGraveyards.put(opponentId, new ArrayList<>(List.of(new GrizzlyBears())));
-            var twoPayments = new PutCardsFromSingleGraveyardOnBottomOfLibraryCost(2, 2);
+            var twoPayments = PutCardsFromGraveyardOnBottomOfLibraryCost.fromSingleGraveyard(2, 2);
 
             assertThat(service.canPay(gd, payerId, twoPayments, null)).isFalse();
 

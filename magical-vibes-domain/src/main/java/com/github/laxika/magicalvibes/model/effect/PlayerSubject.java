@@ -448,7 +448,9 @@ public sealed interface PlayerSubject permits PlayerSubject.You, PlayerSubject.T
      * "The player who chose it", "the creature they chose": paired by a verb with each permanent it acts on over
      * {@code thisWay(CHOOSE)}, the player who chose that permanent in the resolution's last permanent choice
      * ({@link StepKind#CHOOSE}, its {@code StepOutcome.choices}). Meant for a choice each of several players makes
-     * ({@code ChoosePermanentsEffect.eachChooses...}); after a choice one player made it names the effect's controller.
+     * ({@code ChoosePermanentsEffect.eachChooses...}), or a card choice another player made ({@code ChooseCardEffect
+     * .by(...)}: "an opponent exiles a nonland card from among them ... that opponent may cast the exiled card"); after a
+     * choice the controller made, or one several players made among all the cards, it names the effect's controller.
      * "Each player gains control of the creature they chose" is {@code GainControlOfTargetEffect} with
      * this gainer, "each player creates a token that's a copy of the creature they chose" a token copy with this token
      * controller. Resolved as a set elsewhere, it names every player who chose, in APNAP order. A step result.

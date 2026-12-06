@@ -405,7 +405,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   counter, `ChoiceContext.ResolutionCostCounterRemoval`), `PutCardsFromGraveyardOnBottomOfLibraryCost(n)`, `ReturnCardFromGraveyardToHandCost`,
   `MillControllerCost`, `PutCounterOnSourceCost` (put by the payer), `ReturnPermanentToHandCost.youControl(count, filter, words)`; a
   Phyrexian symbol is paid with its colour or 2 life (CR 107.4f); mandatory "pay {E}{E}. If you can't" is `PayEnergyEffect` +
-  `ConditionalEffect(NotCondition(new HappenedThisWay(PAY_ENERGY)), …)`. U4d: the cumulative upkeep ransoms `FlipCoinsCost` (in the answer's Krark's Thumb window), `OpponentCreatesTokensCost`, `PutCounterOnOpponentCreatureCost` (a pick per counter), `DrawCardsCost`, `ExileTopCardOfLibraryCost`, `PutCardsFromSingleGraveyardOnBottomOfLibraryCost` (a graveyard per payment), `OpponentGainsLifeCost`, `GainControlOfPermanentsCost` (a different permanent per counter); `CumulativeUpkeepEffectHandler` puts `UnlessPaysEffect(you(), cost x age counters, sacrifice, paid)` next (`spliceSequenceSteps`), a mana ransom keeping `forCumulativeUpkeep` through the answer; every mana ransom payment records PAY_MANA by type (`StepOutcome.manaByColor`, `AmountThisWay.manaPaid(ManaColor...)`). U4c: `PayEchoCost` (echo, `KeywordTriggers.echo`) is read by
+  `ConditionalEffect(NotCondition(new HappenedThisWay(PAY_ENERGY)), …)`. U4d: the cumulative upkeep ransoms `FlipCoinsCost` (in the answer's Krark's Thumb window), `OpponentCreatesTokensCost`, `PutCounterOnOpponentCreatureCost` (a pick per counter), `DrawCardsCost`, `ExileTopCardOfLibraryCost`, `PutCardsFromGraveyardOnBottomOfLibraryCost.fromSingleGraveyard` (a graveyard per payment), `OpponentGainsLifeCost`, `GainControlOfPermanentsCost` (a different permanent per counter); `CumulativeUpkeepEffectHandler` puts `UnlessPaysEffect(you(), cost x age counters, sacrifice, paid)` next (`spliceSequenceSteps`), a mana ransom keeping `forCumulativeUpkeep` through the answer; every mana ransom payment records PAY_MANA by type (`StepOutcome.manaByColor`, `AmountThisWay.manaPaid(ManaColor...)`). U4c: `PayEchoCost` (echo, `KeywordTriggers.echo`) is read by
   `UnlessPaysEffectHandler.alternatives` as the cost it names and paid through that cost's case; an `AlternativeEchoCostEffect` makes it
   `AnyOfCost({0}, echo cost)`; "when its echo cost is paid" is `ifPaid` = `QueueReflexiveAbilityEffect` (a trigger on the stack).
 - `ResolutionCostPaymentService` (`service/effect/cost`, D25): a cost a resolving effect asks any player for (CR 118.12, 118.12a). A new
@@ -471,7 +471,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   (CR 119.8); `PutCounterOnControlledCreatureCost.blight(n)` / `.blightX()` (CR 701.68a, 701.68b); `EscalateCost` (`escalate`, `entwine`;
   CR 702.120a, 702.42a); `SacrificePermanentCost`'s count forms (`anyNumber` / `upTo`, `x`, `all`, `halfRoundedUp`: CR 107.3a, 118.3); `ExileCardFromHandCost.anyNumber` (a spell's optional hand exile with a per-card generic reduction, CR 601.2f; exact counts are activation costs); `ActivatedAbility.withMaximumXValue`; the source's own costs (`SacrificeSelfCost`, `ExileSelfCost`, `ReturnSelfToHandCost`, `ExileSelfFromGraveyardCost`) and the granting Equipment's (`SacrificeSourceEquipmentCost`, `ExileSourceEquipmentCost`) name a fixed object and stay apart from the payer-chosen per-verb costs (entry 16 P20); `PayZeroRatherThanAbilityCostEffect`
   (CR 118.9, 602.2b); `ModifyKeywordCostEffect`, `ModifyCostForTargetingEffect` (the one target-dependent modifier a permanent gives: spells and abilities that target [X], read by one `CastingCostService` reader for casting, activation and the preview), `ModifyOwnCastCostForTargetingEffect` (a spell's own "costs {N} less / more to cast if it targets [X]" over a cross-kind `TargetPredicate`), `ReduceActivatedAbilityCostEffect`
-  (`ActivatedAbilityKind`), `IncreaseSpellCostEffect(predicate, n, PlayerSubject)`, `ReduceCastCostForNextMatchingSpellEffect`
+  (`ActivatedAbilityKind`), `IncreaseSpellCostEffect(predicate, n, PlayerSubject)` (floated on a player by `GrantStaticEffectToPlayerEffect`, a modifier is that player's: "spells they cast this turn cost {2} more" is SELF over `triggeringPlayer()`, Academy Loremaster), `ReduceCastCostForNextMatchingSpellEffect`
   (`.castBy(PlayerSubject)`: another player's next spell, measured from them; `.costingMore()`: an increase, CR 601.2f),
   `ReduceActivationCostEffect` / `IncreaseActivationCostEffect` (any `DynamicAmount`), `CostModificationScope.names(controller, player)`.
 
@@ -509,7 +509,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - Step kinds beyond Design's list, each with its readers: TAP (`TapPermanentsEffect`), GOAD (`GoadTargetCreatureUntilNextTurnEffect.of`),
   TURN_FACE_UP (`TurnSourceFaceUpEffect` over any `PermanentSubject`; "if you can't" is `NotCondition(HappenedThisWay.turnedFaceUp())`,
   Etrata, Deadly Fugitive; "return it face down, then turn it face up" names `returnedThisResolution()`, Yarus; entry 16 C82),
-  SEARCH (`HappenedThisWay.searched()`, `toACard(SEARCH, filter)`, `AmountThisWay.searchedManaValue()`, `Subjects.foundThisWay()`), SEEK
+  SEARCH (`HappenedThisWay.searched()`, `toACard(SEARCH, filter)` (its amounts bound as judged: "if that card's mana value is less than or equal to the sacrificed artifact's" is `CardManaValueAtMostAmountPredicate(sacrificedManaValue())`, Transmute Artifact), `AmountThisWay.searchedManaValue()`, `Subjects.foundThisWay()`), SEEK
   (`SeekLibraryEffect`), CONJURE (`ConjureCardsEffect`, the drafts), VOTE (`VoteEffect`, `VoteResult`, `VotesFor`, `VotesReceived`,
   `Subjects.mostVoted()` / `votedFor()` / `mostVotedCards()` / `playersWithNoVotes()`), BID (`BidLifeEffect`), ATTACH, FLIP
   (`FlipUntilLoseEffect`; a coin for each object or player, `.forEach` / `.headsOrTailsForEach` / `.eachFlips`, is one set flipped
@@ -606,7 +606,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   shuffled once, CR 701.24c, 701.24d), `ShuffleTargetPermanentIntoLibraryEffect.of(subject)`, `ReturnChosenPermanentsToHandEffect`,
   `ExileChosenPermanentsEffect`, `ExileCardFromHandEffect`, `ExileCardsWithSameNameEffect`, `ExileCardAtRandomEffect` / 
   `ExileCardsFromTopUntilEffect` (`.withSource()`, CR 607.2a), `ExileTargetPermanentEffect` (`.withSource([link])`,
-  `.imprintedOnSource()`), `ExileCardsEffect.cards(...)` (`.imprintingOnSource()`),
+  `.imprintedOnSource()`, `.faceDown()`), `ExileCardsEffect.cards(...)` (`.imprintingOnSource()`),
   `ExileTargetSpellEffect` (`.triggeringSpellWithSource()`), `ExileTopCardOfOwnLibraryEffect.exiledFaceDown()`, `RevealCardsFromTopUntilEffect`,
   `RevealCardsFromHandEffect`, `RevealTopCardOfLibraryEffect` (shown to every player, CR 701.20a), `DiscardCardsEffect`,
   `DiscardEffect.matching` / `.eachEvaluatedFor`, `DiscardHandEffectHandler.discardHand` (the one discard-hand primitive),

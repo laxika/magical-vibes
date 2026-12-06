@@ -198,9 +198,13 @@ public class CastingCostService {
                         costModificationHandlerRegistry.getBattlefieldHandler(floating.effect());
                 if (handler != null) {
                     // "The next spell target opponent casts" waits for the spell of the player its duration is
-                    // measured from, as the duration clock judges the cast that uses it up.
+                    // measured from, as the duration clock judges the cast that uses it up. A modifier floated on a
+                    // player ("spells they cast this turn cost {2} more", GrantStaticEffectToPlayerEffect) is that
+                    // player's: its scope is judged from them, whoever controlled the effect that floated it.
                     UUID controllerId = floating.effect() instanceof NextMatchingSpellCostEffect
-                            ? floating.durationPlayerId() : floating.controllerId();
+                            ? floating.durationPlayerId()
+                            : floating.affectedPlayerId() != null ? floating.affectedPlayerId()
+                            : floating.controllerId();
                     modifiers.add(new CollectedCostModifier(handler, floating.effect(),
                             new CostModificationSource(null, controllerId)));
                 }

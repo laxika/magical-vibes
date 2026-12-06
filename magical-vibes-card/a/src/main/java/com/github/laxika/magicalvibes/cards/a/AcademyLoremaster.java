@@ -3,8 +3,11 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.MayChoicePlayer;
+import com.github.laxika.magicalvibes.model.effect.CostModificationScope;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.IncreaseSpellCostForTargetPlayerUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantStaticEffectToPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.IncreaseSpellCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -21,8 +24,10 @@ public class AcademyLoremaster extends Card {
         addTrigger(Triggers.drawStep(ActivePlayer.ANY), new MayEffect(
                 SequenceEffect.of(
                         new DrawCardEffect(1, Subjects.triggeringPlayer()),
-                        new IncreaseSpellCostForTargetPlayerUntilEndOfTurnEffect(
-                                new CardTruePredicate(), 2)),
+                        new GrantStaticEffectToPlayerEffect(
+                                new IncreaseSpellCostEffect(new CardTruePredicate(), 2, CostModificationScope.SELF),
+                                Subjects.triggeringPlayer(),
+                                Duration.UNTIL_END_OF_TURN)),
                 "Draw an additional card?",
                 null,
                 MayChoicePlayer.TARGET_PLAYER));

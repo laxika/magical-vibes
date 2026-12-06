@@ -116,6 +116,43 @@ class ChooseCardEffectHandlerTest {
     }
 
     @Nested
+    @DisplayName("Who chose the card")
+    class WhoChose {
+
+        private final ChooseCardEffect exileOne = ChooseCardEffect.oneOf(Subjects.revealedThisWay(), "a card to exile")
+                .by(Subjects.playersThisWay(StepKind.CHOOSE));
+
+        private Card onlyCandidateChosenBy(UUID chooserId) {
+            Card revealed = card("Revealed");
+            when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class),
+                    eq(exileOne.cards()))).thenReturn(List.of(new LocatedCard(revealed, Zone.LIBRARY, otherId)));
+            when(subjectResolutionService.player(gd, entry, exileOne, exileOne.chooser())).thenReturn(chooserId);
+            when(amountEvaluationService.evaluate(eq(gd), eq(exileOne.count()), any())).thenReturn(1);
+            handler.resolve(gd, entry, exileOne);
+            return revealed;
+        }
+
+        @Test
+        @DisplayName("A card another player chose names that player as its chooser")
+        void anotherPlayersChoiceNamesThatPlayer() {
+            Card revealed = onlyCandidateChosenBy(activeId);
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).whoChose(revealed.getId(), otherId))
+                    .containsExactly(activeId);
+        }
+
+        @Test
+        @DisplayName("A card the controller chose keeps no choices and names the controller")
+        void controllersChoiceKeepsNoChoices() {
+            Card revealed = onlyCandidateChosenBy(otherId);
+
+            var outcome = entry.getResolutionResults().outcome(StepKind.CHOOSE);
+            assertThat(outcome.choices()).isEmpty();
+            assertThat(outcome.whoChose(revealed.getId(), otherId)).containsExactly(otherId);
+        }
+    }
+
+    @Nested
     @DisplayName("Each player choosing among their own cards")
     class EachChooses {
 

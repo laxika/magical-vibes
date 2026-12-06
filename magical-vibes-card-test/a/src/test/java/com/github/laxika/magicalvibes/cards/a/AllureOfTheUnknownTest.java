@@ -31,10 +31,10 @@ class AllureOfTheUnknownTest extends BaseCardTest {
 
         castAndResolve();
 
-        PendingInteraction.LibraryRevealChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.validCardIds()).containsExactly(firstBear.getId(), chosenBear.getId());
+        assertThat(choice.cards()).containsExactly(firstBear, chosenBear);
 
         harness.handleMultipleCardsChosen(player2, List.of(chosenBear.getId()));
 
@@ -82,7 +82,6 @@ class AllureOfTheUnknownTest extends BaseCardTest {
         harness.setLibrary(player2, List.of());
 
         castAndResolve();
-        harness.handleMultipleCardsChosen(player2, List.of(chosen.getId()));
 
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
@@ -115,7 +114,6 @@ class AllureOfTheUnknownTest extends BaseCardTest {
         harness.setHand(player2, List.of());
 
         castAndResolve();
-        harness.handleMultipleCardsChosen(player2, List.of(chosen.getId()));
         harness.handleMayAbilityChosen(player2, true);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(chosen);

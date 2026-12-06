@@ -20,12 +20,16 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * @param sourceLink         how the exiled cards are linked to the source permanent for its abilities that read "the
  *                           exiled card" or cards "exiled with [this]" (CR 607.2a); {@code null} when they are not.
  *                           Never with {@code outsideGame}
+ * @param exiledFaceDown     "exile it face down" ({@link #faceDown()}): the cards are exiled face down, so no player
+ *                           may examine them unless an instruction allows it (CR 406.3); never with {@code outsideGame}
+ *                           or {@code sourceLink}
  */
 public record ExileTargetPermanentEffect(CreateTokenEffect tokenForController,
                                          PermanentPredicate targetFilter,
                                          PermanentSubject subject,
                                          boolean outsideGame,
-                                         SourceLink sourceLink)
+                                         SourceLink sourceLink,
+                                         boolean exiledFaceDown)
         implements RemovalEffect {
 
     /**
@@ -59,11 +63,30 @@ public record ExileTargetPermanentEffect(CreateTokenEffect tokenForController,
         } else if (outsideGame) {
             throw new IllegalArgumentException("Removing from the game needs a subject that is not a target");
         }
+        if (exiledFaceDown && (outsideGame || sourceLink != null)) {
+            throw new IllegalArgumentException("A face-down exile is neither removed from the game nor linked to the "
+                    + "source");
+        }
+    }
+
+    public ExileTargetPermanentEffect(CreateTokenEffect tokenForController, PermanentPredicate targetFilter,
+                                      PermanentSubject subject, boolean outsideGame, SourceLink sourceLink) {
+        this(tokenForController, targetFilter, subject, outsideGame, sourceLink, false);
     }
 
     public ExileTargetPermanentEffect(CreateTokenEffect tokenForController, PermanentPredicate targetFilter,
                                       PermanentSubject subject, boolean outsideGame) {
         this(tokenForController, targetFilter, subject, outsideGame, null);
+    }
+
+    /**
+     * "Exile it face down": the cards are exiled face down (CR 406.3). "Whenever this creature deals damage, exile it
+     * face down. It becomes foretold" is {@code new ExileTargetPermanentEffect(Subjects.source()).faceDown()} then
+     * {@code BecomeForetoldEffect.withItsOwnForetellCost(Subjects.cardsThisWay(StepKind.EXILE))}.
+     */
+    public ExileTargetPermanentEffect faceDown() {
+        return new ExileTargetPermanentEffect(tokenForController, targetFilter, subject, outsideGame, sourceLink,
+                true);
     }
 
     /** "Exile target permanent. ... the exiled card" / "cards exiled with [this]": the exile linked to the source. */

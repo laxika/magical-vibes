@@ -646,7 +646,7 @@ class UnlessPaysEffectHandlerTest {
         assertThat(action.apply(new com.github.laxika.magicalvibes.model.effect.GainControlOfPermanentsCost(2,
                 new com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate())))
                 .isEqualTo("Gain control of two permanents you don't control");
-        assertThat(action.apply(new com.github.laxika.magicalvibes.model.effect.PutCardsFromSingleGraveyardOnBottomOfLibraryCost(2, 1)))
+        assertThat(action.apply(com.github.laxika.magicalvibes.model.effect.PutCardsFromGraveyardOnBottomOfLibraryCost.fromSingleGraveyard(2, 1)))
                 .isEqualTo("Put two cards from a single graveyard on the bottom of their owner's library");
         assertThat(action.apply(com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost.of(1,
                 new com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate(), "land")))

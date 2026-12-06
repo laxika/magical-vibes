@@ -372,6 +372,16 @@ public record StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds
                 Map.copyOf(amounts), votes, manaByColor, choices, flips);
     }
 
+    /**
+     * This outcome with {@code choices}, who chose which of its objects: a card choice made by another player than the
+     * effect's controller ("an opponent exiles a nonland card from among them", "each player chooses a card from their
+     * graveyard"), so {@link #whoChose} names that player.
+     */
+    public StepOutcome withChoices(List<Choice> choices) {
+        return new StepOutcome(amount, objectIds, playerIds, movedCards, lastKnownCards, lastKnownPermanents, fromHand,
+                amountByPlayer, votes, manaByColor, List.copyOf(choices), flips);
+    }
+
     /** This outcome with {@code count} of its cards exiled from a hand. */
     public StepOutcome withFromHand(int count) {
         return new StepOutcome(amount, objectIds, playerIds, movedCards, lastKnownCards, lastKnownPermanents, count,

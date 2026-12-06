@@ -124,7 +124,7 @@ class SpecializedInteractionProjectionTest {
 
         InteractionPromptMessage permanentAuction = prompt(
                 new PendingInteraction.PermanentAuctionChoice(
-                        controllerId, List.of(), List.of(controllerId), List.of()));
+                        controllerId, List.of(), List.of(controllerId)));
         InteractionPromptMessage illicitAuction = prompt(
                 new PendingInteraction.LifeBidChoice(
                         opponentId,

@@ -241,8 +241,9 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
             }
             moved.add(gameData.boundToStay(new MovedCard(cardId, cardId, card.zone(), card.ownerId())));
         }
-        entry.recordStep(StepKind.CHOOSE,
-                cardIds.isEmpty() ? StepOutcome.NONE : StepOutcome.ofObjects(cardIds, ownerIds, moved));
+        entry.recordStep(StepKind.CHOOSE, cardIds.isEmpty() ? StepOutcome.NONE
+                : StepOutcome.ofObjects(cardIds, ownerIds, moved)
+                        .withChoices(choicesByOthers(entry, choose, chosen, chooserId)));
         if (hidden) {
             logHiddenChoice(gameData, choose, chosen);
             return;
@@ -274,6 +275,29 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
                         : GameLog.textCardText(playerName + " chooses ", card.card(), "."));
             }
         }
+    }
+
+    /**
+     * Who chose each of {@code chosen}, kept on the step only when one was chosen by another player than the effect's
+     * controller (a single named chooser, or each player among their own cards), so "that opponent may cast the exiled
+     * card" ({@code Subjects.itsChooser()}) names its chooser; none for a random choice, a choice the controller made,
+     * or each player choosing among all the cards.
+     */
+    private static List<StepOutcome.Choice> choicesByOthers(StackEntry entry, ChooseCardEffect choose,
+                                                            List<LocatedCard> chosen, UUID chooserId) {
+        if (choose.chooser() == null || choose.choosers() != null && choose.choosers().amongAll()) {
+            return List.of();
+        }
+        List<StepOutcome.Choice> choices = new ArrayList<>();
+        for (LocatedCard card : chosen) {
+            UUID who = choose.eachOwner() ? card.ownerId() : chooserId;
+            if (who == null) {
+                return List.of();
+            }
+            choices.add(new StepOutcome.Choice(who, card.card().getId()));
+        }
+        return choices.stream().allMatch(choice -> choice.chooserId().equals(entry.getControllerId()))
+                ? List.of() : choices;
     }
 
     /**

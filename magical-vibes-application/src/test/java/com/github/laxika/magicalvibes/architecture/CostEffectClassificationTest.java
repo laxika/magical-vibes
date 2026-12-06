@@ -80,7 +80,6 @@ class CostEffectClassificationTest {
             "PayMulticoloredSourceManaCost",
             "PutCounterOnOpponentCreatureCost",
             "PutCounterOnSourceCost",
-            "PutCardsFromSingleGraveyardOnBottomOfLibraryCost",
             "PutCardsFromGraveyardOnBottomOfLibraryCost",
             "PutCardExiledWithSourceIntoGraveyardCost",
             "PutCardFromHandOnTopOfLibraryCost",

@@ -281,6 +281,33 @@ class ExileTargetPermanentEffectHandlerTest {
         assertThat(entry.lastKnownPermanentController(target.getId())).isEqualTo(player2Id);
     }
 
+    @Test
+    @DisplayName("Exiles this permanent face down and logs it so")
+    void exilesSourceFaceDown() {
+        Permanent source = addPermanent(player1Id, createCreatureCard("The Foretold Soldier"));
+        var effect = new ExileTargetPermanentEffect(Subjects.source()).faceDown();
+        StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(), player1Id,
+                "The Foretold Soldier", List.of(effect), null, source.getId());
+        when(subjectResolutionService.permanents(gd, entry, effect, effect.subject())).thenReturn(List.of(source));
+        when(permanentRemovalService.removePermanentToExileFaceDown(gd, source)).thenReturn(true);
+
+        exileTargetPermanentHandler.resolve(gd, entry, effect);
+
+        verify(permanentRemovalService, never()).removePermanentToExile(any(), any());
+        verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) ->
+                e.plainText().equals("The Foretold Soldier is exiled face down.")));
+        assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).objectIds())
+                .containsExactly(source.getId());
+    }
+
+    @Test
+    @DisplayName("Rejects a face-down exile linked to the source")
+    void rejectsFaceDownLinkedToSource() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new ExileTargetPermanentEffect(Subjects.source())
+                        .withSource().faceDown())
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
     @Nested
     @DisplayName("Exile linked to the source")
     class LinkedToSource {

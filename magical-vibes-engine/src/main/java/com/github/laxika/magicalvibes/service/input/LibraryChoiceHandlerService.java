@@ -29,7 +29,6 @@ import com.github.laxika.magicalvibes.model.LibraryBottomReorderRequest;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.LibrarySearchFollowUp;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
-import com.github.laxika.magicalvibes.model.PendingAllureOfTheUnknownChoice;
 import com.github.laxika.magicalvibes.model.PendingEachPlayerLibraryExile;
 import com.github.laxika.magicalvibes.model.PendingGuildFeud;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -209,9 +208,6 @@ public class LibraryChoiceHandlerService
 
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.effect.LandEquilibriumSupport landEquilibriumSupport;
-
-    @Autowired @Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.AllureOfTheUnknownEffectHandler allureOfTheUnknownEffectHandler;
 
     @Autowired @Lazy
     private AbilityActivationService abilityActivationService;
@@ -3459,11 +3455,7 @@ public class LibraryChoiceHandlerService
             return;
         }
 
-        if (gameData.hasPendingInteraction(PendingAllureOfTheUnknownChoice.class)) {
-            handleAllureOfTheUnknownRevealChoice(gameData, allRevealedCards, cardIds);
-            finishSearchAndResume(gameData);
-            return;
-        } else if (gameData.hasPendingInteraction(PendingMemoriesReturningChoice.class)) {
+        if (gameData.hasPendingInteraction(PendingMemoriesReturningChoice.class)) {
             handleMemoriesReturningChoice(gameData, allRevealedCards, cardIds);
             return;
         }
@@ -4275,11 +4267,6 @@ public class LibraryChoiceHandlerService
         for (int i = 0; i < selectedCount; i++) {
             lifeSupport.applyLifePayment(gameData, controllerId, lifePaymentPerSelectedCard, sourceName);
         }
-    }
-
-    private void handleAllureOfTheUnknownRevealChoice(GameData gameData, List<Card> allRevealedCards,
-                                                       List<UUID> selectedCardIds) {
-        allureOfTheUnknownEffectHandler.completeCardChoice(gameData, allRevealedCards, selectedCardIds);
     }
 
     private void handleMemoriesReturningChoice(GameData gameData, List<Card> allRevealedCards,

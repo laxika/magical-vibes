@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.FlipCoinsCost;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.OpponentCreatesTokensCost;
 import com.github.laxika.magicalvibes.model.effect.OpponentGainsLifeCost;
-import com.github.laxika.magicalvibes.model.effect.PutCardsFromSingleGraveyardOnBottomOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnOpponentCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.MillControllerCost;
 import com.github.laxika.magicalvibes.model.effect.PayEchoCost;
@@ -843,6 +842,13 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                         ? " from a permanent you control" : " from among permanents you control");
                 yield new Ransom(cost, "Remove " + what, "removes " + what, "remove " + what);
             }
+            case PutCardsFromGraveyardOnBottomOfLibraryCost bottom when bottom.fromSingleGraveyard() -> {
+                String what = countWord(bottom.count()) + " cards from a single graveyard"
+                        + (bottom.payments() == 1 ? "" : ", " + countWord(bottom.payments()) + " times,");
+                yield new Ransom(cost, "Put " + what + " on the bottom of their owner's library",
+                        "puts " + what + " on the bottom of their owner's library",
+                        "put " + what + " on the bottom of their owner's library");
+            }
             case PutCardsFromGraveyardOnBottomOfLibraryCost bottom -> {
                 String cards = bottom.count() == 1 ? "a card" : countWord(bottom.count()) + " cards";
                 yield new Ransom(cost, "Put " + cards + " from your graveyard on the bottom of your library",
@@ -899,13 +905,6 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                 String what = exile.count() == 1 ? "the top card" : "the top " + countWord(exile.count()) + " cards";
                 yield new Ransom(cost, "Exile " + what + " of your library", "exiles " + what + " of their library",
                         "exile " + what + " of their library");
-            }
-            case PutCardsFromSingleGraveyardOnBottomOfLibraryCost bottom -> {
-                String what = countWord(bottom.cardsPerPayment()) + " cards from a single graveyard"
-                        + (bottom.payments() == 1 ? "" : ", " + countWord(bottom.payments()) + " times,");
-                yield new Ransom(cost, "Put " + what + " on the bottom of their owner's library",
-                        "puts " + what + " on the bottom of their owner's library",
-                        "put " + what + " on the bottom of their owner's library");
             }
             case OpponentGainsLifeCost life -> new Ransom(cost, "Have an opponent gain " + life.amount() + " life",
                     "has an opponent gain " + life.amount() + " life", "have an opponent gain " + life.amount()

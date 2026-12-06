@@ -107,7 +107,7 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
                 UUID controllerId = entry.getRemovedPermanentControllers().get(targetId);
                 List<Card> cards = leavingCards(target);
                 boolean removed = linkedSourceId == null
-                        ? permanentRemovalService.removePermanentToExile(gameData, target)
+                        ? remove(gameData, exile, target)
                         : permanentRemovalService.removePermanentToExile(gameData, target, linkedSourceId);
                 if (removed) {
                     if (linkedSourceId != null) {
@@ -120,7 +120,7 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
                     }
                     addMovedCards(gameData, targetId, cards, moved);
                 }
-                gameLogService.append(gameData, GameLog.cardThen(target.getCard(), " is exiled."));
+                gameLogService.append(gameData, GameLog.cardThen(target.getCard(), exiledText(exile)));
                 log.info("Game {} - {} is exiled by {}",
                         gameData.id, target.getCard().getName(), entry.getCard().getName());
 
@@ -254,14 +254,14 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
             } else {
                 List<Card> cards = leavingCards(permanent);
                 if (linkedSourceId == null
-                        ? !permanentRemovalService.removePermanentToExile(gameData, permanent)
+                        ? !remove(gameData, exile, permanent)
                         : !permanentRemovalService.removePermanentToExile(gameData, permanent, linkedSourceId)) {
                     continue;
                 }
                 if (linkedSourceId != null) {
                     linkToSource(gameData, entry, exile.sourceLink(), linkedSourceId, permanent, cards);
                 }
-                gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), " is exiled."));
+                gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(), exiledText(exile)));
                 exiled.add(permanent.getId());
                 addMovedCards(gameData, permanent.getId(), cards, moved);
                 if (controllerId != null) {
@@ -271,6 +271,17 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
             log.info("Game {} - {} is exiled by {}",
                     gameData.id, permanent.getCard().getName(), entry.getCard().getName());
         }
+    }
+
+    /** Exiles {@code permanent} unlinked to the source, face down for "exile it face down" (CR 406.3). */
+    private boolean remove(GameData gameData, ExileTargetPermanentEffect exile, Permanent permanent) {
+        return exile.exiledFaceDown()
+                ? permanentRemovalService.removePermanentToExileFaceDown(gameData, permanent)
+                : permanentRemovalService.removePermanentToExile(gameData, permanent);
+    }
+
+    private static String exiledText(ExileTargetPermanentEffect exile) {
+        return exile.exiledFaceDown() ? " is exiled face down." : " is exiled.";
     }
 
     /** The permanent's own card, then the other cards that leave the battlefield with it. */
