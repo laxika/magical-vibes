@@ -42,7 +42,7 @@ Owner: `DamageJournalService`; `GraveyardService` (`resolveMillPlayer`) for mill
 Why: "if it was dealt damage this way" reads the real result.
 
 ### A replaced draw's cards are drawn, but none is "that card" (CR 614.6)
-The cards a draw's modified event draws count as drawn by the instruction (its DRAW step, `CardsDrawnThisResolution`); a "that card" reader also requires the card in `GameData.unreplacedDrawnCardIds`, which only a draw no replacement changed writes.
+The cards a draw's modified event draws count as drawn by the instruction (its DRAW step, `CardsDrawnThisResolution`); a "that card" reader also requires the card in `GameData.unreplacedDrawnCards`, which only a draw no replacement changed writes, keyed to the event the drawing instruction is part of (none for a spell's or ability's; a draw replacement payload's `drawReplacementsApplied` for the payload's own draw instruction, which `DrawService` performs one event deep). So a payload's "they draw a card and reveal it" (Breathstealer's Crypt) reveals its own card, and the instruction whose draw it replaced has no "that card" (CR 121.6c).
 Owner: `DrawService` (`drawEventDepth`, kept past a draw choice by `PendingCardDraw.endOfModifiedEvent`; the plain-draw fallthrough), `DrawCardEffectHandler`.
 Why: The Royal Scions' and Ancient Excavation's rulings count replaced draws; Pact Weapon's ruling has no "that card".
 

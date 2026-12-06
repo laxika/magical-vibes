@@ -45,7 +45,7 @@ class AbundanceTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
 
-        harness.handleListChoice(player1, "NONLAND");
+        harness.handleListChoice(player1, "Nonland");
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId).contains(bears.getId());
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getId)
@@ -83,7 +83,7 @@ class AbundanceTest extends BaseCardTest {
         advanceToDraw(player1);
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleListChoice(player1, "LAND");
+        harness.handleListChoice(player1, "Land");
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(1, 0)));
@@ -104,7 +104,7 @@ class AbundanceTest extends BaseCardTest {
         advanceToDraw(player1);
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleListChoice(player1, "LAND");
+        harness.handleListChoice(player1, "Land");
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(1, 0)));
@@ -123,7 +123,7 @@ class AbundanceTest extends BaseCardTest {
         advanceToDraw(player1);
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleListChoice(player1, "LAND");
+        harness.handleListChoice(player1, "Land");
 
         assertThat(gd.status).isNotEqualTo(com.github.laxika.magicalvibes.model.GameStatus.FINISHED);
         assertThat(gd.playersAttemptedDrawFromEmptyLibrary).doesNotContain(player1.getId());
@@ -147,7 +147,7 @@ class AbundanceTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
-        harness.handleListChoice(player1, "NONLAND");
+        harness.handleListChoice(player1, "Nonland");
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, false);
@@ -182,7 +182,7 @@ class AbundanceTest extends BaseCardTest {
 
         advanceToDraw(player1);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleListChoice(player1, "LAND");
+        harness.handleListChoice(player1, "Land");
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(forest);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(island);
@@ -205,7 +205,7 @@ class AbundanceTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleListChoice(player1, "NONLAND");
+        harness.handleListChoice(player1, "Nonland");
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(bears);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(forest);

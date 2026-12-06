@@ -202,8 +202,10 @@ class ChainsOfMephistophelesTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(libraryCard);
         harness.passBothPriorities();
+        // Both replace the draw, so the drawing player chooses which applies first (CR 616.1).
+        harness.handleListChoice(player1, "Abundance");
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleListChoice(player1, "NONLAND");
+        harness.handleListChoice(player1, "Nonland");
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(libraryCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
@@ -222,7 +224,7 @@ class ChainsOfMephistophelesTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.withAutoStop(TurnStep.DRAW, () -> harness.handleListChoice(player1, "NONLAND"));
+        harness.withAutoStop(TurnStep.DRAW, () -> harness.handleListChoice(player1, "Nonland"));
 
         assertThat(gd.currentStep).isEqualTo(TurnStep.DRAW);
         drawCard(player1);

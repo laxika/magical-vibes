@@ -1386,7 +1386,6 @@ public sealed interface ChoiceContext {
         }
     }
 
-    record DrawReplacementChoice(UUID playerId, DrawReplacementKind kind) implements ChoiceContext {}
     /**
      * The affected player picks which of several competing exile-instead-of-draw replacement effects
      * applies to one draw (CR 616.1); keys are the option labels, values the source permanents.

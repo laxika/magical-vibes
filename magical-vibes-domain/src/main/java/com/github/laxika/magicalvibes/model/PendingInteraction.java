@@ -2401,7 +2401,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     /**
      * A single-value "choose from a list" decision covering the COLOR_CHOICE protocol
      * family (mana color, protection color, keyword/subtype/permanent-type/basic-land-type,
-     * card name, text-change word, Abundance land/nonland, …). The specific variant is carried
+     * card name, text-change word, …). The specific variant is carried
      * in {@code context} (a {@link ChoiceContext}) and drives answer handling. {@code options}
      * and {@code prompt} are the exact begin-time list options and prompt text — they are
      * carried so reconnect projection sends byte-identical content without re-deriving it from

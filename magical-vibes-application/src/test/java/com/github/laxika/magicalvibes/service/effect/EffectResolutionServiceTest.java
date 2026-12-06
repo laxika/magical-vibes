@@ -1546,4 +1546,55 @@ class EffectResolutionServiceTest {
             assertThat(gd.parkedOuterResolutions).isEmpty();
         }
     }
+
+    @Nested
+    @DisplayName("resolveNestedInParkedResolution")
+    class NestedInParkedResolution {
+
+        @Test
+        @DisplayName("The parked resolution's own re-run doesn't make a nested step that stops for an answer run again")
+        void parkedRerunDoesNotRerunTheNestedStep() {
+            CardEffect parkedStep = new DrawCardEffect(1);
+            CardEffect ask = new DrawCardEffect(2);
+            CardEffect then = new DrawCardEffect(3);
+            StackEntry parked = createEntry(createCard("Parked"), player1Id, List.of(parkedStep));
+            StackEntry nested = StackEntry.carrier(createCard("Nested"), player1Id, "Nested",
+                    new ArrayList<>(List.of(ask, then)));
+            EffectHandler askHandler = stubHandler(ask);
+            stubHandler(then);
+            doAnswer(invocation -> {
+                gd.interaction.beginInteraction(new PendingInteraction.ColorChoice(
+                        player1Id, null, null, null, List.of("A", "B"), "Choose"));
+                return null;
+            }).when(askHandler).resolve(gd, nested, ask);
+            gd.pendingEffectResolutionEntry = parked;
+            gd.pendingEffectResolutionIndex = 0;
+            gd.rerunCurrentEffectAfterInteraction = true;
+
+            effectResolutionService.resolveNestedInParkedResolution(gd, nested);
+
+            assertThat(gd.pendingEffectResolutionEntry).isSameAs(nested);
+            assertThat(gd.pendingEffectResolutionIndex).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("A nested resolution that finishes gives the parked one back its re-run")
+        void finishedNestedRestoresTheParkedRerun() {
+            CardEffect parkedStep = new DrawCardEffect(1);
+            CardEffect step = new DrawCardEffect(2);
+            StackEntry parked = createEntry(createCard("Parked"), player1Id, List.of(parkedStep));
+            StackEntry nested = StackEntry.carrier(createCard("Nested"), player1Id, "Nested",
+                    new ArrayList<>(List.of(step)));
+            stubHandler(step);
+            gd.pendingEffectResolutionEntry = parked;
+            gd.pendingEffectResolutionIndex = 0;
+            gd.rerunCurrentEffectAfterInteraction = true;
+
+            effectResolutionService.resolveNestedInParkedResolution(gd, nested);
+
+            assertThat(gd.pendingEffectResolutionEntry).isSameAs(parked);
+            assertThat(gd.pendingEffectResolutionIndex).isZero();
+            assertThat(gd.rerunCurrentEffectAfterInteraction).isTrue();
+        }
+    }
 }

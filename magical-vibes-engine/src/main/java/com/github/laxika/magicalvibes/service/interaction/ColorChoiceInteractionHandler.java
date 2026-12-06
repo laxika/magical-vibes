@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 /**
  * Handles the COLOR_CHOICE protocol family of single-value "choose from a list" decisions
  * (mana color, protection color, keyword / creature-type / permanent-type / basic-land-type,
- * card name, text-change word, Abundance land/nonland, …). The specific variant lives in the
+ * card name, text-change word, …). The specific variant lives in the
  * record's {@link PendingInteraction.ColorChoice#context()} and drives answer handling.
  *
  * <p>The prompt re-sends the exact begin-time {@code options} and {@code prompt} carried on the

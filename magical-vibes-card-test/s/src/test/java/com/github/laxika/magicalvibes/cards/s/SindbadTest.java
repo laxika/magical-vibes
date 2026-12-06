@@ -72,7 +72,7 @@ class SindbadTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleListChoice(player1, "NONLAND");
+        harness.handleListChoice(player1, "Nonland");
 
         harness.assertInHand(player1, "Grizzly Bears");
         harness.assertNotInGraveyard(player1, "Grizzly Bears");

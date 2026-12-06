@@ -239,7 +239,7 @@ class SylvanLibraryTest extends BaseCardTest {
         advanceToDrawStep();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleListChoice(player1, "NONLAND");
+        harness.handleListChoice(player1, "Nonland");
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -251,13 +251,13 @@ class SylvanLibraryTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description())
                 .contains("Abundance");
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleListChoice(player1, "NONLAND");
+        harness.handleListChoice(player1, "Nonland");
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description())
                 .contains("Abundance");
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleListChoice(player1, "NONLAND");
+        harness.handleListChoice(player1, "Nonland");
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(hand()).extracting(Card::getId)

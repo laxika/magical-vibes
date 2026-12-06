@@ -264,7 +264,7 @@ class DrawCardEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
         gd.playerHands.get(player1Id).add(card);
         gd.cardsDrawnThisTurnIds.computeIfAbsent(player1Id, id -> new ArrayList<>()).add(card.getId());
         if (unreplaced) {
-            gd.unreplacedDrawnCardIds.add(card.getId());
+            gd.unreplacedDrawnCards.put(card.getId(), java.util.Set.of());
         }
     }
 }

@@ -786,7 +786,13 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   around it; an optional one is offered to the drawer as it would apply; no effects skips the draw;
   `.instead(PlayerRelation.ANY, effects…)` for every player's draws, `.exceptFirstDrawInEachDrawStep()`. Archmage Ascension, Obstinate
   Familiar, Island Sanctuary, Parallel Thoughts, Chains of Mephistopheles (its "they draw a card" is replaced by a second Chains,
-  not by itself).
+  not by itself), Abundance (`mayInstead(ChooseOneAtResolutionEffect(Land / Nonland: reveal-until + "that card" to hand + the rest
+  on the bottom))`), Zur's Weirding (reveal the top card + `UnlessPaysEffect.unlessPaysLife(except(eachPlayer(), triggeringPlayer()),
+  2, draw).ifPaid(PutExiledCardsIntoOwnersGraveyardEffect(cardsThisWay(REVEAL)))`), Breathstealer's Crypt (draw +
+  `RevealCardsFromHandEffect.cards(triggeringPlayer(), cardsThisWay(DRAW))` + a pay-or-discard on a revealed creature). A payload's
+  draw instruction is its own: its unreplaced card is its "that card", not the replaced instruction's (CR 121.6c), so with two
+  Crypts only the one whose draw wasn't replaced reveals. One competes with a draw doubler (Thought Reflection) like with any other
+  replacement: the drawer chooses which applies first (CR 616.1).
 
 **Combat, types, colours, protection, mana:**
 

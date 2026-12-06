@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.PendingCardDraw;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.effect.AbundanceDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawFromBottomOfLibraryEffect;
@@ -34,7 +33,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.DredgeSupport;
 import com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport;
-import com.github.laxika.magicalvibes.service.effect.mayfx.BreathstealersCryptDrawReplacementHandler;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
@@ -61,6 +59,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -106,14 +105,24 @@ class DrawServiceTest {
         assertThat(gd.playerDecks.get(player1Id)).containsExactly(top);
     }
 
+    /** Puts a permanent with the static draw replacement {@code replacement} under {@code controllerId}'s control. */
+    private Permanent addReplacement(String name, UUID controllerId, DrawReplacementEffect replacement) {
+        Card card = createCard(name, CardType.ENCHANTMENT);
+        card.addStaticEffect(replacement);
+        Permanent permanent = new Permanent(card);
+        gd.playerBattlefields.get(controllerId).add(permanent);
+        List<GameQueryService.ActiveStaticEffect<DrawReplacementEffect>> active = new ArrayList<>(
+                gameQueryService.activeStaticEffects(gd, DrawReplacementEffect.class));
+        active.add(new GameQueryService.ActiveStaticEffect<>(replacement, permanent, controllerId));
+        lenient().when(gameQueryService.activeStaticEffects(gd, DrawReplacementEffect.class)).thenReturn(active);
+        lenient().when(gameQueryService.findPermanentController(gd, permanent.getId())).thenReturn(controllerId);
+        return permanent;
+    }
+
     @Test
+    @DisplayName("Another player's draw instruction waits behind the optional replacement offered for the current draw")
     void anotherPlayersDrawInstructionWaitsBehindCurrentReplacement() {
-        Card abundance = createCard("Abundance", CardType.ENCHANTMENT);
-        abundance.addStaticEffect(new AbundanceDrawReplacementEffect());
-        Permanent abundancePermanent = new Permanent(abundance);
-        gd.playerBattlefields.get(player1Id).add(abundancePermanent);
-        when(gameQueryService.hasActiveStaticEffect(gd, abundancePermanent, AbundanceDrawReplacementEffect.class))
-                .thenReturn(true);
+        addReplacement("Abundance", player1Id, DrawReplacementEffect.mayInstead());
         Card first = createCard("First", CardType.CREATURE);
         Card second = createCard("Second", CardType.CREATURE);
         gd.playerDecks.put(player1Id, new ArrayList<>(List.of(first, second)));
@@ -143,13 +152,9 @@ class DrawServiceTest {
     }
 
     @Test
+    @DisplayName("Each draw of a multi-card draw waits for its own optional replacement offer")
     void multipleDrawsWaitForEachReplacementChoice() {
-        Card abundance = createCard("Abundance", CardType.ENCHANTMENT);
-        abundance.addStaticEffect(new AbundanceDrawReplacementEffect());
-        Permanent abundancePermanent = new Permanent(abundance);
-        gd.playerBattlefields.get(player1Id).add(abundancePermanent);
-        when(gameQueryService.hasActiveStaticEffect(gd, abundancePermanent, AbundanceDrawReplacementEffect.class))
-                .thenReturn(true);
+        addReplacement("Abundance", player1Id, DrawReplacementEffect.mayInstead());
         Card first = createCard("First", CardType.CREATURE);
         Card second = createCard("Second", CardType.CREATURE);
         gd.playerDecks.put(player1Id, new ArrayList<>(List.of(first, second)));
@@ -210,9 +215,6 @@ class DrawServiceTest {
 
     @Mock
     private InteractionHandlerRegistry interactionHandlerRegistry;
-
-    @Mock
-    private BreathstealersCryptDrawReplacementHandler breathstealersCryptDrawReplacementHandler;
 
     @Mock
     private ConditionEvaluationService conditionEvaluationService;
@@ -382,7 +384,7 @@ class DrawServiceTest {
 
         assertThat(gd.playerHands.get(player1Id)).containsExactly(firstCard, secondCard, thirdCard);
         assertThat(gd.playerDecks.get(player1Id)).isEmpty();
-        assertThat(gd.unreplacedDrawnCardIds).isEmpty();
+        assertThat(gd.unreplacedDrawnCards).isEmpty();
     }
 
     @Test
@@ -575,19 +577,6 @@ class DrawServiceTest {
             gd.playerHands.put(player1Id, new ArrayList<>());
         }
 
-        private Permanent addReplacement(String name, UUID controllerId, DrawReplacementEffect replacement) {
-            Card card = createCard(name, CardType.ENCHANTMENT);
-            card.addStaticEffect(replacement);
-            Permanent permanent = new Permanent(card);
-            gd.playerBattlefields.get(controllerId).add(permanent);
-            List<GameQueryService.ActiveStaticEffect<DrawReplacementEffect>> active = new ArrayList<>(
-                    gameQueryService.activeStaticEffects(gd, DrawReplacementEffect.class));
-            active.add(new GameQueryService.ActiveStaticEffect<>(replacement, permanent, controllerId));
-            lenient().when(gameQueryService.activeStaticEffects(gd, DrawReplacementEffect.class)).thenReturn(active);
-            lenient().when(gameQueryService.findPermanentController(gd, permanent.getId())).thenReturn(controllerId);
-            return permanent;
-        }
-
         @Test
         @DisplayName("A mandatory one resolves its effects instead of the draw, about the drawing player")
         void mandatoryReplacementResolvesInsteadOfTheDraw() {
@@ -754,7 +743,7 @@ class DrawServiceTest {
         }
 
         @Test
-        @DisplayName("A draw the effects of every applicable replacement made is drawn, and isn't an unreplaced draw")
+        @DisplayName("A draw the effects of every applicable replacement made is drawn as the payload's own unreplaced draw")
         void payloadDrawWithNoReplacementLeftIsDrawn() {
             Permanent first = addReplacement("Chains", player1Id,
                     DrawReplacementEffect.instead(PlayerRelation.ANY, new DrawCardEffect(1, Subjects.triggeringPlayer())));
@@ -764,7 +753,7 @@ class DrawServiceTest {
 
             verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
             assertThat(gd.playerHands.get(player1Id)).containsExactly(top);
-            assertThat(gd.unreplacedDrawnCardIds).doesNotContain(top.getId());
+            assertThat(gd.unreplacedDrawnCards).containsEntry(top.getId(), Set.of(first.getCard().getId()));
         }
 
         @Test

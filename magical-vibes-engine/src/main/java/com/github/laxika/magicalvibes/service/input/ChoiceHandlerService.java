@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.DrawReplacementKind;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PlayerCounterType;
 import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
@@ -951,10 +950,6 @@ public class ChoiceHandlerService {
         }
         if (colorChoice.context() instanceof ChoiceContext.TextChangeToWord ctx) {
             handleTextChangeToWordChosen(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.DrawReplacementChoice ctx) {
-            handleDrawReplacementChoice(gameData, colorName, ctx);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.KeywordGrantChoice ctx) {
@@ -3989,78 +3984,6 @@ public class ChoiceHandlerService {
                     gameData, sourceControllerId, source.getCard(), null, false);
         }
         stateBasedActionService.performStateBasedActions(gameData);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleDrawReplacementChoice(GameData gameData, String chosenKind, ChoiceContext.DrawReplacementChoice ctx) {
-        if (ctx.kind() != DrawReplacementKind.ABUNDANCE) {
-            throw new IllegalStateException("Unsupported draw replacement choice kind: " + ctx.kind());
-        }
-        boolean chooseLand;
-        if ("LAND".equals(chosenKind)) {
-            chooseLand = true;
-        } else if ("NONLAND".equals(chosenKind)) {
-            chooseLand = false;
-        } else {
-            throw new IllegalArgumentException("Invalid Abundance choice: " + chosenKind);
-        }
-
-        UUID playerId = ctx.playerId();
-        List<Card> deck = gameData.playerDecks.get(playerId);
-        String playerName = gameData.playerIdToName.get(playerId);
-
-        gameData.interaction.clearAwaitingInput();
-
-        if (deck == null || deck.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(playerName + " has no cards to reveal for Abundance."));
-            finalizeAfterDrawReplacementChoice(gameData);
-            return;
-        }
-
-        List<Card> revealed = new ArrayList<>();
-        Card chosenCard = null;
-        while (!deck.isEmpty()) {
-            Card top = deck.removeFirst();
-            revealed.add(top);
-            boolean isLand = top.hasType(CardType.LAND);
-            if ((chooseLand && isLand) || (!chooseLand && !isLand)) {
-                chosenCard = top;
-                break;
-            }
-        }
-
-        gameLogService.append(gameData,
-                appendCards(GameLog.builder().text(playerName + " reveals "), revealed)
-                        .text(" for Abundance.")
-                        .build());
-
-        List<Card> toBottom = new ArrayList<>(revealed);
-        if (chosenCard != null) {
-            gameData.addCardToHand(playerId, chosenCard);
-            toBottom.remove(chosenCard);
-            gameLogService.append(gameData, GameLog.textCardText(playerName + " puts ", chosenCard, " into their hand."));
-        } else {
-            String missingKind = chooseLand ? "land" : "nonland";
-            gameLogService.append(gameData, GameLog.text(playerName + " reveals no " + missingKind + " card for Abundance."));
-        }
-
-        if (toBottom.size() == 1) {
-            deck.add(toBottom.getFirst());
-        } else if (toBottom.size() > 1) {
-            gameData.pendingLibraryBottomReorders.addLast(new LibraryBottomReorderRequest(playerId, toBottom));
-            if (!gameData.interaction.isAwaitingInput()) {
-                warpWorldService.beginNextPendingLibraryBottomReorder(gameData);
-            }
-        }
-
-        finalizeAfterDrawReplacementChoice(gameData);
-    }
-
-    private void finalizeAfterDrawReplacementChoice(GameData gameData) {
-        if (gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.publishStateAfterInput(gameData);
-            return;
-        }
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 

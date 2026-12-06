@@ -316,14 +316,6 @@ public class MayMiscHandlerService {
         String playerName = gameData.playerIdToName.get(drawingPlayerId);
 
         if (!accepted) {
-            // "Any other player may pay 2 life": each other player who can pay is offered it in turn (CR 101.4).
-            if (effect.kind() == DrawReplacementKind.ZURS_WEIRDING && drawService.offerZursWeirdingToNextPlayer(
-                    gameData, drawingPlayerId, player.getId(), ability.sourcePermanentId())) {
-                gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " declines to pay for ",
-                        ability.sourceCard(), "."));
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-                return;
-            }
             if (effect.kind() == DrawReplacementKind.FASTING && hasPendingFastingDrawSkipOffer(gameData)) {
                 gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " declines to use " , ability.sourceCard(), "."));
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -369,37 +361,6 @@ public class MayMiscHandlerService {
                 log.info("Game {} - {} replaces a draw with a study counter on {}",
                         gameData.id, player.getUsername(), ability.sourceCard().getName());
             }
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        if (effect.kind() == DrawReplacementKind.ABUNDANCE) {
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                    drawingPlayerId, null, null,
-                    new ChoiceContext.DrawReplacementChoice(drawingPlayerId, effect.kind()),
-                    List.of("LAND", "NONLAND"), "Choose land or nonland for Abundance."));
-            log.info("Game {} - Awaiting {} to choose land or nonland for Abundance", gameData.id, playerName);
-            return;
-        }
-
-        if (effect.kind() == DrawReplacementKind.ZURS_WEIRDING) {
-            // The choosing player (may-ability controller) pays 2 life; the revealed top card of the
-            // drawing player's library goes into that player's graveyard instead of being drawn. Paying life is
-            // losing it (CR 119.4): a Lich's Duel Mastery sacrifice it causes is asked about first.
-            if (permanentChoiceHandlerService.answerAskingDeathReplacementsFirst(gameData, player, ability, true,
-                    () -> lifeSupport.applyLifePayment(gameData, player.getId(), 2, ability.sourceCard().getName()))) {
-                return;
-            }
-
-            List<Card> deck = gameData.playerDecks.get(drawingPlayerId);
-            if (deck != null && !deck.isEmpty()) {
-                Card top = deck.removeFirst();
-                graveyardService.addCardToGraveyard(gameData, drawingPlayerId, top, Zone.LIBRARY);
-                gameLogService.append(gameData, GameLog.textCardText(playerName + "'s ", top, " is put into their graveyard."));
-                log.info("Game {} - {}'s revealed {} put into graveyard by {}",
-                        gameData.id, playerName, top.getName(), ability.sourceCard().getName());
-            }
-
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }

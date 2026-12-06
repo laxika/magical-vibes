@@ -2,8 +2,15 @@ package com.github.laxika.magicalvibes.cards.z;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayWithHandsRevealedEffect;
-import com.github.laxika.magicalvibes.model.effect.ZursWeirdingDrawReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
+import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 
 @CardRegistration(set = "5ED", collectorNumber = "138")
 @CardRegistration(set = "9ED", collectorNumber = "114")
@@ -13,10 +20,11 @@ import com.github.laxika.magicalvibes.model.effect.ZursWeirdingDrawReplacementEf
 public class ZursWeirding extends Card {
 
     public ZursWeirding() {
-        // Players play with their hands revealed.
         addStaticEffect(new PlayWithHandsRevealedEffect());
-        // If a player would draw a card, they reveal it instead. Then any other player may pay 2 life.
-        // If a player does, put that card into its owner's graveyard. Otherwise, that player draws a card.
-        addStaticEffect(new ZursWeirdingDrawReplacementEffect());
+        addStaticEffect(DrawReplacementEffect.instead(PlayerRelation.ANY,
+                new RevealTopCardOfLibraryEffect(Subjects.triggeringPlayer()),
+                UnlessPaysEffect.unlessPaysLife(Subjects.except(Subjects.eachPlayer(), Subjects.triggeringPlayer()), 2,
+                                new DrawCardEffect(1, Subjects.triggeringPlayer()))
+                        .ifPaid(new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.cardsThisWay(StepKind.REVEAL)))));
     }
 }

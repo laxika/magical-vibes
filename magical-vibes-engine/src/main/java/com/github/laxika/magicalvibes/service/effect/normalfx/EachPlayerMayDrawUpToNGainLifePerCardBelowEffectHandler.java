@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerMayDrawUpToNGainLifePerCardBelowEffect;
+import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -65,7 +66,7 @@ public class EachPlayerMayDrawUpToNGainLifePerCardBelowEffectHandler implements 
                     playerInteractionSupport.applyDrawCards(gameData, playerId, chosen);
                 }
                 if (gameData.interaction.isAwaitingInput() || !gameData.pendingMayAbilities.isEmpty()) {
-                    gameData.rerunCurrentEffectAfterInteraction = true;
+                    goOnAfterTheAnswer(gameData, entry, e);
                     return;
                 }
                 promptNextOrFinishInTurnOrder(gameData, entry, e);
@@ -108,6 +109,20 @@ public class EachPlayerMayDrawUpToNGainLifePerCardBelowEffectHandler implements 
         promptNext(gameData, entry, e);
     }
 
+    /**
+     * A draw stopped for an answer: this effect goes on once it is given. A draw replacement's payload that stopped is
+     * a resolution of its own, after which this one goes on with its next step (CR 121.6b), so this effect is put next
+     * to pick up where it left off; any other answer runs it again.
+     */
+    private void goOnAfterTheAnswer(GameData gameData, StackEntry entry,
+                                    EachPlayerMayDrawUpToNGainLifePerCardBelowEffect e) {
+        if (DrawService.drawReplacementResolutionPending(gameData)) {
+            entry.spliceSequenceSteps(entry.getResolvingEffectIndex(), List.of(e), false);
+        } else {
+            gameData.rerunCurrentEffectAfterInteraction = true;
+        }
+    }
+
     private void promptNextOrFinishInTurnOrder(GameData gameData, StackEntry entry,
                                                EachPlayerMayDrawUpToNGainLifePerCardBelowEffect e) {
         if (gameData.pendingEachPlayerDrawUpToQueue.isEmpty()) {
@@ -143,7 +158,7 @@ public class EachPlayerMayDrawUpToNGainLifePerCardBelowEffectHandler implements 
                 playerInteractionSupport.applyDrawCards(gameData, playerId, chosen);
             }
             if (gameData.interaction.isAwaitingInput() || !gameData.pendingMayAbilities.isEmpty()) {
-                gameData.rerunCurrentEffectAfterInteraction = true;
+                goOnAfterTheAnswer(gameData, entry, e);
                 return;
             }
         }

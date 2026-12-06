@@ -156,7 +156,7 @@ class SelvalaExplorerReturnedTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleListChoice(player1, "NONLAND");
+        harness.handleListChoice(player1, "Nonland");
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(replacementCard);
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(opponentLand);

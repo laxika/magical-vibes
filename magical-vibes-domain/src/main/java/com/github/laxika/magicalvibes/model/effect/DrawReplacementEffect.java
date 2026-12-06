@@ -23,7 +23,10 @@ import java.util.Objects;
  * ({@code mayInstead()}: "you may skip that draw instead"), Island Sanctuary (during your draw step), Parallel Thoughts
  * ({@code mayInstead(new PutCardsIntoHandEffect(Subjects.topOf(Subjects.exiledWithSource())))}), Chains of
  * Mephistopheles ({@code instead(ANY, discard, if discarded draw, else mill).exceptFirstDrawInEachDrawStep()}; a second
- * Chains applies to the first one's draw, its cumulative ruling).
+ * Chains applies to the first one's draw, its cumulative ruling), Abundance ({@code mayInstead} of a land-or-nonland
+ * {@link ChooseOneAtResolutionEffect}), Zur's Weirding and Breathstealer's Crypt. A draw among {@code effects} is its own
+ * instruction's: the card it draws unreplaced is that instruction's "that card" ({@code Subjects.cardsThisWay(DRAW)}), not
+ * the replaced one's (CR 121.6c).
  *
  * @param drawers  whose draws it replaces, relative to its source's controller
  * @param optional whether the drawing player may choose not to apply it ("you may")

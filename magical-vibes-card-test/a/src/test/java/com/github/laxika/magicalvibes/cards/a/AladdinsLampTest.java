@@ -272,6 +272,8 @@ class AladdinsLampTest extends BaseCardTest {
         activateLamp(1);
 
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        // Both replace the draw, so the drawing player chooses which applies first (CR 616.1).
+        harness.handleListChoice(player1, "Aladdin's Lamp (X=1)");
 
         assertThat(handNames()).containsExactly("Llanowar Elves", "Forest");
         assertThat(deck()).hasSize(1);

@@ -43,6 +43,8 @@ class ZursWeirdingTest extends BaseCardTest {
         harness.assertLife(player2, 18);
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertNotInHand(player1, "Grizzly Bears");
+        // Its ruling: the card was never drawn, it goes to the graveyard straight from the library.
+        assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isZero();
     }
 
     @Test
@@ -124,7 +126,7 @@ class ZursWeirdingTest extends BaseCardTest {
 
     @Test
     @CardUsed(ThoughtReflection.class)
-    @DisplayName("Other draw replacements still apply when nobody can pay for Zur's Weirding")
+    @DisplayName("Other draw replacements still apply to the draw when nobody can pay for Zur's Weirding")
     void unableToPayDoesNotBypassDrawDoubling() {
         harness.addToBattlefield(player1, new ZursWeirding());
         harness.addToBattlefield(player1, new ThoughtReflection());
@@ -135,6 +137,7 @@ class ZursWeirdingTest extends BaseCardTest {
         gd.turnNumber = 2;
         advanceToUpkeep(player1);
         harness.passBothPriorities();
+        harness.handleListChoice(player1, "Zur's Weirding");
 
         harness.assertInHand(player1, "Grizzly Bears");
         harness.assertInHand(player1, "Air Elemental");
@@ -153,12 +156,9 @@ class ZursWeirdingTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        PendingInteraction.MayAbilityChoice mayChoice =
-                gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
-        if (mayChoice != null) {
-            assertThat(mayChoice.playerId()).isEqualTo(player1.getId());
-        }
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.options()).containsExactlyInAnyOrder("Zur's Weirding", "Thought Reflection");
         harness.assertLife(player2, 20);
         harness.assertNotInHand(player1, "Grizzly Bears");
         harness.assertNotInGraveyard(player1, "Grizzly Bears");

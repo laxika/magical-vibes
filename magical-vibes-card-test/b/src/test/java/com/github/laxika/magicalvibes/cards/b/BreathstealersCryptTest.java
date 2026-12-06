@@ -120,8 +120,8 @@ class BreathstealersCryptTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Each Breathstealer's Crypt applies to a creature draw")
-    void multipleCryptsEachApplyToCreatureDraw() {
+    @DisplayName("With two Crypts the card is revealed and paid for once: the first Crypt's draw was replaced by the second")
+    void twoCryptsRevealAndAskOnce() {
         harness.addToBattlefield(player1, new BreathstealersCrypt());
         harness.addToBattlefield(player1, new BreathstealersCrypt());
         harness.setLibrary(player1, List.of(new ManOWar(), new Impulse()));
@@ -131,12 +131,11 @@ class BreathstealersCryptTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.handleMayAbilityChosen(player1, true);
-
-        harness.assertLife(player1, 14);
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        harness.assertLife(player1, 17);
         harness.assertInHand(player1, "Man-o'-War");
-        harness.assertNotInGraveyard(player1, "Man-o'-War");
+        assertThat(gd.gameLog.stream().filter(entry -> entry.plainText().contains("reveals Man-o'-War")).count())
+                .isEqualTo(1);
     }
 
     @Test
@@ -164,27 +163,6 @@ class BreathstealersCryptTest extends BaseCardTest {
         harness.assertInHand(player1, "Impulse");
         assertThat(gameLogContains("reveals Impulse")).isTrue();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
-    }
-
-    @Test
-    @DisplayName("Paying for one Crypt does not prevent another Crypt from discarding the creature")
-    void payFirstCryptAndDeclineSecond() {
-        harness.addToBattlefield(player1, new BreathstealersCrypt());
-        harness.addToBattlefield(player1, new BreathstealersCrypt());
-        harness.setLibrary(player1, List.of(new ManOWar(), new Impulse()));
-
-        advanceToDraw(player1);
-
-        harness.handleMayAbilityChosen(player1, true);
-        harness.assertLife(player1, 17);
-        harness.assertInHand(player1, "Man-o'-War");
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-
-        harness.handleMayAbilityChosen(player1, false);
-
-        harness.assertLife(player1, 17);
-        harness.assertNotInHand(player1, "Man-o'-War");
-        harness.assertInGraveyard(player1, "Man-o'-War");
     }
 
     @Test

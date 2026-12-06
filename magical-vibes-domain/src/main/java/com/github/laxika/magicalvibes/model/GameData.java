@@ -2672,9 +2672,13 @@ public class GameData {
     /**
      * The cards whose latest draw was the draw an instruction asked for, with no replacement effect applied to it: a
      * replaced draw never happens (CR 614.6), so a card drawn by its modified event is not "that card" of the
-     * instruction (Pact Weapon's ruling), though it was drawn. Written by {@code DrawService}; cleared each turn.
+     * instruction (Pact Weapon's ruling), though it was drawn (CR 121.6c). Each card is keyed to the replacements that
+     * had already applied to the event its instruction is part of: none for an instruction of a spell or ability, the
+     * payload's own for an instruction of a draw replacement's payload (its draws are draws of that modified event,
+     * {@code StackEntry.drawReplacementsApplied}), so a card is "that card" only of the instruction that drew it.
+     * Written by {@code DrawService}; cleared each turn.
      */
-    public final Set<UUID> unreplacedDrawnCardIds = ConcurrentHashMap.newKeySet();
+    public final Map<UUID, Set<UUID>> unreplacedDrawnCards = new ConcurrentHashMap<>();
 
     /**
      * How many draws are being performed one inside another right now: 1 while a draw an instruction asked for is
@@ -10539,7 +10543,7 @@ public class GameData {
         copy.cardsDrawnThisTurn.putAll(this.cardsDrawnThisTurn);
         copy.cardsDrawnLastTurn.putAll(this.cardsDrawnLastTurn);
         this.cardsDrawnThisTurnIds.forEach((k, v) -> copy.cardsDrawnThisTurnIds.put(k, new ArrayList<>(v)));
-        copy.unreplacedDrawnCardIds.addAll(this.unreplacedDrawnCardIds);
+        copy.unreplacedDrawnCards.putAll(this.unreplacedDrawnCards);
         copy.drawEventDepth = this.drawEventDepth;
         copy.cardsDiscardedThisTurn.putAll(this.cardsDiscardedThisTurn);
         copy.nonlandCardsDiscardedThisTurn.putAll(this.nonlandCardsDiscardedThisTurn);

@@ -139,8 +139,8 @@ public class DrawCardEffectHandler implements NormalEffectHandlerBean {
 
         // A replacement's modified event occurs instead of the draw (CR 614.6): the cards it draws are drawn by this
         // instruction too (The Royal Scions' and Ancient Excavation's rulings), but only a card whose draw no
-        // replacement changed is "that card" of it (GameData.unreplacedDrawnCardIds; CR 121.6c), named by
-        // cardsThisWay(DRAW) while it is in that hand.
+        // replacement changed is "that card" of it (GameData.unreplacedDrawnCards, keyed to the event this instruction
+        // is part of; CR 121.6c), named by cardsThisWay(DRAW) while it is in that hand.
         List<UUID> drawnCardIds = new ArrayList<>();
         List<UUID> drawingPlayerIds = new ArrayList<>();
         List<MovedCard> thatCards = new ArrayList<>();
@@ -149,7 +149,7 @@ public class DrawCardEffectHandler implements NormalEffectHandlerBean {
             for (Card card : drawn) {
                 entry.recordCardDrawnThisResolution(card.getId());
                 drawnCardIds.add(card.getId());
-                if (gameData.unreplacedDrawnCardIds.contains(card.getId())) {
+                if (entry.getDrawReplacementsApplied().equals(gameData.unreplacedDrawnCards.get(card.getId()))) {
                     thatCards.add(gameData.boundToStay(
                             new MovedCard(card.getId(), card.getId(), Zone.HAND, snapshot.playerId())));
                 }

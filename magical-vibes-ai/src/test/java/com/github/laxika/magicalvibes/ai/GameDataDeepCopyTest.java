@@ -1576,15 +1576,15 @@ class GameDataDeepCopyTest {
     }
 
     @Test
-    @DisplayName("Deep copy keeps the cards drawn without a replacement in an independent set")
+    @DisplayName("Deep copy keeps the cards drawn without a replacement in an independent map")
     void deepCopyKeepsUnreplacedDrawnCardsIndependent() {
         UUID cardId = UUID.randomUUID();
-        gd.unreplacedDrawnCardIds.add(cardId);
+        gd.unreplacedDrawnCards.put(cardId, java.util.Set.of());
 
         GameData copy = gd.simulationCopy();
-        copy.unreplacedDrawnCardIds.clear();
+        copy.unreplacedDrawnCards.clear();
 
-        assertThat(gd.unreplacedDrawnCardIds).containsExactly(cardId);
-        assertThat(gd.simulationCopy().unreplacedDrawnCardIds).containsExactly(cardId);
+        assertThat(gd.unreplacedDrawnCards).containsOnlyKeys(cardId);
+        assertThat(gd.simulationCopy().unreplacedDrawnCards).containsOnlyKeys(cardId);
     }
 }

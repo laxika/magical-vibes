@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.DrawReplacementKind;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -36,7 +35,7 @@ import java.util.stream.Stream;
 
 /**
  * Answers the COLOR_CHOICE family (mana color, card name, keyword, subtype, permanent type,
- * basic land type, Abundance land/nonland, …). Ported verbatim from the legacy
+ * basic land type, …). Ported verbatim from the legacy
  * {@code AiChoiceHandler.handleColorChoice} heuristic — the specific variant is read off the
  * record's {@link PendingInteraction.ColorChoice#context()}.
  */
@@ -58,13 +57,6 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
         GameData gameData = ctx.gameData();
         UUID gameId = ctx.gameId();
         ChoiceContext context = interaction.context();
-
-        if (context instanceof ChoiceContext.DrawReplacementChoice drc
-                && drc.kind() == DrawReplacementKind.ABUNDANCE) {
-            log.info("AI: Choosing NONLAND for Abundance in game {}", gameId);
-            answerWith(ctx, interaction, "NONLAND");
-            return;
-        }
 
         if (context instanceof ChoiceContext.CoinFlipResultChoice
                 || context instanceof ChoiceContext.EntryCoinFlipResultChoice) {

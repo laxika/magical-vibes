@@ -122,17 +122,26 @@ public class EffectResolutionService {
      * (CR 608.2d), by an entry of its own that says who acts and on what, and nothing is put on the stack. The parked
      * resolution is set aside ({@link GameData#parkedOuterResolutions}) and is the pending one again once {@code
      * nested} has finished, which may be after {@code nested} itself stopped for an answer; the caller's epilogue
-     * resumes it. With nothing parked, {@code nested} resolves on its own.
+     * resumes it. With nothing parked, {@code nested} resolves on its own. Whether the parked resolution runs its
+     * effect again is already in the index it resumes at, so its {@link GameData#rerunCurrentEffectAfterInteraction}
+     * is no answer of {@code nested}'s: it is set aside while {@code nested} resolves, and back once it has finished.
      */
     public void resolveNestedInParkedResolution(GameData gameData, StackEntry nested) {
         StackEntry parked = gameData.pendingEffectResolutionEntry;
-        if (parked != null) {
-            gameData.parkedOuterResolutions.push(
-                    new GameData.ParkedResolution(parked, gameData.pendingEffectResolutionIndex, nested));
-            gameData.pendingEffectResolutionEntry = null;
-            gameData.pendingEffectResolutionIndex = 0;
+        if (parked == null) {
+            resolveEffects(gameData, nested);
+            return;
         }
+        gameData.parkedOuterResolutions.push(
+                new GameData.ParkedResolution(parked, gameData.pendingEffectResolutionIndex, nested));
+        gameData.pendingEffectResolutionEntry = null;
+        gameData.pendingEffectResolutionIndex = 0;
+        boolean parkedReruns = gameData.rerunCurrentEffectAfterInteraction;
+        gameData.rerunCurrentEffectAfterInteraction = false;
         resolveEffects(gameData, nested);
+        if (gameData.pendingEffectResolutionEntry == parked) {
+            gameData.rerunCurrentEffectAfterInteraction = parkedReruns;
+        }
     }
 
     /**

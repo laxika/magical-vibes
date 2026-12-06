@@ -158,7 +158,7 @@ class OutOfTheTombsTest extends BaseCardTest {
 
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleListChoice(player1, "LAND");
+        harness.handleListChoice(player1, "Land");
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
         assertThat(gd.playersAttemptedDrawFromEmptyLibrary).doesNotContain(player1.getId());
     }

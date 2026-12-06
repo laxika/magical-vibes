@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service;
 
-import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
@@ -25,7 +24,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.AbundanceDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterDrawReplacementEffect;
@@ -66,14 +64,12 @@ import com.github.laxika.magicalvibes.model.effect.RevealDrawnCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnFromGraveyardInsteadOfDrawEffect;
 import com.github.laxika.magicalvibes.model.effect.UbaMaskDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.WinGameOnEmptyLibraryDrawEffect;
-import com.github.laxika.magicalvibes.model.effect.ZursWeirdingDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport;
-import com.github.laxika.magicalvibes.service.effect.mayfx.BreathstealersCryptDrawReplacementHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentControlSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PlayerInteractionSupport;
@@ -129,7 +125,6 @@ public class DrawService {
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final PlayerInteractionSupport playerInteractionSupport;
     // @Lazy: handler → InputCompletionService → … can reach back into draw/resolution paths.
-    private final BreathstealersCryptDrawReplacementHandler breathstealersCryptDrawReplacementHandler;
     private final LifeSupport lifeSupport;
     private final GraveyardService graveyardService;
     private final ConditionEvaluationService conditionEvaluationService;
@@ -148,7 +143,6 @@ public class DrawService {
                        TriggeredAbilityQueueService triggeredAbilityQueueService,
                        @Lazy InteractionHandlerRegistry interactionHandlerRegistry,
                        @Lazy PlayerInteractionSupport playerInteractionSupport,
-                       @Lazy BreathstealersCryptDrawReplacementHandler breathstealersCryptDrawReplacementHandler,
                        @Lazy LifeSupport lifeSupport,
                        @Lazy GraveyardService graveyardService,
                        ConditionEvaluationService conditionEvaluationService,
@@ -164,7 +158,6 @@ public class DrawService {
         this.triggeredAbilityQueueService = triggeredAbilityQueueService;
         this.interactionHandlerRegistry = interactionHandlerRegistry;
         this.playerInteractionSupport = playerInteractionSupport;
-        this.breathstealersCryptDrawReplacementHandler = breathstealersCryptDrawReplacementHandler;
         this.lifeSupport = lifeSupport;
         this.graveyardService = graveyardService;
         this.conditionEvaluationService = conditionEvaluationService;
@@ -473,10 +466,10 @@ public class DrawService {
             return;
         }
 
-        // The mandatory empty-library replacement is deferred while an undeclined optional Abundance
-        // is available: the affected player picks the order, and declining Abundance comes back
-        // here with it recorded as declined so the mandatory replacement then applies.
-        if (findAbundanceSourceCard(gameData, playerId) == null
+        // The mandatory empty-library replacement is deferred while an undeclined optional static draw replacement
+        // (Abundance) is available: the affected player picks the order (CR 616.1), and declining it comes back here
+        // with it recorded as declined so the mandatory replacement then applies.
+        if (!optionalStaticDrawReplacementAvailable(gameData, playerId)
                 && resolveEmptyLibraryDrawReplacement(gameData, playerId)) {
             return;
         }
@@ -506,17 +499,6 @@ public class DrawService {
                 ? originalFirstDrawStepDraw : markFirstDrawStepDraw(gameData, playerId);
         gameData.pendingDrawFirstDrawStepFlags.put(playerId, firstDrawStepDraw);
 
-        Card abundanceSource = findAbundanceSourceCard(gameData, playerId);
-        if (abundanceSource != null) {
-            gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                    abundanceSource,
-                    playerId,
-                    List.of(new ReplaceSingleDrawEffect(playerId, DrawReplacementKind.ABUNDANCE)),
-                    "Replace this draw with Abundance?"
-            ));
-            return;
-        }
-
         List<Integer> dredgeIndices = skipDredge ? List.of()
                 : dredgeSupport.eligibleGraveyardIndices(gameData, playerId);
         if (!dredgeIndices.isEmpty()) {
@@ -537,16 +519,12 @@ public class DrawService {
         boolean lookAtTopCompetesWithDoubler = lookAtTopSource != null && drawDoublerSource != null;
         boolean lookAtTopCompetesWithExile = lookAtTopSource != null
                 && (ubaMaskSource != null || !exileReplacementSources.isEmpty());
-        Permanent zursWeirdingSource = findZursWeirdingSource(gameData, playerId);
-        // Zur's Weirding only competes when its pay-2-life offer can actually be taken; otherwise the
-        // order of the two replacements cannot change the outcome.
-        boolean zursWeirdingCompetesWithDoubler = zursWeirdingSource != null && drawDoublerSource != null
-                && zursWeirdingPayable(gameData, playerId);
         Map<String, UUID> nextDrawOptions = collectNextDrawReplacementOptions(gameData, playerId);
         Map<String, UUID> staticDrawOptions = collectStaticDrawReplacementOptions(gameData, playerId);
         int replacementOptions = nextDrawOptions.size() + staticDrawOptions.size();
         boolean nextDrawReplacementsCompete = replacementOptions > 1
                 || (replacementOptions > 0 && !exileReplacementSources.isEmpty());
+        boolean replacementCompetesWithDoubler = replacementOptions > 0 && drawDoublerSource != null;
         Permanent competingEnduringRenewalSource = findRevealTopCreatureToGraveyardElseDrawSource(gameData, playerId);
         Permanent competingStudyCounterSource = competingEnduringRenewalSource == null ? null
                 : findCounterDrawReplacementSource(gameData, playerId, CounterType.STUDY);
@@ -556,7 +534,7 @@ public class DrawService {
                 || sagesAndUbaMaskCompete
                 || lookAtTopCompetesWithDoubler
                 || lookAtTopCompetesWithExile
-                || zursWeirdingCompetesWithDoubler
+                || replacementCompetesWithDoubler
                 || nextDrawReplacementsCompete) {
             Map<String, UUID> sourceIds = new LinkedHashMap<>();
             exileReplacementSources.forEach((name, source) -> sourceIds.put(name, source.getId()));
@@ -574,13 +552,12 @@ public class DrawService {
                     sourceIds.putIfAbsent(ubaMaskSource.getCard().getName(), ubaMaskSource.getId());
                 }
             }
-            if (zursWeirdingCompetesWithDoubler) {
-                sourceIds.putIfAbsent(zursWeirdingSource.getCard().getName(), zursWeirdingSource.getId());
-                sourceIds.putIfAbsent(drawDoublerSource.getCard().getName(), drawDoublerSource.getId());
-            }
-            if (nextDrawReplacementsCompete) {
+            if (nextDrawReplacementsCompete || replacementCompetesWithDoubler) {
                 nextDrawOptions.forEach(sourceIds::putIfAbsent);
                 staticDrawOptions.forEach(sourceIds::putIfAbsent);
+            }
+            if (replacementCompetesWithDoubler) {
+                sourceIds.putIfAbsent(drawDoublerSource.getCard().getName(), drawDoublerSource.getId());
             }
             if (enduringRenewalCompetesWithStudyCounter) {
                 sourceIds.putIfAbsent(competingEnduringRenewalSource.getCard().getName(),
@@ -687,20 +664,6 @@ public class DrawService {
             return;
         }
 
-        if (zursWeirdingSource != null) {
-            logZursWeirdingReveal(gameData, playerId, zursWeirdingSource.getCard());
-            if (zursWeirdingPayable(gameData, playerId)) {
-                beginZursWeirdingOffer(gameData, playerId, zursWeirdingSource);
-                return;
-            }
-            // Nobody can pay, so the replacement is declined for this draw and the rest of the draw proceeds.
-            gameData.declinedDrawReplacementSources
-                    .computeIfAbsent(playerId, ignored -> new java.util.HashSet<>())
-                    .add(zursWeirdingSource.getCard().getId());
-            resolveCurrentDrawCard(gameData, playerId, firstDrawStepDraw, cycledCard, true);
-            return;
-        }
-
         // Notion Thief, Hullbreacher: an opponent of the source's controller who would draw a card except the first
         // one in each of their draw steps doesn't; the controller draws a card or creates a Treasure instead.
         Set<UUID> appliedExtraDrawRedirects = new java.util.HashSet<>(gameData.extraDrawRedirectsAppliedToCurrentDraw);
@@ -756,12 +719,6 @@ public class DrawService {
         int doubledDrawCount = gameData.currentDrawDoublingApplied.contains(playerId)
                 ? 0 : doubledDrawCount(gameData, playerId, firstDrawStepDraw);
         if (doubledDrawCount > 0) {
-            if (zursWeirdingDeclinedForThisDraw(gameData, playerId)) {
-                // Each doubled draw is a new draw that Zur's Weirding may replace again, so it re-enters the chain.
-                gameData.drawsFromAppliedDoubling.merge(playerId, doubledDrawCount, Integer::sum);
-                resolveDrawCards(gameData, playerId, doubledDrawCount);
-                return;
-            }
             applyDrawDoubling(gameData, playerId, doubledDrawCount);
             return;
         }
@@ -782,9 +739,11 @@ public class DrawService {
             }
         }
 
-        // No replacement effect changed this draw unless it is one a replacement made instead of another (CR 614.6).
+        // No replacement effect changed this draw unless it is one a replacement made instead of another (CR 614.6),
+        // other than the one whose payload's instruction asked for it.
         boolean unreplaced = gameData.drawEventDepth == 1 && !gameData.currentDrawDoublingApplied.contains(playerId)
-                && !gameData.drawReplacementsAppliedToCurrentDraw.containsKey(playerId);
+                && gameData.drawReplacementsAppliedToCurrentDraw.getOrDefault(playerId, Set.of())
+                        .equals(replacementsAppliedByResolvingPayload(gameData));
         performDrawCard(gameData, playerId, from != null, unreplaced);
     }
 
@@ -1201,123 +1160,6 @@ public class DrawService {
                 .text(" instead of drawing (may play it this turn).").build());
         log.info("Game {} - {} exiles {} face up with Uba Mask instead of drawing",
                 gameData.id, playerName, exiled.getName());
-    }
-
-    private Permanent findZursWeirdingSource(GameData gameData, UUID drawingPlayerId) {
-        for (UUID pid : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(pid);
-            if (battlefield == null) continue;
-            for (Permanent permanent : battlefield) {
-                if (isZursWeirding(permanent)
-                        && !drawReplacementDeclined(gameData, drawingPlayerId, permanent.getCard())
-                        && !hasNoAbilities(gameData, permanent)) {
-                    return permanent;
-                }
-            }
-        }
-        return null;
-    }
-
-    private boolean isZursWeirding(Permanent permanent) {
-        return permanent.getCard().getStaticEffects().stream()
-                .anyMatch(effect -> effect instanceof ZursWeirdingDrawReplacementEffect);
-    }
-
-    private boolean zursWeirdingPayable(GameData gameData, UUID drawingPlayerId) {
-        return zursWeirdingPayerAfter(gameData, drawingPlayerId, null) != null;
-    }
-
-    /**
-     * The next player who may pay Zur's Weirding's 2 life for {@code drawingPlayerId}'s revealed card: "any other
-     * player" is asked in turn order from the active player (CR 101.4), the drawing player excluded, after
-     * {@code declinedPlayerId} ({@code null} for the first); {@code null} when no one left can pay.
-     */
-    private UUID zursWeirdingPayerAfter(GameData gameData, UUID drawingPlayerId, UUID declinedPlayerId) {
-        List<UUID> order = new ArrayList<>(gameData.orderedPlayerIds);
-        int active = Math.max(0, order.indexOf(gameData.activePlayerId));
-        java.util.Collections.rotate(order, -active);
-        List<UUID> others = order.stream()
-                .filter(id -> !id.equals(drawingPlayerId) && gameData.playerIds.contains(id))
-                .toList();
-        int start = declinedPlayerId == null ? 0 : others.indexOf(declinedPlayerId) + 1;
-        for (int i = start; i < others.size(); i++) {
-            if (ResolutionCostPaymentService.canPayLife(gameQueryService, gameData, others.get(i), 2)) {
-                return others.get(i);
-            }
-        }
-        return null;
-    }
-
-    /**
-     * After {@code declinedPlayerId} declined to pay for Zur's Weirding, offers the payment to the next other player
-     * who can pay; {@code false} when nobody is left, and the draw goes on.
-     */
-    public boolean offerZursWeirdingToNextPlayer(GameData gameData, UUID drawingPlayerId, UUID declinedPlayerId,
-                                                 UUID sourcePermanentId) {
-        UUID nextPayerId = zursWeirdingPayerAfter(gameData, drawingPlayerId, declinedPlayerId);
-        Permanent source = sourcePermanentId == null ? null
-                : gameQueryService.findPermanentById(gameData, sourcePermanentId);
-        if (nextPayerId == null || source == null) {
-            return false;
-        }
-        queueZursWeirdingOffer(gameData, drawingPlayerId, source, nextPayerId);
-        return true;
-    }
-
-    /** Whether Zur's Weirding has already been declined for the draw currently being resolved. */
-    private boolean zursWeirdingDeclinedForThisDraw(GameData gameData, UUID drawingPlayerId) {
-        java.util.Set<UUID> declined = gameData.declinedDrawReplacementSources.getOrDefault(drawingPlayerId, java.util.Set.of());
-        if (declined.isEmpty()) {
-            return false;
-        }
-        for (UUID pid : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(pid);
-            if (battlefield == null) continue;
-            for (Permanent permanent : battlefield) {
-                if (declined.contains(permanent.getCard().getId()) && isZursWeirding(permanent)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private void logZursWeirdingReveal(GameData gameData, UUID drawingPlayerId, Card zursWeirding) {
-        List<Card> deck = gameData.playerDecks.get(drawingPlayerId);
-        if (deck == null || deck.isEmpty()) {
-            return;
-        }
-        gameLogService.append(gameData, GameLog.builder()
-                .text(gameData.playerIdToName.get(drawingPlayerId) + " reveals ")
-                .card(deck.getFirst())
-                .text(" with ")
-                .card(zursWeirding)
-                .text(".")
-                .build());
-    }
-
-    private void beginZursWeirdingOffer(GameData gameData, UUID drawingPlayerId, Permanent zursWeirding) {
-        queueZursWeirdingOffer(gameData, drawingPlayerId, zursWeirding,
-                zursWeirdingPayerAfter(gameData, drawingPlayerId, null));
-    }
-
-    private void queueZursWeirdingOffer(GameData gameData, UUID drawingPlayerId, Permanent zursWeirding,
-                                        UUID otherPlayerId) {
-        List<Card> deck = gameData.playerDecks.get(drawingPlayerId);
-        String playerName = gameData.playerIdToName.get(drawingPlayerId);
-        String prompt = deck != null && !deck.isEmpty()
-                ? "Pay 2 life to put " + playerName + "'s revealed "
-                        + deck.getFirst().getName() + " into their graveyard?"
-                : "Pay 2 life to replace " + playerName + "'s draw?";
-        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                zursWeirding.getCard(),
-                otherPlayerId,
-                List.of(new ReplaceSingleDrawEffect(drawingPlayerId, DrawReplacementKind.ZURS_WEIRDING)),
-                prompt,
-                null,
-                null,
-                zursWeirding.getId()
-        ));
     }
 
     private boolean isHandEmpty(GameData gameData, UUID playerId) {
@@ -1937,7 +1779,15 @@ public class DrawService {
         applied.addAll(gameData.declinedDrawReplacementSources.getOrDefault(playerId, Set.of()));
         applied.add(source.getId());
         entry.setDrawReplacementsApplied(Set.copyOf(applied));
-        effectResolutionService.resolveNestedInCurrentResolution(gameData, entry);
+        // The payload's instructions are instructions of their own: a draw one of them asks for is that instruction's
+        // draw (its "that card", CR 121.6c) unless a further replacement changes it, so it is performed one event deep.
+        int replacedEventDepth = gameData.drawEventDepth;
+        gameData.drawEventDepth = 0;
+        try {
+            effectResolutionService.resolveNestedInCurrentResolution(gameData, entry);
+        } finally {
+            gameData.drawEventDepth += replacedEventDepth;
+        }
     }
 
     /**
@@ -1963,6 +1813,11 @@ public class DrawService {
             options.put(unique, source.getId());
         }
         return options;
+    }
+
+    /** Whether an optional static draw replacement ("you may ... instead") is offered for {@code playerId}'s draw now. */
+    private boolean optionalStaticDrawReplacementAvailable(GameData gameData, UUID playerId) {
+        return staticDrawReplacements(gameData, playerId).stream().anyMatch(replacement -> replacement.effect().optional());
     }
 
     /** A static draw replacement that applies to a draw: the effect, its permanent and that permanent's controller. */
@@ -2047,23 +1902,6 @@ public class DrawService {
                 : gameQueryService.findPermanentController(gameData, offer.sourcePermanentId());
         resolveDrawReplacementEffects(gameData, playerId, offer.sourceCard(),
                 controllerId != null ? controllerId : playerId, offer.sourcePermanentId(), replacement.effects(), null, 0);
-    }
-
-    private Card findAbundanceSourceCard(GameData gameData, UUID playerId) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) {
-            return null;
-        }
-
-        for (Permanent permanent : battlefield) {
-            if (drawReplacementDeclined(gameData, playerId, permanent.getCard())) continue;
-            boolean hasAbundanceEffect = gameQueryService.hasActiveStaticEffect(
-                    gameData, permanent, AbundanceDrawReplacementEffect.class);
-            if (hasAbundanceEffect) {
-                return permanent.getCard();
-            }
-        }
-        return null;
     }
 
     private Permanent findRevealCreaturesDrawReplacementSource(GameData gameData, UUID playerId) {
@@ -2345,12 +2183,6 @@ public class DrawService {
             resolveUbaMaskDrawReplacement(gameData, playerId, ubaMaskSource);
             return;
         }
-        Permanent zursWeirdingSource = findZursWeirdingSource(gameData, playerId);
-        if (zursWeirdingSource != null && zursWeirdingSource.getId().equals(sourcePermanentId)) {
-            logZursWeirdingReveal(gameData, playerId, zursWeirdingSource.getCard());
-            beginZursWeirdingOffer(gameData, playerId, zursWeirdingSource);
-            return;
-        }
         Permanent enduringRenewalSource = findRevealTopCreatureToGraveyardElseDrawSource(gameData, playerId);
         if (enduringRenewalSource != null && enduringRenewalSource.getId().equals(sourcePermanentId)) {
             resolveRevealTopCreatureToGraveyardElseDraw(gameData, playerId, enduringRenewalSource);
@@ -2430,7 +2262,7 @@ public class DrawService {
      * Draws the top (or bottom) card of {@code playerId}'s library.
      *
      * @param unreplaced whether this is the draw an instruction asked for, unchanged by any replacement effect
-     *                   ({@link GameData#unreplacedDrawnCardIds})
+     *                   ({@link GameData#unreplacedDrawnCards})
      */
     private void performDrawCard(GameData gameData, UUID playerId, boolean fromBottom, boolean unreplaced) {
         if (preventDrawIfNeeded(gameData, playerId)) {
@@ -2489,9 +2321,9 @@ public class DrawService {
     private void completeDrawCard(GameData gameData, UUID playerId, Card drawn, boolean unreplaced) {
         drawn = gameData.restoreBombardmentCardForZoneChange(drawn);
         if (unreplaced) {
-            gameData.unreplacedDrawnCardIds.add(drawn.getId());
+            gameData.unreplacedDrawnCards.put(drawn.getId(), replacementsAppliedByResolvingPayload(gameData));
         } else {
-            gameData.unreplacedDrawnCardIds.remove(drawn.getId());
+            gameData.unreplacedDrawnCards.remove(drawn.getId());
         }
         if (playerId.equals(gameData.activePlayerId) && gameData.currentStep == TurnStep.DRAW) {
             gameData.drawStepFirstDrawTaken.add(playerId);
@@ -2510,7 +2342,6 @@ public class DrawService {
                 Boolean.TRUE.equals(gameData.pendingDrawFirstDrawStepFlags.get(playerId)),
                 gameData.cardsDrawnThisTurn.getOrDefault(playerId, 0)));
         revealDrawnCardByStaticAbilities(gameData, playerId, drawn);
-        breathstealersCryptDrawReplacementHandler.afterDraw(gameData, playerId, drawn);
         checkMiracleReveal(gameData, playerId, drawn);
     }
 

@@ -19,7 +19,7 @@ The effect cleanup's plan and queues were deleted when it closed (2026-11-26). T
 `agent-docs/architecture/effect-building-blocks.md`; `scripts/effect-audit-ledger.csv` keeps every class's verdict and
 `python3 -I scripts/effect-inventory.py` the inventory.
 
-**Problem.** 136 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
+**Problem.** 133 effect records whose latest ledger verdict is `blocked-*` still fuse a verb with one subject or two instructions,
 each waiting for a missing part (re-triage R1 found 92 more whose block was gone; fold runs F1 to F5 folded all of them,
 ledger steps `entry 16 F1` to `entry 16 F5`); and 13 step-10 lines stay on their own records. The retired effect merge
 plan's sibling merges are all done (the last, `TapCreatureCost`, ledger step `entry 16 M16`). One line each: the class or
@@ -61,7 +61,7 @@ Run the test classes of every card that used a deleted class (scripts/effect-inv
 - Reveal heads (the Reveal records of three or more cards; audited in P7, which folded the mass sacrifice, mass regeneration, Mirrorform and five reveal heads; P8 folded the reveal-until-count, choose-to-discard and chosen-type heads and the 15 stack users of the any-number hand reveal): `RevealAnyNumberOfCardsFromHandEffect` (2, Metalworker and Sacellum Godspeaker, no handler: a mana ability resolves at once off the stack in `ActivatedAbilityExecutionService`, so there are no step records for `AmountThisWay(REVEAL)` to read; folds once mana abilities run steps).
 - Kept on purpose (checked in step 10, no work): `CreaturesCantAttackControllerUnlessPredicateEffect` (whom a creature may attack, also floated), `MakeAllCreaturesUnblockableEffect` (a rule, not a locked set, CR 611.2c), `MustBlockTargetCreatureEffect`, `GoadCreaturesUntilNextTurnEffect` (covers later creatures), `GoadEquippedCreatureEffect` (static), `ExileCardsEffect.eventValueFilter` (7 card files); checked in P7: `RevealSubtypeOrEntersTappedEffect` (an as-enters replacement read by battlefield entry, 21 lands, as its counters twin), `RevealDrawnCardsEffect` (a static read by `DrawService` as each card is drawn), the reveal costs `RevealCardFromHandCost`, `RevealXCardsFromHandCost`, `RevealChosenPlayerCost` (paid before the ability is on the stack, not steps). Checked in P10: `RemoveAllCountersFromTargetPermanentEffect` (every counter kind at once, from permanents and players, a player-or-permanent target; `RemoveCountersEffect` is one kind over permanents only), `RemoveAllCountersAsEntersForCountersEffect` (an as-enters replacement asked before entry, CR 614.1c). Checked in P11: `DealDividedDamageEffect` (the division is announced as it is cast, CR 601.2d, not an amount read at resolution), the fight records (`FightTargetsEffect`, `FightEffect`, `EachFightsADifferentOneEffect`: fight is its own keyword action with its fought events, neither creature dealing damage if either is gone, no longer a creature or an illegal target, CR 701.14b; not a dealer rider on `DealDamageEffect`). Checked in C2: `DrawUpToNCardsEffect` (the drawer's choice of how many to draw, which an effect allowing one draw a turn restricts, CR 121.2b; its recipient is a `PlayerSubject` now), Grist, the Hunger Tide's `BecomeCreatureOutsideBattlefieldEffect` (one card's own ability that functions everywhere but the battlefield, CR 113.6c, read through `SelfOutsideBattlefieldCreatureEffect` by `GameQueryService` and `DeckValidationService`).
 
-#### Blocked records by cause (136)
+#### Blocked records by cause (133)
 
 #### The first half prompts mid-step (blocked-step-model) (4)
 
@@ -264,7 +264,7 @@ Necropotence (`aboutExiled` over `PutCardsIntoHandEffect`, the AI reading the pa
 - `PutLesserManaValueCreatureFromHandOrCommandZoneAndReturnAuraEffect`: re-checked in entry 16 C95: the choice over a hand and the command zone needs a card subject naming both (`ChooseCardEffect` takes one zone's subject; no union subject), and the delayed return attached to what the put step put is the 'delayed ability about a command-zone put' part; one card (Next of Kin). Re-checked in entry 16 C108: unchanged.
 - `RegisterDrawCardsAtNextUpkeepEffect`: Lodestone Bauble only (C8 moved the other 57 cards to `atNextTurnsUpkeep` + `ofThatPlayer`): `ofThatPlayer(ownersOf(targetGraveyardCards(...)))` names the targets' owner, but with zero targets its ruling still has a player chosen (the handler takes the controller), and no player subject falls back to another when the first names none; a player choice with zero graveyard targets would make it honest. Re-checked in entry 16 C108: unchanged; needs a player choice when no card is targeted (a new prompt), so skipped.
 
-#### Next-draw replacement payloads (DrawService) (5)
+#### Next-draw replacement payloads (DrawService) (2)
 
 Entry 16 C5 built the payload runner: `RegisterNextDrawReplacementEffect.of(effects…)` / `.forDrawer(subject, effects…)`, a one-shot
 "the next time [you / they] would draw a card this turn, [effects] instead" whose effects `DrawService` resolves as a no-stack entry
@@ -276,14 +276,15 @@ the runner its memory: the payload entry carries the replacements that already a
 replaced (`StackEntry.drawReplacementsApplied`), so a draw in the payload is a draw of the modified event that none of them applies
 to again while every other one does (CR 614.5); it bound the activation's X (`bound(card, target, x)`), added
 `Subjects.topOf(cards)` and `DrawReplacementEffect.exceptFirstDrawInEachDrawStep()`, and folded Mangara's Tome, Parallel
-Thoughts, Chains of Mephistopheles / Magus of the Chains and Aladdin's Lamp. What is left needs a step the payload can't yet be
-composed of.
+Thoughts, Chains of Mephistopheles / Magus of the Chains and Aladdin's Lamp. C109 keyed the unreplaced drawn cards to the event
+their instruction is part of (`GameData.unreplacedDrawnCards`), so a payload's own draw has its "that card" and the replaced
+instruction none (CR 121.6c); made a static replacement compete with a draw doubler for the drawer's choice (CR 616.1); and folded
+Abundance (`mayInstead(ChooseOneAtResolutionEffect(...))`), Breathstealer's Crypt (an "instead" after all: draw, reveal
+`cardsThisWay(DRAW)`, pay-or-discard) and Zur's Weirding (reveal, `UnlessPaysEffect` over the other players, `ifPaid`
+`PutExiledCardsIntoOwnersGraveyardEffect(cardsThisWay(REVEAL))`). What is left needs a step the payload can't yet be composed of.
 
-- `AbundanceDrawReplacementEffect`: Abundance: fits `DrawReplacementEffect.mayInstead(…)` but its payload needs a land-or-nonland choice feeding a reveal-until (`RevealCardsFromTopUntilEffect`'s filter) with the rest on the bottom in any order; no step chooses between two card filters.
-- `BreathstealersCryptDrawReplacementEffect`: Breathstealer's Crypt: every player's draw is followed by a reveal and a pay-3-life-or-discard for a creature, run inline by DrawService and BreathstealersCryptDrawReplacementHandler; an after-the-draw action on the drawn card, not an 'instead', so not a `DrawReplacementEffect`.
-- `SharedFateDrawReplacementEffect`: Shared Fate: fits `DrawReplacementEffect` with ANY drawers once a step exiles the top card of a chosen opponent's library face down tracked per exiler ('cards they exiled with Shared Fate'); still run inline by DrawService.
-- `UnpredictableCycloneDrawReplacementEffect`: Unpredictable Cyclone: fits `DrawReplacementEffect.instead(…)` only with a condition on the draw's cause (a cycled nonland card, its types read by the payload), which no `Condition` sees; still run inline by DrawService (Seen, not changed: its ….
-- `ZursWeirdingDrawReplacementEffect`: Zur's Weirding: fits `DrawReplacementEffect.instead(ANY, …)` (a draw inside the payload works since C28; the other players asked through `UnlessPaysEffect` over `Subjects.except(eachPlayer(), triggeringPlayer())`) once a step puts the revealed top card into its owner's graveyard without milling it (its ruling: the card is never drawn; `MillEffect` would fire mill triggers); still ReplaceSingleDrawEffect's ZURS_WEIRDING kind (Seen, not changed: only getOpponentId may pay, where the text says any other player).
+- `SharedFateDrawReplacementEffect`: Shared Fate: fits `DrawReplacementEffect` with ANY drawers once a step exiles the top card of a chosen opponent's library face down tracked per exiler ('cards they exiled with Shared Fate', each exiler's own look and play permission); still run inline by DrawService (C109 re-check: still missing; `ExileTopCardOfOwnLibraryEffect.exiledFaceDown()` exiles from the own library and tracks no exiler).
+- `UnpredictableCycloneDrawReplacementEffect`: Unpredictable Cyclone: fits `DrawReplacementEffect.instead(…)` only with a condition on the draw's cause (a cycling ability of another nonland card, the cycled card's types read by the payload's exile-until), which no `Condition` or payload subject sees; still run inline by DrawService (C109 re-check: still missing).
 
 #### Other (each note names the missing part) (59)
 
