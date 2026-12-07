@@ -229,3 +229,17 @@ a direction", the direction chosen as the spell resolves for Order of Succession
 Universe) and a chooser order that proceeds in that direction from you. Test: in a three-player game, Order of Succession
 with "left" has you choose among the left player's creatures, then that player among theirs, and so on; Caught in a
 Parallel Universe offers each player only their left neighbour's creatures.
+
+## 17. Jeska, Thrice Reborn triples combat damage to a teammate
+
+**Found:** 2026-12-07, refactors-to-do.md entry 16 step C116 (re-check of
+`MultiplyCombatDamageFromTargetCreatureToOpponentsUntilNextTurnEffect`)
+
+**Problem.** Jeska's 0 ability: "Until your next turn, if that creature would deal combat damage to one of your
+opponents, it deals triple that damage to that player instead." `GameQueryService` multiplies the creature's combat
+damage to every player other than the float's controller. With two players (or free-for-all) every other player is an
+opponent, so this is right; in a team game a teammate of Jeska's controller would also take triple damage.
+
+**Needs.** The recipient read as an opponent of the float's controller once teams exist. Test: in a team game, an
+opponent's creature chosen with Jeska deals normal combat damage to Jeska's controller's teammate; a creature of Jeska's
+controller's chosen this way deals triple damage to an opponent.

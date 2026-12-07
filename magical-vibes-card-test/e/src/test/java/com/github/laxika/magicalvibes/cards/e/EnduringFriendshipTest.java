@@ -43,15 +43,17 @@ class EnduringFriendshipTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Double team conjures a copy without double team and removes it from the attacker")
+    @DisplayName("Double team conjures exactly one copy without double team and removes it from the attacker")
     void doubleTeamConjuresCopyAndIsRemoved() {
+        harness.setHand(player1, List.of());
         Permanent friendship = addCreatureReady(player1, new EnduringFriendship());
+        assertThat(gqs.hasKeyword(gd, friendship, Keyword.DOUBLE_TEAM)).isTrue();
 
         declareAttackers(List.of(0));
         resolveAllTriggers();
 
-        assertThat(gd.playerHands.get(player1.getId()))
-                .anyMatch(card -> card.getName().equals("Enduring Friendship")
+        assertThat(gd.playerHands.get(player1.getId())).singleElement()
+                .matches(card -> card.getName().equals("Enduring Friendship")
                         && !card.hasKeyword(Keyword.DOUBLE_TEAM));
         assertThat(gqs.hasKeyword(gd, friendship, Keyword.DOUBLE_TEAM)).isFalse();
     }

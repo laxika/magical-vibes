@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 /**
  * One-shot effect: "Exile the top card of your library", or "that player / target opponent / that card's owner
  * exiles the top card of their library" with another {@code player}, or "each opponent exiles the top two cards of
- * their library" with a {@code count}. Each named player exiles from their own library, in APNAP order. No player may
+ * their library" with a {@code count}, or "each player exiles all but the bottom six cards of their library"
+ * ({@link #allButBottom}). Each named player exiles from their own library, in APNAP order. No player may
  * play the cards (a permission is {@link ExileTopCardMayPlayThisTurnEffect}).
  * Used as part of activated abilities (e.g. Precognition Field's "{3}: Exile the
  * top card of your library.").
@@ -27,9 +28,12 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
  *                        {@code trackWithSource} links and also imprints
  * @param faceDown        "exiles the top card of their library face down" (CR 406.3): nobody may look at the card and
  *                        no line names it; neither tracked nor linked
+ * @param allButBottom    "exiles all but the bottom N cards of their library": each named player exiles from the top
+ *                        until only this many cards are left in their own library, nothing when it holds no more;
+ *                        {@code count} is then unused. {@code null} for an exile of {@code count} cards
  */
 public record ExileTopCardOfOwnLibraryEffect(boolean trackWithSource, PlayerSubject player, DynamicAmount count,
-                                             boolean linkedToSource, boolean faceDown)
+                                             boolean linkedToSource, boolean faceDown, Integer allButBottom)
         implements CardEffect {
 
     public ExileTopCardOfOwnLibraryEffect {
@@ -48,6 +52,14 @@ public record ExileTopCardOfOwnLibraryEffect(boolean trackWithSource, PlayerSubj
         if (faceDown && (trackWithSource || linkedToSource)) {
             throw new IllegalArgumentException("A face-down exile here is neither tracked nor linked");
         }
+        if (allButBottom != null && (allButBottom < 0 || trackWithSource)) {
+            throw new IllegalArgumentException("All but the bottom N cards keeps N >= 0 and tracks no one card");
+        }
+    }
+
+    public ExileTopCardOfOwnLibraryEffect(boolean trackWithSource, PlayerSubject player, DynamicAmount count,
+                                          boolean linkedToSource, boolean faceDown) {
+        this(trackWithSource, player, count, linkedToSource, faceDown, null);
     }
 
     public ExileTopCardOfOwnLibraryEffect(boolean trackWithSource, PlayerSubject player, DynamicAmount count,
@@ -87,9 +99,14 @@ public record ExileTopCardOfOwnLibraryEffect(boolean trackWithSource, PlayerSubj
         return new ExileTopCardOfOwnLibraryEffect(false, player, count);
     }
 
+    /** "[Player] exiles all but the bottom {@code kept} cards of their library", untracked. */
+    public static ExileTopCardOfOwnLibraryEffect allButBottom(PlayerSubject player, int kept) {
+        return new ExileTopCardOfOwnLibraryEffect(false, player, new Fixed(0), false, false, kept);
+    }
+
     /** This exile "face down". */
     public ExileTopCardOfOwnLibraryEffect exiledFaceDown() {
-        return new ExileTopCardOfOwnLibraryEffect(trackWithSource, player, count, linkedToSource, true);
+        return new ExileTopCardOfOwnLibraryEffect(trackWithSource, player, count, linkedToSource, true, allButBottom);
     }
 
     @Override

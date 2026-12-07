@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DiceRollService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.GraveEndeavorEffectHandler;
+import com.github.laxika.magicalvibes.service.effect.normalfx.RollTwoDiceChooseOneEffectHandler;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -25,12 +25,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({GraveEndeavor.class, PixieGuide.class, Forest.class, GrizzlyBears.class})
 class GraveEndeavorTest extends BaseCardTest {
 
-    private GraveEndeavorEffectHandler effectHandler;
+    private RollTwoDiceChooseOneEffectHandler effectHandler;
     private DiceRollService originalDiceRollService;
 
     @BeforeEach
     void captureDiceRollService() {
-        effectHandler = GameTestEngineContext.get().getBean(GraveEndeavorEffectHandler.class);
+        effectHandler = GameTestEngineContext.get().getBean(RollTwoDiceChooseOneEffectHandler.class);
         originalDiceRollService = (DiceRollService) ReflectionTestUtils.getField(effectHandler, "diceRollService");
     }
 
@@ -40,7 +40,7 @@ class GraveEndeavorTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Chosen roll sets counters and other roll drains")
+    @DisplayName("The chosen roll sets the returned creature's counters and the other roll drains; a noncreature card is not offered")
     void chosenRollSetsCountersAndOtherRollDrains() {
         GraveEndeavor endeavor = new GraveEndeavor();
         Card invalidCard = new Forest();
@@ -53,10 +53,6 @@ class GraveEndeavorTest extends BaseCardTest {
                 .containsExactly("4", "2");
 
         harness.handleListChoice(player1, "4");
-        PendingInteraction.GraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class);
-        assertThat(choice.validIndices()).containsExactly(1);
-        harness.handleGraveyardCardChosen(player1, 1);
 
         Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().getId().equals(creature.getId()))
@@ -75,8 +71,7 @@ class GraveEndeavorTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(creature));
         harness.castFromHand(player1, endeavor, "{5}{B}{B}");
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class)).isNotNull();
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
 
         Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().getId().equals(creature.getId()))
@@ -87,19 +82,24 @@ class GraveEndeavorTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Returning available creature cannot be declined")
-    void returningAvailableCreatureCannotBeDeclined() {
-        GrizzlyBears creature = new GrizzlyBears();
+    @DisplayName("Returning a creature cannot be declined, and the controller picks among several")
+    void returningACreatureCannotBeDeclined() {
+        GrizzlyBears first = new GrizzlyBears();
+        GrizzlyBears second = new GrizzlyBears();
         ReflectionTestUtils.setField(effectHandler, "diceRollService", new FixedDiceRollService(3, 3));
-        harness.setGraveyard(player1, List.of(creature));
+        harness.setGraveyard(player1, List.of(first, second));
         harness.castFromHand(player1, new GraveEndeavor(), "{5}{B}{B}");
         harness.passBothPriorities();
 
-        assertThatThrownBy(() -> harness.handleGraveyardCardChosen(player1, -1))
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of()))
                 .isInstanceOf(IllegalStateException.class);
 
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
+        Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().getId().equals(second.getId()))
+                .findFirst().orElseThrow();
+        assertThat(returned.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(first);
         harness.assertLife(player1, 23);
         harness.assertLife(player2, 17);
     }
@@ -114,7 +114,6 @@ class GraveEndeavorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleListChoice(player1, "1");
-        harness.handleGraveyardCardChosen(player1, 0);
 
         Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()
                 .filter(permanent -> permanent.getCard().getId().equals(creature.getId()))

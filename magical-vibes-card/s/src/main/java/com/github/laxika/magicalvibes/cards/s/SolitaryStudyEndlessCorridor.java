@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.SourceRoomDoorUnlocked;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.ConjureDuplicateOfSourceCardIntoHandEffect;
+import com.github.laxika.magicalvibes.model.effect.ConjureCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.ConjureDestination;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -43,7 +44,7 @@ public class SolitaryStudyEndlessCorridor extends Card {
                 Keyword.FIRST_STRIKE, Subjects.target(), creatureYouControl);
         addTrigger(Triggers.doorUnlocked(1),
                 SequenceEffect.of(
-                        new ConjureDuplicateOfSourceCardIntoHandEffect("YDSK", "4"),
+                        ConjureCardsEffect.duplicateOf(Subjects.source(), ConjureDestination.intoHand()),
                         new QueueReflexiveAbilityEffect(firstStrike)));
     }
 }

@@ -55,6 +55,10 @@ public class ExileTopCardOfOwnLibraryEffectHandler implements NormalEffectHandle
         if (source == null) {
             source = entry.getSourcePermanentSnapshot();
         }
+        if (e.allButBottom() != null) {
+            exileAllButBottom(gameData, entry, e);
+            return;
+        }
         int count = amountEvaluationService.evaluate(gameData, e.count(), AmountContext.forStackEntry(entry, source));
         if (count <= 0) {
             return;
@@ -68,6 +72,34 @@ public class ExileTopCardOfOwnLibraryEffectHandler implements NormalEffectHandle
             for (int i = 0; i < count && !deck.isEmpty(); i++) {
                 exileTopCard(gameData, entry, e, playerId);
             }
+        }
+    }
+
+    /**
+     * "Each player exiles all but the bottom N cards of their library": each named player exiles their library's top
+     * cards until N are left, nothing from a library of N or fewer; one log line per player that exiled any.
+     */
+    private void exileAllButBottom(GameData gameData, StackEntry entry, ExileTopCardOfOwnLibraryEffect e) {
+        for (UUID playerId : subjectResolutionService.players(gameData, entry, e, e.player())) {
+            List<Card> deck = gameData.playerDecks.get(playerId);
+            int toExile = deck == null ? 0 : deck.size() - e.allButBottom();
+            if (toExile <= 0) {
+                continue;
+            }
+            List<Card> exiled = List.copyOf(deck.subList(0, toExile));
+            deck.subList(0, toExile).clear();
+            for (Card card : exiled) {
+                if (e.faceDown()) {
+                    exileService.exileCardFaceDown(gameData, playerId, card, null, playerId);
+                } else {
+                    exileService.exileCard(gameData, playerId, card);
+                }
+            }
+            entry.addToStep(StepKind.EXILE,
+                    StepOutcome.ofObjects(exiled.stream().map(Card::getId).toList(), List.of(playerId)));
+            gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(playerId) + " exiles "
+                    + toExile + " card" + (toExile == 1 ? "" : "s") + " from the top of their library"
+                    + (e.faceDown() ? " face down." : ".")));
         }
     }
 
