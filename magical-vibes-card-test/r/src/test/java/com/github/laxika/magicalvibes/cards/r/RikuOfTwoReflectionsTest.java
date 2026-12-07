@@ -49,7 +49,7 @@ class RikuOfTwoReflectionsTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals("Lightning Bolt"))

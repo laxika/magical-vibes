@@ -57,7 +57,7 @@ class StringOfDisappearancesTest extends BaseCardTest {
         // off the stack until its targets are decided (CR 707.10c).
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player1.getId());
-        assertThat(gd.stagedSpellCopies).singleElement()
+        assertThat(gd.stagedCopies).singleElement()
                 .satisfies(copy -> assertThat(copy.getControllerId()).isEqualTo(player2.getId()));
     }
 

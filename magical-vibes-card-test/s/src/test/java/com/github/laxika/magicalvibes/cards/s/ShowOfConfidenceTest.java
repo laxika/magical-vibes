@@ -57,7 +57,7 @@ class ShowOfConfidenceTest extends BaseCardTest {
         harness.castInstant(player1, 0, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.stack.stream().filter(StackEntry::isCopy)).hasSize(1);
         assertThat(gd.stack.stream().filter(StackEntry::isCopy))
@@ -87,14 +87,14 @@ class ShowOfConfidenceTest extends BaseCardTest {
         harness.castInstant(player1, 0, target.getId());
         harness.castInstant(player1, 0, target.getId());
         harness.passBothPriorities();
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.stack.stream().filter(StackEntry::isCopy)).hasSize(1);
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.stack.stream().filter(StackEntry::isCopy)).hasSize(1);
         resolveAllTriggers();
@@ -112,7 +112,7 @@ class ShowOfConfidenceTest extends BaseCardTest {
 
         harness.castInstant(player1, 0, target.getId());
         harness.passBothPriorities();
-        assertThat(gd.stagedSpellCopies).hasSize(2);
+        assertThat(gd.stagedCopies).hasSize(2);
         harness.handleMayAbilityChosen(player1, false);
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.stack.stream().filter(StackEntry::isCopy)).hasSize(2);
@@ -156,7 +156,7 @@ class ShowOfConfidenceTest extends BaseCardTest {
         harness.castInstant(player1, 0, originalTarget.getId());
         gd.playerBattlefields.get(player1.getId()).remove(originalTarget);
         harness.passBothPriorities();
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, copyTarget.getId());
         assertThat(gd.stack.stream().filter(StackEntry::isCopy)).hasSize(1);

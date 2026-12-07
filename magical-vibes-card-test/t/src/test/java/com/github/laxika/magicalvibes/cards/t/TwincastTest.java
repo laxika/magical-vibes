@@ -256,7 +256,7 @@ class TwincastTest extends BaseCardTest {
 
         GameData gd = harness.getGameData();
         // The copy waits off the stack until its new targets are decided (CR 707.10c).
-        StackEntry copyEntry = gd.stagedSpellCopies.getFirst();
+        StackEntry copyEntry = gd.stagedCopies.getFirst();
         assertThat(copyEntry.getDescription()).isEqualTo("Copy of Boomerang");
         assertThat(copyEntry.getTargetId()).isEqualTo(bearsPermId);
     }
@@ -467,7 +467,7 @@ class TwincastTest extends BaseCardTest {
 
         GameData gd = harness.getGameData();
         // The copy waits off the stack until its new targets are decided (CR 707.10c).
-        StackEntry copyEntry = gd.stagedSpellCopies.getFirst();
+        StackEntry copyEntry = gd.stagedCopies.getFirst();
         assertThat(copyEntry.getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);
         assertThat(copyEntry.getDescription()).isEqualTo("Copy of Boomerang");
     }

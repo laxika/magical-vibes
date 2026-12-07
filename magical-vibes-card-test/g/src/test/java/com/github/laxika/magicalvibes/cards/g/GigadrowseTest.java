@@ -35,7 +35,7 @@ class GigadrowseTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.stagedSpellCopies).hasSize(2);
+        assertThat(gd.stagedCopies).hasSize(2);
         assertThat(gd.pendingMayAbilities).hasSize(2);
 
         harness.handleMayAbilityChosen(player1, false);
@@ -110,7 +110,7 @@ class GigadrowseTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(originalTarget.getCard()));
 
         harness.passBothPriorities();
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, copyTarget.getId());
         resolveAllTriggers();

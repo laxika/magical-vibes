@@ -127,7 +127,7 @@ class RefuseCooperateTest extends BaseCardTest {
         harness.passPriority(player1);
         harness.castAndResolveFlashback(player2, 0, boomerang.getId());
 
-        assertThat(gd.stagedSpellCopies).anySatisfy(se ->
+        assertThat(gd.stagedCopies).anySatisfy(se ->
                 assertThat(se.getDescription()).isEqualTo("Copy of Boomerang"));
         harness.handleMayAbilityChosen(player2, false);
 

@@ -43,7 +43,7 @@ class MirrorSheenTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // The copy waits off the stack until its targets are decided (CR 707.10c).
-        StackEntry copy = gd.stagedSpellCopies.getFirst();
+        StackEntry copy = gd.stagedCopies.getFirst();
         assertThat(copy.isCopy()).isTrue();
         assertThat(copy.getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);
         assertThat(copy.getControllerId()).isEqualTo(player2.getId());
@@ -206,7 +206,7 @@ class MirrorSheenTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // The copy waits off the stack until its targets are decided (CR 707.10c).
-        StackEntry copy = gd.stagedSpellCopies.getFirst();
+        StackEntry copy = gd.stagedCopies.getFirst();
         assertThat(copy.isCopy()).isTrue();
         assertThat(copy.getTargetIds()).containsExactly(player1.getId(), player2.getId(), sentinel.getId());
         harness.handleMayAbilityChosen(player2, true);

@@ -313,7 +313,7 @@ public class MayCopyHandlerService {
 
     /**
      * "You may choose new targets for the copy" of an activated or triggered ability (CR 707.10c). The legal targets
-     * are recomputed for the copy on the stack: from the activated ability {@code retarget} names (Rings of
+     * are recomputed for the copy, which is still staged off the stack: from the activated ability {@code retarget} names (Rings of
      * Brighthearth: its target filter, blocking restriction and modes), else from a synthetic {@link ActivatedAbility}
      * of the copy's own effects and target filter (Strionic Resonator); then the {@link PermanentChoiceContext.SpellRetarget}
      * flow applies the chosen target.
@@ -328,16 +328,11 @@ public class MayCopyHandlerService {
             return;
         }
 
+        // The copy waits off the stack until its targets are decided (CR 707.10c).
         UUID copyCardId = ability.targetCardId();
-        StackEntry copyEntry = null;
-        for (StackEntry se : gameData.stack) {
-            if (se.isIdentifiedBy(copyCardId)) {
-                copyEntry = se;
-                break;
-            }
-        }
+        StackEntry copyEntry = CopySupport.findStagedOrStackEntry(gameData, copyCardId);
         if (copyEntry == null) {
-            log.info("Game {} - Ability copy no longer on stack for retarget", gameData.id);
+            log.info("Game {} - Ability copy no longer staged or on the stack for retarget", gameData.id);
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }

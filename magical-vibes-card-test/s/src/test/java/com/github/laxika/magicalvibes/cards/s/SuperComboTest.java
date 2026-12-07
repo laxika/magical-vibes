@@ -130,7 +130,7 @@ class SuperComboTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // Neither target has another legal choice, so no new-target prompt holds the copies off the stack.
-        assertThat(gd.stagedSpellCopies).isEmpty();
+        assertThat(gd.stagedCopies).isEmpty();
         assertThat(gd.stack.stream().filter(StackEntry::isCopy)).hasSize(2);
         resolveAllTriggers();
     }

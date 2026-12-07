@@ -136,7 +136,7 @@ class AzizaMageTowerCaptainTest extends BaseCardTest {
         assertThat(aziza.isTapped()).isTrue();
         assertThat(first.isTapped()).isTrue();
         assertThat(second.isTapped()).isTrue();
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.stack).hasSize(2);
         assertThat(gd.stack.getLast().isCopy()).isTrue();
@@ -163,7 +163,7 @@ class AzizaMageTowerCaptainTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         tapCreatures(player1, 3);
 
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
     }
 

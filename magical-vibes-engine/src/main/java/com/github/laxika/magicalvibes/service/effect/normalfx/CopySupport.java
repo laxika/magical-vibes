@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyAbilityRetargetEffect;
 import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyTargetActivatedOrTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.EpicEffect;
@@ -125,9 +126,10 @@ public class CopySupport {
      * Creates a copy whose controller may first choose new targets for it (CR 707.10c: once the targets
      * are decided, the copy is put onto the stack with those targets).
      *
-     * <p>With a {@code retargetPrompt} — a {@link CopySpellEffect} prompt naming the copy's id, or the
-     * first {@code PsychicBattleRetargetEffect} prompt of a per-target choice — the copy is staged in
-     * {@link GameData#stagedSpellCopies} instead of entering the stack, and the prompt is queued ahead of
+     * <p>With a {@code retargetPrompt} — a {@link CopySpellEffect} or, for a copy of an activated or triggered
+     * ability, {@link CopyAbilityRetargetEffect} prompt naming the copy's id, or the first
+     * {@code PsychicBattleRetargetEffect} prompt of a per-target choice — the copy is staged in
+     * {@link GameData#stagedCopies} instead of entering the stack, and the prompt is queued ahead of
      * other pending may abilities but after the prompts of copies staged earlier, so copies created
      * together are decided in creation order. {@link #commitDecidedStagedCopies} later puts it onto the
      * stack. Without a prompt the copy is put onto the stack at once. Extra copies from global spell-copy
@@ -135,9 +137,7 @@ public class CopySupport {
      *
      * <p>A staged copy is found through {@link #findStagedOrStackEntry}; code that changes its targets fires no
      * becomes-the-target trigger for it ({@link #isStagedCopy}), because the commit fires them for the final
-     * targets. A "choose new targets" prompt is never queued for a spell copy that is already on the stack.
-     * Copies of activated and triggered abilities are not staged: they are put onto the stack before their
-     * retarget prompt is answered.</p>
+     * targets. A "choose new targets" prompt is never queued for a copy that is already on the stack.</p>
      */
     public void addCopyToStack(GameData gameData, StackEntry copyEntry, boolean applySpellCopyReplacement,
                                PendingMayAbility retargetPrompt) {
@@ -173,7 +173,7 @@ public class CopySupport {
     }
 
     private void stageCopy(GameData gameData, StackEntry copyEntry, PendingMayAbility retargetPrompt) {
-        gameData.stagedSpellCopies.add(copyEntry);
+        gameData.stagedCopies.add(copyEntry);
         int index = 0;
         while (index < gameData.pendingMayAbilities.size()
                 && awaitsStagedCopy(gameData, gameData.pendingMayAbilities.get(index))) {
@@ -183,8 +183,8 @@ public class CopySupport {
     }
 
     private static boolean awaitsStagedCopy(GameData gameData, PendingMayAbility pending) {
-        synchronized (gameData.stagedSpellCopies) {
-            for (StackEntry staged : gameData.stagedSpellCopies) {
+        synchronized (gameData.stagedCopies) {
+            for (StackEntry staged : gameData.stagedCopies) {
                 if (awaitsDecisionFor(pending, staged.getTargetableId())) {
                     return true;
                 }
@@ -195,7 +195,8 @@ public class CopySupport {
 
     private static boolean awaitsDecisionFor(PendingMayAbility pending, UUID copyId) {
         for (CardEffect effect : pending.effects()) {
-            if (effect instanceof CopySpellEffect && copyId.equals(pending.targetCardId())) {
+            if ((effect instanceof CopySpellEffect || effect instanceof CopyAbilityRetargetEffect)
+                    && copyId.equals(pending.targetCardId())) {
                 return true;
             }
             if (effect instanceof PsychicBattleRetargetEffect retarget && copyId.equals(retarget.spellCardId())) {
@@ -205,10 +206,10 @@ public class CopySupport {
         return false;
     }
 
-    /** The staged (not yet on the stack) spell copy with this id, or {@code null}. */
+    /** The staged (not yet on the stack) spell or ability copy with this id, or {@code null}. */
     public static StackEntry findStagedCopy(GameData gameData, UUID copyId) {
-        synchronized (gameData.stagedSpellCopies) {
-            for (StackEntry staged : gameData.stagedSpellCopies) {
+        synchronized (gameData.stagedCopies) {
+            for (StackEntry staged : gameData.stagedCopies) {
                 if (staged.isIdentifiedBy(copyId)) {
                     return staged;
                 }
@@ -217,7 +218,7 @@ public class CopySupport {
         return null;
     }
 
-    /** The staged spell copy with this id, otherwise the stack entry with this targetable id, or {@code null}. */
+    /** The staged copy with this id, otherwise the stack entry with this targetable id, or {@code null}. */
     public static StackEntry findStagedOrStackEntry(GameData gameData, UUID id) {
         StackEntry staged = findStagedCopy(gameData, id);
         if (staged != null) {
@@ -233,35 +234,39 @@ public class CopySupport {
         return null;
     }
 
-    /** Whether this entry is a spell copy still waiting off the stack for its new targets. */
+    /** Whether this entry is a spell or ability copy still waiting off the stack for its new targets. */
     public static boolean isStagedCopy(GameData gameData, StackEntry entry) {
-        synchronized (gameData.stagedSpellCopies) {
-            return gameData.stagedSpellCopies.stream().anyMatch(staged -> staged == entry);
+        synchronized (gameData.stagedCopies) {
+            return gameData.stagedCopies.stream().anyMatch(staged -> staged == entry);
         }
     }
 
     /**
-     * Puts staged spell copies whose targets are decided onto the stack, in creation order, stopping at
-     * the first copy whose prompt or per-target choice is still pending. Each copy enters the stack once,
-     * with its final targets (CR 707.10c); only then do "whenever you copy a spell" triggers and the
-     * becomes-the-target triggers of its final targets (such as ward, CR 702.21a) happen. Called from the
+     * Puts staged spell and ability copies whose targets are decided onto the stack, in creation order,
+     * stopping at the first copy whose prompt or per-target choice is still pending. Each copy enters the
+     * stack once, with its final targets (CR 707.10c); only then do "whenever you copy a spell" triggers and
+     * the becomes-the-target triggers of its final targets (such as ward, CR 702.21a) happen. Called from the
      * input-completion epilogue, so every way a retarget decision can end commits through here.
      */
     public void commitDecidedStagedCopies(GameData gameData) {
-        while (!gameData.stagedSpellCopies.isEmpty()) {
-            StackEntry next = gameData.stagedSpellCopies.getFirst();
+        while (!gameData.stagedCopies.isEmpty()) {
+            StackEntry next = gameData.stagedCopies.getFirst();
             UUID copyId = next.getTargetableId();
             boolean undecided = gameData.pendingMayAbilities.stream()
                     .anyMatch(pending -> awaitsDecisionFor(pending, copyId));
             if (undecided) {
                 return;
             }
-            gameData.stagedSpellCopies.removeFirst();
+            gameData.stagedCopies.removeFirst();
             gameData.stack.add(next);
             if (targetTriggers != null) {
                 gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(new SpellEvent.Copied(next, next.getControllerId())));
                 if (next.getTargetId() != null || !next.getTargetIds().isEmpty()) {
-                    targetTriggers.checkBecomesTargetOfSpellTriggers(gameData, next);
+                    if (StackEntryType.ABILITIES.contains(next.getEntryType())) {
+                        targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData, next);
+                    } else {
+                        targetTriggers.checkBecomesTargetOfSpellTriggers(gameData, next);
+                    }
                 }
             }
         }

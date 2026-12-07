@@ -135,7 +135,7 @@ class ExcavationTechniqueTest extends BaseCardTest {
                 .extracting(PendingInteraction.MayAbilityChoice::playerId)
                 .isEqualTo(player1.getId());
         assertThat(gd.stack).noneMatch(StackEntry::isCopy);
-        assertThat(gd.stagedSpellCopies)
+        assertThat(gd.stagedCopies)
                 .extracting(StackEntry::getControllerId)
                 .as("The opponent's copy is created only after the caster's copy has its targets")
                 .containsExactly(player1.getId());

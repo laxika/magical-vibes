@@ -99,7 +99,7 @@ class WanderingArchaicTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         // The copy waits off the stack until its targets are decided (CR 707.10c).
-        assertThat(gd.stagedSpellCopies).anyMatch(StackEntry::isCopy);
+        assertThat(gd.stagedCopies).anyMatch(StackEntry::isCopy);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)
                 .playerId()).isEqualTo(player1.getId());
         harness.handleMayAbilityChosen(player1, false);

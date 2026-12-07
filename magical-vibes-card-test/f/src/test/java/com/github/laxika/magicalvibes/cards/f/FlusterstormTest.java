@@ -94,7 +94,7 @@ class FlusterstormTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // The copies wait off the stack until their targets are decided (CR 707.10c).
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
     }
 
     @Test
@@ -136,7 +136,7 @@ class FlusterstormTest extends BaseCardTest {
 
         GameData gameData = harness.getGameData();
         // The copies wait off the stack until their targets are decided (CR 707.10c).
-        assertThat(gameData.stagedSpellCopies).hasSize(3);
+        assertThat(gameData.stagedCopies).hasSize(3);
     }
 
     @Test

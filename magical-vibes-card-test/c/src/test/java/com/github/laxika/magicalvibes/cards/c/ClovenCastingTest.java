@@ -31,7 +31,7 @@ class ClovenCastingTest extends BaseCardTest {
     /** Terminate spells on the stack plus copies still waiting off the stack for their new targets (CR 707.10c). */
     private long terminateCount() {
         return gd.stack.stream().filter(e -> e.getCard().getName().equals("Terminate")).count()
-                + gd.stagedSpellCopies.stream().filter(e -> e.getCard().getName().equals("Terminate")).count();
+                + gd.stagedCopies.stream().filter(e -> e.getCard().getName().equals("Terminate")).count();
     }
 
     @Test
@@ -143,7 +143,7 @@ class ClovenCastingTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.stack.stream().filter(e -> e.getCard().getName().equals("Maelstrom Pulse")).count()
-                + gd.stagedSpellCopies.stream().filter(e -> e.getCard().getName().equals("Maelstrom Pulse")).count())
+                + gd.stagedCopies.stream().filter(e -> e.getCard().getName().equals("Maelstrom Pulse")).count())
                 .isEqualTo(2);
         // Still resolving while the copy's new targets are asked (CR 608.2n), it has left once they are decided.
         assertThat(hasClovenTrigger()).isTrue();

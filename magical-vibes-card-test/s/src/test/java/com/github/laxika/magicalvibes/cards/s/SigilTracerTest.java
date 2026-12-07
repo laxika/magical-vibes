@@ -145,7 +145,7 @@ class SigilTracerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // The copy waits off the stack until its targets are decided (CR 707.10c).
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
         harness.handleMayAbilityChosen(player2, true);
         harness.handlePermanentChosen(player2, newTarget.getId());
         harness.passBothPriorities();

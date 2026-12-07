@@ -214,7 +214,7 @@ class RalCracklingWitTest extends BaseCardTest {
         harness.castInstant(player1, 0, creature.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.stack.stream().filter(StackEntry::isCopy)).hasSize(1);
         resolveAllTriggers();

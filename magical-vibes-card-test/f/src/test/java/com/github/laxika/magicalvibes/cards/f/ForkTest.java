@@ -43,7 +43,7 @@ class ForkTest extends BaseCardTest {
         harness.passBothPriorities();
 
         GameData gameData = harness.getGameData();
-        StackEntry copy = gameData.stagedSpellCopies.getFirst();
+        StackEntry copy = gameData.stagedCopies.getFirst();
         assertThat(copy.isCopy()).isTrue();
         assertThat(copy.getCard().getColors()).containsExactly(CardColor.RED);
         assertThat(copy.getTargetId()).isEqualTo(firstTarget.getId());
@@ -187,7 +187,7 @@ class ForkTest extends BaseCardTest {
         harness.castInstant(player2, 0, bolt.getId());
         harness.passPriority(player2);
         harness.castAndResolveInstant(player1, 0, leak.getId());
-        StackEntry copy = gd.stagedSpellCopies.getFirst();
+        StackEntry copy = gd.stagedCopies.getFirst();
         assertThat(copy.isCopy()).isTrue();
 
         harness.handleMayAbilityChosen(player1, true);
@@ -222,7 +222,7 @@ class ForkTest extends BaseCardTest {
         StackEntry copy = gd.stack.getLast();
         assertThat(copy.isCopy()).isTrue();
         assertThat(copy.getTargetId()).isEqualTo(target.getId());
-        assertThat(gd.stagedSpellCopies).isEmpty();
+        assertThat(gd.stagedCopies).isEmpty();
     }
 
     @Test

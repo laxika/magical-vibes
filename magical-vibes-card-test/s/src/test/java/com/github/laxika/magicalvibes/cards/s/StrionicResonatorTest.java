@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.a.ArmoredArmadillo;
 import com.github.laxika.magicalvibes.cards.b.BogardanHellkite;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HangarbackWalker;
@@ -8,8 +9,10 @@ import com.github.laxika.magicalvibes.cards.t.TrialOfZeal;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -25,7 +28,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({StrionicResonator.class, TrialOfZeal.class, LlanowarElves.class, GrizzlyBears.class,
-        Shock.class, BogardanHellkite.class, StaffOfTheFlameMagus.class, HangarbackWalker.class})
+        Shock.class, BogardanHellkite.class, StaffOfTheFlameMagus.class, HangarbackWalker.class,
+        ArmoredArmadillo.class})
 class StrionicResonatorTest extends BaseCardTest {
 
     private Permanent addReadyResonator() {
@@ -137,6 +141,99 @@ class StrionicResonatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The copy goes onto the stack only once its controller has decided its target")
+    void copyEntersTheStackOnlyOnceItsTargetIsDecided() {
+        addReadyResonator();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(new TrialOfZeal()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castEnchantment(player1, 0, player2.getId());
+        harness.passBothPriorities();
+
+        UUID triggerId = gd.stack.getLast().getTargetableId();
+        harness.activateAbility(player1, findBattlefieldIndex(player1, "Strionic Resonator"), null, triggerId);
+        harness.passBothPriorities();
+
+        // CR 707.10c: the copy is put onto the stack once its targets are decided.
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.stack).noneMatch(StackEntry::isCopy);
+        assertThat(gd.stagedCopies).hasSize(1);
+
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stagedCopies).isEmpty();
+        StackEntry copy = gd.stack.getLast();
+        assertThat(copy.isCopy()).isTrue();
+        assertThat(copy.getTargetId()).isEqualTo(player2.getId());
+    }
+
+    @Test
+    @DisplayName("Ward of the original target does not trigger for a copy retargeted away from it")
+    void wardDoesNotTriggerForTheCopysAbandonedTarget() {
+        addReadyResonator();
+        Permanent armadillo = harness.addToBattlefieldAndReturn(player2, new ArmoredArmadillo());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(new TrialOfZeal()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castEnchantment(player1, 0, armadillo.getId());
+        harness.passBothPriorities();
+        assertThat(wardTriggersOf(armadillo)).isEqualTo(1);
+
+        UUID triggerId = gd.stack.stream()
+                .filter(entry -> entry.getCard().getName().equals("Trial of Zeal"))
+                .findFirst().orElseThrow().getTargetableId();
+        harness.activateAbility(player1, findBattlefieldIndex(player1, "Strionic Resonator"), null, triggerId);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        // The copy never targets the ward creature (CR 707.10c), so only the original's ward trigger exists.
+        assertThat(wardTriggersOf(armadillo)).isEqualTo(1);
+        StackEntry copy = gd.stack.getLast();
+        assertThat(copy.isCopy()).isTrue();
+        assertThat(copy.getTargetId()).isEqualTo(bears.getId());
+    }
+
+    @Test
+    @DisplayName("Ward of the original target triggers again for a copy that keeps targeting it")
+    void wardTriggersForTheCopyThatKeepsItsTarget() {
+        addReadyResonator();
+        Permanent armadillo = harness.addToBattlefieldAndReturn(player2, new ArmoredArmadillo());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(new TrialOfZeal()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castEnchantment(player1, 0, armadillo.getId());
+        harness.passBothPriorities();
+
+        UUID triggerId = gd.stack.stream()
+                .filter(entry -> entry.getCard().getName().equals("Trial of Zeal"))
+                .findFirst().orElseThrow().getTargetableId();
+        harness.activateAbility(player1, findBattlefieldIndex(player1, "Strionic Resonator"), null, triggerId);
+        harness.passBothPriorities();
+        assertThat(wardTriggersOf(armadillo)).isEqualTo(1);
+
+        harness.handleMayAbilityChosen(player1, false);
+
+        // The copy enters the stack targeting the ward creature, which becomes its target (CR 702.21a).
+        assertThat(wardTriggersOf(armadillo)).isEqualTo(2);
+        assertThat(gd.stack.get(gd.stack.size() - 2).isCopy()).isTrue();
+    }
+
+    private long wardTriggersOf(Permanent permanent) {
+        return gd.stack.stream()
+                .filter(entry -> entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY)
+                .filter(entry -> entry.getCard().getId().equals(permanent.getCard().getId()))
+                .count();
+    }
+
+    @Test
     @DisplayName("Cannot target an opponent's triggered ability")
     void cannotTargetOpponentTrigger() {
         addReadyResonator();
@@ -176,6 +273,7 @@ class StrionicResonatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Offers each target of a copied divided-damage trigger to change, with the copy off the stack meanwhile")
     void offersNewTargetsForCopiedDividedDamageTrigger() {
         addReadyResonator();
         harness.forceActivePlayer(player1);
@@ -192,13 +290,18 @@ class StrionicResonatorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        assertThat(gd.stack).noneMatch(StackEntry::isCopy);
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        // CR 707.10c: the copy is still off the stack while its new targets are chosen one at a time.
+        assertThat(gd.stack).noneMatch(StackEntry::isCopy);
+        assertThat(gd.stagedCopies).hasSize(1);
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
     }
 
     @Test
+    @DisplayName("Copies an untargeted trigger without asking for new targets")
     void copiesUntargetedTriggerWithoutRequestingNewTargets() {
         Permanent resonator = addReadyResonator();
         harness.addToBattlefield(player1, new StaffOfTheFlameMagus());
@@ -224,6 +327,7 @@ class StrionicResonatorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be activated without {2}")
     void cannotActivateWithoutTwoMana() {
         Permanent resonator = addReadyResonator();
         harness.addToBattlefield(player1, new StaffOfTheFlameMagus());

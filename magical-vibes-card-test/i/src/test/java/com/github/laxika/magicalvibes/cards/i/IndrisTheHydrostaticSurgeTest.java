@@ -50,7 +50,7 @@ class IndrisTheHydrostaticSurgeTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         // The copies wait off the stack until their targets are decided (CR 707.10c).
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
     }
 
     @Test

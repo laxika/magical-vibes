@@ -67,7 +67,7 @@ class ReapingTheGravesTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // The copies wait off the stack until their targets are decided (CR 707.10c).
-        assertThat(gd.stagedSpellCopies).hasSize(2);
+        assertThat(gd.stagedCopies).hasSize(2);
     }
 
     @Test

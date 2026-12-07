@@ -61,7 +61,7 @@ class MirariTest extends BaseCardTest {
         // The copy waits off the stack until its new targets are decided (CR 707.10c).
         assertThat(gd.stack.stream()
                 .filter(entry -> entry.getEntryType() == StackEntryType.INSTANT_SPELL).count()
-                + gd.stagedSpellCopies.stream()
+                + gd.stagedCopies.stream()
                 .filter(entry -> entry.getEntryType() == StackEntryType.INSTANT_SPELL).count())
                 .isEqualTo(2);
     }

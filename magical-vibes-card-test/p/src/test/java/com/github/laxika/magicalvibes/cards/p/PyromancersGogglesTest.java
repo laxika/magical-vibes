@@ -62,7 +62,7 @@ class PyromancersGogglesTest extends BaseCardTest {
         long boltCount = gd.stack.stream()
                 .filter(e -> e.getCard().getName().equals("Lightning Bolt"))
                 .count()
-                + gd.stagedSpellCopies.stream()
+                + gd.stagedCopies.stream()
                 .filter(e -> e.getCard().getName().equals("Lightning Bolt"))
                 .count();
         assertThat(boltCount).isGreaterThanOrEqualTo(2);

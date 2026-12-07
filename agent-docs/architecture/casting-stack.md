@@ -122,8 +122,8 @@ A floating effect labelled with the resolving entry's card while that entry's so
 Owner: `GameData.addFloatingEffect`.
 Why: the label reaches every player through modifier lines and prompts.
 
-### Spell copies choose targets before entering the stack (CR 707.10c)
-A copy with a retarget prompt waits in `GameData.stagedSpellCopies`; copy and becomes-the-target triggers fire only when it is committed with its final targets. Ability copies are not staged.
+### Spell and ability copies choose targets before entering the stack (CR 707.10c)
+A spell or ability copy with a retarget prompt waits in `GameData.stagedCopies`; copy and becomes-the-target triggers fire only when it is committed with its final targets.
 Owner: `CopySupport` (`addCopyToStack`, `commitDecidedStagedCopies`).
 Why: ward sees only the final targets.
 

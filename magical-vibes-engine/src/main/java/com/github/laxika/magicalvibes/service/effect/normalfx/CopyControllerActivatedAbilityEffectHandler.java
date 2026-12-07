@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.CopyAbilityRetargetEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyControllerActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +33,7 @@ public class CopyControllerActivatedAbilityEffectHandler implements NormalEffect
     private final GameLogService gameLogService;
     private final CopySupport copySupport;
     private final PsychicBattleSupport psychicBattleSupport;
+    private final TargetTriggers targetTriggers;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -47,9 +49,11 @@ public class CopyControllerActivatedAbilityEffectHandler implements NormalEffect
     /**
      * Puts a copy of {@code original} on the stack under {@code copyControllerId}'s control with every decision made
      * for the original: its targets and their groups, X, the objects used to pay its costs (the convoking creatures,
-     * the permanent tapped or chosen for it), its source as it last existed (CR 707.10). Its controller may then choose
-     * new targets for it (CR 707.10c): one prompt for a single target, else each target in turn. Nothing is copied
-     * when {@code original} is missing or can't be copied.
+     * the permanent tapped or chosen for it), its source as it last existed (CR 707.10). Its controller may first
+     * choose new targets for it (CR 707.10c): one prompt for a single target, else each target in turn. A copy with
+     * such a prompt waits off the stack until its targets are decided ({@link CopySupport#addCopyToStack}); one put on
+     * the stack at once makes its targets the targets of an ability its controller controls. Nothing is copied when
+     * {@code original} is missing or can't be copied.
      *
      * @param entry   the resolving spell or ability that copies; its card is the source of the retarget prompt
      * @param ability the activated ability {@code original} was activated from, when known, for the retarget prompt's
@@ -67,33 +71,47 @@ public class CopyControllerActivatedAbilityEffectHandler implements NormalEffect
         StackEntry copyEntry = copySupport.createCopyStackEntry(original, copyCard, copyControllerId,
                 original.getTargetId());
 
-        copySupport.addCopyToStack(gameData, copyEntry);
+        PendingMayAbility retargetPrompt = retargetPrompt(gameData, entry, original, copyEntry, copyControllerId,
+                ability);
+        copySupport.addCopyToStack(gameData, copyEntry, retargetPrompt);
 
         gameLogService.append(gameData, GameLog.text("A copy of "
                 + FaceDownVisibility.descriptionShownTo(gameData, original, null) + " is created."));
         log.info("Game {} - copy of {} created", gameData.id, original.getDescription());
 
+        if (retargetPrompt == null && !copyEntry.isNonTargeting()
+                && (copyEntry.getTargetId() != null || !copyEntry.getTargetIds().isEmpty())) {
+            targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData, copyEntry);
+        }
+    }
+
+    /**
+     * The "choose new targets" prompt for {@code copyEntry}: the first per-target prompt of a copy with several targets
+     * (or declared target groups), else the single-target prompt; {@code null} for a copy without targets or whose
+     * targets can't change.
+     */
+    private PendingMayAbility retargetPrompt(GameData gameData, StackEntry entry, StackEntry original,
+                                             StackEntry copyEntry, UUID copyControllerId, ActivatedAbility ability) {
         if (original.isNonTargeting()) {
-            return;
+            return null;
         }
         boolean singleTarget = original.getTargetId() != null
                 && (original.getTargetIds() == null || original.getTargetIds().size() <= 1)
                 && (ability == null || !ability.isMultiTarget());
         if (psychicBattleSupport.targetIds(copyEntry).size() > 1
                 || !singleTarget && !copyEntry.getDeclaredTargetIds().isEmpty()) {
-            psychicBattleSupport.queueNextChoice(gameData, entry.getCard(), copyControllerId,
-                    copyEntry.getTargetableId(), 0, null);
-            return;
+            return psychicBattleSupport.nextChoicePrompt(gameData, entry.getCard(), copyControllerId, copyEntry);
         }
-        if (singleTarget) {
-            gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                    entry.getCard(),
-                    copyControllerId,
-                    List.of(new CopyAbilityRetargetEffect(ability)),
-                    "Choose a new target for the copy of "
-                            + FaceDownVisibility.descriptionShownTo(gameData, original, copyControllerId)
-                            + "'s ability?",
-                    copyEntry.getTargetableId()));
+        if (!singleTarget) {
+            return null;
         }
+        return new PendingMayAbility(
+                entry.getCard(),
+                copyControllerId,
+                List.of(new CopyAbilityRetargetEffect(ability)),
+                "Choose a new target for the copy of "
+                        + FaceDownVisibility.descriptionShownTo(gameData, original, copyControllerId)
+                        + "'s ability?",
+                copyEntry.getTargetableId());
     }
 }

@@ -63,7 +63,7 @@ class PyromancerAscensionTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
 
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.stack.stream().filter(entry -> entry.getCard().getName().equals("Burst Lightning")).count())
@@ -82,7 +82,7 @@ class PyromancerAscensionTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.stack.stream().filter(entry -> entry.getCard().getName().equals("Burst Lightning")).count())

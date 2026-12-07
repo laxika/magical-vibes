@@ -189,9 +189,9 @@ public class PermanentChoiceSpellHandlerService {
             gameLogService.append(gameData, GameLog.text(logMsg));
             log.info("Game {} - {} retargeted to {}", gameData.id, spellName, targetName);
 
-            // Check becomes-target triggers for the new target (e.g. Livewire Lash). A spell copy still
-            // choosing its targets makes them targets only when CopySupport.commitDecidedStagedCopies puts
-            // it onto the stack with all of them decided (CR 707.10c).
+            // Check becomes-target triggers for the new target (e.g. Livewire Lash). A spell or ability copy
+            // still choosing its targets makes them targets only when CopySupport.commitDecidedStagedCopies
+            // puts it onto the stack with all of them decided (CR 707.10c).
             fireBecomesTargetTriggersUnlessStaged(gameData, targetSpell);
             if (gameData.interaction.isAwaitingInput()) return;
             if (retarget.chooseEachTarget() && retarget.targetIndex() != null

@@ -148,7 +148,7 @@ public class InputCompletionService {
         if (gameData.waitingForSubgame) return;
         if (gameData.status == GameStatus.FINISHED) return;
         if (gameData.interaction.isAwaitingInput()) return;
-        // Every way a spell copy's "choose new targets" decision ends reaches this epilogue; a copy whose
+        // Every way a copy's "choose new targets" decision ends reaches this epilogue; a copy whose
         // targets are now decided goes onto the stack here (CR 707.10c).
         if (copySupport != null) {
             copySupport.commitDecidedStagedCopies(gameData);

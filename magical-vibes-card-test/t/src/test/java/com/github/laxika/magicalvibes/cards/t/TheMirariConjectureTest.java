@@ -269,7 +269,7 @@ class TheMirariConjectureTest extends BaseCardTest {
         long spellCount = gd.stack.stream()
                 .filter(e -> e.getCard().getName().equals("Lightning Bolt"))
                 .count()
-                + gd.stagedSpellCopies.stream()
+                + gd.stagedCopies.stream()
                 .filter(e -> e.getCard().getName().equals("Lightning Bolt"))
                 .count();
         assertThat(spellCount).isGreaterThanOrEqualTo(2);

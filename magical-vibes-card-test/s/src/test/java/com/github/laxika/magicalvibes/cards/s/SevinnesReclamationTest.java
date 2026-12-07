@@ -61,7 +61,7 @@ class SevinnesReclamationTest extends BaseCardTest {
 
         GameData gameData = harness.getGameData();
         // The copy waits off the stack until its targets are decided (CR 707.10c).
-        StackEntry copy = gameData.stagedSpellCopies.getFirst();
+        StackEntry copy = gameData.stagedCopies.getFirst();
         assertThat(copy.isCopy()).isTrue();
         assertThat(copy.getControllerId()).isEqualTo(player1.getId());
         assertThat(copy.getTargetId()).isEqualTo(bears.getId());

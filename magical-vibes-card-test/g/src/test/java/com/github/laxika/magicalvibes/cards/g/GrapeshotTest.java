@@ -47,7 +47,7 @@ class GrapeshotTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // The copies wait off the stack until their targets are decided (CR 707.10c).
-        assertThat(gd.stagedSpellCopies).hasSize(2);
+        assertThat(gd.stagedCopies).hasSize(2);
     }
 
     @Test
@@ -61,7 +61,7 @@ class GrapeshotTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // The copies wait off the stack until their targets are decided (CR 707.10c).
-        assertThat(gd.stagedSpellCopies).hasSize(2);
+        assertThat(gd.stagedCopies).hasSize(2);
         harness.handleMayAbilityChosen(player1, false);
         harness.handleMayAbilityChosen(player1, false);
         resolveAllTriggers();
@@ -80,7 +80,7 @@ class GrapeshotTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // The copies wait off the stack until their targets are decided (CR 707.10c).
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player1.getId());
         resolveAllTriggers();
@@ -99,7 +99,7 @@ class GrapeshotTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // The copies wait off the stack until their targets are decided (CR 707.10c).
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
         harness.handleMayAbilityChosen(player1, false);
         resolveAllTriggers();
 

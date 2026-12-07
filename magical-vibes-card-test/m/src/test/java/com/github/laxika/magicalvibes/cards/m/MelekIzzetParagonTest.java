@@ -32,7 +32,7 @@ class MelekIzzetParagonTest extends BaseCardTest {
 
         // The copy waits off the stack until its targets are decided (CR 707.10c).
         assertThat(boltsOnStack()).isEqualTo(1);
-        assertThat(gd.stagedSpellCopies).singleElement()
+        assertThat(gd.stagedCopies).singleElement()
                 .satisfies(copy -> assertThat(copy.getCard().getName()).isEqualTo("Lightning Bolt"));
     }
 

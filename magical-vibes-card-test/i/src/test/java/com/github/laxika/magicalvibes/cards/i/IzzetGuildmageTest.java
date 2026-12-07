@@ -36,7 +36,7 @@ class IzzetGuildmageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // The copy waits off the stack until its targets are decided (CR 707.10c).
-        assertThat(gd.stagedSpellCopies)
+        assertThat(gd.stagedCopies)
                 .singleElement()
                 .satisfies(copy -> {
                     assertThat(copy.getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);

@@ -43,7 +43,7 @@ class ShikoAndNarsetUnifiedTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.castAndResolveInstant(player1, 0, player2.getId());
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.stack).anyMatch(StackEntry::isCopy);
         harness.passBothPriorities();
@@ -62,7 +62,7 @@ class ShikoAndNarsetUnifiedTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.castAndResolveInstant(player1, 0, player2.getId());
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player1.getId());
         assertThat(gd.stack).anyMatch(StackEntry::isCopy);
@@ -179,7 +179,7 @@ class ShikoAndNarsetUnifiedTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Lightning Bolt");
 
         harness.passBothPriorities();
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.stack).anyMatch(StackEntry::isCopy);
         harness.passBothPriorities();
@@ -199,7 +199,7 @@ class ShikoAndNarsetUnifiedTest extends BaseCardTest {
 
         harness.castEnchantment(player1, 0, shiko.getId());
         harness.passBothPriorities();
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.stack).anyMatch(StackEntry::isCopy);
         harness.passBothPriorities();
@@ -224,7 +224,7 @@ class ShikoAndNarsetUnifiedTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, target.getId());
 
         harness.castAndResolveInstant(player1, 0, target.getId());
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.stack).anyMatch(StackEntry::isCopy);
         harness.passBothPriorities();
@@ -256,7 +256,7 @@ class ShikoAndNarsetUnifiedTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Lightning Bolt");
 
         harness.passBothPriorities();
-        assertThat(gd.stagedSpellCopies).hasSize(1);
+        assertThat(gd.stagedCopies).hasSize(1);
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.stack).anyMatch(StackEntry::isCopy);
         harness.passBothPriorities();

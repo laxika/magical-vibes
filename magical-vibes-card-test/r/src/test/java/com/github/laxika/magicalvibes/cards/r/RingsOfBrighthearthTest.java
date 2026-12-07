@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.a.ArmoredArmadillo;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.h.HordeOfNotions;
@@ -10,7 +11,10 @@ import com.github.laxika.magicalvibes.cards.s.StreetWraith;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -22,7 +26,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({RingsOfBrighthearth.class, ProdigalPyromancer.class, LlanowarElves.class,
+@CardUsed({RingsOfBrighthearth.class, ProdigalPyromancer.class, LlanowarElves.class, ArmoredArmadillo.class,
         MoongloveExtract.class, HordeOfNotions.class, ImpelledGiant.class, HillGiant.class, Smokebraider.class, StreetWraith.class})
 class RingsOfBrighthearthTest extends BaseCardTest {
 
@@ -99,6 +103,59 @@ class RingsOfBrighthearthTest extends BaseCardTest {
         // Copy killed the 1/1; the original ability still hit player2 for 1.
         harness.assertInGraveyard(player2, "Llanowar Elves");
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(19);
+    }
+
+    @Test
+    @DisplayName("The copy goes onto the stack only once its controller has decided its target")
+    void copyEntersTheStackOnlyOnceItsTargetIsDecided() {
+        harness.addToBattlefield(player1, new RingsOfBrighthearth());
+        addCreatureReady(player1, new ProdigalPyromancer());
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        int pyroIndex = gd.playerBattlefields.get(player1.getId()).size() - 1;
+        harness.activateAbility(player1, pyroIndex, null, player2.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        // CR 707.10c: the copy is put onto the stack once its targets are decided.
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.stack).noneMatch(StackEntry::isCopy);
+        assertThat(gd.stagedCopies).hasSize(1);
+
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stagedCopies).isEmpty();
+        StackEntry copy = gd.stack.getLast();
+        assertThat(copy.isCopy()).isTrue();
+        assertThat(copy.getTargetId()).isEqualTo(player2.getId());
+    }
+
+    @Test
+    @DisplayName("Ward of a creature the copy is retargeted onto triggers once the copy is on the stack")
+    void wardTriggersForTheCopysNewTarget() {
+        harness.addToBattlefield(player1, new RingsOfBrighthearth());
+        addCreatureReady(player1, new ProdigalPyromancer());
+        harness.addMana(player1, ManaColor.RED, 2);
+        Permanent armadillo = harness.addToBattlefieldAndReturn(player2, new ArmoredArmadillo());
+
+        int pyroIndex = gd.playerBattlefields.get(player1.getId()).size() - 1;
+        harness.activateAbility(player1, pyroIndex, null, player2.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, armadillo.getId());
+
+        // The ward trigger (CR 702.21a) is put onto the stack above the copy that now targets the creature.
+        assertThat(wardTriggersOf(armadillo)).isEqualTo(1);
+        assertThat(gd.stack.get(gd.stack.size() - 2).isCopy()).isTrue();
+        assertThat(gd.stack.get(gd.stack.size() - 2).getTargetId()).isEqualTo(armadillo.getId());
+    }
+
+    private long wardTriggersOf(Permanent permanent) {
+        return gd.stack.stream()
+                .filter(entry -> entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY)
+                .filter(entry -> entry.getCard().getId().equals(permanent.getCard().getId()))
+                .count();
     }
 
     @Test

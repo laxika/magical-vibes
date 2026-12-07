@@ -42,7 +42,7 @@ class LeapOfFlameTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.stagedSpellCopies).hasSize(2);
+        assertThat(gd.stagedCopies).hasSize(2);
         assertThat(gd.pendingMayAbilities).hasSize(2);
 
         harness.handleMayAbilityChosen(player1, false);
