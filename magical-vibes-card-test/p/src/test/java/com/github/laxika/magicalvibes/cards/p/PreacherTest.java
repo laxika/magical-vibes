@@ -25,7 +25,7 @@ class PreacherTest extends BaseCardTest {
         Permanent ownCreature = addCreatureReady(player1, new CarnivorousPlant());
         Permanent opponentCreature = addCreatureReady(player2, new CarnivorousPlant());
 
-        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.activateAbility(player1, 0, null, null);
 
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
@@ -45,11 +45,12 @@ class PreacherTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("The ability cannot target its controller as the chosen opponent")
-    void chosenPlayerMustBeAnOpponent() {
+    @DisplayName("The ability cannot be activated when no opponent controls a creature")
+    void cannotActivateWithoutAnOpponentCreature() {
         addCreatureReady(player1, new Preacher());
+        addCreatureReady(player1, new CarnivorousPlant());
 
-        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, player1.getId()))
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -59,7 +60,7 @@ class PreacherTest extends BaseCardTest {
         Permanent preacher = addCreatureReady(player1, new Preacher());
         Permanent plant = addCreatureReady(player2, new CarnivorousPlant());
 
-        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.activateAbility(player1, 0, null, null);
         harness.handlePermanentChosen(player2, plant.getId());
         preacher.untap();
         preacher.tap();
@@ -75,7 +76,7 @@ class PreacherTest extends BaseCardTest {
         Permanent preacher = addCreatureReady(player1, new Preacher());
         Permanent plant = addCreatureReady(player2, new CarnivorousPlant());
 
-        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.activateAbility(player1, 0, null, null);
         harness.handlePermanentChosen(player2, plant.getId());
         harness.passBothPriorities();
 
@@ -88,11 +89,12 @@ class PreacherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Control is kept while Preacher is left tapped during its controller's untap step")
     void mayChooseNotToUntap() {
         Permanent preacher = addCreatureReady(player1, new Preacher());
         Permanent plant = addCreatureReady(player2, new CarnivorousPlant());
 
-        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.activateAbility(player1, 0, null, null);
         harness.handlePermanentChosen(player2, plant.getId());
         harness.passBothPriorities();
 
@@ -107,12 +109,13 @@ class PreacherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent with shroud can still choose the creature, as no player is targeted")
     void opponentWithShroudCanStillChooseTheCreatureTarget() {
         addCreatureReady(player1, new Preacher());
         Permanent plant = addCreatureReady(player2, new CarnivorousPlant());
         harness.addToBattlefield(player2, new IvoryMask());
 
-        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.activateAbility(player1, 0, null, null);
         harness.handlePermanentChosen(player2, plant.getId());
         harness.passBothPriorities();
 
@@ -121,11 +124,12 @@ class PreacherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("No control is gained if Preacher leaves the battlefield before the ability resolves")
     void noControlIsGainedIfPreacherLeavesBeforeResolution() {
         Permanent preacher = addCreatureReady(player1, new Preacher());
         Permanent plant = addCreatureReady(player2, new CarnivorousPlant());
 
-        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.activateAbility(player1, 0, null, null);
         harness.handlePermanentChosen(player2, plant.getId());
         preacher.setMarkedDamage(1);
         harness.runStateBasedActions();
@@ -136,11 +140,12 @@ class PreacherTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Control ends when Preacher leaves the battlefield")
     void controlEndsWhenPreacherLeavesTheBattlefield() {
         Permanent preacher = addCreatureReady(player1, new Preacher());
         Permanent plant = addCreatureReady(player2, new CarnivorousPlant());
 
-        harness.activateAbility(player1, 0, null, player2.getId());
+        harness.activateAbility(player1, 0, null, null);
         harness.handlePermanentChosen(player2, plant.getId());
         harness.passBothPriorities();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(plant);

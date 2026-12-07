@@ -496,7 +496,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   NEXT_OPPONENT)` for "starting with the next opponent in turn order", Manifold Insights, Rejoin the Fight, entry 16 C47;
   `.withCardTypesAmongThemAtLeast(n)`: "any number of cards from your graveyard with four or more card types among them", an
   `upTo` answer short of n card types is asked again and nothing is asked when all the cards offered have fewer, Winter, entry 16
-  C121) records CHOOSE over cards;
+  C121; `.offeringChosenAgain()` on a required `oneOfEach`: a card chosen for one quality is offered again for the next, one card
+  standing for each of its qualities, Noxious Vapors' "chooses one card of each color", entry 16 C123) records CHOOSE over cards;
   "target player [verb]s a card from their graveyard" is `cardsInGraveyards(targetPlayer(), filter)` (it declares the target) with
   `.by(targetPlayerDeclaredElsewhere())`, "that player may ..." `upTo` 1, and "if they don't" `NotCondition(HappenedThisWay.exiled())`
   after the verb (Gravestorm, Web of Inertia; entry 16 C25);

@@ -119,6 +119,79 @@ class ChooseCardEffectHandlerTest {
     }
 
     @Nested
+    @DisplayName("A required choice for each quality offering a chosen card again")
+    class OfferedAgain {
+
+        private final CardPredicate black = new CardTypePredicate(CardType.INSTANT);
+        private final CardPredicate red = new CardTypePredicate(CardType.SORCERY);
+        private final Card both = card("Both");
+        private final Card other = card("Other");
+
+        private ChooseCardEffect choice() {
+            return ChooseCardEffect.oneOfEach(Subjects.revealedThisWay(),
+                    new ChooseCardEffect.Each(black, "a black card"), new ChooseCardEffect.Each(red, "a red card"));
+        }
+
+        private void candidates(ChooseCardEffect choose) {
+            when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class), eq(choose.cards())))
+                    .thenReturn(List.of(new LocatedCard(both, Zone.LIBRARY, otherId),
+                            new LocatedCard(other, Zone.LIBRARY, otherId)));
+            when(subjectResolutionService.player(gd, entry, choose, choose.chooser())).thenReturn(otherId);
+            when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(CardPredicate.class), any(),
+                    eq(gd), eq(otherId))).thenReturn(true);
+        }
+
+        @Test
+        @DisplayName("Offers the card chosen for one quality again for the next, and records it once")
+        void offersTheChosenCardAgain() {
+            ChooseCardEffect choose = choice().offeringChosenAgain();
+            candidates(choose);
+
+            handler.resolve(gd, entry, choose);
+            verify(playerInputService).beginMultiGraveyardChoice(gd, otherId, List.of(both, other), 1, 1,
+                    "Choose a black card.");
+
+            gd.graveyardTargetOperation.chooseCardAnswer = List.of(both.getId());
+            handler.resolve(gd, entry, choose);
+            verify(playerInputService).beginMultiGraveyardChoice(gd, otherId, List.of(both, other), 1, 1,
+                    "Choose a red card.");
+
+            gd.graveyardTargetOperation.chooseCardAnswer = List.of(both.getId());
+            handler.resolve(gd, entry, choose);
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(both.getId());
+        }
+
+        @Test
+        @DisplayName("Without the option, the card left for the next quality is taken unasked")
+        void withoutTheOptionTheChosenCardIsNotOfferedAgain() {
+            ChooseCardEffect choose = choice();
+            candidates(choose);
+
+            handler.resolve(gd, entry, choose);
+            gd.graveyardTargetOperation.chooseCardAnswer = List.of(both.getId());
+            handler.resolve(gd, entry, choose);
+
+            verify(playerInputService, never()).beginMultiGraveyardChoice(gd, otherId, List.of(both, other), 1, 1,
+                    "Choose a red card.");
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactlyInAnyOrder(both.getId(), other.getId());
+        }
+
+        @Test
+        @DisplayName("Only a required choice for each of several qualities offers a chosen card again")
+        void onlyARequiredChoiceForEachQualityOffersAgain() {
+            assertThatThrownBy(() -> ChooseCardEffect.upToOneOfEach(Subjects.revealedThisWay(),
+                    new ChooseCardEffect.Each(black, "a black card")).offeringChosenAgain())
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThatThrownBy(() -> ChooseCardEffect.oneOf(Subjects.revealedThisWay(), "a card")
+                    .offeringChosenAgain())
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Nested
     @DisplayName("A choice that reveals the chosen card")
     class Revealing {
 

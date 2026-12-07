@@ -131,8 +131,6 @@ public class InteractionPromptProjectionRegistry {
                 this::projectHostileNegotiationsFaceUpChoice);
         register(PendingInteraction.HostileNegotiationsOpponentPileChoice.class,
                 this::projectHostileNegotiationsOpponentPileChoice);
-        register(PendingInteraction.EachPlayerChoosesOneCardOfEachColorChoice.class,
-                this::projectEachPlayerChoosesOneCardOfEachColorChoice);
         register(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class,
                 this::projectEachPlayerMayPutCardFromHandChoice);
         register(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class,
@@ -669,25 +667,6 @@ public class InteractionPromptProjectionRegistry {
                 "Choose a pile to put into the controller's hand. Yes = Pile 1 ("
                         + pile1 + "), No = Pile 2 (" + pile2 + ").",
                 true, null);
-    }
-
-    private InteractionPromptMessage projectEachPlayerChoosesOneCardOfEachColorChoice(
-            GameData gameData, PendingInteraction.EachPlayerChoosesOneCardOfEachColorChoice interaction) {
-        return InteractionPromptMessage.cardIndexPick(
-                interaction.validIndices(),
-                "Choose a " + colorName(interaction.colorIndex()) + " card to keep for "
-                        + interaction.sourceName() + ".", false);
-    }
-
-    private String colorName(int colorIndex) {
-        return switch (colorIndex) {
-            case 0 -> "white";
-            case 1 -> "blue";
-            case 2 -> "black";
-            case 3 -> "red";
-            case 4 -> "green";
-            default -> throw new IllegalArgumentException("Unknown card color index: " + colorIndex);
-        };
     }
 
     private InteractionPromptMessage projectEachPlayerMayPutCardFromHandChoice(

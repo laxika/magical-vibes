@@ -61,7 +61,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyar
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.service.input.GraveyardChoiceHandlerService;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect;
-import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetCreatureOfChosenPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetCardGroupEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
@@ -3916,11 +3915,6 @@ public class TargetLegalityService {
                     legal = checkSpellTargetOnStack(gameData, targetId, effectiveTargetFilter,
                             entry.getControllerId(), entry.getSourcePermanentSnapshot(), entry.getXValue(), false)
                             .isEmpty();
-                } else if (i == 0 && gameData.playerIds.contains(targetId)
-                        && entry.getEffectsToResolve().stream()
-                        .anyMatch(GainControlOfTargetCreatureOfChosenPlayerEffect.class::isInstance)) {
-                    // Preacher: the player index only names whose creature is chosen; it isn't a target.
-                    legal = true;
                 } else {
                     legal = isBattlefieldTargetLegalOnResolution(gameData, entry, targetId, targetFilter)
                             && assignmentTargetMatchesRestriction(gameData, entry, targetId);

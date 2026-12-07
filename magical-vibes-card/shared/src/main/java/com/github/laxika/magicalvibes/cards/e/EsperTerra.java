@@ -8,9 +8,11 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
-import com.github.laxika.magicalvibes.model.amount.ChosenNumberOnCreatedPermanent;
+import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.condition.PermanentMatches;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseNumberForCreatedPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseNumberAtResolutionEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfAndReturnTransformedEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreatedPermanentsAtEndStepEffect;
@@ -53,10 +55,11 @@ public class EsperTerra extends Card {
     private void addCopyChapter(int chapter) {
         addTrigger(Triggers.chapter(chapter),
                 copyEnchantmentEffect(),
-                new ChooseNumberForCreatedPermanentEffect(
-                        0, 3, new PermanentHasSubtypePredicate(CardSubtype.SAGA)),
-                new PutCountersEffect(Subjects.createdThisResolution(),
-                        CounterType.LORE, new ChosenNumberOnCreatedPermanent()),
+                new ConditionalEffect(
+                        new PermanentMatches(Subjects.createdThisResolution(),
+                                new PermanentHasSubtypePredicate(CardSubtype.SAGA)),
+                        new ChooseNumberAtResolutionEffect(0, 3)),
+                new PutCountersEffect(Subjects.createdThisResolution(), CounterType.LORE, new XValue()),
                 new SacrificeCreatedPermanentsAtEndStepEffect(true));
         setSagaChapterTargetGroups(chapter, List.of(new SagaChapterTargetGroup(
                 new PermanentPredicateTargetFilter(

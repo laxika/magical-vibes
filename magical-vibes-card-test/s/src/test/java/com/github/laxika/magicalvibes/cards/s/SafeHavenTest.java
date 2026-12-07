@@ -114,7 +114,7 @@ class SafeHavenTest extends BaseCardTest {
         addCreatureReady(player1, new Preacher());
         Permanent ownedGoblin = addCreatureReady(player1, new GoblinHero());
         Permanent borrowedGoblin = addCreatureReady(player2, new GoblinHero());
-        harness.activateAbility(player1, 1, null, player2.getId());
+        harness.activateAbility(player1, 1, null, null);
         harness.handlePermanentChosen(player2, borrowedGoblin.getId());
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.COLORLESS, 4);

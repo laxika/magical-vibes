@@ -243,3 +243,21 @@ opponent, so this is right; in a team game a teammate of Jeska's controller woul
 **Needs.** The recipient read as an opponent of the float's controller once teams exist. Test: in a team game, an
 opponent's creature chosen with Jeska deals normal combat damage to Jeska's controller's teammate; a creature of Jeska's
 controller's chosen this way deals triple damage to an opponent.
+
+## 18. "Target creature of an opponent's choice" is always chosen by the first opponent
+
+**Found:** 2026-12-07, refactors-to-do.md entry 16 step C123 (Preacher's fold onto
+`ActivatedAbility.withOpponentChosenTargetByController`)
+
+**Problem.** An activated ability whose target an opponent chooses ("target creature of an opponent's choice they
+control": Preacher, Arena, Magus of the Arena; "an opponent chooses target creature they control": Echo Chamber; Nova
+Pentacle, Cuombajj Witches, Diaochan, Artful Beauty) has `AbilityActivationService` hand the choice to the first other
+seat: the activating player never chooses which opponent chooses (Preacher's ruling: "you choose an opponent, then
+that opponent chooses the target"). "They control" is read as `creatureAnOpponentControls()`, so a chooser could pick a
+creature another opponent controls, and the target isn't rechecked against the chooser's control as the ability
+resolves. With two players the one opponent is the chooser and every opponent's creature is theirs, so this is right.
+
+**Needs.** An opponent choice by the activating player before the target is chosen, kept on the stack entry, and a
+"controlled by the chooser" target restriction checked at activation and on resolution. Test: in a three-player game,
+Preacher's controller chooses the second opponent, who is offered only their own creatures; if control of the chosen
+creature passes to the other opponent before resolution, Preacher's ability does nothing.

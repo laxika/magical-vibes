@@ -68,7 +68,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.BrilliantUltimatumPlayChoice,
         PendingInteraction.HostileNegotiationsFaceUpChoice,
         PendingInteraction.HostileNegotiationsOpponentPileChoice,
-        PendingInteraction.EachPlayerChoosesOneCardOfEachColorChoice,
         PendingInteraction.PutUpToCardsFromHandOntoBattlefieldChoice,
         PendingInteraction.PutCardFromHandOrGraveyardChoice,
         PendingInteraction.WerewhatOnEnterChoice, PendingInteraction.WerewhatBackFaceChoice,
@@ -1291,37 +1290,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
 
-    /**
-     * Noxious Vapors: one player chooses a card for the current color from their revealed hand.
-     * A multicolored card may be chosen again for another color; {@code chosenCardIdsByPlayer}
-     * accumulates the cards each player will keep until every player has chosen.
-     */
-    record EachPlayerChoosesOneCardOfEachColorChoice(
-            UUID playerId, java.util.List<Integer> validIndices,
-            java.util.List<UUID> playerIds, int playerIndex, int colorIndex,
-            java.util.List<UUID> chosenCardIds,
-            java.util.Map<UUID, java.util.List<UUID>> chosenCardIdsByPlayer,
-            UUID controllerId, String sourceName) implements PendingInteraction {
-
-        public EachPlayerChoosesOneCardOfEachColorChoice {
-            validIndices = java.util.List.copyOf(validIndices);
-            playerIds = java.util.List.copyOf(playerIds);
-            chosenCardIds = java.util.List.copyOf(chosenCardIds);
-            java.util.Map<UUID, java.util.List<UUID>> copied = new java.util.LinkedHashMap<>();
-            chosenCardIdsByPlayer.forEach((id, cards) -> copied.put(id, java.util.List.copyOf(cards)));
-            chosenCardIdsByPlayer = java.util.Collections.unmodifiableMap(copied);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.CardIndexPick(validIndices, false);
-        }
-    }
 
     /** Chooses up to a bounded number of matching cards from the configured zones to enter together. */
     record PutUpToCardsFromHandOntoBattlefieldChoice(UUID playerId, java.util.List<UUID> validCardIds,

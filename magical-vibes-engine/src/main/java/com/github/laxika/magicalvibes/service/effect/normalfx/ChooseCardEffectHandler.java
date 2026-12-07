@@ -102,9 +102,10 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
             UUID owner = choices.get(choice).owner();
             UUID asked = choices.get(choice).chooserId();
             List<LocatedCard> offered = candidates.stream()
-                    // Choosing a card again where none has to be chosen is choosing none; where each player chooses
-                    // a different one, a card an earlier chooser chose is no option.
-                    .filter(located -> choose.upTo() && !choose.offeredOnce() && !amongAll
+                    // Choosing a card again where none has to be chosen is choosing none, and where one has to be it
+                    // is offered again only where one card may stand for each of its qualities; where each player
+                    // chooses a different one, a card an earlier chooser chose is no option.
+                    .filter(located -> (choose.upTo() && !choose.offeredOnce() || choose.offeredAgain()) && !amongAll
                             || !picked.contains(located.card().getId()))
                     .filter(located -> each == null || matches(gameData, entry, located, each))
                     .filter(located -> owner == null || owner.equals(located.ownerId()))

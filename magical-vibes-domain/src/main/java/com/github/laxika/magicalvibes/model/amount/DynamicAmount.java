@@ -78,7 +78,6 @@ public sealed interface DynamicAmount permits
         CardsInHand,
         ConvokeCreatureCount,
         ChosenNumberOnSource,
-        ChosenNumberOnCreatedPermanent,
         ChosenPermanentPower,
         ChosenCreatureOrRevealedCardPower,
         BeheldPower,

@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -29,6 +30,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class TerraMagicalAdeptTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Entering mills five cards and offers an enchantment card milled this way")
     void entersByMillingFiveAndOffersAnEnchantmentFromThoseCards() {
         SidequestCatchAFish enchantment = new SidequestCatchAFish();
         harness.setLibrary(player1, List.of(
@@ -48,6 +50,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Trance returns Terra transformed with its first lore counter")
     void tranceTransformsTerraIntoEsperTerraWithItsFirstLoreCounter() {
         Permanent terra = addReadyTerra();
         harness.addMana(player1, ManaColor.RED, 1);
@@ -63,6 +66,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A copy chapter's non-Saga token gains haste, asks no number and is sacrificed at the next end step")
     void chaptersCopyAnEnchantmentWithHasteAndSacrificeItAtTheNextEndStep() {
         Permanent terra = addEsperTerraWithLore(0);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new SidequestCatchAFish());
@@ -77,6 +81,8 @@ class TerraMagicalAdeptTest extends BaseCardTest {
                 .findFirst()
                 .orElseThrow();
         assertThat(gqs.hasKeyword(gd, token, Keyword.HASTE)).isTrue();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+        assertThat(token.getCounterCount(CounterType.LORE)).isZero();
         assertThat(terra.getCounterCount(CounterType.LORE)).isEqualTo(1);
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
         harness.passBothPriorities();
@@ -84,6 +90,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A copied Saga asks for up to three more lore counters")
     void copiedSagaCanChooseUpToThreeAdditionalLoreCounters() {
         addEsperTerraWithLore(0);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new SummonGFIfrit());
@@ -99,7 +106,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
         assertThat(token.getCounterCount(CounterType.LORE)).isEqualTo(1);
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.context()).isEqualTo(new ChoiceContext.NumberChoice(token.getId()));
+        assertThat(choice.context()).isEqualTo(new ChoiceContext.SpellNumberChoice(player1.getId()));
         assertThat(choice.options()).containsExactly("0", "1", "2", "3");
 
         harness.handleListChoice(player1, "0");
@@ -107,6 +114,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The fourth chapter adds two mana of each color and returns Terra front face up")
     void fourthChapterAddsTwoOfEachColorAndReturnsToTheFrontFace() {
         addEsperTerraWithLore(3);
 
@@ -123,6 +131,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The enchantment from a short library's mill can be declined")
     void canDeclineAnEnchantmentFromAShortLibrary() {
         SidequestCatchAFish enchantment = new SidequestCatchAFish();
         harness.setLibrary(player1, List.of(enchantment, new Forest()));
@@ -137,6 +146,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An enchantment already in the graveyard is not offered")
     void cannotReturnAnEnchantmentAlreadyInTheGraveyard() {
         SidequestCatchAFish oldEnchantment = new SidequestCatchAFish();
         harness.setGraveyard(player1, List.of(oldEnchantment));
@@ -151,6 +161,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only one of several milled enchantments is returned")
     void canReturnOnlyOneOfMultipleMilledEnchantments() {
         SidequestCatchAFish first = new SidequestCatchAFish();
         SummonGFIfrit second = new SummonGFIfrit();
@@ -167,6 +178,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Trance can be activated only as a sorcery")
     void tranceCannotBeActivatedOutsideAMainPhase() {
         Permanent terra = addReadyTerra();
         harness.addMana(player1, ManaColor.RED, 1);
@@ -180,6 +192,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The second and third chapters also copy an enchantment")
     void secondAndThirdChaptersAlsoCopyEnchantments() {
         for (int startingLore = 1; startingLore <= 2; startingLore++) {
             gd.playerBattlefields.get(player1.getId()).clear();
@@ -196,6 +209,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The chosen lore counters are put on the copied Saga as the chapter resolves")
     void sagaCountersAreChosenDuringTheCopyChapterResolution() {
         addEsperTerraWithLore(0);
         Permanent target = harness.addToBattlefieldAndReturn(player1, new SummonGFIfrit());
@@ -211,6 +225,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A chapter can't target an opponent's or a legendary enchantment")
     void chapterCannotCopyAnOpponentsEnchantmentOrLegendaryEnchantment() {
         Permanent terra = addEsperTerraWithLore(0);
         Permanent opponentEnchantment = harness.addToBattlefieldAndReturn(player2, new SidequestCatchAFish());
@@ -228,6 +243,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returning front face up mills again")
     void returningFrontFaceTriggersMillingAgain() {
         addEsperTerraWithLore(3);
         SidequestCatchAFish enchantment = new SidequestCatchAFish();
@@ -243,6 +259,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Trance returns a stolen Terra under its owner's control")
     void tranceReturnsStolenTerraUnderItsOwnersControl() {
         TerraMagicalAdept card = new TerraMagicalAdept();
         card.setOwnerId(player2.getId());
@@ -261,6 +278,7 @@ class TerraMagicalAdeptTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The copy is sacrificed at your next end step, not an opponent's")
     void copiedEnchantmentSurvivesOpponentsEndStepUntilYourNextEndStep() {
         // The copied Sidequest asks at each upkeep only when the top card is an artifact or creature; keep the random
         // opening hand and library out of these step-driven passes.

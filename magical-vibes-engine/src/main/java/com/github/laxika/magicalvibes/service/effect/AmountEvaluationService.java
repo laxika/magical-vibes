@@ -65,7 +65,6 @@ import com.github.laxika.magicalvibes.model.amount.CaveManaSpentToCast;
 import com.github.laxika.magicalvibes.model.amount.DesertManaSpentToCast;
 import com.github.laxika.magicalvibes.model.amount.ChosenCreatureOrRevealedCardPower;
 import com.github.laxika.magicalvibes.model.amount.ChosenCreatureOrWarpedCardPower;
-import com.github.laxika.magicalvibes.model.amount.ChosenNumberOnCreatedPermanent;
 import com.github.laxika.magicalvibes.model.amount.ChosenNumberOnSource;
 import com.github.laxika.magicalvibes.model.amount.ChosenPermanentPower;
 import com.github.laxika.magicalvibes.model.amount.ColorManaPairsSpentToCast;
@@ -1194,7 +1193,6 @@ public class AmountEvaluationService {
                     chosenCreatureOrWarpedCardPower(gameData, ctx);
             case ChosenNumberOnSource ignored ->
                     ctx.sourcePermanent() == null ? 0 : ctx.sourcePermanent().getChosenNumber();
-            case ChosenNumberOnCreatedPermanent ignored -> chosenNumberOnCreatedPermanent(gameData, ctx);
         };
     }
 
@@ -1589,16 +1587,6 @@ public class AmountEvaluationService {
                             return playerId.equals(ownerId);
                         }))
                 .toList();
-    }
-
-    /** The chosen number of the first permanent created earlier in the resolving entry; 0 if none. */
-    private int chosenNumberOnCreatedPermanent(GameData gameData, AmountContext ctx) {
-        if (ctx.stackEntry() == null) return 0;
-        for (UUID permanentId : ctx.stackEntry().getCreatedPermanentIds()) {
-            Permanent created = gameQueryService.findPermanentById(gameData, permanentId);
-            if (created != null) return created.getChosenNumber();
-        }
-        return 0;
     }
 
     /**

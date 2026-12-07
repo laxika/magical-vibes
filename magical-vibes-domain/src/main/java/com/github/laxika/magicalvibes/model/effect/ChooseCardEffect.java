@@ -21,7 +21,10 @@ import java.util.Objects;
  * {@link #oneOfEach}, "for each permanent type, return up to one card of that type" {@link #upToOneOfEach}: one
  * choice after another, a card chosen once no longer offered where one has to be chosen (choosing it again where none
  * has to be is choosing none), or at all where the cards leave those chosen among ({@link #offeringEachOnce}: "for each
- * card type, you may put a card of that type from among the revealed cards into your hand").
+ * card type, you may put a card of that type from among the revealed cards into your hand"). Where the chosen cards are
+ * the ones kept and one card may stand for each of its qualities ("chooses one card of each color from it, then
+ * discards all other nonland cards"), {@link #offeringChosenAgain} offers a chosen card again for the next quality
+ * where one has to be chosen.
  *
  * <p>"Its controller may put a creature card from their hand ..." names who chooses ({@link #by}); "choose a creature
  * card at random", "a random instant card" is nobody's choice ({@link #atRandom}): nothing is asked or shown.
@@ -64,11 +67,13 @@ import java.util.Objects;
  *                    card types the chosen cards, as a whole, must have among them, a card of several types counting
  *                    each of them ({@link #withCardTypesAmongThemAtLeast}); 0 for none. Choosing none is still a
  *                    choice of none. Only of one player's single choice of up to a number of cards
+ * @param offeredAgain whether a card chosen for one quality is offered again for the next where one has to be chosen
+ *                    ({@link #offeringChosenAgain})
  */
 public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
                                boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
                                boolean fromEach, Choosers choosers, DynamicAmount maxTotalPower, boolean revealed,
-                               int minCardTypes)
+                               int minCardTypes, boolean offeredAgain)
         implements CardEffect {
 
     /**
@@ -160,6 +165,19 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
             throw new IllegalArgumentException("A card types among them minimum is of one player's single choice of "
                     + "up to a number of cards");
         }
+        if (offeredAgain && (each.isEmpty() || upTo || offeredOnce)) {
+            throw new IllegalArgumentException("Only a required choice for each of several qualities offers a chosen "
+                    + "card again");
+        }
+    }
+
+    /** A choice not offering a chosen card again where one has to be chosen. */
+    public ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
+                            boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
+                            boolean fromEach, Choosers choosers, DynamicAmount maxTotalPower, boolean revealed,
+                            int minCardTypes) {
+        this(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach, choosers, maxTotalPower,
+                revealed, minCardTypes, false);
     }
 
     /** A choice with no card types among them minimum. */
@@ -192,7 +210,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect withTotalPowerAtMost(DynamicAmount max) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, Objects.requireNonNull(max, "max"), revealed, minCardTypes);
+                choosers, Objects.requireNonNull(max, "max"), revealed, minCardTypes, offeredAgain);
     }
 
     /**
@@ -202,7 +220,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect withCardTypesAmongThemAtLeast(int min) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, maxTotalPower, revealed, min);
+                choosers, maxTotalPower, revealed, min, offeredAgain);
     }
 
     /** One player's choice, or one from each owner's cards ({@link #fromEachOwner}). */
@@ -269,6 +287,16 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         this(cards, label, alwaysAsked, count, upTo, each, chooser, false);
     }
 
+    /**
+     * "Chooses one card of each color from it, then discards all other nonland cards": this required choice for each
+     * quality, a card chosen for one offered again for the next, so one card of several qualities may stand for each
+     * of them (as one permanent of several types may in Cataclysm's choice).
+     */
+    public ChooseCardEffect offeringChosenAgain() {
+        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
+                choosers, maxTotalPower, revealed, minCardTypes, true);
+    }
+
     /** This choice, not offering a card again once it is chosen for one of the qualities. */
     public ChooseCardEffect offeringEachOnce() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, true, fromEach, choosers,
@@ -289,7 +317,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
     /** "Its controller may put ... from their hand": this choice made by the player {@code player} names. */
     public ChooseCardEffect by(PlayerSubject player) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, player, offeredOnce, fromEach,
-                choosers, maxTotalPower, revealed, minCardTypes);
+                choosers, maxTotalPower, revealed, minCardTypes, offeredAgain);
     }
 
     /**
@@ -298,7 +326,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect revealing() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, maxTotalPower, true, minCardTypes);
+                choosers, maxTotalPower, true, minCardTypes, offeredAgain);
     }
 
     /** The player whose cards are chosen among, where that is a target. */
