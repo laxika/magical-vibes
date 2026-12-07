@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
-import com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -41,7 +40,6 @@ public class RemoveCountersEffectHandler implements NormalEffectHandlerBean {
     private final PermanentCounterSupport permanentCounterSupport;
     private final AmountEvaluationService amountEvaluationService;
     private final PlayerInputService playerInputService;
-    private final BattleDefeatSupport battleDefeatSupport;
     private final GameQueryService gameQueryService;
 
     @Override
@@ -73,9 +71,6 @@ public class RemoveCountersEffectHandler implements NormalEffectHandlerBean {
             int removed = countBefore - permanent.getCounterCount(e.counterType());
             permanentCounterSupport.notifyLastCounterRemoved(gameData, permanent, e.counterType(), removed,
                     entry.getControllerId());
-            if (e.counterType() == CounterType.DEFENSE && removed > 0) {
-                battleDefeatSupport.checkAfterDefenseRemoved(gameData, permanent);
-            }
         }
         entry.recordStep(StepKind.REMOVE_COUNTERS,
                 permanentCounterSupport.counterChange(gameData, before, e.counterType(), false));

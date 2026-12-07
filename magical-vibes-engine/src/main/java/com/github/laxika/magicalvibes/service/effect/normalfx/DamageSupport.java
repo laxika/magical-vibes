@@ -99,7 +99,6 @@ public class DamageSupport {
     private com.github.laxika.magicalvibes.service.trigger.pipeline.DamageTriggers damageTriggers;
     private final LifeSupport lifeSupport;
     private final PermanentCounterSupport permanentCounterSupport;
-    private final com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport battleDefeatSupport;
     private final ObjectProvider<DestructionSupport> destructionSupportProvider;
     private final TapUntapSupport tapUntapSupport;
     private final ReplacementOrderService replacementOrderService;
@@ -351,7 +350,6 @@ public class DamageSupport {
                 gameLogService.append(gameData, GameLog.cardTextCard(sourceCard,
                         " deals " + damage + " damage to ", target.getCard(),
                         " (" + target.getCounterCount(CounterType.DEFENSE) + " defense remaining)."));
-                battleDefeatSupport.checkAfterDefenseRemoved(gameData, target);
             }
             if (!gameQueryService.isCreature(gameData, target)) {
                 if (damage > 0) {

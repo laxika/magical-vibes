@@ -162,7 +162,6 @@ class CombatDamageServiceTest {
                 damageSupport,
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport.class),
                 stateBasedActionService,
-                org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport.class),
                 org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.event.VisualCueService.class),
                 stackService);
         // Combat damage triggers are matched by the trigger pipeline from the rules events the step emits.

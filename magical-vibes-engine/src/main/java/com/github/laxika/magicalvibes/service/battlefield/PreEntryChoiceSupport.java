@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
@@ -82,8 +81,6 @@ public class PreEntryChoiceSupport {
     private AsEntersInteractionService asEntersInteractionService;
     @Autowired @Lazy
     private InputCompletionService inputCompletionService;
-    @Autowired @Lazy
-    private BattleDefeatSupport battleDefeatSupport;
 
     /**
      * Asks the next unanswered sacrifice or counter-removal choice of the entering {@code request} permanent.
@@ -458,8 +455,8 @@ public class PreEntryChoiceSupport {
     }
 
     /**
-     * Removes every counter from each of {@code permanentIds} that is still on the battlefield and matches, each
-     * removal followed by a battle's defeat check, and instructs the entering permanent to enter with the multiplier
+     * Removes every counter from each of {@code permanentIds} that is still on the battlefield and matches, and
+     * instructs the entering permanent to enter with the multiplier
      * times that many counters; the entering permanent's controller removes them.
      */
     private void removeAllCountersForEntry(GameData gameData, Permanent entering, UUID controllerId,
@@ -476,11 +473,7 @@ public class PreEntryChoiceSupport {
                     permanent, effect.filter(), filterContext)) {
                 continue;
             }
-            boolean hadDefenseCounters = permanent.getCounterCount(CounterType.DEFENSE) > 0;
             removed += permanentCounterSupport.removeAllCounters(gameData, permanent, controllerId);
-            if (hadDefenseCounters) {
-                battleDefeatSupport.checkAfterDefenseRemoved(gameData, permanent);
-            }
         }
         if (removed > 0) {
             entering.enterWithCounters(effect.counterType(), removed * effect.multiplier());

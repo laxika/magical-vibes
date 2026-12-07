@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
-import com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.EffectHandlerTestFixtures;
 import com.github.laxika.magicalvibes.service.event.VisualCueService;
@@ -51,7 +50,6 @@ abstract class AbstractDamageHandlerTest {
     @Mock protected com.github.laxika.magicalvibes.service.trigger.pipeline.DamageTriggers damageTriggers;
     @Mock protected LifeSupport lifeSupport;
     @Mock protected com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService conditionEvaluationService;
-    @Mock protected BattleDefeatSupport battleDefeatSupport;
     /** Real journal: it keeps its state on {@link GameData}, so with no journal open every event is untracked. */
     @Spy protected DamageJournalService damageJournalService = new DamageJournalService();
     @Mock protected ReplacementOrderService replacementOrderService;

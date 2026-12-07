@@ -970,7 +970,8 @@ class DealDamageEffectHandlerTest extends AbstractDamageHandlerTest {
             handler.resolve(gd, entry, DealDamageEffect.toEach(Subjects.allPermanents(), 2));
 
             assertThat(battle.getCounterCount(com.github.laxika.magicalvibes.model.CounterType.DEFENSE)).isEqualTo(3);
-            verify(battleDefeatSupport).checkAfterDefenseRemoved(gd, battle);
+            // The removal is reported, so the trigger pipeline sees it (a Siege's defeat trigger among them).
+            assertThat(battle.drainUnreportedRemovedCounters()).isEmpty();
         }
     }
 }

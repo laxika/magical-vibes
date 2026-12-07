@@ -705,6 +705,12 @@ public class GameData {
     public final List<StackEntry> pendingSpellCastCostTriggers = Collections.synchronizedList(new ArrayList<>());
     /** Triggered abilities collected while an activated ability's discard cost is being paid. */
     public final List<StackEntry> pendingActivatedAbilityCostTriggers = Collections.synchronizedList(new ArrayList<>());
+    /**
+     * Triggered abilities an activation holds off the stack while it puts the ability itself on it, so they go on the
+     * stack above it (CR 603.3): its tap and cost triggers. The state-based actions checked meanwhile see them as
+     * abilities that have triggered but not yet left the stack ({@link #triggeredAbilitiesAwaitingStack}).
+     */
+    public final List<StackEntry> heldActivationTriggers = Collections.synchronizedList(new ArrayList<>());
 
     /**
      * Set while a multi-card discard cost is being paid one card at a time: the cards are put into the
@@ -7885,6 +7891,20 @@ public class GameData {
     }
 
     /**
+     * The triggered abilities that have triggered but wait to be put on the stack: those of mana abilities, of a
+     * spell's or an ability's costs, and those an activation holds until its ability is on the stack (CR 603.3). A
+     * state-based action that spares the source of an ability that "has triggered but not yet left the stack" (a
+     * Siege's defeat, CR 704.5v) reads them as well as the stack.
+     */
+    public List<StackEntry> triggeredAbilitiesAwaitingStack() {
+        List<StackEntry> awaiting = new ArrayList<>(pendingManaAbilityTriggers);
+        awaiting.addAll(pendingSpellCastCostTriggers);
+        awaiting.addAll(pendingActivatedAbilityCostTriggers);
+        awaiting.addAll(heldActivationTriggers);
+        return awaiting;
+    }
+
+    /**
      * Puts the triggered abilities {@link #pendingSpellCastCostTriggers} holds on the stack once the spell whose costs
      * triggered them is on it, so they go above it (CR 603.3).
      */
@@ -10775,6 +10795,7 @@ public class GameData {
         this.pendingManaAbilityTriggers.forEach(se -> copy.pendingManaAbilityTriggers.add(new StackEntry(se)));
         this.pendingSpellCastCostTriggers.forEach(se -> copy.pendingSpellCastCostTriggers.add(new StackEntry(se)));
         this.pendingActivatedAbilityCostTriggers.forEach(se -> copy.pendingActivatedAbilityCostTriggers.add(new StackEntry(se)));
+        this.heldActivationTriggers.forEach(se -> copy.heldActivationTriggers.add(new StackEntry(se)));
         copy.pendingActivationCostSacrificeIds.addAll(this.pendingActivationCostSacrificeIds);
 
         // --- InteractionState ---

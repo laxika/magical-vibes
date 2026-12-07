@@ -111,7 +111,6 @@ public class CombatDamageService {
     private final com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport damageSupport;
     private final PermanentCounterSupport permanentCounterSupport;
     private final com.github.laxika.magicalvibes.service.state.StateBasedActionService stateBasedActionService;
-    private final com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport battleDefeatSupport;
     private final VisualCueService visualCueService;
     private final TriggeredAbilityStackService triggeredAbilityStackService;
     @org.springframework.beans.factory.annotation.Autowired
@@ -1930,7 +1929,6 @@ public class CombatDamageService {
                 emit(gameData, new DamageDealtEvent.CombatToPermanent(pw, damage));
                 gameLogService.append(gameData, GameLog.cardThen(pw.getCard(), " takes " + damage + " combat damage ("
                         + pw.getCounterCount(CounterType.DEFENSE) + " defense remaining)."));
-                battleDefeatSupport.checkAfterDefenseRemoved(gameData, pw);
                 continue;
             }
             gameData.recordDamageToPermanent(pw.getId(), damage);
@@ -2154,9 +2152,6 @@ public class CombatDamageService {
             gameData.recordDamageDealtToCreatureBySource(sourceId, targetPerm.getId());
         }
         emit(gameData, new DamageDealtEvent.CombatToPermanent(targetPerm, effectiveDamage));
-        if (targetPerm.getCard().hasType(CardType.BATTLE)) {
-            battleDefeatSupport.checkAfterDefenseRemoved(gameData, targetPerm);
-        }
         recordQualifyingCombatDamageBySourceId(gameData, sourceId, targetPerm);
         gameData.recordDamageRecipientBySource(sourceId, targetPerm.getId());
         gameData.permanentsDealtDamageThisTurn.add(targetPerm.getId());

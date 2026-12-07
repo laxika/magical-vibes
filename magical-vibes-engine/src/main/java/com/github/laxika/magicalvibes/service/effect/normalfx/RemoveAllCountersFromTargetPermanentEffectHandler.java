@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersFromTargetPermanentEffect;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,7 +37,6 @@ public class RemoveAllCountersFromTargetPermanentEffectHandler implements Normal
     private final SubjectResolutionService subjectResolutionService;
     private final GameLogService gameLogService;
     private final PermanentCounterSupport permanentCounterSupport;
-    private final BattleDefeatSupport battleDefeatSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -81,11 +79,7 @@ public class RemoveAllCountersFromTargetPermanentEffectHandler implements Normal
     }
 
     private int removeAll(GameData gameData, StackEntry entry, Permanent target) {
-        boolean hadDefenseCounters = target.getCounterCount(CounterType.DEFENSE) > 0;
         int removed = permanentCounterSupport.removeAllCounters(gameData, target, entry.getControllerId());
-        if (hadDefenseCounters) {
-            battleDefeatSupport.checkAfterDefenseRemoved(gameData, target);
-        }
 
         if (removed > 0) {
             gameLogService.append(gameData, GameLog.builder().card(entry.getCard())

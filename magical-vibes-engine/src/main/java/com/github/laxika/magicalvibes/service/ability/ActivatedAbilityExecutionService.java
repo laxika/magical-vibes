@@ -921,9 +921,18 @@ public class ActivatedAbilityExecutionService {
             deferredCostTriggers.addAll(gameData.stack.subList(stackBeforeCosts, gameData.stack.size()));
             gameData.stack.subList(stackBeforeCosts, gameData.stack.size()).clear();
         }
+        // They have triggered and wait for the ability to be put on the stack (CR 603.3); the state-based actions
+        // checked meanwhile see them (a defeated Siege stays while its defeat trigger waits, CR 704.5v).
+        List<StackEntry> heldTriggers = new ArrayList<>(deferredTapTriggers);
+        heldTriggers.addAll(deferredCostTriggers);
+        gameData.heldActivationTriggers.addAll(heldTriggers);
 
         if (ability.isSpecialAction()) {
-            performSpecialAction(gameData, player, permanent, ability);
+            try {
+                performSpecialAction(gameData, player, permanent, ability);
+            } finally {
+                gameData.heldActivationTriggers.removeAll(heldTriggers);
+            }
             gameData.stack.addAll(deferredTapTriggers);
             gameData.stack.addAll(deferredCostTriggers);
             return;
@@ -1063,6 +1072,7 @@ public class ActivatedAbilityExecutionService {
             // wait until the next time a player would receive priority before going
             // on the stack.  This prevents them from blocking sorcery-speed spell
             // casting when a mana ability is activated to pay for a spell.
+            gameData.heldActivationTriggers.removeAll(heldTriggers);
             if (!deferredTapTriggers.isEmpty() || !deferredCostTriggers.isEmpty()) {
                 gameData.pendingManaAbilityTriggers.addAll(deferredTapTriggers);
                 gameData.pendingManaAbilityTriggers.addAll(deferredCostTriggers);
@@ -1098,11 +1108,15 @@ public class ActivatedAbilityExecutionService {
                 .filter(CostEffect.class::isInstance)
                 .map(CostEffect.class::cast)
                 .anyMatch(CostEffect::recordsSacrificedPermanentSnapshot);
-        pushAbilityOnStack(gameData, playerId, permanent, ability, snapshotEffects, effectiveXValue, effectiveTargetId,
-                targetZone, targetIds, damageAssignments, chosenCostPermanentIds, tracksSacrificedCard,
-                recordsSacrificedPermanentSnapshot, sacrificedSourceSnapshot, sacrificedAttachedEquipmentIds,
-                costSacrificedCardIds, discardedCardSnapshot, exiledCostCardSnapshot, activatedAbilityExiledCardIds,
-                activatedPermanentControllerId);
+        try {
+            pushAbilityOnStack(gameData, playerId, permanent, ability, snapshotEffects, effectiveXValue,
+                    effectiveTargetId, targetZone, targetIds, damageAssignments, chosenCostPermanentIds,
+                    tracksSacrificedCard, recordsSacrificedPermanentSnapshot, sacrificedSourceSnapshot,
+                    sacrificedAttachedEquipmentIds, costSacrificedCardIds, discardedCardSnapshot,
+                    exiledCostCardSnapshot, activatedAbilityExiledCardIds, activatedPermanentControllerId);
+        } finally {
+            gameData.heldActivationTriggers.removeAll(heldTriggers);
+        }
         if (markAsNonTargetingForSacCreatureCost && !gameData.stack.isEmpty()) {
             gameData.stack.getLast().setNonTargeting(true);
         }

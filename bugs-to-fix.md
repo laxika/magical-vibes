@@ -7,40 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 6. A Siege's defeat trigger is missed when its last defense counter is removed as a cost
-
-**Found:** 2026-12-05, review of `BattleDefeatSupport`
-
-**Problem.** The Siege's intrinsic ability (CR 310.12b) is not on any card, so the counter-trigger pipeline
-(`CounterTriggers`, fed by `CounterChangeEvent`) never sees it. It is queued only by code that calls
-`BattleDefeatSupport.checkAfterDefenseRemoved`: damage (`DamageSupport`, `CombatDamageService`),
-`RemoveCountersEffectHandler`, `RemoveAllCountersFromTargetPermanentEffectHandler`,
-`RemoveUpToCountersFromAllPermanentsEffectHandler` and `PreEntryChoiceSupport`.
-`RemoveCounterFromPermanentCostHandler` removes counters as a cost without calling it. Power Conduit ("{T}, Remove a
-counter from a permanent you control: …") can take the last defense counter off a Siege its controller controls. Then
-no trigger is queued, and the state-based action puts the Siege into its owner's graveyard (CR 704.5v), instead of it
-being exiled and cast transformed. Any other counter-removal path that doesn't call the hook has the same gap.
-
-**Needs.** Queue the Siege ability from the counter-removal event itself, so every path that removes defense counters
-is covered: either a `CounterChangeEvent` listener, or by giving Sieges the ability where the pipeline collects
-triggers. Then drop the scattered `checkAfterDefenseRemoved` calls. Test: Power Conduit removes a Siege's last defense
-counter, the defeat trigger goes on the stack, and the Siege is exiled and offered for casting.
-
-## 7. A Siege that has lost all its abilities still gets its defeat trigger
-
-**Found:** 2026-12-05, review of `BattleDefeatSupport`
-
-**Problem.** `BattleDefeatSupport.checkAfterDefenseRemoved` queues `SIEGE_DEFEAT_ABILITY` without asking whether the
-Siege has its abilities. The official Siege rulings call it an "intrinsic triggered ability", so an effect that
-removes all abilities (CR 113.10) removes it too: for example, Immovable Rod's "another target permanent loses all
-abilities". Today such a Siege is still exiled and its back face offered when its last defense counter is removed.
-Rules-correct, nothing triggers and the state-based action puts it into its owner's graveyard (CR 704.5v).
-
-**Needs.** Don't queue the trigger when the Siege has lost all its abilities, judged as it was when the counter was
-removed (`gameQueryService.hasLostAllAbilities`). If entry 6 moves the ability into the normal trigger pipeline, the
-pipeline's own ability checks may cover this. Test: a Siege targeted by Immovable Rod is dealt damage equal to its
-defense and goes to its owner's graveyard with no defeat trigger.
-
 ## 8. A granted static ability's layer-6 part applies at the grant's timestamp, not the later of the two
 
 **Found:** 2026-12-07, refactors entry 16 C119 (folding the KHM Runes onto `GrantEffectEffect`)

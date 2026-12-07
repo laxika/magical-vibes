@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveUpToCountersFromAllPermanentsEffect;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -46,7 +45,6 @@ public class RemoveUpToCountersFromAllPermanentsEffectHandler implements NormalE
     private final GameQueryService gameQueryService;
     private final PermanentCounterSupport permanentCounterSupport;
     private final PlayerInputService playerInputService;
-    private final BattleDefeatSupport battleDefeatSupport;
     private final AmountEvaluationService amountEvaluationService;
     private final GameLogService gameLogService;
 
@@ -220,9 +218,6 @@ public class RemoveUpToCountersFromAllPermanentsEffectHandler implements NormalE
             permanentCounterSupport.removeCounterFromPermanent(gameData, permanent, slot.counterType(), count);
             permanentCounterSupport.notifyLastCounterRemoved(gameData, permanent, slot.counterType(),
                     countBefore - permanent.getCounterCount(slot.counterType()), entry.getControllerId());
-            if (slot.counterType() == CounterType.DEFENSE) {
-                battleDefeatSupport.checkAfterDefenseRemoved(gameData, permanent);
-            }
         }
         StepOutcome fromPermanents = permanentCounterSupport.counterChange(gameData, before, null, false);
         if (playerTotal == 0) {

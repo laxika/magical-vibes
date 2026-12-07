@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.model.trigger.TriggerMultiplicity;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -110,16 +111,19 @@ public class CounterTriggers {
     private final PredicateEvaluationService predicateEvaluationService;
     private final ConditionEvaluationService conditionEvaluationService;
     private final GameLogService gameLogService;
+    private final BattleDefeatSupport battleDefeatSupport;
 
     public CounterTriggers(EventAbilitySupport abilities, @Lazy GameQueryService gameQueryService,
                            @Lazy PredicateEvaluationService predicateEvaluationService,
                            @Lazy ConditionEvaluationService conditionEvaluationService,
-                           @Lazy GameLogService gameLogService) {
+                           @Lazy GameLogService gameLogService,
+                           @Lazy BattleDefeatSupport battleDefeatSupport) {
         this.abilities = abilities;
         this.gameQueryService = gameQueryService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.conditionEvaluationService = conditionEvaluationService;
         this.gameLogService = gameLogService;
+        this.battleDefeatSupport = battleDefeatSupport;
     }
 
     /**
@@ -166,7 +170,10 @@ public class CounterTriggers {
             case MINUS_ONE_PLACED -> minusOnePlaced(gameData, permanent, amount, playerId);
             case LOYALTY_ON_PLANESWALKERS -> loyaltyOnPlaneswalkers(gameData, playerId, amount);
             case LAST_REMOVED -> lastRemoved(gameData, permanent, event.counterType(), amount, playerId);
-            case REMOVED -> removed(gameData, event);
+            case REMOVED -> {
+                removed(gameData, event);
+                lastDefenseCounterRemoved(gameData, event);
+            }
             case COUNTER_REMOVED_IN_EXILE -> counterRemovedInExile(gameData, event);
             case RENOWNED -> renowned(gameData, permanent, playerId);
             case MONSTROUS -> monstrous(gameData, permanent, playerId, amount);
@@ -891,6 +898,22 @@ public class CounterTriggers {
                         entry.setEventCounterType(counterType);
                         entry.setEventValue(removed);
                     });
+        }
+    }
+
+    /**
+     * A Siege's intrinsic "When the last defense counter is removed from this permanent, exile it, then you may cast it
+     * transformed without paying its mana cost" (CR 310.12b), seen by every removal of defense counters whatever took
+     * them off: damage, an effect, or a cost (Power Conduit). {@link BattleDefeatSupport#checkAfterDefenseRemoved}
+     * judges whether it triggers.
+     */
+    private void lastDefenseCounterRemoved(GameData gameData, CounterChangeEvent event) {
+        if (event.permanent() == null || event.removedCount(CounterType.DEFENSE) <= 0) {
+            return;
+        }
+        Permanent battle = gameQueryService.findPermanentById(gameData, event.permanent().getId());
+        if (battle != null) {
+            battleDefeatSupport.checkAfterDefenseRemoved(gameData, battle);
         }
     }
 

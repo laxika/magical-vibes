@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.f.FangrenHunter;
+import com.github.laxika.magicalvibes.cards.i.InvasionOfKaldheim;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.BattleDefeatedExileAndCastTransformedEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -13,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({PowerConduit.class, Ornithopter.class, FangrenHunter.class})
+@CardUsed({PowerConduit.class, Ornithopter.class, FangrenHunter.class, InvasionOfKaldheim.class})
 class PowerConduitTest extends BaseCardTest {
 
     @Test
@@ -151,6 +153,31 @@ class PowerConduitTest extends BaseCardTest {
         assertThatThrownBy(() -> activate(0, conduit.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(conduit.getCounterCount(CounterType.CHARGE)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Removing a Siege's last defense counter as the cost triggers its defeat: it is exiled and offered for casting")
+    void removingSiegesLastDefenseCounterAsCostDefeatsIt() {
+        addConduit();
+        InvasionOfKaldheim siegeCard = new InvasionOfKaldheim();
+        Permanent siege = harness.addToBattlefieldAndReturn(player1, siegeCard);
+        siege.setCounterCount(CounterType.DEFENSE, 1);
+        Permanent artifact = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
+
+        activate(0, artifact.getId());
+
+        assertThat(siege.getCounterCount(CounterType.DEFENSE)).isZero();
+        assertThat(gd.stack).anyMatch(entry -> entry.getEffectsToResolve().stream()
+                .anyMatch(BattleDefeatedExileAndCastTransformedEffect.class::isInstance));
+        harness.assertOnBattlefield(player1, "Invasion of Kaldheim");
+
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Invasion of Kaldheim");
+        harness.assertNotInGraveyard(player1, "Invasion of Kaldheim");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(siegeCard);
+        assertThat(gd.pendingMayAbilities).anyMatch(ability -> ability.effects().stream()
+                .anyMatch(BattleDefeatedExileAndCastTransformedEffect.class::isInstance));
     }
 
     private Permanent addConduit() {

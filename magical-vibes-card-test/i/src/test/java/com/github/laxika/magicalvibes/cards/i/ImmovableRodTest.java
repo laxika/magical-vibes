@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.cards.i;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.b.BeastWithin;
 import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.cards.v.VoltaicKey;
 import com.github.laxika.magicalvibes.cards.w.WhispersilkCloak;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Dungeon;
 import com.github.laxika.magicalvibes.model.DungeonProgress;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -26,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ImmovableRod.class, GrizzlyBears.class, SolRing.class, VoltaicKey.class,
-        IndomitableMight.class, BeastWithin.class, WhispersilkCloak.class})
+        IndomitableMight.class, BeastWithin.class, WhispersilkCloak.class, InvasionOfKaldheim.class, Shock.class})
 class ImmovableRodTest extends BaseCardTest {
 
     @Test
@@ -279,6 +281,26 @@ class ImmovableRodTest extends BaseCardTest {
 
         assertThat(cloak.getAttachedTo()).isEqualTo(bears.getId());
         assertThat(gqs.hasCantBeBlocked(gd, bears)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A Siege that lost all its abilities is put into its owner's graveyard when defeated, with no defeat trigger")
+    void siegeWithoutAbilitiesHasNoDefeatTrigger() {
+        addReadyRod(player1);
+        Permanent siege = harness.addToBattlefieldAndReturn(player1, new InvasionOfKaldheim());
+        siege.setCounterCount(CounterType.DEFENSE, 2);
+        addRodMana();
+        harness.activateAbility(player1, 0, null, siege.getId());
+        harness.passBothPriorities();
+
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, siege.getId());
+
+        harness.assertNotOnBattlefield(player1, "Invasion of Kaldheim");
+        harness.assertInGraveyard(player1, "Invasion of Kaldheim");
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.pendingMayAbilities).isEmpty();
     }
 
     private Permanent addReadyRod(Player player) {

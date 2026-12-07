@@ -64,14 +64,19 @@ public class BattleDefeatSupport {
         this.exileFreeCastQueueSupport = exileFreeCastQueueSupport;
     }
     /**
-     * Call after defense counters change. If the battle has ≤0 defense and is a Siege, queue the defeat trigger
-     * unless one is already on the stack.
+     * Called once a removal of defense counters from {@code battle} is complete ({@code CounterTriggers}). If it has
+     * no defense counters left and is a Siege, queues its defeat trigger unless one is already on the stack. A Siege
+     * that has lost all its abilities has lost this intrinsic triggered ability too (CR 113.10, the Siege rulings), so
+     * nothing triggers and the state-based action puts it into its owner's graveyard (CR 704.5v).
      */
     public void checkAfterDefenseRemoved(GameData gameData, Permanent battle) {
         if (battle == null || battle.getCounterCount(CounterType.DEFENSE) > 0) {
             return;
         }
         if (!gameQueryService.isBattle(gameData, battle)) {
+            return;
+        }
+        if (gameQueryService.hasLostAllAbilities(gameData, battle)) {
             return;
         }
         Card card = battle.getOriginalCard() != null ? battle.getOriginalCard() : battle.getCard();
@@ -102,13 +107,23 @@ public class BattleDefeatSupport {
         log.info("Game {} - Battle {} defeated; defeat trigger queued", gameData.id, card.getName());
     }
 
+    /**
+     * Whether the Siege {@code battlePermanentId} is the source of a defeat trigger that has triggered but not yet left
+     * the stack (CR 704.5v): on the stack, or still waiting to be put on it
+     * ({@link GameData#triggeredAbilitiesAwaitingStack}).
+     */
     public boolean hasDefeatTriggerOnStack(GameData gameData, UUID battlePermanentId) {
-        return gameData.stack.stream().anyMatch(e ->
-                e.getEntryType() == StackEntryType.TRIGGERED_ABILITY
-                        && battlePermanentId.equals(e.getSourcePermanentId())
-                        && e.getEffectsToResolve() != null
-                        && e.getEffectsToResolve().stream()
-                        .anyMatch(BattleDefeatedExileAndCastTransformedEffect.class::isInstance));
+        return gameData.stack.stream().anyMatch(e -> isDefeatTriggerOf(e, battlePermanentId))
+                || gameData.triggeredAbilitiesAwaitingStack().stream()
+                        .anyMatch(e -> isDefeatTriggerOf(e, battlePermanentId));
+    }
+
+    private static boolean isDefeatTriggerOf(StackEntry entry, UUID battlePermanentId) {
+        return entry.getEntryType() == StackEntryType.TRIGGERED_ABILITY
+                && battlePermanentId.equals(entry.getSourcePermanentId())
+                && entry.getEffectsToResolve() != null
+                && entry.getEffectsToResolve().stream()
+                .anyMatch(BattleDefeatedExileAndCastTransformedEffect.class::isInstance);
     }
 
     /**
