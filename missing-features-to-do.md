@@ -36,50 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 73. Attack and block requirement searches give up after 200,000 declarations
-
-**Status:** open (narrowed 2026-12-07) · **Found:** 2026-11-19, closing the durations refactor
-
-**Failing tests:**
-- None. A board needing the fallback search and large enough to exhaust its budget is needed to show it.
-
-**What the rules require.** CR 508.1d and 509.1c: a declaration is illegal if it obeys fewer requirements than the
-maximum possible. `CombatAttackService` and `CombatBlockService` find that maximum by a maximum-gain flow
-(`MaxGainFlow`) with branch and bound on the restrictions a flow can't express, and fall back to a declaration search
-(`REQUIREMENT_SEARCH_BUDGET = 200_000`) only in the cases below; past that budget the search logs a warning and settles
-for the best found so far, so a declaration obeying fewer than the true maximum can be accepted.
-
-**What is already exact.** Blocks: the flow weighs every blocking requirement under which creatures can block which
-attackers, how many attackers each blocks, each attacker's blocker cap and the cap on blocking creatures (on each
-creature's first block). Branching meets menace and "can't be blocked except by N or more creatures", "can't block
-alone" and the other companion restrictions, "can't be blocked unless all creatures defending player controls block
-it", and creatures the flow lets block without counting toward the cap. Attacks: the flow weighs every attack
-requirement under the limits on how many creatures may attack (a limit counting every target as one cap, a limit
-counting one target as that target's cap); branching meets the companion restrictions, "can only attack alone" (each
-such creature is tried alone) and a command-zone attacker-count restriction (each allowed count in turn). Each side
-stops branching after 2,000 flows (`BRANCHING_FLOW_BUDGET`, `ATTACK_BRANCHING_FLOW_BUDGET`).
-
-**What still falls back.** The declaration search runs when the branching budget is spent, or when a branch's
-declaration still breaks a restriction the flow only relaxes: on blocks, an attacker's blocker cap when menace meets
-"must be blocked by exactly one if able" (the flow takes the looser cap); on attacks, a limit on how many creatures may
-attack that counts some but not all of the targets. No card in the engine makes the attack case, and none of the
-block- and attack-related card tests reach the fallback.
-
-**Why it's large.** Little is left: modelling the exactly-one cap and the partial-target attack limits in the flow (or
-branching on them), after which the declaration searches and their budgets can go.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 73: remove the fallback declaration searches. Make the block flow's
-per-attacker cap exact when menace meets "must be blocked by exactly one if able", and the attack flow handle a
-limit on attackers that counts some but not all targets (branching if a flow can't express it), then delete
-AttackRequirementSearch, BlockRequirementSearch's visit() search and REQUIREMENT_SEARCH_BUDGET (CR 508.1d, 509.1c;
-verify with get_rule). Keep the existing requirement tests green. Don't commit until I say so.
-```
-
----
-
 ## 74. Underbridge Warlock: is its one-time boon spent as it triggers or as it resolves?
 
 **Status:** open · **Found:** 2026-11-19, closing the durations refactor

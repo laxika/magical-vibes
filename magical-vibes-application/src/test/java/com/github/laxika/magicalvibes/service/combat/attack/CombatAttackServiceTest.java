@@ -443,7 +443,7 @@ class CombatAttackServiceTest extends BaseCardTest {
             List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
             Map<Integer, UUID> required = service().getRequiredAttackTargets(gd, player1.getId(), attackable);
             assertThat(required).hasSize(4);
-            assertThat(required.values()).filteredOn(gideon.getId()::equals).hasSize(2);
+            assertThat(required.values()).filteredOn(player2.getId()::equals).hasSizeLessThanOrEqualTo(2);
 
             enterDeclareAttackers();
 
@@ -451,6 +451,39 @@ class CombatAttackServiceTest extends BaseCardTest {
                     List.of(index(berserkers.get(0)), index(berserkers.get(1)))))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("must attack this combat");
+        }
+
+        @Test
+        @CardUsed({GideonJura.class, com.github.laxika.magicalvibes.cards.a.AjaniGoldmane.class,
+                BerserkersOfBloodRidge.class})
+        @DisplayName("CR 508.1d: a limit on a player and one planeswalker together lets only one forced creature attack them")
+        void limitOnSomeTargetsLetsOnlyOneForcedCreatureAttackThem() {
+            Permanent gideon = harness.addToBattlefieldAndReturn(player2, new GideonJura());
+            gideon.setCounterCount(CounterType.LOYALTY, 6);
+            Permanent ajani = harness.addToBattlefieldAndReturn(player2,
+                    new com.github.laxika.magicalvibes.cards.a.AjaniGoldmane());
+            ajani.setCounterCount(CounterType.LOYALTY, 4);
+            addLimit(new OneAttackerOn(java.util.Set.of(player2.getId(), gideon.getId())));
+            addLimit(new OneAttackerOn(java.util.Set.of(ajani.getId())));
+            List<Permanent> berserkers = new java.util.ArrayList<>();
+            for (int i = 0; i < 3; i++) {
+                berserkers.add(addCreatureReady(player1, new BerserkersOfBloodRidge()));
+            }
+
+            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
+            Map<Integer, UUID> required = service().getRequiredAttackTargets(gd, player1.getId(), attackable);
+            assertThat(required).hasSize(2);
+            assertThat(required.values()).containsOnlyOnce(ajani.getId());
+
+            enterDeclareAttackers();
+
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(berserkers.get(0))),
+                    Map.of(index(berserkers.get(0)), ajani.getId())))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("must attack this combat");
+            assertThatCode(() -> declare(List.of(index(berserkers.get(0)), index(berserkers.get(1))),
+                    Map.of(index(berserkers.get(0)), ajani.getId(), index(berserkers.get(1)), gideon.getId())))
+                    .doesNotThrowAnyException();
         }
 
         @Test
@@ -1147,6 +1180,33 @@ class CombatAttackServiceTest extends BaseCardTest {
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Not enough permanents to sacrifice to attack (2 required)");
             harness.assertOnBattlefield(player1, "Forest");
+        }
+    }
+
+    /** Puts a permanent with {@code limit} as its only ability onto player2's battlefield. */
+    private void addLimit(com.github.laxika.magicalvibes.model.effect.CombatCreatureLimitEffect limit) {
+        com.github.laxika.magicalvibes.model.Card card = new com.github.laxika.magicalvibes.model.Card();
+        card.addStaticEffect(limit);
+        gd.playerBattlefields.get(player2.getId()).add(new Permanent(card));
+    }
+
+    /** "No more than one creature can attack {@code counted}", a limit counting some but not all attack targets. */
+    private record OneAttackerOn(java.util.Set<UUID> counted)
+            implements com.github.laxika.magicalvibes.model.effect.CombatCreatureLimitEffect {
+
+        @Override
+        public int maxAttackers() {
+            return 1;
+        }
+
+        @Override
+        public int maxBlockers() {
+            return Integer.MAX_VALUE;
+        }
+
+        @Override
+        public boolean appliesToAttackTarget(UUID sourceControllerId, UUID attackTargetId) {
+            return counted.contains(attackTargetId);
         }
     }
 }

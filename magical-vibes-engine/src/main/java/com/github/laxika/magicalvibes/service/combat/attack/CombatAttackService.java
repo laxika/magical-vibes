@@ -1376,13 +1376,11 @@ public class CombatAttackService {
         }
     }
 
-    /** Upper bound on the declarations an attack-requirement search visits before it settles for what it found. */
-    private static final int REQUIREMENT_SEARCH_BUDGET = 200_000;
-
     /**
-     * Upper bound on the flows one {@link AttackRequirementBranching} solves; past it the declaration search decides.
+     * Upper bound on the flows one {@link AttackRequirementBranching} solves; past it the search logs a warning and
+     * settles for the best declaration found.
      */
-    private static final int ATTACK_BRANCHING_FLOW_BUDGET = 2_000;
+    private static final int ATTACK_BRANCHING_FLOW_BUDGET = 10_000;
 
     /**
      * One creature a requirement search may declare: the attack targets it can attack without its player paying a
@@ -1406,9 +1404,7 @@ public class CombatAttackService {
      * CR 508.1d: a declaration of attackers obeying the most attack requirements possible without disobeying any
      * restriction (who may attack, how many creatures may attack, which creatures must or can't attack together) and
      * without its player paying a cost to attack. The search stops once it finds one obeying more than
-     * {@code enough}; with {@code Integer.MAX_VALUE} it finds a best one. {@link AttackRequirementBranching} decides
-     * it exactly; only when that is undecided does the budgeted {@link AttackRequirementSearch} run, and the better of
-     * the two declarations is kept.
+     * {@code enough}; with {@code Integer.MAX_VALUE} it finds a best one ({@link AttackRequirementBranching}).
      */
     private RequirementDeclaration searchAttackRequirements(GameData gameData, UUID playerId,
                                                             List<Integer> attackableIndices, int enough) {
@@ -1452,26 +1448,7 @@ public class CombatAttackService {
         if (options.isEmpty() || options.getFirst().maximum() == 0) {
             return none;
         }
-        AttackRequirementBranching branching = new AttackRequirementBranching(gameData, playerId, battlefield,
-                options, enough);
-        RequirementDeclaration exact = branching.search();
-        if (!branching.undecided) {
-            return exact;
-        }
-        Map<UUID, Integer> attackerCaps = new HashMap<>();
-        for (AttackOptions creature : options) {
-            for (UUID targetId : creature.targets()) {
-                attackerCaps.computeIfAbsent(targetId, target -> getMaximumAttackers(gameData, target));
-            }
-        }
-        AttackRequirementSearch search = new AttackRequirementSearch(gameData, playerId, battlefield, options,
-                attackerCaps, enough);
-        search.visit(0, 0);
-        if (search.visited > REQUIREMENT_SEARCH_BUDGET) {
-            log.warn("Game {} - attack requirement search gave up after {} declarations; settling for {} obeyed",
-                    gameData.id, REQUIREMENT_SEARCH_BUDGET, search.best.obeyed());
-        }
-        return search.best.obeyed() >= exact.obeyed() ? search.best : exact;
+        return new AttackRequirementBranching(gameData, playerId, battlefield, options, enough).search();
     }
 
     /**
@@ -1499,19 +1476,20 @@ public class CombatAttackService {
     }
 
     /**
-     * The exact search of {@link #searchAttackRequirements}: a maximum-gain flow over the attackers weighs every attack
+     * The search of {@link #searchAttackRequirements}: a maximum-gain flow over the attackers weighs every attack
      * requirement under the limits on how many creatures may attack — one that counts every target the creatures can
-     * attack caps all of them together, one that counts a single target caps that target, and a limit counting some
-     * other set of targets is left to the final check — and branch and bound meets the restrictions a flow can't
-     * express. A creature that can only attack alone is tried attacking alone and is otherwise kept home. A creature the
-     * flow has attack without the other attackers one of its restrictions needs ("can't attack alone", "unless a
-     * creature with greater power also attacks") is made to attack (a bonus on its attack larger than every requirement
-     * together, so the flow takes it first) or kept home, and once it must attack, so is one of those others the flow
-     * leaves home (the branch is cut when none is left). A command-zone card's restriction on how many creatures may
-     * attack is met by fixing that number, one allowed number at a time, through the same bonus. The flow bounds every
+     * attack caps all of them together, and one that counts a single target caps that target — and branch and bound
+     * meets the restrictions a flow can't express. A creature that can only attack alone is tried attacking alone and
+     * is otherwise kept home. A creature the flow has attack without the other attackers one of its restrictions needs
+     * ("can't attack alone", "unless a creature with greater power also attacks") is made to attack (a bonus on its
+     * attack larger than every requirement together, so the flow takes it first) or kept home, and once it must attack,
+     * so is one of those others the flow leaves home (the branch is cut when none is left). A limit counting some but
+     * not all of the targets that the flow's attackers break has one of the creatures attacking such a target made to
+     * attack one of them or kept from attacking any. A command-zone card's restriction on how many creatures may attack
+     * is met by fixing that number, one allowed number at a time, through the same bonus. The flow bounds every
      * declaration a branch allows, so a branch is cut once it can't beat the best declaration found; when a branch's
-     * flow meets every restriction it is that branch's best declaration. When a branch's attackers still break a
-     * restriction, or the flow budget runs out, the search is {@link #undecided} and the declaration search decides.
+     * flow meets every restriction it is that branch's best declaration. The branching stops after
+     * {@link #ATTACK_BRANCHING_FLOW_BUDGET} flows, logging a warning, and settles for the best found by then.
      */
     private final class AttackRequirementBranching {
 
@@ -1528,9 +1506,11 @@ public class CombatAttackService {
         private final List<List<CantAttackOrBlockAloneEffect>> companionRestrictions = new ArrayList<>();
         private final List<List<boolean[]>> companions = new ArrayList<>();
         private final boolean countRestricted;
+        /** The limits on how many creatures may attack that count some but not all of {@link #targetIds}. */
+        private final List<Set<UUID>> partialLimits = new ArrayList<>();
+        private final List<Integer> partialMaximums = new ArrayList<>();
         private RequirementDeclaration best = new RequirementDeclaration(Map.of(), 0);
         private int flows;
-        private boolean undecided;
 
         private AttackRequirementBranching(GameData gameData, UUID playerId, List<Permanent> battlefield,
                                            List<AttackOptions> options, int enough) {
@@ -1551,6 +1531,9 @@ public class CombatAttackService {
                     capAll = Math.min(capAll, maximum);
                 } else if (counted.size() == 1) {
                     targetCaps.merge(counted.getFirst(), maximum, Math::min);
+                } else if (!counted.isEmpty()) {
+                    partialLimits.add(Set.copyOf(counted));
+                    partialMaximums.add(maximum);
                 }
             }
             this.allTargetsCap = capAll;
@@ -1577,6 +1560,7 @@ public class CombatAttackService {
 
         private RequirementDeclaration search() {
             int[] choice = new int[options.size()];
+            int[][] limitChoice = new int[options.size()][partialLimits.size()];
             for (int p = 0; p < options.size(); p++) {
                 if (onlyAlone[p]) {
                     attackAlone(options.get(p));
@@ -1584,13 +1568,17 @@ public class CombatAttackService {
                 }
             }
             if (!countRestricted) {
-                branch(choice, -1);
-                return best;
-            }
-            for (int count = Math.min(options.size(), allTargetsCap); count > 0; count--) {
-                if (countAllowed(count)) {
-                    branch(choice, count);
+                branch(choice, limitChoice, -1);
+            } else {
+                for (int count = Math.min(options.size(), allTargetsCap); count > 0; count--) {
+                    if (countAllowed(count)) {
+                        branch(choice, limitChoice, count);
+                    }
                 }
+            }
+            if (flows > ATTACK_BRANCHING_FLOW_BUDGET) {
+                log.warn("Game {} - attack requirement search gave up after {} flows; settling for {} obeyed",
+                        gameData.id, ATTACK_BRANCHING_FLOW_BUDGET, best.obeyed());
             }
             return best;
         }
@@ -1624,19 +1612,16 @@ public class CombatAttackService {
         }
 
         /**
-         * One branch: {@code choice} makes each creature attack (1), stay home (-1) or leaves it free (0), and
-         * {@code count}, when not -1, is how many creatures attack.
+         * One branch: {@code choice} makes each creature attack (1), stay home (-1) or leaves it free (0);
+         * {@code limitChoice} makes each creature attack a target a partial limit counts (1), attack none of them (-1)
+         * or leaves it free (0), by position then limit; and {@code count}, when not -1, is how many creatures attack.
          */
-        private void branch(int[] choice, int count) {
-            if (done()) {
-                return;
-            }
-            if (flows++ >= ATTACK_BRANCHING_FLOW_BUDGET) {
-                undecided = true;
+        private void branch(int[] choice, int[][] limitChoice, int count) {
+            if (done() || flows++ >= ATTACK_BRANCHING_FLOW_BUDGET) {
                 return;
             }
             Map<Integer, UUID> flowTargets = new TreeMap<>();
-            int gain = flowGain(choice, count, flowTargets);
+            int gain = flowGain(choice, limitChoice, count, flowTargets);
             if (gain <= toBeat()) {
                 return;
             }
@@ -1664,12 +1649,36 @@ public class CombatAttackService {
                         return;
                     }
                     choice[choose] = 1;
-                    branch(choice, count);
+                    branch(choice, limitChoice, count);
                     choice[choose] = -1;
-                    branch(choice, count);
+                    branch(choice, limitChoice, count);
                     choice[choose] = 0;
                     return;
                 }
+            }
+            for (int l = 0; l < partialLimits.size(); l++) {
+                int counted = 0;
+                int free = -1;
+                for (Map.Entry<Integer, UUID> attacker : flowTargets.entrySet()) {
+                    if (partialLimits.get(l).contains(attacker.getValue())) {
+                        counted++;
+                        if (free < 0 && limitChoice[attacker.getKey()][l] == 0) {
+                            free = attacker.getKey();
+                        }
+                    }
+                }
+                if (counted <= partialMaximums.get(l)) {
+                    continue;
+                }
+                if (free < 0) {
+                    return;
+                }
+                limitChoice[free][l] = 1;
+                branch(choice, limitChoice, count);
+                limitChoice[free][l] = -1;
+                branch(choice, limitChoice, count);
+                limitChoice[free][l] = 0;
+                return;
             }
             List<Integer> attackers = new ArrayList<>();
             Map<Integer, UUID> targets = new HashMap<>();
@@ -1680,18 +1689,28 @@ public class CombatAttackService {
             if (restrictionsAllow(gameData, playerId, battlefield, attackers, targets)) {
                 best = new RequirementDeclaration(Map.copyOf(targets), gain);
             } else {
-                undecided = true;
+                log.warn("Game {} - attack requirement search reached attackers a restriction refuses: {}",
+                        gameData.id, targets);
             }
         }
 
         /**
-         * The most attack requirements a declaration meeting {@code choice} and {@code count} could obey, by a
-         * maximum-gain flow: each creature sends at most one unit, to one of its targets, earning the requirements
-         * attacking that target obeys, under the limits on how many creatures may attack all targets and each one.
-         * The target each attacking creature attacks is put in {@code flowTargets} by its position. Returns -1 when
-         * the choices or the count can't be met.
+         * The most attack requirements a declaration meeting {@code choice}, {@code limitChoice} and {@code count}
+         * could obey, by a maximum-gain flow: each creature sends at most one unit, to one of its targets, earning the
+         * requirements attacking that target obeys, under the limits on how many creatures may attack all targets and
+         * each one. The target each attacking creature attacks is put in {@code flowTargets} by its position. Returns
+         * -1 when the choices or the count can't be met.
          */
-        private int flowGain(int[] choice, int count, Map<Integer, UUID> flowTargets) {
+        private int flowGain(int[] choice, int[][] limitChoice, int count, Map<Integer, UUID> flowTargets) {
+            for (int l = 0; l < partialLimits.size(); l++) {
+                int forcedInto = 0;
+                for (int[] limits : limitChoice) {
+                    forcedInto += limits[l] > 0 ? 1 : 0;
+                }
+                if (forcedInto > partialMaximums.get(l)) {
+                    return -1;
+                }
+            }
             MaxGainFlow network = new MaxGainFlow();
             int source = network.addNode();
             int sink = network.addNode();
@@ -1706,20 +1725,30 @@ public class CombatAttackService {
                 network.addArc(node, sink, targetCaps.getOrDefault(targetId, MaxGainFlow.UNBOUNDED), 0);
             }
             int[] creatureArcs = new int[options.size()];
+            boolean[] forced = new boolean[options.size()];
             int[][] targetArcs = new int[options.size()][];
             for (int p = 0; p < options.size(); p++) {
                 creatureArcs[p] = -1;
+                forced[p] = choice[p] > 0;
+                for (int limit : limitChoice[p]) {
+                    forced[p] |= limit > 0;
+                }
                 if (choice[p] < 0) {
+                    if (forced[p]) {
+                        return -1;
+                    }
                     continue;
                 }
                 AttackOptions creature = options.get(p);
                 int node = network.addNode();
-                creatureArcs[p] = network.addArc(pool, node, 1, choice[p] > 0 ? bonus : 0);
-                bonusUnits += choice[p] > 0 ? 1 : 0;
+                creatureArcs[p] = network.addArc(pool, node, 1, forced[p] ? bonus : 0);
+                bonusUnits += forced[p] ? 1 : 0;
                 targetArcs[p] = new int[creature.targets().size()];
                 for (int i = 0; i < creature.targets().size(); i++) {
-                    targetArcs[p][i] = network.addArc(node, targetNodes.get(creature.targets().get(i)), 1,
-                            creature.requirementCounts().get(i));
+                    UUID targetId = creature.targets().get(i);
+                    targetArcs[p][i] = attackAllowed(limitChoice[p], targetId)
+                            ? network.addArc(node, targetNodes.get(targetId), 1, creature.requirementCounts().get(i))
+                            : -1;
                 }
             }
             int gain = network.maximize(source, sink);
@@ -1727,7 +1756,7 @@ public class CombatAttackService {
                 return -1;
             }
             for (int p = 0; p < options.size(); p++) {
-                if (choice[p] > 0 && network.flowOn(creatureArcs[p]) == 0) {
+                if (forced[p] && network.flowOn(creatureArcs[p]) == 0) {
                     return -1;
                 }
                 if (targetArcs[p] == null) {
@@ -1741,118 +1770,17 @@ public class CombatAttackService {
             }
             return gain - bonusUnits * bonus;
         }
-    }
 
-    /**
-     * The fallback of {@link #searchAttackRequirements} when {@link AttackRequirementBranching} is undecided: a
-     * branch-and-bound search over declarations of attackers in which each creature in turn attacks one of its targets
-     * or stays home (a creature no requirement makes attack stays home first), a branch is cut once a restriction on
-     * how many creatures attack is already broken, and once it can't beat the best
-     * declaration found even if the creatures left obeyed their most requirements each — only as many of them as the
-     * limits on how many creatures may attack each target leave room for.
-     */
-    private final class AttackRequirementSearch {
-
-        private final GameData gameData;
-        private final UUID playerId;
-        private final List<Permanent> battlefield;
-        private final List<AttackOptions> options;
-        private final int[] bestFirstSums;
-        private final Map<UUID, Integer> attackerCaps;
-        private final boolean capped;
-        private final int enough;
-        private final List<Integer> attackers = new ArrayList<>();
-        private final Map<Integer, UUID> targets = new HashMap<>();
-        private final Map<UUID, Integer> attackersOn = new HashMap<>();
-        private RequirementDeclaration best = new RequirementDeclaration(Map.of(), 0);
-        private int visited;
-
-        private AttackRequirementSearch(GameData gameData, UUID playerId, List<Permanent> battlefield,
-                                        List<AttackOptions> options, Map<UUID, Integer> attackerCaps, int enough) {
-            this.gameData = gameData;
-            this.playerId = playerId;
-            this.battlefield = battlefield;
-            this.options = options;
-            this.attackerCaps = attackerCaps;
-            this.capped = attackerCaps.values().stream().noneMatch(cap -> cap == Integer.MAX_VALUE);
-            this.enough = enough;
-            this.bestFirstSums = new int[options.size() + 1];
-            for (int i = 0; i < options.size(); i++) {
-                bestFirstSums[i + 1] = bestFirstSums[i] + options.get(i).maximum();
-            }
-        }
-
-        private boolean done() {
-            return best.obeyed() > enough || visited > REQUIREMENT_SEARCH_BUDGET;
-        }
-
-        /**
-         * The most requirements the creatures from {@code position} on can still obey: their best counts, the largest
-         * first (the options are sorted so), for no more of them than can still attack.
-         */
-        private int obeyableFrom(int position) {
-            int end = options.size();
-            if (capped) {
-                long room = 0;
-                for (Map.Entry<UUID, Integer> cap : attackerCaps.entrySet()) {
-                    room += Math.max(0, cap.getValue() - attackersOn.getOrDefault(cap.getKey(), 0));
+        /** Whether attacking {@code targetId} meets a creature's {@code limitChoices}, one per partial limit. */
+        private boolean attackAllowed(int[] limitChoices, UUID targetId) {
+            for (int l = 0; l < limitChoices.length; l++) {
+                boolean counted = partialLimits.get(l).contains(targetId);
+                if (limitChoices[l] < 0 && counted || limitChoices[l] > 0 && !counted) {
+                    return false;
                 }
-                end = (int) Math.min(end, position + room);
             }
-            return bestFirstSums[end] - bestFirstSums[position];
+            return true;
         }
-
-        private void visit(int position, int obeyed) {
-            visited++;
-            int toBeat = enough == Integer.MAX_VALUE ? best.obeyed() : Math.max(best.obeyed(), enough);
-            if (obeyed + obeyableFrom(position) <= toBeat || done()) {
-                return;
-            }
-            if (position == options.size()) {
-                if (restrictionsAllow(gameData, playerId, battlefield, attackers, targets)) {
-                    best = new RequirementDeclaration(Map.copyOf(targets), obeyed);
-                }
-                return;
-            }
-            AttackOptions creature = options.get(position);
-            boolean homeFirst = creature.maximum() == 0;
-            if (homeFirst) {
-                visit(position + 1, obeyed);
-            }
-            for (int i = 0; i < creature.targets().size() && !done(); i++) {
-                UUID targetId = creature.targets().get(i);
-                attackers.add(creature.index());
-                targets.put(creature.index(), targetId);
-                attackersOn.merge(targetId, 1, Integer::sum);
-                if (attackerCountAllowed(gameData, playerId, battlefield, attackers, targets)) {
-                    visit(position + 1, obeyed + creature.requirementCounts().get(i));
-                }
-                attackersOn.merge(targetId, -1, Integer::sum);
-                attackers.removeLast();
-                targets.remove(creature.index());
-            }
-            if (!homeFirst && !done()) {
-                visit(position + 1, obeyed);
-            }
-        }
-    }
-
-    /**
-     * Whether no restriction on how many creatures attack, or on which creatures may attack together, is broken by
-     * {@code attackers} attacking {@code targets}; adding attackers never mends one of these.
-     */
-    private boolean attackerCountAllowed(GameData gameData, UUID playerId, List<Permanent> battlefield,
-                                         List<Integer> attackers, Map<Integer, UUID> targets) {
-        if (attackers.size() > 1 && attackers.stream()
-                .anyMatch(idx -> canOnlyAttackAlone(gameData, battlefield.get(idx)))) {
-            return false;
-        }
-        try {
-            CombatHelper.validateMaximumAttackers(gameData, attackers, targets, gameQueryService);
-        } catch (IllegalStateException tooMany) {
-            return false;
-        }
-        return true;
     }
 
     /**

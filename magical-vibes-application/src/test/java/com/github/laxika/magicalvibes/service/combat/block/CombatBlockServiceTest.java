@@ -892,6 +892,65 @@ class CombatBlockServiceTest extends BaseCardTest {
         }
 
         @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.n.NacatlWarPride.class,
+                com.github.laxika.magicalvibes.cards.w.Watchdog.class})
+        @DisplayName("CR 509.1c: of two creatures that block if able, only one blocks an attacker exactly one creature may block")
+        void exactlyOneBlockerCapLeavesTheSecondBlocksIfAbleCreatureHome() {
+            Permanent warPride = attacking(player1, new com.github.laxika.magicalvibes.cards.n.NacatlWarPride());
+            Permanent first = addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.w.Watchdog());
+            Permanent second = addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.w.Watchdog());
+            enterDeclareBlockers();
+
+            BlockerAssignment firstBlocks = new BlockerAssignment(defenderIndex(first), attackerIndex(warPride));
+            BlockerAssignment secondBlocks = new BlockerAssignment(defenderIndex(second), attackerIndex(warPride));
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of())).isFalse();
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of(firstBlocks, secondBlocks))).isFalse();
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of(secondBlocks))).isTrue();
+            assertThat(service().requirementObeyingDeclaration(gd, List.of())).hasSize(1);
+        }
+
+        @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.n.NacatlWarPride.class,
+                com.github.laxika.magicalvibes.cards.w.Watchdog.class})
+        @DisplayName("CR 509.1c: two creatures that block if able both block an attacker exactly one creature may block once it has menace")
+        void menaceLiftsTheExactlyOneBlockerCap() {
+            Permanent warPride = attacking(player1, new com.github.laxika.magicalvibes.cards.n.NacatlWarPride());
+            PermanentGrants.keyword(gd, warPride, com.github.laxika.magicalvibes.model.Keyword.MENACE);
+            Permanent first = addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.w.Watchdog());
+            Permanent second = addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.w.Watchdog());
+            enterDeclareBlockers();
+
+            BlockerAssignment firstBlocks = new BlockerAssignment(defenderIndex(first), attackerIndex(warPride));
+            BlockerAssignment secondBlocks = new BlockerAssignment(defenderIndex(second), attackerIndex(warPride));
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of())).isFalse();
+            assertThat(service().requirementObeyingDeclaration(gd, List.of()))
+                    .containsExactlyInAnyOrder(firstBlocks, secondBlocks);
+        }
+
+        @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.g.GaeasProtector.class, GrizzlyBears.class})
+        @DisplayName("CR 509.1c: a creature meeting two \"must be blocked by a green creature\" requirements blocks that attacker, not one that must be blocked")
+        void blockerMeetingTwoMatchingRequirementsOutweighsAMustBeBlockedAttacker() {
+            Permanent protector = attacking(player1, new com.github.laxika.magicalvibes.cards.g.GaeasProtector());
+            Permanent bearsAttacker = attacking(player1, new GrizzlyBears());
+            for (int i = 0; i < 2; i++) {
+                gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
+                        new com.github.laxika.magicalvibes.model.effect.MustBeBlockedIfAbleEffect(
+                                new com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate(
+                                        java.util.Set.of(com.github.laxika.magicalvibes.model.CardColor.GREEN))),
+                        bearsAttacker.getId(), Duration.UNTIL_END_OF_TURN));
+            }
+            Permanent blocker = addCreatureReady(player2, new GrizzlyBears());
+            enterDeclareBlockers();
+
+            BlockerAssignment blocksBears = new BlockerAssignment(defenderIndex(blocker), attackerIndex(bearsAttacker));
+            assertThat(service().obeysRestrictionsAndRequirements(gd,
+                    List.of(new BlockerAssignment(defenderIndex(blocker), attackerIndex(protector))))).isFalse();
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of(blocksBears))).isTrue();
+            assertThat(service().requirementObeyingDeclaration(gd, List.of())).containsExactly(blocksBears);
+        }
+
+        @Test
         @CardUsed({GrizzlyBears.class, HillGiant.class})
         @DisplayName("An accepted declaration is returned unchanged")
         void acceptedDeclarationIsKept() {
