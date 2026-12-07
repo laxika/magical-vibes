@@ -9252,9 +9252,6 @@ public class GameQueryService {
         if (target == null) {
             return false;
         }
-        if (hasProtectionFromRingBearer(gameData, target, source)) {
-            return true;
-        }
         if (hasProtectionFromOpponentCreature(gameData, target, source)) {
             return true;
         }
@@ -9297,24 +9294,6 @@ public class GameQueryService {
                 .withSourceControllerId(findPermanentController(gameData, target.getId()));
         return effects.stream().anyMatch(effect -> effect instanceof ProtectionFromPermanentsMatchingEffect protection
                 && predicateEvaluationService.matchesPermanentPredicate(source, protection.predicate(), context));
-    }
-
-    private boolean hasProtectionFromRingBearer(GameData gameData, Permanent target, Permanent source) {
-        if (target == null || source == null || !isRingBearer(gameData, source)) {
-            return false;
-        }
-        StaticBonus bonus = computeStaticBonus(gameData, target);
-        if (bonus.losesAllAbilities()) {
-            return false;
-        }
-        return printedProtectionEffects(gameData, target).stream()
-                .filter(ProtectionGrantingEffect.class::isInstance)
-                .map(ProtectionGrantingEffect.class::cast)
-                .anyMatch(ProtectionGrantingEffect::protectionFromRingBearers)
-                || bonus.grantedEffects().stream()
-                .filter(ProtectionGrantingEffect.class::isInstance)
-                .map(ProtectionGrantingEffect.class::cast)
-                .anyMatch(ProtectionGrantingEffect::protectionFromRingBearers);
     }
 
     private boolean hasProtectionFromModifiedCreatures(GameData gameData, Permanent target, Permanent source) {

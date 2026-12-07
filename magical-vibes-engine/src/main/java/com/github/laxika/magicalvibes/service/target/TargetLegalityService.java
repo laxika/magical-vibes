@@ -87,6 +87,7 @@ import com.github.laxika.magicalvibes.model.filter.PlayerControlsMostLandsPredic
 import com.github.laxika.magicalvibes.model.filter.PlayerHasFewerCreatureCardsInGraveyardThanControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerHasMoreCardsInHandThanControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerHasMoreLifeThanControllerPredicate;
+import com.github.laxika.magicalvibes.model.filter.PlayerHasGreatestSpeedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerHasMostLifePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerLifeExactlyPredicate;
 import com.github.laxika.magicalvibes.service.effect.CreatureCountSupport;
@@ -6612,6 +6613,12 @@ public class TargetLegalityService {
                             && countCreatureCardsInGraveyard(gameData, controllerId)
                             >= countCreatureCardsInGraveyard(gameData, targetPlayerId)
                             + graveyardPredicate.minimumDifference();
+            case PlayerHasGreatestSpeedPredicate greatest ->
+                    targetPlayerId != null
+                            && gameData.orderedPlayerIds.stream()
+                            .filter(candidateId -> !candidateId.equals(targetPlayerId))
+                            .noneMatch(candidateId -> exceeds(gameData.playerSpeeds.getOrDefault(candidateId, 0),
+                                    gameData.playerSpeeds.getOrDefault(targetPlayerId, 0), greatest.strict()));
             case PlayerHasMostLifePredicate most ->
                     targetPlayerId != null
                             && gameData.orderedPlayerIds.stream()

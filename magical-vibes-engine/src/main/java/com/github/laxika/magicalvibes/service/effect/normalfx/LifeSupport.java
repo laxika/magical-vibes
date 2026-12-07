@@ -4,7 +4,11 @@ import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerCantGainLifeThisTurnEffect;
 import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.rules.LifeEvent;
-import com.github.laxika.magicalvibes.model.effect.IncreaseControllerSpeedEffect;
+import com.github.laxika.magicalvibes.model.condition.PlayerMatches;
+import com.github.laxika.magicalvibes.model.effect.ChangeSpeedEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PlayerWithoutMaxSpeedPredicate;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.model.Card;
@@ -122,6 +126,11 @@ public class LifeSupport {
         gameData.rulesEvents.occur(new LifeEvent.Paid(playerId, amount));
     }
 
+    /** The inherent speed ability's effect: "if your speed is less than 4, your speed increases by 1" (CR 702.179d). */
+    private static final ConditionalEffect INCREASE_SPEED = new ConditionalEffect(
+            new PlayerMatches(Subjects.you(), new PlayerWithoutMaxSpeedPredicate()),
+            ChangeSpeedEffect.increase(Subjects.you(), 1));
+
     private void increaseActivePlayerSpeedIfEligible(GameData gameData, UUID losingPlayerId) {
         UUID activePlayerId = gameData.activePlayerId;
         if (activePlayerId == null || activePlayerId.equals(losingPlayerId)) {
@@ -135,7 +144,7 @@ public class LifeSupport {
         // your turn, if your speed is less than 4, your speed increases by 1. This ability triggers only once each
         // turn." Its "if" is judged again as it resolves.
         triggeredAbilityStackService.putInherent(gameData, activePlayerId, "Increase speed",
-                List.of(new IncreaseControllerSpeedEffect()), TriggeredAbilityRequest.TriggerRecord.NONE);
+                List.of(INCREASE_SPEED), TriggeredAbilityRequest.TriggerRecord.NONE);
     }
 
     public void applyGainLife(GameData gameData, UUID controllerId, int amount) {

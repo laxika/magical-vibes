@@ -151,11 +151,6 @@ public interface ProtectionGrantingEffect extends CardEffect {
         return false;
     }
 
-    /** Whether this effect protects from permanents currently designated as Ring-bearers. */
-    default boolean protectionFromRingBearers() {
-        return false;
-    }
-
     /** Whether this effect protects from colorless sources (sources with no color). */
     default boolean protectionFromColorless() {
         return false;

@@ -22,6 +22,7 @@ public sealed interface PlayerPredicate permits
         PlayerHasMoreCardsInHandThanControllerPredicate,
         PlayerHasMoreLifeThanControllerPredicate,
         PlayerHasMostLifePredicate,
+        PlayerHasGreatestSpeedPredicate,
         PlayerHasLeastLifePredicate,
         PlayerLifeExactlyPredicate,
         PlayerHasMostCardsInHandPredicate,

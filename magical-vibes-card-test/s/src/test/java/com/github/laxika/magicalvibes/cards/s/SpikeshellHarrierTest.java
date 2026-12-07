@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class SpikeshellHarrierTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Returns the target and reduces its controller's speed when it is greater than each other player's")
     void returnsTargetCreatureAndReducesItsLeadingControllersSpeed() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         gd.playerSpeeds.put(player1.getId(), 2);
@@ -31,6 +33,7 @@ class SpikeshellHarrierTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A tied speed isn't reduced")
     void returnsTargetVehicleWithoutReducingSpeedWhenItIsNotLeading() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new DuskLegionDreadnought());
         gd.playerSpeeds.put(player1.getId(), 4);
@@ -43,6 +46,7 @@ class SpikeshellHarrierTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't reduce the speed below 1")
     void doesNotReduceSpeedBelowOne() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         gd.playerSpeeds.put(player1.getId(), 0);
@@ -55,6 +59,7 @@ class SpikeshellHarrierTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target a creature you control")
     void cannotTargetOwnCreature() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.setHand(player1, List.of(new SpikeshellHarrier()));
@@ -65,6 +70,7 @@ class SpikeshellHarrierTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Returns the creature to its owner but reduces its controller's speed")
     void returnsCreatureToOwnerButReducesItsControllersSpeed() {
         SpikeshellHarrier stolenCreature = new SpikeshellHarrier();
         stolenCreature.setOwnerId(player1.getId());
@@ -82,6 +88,7 @@ class SpikeshellHarrierTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does nothing when the target left before the ability resolves")
     void doesNotReduceSpeedWhenTargetLeavesBeforeTriggerResolves() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SpikeshellHarrier());
         gd.playerSpeeds.put(player1.getId(), 2);
@@ -102,6 +109,7 @@ class SpikeshellHarrierTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Compares the speeds as the ability resolves")
     void comparesCurrentSpeedsWhenTriggerResolves() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SpikeshellHarrier());
         gd.playerSpeeds.put(player1.getId(), 2);
@@ -120,6 +128,7 @@ class SpikeshellHarrierTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A player with no speed gets none")
     void returnsCreatureWithoutStartingOpponentsEngine() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new SpikeshellHarrier());
         gd.playerSpeeds.put(player1.getId(), 0);

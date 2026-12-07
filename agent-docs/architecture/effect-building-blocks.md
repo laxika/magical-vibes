@@ -826,4 +826,4 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `AdditionalUpkeepStepEffect`, `ControllerLosesGameEffect` over several players (CR 104.4a, 104.1), `LossReplacer` (CR 616.1),
   `GrantControllerKeywordUntilEndOfTurnEffect`, `IgnoreLegendRuleEffect`; player predicates `PlayerHasMostLifePredicate`,
   `PlayerHasLeastLifePredicate`, `PlayerLifeExactlyPredicate`, `PlayerControlsMostCreaturesPredicate`, `PlayerWithoutMaxSpeedPredicate`
-  (CR 702.179e).
+  (CR 702.179e), `PlayerHasGreatestSpeedPredicate` (CR 702.179f); speed verb `ChangeSpeedEffect.increase` / `.reduce` (CR 702.179c).

@@ -163,7 +163,6 @@ public class GrantProtectionSharedByOwnCreaturesUntilEndOfTurnEffectHandler impl
                 || protection.protectionFromColoredSpells()
                 || protection.protectionFromColorless()
                 || !protection.protectionFromPlayers().isEmpty()
-                || protection.protectionFromRingBearers()
                 || protection.protectionFromModifiedCreatures()
                 || protection.protectionFromManaValueParity()
                 || !protection.protectionFromManaValuesOtherThanChosen().isEmpty()

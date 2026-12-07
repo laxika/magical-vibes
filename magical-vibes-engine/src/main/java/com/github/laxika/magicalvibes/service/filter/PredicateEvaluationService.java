@@ -1935,8 +1935,8 @@ public class PredicateEvaluationService {
             case PermanentSharesCardTypeWithSourcePermanentPredicate ignored ->
                     sharesCardTypeWith(permanent, filterContext,
                             filterContext == null ? null : filterContext.sourcePermanentSnapshot());
-            case PermanentSharesCardTypeWithTriggeringPermanentPredicate ignored ->
-                    sharesCardTypeWithTriggeringPermanent(permanent, filterContext);
+            case PermanentSharesCardTypeWithTriggeringPermanentPredicate shares ->
+                    sharesCardTypeWithTriggeringPermanent(permanent, filterContext, shares.permanentTypesOnly());
             case PermanentControlledByTriggeringPermanentControllerPredicate ignored -> {
                 Permanent triggering = liveTriggeringPermanent(filterContext);
                 UUID triggeringControllerId = triggering != null ? gameData.findControllerOf(triggering)
@@ -3707,6 +3707,15 @@ public class PredicateEvaluationService {
 
     /** Whether {@code permanent} shares a card type with {@code other}, a snapshot judged by its own types. */
     private boolean sharesCardTypeWith(Permanent permanent, FilterContext filterContext, Permanent other) {
+        return sharesCardTypeWith(permanent, filterContext, other, false);
+    }
+
+    /**
+     * Whether {@code permanent} shares a card type with {@code other}, a snapshot judged by its own types; with
+     * {@code permanentTypesOnly} only a shared permanent type counts (CR 110.4).
+     */
+    private boolean sharesCardTypeWith(Permanent permanent, FilterContext filterContext, Permanent other,
+                                       boolean permanentTypesOnly) {
         if (other == null) {
             return false;
         }
@@ -3714,24 +3723,44 @@ public class PredicateEvaluationService {
         Set<CardType> permanentTypes = gameData == null
                 ? cardTypesWithoutGameData(permanent)
                 : gameQueryService.getEffectiveCardTypes(gameData, permanent);
-        Set<CardType> otherTypes = cardTypesWithoutGameData(other);
-        return otherTypes.stream()
-                .anyMatch(permanentTypes::contains);
+        return sharesType(cardTypesWithoutGameData(other), permanentTypes, permanentTypesOnly);
     }
 
     /**
-     * Whether {@code permanent} shares a card type with the triggering permanent: the one on the battlefield with its
-     * current types, otherwise the context's snapshot as it last existed (CR 608.2h).
+     * Whether {@code permanent} shares a card type (with {@code permanentTypesOnly}, a permanent type, CR 110.4) with
+     * the triggering permanent: the one on the battlefield with its current types, otherwise as it last existed there
+     * (CR 608.2h), its departure snapshot or the context's.
      */
-    private boolean sharesCardTypeWithTriggeringPermanent(Permanent permanent, FilterContext filterContext) {
+    private boolean sharesCardTypeWithTriggeringPermanent(Permanent permanent, FilterContext filterContext,
+                                                          boolean permanentTypesOnly) {
         Permanent triggering = liveTriggeringPermanent(filterContext);
         if (triggering == null) {
-            return sharesCardTypeWith(permanent, filterContext,
-                    filterContext == null ? null : filterContext.triggeringPermanentSnapshot());
+            Permanent lastKnown = departedTriggeringPermanent(filterContext);
+            if (lastKnown == null && filterContext != null) {
+                lastKnown = filterContext.triggeringPermanentSnapshot();
+            }
+            return sharesCardTypeWith(permanent, filterContext, lastKnown, permanentTypesOnly);
         }
         Set<CardType> triggeringTypes = gameQueryService.getEffectiveCardTypes(filterContext.gameData(), triggering);
-        return gameQueryService.getEffectiveCardTypes(filterContext.gameData(), permanent).stream()
-                .anyMatch(triggeringTypes::contains);
+        return sharesType(triggeringTypes, gameQueryService.getEffectiveCardTypes(filterContext.gameData(), permanent),
+                permanentTypesOnly);
+    }
+
+    private static boolean sharesType(Set<CardType> types, Set<CardType> otherTypes, boolean permanentTypesOnly) {
+        return types.stream()
+                .filter(type -> !permanentTypesOnly || type.isPermanentType())
+                .anyMatch(otherTypes::contains);
+    }
+
+    /** The triggering permanent as it last existed on the battlefield, once it left this turn (CR 608.2h). */
+    private Permanent departedTriggeringPermanent(FilterContext filterContext) {
+        if (filterContext == null || filterContext.gameData() == null || filterContext.triggeringPermanentId() == null) {
+            return null;
+        }
+        UUID triggeringPermanentId = filterContext.triggeringPermanentId();
+        return filterContext.gameData().departedPermanentSnapshots.values().stream()
+                .filter(snapshot -> snapshot.getId().equals(triggeringPermanentId))
+                .findFirst().orElse(null);
     }
 
     /** The permanent {@link FilterContext#triggeringPermanentId()} names, while it is on the battlefield. */

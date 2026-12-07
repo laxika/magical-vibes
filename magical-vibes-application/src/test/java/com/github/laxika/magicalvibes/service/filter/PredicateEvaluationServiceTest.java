@@ -1219,6 +1219,37 @@ class PredicateEvaluationServiceTest {
         }
 
         @Test
+        @DisplayName("PermanentSharesCardTypeWithTriggeringPermanentPredicate reads a triggering permanent that left from its departure snapshot")
+        void sharesCardTypeWithTriggeringPermanentPredicateReadsTheDepartureSnapshot() {
+            Permanent creature = addPermanent(player2Id, createCreature("Creature", 2, 2, CardColor.GREEN));
+            Permanent enchantment = addPermanent(player2Id, createEnchantment("Enchantment"));
+            Permanent departedCreature = new Permanent(createCreature("Departed", 1, 1, CardColor.GREEN));
+            gd.departedPermanentSnapshots.put(departedCreature.getCard().getId(), departedCreature);
+            var predicate = new PermanentSharesCardTypeWithTriggeringPermanentPredicate();
+            FilterContext context = FilterContext.of(gd).withTriggeringPermanentId(departedCreature.getId());
+
+            assertThat(evaluator.matchesPermanentPredicate(creature, predicate, context)).isTrue();
+            assertThat(evaluator.matchesPermanentPredicate(enchantment, predicate, context)).isFalse();
+        }
+
+        @Test
+        @DisplayName("PermanentSharesCardTypeWithTriggeringPermanentPredicate.permanentType() doesn't count a shared kindred type")
+        void sharesPermanentTypeWithTriggeringPermanentIgnoresKindred() {
+            Card kindredArtifactCard = createArtifact("Kindred Artifact");
+            kindredArtifactCard.setAdditionalTypes(Set.of(CardType.KINDRED));
+            Permanent kindredArtifact = addPermanent(player2Id, kindredArtifactCard);
+            Card kindredEnchantmentCard = createEnchantment("Kindred Enchantment");
+            kindredEnchantmentCard.setAdditionalTypes(Set.of(CardType.KINDRED));
+            Permanent departedKindredEnchantment = new Permanent(kindredEnchantmentCard);
+            FilterContext context = FilterContext.of(gd).withTriggeringPermanentSnapshot(departedKindredEnchantment);
+
+            assertThat(evaluator.matchesPermanentPredicate(kindredArtifact,
+                    new PermanentSharesCardTypeWithTriggeringPermanentPredicate(), context)).isTrue();
+            assertThat(evaluator.matchesPermanentPredicate(kindredArtifact,
+                    PermanentSharesCardTypeWithTriggeringPermanentPredicate.permanentType(), context)).isFalse();
+        }
+
+        @Test
         @DisplayName("PermanentControlledByTriggeringPermanentControllerPredicate follows the triggering permanent's controller")
         void controlledByTriggeringPermanentControllerPredicateFollowsItsController() {
             Permanent entered = addPermanent(player2Id, createCreature("Entered", 2, 2, CardColor.GREEN));

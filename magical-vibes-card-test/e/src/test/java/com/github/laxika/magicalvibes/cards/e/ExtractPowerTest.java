@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ExtractPowerTest extends BaseCardTest {
 
     @Test
-    @DisplayName("Exiles the top card of each library face down with persistent free-play permission")
+    @DisplayName("Exiles the top card of each library face down, which the caster may look at and play free for as long as it stays exiled")
     void exilesTopCardOfEachLibraryFaceDownWithFreePlayPermission() {
         Card ownTop = new GrizzlyBears();
         Card opponentTop = new Island();
@@ -48,6 +48,9 @@ class ExtractPowerTest extends BaseCardTest {
                 .contains(ownTop.getId(), opponentTop.getId());
         assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN))
                 .doesNotContain(ownTop.getId(), opponentTop.getId());
+        assertThat(gd.exileLookViewers(ownTop.getId())).contains(player1.getId());
+        assertThat(gd.exileLookViewers(opponentTop.getId())).contains(player1.getId());
+        assertThat(gd.exileLookViewers(opponentTop.getId())).doesNotContain(player2.getId());
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(ownRemainder);
         assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentRemainder);
     }
@@ -88,6 +91,7 @@ class ExtractPowerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Resolves with nothing exiled when every library is empty")
     void emptyLibrariesDoNotPreventResolution() {
         harness.setLibrary(player1, List.of());
         harness.setLibrary(player2, List.of());
@@ -99,6 +103,7 @@ class ExtractPowerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled creature card still follows its normal timing")
     void creatureCannotBeCastOutsideMainPhase() {
         Card creature = new GrizzlyBears();
         harness.setLibrary(player1, List.of());
@@ -114,6 +119,7 @@ class ExtractPowerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The exiled card's owner can't play it")
     void ownerCannotUseCastersPermission() {
         Card creature = new GrizzlyBears();
         harness.setLibrary(player1, List.of());
@@ -129,6 +135,7 @@ class ExtractPowerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Playing an exiled land uses the land drop")
     void playingOneExiledLandDoesNotAllowASecondLandPlay() {
         Card firstLand = new Island();
         Card secondLand = new Forest();
@@ -147,6 +154,7 @@ class ExtractPowerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The free-play permission lasts into a later turn")
     void freePlayPermissionSurvivesUntilALaterTurn() {
         Card creature = new GrizzlyBears();
         harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
@@ -164,6 +172,7 @@ class ExtractPowerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An exiled spell's additional costs are still paid")
     void canPayAdditionalManaCostOfAnExiledSpell() {
         Card spell = new PumpkinBombardment();
         harness.setLibrary(player1, List.of());

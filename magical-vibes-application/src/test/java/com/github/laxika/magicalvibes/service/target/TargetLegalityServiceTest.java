@@ -3463,6 +3463,26 @@ class TargetLegalityServiceTest {
     }
 
     @Test
+    @DisplayName("Greatest-speed predicate counts a tie and no speed as 0, its strict form only a greater speed than each other player's")
+    void greatestSpeedPredicateCountsATieOnlyWhenNotStrict() {
+        var tied = new com.github.laxika.magicalvibes.model.filter.PlayerHasGreatestSpeedPredicate();
+        var strict = com.github.laxika.magicalvibes.model.filter.PlayerHasGreatestSpeedPredicate.strictly();
+
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, tied)).isTrue();
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, strict)).isFalse();
+
+        gd.playerSpeeds.put(player2Id, 1);
+
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, strict)).isTrue();
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player1Id, tied)).isFalse();
+
+        gd.playerSpeeds.put(player1Id, 1);
+
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, tied)).isTrue();
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, strict)).isFalse();
+    }
+
+    @Test
     @DisplayName("Most-cards-in-hand predicate counts a tie, its strict form only more cards than each other player")
     void mostCardsInHandPredicateCountsATieOnlyWhenNotStrict() {
         var tied = new com.github.laxika.magicalvibes.model.filter.PlayerHasMostCardsInHandPredicate();
