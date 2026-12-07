@@ -27,11 +27,8 @@ public class CreateBoonEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         CreateBoonEffect boonEffect = (CreateBoonEffect) effect;
-        TemporaryGlobalTriggeredAbility boon = boonEffect.usedAsItResolves()
-                ? TemporaryGlobalTriggeredAbility.boonUsedAsItResolves(entry.getControllerId(), entry.getCard(),
-                        boonEffect.ability(), entry.getSourcePermanentId())
-                : TemporaryGlobalTriggeredAbility.boon(entry.getControllerId(), entry.getCard(), boonEffect.ability(),
-                        entry.getSourcePermanentId(), boonEffect.uses());
+        TemporaryGlobalTriggeredAbility boon = TemporaryGlobalTriggeredAbility.boon(entry.getControllerId(),
+                entry.getCard(), boonEffect.ability(), entry.getSourcePermanentId(), boonEffect.uses());
         if (boonEffect.targetFilter() != null) {
             boon = boon.withTargetFilter(boonEffect.targetFilter());
         }

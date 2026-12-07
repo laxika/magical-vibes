@@ -281,7 +281,7 @@
 | perpetual keyword grant to an enter-trigger source | `m/MarshlandHordemaster.java` + `PerpetuallyGrantKeywordsToTriggeringCardEffect.toCards(Subjects.sourceObjectCard(), ...)` |
 | once-per-turn non-flying creature cast duplicate with perpetual flying | `a/AceFlockbringer.java` + `ConjureCardsEffect.duplicateOf(triggeringSpell(), intoHand())` + `PerpetuallyGrantKeywordsToTriggeringCardEffect.toCards(cardsThisWay(CONJURE), FLYING)` |
 | one-time boon that makes the next non-flying creature spell perpetually gain flying | `l/LuluForgetfulHollyphant.java` + `RegisterDelayedControllerSpellCastTriggerEffect.boon` + `PerpetuallyGrantKeywordsToTriggeringCardEffect` |
-| one-time end-step boon with a death-count condition plus a boon-presence end-step rider | `u/UnderbridgeWarlock.java` + `CreateBoonEffect.usedAsItResolves` + `ConsumeBoonEffect` + `ControllerHasBoon` |
+| one-time end-step boon with a death-count condition plus a boon-presence end-step rider | `u/UnderbridgeWarlock.java` + `CreateBoonEffect` + `ControllerHasBoon` |
 | excess-damage note that becomes a one-time instant/sorcery damage boon | `m/MoltenImpact.java` + `ConditionalEffect(EventValueAtLeast(1), SequenceEffect.of(NoteAmountEffect(EventValue), RegisterDelayedControllerSpellCastTriggerEffect.boon(...).withTargetFilter(...)))`, the boon's damage `AmountThisWay.noted()` |
 | Gift a named card onto an opponent's battlefield | `a/ArchivalWhorl.java` + `ConjureCardsEffect.named(..., ontoBattlefield()).conjuredBy(Subjects.giftOpponent())` |
 | ETB forage conjures a named card onto your battlefield; batched Squirrel combat damage may sacrifice a token to add acorn counters | `e/EuruAcornScrounger.java` + `ConjureCardsEffect.named(..., ontoBattlefield())` |

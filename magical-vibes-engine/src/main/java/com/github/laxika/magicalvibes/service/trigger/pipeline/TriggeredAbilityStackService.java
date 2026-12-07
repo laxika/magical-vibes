@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.StackDoor;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TargetGroup;
+import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
@@ -505,14 +506,21 @@ public class TriggeredAbilityStackService extends StackDoor {
     private boolean put(GameData gameData, TriggeredAbilityRequest request, Router router) {
         TriggeredAbility ability = request.ability();
         TriggerOptions options = ability.options();
-        if (request.record() instanceof EventAbilitySupport.DelayedRecord delayed && delayed.delayed().triggersOnce()) {
+        TemporaryGlobalTriggeredAbility usedOnce = request.record() instanceof EventAbilitySupport.DelayedRecord delayed
+                && delayed.delayed().triggersOnce() ? delayed.delayed() : null;
+        if (usedOnce != null && !usedOnce.boon()) {
             // Its trigger event occurred: one with no stated duration, or a "when you next ...", triggers only this
-            // once, whether or not its "if" holds as it does (CR 603.7b, 603.4); a boon with uses left stays.
-            gameData.useDelayedAbility(delayed.delayed());
+            // once, whether or not its "if" holds as it does (CR 603.7b, 603.4).
+            gameData.useDelayedAbility(usedOnce);
         }
         Condition interveningIf = options.interveningIf();
         if (interveningIf != null && !conditionEvaluationService.isMet(gameData, interveningIf, request.ifContext())) {
             return false;
+        }
+        if (usedOnce != null && usedOnce.boon()) {
+            // A boon is used up as it triggers, so one whose "if" doesn't hold waits for an event where it does
+            // (Underbridge Warlock); one with uses left stays.
+            gameData.useDelayedAbility(usedOnce);
         }
         UUID limitSourceId = request.sourcePermanent() != null ? request.sourcePermanentId()
                 : request.sourceCard().getId();

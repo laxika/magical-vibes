@@ -230,7 +230,8 @@ public class RulesEventPipeline {
      * step's record, in the step's order ({@link #STEP_ORDER}). An ability's event condition (CR 603.2) is judged in
      * the context of its source and, for an ability that names "that player", that player; the door judges the rest
      * (CR 603.4, 603.2h). A step begins once, so a step ability triggers once (CR 603.2c) and is never written with a
-     * "one or more" multiplicity or a limit but "only once"; this throws on one.
+     * "one or more" multiplicity or a limit but "only once"; this throws on one. They trigger together, so a delayed
+     * ability that triggers is used up only once all of them have ({@link GameData#triggeringTogether}).
      */
     private void triggerStep(GameData gameData, StepEvent event) {
         // Finding and matching the candidates only reads, so they share one query scope; putting the matched
@@ -249,9 +250,11 @@ public class RulesEventPipeline {
         if (event.moment() == StepTrigger.Moment.PRECOMBAT_MAIN_PHASE) {
             reverseEachSourcesOwnAbilities(matches);
         }
-        for (StepMatch match : matches) {
-            putStepAbility(gameData, event, match);
-        }
+        gameData.triggeringTogether(() -> {
+            for (StepMatch match : matches) {
+                putStepAbility(gameData, event, match);
+            }
+        });
     }
 
     private static int stepRank(List<List<StepGroup>> order, StepGroup group) {

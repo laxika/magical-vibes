@@ -23,6 +23,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.DelayedReferents;
 import com.github.laxika.magicalvibes.model.condition.TriggeringPermanentMatches;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasCountersPredicate;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -71,6 +72,7 @@ import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.ZoneChangeTrigger;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -461,6 +463,47 @@ class TriggeredAbilityStackServiceTest {
 
         assertThat(gd.stack).hasSize(2).allMatch(StackEntry::isMadeByResolution);
         assertThat(gd.temporaryGlobalTriggeredAbilities).containsExactly(thisTurn);
+    }
+
+    @Test
+    @DisplayName("A boon whose intervening \"if\" is false stays; one whose \"if\" holds is used up as it triggers")
+    void boonIsUsedUpOnlyAsItsIfHolds() {
+        Card maker = createCreature("Underbridge Warlock", 5, 4);
+        var condition = new CastForAlternateCost();
+        TriggeredAbility drain = new TriggeredAbility(Triggers.endStep(ActivePlayer.YOU),
+                TriggerOptions.DEFAULT.withInterveningIf(condition), new GainLifeEffect(5));
+        TemporaryGlobalTriggeredAbility boon = TemporaryGlobalTriggeredAbility.boon(PLAYER1_ID, maker, drain, null);
+        gd.temporaryGlobalTriggeredAbilities.add(boon);
+        when(conditionEvaluationService.isMet(eq(gd), eq(condition), any(ConditionContext.class)))
+                .thenReturn(false, true);
+        TriggeredAbilityRequest request = new TriggeredAbilityRequest(drain, maker, null, PLAYER1_ID,
+                "Underbridge Warlock's delayed ability", ConditionContext.forCard(maker, PLAYER1_ID),
+                EventAbilitySupport.delayedRecord(boon, entry -> { }));
+
+        assertThat(stackService.put(gd, request)).isFalse();
+        assertThat(gd.temporaryGlobalTriggeredAbilities).containsExactly(boon);
+
+        assertThat(stackService.put(gd, request)).isTrue();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.temporaryGlobalTriggeredAbilities).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A one-shot delayed ability that isn't a boon ends as its event occurs even when its \"if\" is false")
+    void nonBoonDelayedAbilityEndsWhetherOrNotItsIfHolds() {
+        Card maker = createCreature("Delayer", 1, 1);
+        var condition = new CastForAlternateCost();
+        TriggeredAbility ability = new TriggeredAbility(Triggers.endStep(ActivePlayer.YOU),
+                TriggerOptions.DEFAULT.withInterveningIf(condition), new GainLifeEffect(1));
+        TemporaryGlobalTriggeredAbility delayed = TemporaryGlobalTriggeredAbility.atNextStep(PLAYER1_ID, maker,
+                ability, null, null, null, DelayedReferents.NONE);
+        gd.temporaryGlobalTriggeredAbilities.add(delayed);
+        when(conditionEvaluationService.isMet(eq(gd), eq(condition), any(ConditionContext.class))).thenReturn(false);
+
+        assertThat(stackService.put(gd, new TriggeredAbilityRequest(ability, maker, null, PLAYER1_ID,
+                "Delayer's delayed ability", ConditionContext.forCard(maker, PLAYER1_ID),
+                EventAbilitySupport.delayedRecord(delayed, entry -> { })))).isFalse();
+        assertThat(gd.temporaryGlobalTriggeredAbilities).isEmpty();
     }
 
     @Test

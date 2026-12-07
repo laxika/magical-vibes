@@ -39,9 +39,10 @@ import java.util.UUID;
  * @param next               whether it triggers only the next time its trigger event occurs within its stated
  *                           duration: "when you next cast an instant or sorcery spell this turn, copy that spell"
  *                           triggers once and ends with the turn if it hasn't (CR 603.7b)
- * @param boon               whether it is a one-time boon ("you get a one-time boon with 'when you cast a creature spell,
- *                           ...'"): it has no stated duration and triggers once, as {@code untilTriggered}, and it is
- *                           what "if you have a boon" counts (Underbridge Warlock)
+ * @param boon               whether it is a boon ("you get a one-time boon with 'when you cast a creature spell,
+ *                           ...'"): it has no stated duration and triggers {@code uses} times, as {@code untilTriggered},
+ *                           though only a time its intervening "if" holds uses it, and it is what "if you have a boon"
+ *                           counts (Underbridge Warlock)
  * @param referents          the other objects it refers to and the turn it waits past ({@link DelayedReferents#NONE}
  *                           for none)
  * @param repeats            whether its stated duration lets it trigger every time its trigger event occurs, however
@@ -266,19 +267,6 @@ public record TemporaryGlobalTriggeredAbility(UUID controllerId, Card sourceCard
         return new TemporaryGlobalTriggeredAbility(controllerId, sourceCard, ability, null, false, false, -1, null,
                 null, sourcePermanentId, null, null, true, false, true, DelayedReferents.NONE, null, false, null,
                 uses);
-    }
-
-    /**
-     * {@code ability} of the boon {@code controllerId} gets from a resolving spell or ability with the source
-     * {@code sourceCard} and {@code sourcePermanentId} (or none) that its own ability uses up as it resolves: "you get a
-     * one-time boon with 'at the beginning of your end step, if ..., ...'" (Underbridge Warlock) triggers at each of its
-     * steps whose "if" holds until its ability has resolved, and is a boon its controller has until then.
-     */
-    public static TemporaryGlobalTriggeredAbility boonUsedAsItResolves(UUID controllerId, Card sourceCard,
-                                                                       TriggeredAbility ability,
-                                                                       UUID sourcePermanentId) {
-        return new TemporaryGlobalTriggeredAbility(controllerId, sourceCard, ability, null, false, false, -1, null,
-                null, sourcePermanentId, null, null, false, false, true, DelayedReferents.NONE, null, true, null);
     }
 
     /** This delayed ability, its targets, chosen as it goes on the stack (CR 603.3d), restricted to {@code filter}. */

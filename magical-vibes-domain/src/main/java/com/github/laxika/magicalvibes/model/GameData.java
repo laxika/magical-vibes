@@ -719,6 +719,12 @@ public class GameData {
     public final List<StackEntry> triggersHeldForCopies = Collections.synchronizedList(new ArrayList<>());
     /** How many copy batches ({@link #beginCopyBatch}) are open now; scratch state of one synchronous action. */
     private int copyBatchDepth;
+    /**
+     * The delayed abilities that triggered as their trigger event occurred together with others ({@link
+     * #triggeringTogether}), used up once all of them have triggered; {@code null} outside that. Scratch state of one
+     * synchronous action.
+     */
+    private List<TemporaryGlobalTriggeredAbility> delayedUsesHeld;
 
     /**
      * Set while a multi-card discard cost is being paid one card at a time: the cards are put into the
@@ -4367,6 +4373,10 @@ public class GameData {
      * triggers (CR 603.7b): one with uses left stays listed with one fewer ("a two-time boon"), and its last use ends it.
      */
     public void useDelayedAbility(TemporaryGlobalTriggeredAbility delayed) {
+        if (delayedUsesHeld != null) {
+            delayedUsesHeld.add(delayed);
+            return;
+        }
         synchronized (temporaryGlobalTriggeredAbilities) {
             for (int index = 0; index < temporaryGlobalTriggeredAbilities.size(); index++) {
                 if (temporaryGlobalTriggeredAbilities.get(index) == delayed) {
@@ -4378,6 +4388,24 @@ public class GameData {
                     return;
                 }
             }
+        }
+    }
+
+    /**
+     * Runs {@code triggerAll}, which triggers the abilities one event triggers, holding each use of a delayed ability
+     * ({@link #useDelayedAbility}) until all of them have triggered: they check their intervening "if"s as the event
+     * occurs, together (CR 603.4), so a one-time boon that triggers is still a boon an "if you have a boon" ability
+     * that triggers on the same event sees (Underbridge Warlock).
+     */
+    public void triggeringTogether(Runnable triggerAll) {
+        List<TemporaryGlobalTriggeredAbility> outer = delayedUsesHeld;
+        List<TemporaryGlobalTriggeredAbility> held = new ArrayList<>();
+        delayedUsesHeld = held;
+        try {
+            triggerAll.run();
+        } finally {
+            delayedUsesHeld = outer;
+            held.forEach(this::useDelayedAbility);
         }
     }
 
@@ -11375,6 +11403,7 @@ public class GameData {
         copy.manaAbilityResolutionDepth = this.manaAbilityResolutionDepth;
         copy.manaAbilityActivationDepth = this.manaAbilityActivationDepth;
         copy.copyBatchDepth = this.copyBatchDepth;
+        copy.delayedUsesHeld = this.delayedUsesHeld == null ? null : new ArrayList<>(this.delayedUsesHeld);
         copy.activeTriggeredAbilityCopies = this.activeTriggeredAbilityCopies;
         this.permanentTypesCastFromGraveyardThisTurn.forEach((k, v) ->
                 copy.permanentTypesCastFromGraveyardThisTurn.put(k, new HashSet<>(v)));

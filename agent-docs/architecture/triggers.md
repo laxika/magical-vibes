@@ -857,8 +857,11 @@ card's. Delayed graveyard returns use `CardIdSetPredicate` with entry versions.
   registration; `RegisterDelayedStepTriggerEffect` and `RegisterDelayedControllerSpellCastTriggerEffect` keep it on the
   delayed ability (`TemporaryGlobalTriggeredAbility.keepingNotedAmount`), whose effects read `AmountThisWay.noted()`.
 - **Boons** are delayed abilities with no stated duration (`boon`, `CreateBoonEffect`), counted by `ControllerHasBoon`;
-  an N-time boon has `uses`, and the door uses one as it triggers (`GameData.useDelayedAbility`). `boonUsedAsItResolves`
-  (Underbridge Warlock) instead triggers at each of its steps whose "if" holds until its `ConsumeBoonEffect` resolves.
+  an N-time boon has `uses`, and the door uses one as it triggers (`GameData.useDelayedAbility`), but only once its
+  intervening "if" holds: one whose "if" is false waits (Underbridge Warlock). Any other one-shot delayed ability is used
+  up as its event occurs whether or not its "if" holds (CR 603.7b, 603.4). A step's abilities trigger together
+  (`GameData.triggeringTogether`), so a boon used as a step begins is still one that step's "if you have a boon"
+  abilities see as they trigger.
 - "When you lose control of that Equipment [this turn]" and "when you lose control of it, tap it" are about the
   permanent, matched by `ControlChangeTriggers` (the permanent its triggering permanent). The cleanup step ends a "this
   turn" one only after control is recomputed (`GameData.endControlLossDelayedAbilitiesOfThisTurn`, CR 514.2), so it

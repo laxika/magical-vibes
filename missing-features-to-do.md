@@ -36,30 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 74. Underbridge Warlock: is its one-time boon spent as it triggers or as it resolves?
-
-**Status:** open · **Found:** 2026-11-19, closing the durations refactor
-
-**Failing tests:**
-- None; this is an open rules question.
-
-**What the rules require.** Unsettled: Underbridge Warlock's boon ("at the beginning of your end step, if you have a
-boon, …") has no official ruling on when a one-time boon is used up. Other boons are spent as they trigger
-(`GameData.useDelayedAbility`); this one is spent as it resolves (`CreateBoonEffect.usedAsItResolves`,
-`ConsumeBoonEffect`), so its "if you have a boon" rider still sees it, which keeps the engine's earlier behaviour.
-
-**Why it's large.** Not large; it needs a ruling (Scryfall `get_rulings`, then the web) before any change.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 74: check Underbridge Warlock's rulings with get_rulings and search the web for how
-a one-time boon is used up. If spent as it triggers, drop usedAsItResolves/ConsumeBoonEffect for it and update its
-tests; otherwise remove this entry. Don't commit until I say so.
-```
-
----
-
 ## 75. Exiling a resolving spell: no CR 616.1 choice beyond two source-tracked exiles
 
 **Status:** open · **Found:** 2026-11-19, Triggering-class audit
