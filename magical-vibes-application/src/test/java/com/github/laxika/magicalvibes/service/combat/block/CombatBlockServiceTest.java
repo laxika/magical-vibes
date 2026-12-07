@@ -654,6 +654,82 @@ class CombatBlockServiceTest extends BaseCardTest {
         }
 
         @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.t.TrollOfKhazadDum.class,
+                com.github.laxika.magicalvibes.cards.w.Watchdog.class, GrizzlyBears.class})
+        @DisplayName("CR 509.1c: two creatures that block if able bring a third to block an attacker that needs three")
+        void blocksIfAbleCreaturesBringAThirdAgainstAThreeBlockerMinimum() {
+            Permanent troll = attacking(player1, new com.github.laxika.magicalvibes.cards.t.TrollOfKhazadDum());
+            Permanent first = addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.w.Watchdog());
+            Permanent second = addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.w.Watchdog());
+            Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+            enterDeclareBlockers();
+
+            BlockerAssignment firstBlocks = new BlockerAssignment(defenderIndex(first), attackerIndex(troll));
+            BlockerAssignment secondBlocks = new BlockerAssignment(defenderIndex(second), attackerIndex(troll));
+            BlockerAssignment bearsBlocks = new BlockerAssignment(defenderIndex(bears), attackerIndex(troll));
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of())).isFalse();
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of(firstBlocks, secondBlocks))).isFalse();
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of(firstBlocks, secondBlocks, bearsBlocks)))
+                    .isTrue();
+            assertThat(service().requirementObeyingDeclaration(gd, List.of()))
+                    .containsExactlyInAnyOrder(firstBlocks, secondBlocks, bearsBlocks);
+        }
+
+        @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.t.TrollOfKhazadDum.class, HillGiant.class,
+                com.github.laxika.magicalvibes.cards.w.Watchdog.class})
+        @DisplayName("CR 509.1c: creatures that block if able block the attacker they can block legally, not the one needing three")
+        void blocksIfAbleCreaturesLeaveAnUnmeetableMinimumUnblocked() {
+            attacking(player1, new com.github.laxika.magicalvibes.cards.t.TrollOfKhazadDum());
+            Permanent giant = attacking(player1, new HillGiant());
+            Permanent first = addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.w.Watchdog());
+            Permanent second = addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.w.Watchdog());
+            enterDeclareBlockers();
+
+            BlockerAssignment firstBlocks = new BlockerAssignment(defenderIndex(first), attackerIndex(giant));
+            BlockerAssignment secondBlocks = new BlockerAssignment(defenderIndex(second), attackerIndex(giant));
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of())).isFalse();
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of(firstBlocks))).isFalse();
+            assertThat(service().requirementObeyingDeclaration(gd, List.of()))
+                    .containsExactlyInAnyOrder(firstBlocks, secondBlocks);
+        }
+
+        @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.b.BoggartBrute.class,
+                com.github.laxika.magicalvibes.cards.w.Watchdog.class})
+        @DisplayName("CR 509.1c: a lone creature that blocks if able may stay home against a menace attacker")
+        void loneBlocksIfAbleCreatureMayNotBlockMenace() {
+            attacking(player1, new com.github.laxika.magicalvibes.cards.b.BoggartBrute());
+            addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.w.Watchdog());
+            enterDeclareBlockers();
+
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of())).isTrue();
+            assertThat(service().requirementObeyingDeclaration(gd, List.of())).isEmpty();
+        }
+
+        @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.b.BoggartBrute.class,
+                com.github.laxika.magicalvibes.cards.w.Watchdog.class})
+        @DisplayName("CR 509.1c: twelve creatures that block if able all block twelve menace attackers, two or more on each")
+        void manyBlocksIfAbleCreaturesPairUpOnMenaceAttackers() {
+            for (int i = 0; i < 12; i++) {
+                attacking(player1, new com.github.laxika.magicalvibes.cards.b.BoggartBrute());
+            }
+            for (int i = 0; i < 12; i++) {
+                addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.w.Watchdog());
+            }
+            enterDeclareBlockers();
+
+            List<BlockerAssignment> repaired = service().requirementObeyingDeclaration(gd, List.of());
+
+            assertThat(repaired).extracting(BlockerAssignment::blockerIndex).doesNotHaveDuplicates().hasSize(12);
+            assertThat(repaired.stream().collect(java.util.stream.Collectors.groupingBy(
+                    BlockerAssignment::attackerIndex, java.util.stream.Collectors.counting())).values())
+                    .allMatch(blockers -> blockers >= 2);
+            assertThat(service().obeysRestrictionsAndRequirements(gd, repaired)).isTrue();
+        }
+
+        @Test
         @CardUsed({GrizzlyBears.class, HillGiant.class})
         @DisplayName("An accepted declaration is returned unchanged")
         void acceptedDeclarationIsKept() {
