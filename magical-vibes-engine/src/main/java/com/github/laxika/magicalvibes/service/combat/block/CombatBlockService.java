@@ -1067,9 +1067,9 @@ public class CombatBlockService {
 
     /**
      * Upper bound on the flows one blocking-requirement search solves while branching on attackers that need two or more
-     * blockers; past it the declaration search decides.
+     * blockers and on creatures that can't block alone; past it the declaration search decides.
      */
-    private static final int MINIMUM_BLOCKERS_FLOW_BUDGET = 2_000;
+    private static final int BRANCHING_FLOW_BUDGET = 2_000;
 
     /**
      * CR 509.1b: throws when {@code blockerAssignments} disobey a restriction — a creature that can't block, can't
@@ -1296,11 +1296,14 @@ public class CombatBlockService {
      * many creatures may block each attacker and, when every blocker blocks one attacker, how many creatures may block
      * — so it obeys at least as many requirements as any declaration. When even it obeys no more than the declaration
      * being checked, nothing does. Menace and "can't be blocked except by N or more creatures" are then met by
-     * branching ({@link #branchOnMinimumBlockers}): an attacker the flow gives too few blockers is either left unblocked
-     * or given at least its minimum, until the flow's blocks meet every minimum. When those blocks disobey no other
-     * restriction ("can't block alone", "can't be blocked unless all creatures defending player controls block it"),
-     * they are a declaration obeying more requirements; when no branch's blocks obey more, no declaration does. Only
-     * when another restriction rejects a branch's blocks does the declaration search run, with the flow as its bound.
+     * branching ({@link #branch}): an attacker the flow gives too few blockers is either left unblocked or given at
+     * least its minimum. "Can't block alone" and "can't block unless [N other creatures, a creature with greater power]
+     * also block" are met the same way: a creature the flow has block without its companions is made to block or kept
+     * from blocking, and once it must block, so is one of the companions the flow leaves out. When the flow's blocks
+     * meet all of these and disobey no other restriction ("can't be blocked unless all creatures defending player
+     * controls block it", how many creatures may block when one may block several attackers), they are a declaration
+     * obeying more requirements; when no branch's blocks obey more, no declaration does. Only when another restriction
+     * rejects a branch's blocks does the declaration search run, with the flow as its bound.
      */
     private final class BlockRequirementSearch {
 
@@ -1332,8 +1335,10 @@ public class CombatBlockService {
         private int flowBounds;
         private final int[] minimumBlockers;
         private final int minimumBonus;
-        private int minimumBlockersFlows;
-        private boolean minimumBlockersUndecided;
+        private int branchingFlows;
+        private boolean branchingUndecided;
+        private final List<List<CantAttackOrBlockAloneEffect>> companionRestrictions = new ArrayList<>();
+        private final List<List<boolean[]>> companions = new ArrayList<>();
 
         private BlockRequirementSearch(GameData gameData, BlockLegalityContext blockContext,
                                        List<Permanent> attackerBattlefield, List<Permanent> defenderBattlefield,
@@ -1428,6 +1433,22 @@ public class CombatBlockService {
                         + pairCounts.get(p).values().stream().mapToInt(Integer::intValue).sum();
             }
             this.minimumBonus = obeyable;
+            for (int p = 0; p < blockers.size(); p++) {
+                Permanent blocker = defenderBattlefield.get(blockers.get(p));
+                List<CantAttackOrBlockAloneEffect> restrictions =
+                        combatCompanionRestrictions.restrictions(gameData, blocker, false);
+                List<boolean[]> companionsOf = new ArrayList<>();
+                for (CantAttackOrBlockAloneEffect restriction : restrictions) {
+                    boolean[] companion = new boolean[blockers.size()];
+                    for (int q = 0; q < blockers.size(); q++) {
+                        companion[q] = q != p && combatCompanionRestrictions.isCompanion(gameData, blocker,
+                                restriction, defenderBattlefield.get(blockers.get(q)));
+                    }
+                    companionsOf.add(companion);
+                }
+                companionRestrictions.add(restrictions);
+                companions.add(companionsOf);
+            }
         }
 
         /**
@@ -1486,11 +1507,12 @@ public class CombatBlockService {
         }
 
         private boolean findsMore() {
-            if (flowGain(0, null, null, null) <= toBeat) {
+            if (flowGain(0, null, null, null, null) <= toBeat) {
                 return false;
             }
-            branchOnMinimumBlockers(new int[attackerBattlefield.size()], new boolean[attackerBattlefield.size()]);
-            if (found || !minimumBlockersUndecided) {
+            branch(new int[attackerBattlefield.size()], new boolean[attackerBattlefield.size()],
+                    new int[blockers.size()]);
+            if (found || !branchingUndecided) {
                 return found;
             }
             visit(0);
@@ -1518,7 +1540,7 @@ public class CombatBlockService {
             }
             if (position > 0 && flowBounds < FLOW_BOUND_BUDGET) {
                 flowBounds++;
-                if (obeyed + flowGain(position, null, null, null) <= toBeat) {
+                if (obeyed + flowGain(position, null, null, null, null) <= toBeat) {
                     return;
                 }
             }
@@ -1586,38 +1608,77 @@ public class CombatBlockService {
         }
 
         /**
-         * Branch and bound over the attackers that can't be blocked except by two or more creatures (menace, CR 702.111b,
-         * and the like), each left free, given at least its minimum blockers ({@code atLeast}) or left unblocked
-         * ({@code unblocked}). The flow under those choices bounds every declaration meeting them; a branch is cut once
-         * that bound obeys no more than the declaration being checked, or once its minimums can't all be met. When the
-         * flow gives a free attacker some blockers but fewer than its minimum, both choices for it are tried (at least
-         * its minimum first). Otherwise the flow's blocks meet every minimum: they are the declaration found when they
-         * obey more requirements and disobey no restriction, and when they don't the branch is left to the declaration
-         * search ({@link #minimumBlockersUndecided}), as it is once the flow budget is spent.
+         * Branch and bound over the restrictions a flow can't express: attackers that can't be blocked except by two or
+         * more creatures (menace, CR 702.111b, and the like), each left free, given at least its minimum blockers
+         * ({@code atLeast}) or left unblocked ({@code unblocked}), and creatures that can't block alone or unless other
+         * creatures also block, each left free, made to block ({@code blockerChoice} 1) or kept from blocking (-1). The
+         * flow under those choices bounds every declaration meeting them; a branch is cut once that bound obeys no more
+         * than the declaration being checked, or once its choices can't all be met. When the flow gives a free attacker
+         * some blockers but fewer than its minimum, both choices for it are tried (at least its minimum first). When it
+         * has a creature block without the companions one of its restrictions needs, that creature is made to block or
+         * kept from blocking if it is free, and otherwise a companion the flow leaves out is (the branch is cut when
+         * none is left to choose). Once the flow's blocks meet every minimum and companion restriction they are the
+         * declaration found when they obey more requirements and disobey no restriction, and when they don't the branch
+         * is left to the declaration search ({@link #branchingUndecided}), as it is once the flow budget is spent.
          */
-        private void branchOnMinimumBlockers(int[] atLeast, boolean[] unblocked) {
+        private void branch(int[] atLeast, boolean[] unblocked, int[] blockerChoice) {
             if (found) {
                 return;
             }
-            if (minimumBlockersFlows++ >= MINIMUM_BLOCKERS_FLOW_BUDGET) {
-                minimumBlockersUndecided = true;
+            if (branchingFlows++ >= BRANCHING_FLOW_BUDGET) {
+                branchingUndecided = true;
                 return;
             }
             List<BlockerAssignment> flowBlocks = new ArrayList<>();
-            if (flowGain(0, flowBlocks, atLeast, unblocked) <= toBeat) {
+            if (flowGain(0, flowBlocks, atLeast, unblocked, blockerChoice) <= toBeat) {
                 return;
             }
             int[] blockersOnAttacker = new int[attackerBattlefield.size()];
-            flowBlocks.forEach(block -> blockersOnAttacker[block.attackerIndex()]++);
+            Set<Integer> blocking = new HashSet<>();
+            for (BlockerAssignment block : flowBlocks) {
+                blockersOnAttacker[block.attackerIndex()]++;
+                blocking.add(block.blockerIndex());
+            }
             for (int attackerIdx = 0; attackerIdx < blockersOnAttacker.length; attackerIdx++) {
                 if (atLeast[attackerIdx] == 0 && blockersOnAttacker[attackerIdx] > 0
                         && blockersOnAttacker[attackerIdx] < minimumBlockers[attackerIdx]) {
                     atLeast[attackerIdx] = minimumBlockers[attackerIdx];
-                    branchOnMinimumBlockers(atLeast, unblocked);
+                    branch(atLeast, unblocked, blockerChoice);
                     atLeast[attackerIdx] = 0;
                     unblocked[attackerIdx] = true;
-                    branchOnMinimumBlockers(atLeast, unblocked);
+                    branch(atLeast, unblocked, blockerChoice);
                     unblocked[attackerIdx] = false;
+                    return;
+                }
+            }
+            for (int p = 0; p < blockers.size(); p++) {
+                if (!blocking.contains(blockers.get(p))) {
+                    continue;
+                }
+                for (int r = 0; r < companionRestrictions.get(p).size(); r++) {
+                    boolean[] companion = companions.get(p).get(r);
+                    int blockingCompanions = 0;
+                    int leftOut = -1;
+                    for (int q = 0; q < blockers.size(); q++) {
+                        if (!companion[q]) continue;
+                        if (blocking.contains(blockers.get(q))) {
+                            blockingCompanions++;
+                        } else if (blockerChoice[q] == 0 && leftOut < 0) {
+                            leftOut = q;
+                        }
+                    }
+                    if (blockingCompanions >= companionRestrictions.get(p).get(r).otherCount()) {
+                        continue;
+                    }
+                    int choose = blockerChoice[p] == 0 ? p : leftOut;
+                    if (choose < 0) {
+                        return;
+                    }
+                    blockerChoice[choose] = 1;
+                    branch(atLeast, unblocked, blockerChoice);
+                    blockerChoice[choose] = -1;
+                    branch(atLeast, unblocked, blockerChoice);
+                    blockerChoice[choose] = 0;
                     return;
                 }
             }
@@ -1626,7 +1687,7 @@ public class CombatBlockService {
                 found = true;
                 declaration = List.copyOf(flowBlocks);
             } else {
-                minimumBlockersUndecided = true;
+                branchingUndecided = true;
             }
         }
 
@@ -1641,19 +1702,31 @@ public class CombatBlockService {
          * creatures may block. With {@code flowBlocks} non-null, the blocks the flow makes are added to it.
          *
          * <p>With {@code atLeast} non-null, each attacker with a positive entry must be blocked by at least that many
-         * creatures: those first blocks each earn a bonus larger than every requirement together, so the flow meets the
-         * minimums before it weighs any requirement, and the bonuses are taken off the gain. Each attacker
-         * {@code unblocked} marks isn't blocked. Returns -1 when the minimums can't all be met.
+         * creatures, and each creature {@code blockerChoice} gives 1 must block: those first blocks each earn a bonus
+         * larger than every requirement together, so the flow meets them before it weighs any requirement, and the
+         * bonuses are taken off the gain. Each attacker {@code unblocked} marks isn't blocked, and each creature
+         * {@code blockerChoice} gives -1 doesn't block. Returns -1 when the choices can't all be met.
          */
-        private int flowGain(int position, List<BlockerAssignment> flowBlocks, int[] atLeast, boolean[] unblocked) {
+        private int flowGain(int position, List<BlockerAssignment> flowBlocks, int[] atLeast, boolean[] unblocked,
+                             int[] blockerChoice) {
             int bonusUnits = 0;
+            int forcedBlockers = 0;
             if (atLeast != null) {
                 for (int minimum : atLeast) {
                     bonusUnits += minimum;
                 }
             }
+            if (blockerChoice != null) {
+                for (int choice : blockerChoice) {
+                    forcedBlockers += choice > 0 ? 1 : 0;
+                }
+                bonusUnits += forcedBlockers;
+            }
             if (distinctBlockers >= maximumBlockers) {
                 return bonusUnits > 0 ? -1 : 0;
+            }
+            if (maximumBlockers < MaxGainFlow.UNBOUNDED && forcedBlockers > maximumBlockers - distinctBlockers) {
+                return -1;
             }
             MaxGainFlow network = new MaxGainFlow();
             int source = network.addNode();
@@ -1673,14 +1746,15 @@ public class CombatBlockService {
             Arrays.fill(matchingNodes, -1);
             List<int[]> blockArcs = new ArrayList<>();
             for (int p = position; p < blockers.size(); p++) {
+                int choice = blockerChoice == null ? 0 : blockerChoice[p];
+                if (choice < 0) {
+                    continue;
+                }
                 int blockerNode = network.addNode();
                 int maxBlocks = options.get(p).maxBlocks();
-                if (mustBlock.get(p)) {
-                    network.addArc(supply, blockerNode, 1, 1);
-                    network.addArc(supply, blockerNode, maxBlocks - 1, 0);
-                } else {
-                    network.addArc(supply, blockerNode, maxBlocks, 0);
-                }
+                int firstGain = (mustBlock.get(p) ? 1 : 0) + (choice > 0 ? minimumBonus : 0);
+                network.addArc(supply, blockerNode, 1, firstGain);
+                network.addArc(supply, blockerNode, maxBlocks - 1, 0);
                 for (int attackerIdx : options.get(p).attackers()) {
                     int room = attackerCaps[attackerIdx] - blockersOn[attackerIdx];
                     if (room <= 0 || (unblocked != null && unblocked[attackerIdx])) {
@@ -1689,14 +1763,14 @@ public class CombatBlockService {
                     if (attackerNodes[attackerIdx] < 0) {
                         attackerNodes[attackerIdx] = network.addNode();
                         int node = attackerNodes[attackerIdx];
-                        int firstGain = mustBeBlocked[attackerIdx] && blockersOn[attackerIdx] == 0 ? 1 : 0;
+                        int firstBlockGain = mustBeBlocked[attackerIdx] && blockersOn[attackerIdx] == 0 ? 1 : 0;
                         int minimum = atLeast == null ? 0 : Math.min(atLeast[attackerIdx], room);
                         if (minimum > 0) {
-                            network.addArc(node, sink, 1, minimumBonus + firstGain);
+                            network.addArc(node, sink, 1, minimumBonus + firstBlockGain);
                             network.addArc(node, sink, minimum - 1, minimumBonus);
                             network.addArc(node, sink, room - minimum, 0);
                         } else {
-                            network.addArc(node, sink, 1, firstGain);
+                            network.addArc(node, sink, 1, firstBlockGain);
                             network.addArc(node, sink, room - 1, 0);
                         }
                     }
@@ -1712,17 +1786,24 @@ public class CombatBlockService {
                         into = matchingNodes[attackerIdx];
                     }
                     int arc = network.addArc(blockerNode, into, 1, pairCounts.get(p).get(attackerIdx));
-                    blockArcs.add(new int[]{arc, blockers.get(p), attackerIdx});
+                    blockArcs.add(new int[]{arc, p, attackerIdx});
                 }
             }
             int gain = network.maximize(source, sink);
             if (bonusUnits > 0) {
                 int[] blockersOnAttacker = new int[attackerBattlefield.size()];
+                int[] blocksBy = new int[blockers.size()];
                 for (int[] blockArc : blockArcs) {
                     blockersOnAttacker[blockArc[2]] += network.flowOn(blockArc[0]);
+                    blocksBy[blockArc[1]] += network.flowOn(blockArc[0]);
                 }
                 for (int attackerIdx = 0; attackerIdx < atLeast.length; attackerIdx++) {
                     if (blockersOnAttacker[attackerIdx] < atLeast[attackerIdx]) {
+                        return -1;
+                    }
+                }
+                for (int p = position; p < blockers.size(); p++) {
+                    if (blockerChoice[p] > 0 && blocksBy[p] == 0) {
                         return -1;
                     }
                 }
@@ -1731,7 +1812,7 @@ public class CombatBlockService {
             if (flowBlocks != null) {
                 for (int[] blockArc : blockArcs) {
                     if (network.flowOn(blockArc[0]) > 0) {
-                        flowBlocks.add(new BlockerAssignment(blockArc[1], blockArc[2]));
+                        flowBlocks.add(new BlockerAssignment(blockers.get(blockArc[1]), blockArc[2]));
                     }
                 }
             }

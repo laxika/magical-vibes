@@ -730,6 +730,71 @@ class CombatBlockServiceTest extends BaseCardTest {
         }
 
         @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.g.GaeasProtector.class,
+                com.github.laxika.magicalvibes.cards.w.WindDrake.class, JackalFamiliar.class,
+                com.github.laxika.magicalvibes.cards.c.CloudSprite.class})
+        @DisplayName("CR 509.1c: a creature that can't block alone brings a companion to block another attacker")
+        void cantBlockAloneCreatureBringsACompanion() {
+            Permanent protector = attacking(player1, new com.github.laxika.magicalvibes.cards.g.GaeasProtector());
+            Permanent drake = attacking(player1, new com.github.laxika.magicalvibes.cards.w.WindDrake());
+            Permanent jackal = addCreatureReady(player2, new JackalFamiliar());
+            Permanent sprite = addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.c.CloudSprite());
+            enterDeclareBlockers();
+
+            BlockerAssignment jackalBlocks = new BlockerAssignment(defenderIndex(jackal), attackerIndex(protector));
+            BlockerAssignment spriteBlocks = new BlockerAssignment(defenderIndex(sprite), attackerIndex(drake));
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of())).isFalse();
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of(jackalBlocks))).isFalse();
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of(jackalBlocks, spriteBlocks))).isTrue();
+            assertThat(service().requirementObeyingDeclaration(gd, List.of()))
+                    .containsExactlyInAnyOrder(jackalBlocks, spriteBlocks);
+        }
+
+        @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.g.GaeasProtector.class,
+                com.github.laxika.magicalvibes.cards.w.WindDrake.class,
+                com.github.laxika.magicalvibes.cards.o.OrcishConscripts.class,
+                com.github.laxika.magicalvibes.cards.c.CloudSprite.class})
+        @DisplayName("CR 509.1c: a creature that needs two other blockers blocks when two can, and stays home when one can")
+        void twoOtherBlockersRestrictionDecidesWhetherTheRequirementCanBeObeyed() {
+            Permanent protector = attacking(player1, new com.github.laxika.magicalvibes.cards.g.GaeasProtector());
+            Permanent drake = attacking(player1, new com.github.laxika.magicalvibes.cards.w.WindDrake());
+            Permanent conscripts = addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.o.OrcishConscripts());
+            Permanent first = addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.c.CloudSprite());
+            enterDeclareBlockers();
+
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of())).isTrue();
+            assertThat(service().requirementObeyingDeclaration(gd, List.of())).isEmpty();
+
+            Permanent second = addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.c.CloudSprite());
+            BlockerAssignment conscriptsBlocks = new BlockerAssignment(defenderIndex(conscripts), attackerIndex(protector));
+            BlockerAssignment firstBlocks = new BlockerAssignment(defenderIndex(first), attackerIndex(drake));
+            BlockerAssignment secondBlocks = new BlockerAssignment(defenderIndex(second), attackerIndex(drake));
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of())).isFalse();
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of(conscriptsBlocks, firstBlocks))).isFalse();
+            assertThat(service().requirementObeyingDeclaration(gd, List.of()))
+                    .containsExactlyInAnyOrder(conscriptsBlocks, firstBlocks, secondBlocks);
+        }
+
+        @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.g.GaeasProtector.class,
+                com.github.laxika.magicalvibes.cards.w.WindDrake.class, Okk.class,
+                com.github.laxika.magicalvibes.cards.c.CloudSprite.class})
+        @DisplayName("CR 509.1c: a creature that needs a greater-power blocker beside it may stay home when only a smaller one can block")
+        void greaterPowerRestrictionWithOnlySmallerCompanionsLeavesTheRequirementUnobeyable() {
+            attacking(player1, new com.github.laxika.magicalvibes.cards.g.GaeasProtector());
+            Permanent drake = attacking(player1, new com.github.laxika.magicalvibes.cards.w.WindDrake());
+            addCreatureReady(player2, new Okk());
+            Permanent sprite = addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.c.CloudSprite());
+            enterDeclareBlockers();
+
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of())).isTrue();
+            assertThat(service().obeysRestrictionsAndRequirements(gd,
+                    List.of(new BlockerAssignment(defenderIndex(sprite), attackerIndex(drake))))).isTrue();
+            assertThat(service().requirementObeyingDeclaration(gd, List.of())).isEmpty();
+        }
+
+        @Test
         @CardUsed({GrizzlyBears.class, HillGiant.class})
         @DisplayName("An accepted declaration is returned unchanged")
         void acceptedDeclarationIsKept() {
