@@ -57,6 +57,20 @@ public class InteractionHandlerRegistry {
     }
 
     /**
+     * Begins the interaction ahead of the active one, which waits suspended until it is answered
+     * ({@link com.github.laxika.magicalvibes.model.InteractionState#beginInteractionAhead}), and prompts its deciding
+     * player.
+     */
+    public void beginAhead(GameData gameData, PendingInteraction interaction) {
+        InteractionHandler<PendingInteraction> handler = handlerFor(interaction);
+        if (handler == null) {
+            throw new IllegalArgumentException("No interaction handler registered for " + interaction.getClass().getName());
+        }
+        gameData.interaction.beginInteractionAhead(interaction);
+        emitActiveDecision(gameData);
+    }
+
+    /**
      * Marks the interaction active without prompting, for begin sites that must interleave
      * other sends (e.g. a game-state broadcast) between the state change and the prompt.
      * Follow with {@link #promptActive}.

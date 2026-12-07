@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
+import com.github.laxika.magicalvibes.model.effect.TriggeredManaAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseNewTargetsForTargetSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayCardFromHandByWordOfCommandEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedCounterTriggerEffect;
@@ -112,7 +113,9 @@ public class MayAbilityHandlerService {
     }
 
     /**
-     * Routes the answer to the first pending "you may" question. In order: Word of Command's play, Raging River's
+     * Routes the answer to the first pending "you may" question. In order: a triggered mana ability's own question
+     * (asked ahead of any open prompt as the ability resolved at once, CR 605.4a, so the answer is never that prompt's),
+     * Word of Command's play, Raging River's
      * attacker choice, a pile choice, the "you may" of a resolving ability ({@link #handleResolutionTimeMayChoice}),
      * a pending Equipment attach, then the first effect of the ability, in list order, that has a
      * {@code MayEffectHandlerBean} in the {@code MayEffectHandlerRegistry}. An answer none of these takes is logged
@@ -136,6 +139,11 @@ public class MayAbilityHandlerService {
 
         PendingMayAbility ability = gameData.pendingMayAbilities.removeFirst();
         gameData.interaction.clearAwaitingInput();
+
+        if (ability.effects().stream().anyMatch(TriggeredManaAbilityEffect.class::isInstance)) {
+            mayEffectHandlerRegistry.getHandler(ability.effects().getFirst()).handle(gameData, player, accepted, ability);
+            return;
+        }
 
         if (gameData.parkedTokenCopyCreation != null && ability.equals(gameData.parkedTokenCopyCreation.offer())) {
             answerParkedTokenCreation(gameData, player, accepted, ability);

@@ -475,7 +475,9 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   CR 605.4a); one that `readsProducedMana()` waits for the mana choice (`holdForProducedMana`,
   `GameData.pendingManaAbilityTriggers`, `awaitingProducedManaColor`), then resolves or goes through `putHeld`
   (`putResolvedProducedManaTrigger`); a targeted one (C.A.M.P.) carries its filter and colors
-  (`SpellTargetTriggerAnyTarget.withProducedManaColors`).
+  (`SpellTargetTriggerAnyTarget.withProducedManaColors`). Its "may" (Snowfall) is a `PendingMayAbility` put first and
+  asked at once ahead of any open prompt (`InteractionHandlerRegistry.beginAhead`), which resumes once it is answered;
+  `MayAbilityHandlerService` routes that answer before a resolving ability's own "you may".
 - An ability that triggers while a mana ability is activated or resolves (`manaAbilityActivationDepth`, set around
   `ActivatedAbilityExecutionService.completeActivationAfterCosts` of a mana ability, the direct tap path and Piracy's
   foreign tap; `manaAbilityResolutionDepth`) is held unchosen in `pendingManaAbilityTriggers`

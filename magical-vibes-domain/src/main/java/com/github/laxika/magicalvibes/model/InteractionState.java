@@ -190,6 +190,21 @@ public class InteractionState {
         }
     }
 
+    /**
+     * Begins {@code interaction} ahead of the active one, which is suspended, with its stable decision identity,
+     * until the new one is answered ({@link #resumeSuspendedInteraction()}). With nothing active it simply begins.
+     * For a triggered mana ability's own question, which is asked as the ability resolves at once (CR 605.4a), even
+     * while another prompt (a payment's, or another mana ability's) is open.
+     */
+    public void beginInteractionAhead(PendingInteraction interaction) {
+        if (activeInteraction != null && !nestsNewPrompt()) {
+            suspendedInteractions.push(new SuspendedInteraction(activeInteraction, activeDecisionId,
+                    activeTriggerRecord));
+            clearAwaitingInput();
+        }
+        beginInteraction(interaction);
+    }
+
     /** The record of the trigger event the active interaction is a choice for, or {@code null}. */
     public StackEntry activeTriggerRecord() {
         return this.activeTriggerRecord;

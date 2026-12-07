@@ -9,15 +9,16 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -39,6 +40,7 @@ class SnowfallTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Island());
 
         harness.tapPermanent(player1, 1);
+        answerSnowfall(player1, true);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
@@ -52,6 +54,7 @@ class SnowfallTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SnowCoveredIsland());
 
         harness.tapPermanent(player1, 1);
+        answerSnowfall(player1, true);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
@@ -66,6 +69,7 @@ class SnowfallTest extends BaseCardTest {
 
         harness.tapPermanent(player1, 1);
 
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
                 .isZero();
@@ -78,6 +82,7 @@ class SnowfallTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Island());
 
         harness.tapPermanent(player2, 0);
+        answerSnowfall(player2, true);
 
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player2.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
@@ -95,6 +100,7 @@ class SnowfallTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.tapForeignLandForMana(player1, island.getId());
+        answerSnowfall(player2, true);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
@@ -114,6 +120,7 @@ class SnowfallTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.tapPermanent(player2, 0);
+        answerSnowfall(player2, true);
 
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.RED)).isZero();
@@ -127,6 +134,7 @@ class SnowfallTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Snowfall());
         harness.addToBattlefield(player1, new Island());
         harness.tapPermanent(player1, 1);
+        answerSnowfall(player1, true);
 
         // Drain Island's unrestricted blue — leave only CU-restricted mana.
         var pool = gd.playerManaPools.get(player1.getId());
@@ -174,6 +182,7 @@ class SnowfallTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.tapPermanent(player1, 1);
+        answerSnowfall(player1, true);
 
         var pool = gd.playerManaPools.get(player1.getId());
         while (pool.get(ManaColor.BLUE) > 0) {
@@ -237,7 +246,6 @@ class SnowfallTest extends BaseCardTest {
     }
 
     @Test
-    @Disabled("missing-features #70: no optional choice inside a triggered mana ability yet")
     @DisplayName("The Island's controller may decline Snowfall's additional mana")
     void islandControllerCanDeclineAdditionalMana() {
         harness.addToBattlefield(player1, new Snowfall());
@@ -245,8 +253,7 @@ class SnowfallTest extends BaseCardTest {
 
         harness.tapPermanent(player2, 0);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.handleMayAbilityChosen(player2, false);
+        answerSnowfall(player2, false);
 
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player2.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
@@ -261,7 +268,10 @@ class SnowfallTest extends BaseCardTest {
         harness.addToBattlefield(player1, new SnowCoveredIsland());
 
         harness.tapPermanent(player1, 1);
+        answerSnowfall(player1, true);
+        answerSnowfall(player1, true);
 
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
                 .isEqualTo(4);
@@ -277,6 +287,7 @@ class SnowfallTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.tapPermanent(player1, 1);
+        answerSnowfall(player1, true);
         harness.passBothPriorities();
 
         assertThat(snowfall.getCounterCount(CounterType.AGE)).isEqualTo(3);
@@ -285,5 +296,63 @@ class SnowfallTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(snowfall);
         harness.assertInGraveyard(player1, "Snowfall");
+    }
+
+    @Test
+    @DisplayName("Each Snowfall asks separately, so one Snowfall's mana can be declined and the other's taken")
+    void eachSnowfallAsksSeparately() {
+        harness.addToBattlefield(player1, new Snowfall());
+        harness.addToBattlefield(player2, new Snowfall());
+        harness.addToBattlefield(player1, new SnowCoveredIsland());
+
+        harness.tapPermanent(player1, 1);
+        answerSnowfall(player1, false);
+        answerSnowfall(player1, true);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
+                .isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("An Island tapped while paying cumulative upkeep asks about Snowfall's mana before the payment resumes")
+    void islandTappedDuringUpkeepPaymentAsksFirstThenPays() {
+        Permanent snowfall = harness.addToBattlefieldAndReturn(player1, new Snowfall());
+        harness.addToBattlefield(player1, new Island());
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        PendingInteraction.MayAbilityChoice payment =
+                gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
+        assertThat(payment).isNotNull();
+        assertThat(payment.manaCost()).isEqualTo("{U}");
+        UUID paymentDecisionId = gd.interaction.activeDecisionId();
+
+        harness.tapPermanent(player1, 1);
+        answerSnowfall(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isEqualTo(payment);
+        assertThat(gd.interaction.activeDecisionId()).isEqualTo(paymentDecisionId);
+        var pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.getCumulativeUpkeepOnlyColored(ManaColor.BLUE)).isEqualTo(1);
+
+        // Leave only Snowfall's mana, so the payment can be made only with it.
+        while (pool.get(ManaColor.BLUE) > 0) {
+            pool.remove(ManaColor.BLUE);
+        }
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(snowfall);
+        assertThat(pool.getCumulativeUpkeepOnlyColored(ManaColor.BLUE)).isZero();
+    }
+
+    /** Answers Snowfall's "may add an additional {U}" question, which must be the open prompt, asked of {@code player}. */
+    private void answerSnowfall(Player player, boolean accepted) {
+        PendingInteraction.MayAbilityChoice question =
+                gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
+        assertThat(question).isNotNull();
+        assertThat(question.playerId()).isEqualTo(player.getId());
+        assertThat(question.manaCost()).isNull();
+        harness.handleMayAbilityChosen(player, accepted);
     }
 }

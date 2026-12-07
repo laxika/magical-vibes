@@ -9,14 +9,17 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
+import com.github.laxika.magicalvibes.model.effect.AddRestrictedManaWhenLandTappedForManaEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowCastTargetCardFromGraveyardThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
@@ -30,6 +33,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.MayEffectHandlerRegistry;
+import com.github.laxika.magicalvibes.service.effect.mayfx.MayEffectHandlerBean;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BrilliantUltimatumSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BendOrBreakEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
@@ -283,6 +287,31 @@ class MayAbilityHandlerServiceTest {
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> svc.handleMayAbilityChosen(gd, player1, true))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A triggered mana ability's question asked during a resolving ability's \"you may\" goes to its own handler")
+    void triggeredManaAbilityQuestionGoesToItsOwnHandler() {
+        Card sourceCard = new Card();
+        sourceCard.setName("Test Source");
+        CardEffect mana = new AddRestrictedManaWhenLandTappedForManaEffect(ManaColor.BLUE, 1, 2,
+                new ManaRestriction.CumulativeUpkeepCosts());
+        MayEffectHandlerBean manaHandler = mock(MayEffectHandlerBean.class);
+        org.mockito.Mockito.when(mayEffectHandlerRegistry.getHandler(mana)).thenReturn(manaHandler);
+        gd.resolvingMayEffectFromStack = true;
+        gd.pendingMayAbilities.add(new PendingMayAbility(sourceCard, PLAYER1_ID, List.of(new CardEffect() { }),
+                "Pay {U}?"));
+        PendingMayAbility question = new PendingMayAbility(sourceCard, PLAYER1_ID, List.of(mana), "Add {U}?");
+        gd.pendingMayAbilities.addFirst(question);
+        gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(PLAYER1_ID, "Add {U}?", null));
+
+        svc.handleMayAbilityChosen(gd, player1, true);
+
+        verify(manaHandler).handle(gd, player1, true, question);
+        assertThat(gd.resolvingMayEffectFromStack).isTrue();
+        assertThat(gd.pendingMayAbilities).hasSize(1);
+        verify(effectResolutionService, org.mockito.Mockito.never()).resolveEffectsFrom(any(), any(),
+                org.mockito.ArgumentMatchers.anyInt());
     }
 
     @Test

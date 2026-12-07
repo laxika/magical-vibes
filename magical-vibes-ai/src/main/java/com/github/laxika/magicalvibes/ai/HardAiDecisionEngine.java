@@ -30,6 +30,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.TriggeredManaAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -3300,6 +3301,11 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
      * else the ability's effects.
      */
     private double mayAbilityValue(GameData gameData, PendingMayAbility pending) {
+        // A triggered mana ability's "may add" (Snowfall): unspent mana is simply lost as the step ends (CR 106.4),
+        // so adding it never hurts.
+        if (pending.effects().stream().anyMatch(TriggeredManaAbilityEffect.class::isInstance)) {
+            return 1.0;
+        }
         if (pending.effects().size() == 1 && pending.effects().getFirst() instanceof UnlessPaysEffect unless) {
             return spellEvaluator.unlessPaymentValue(gameData, pending, unless, aiPlayer.getId());
         }

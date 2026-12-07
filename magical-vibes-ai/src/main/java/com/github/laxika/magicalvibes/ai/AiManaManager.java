@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.ai;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -39,6 +38,7 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -318,10 +318,10 @@ public class AiManaManager {
             return;
         }
 
-        // Track the initial interaction kind so we only bail when a mana ability triggers
-        // a NEW input prompt (e.g. color choice), not when we're already awaiting
-        // input for something else (e.g. attacker declaration during attack tax payment).
-        Class<?> initialInteractionKind = interactionKind(gameData);
+        // Track the initial decision so we only bail when a mana ability opens a NEW input
+        // prompt (e.g. color choice), not when we're already awaiting input for something
+        // else (e.g. attacker declaration during attack tax payment).
+        UUID initialDecision = activeDecision(gameData);
         Set<Permanent> visited = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Permanent p : battlefield) {
             if (excludedIds.contains(p.getId())) {
@@ -343,7 +343,7 @@ public class AiManaManager {
             if (cost.canPay(currentPool, costModifier)) {
                 return;
             }
-            if (interactionKind(gameData) != initialInteractionKind) {
+            if (!Objects.equals(activeDecision(gameData), initialDecision)) {
                 return;
             }
         }
@@ -373,7 +373,7 @@ public class AiManaManager {
             return;
         }
 
-        Class<?> initialInteractionKind = interactionKind(gameData);
+        UUID initialDecision = activeDecision(gameData);
         Set<Permanent> visited = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Permanent permanent : battlefield) {
             if (excludedIds.contains(permanent.getId())
@@ -396,7 +396,7 @@ public class AiManaManager {
             if (cost.canPayBasicLandOnly(currentPool, 0, costModifier)) {
                 return;
             }
-            if (interactionKind(gameData) != initialInteractionKind) {
+            if (!Objects.equals(activeDecision(gameData), initialDecision)) {
                 return;
             }
         }
@@ -410,7 +410,7 @@ public class AiManaManager {
     private void executePaymentPlan(GameData gameData, UUID playerId, List<Permanent> battlefield,
                                     ManaCost cost, int additionalGenericCost, ManaTapAction action,
                                     ManaPaymentPlan plan) {
-        Class<?> initialInteractionKind = interactionKind(gameData);
+        UUID initialDecision = activeDecision(gameData);
         for (ManaActivation activation : plan.activations()) {
             ManaPool pool = gameData.playerManaPools.get(playerId);
             if (cost.canPay(pool, additionalGenericCost)) {
@@ -421,7 +421,7 @@ public class AiManaManager {
                 continue;
             }
             action.tap(index, activation.abilityIndex());
-            if (interactionKind(gameData) != initialInteractionKind) {
+            if (!Objects.equals(activeDecision(gameData), initialDecision)) {
                 return;
             }
         }
@@ -464,7 +464,7 @@ public class AiManaManager {
             return;
         }
 
-        Class<?> initialInteractionKind = interactionKind(gameData);
+        UUID initialDecision = activeDecision(gameData);
         Set<Permanent> visited = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Permanent p : battlefield) {
             if (excludedIds.contains(p.getId())) {
@@ -486,7 +486,7 @@ public class AiManaManager {
             if (cost.canPayCreatureOnly(currentPool, costModifier)) {
                 return;
             }
-            if (interactionKind(gameData) != initialInteractionKind) {
+            if (!Objects.equals(activeDecision(gameData), initialDecision)) {
                 return;
             }
         }
@@ -521,7 +521,7 @@ public class AiManaManager {
             return;
         }
 
-        Class<?> initialInteractionKind = interactionKind(gameData);
+        UUID initialDecision = activeDecision(gameData);
         Set<Permanent> visited = Collections.newSetFromMap(new IdentityHashMap<>());
         for (Permanent p : battlefield) {
             if (excludedIds.contains(p.getId())) {
@@ -543,7 +543,7 @@ public class AiManaManager {
             if (isXSpellPaid(cost, card, currentPool, xValue, costModifier)) {
                 return;
             }
-            if (interactionKind(gameData) != initialInteractionKind) {
+            if (!Objects.equals(activeDecision(gameData), initialDecision)) {
                 return;
             }
         }
@@ -1340,9 +1340,12 @@ public class AiManaManager {
         return 0;
     }
 
-    /** The active interaction kind (record class), or {@code null} when none is active. */
-    private static Class<?> interactionKind(GameData gameData) {
-        PendingInteraction active = gameData.interaction.activeInteraction();
-        return active == null ? null : active.getClass();
+    /**
+     * The identity of the active decision, or {@code null} when none is active. A prompt a mana ability opens is a new
+     * decision even when it is of the same kind as the one being paid for (a triggered mana ability's "may" asked while
+     * a "pay {U}?" is open), and the outer one keeps its identity when it returns.
+     */
+    private static UUID activeDecision(GameData gameData) {
+        return gameData.interaction.activeDecisionId();
     }
 }

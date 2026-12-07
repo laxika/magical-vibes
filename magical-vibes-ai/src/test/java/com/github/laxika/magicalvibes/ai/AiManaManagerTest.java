@@ -1476,6 +1476,40 @@ class AiManaManagerTest {
         }
 
         @Test
+        @DisplayName("stops tapping once a tap opens a new prompt, even one of the same kind as the payment's")
+        void stopsWhenATapOpensANewPromptOfTheSameKind() {
+            addUntappedLand("Island 1", ManaColor.BLUE);
+            addUntappedLand("Island 2", ManaColor.BLUE);
+            gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(player1Id, "Pay {U}{U}?", "{U}{U}"));
+            List<Integer> tappedIndices = new ArrayList<>();
+
+            // The first tap's triggered mana ability asks its own "may" ahead of the payment prompt.
+            AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) -> {
+                tappedIndices.add(permanentIndex);
+                gd.playerManaPools.get(player1Id).add(ManaColor.BLUE, 1);
+                gd.interaction.beginInteractionAhead(
+                        new PendingInteraction.MayAbilityChoice(player1Id, "Add an additional {U}?", null));
+            };
+            manager.tapLandsForCost(gd, player1Id, "{U}{U}", 0, action);
+
+            assertThat(tappedIndices).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("keeps tapping while the payment prompt it started under stays open")
+        void keepsTappingUnderTheSamePaymentPrompt() {
+            addUntappedLand("Island 1", ManaColor.BLUE);
+            addUntappedLand("Island 2", ManaColor.BLUE);
+            gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(player1Id, "Pay {U}{U}?", "{U}{U}"));
+
+            AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) ->
+                    gd.playerManaPools.get(player1Id).add(ManaColor.BLUE, 1);
+            manager.tapLandsForCost(gd, player1Id, "{U}{U}", 0, action);
+
+            assertThat(gd.playerManaPools.get(player1Id).get(ManaColor.BLUE)).isEqualTo(2);
+        }
+
+        @Test
         @DisplayName("does not plan with a dynamic mana source that currently produces zero")
         void skipsDynamicManaSourceThatCurrentlyProducesZero() {
             Card sourceCard = createCreature("Hand-counting mana creature", 2, 2, CardColor.GREEN);
