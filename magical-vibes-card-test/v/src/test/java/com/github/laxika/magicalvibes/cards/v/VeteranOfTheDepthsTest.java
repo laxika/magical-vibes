@@ -129,6 +129,7 @@ class VeteranOfTheDepthsTest extends BaseCardTest {
         gd.playerBattlefields.get(player1.getId()).remove(veteran);
         Permanent returned = harness.addToBattlefieldAndReturn(player1, card);
         resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(returned.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();

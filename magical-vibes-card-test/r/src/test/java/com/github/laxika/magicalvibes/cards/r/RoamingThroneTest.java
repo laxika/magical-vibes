@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.z.ZulaportCutthroat;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -94,12 +95,16 @@ class RoamingThroneTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each copy of a doubled \"you may\" ability is accepted or declined on its own")
     void doubledMayAbilitiesCanBeAcceptedAndDeclinedIndependently() {
         addThrone(CardSubtype.SPIDER);
         RoamingThrone first = new RoamingThrone();
         RoamingThrone second = new RoamingThrone();
         RoamingThrone third = new RoamingThrone();
-        harness.setLibrary(player1, List.of(first, second, third));
+        RoamingThrone fourth = new RoamingThrone();
+        // Two cards are left after the first mill, so the second "you may mill two cards" is still offered
+        // (CR 701.17b: a player can't choose to mill more cards than their library holds).
+        harness.setLibrary(player1, List.of(first, second, third, fourth));
 
         harness.castFromHand(player1, new MineshaftSpider(), "{3}{G}");
         harness.passBothPriorities();
@@ -110,6 +115,27 @@ class RoamingThroneTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
 
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first, second);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(third, fourth);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A doubled \"you may mill two cards\" isn't offered again once the library holds fewer than two (CR 701.17b)")
+    void doubledMillMayIsNotOfferedWithTooFewCardsLeft() {
+        addThrone(CardSubtype.SPIDER);
+        RoamingThrone first = new RoamingThrone();
+        RoamingThrone second = new RoamingThrone();
+        RoamingThrone third = new RoamingThrone();
+        harness.setLibrary(player1, List.of(first, second, third));
+
+        harness.castFromHand(player1, new MineshaftSpider(), "{3}{G}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first, second);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(third);
         assertThat(gd.stack).isEmpty();
