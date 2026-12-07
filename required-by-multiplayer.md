@@ -180,7 +180,7 @@ does). With one opponent nothing differs.
 opponent, and `EachPlayerMayEffect` asks every opponent), then fold `DistantMemoriesEffect` and its payload
 `OpponentMayReturnExiledCardOrDrawEffect` onto `SearchLibraryEffect(null, EXILE)` + `cardsThisWay(SEARCH)` + that may.
 Test: in a three-player game, the second opponent isn't asked once the first says yes. (The record's blocked line moved
-here from refactors-to-do.md entry 16 on 2026-12-05, step C99: its only remaining block is this multiplayer may.)
+here from refactors-to-do.md entry 16 on 2026-12-05, step C99: its only remaining block is this multiplayer may. Its payload's line, `OpponentMayReturnExiledCardOrDrawEffect`, followed on 2026-12-07, step C118.)
 
 ## 14. Boldwyr Heavyweights' later opponents' searches are dropped
 

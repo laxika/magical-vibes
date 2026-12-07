@@ -2,9 +2,9 @@ package com.github.laxika.magicalvibes.testutil;
 
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.AssignNoCombatDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.CreaturesMustAttackTargetPlayerUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
+import com.github.laxika.magicalvibes.model.effect.MustAttackIfAbleEffect;
 import com.github.laxika.magicalvibes.model.effect.OnlyMatchingCreaturesCanAttackThisCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipDrawStepEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
@@ -67,8 +67,8 @@ public final class FloatingCombatRules {
     public static List<UUID> scheduledRequiredTargets(GameData gd, UUID creatureId) {
         return gd.scheduledFloatingEffects.stream()
                 .filter(effect -> creatureId.equals(effect.affectedPermanentId())
-                        && effect.effect() instanceof CreaturesMustAttackTargetPlayerUntilNextTurnEffect)
-                .map(effect -> ((CreaturesMustAttackTargetPlayerUntilNextTurnEffect) effect.effect()).targetPlayerId())
+                        && effect.effect() instanceof MustAttackIfAbleEffect)
+                .map(effect -> ((MustAttackIfAbleEffect) effect.effect()).defenderId())
                 .toList();
     }
 

@@ -72,7 +72,6 @@ import com.github.laxika.magicalvibes.model.effect.PlayLandsFromGraveyardPermiss
 import com.github.laxika.magicalvibes.model.effect.PlayLandsFromTopOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayLandOrCastSpellFromTopOfLibraryOncePerTurnEffect;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
-import com.github.laxika.magicalvibes.model.effect.PlayerCantCastSpellsAndAttackWithCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.PlotNonlandCardsFromTopOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SpellCastingRestrictionEffect;
@@ -276,14 +275,6 @@ public class CastingPermissionService {
         // A resolved "can't cast spells" (Silence) or a static lock now holding (Grand Abolisher, City of Solitude, Dosan the
         // Falling Leaf, Basandra during combat, Teferi outside the player's sorcery timing).
         if (gameQueryService.isPlayerRestricted(gameData, playerId, PlayerRestriction::stopsEverySpell)) return true;
-        synchronized (gameData.floatingEffects) {
-            if (gameData.floatingEffects.stream().anyMatch(floating ->
-                    playerId.equals(floating.affectedPlayerId())
-                            && floating.effect() instanceof PlayerCantCastSpellsAndAttackWithCreaturesEffect)) {
-                return true;
-            }
-        }
-
         for (UUID controllerId : gameData.orderedPlayerIds) {
             List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
             if (battlefield == null) continue;

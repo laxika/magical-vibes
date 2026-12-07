@@ -5,9 +5,10 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import java.util.Objects;
 
 /**
- * Stamps a one-shot combat requirement on a creature for the rest of the turn: a floating effect on the creature
- * until end of turn ({@link MustAttackIfAbleEffect}, {@link MustBlockEachCombatEffect},
- * {@link MustBeBlockedIfAbleEffect} or {@link MustBeBlockedByAllCreaturesEffect}).
+ * Stamps a one-shot combat requirement on a creature for the rest of the turn (or, for an attack requirement, through
+ * its controller's next turn: {@link #lasting}): a floating effect on the creature for that long
+ * ({@link MustAttackIfAbleEffect}, {@link MustBlockEachCombatEffect}, {@link MustBeBlockedIfAbleEffect} or
+ * {@link MustBeBlockedByAllCreaturesEffect}).
  *
  * <p>These are the one-shot counterparts of the static abilities
  * ({@link MustBeBlockedIfAbleEffect}, {@link MustBeBlockedByAllCreaturesEffect}, {@link MustAttackEffect}):
@@ -28,18 +29,42 @@ import java.util.Objects;
  *                    planeswalkers ({@link #mustAttack}: "attacks you", "attacks target opponent this turn if
  *                    able"), found as the effect resolves (none: nothing is required); {@code null} for any player
  *                    or planeswalker
+ * @param attackedPermanent with {@link CombatRequirement#MUST_ATTACK}, the planeswalker the creature must attack
+ *                    ({@link #mustAttack(PermanentSubject, PermanentSubject)}: "attacks [this planeswalker] if able",
+ *                    {@link Subjects#source()}), found as the effect resolves (none: nothing is required; one that
+ *                    later leaves the battlefield or can't be attacked requires nothing, CR 508.1d); {@code null} for
+ *                    none. At most one of {@code attacked} and {@code attackedPermanent} is set
+ * @param duration      how long the requirement lasts: {@link Duration#UNTIL_END_OF_TURN}, or
+ *                    {@link Duration#DURING_AFFECTED_PLAYERS_NEXT_TURN} for an attack requirement on one creature
+ *                    ("attacks ... during its controller's next turn if able", each combat of that turn)
  */
 public record SetCombatRequirementThisTurnEffect(CombatRequirement requirement, PermanentSubject subject,
-                                                  boolean allowPermanentTarget, PlayerSubject attacked)
+                                                  boolean allowPermanentTarget, PlayerSubject attacked,
+                                                  PermanentSubject attackedPermanent, Duration duration)
         implements CardEffect {
 
     public SetCombatRequirementThisTurnEffect {
         Objects.requireNonNull(requirement, "requirement");
         Objects.requireNonNull(subject, "subject");
-        if (attacked != null && (requirement != CombatRequirement.MUST_ATTACK || subject.isSet())) {
-            throw new IllegalArgumentException("Only an attack requirement on one creature names the player attacked: "
+        Objects.requireNonNull(duration, "duration");
+        boolean namesDefender = attacked != null || attackedPermanent != null;
+        if (namesDefender && (requirement != CombatRequirement.MUST_ATTACK || subject.isSet())) {
+            throw new IllegalArgumentException("Only an attack requirement on one creature names what it attacks: "
                     + requirement + " " + subject);
         }
+        if (attacked != null && attackedPermanent != null) {
+            throw new IllegalArgumentException("Name one attacked player or planeswalker, not both");
+        }
+        if (duration != Duration.UNTIL_END_OF_TURN && (duration != Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN
+                || requirement != CombatRequirement.MUST_ATTACK || subject.isSet())) {
+            throw new IllegalArgumentException("Only an attack requirement on one creature lasts through its "
+                    + "controller's next turn: " + requirement + " " + subject + " " + duration);
+        }
+    }
+
+    public SetCombatRequirementThisTurnEffect(CombatRequirement requirement, PermanentSubject subject,
+                                              boolean allowPermanentTarget, PlayerSubject attacked) {
+        this(requirement, subject, allowPermanentTarget, attacked, null, Duration.UNTIL_END_OF_TURN);
     }
 
     public SetCombatRequirementThisTurnEffect(CombatRequirement requirement, PermanentSubject subject,
@@ -58,6 +83,24 @@ public record SetCombatRequirementThisTurnEffect(CombatRequirement requirement, 
     public static SetCombatRequirementThisTurnEffect mustAttack(PermanentSubject subject, PlayerSubject player) {
         return new SetCombatRequirementThisTurnEffect(CombatRequirement.MUST_ATTACK, subject, false,
                 Objects.requireNonNull(player, "player"));
+    }
+
+    /**
+     * "Target creature attacks [this planeswalker] if able": {@code subject} must attack the planeswalker
+     * {@code permanent} names (Gideon, Battle-Forged's {@code source()}).
+     */
+    public static SetCombatRequirementThisTurnEffect mustAttack(PermanentSubject subject, PermanentSubject permanent) {
+        return new SetCombatRequirementThisTurnEffect(CombatRequirement.MUST_ATTACK, subject, false, null,
+                Objects.requireNonNull(permanent, "permanent"), Duration.UNTIL_END_OF_TURN);
+    }
+
+    /**
+     * This requirement for {@code newDuration}: {@link Duration#DURING_AFFECTED_PLAYERS_NEXT_TURN} is "during its
+     * controller's next turn" (it begins as that turn begins and covers each of its combats).
+     */
+    public SetCombatRequirementThisTurnEffect lasting(Duration newDuration) {
+        return new SetCombatRequirementThisTurnEffect(requirement, subject, allowPermanentTarget, attacked,
+                attackedPermanent, newDuration);
     }
 
     /**

@@ -62,6 +62,29 @@ class GideonBattleForgedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+2's creature need not attack once Gideon has left the battlefield")
+    void plusTwoRequiresNothingOnceGideonIsGone() {
+        Permanent gideon = addGideon(player1, 3);
+        Permanent bear = addCreature(player2, "Bear");
+
+        harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(bear.getId()));
+        harness.passBothPriorities();
+        gd.playerBattlefields.get(player1.getId()).remove(gideon);
+
+        harness.forceStep(TurnStep.CLEANUP);
+        harness.clearPriorityPassed();
+        harness.passBothPriorities();
+        assertThat(gd.activePlayerId).isEqualTo(player2.getId());
+
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+        gs.declareAttackers(gd, player2, List.of());
+
+        assertThat(bear.isAttacking()).isFalse();
+    }
+
+    @Test
     @DisplayName("+2 with no target is legal and forces nothing")
     void plusTwoAllowsNoTarget() {
         Permanent gideon = addGideon(player1, 3);
@@ -151,6 +174,7 @@ class GideonBattleForgedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+1 on an opposing creature lasts until the ability controller's next turn")
     void plusOneProtectsOpposingCreatureUntilAbilityControllersNextTurn() {
         addGideon(player1, 3);
         Permanent wolf = addCreatureReady(player2, new TimberpackWolf());
@@ -170,6 +194,7 @@ class GideonBattleForgedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("0's animation and damage prevention end at cleanup")
     void zeroAnimationAndDamagePreventionExpireAtCleanup() {
         Permanent gideon = addGideon(player1, 3);
         harness.activateAbility(player1, 0, 2, null, null);
@@ -187,6 +212,7 @@ class GideonBattleForgedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("+2 doesn't require a tapped creature to attack")
     void plusTwoDoesNotRequireTappedCreatureToAttack() {
         addGideon(player1, 3);
         Permanent wolf = addCreatureReady(player2, new TimberpackWolf());

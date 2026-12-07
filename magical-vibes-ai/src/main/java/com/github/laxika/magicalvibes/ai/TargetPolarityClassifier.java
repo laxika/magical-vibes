@@ -84,7 +84,6 @@ import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.SuspectEffect;
 import com.github.laxika.magicalvibes.model.effect.TapOrUntapTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetCreatureMustAttackSourcePermanentNextTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.TributeNotPaidEffect;
@@ -526,8 +525,7 @@ public class TargetPolarityClassifier {
         if (effect instanceof GainControlOfTargetEffect gain && !(gain.gainingPlayer() instanceof PlayerSubject.You)) {
             return TargetPolarity.NEUTRAL;
         }
-        if (effect instanceof TargetCreatureMustAttackSourcePermanentNextTurnEffect
-                || effect instanceof GainControlOfTargetEffect) {
+        if (effect instanceof GainControlOfTargetEffect) {
             return TargetPolarity.HARMFUL;
         }
 

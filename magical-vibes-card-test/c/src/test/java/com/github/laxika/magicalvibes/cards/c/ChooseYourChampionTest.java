@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -34,15 +35,15 @@ class ChooseYourChampionTest extends BaseCardTest {
         assertThat(choice.validPlayerIds()).containsExactlyInAnyOrder(player1.getId(), player2.getId());
 
         harness.handlePermanentChosen(player2, player1.getId());
+        Permanent yours = addCreatureReady(player1, new GrizzlyBears());
+        Permanent theirs = addCreatureReady(player2, new GrizzlyBears());
 
         assertThat(harness.getCastingPermissionService()
                 .isPlayerPreventedFromCasting(gd, player1.getId())).isFalse();
         assertThat(harness.getCastingPermissionService()
                 .isPlayerPreventedFromCasting(gd, player2.getId())).isTrue();
-        assertThat(harness.getAttackLegalityService()
-                .isPlayerPreventedFromAttacking(gd, player1.getId())).isFalse();
-        assertThat(harness.getAttackLegalityService()
-                .isPlayerPreventedFromAttacking(gd, player2.getId())).isTrue();
+        assertThat(canAttack(yours, player1)).isTrue();
+        assertThat(canAttack(theirs, player2)).isFalse();
     }
 
     @Test
@@ -50,12 +51,12 @@ class ChooseYourChampionTest extends BaseCardTest {
     void restrictionEndsAtControllersNextTurn() {
         resolveScheme();
         harness.handlePermanentChosen(player2, player1.getId());
+        Permanent theirs = addCreatureReady(player2, new GrizzlyBears());
         gd.rulesEvents.occur(new TurnEvent.Began(player1.getId()));
 
         assertThat(harness.getCastingPermissionService()
                 .isPlayerPreventedFromCasting(gd, player2.getId())).isFalse();
-        assertThat(harness.getAttackLegalityService()
-                .isPlayerPreventedFromAttacking(gd, player2.getId())).isFalse();
+        assertThat(canAttack(theirs, player2)).isTrue();
     }
 
     @Test
@@ -74,6 +75,7 @@ class ChooseYourChampionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A player left out of the choice can't cast spells or attack, even with a creature that arrives later")
     void disallowedPlayerCannotCastOrAttack() {
         resolveScheme();
         harness.handlePermanentChosen(player2, player1.getId());
@@ -90,18 +92,19 @@ class ChooseYourChampionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The restriction lasts through the opponent's turn and ends on the controller's next turn")
     void restrictionPersistsThroughOpponentsTurnAndExpiresOnControllersTurn() {
         harness.setHand(player1, List.of());
         harness.setHand(player2, List.of());
         resolveScheme();
         harness.handlePermanentChosen(player2, player1.getId());
 
+        Permanent theirs = addCreatureReady(player2, new GrizzlyBears());
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(harness.getCastingPermissionService()
                 .isPlayerPreventedFromCasting(gd, player2.getId())).isTrue();
-        assertThat(harness.getAttackLegalityService()
-                .isPlayerPreventedFromAttacking(gd, player2.getId())).isTrue();
+        assertThat(canAttack(theirs, player2)).isFalse();
 
         harness.passUntil(player1, TurnStep.UPKEEP);
 
@@ -110,11 +113,11 @@ class ChooseYourChampionTest extends BaseCardTest {
         harness.castInstant(player2, 0, player1.getId());
         harness.passBothPriorities();
         harness.assertLife(player1, 18);
-        assertThat(harness.getAttackLegalityService()
-                .isPlayerPreventedFromAttacking(gd, player2.getId())).isFalse();
+        assertThat(canAttack(theirs, player2)).isTrue();
     }
 
     @Test
+    @DisplayName("Only the targeted opponent makes the choice, and choosing themselves restricts no one")
     void controllerCannotMakeTheTargetedOpponentsChoice() {
         resolveScheme();
 
@@ -123,15 +126,19 @@ class ChooseYourChampionTest extends BaseCardTest {
                 .hasMessageContaining("Not your turn to choose");
 
         harness.handlePermanentChosen(player2, player2.getId());
+        Permanent yours = addCreatureReady(player1, new GrizzlyBears());
+        Permanent theirs = addCreatureReady(player2, new GrizzlyBears());
 
         assertThat(harness.getCastingPermissionService()
                 .isPlayerPreventedFromCasting(gd, player1.getId())).isFalse();
         assertThat(harness.getCastingPermissionService()
                 .isPlayerPreventedFromCasting(gd, player2.getId())).isFalse();
-        assertThat(harness.getAttackLegalityService()
-                .isPlayerPreventedFromAttacking(gd, player1.getId())).isFalse();
-        assertThat(harness.getAttackLegalityService()
-                .isPlayerPreventedFromAttacking(gd, player2.getId())).isFalse();
+        assertThat(canAttack(yours, player1)).isTrue();
+        assertThat(canAttack(theirs, player2)).isTrue();
+    }
+
+    private boolean canAttack(Permanent creature, Player controller) {
+        return harness.getAttackLegalityService().canAttack(gd, creature, controller.getId());
     }
 
     private void resolveScheme() {

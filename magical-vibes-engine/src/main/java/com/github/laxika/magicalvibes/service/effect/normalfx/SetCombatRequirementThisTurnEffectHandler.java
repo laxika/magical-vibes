@@ -71,10 +71,27 @@ public class SetCombatRequirementThisTurnEffectHandler implements NormalEffectHa
                                   CombatRequirement requirement, Permanent target) {
         switch (requirement) {
             case MUST_ATTACK -> {
+                String when = effect.duration() == Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN
+                        ? " during its controller's next turn" : " this turn";
+                if (effect.attackedPermanent() != null) {
+                    // "Attacks [this planeswalker] if able": found as it resolves; once it is gone or can't be
+                    // attacked nothing is required (CR 508.1d).
+                    Permanent planeswalker = subjectResolutionService.permanents(gameData, entry, effect,
+                            effect.attackedPermanent()).stream().findFirst().orElse(null);
+                    if (planeswalker == null) {
+                        return;
+                    }
+                    stamp(gameData, entry, target, new MustAttackIfAbleEffect(planeswalker.getId()), effect.duration());
+                    gameLogService.append(gameData, GameLog.cardThen(target.getCard(), " attacks "
+                            + FaceDownVisibility.publicName(gameData, planeswalker) + when + " if able."));
+                    log.info("Game {} - {} must attack {}{}", gameData.id, target.getCard().getName(),
+                            planeswalker.getCard().getName(), when);
+                    return;
+                }
                 if (effect.attacked() == null) {
-                    stamp(gameData, entry, target, new MustAttackIfAbleEffect());
-                    gameLogService.append(gameData, GameLog.cardThen(target.getCard(), " must attack this turn if able."));
-                    log.info("Game {} - {} must attack this turn if able", gameData.id, target.getCard().getName());
+                    stamp(gameData, entry, target, new MustAttackIfAbleEffect(), effect.duration());
+                    gameLogService.append(gameData, GameLog.cardThen(target.getCard(), " must attack" + when + " if able."));
+                    log.info("Game {} - {} must attack{} if able", gameData.id, target.getCard().getName(), when);
                     return;
                 }
                 // The creature must attack that player, not their planeswalkers (Alluring Siren's and Dulcet Sirens'
@@ -87,12 +104,12 @@ public class SetCombatRequirementThisTurnEffectHandler implements NormalEffectHa
                 if (playerId == null || !gameData.playerIds.contains(playerId)) {
                     return;
                 }
-                stamp(gameData, entry, target, new MustAttackIfAbleEffect(playerId));
+                stamp(gameData, entry, target, new MustAttackIfAbleEffect(playerId), effect.duration());
                 String playerName = gameData.playerIdToName.get(playerId);
                 gameLogService.append(gameData, GameLog.cardThen(target.getCard(),
-                        " must attack " + playerName + " this turn if able."));
-                log.info("Game {} - {} must attack {} this turn if able", gameData.id, target.getCard().getName(),
-                        playerName);
+                        " must attack " + playerName + when + " if able."));
+                log.info("Game {} - {} must attack {}{} if able", gameData.id, target.getCard().getName(),
+                        playerName, when);
             }
             case MUST_BLOCK -> {
                 stamp(gameData, entry, target, requirement);
@@ -159,11 +176,15 @@ public class SetCombatRequirementThisTurnEffectHandler implements NormalEffectHa
             case MUST_BE_BLOCKED_BY_ALL -> new MustBeBlockedByAllCreaturesEffect();
             case MUST_ATTACK_OR_BLOCK -> throw new IllegalArgumentException("Resolve attack-or-block to one half first");
         };
-        stamp(gameData, entry, permanent, payload);
+        stamp(gameData, entry, permanent, payload, Duration.UNTIL_END_OF_TURN);
     }
 
-    /** Puts the requirement {@code payload} on {@code permanent} until end of turn. */
-    private void stamp(GameData gameData, StackEntry entry, Permanent permanent, CardEffect payload) {
-        gameData.addEffectOnPermanent(entry, payload, permanent.getId(), Duration.UNTIL_END_OF_TURN);
+    /**
+     * Puts the requirement {@code payload} on {@code permanent} for {@code duration}; one for its controller's next turn
+     * waits until that turn begins.
+     */
+    private void stamp(GameData gameData, StackEntry entry, Permanent permanent, CardEffect payload,
+                       Duration duration) {
+        gameData.addEffectOnPermanent(entry, payload, permanent.getId(), duration);
     }
 }
