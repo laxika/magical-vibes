@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
+import com.github.laxika.magicalvibes.model.ExilePlayCostModifier;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -44,7 +45,7 @@ import java.util.UUID;
  * ..." restriction and a casting prohibition stops it (CR 601.3). An accepted
  * copy of an imprinted card is cast for free through the free-cast queue; a copy of a card a card subject named is cast
  * as part of the resolution with the effect's cast options (split halves, a modal spell's mode, X when its costs are
- * paid, the life loss and the "if you do" rider after the cast).
+ * paid, an alternative mana cost paid instead of its own, the life loss and the "if you do" rider after the cast).
  */
 @Component
 @RequiredArgsConstructor
@@ -101,6 +102,11 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
+        if (effect.alternativeManaCost() != null) {
+            // "By paying {N} rather than paying its mana cost": the alternative cost replaces its mana cost (CR 118.9).
+            gameData.setExilePlayCostModifier(copy.getId(),
+                    new ExilePlayCostModifier(player.getId(), null, 0, effect.alternativeManaCost()));
+        }
         if (SplitCardCastSupport.isSplitCard(copy)) {
             if (!splitCardCastSupport.beginFromExile(gameData, player.getId(), copy,
                     !effect.withoutPayingManaCost(),
@@ -128,7 +134,8 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
                         new ArrayList<>(modes.keySet()), "Choose a mode for " + copy.getName() + "."));
                 return;
             }
-        } else if (exileNormalCostCopySupport.beginXValueChoice(gameData, player, copy, null, ability)) {
+        } else if (exileNormalCostCopySupport.beginXValueChoice(gameData, player, copy,
+                effect.alternativeManaCost(), ability)) {
             return;
         }
 

@@ -53,7 +53,6 @@ public final class AiInteractionStrategies {
         register(new PlarggAndNassariOpponentChoiceAiStrategy());
         register(new PlarggAndNassariCardChoiceAiStrategy());
         register(new EyeOfTheStormCastChoiceAiStrategy());
-        register(new ExiledSpellCopyChoiceAiStrategy());
         register(new ExiledCreatureCopyChoiceAiStrategy());
         register(new KohExiledCreatureChoiceAiStrategy());
         register(new LudevicCopyChoiceAiStrategy());

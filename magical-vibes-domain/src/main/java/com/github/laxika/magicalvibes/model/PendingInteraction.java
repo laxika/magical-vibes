@@ -57,7 +57,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.PlarggAndNassariOpponentChoice,
         PendingInteraction.PlarggAndNassariCardChoice,
         PendingInteraction.EyeOfTheStormCastChoice,
-        PendingInteraction.ExiledSpellCopyChoice,
         PendingInteraction.ExiledCardMayPlayChoice, PendingInteraction.HeistCardChoice,
         PendingInteraction.CommandZoneCardChoice, PendingInteraction.CommanderReturnChoice, PendingInteraction.CommanderReplacementChoice,
         PendingInteraction.LudevicCopyChoice,
@@ -980,39 +979,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                     validCopyIds, mustCastAll ? validCopyIds.size() : 0, validCopyIds.size());
         }
     }
-    /**
-     * Chandra, Pyromaster's ultimate: choose exactly one instant or sorcery card among the cards
-     * exiled this way; it is then copied {@code copies} times and the copies are offered for a
-     * free cast.
-     */
-    record ExiledSpellCopyChoice(UUID playerId, java.util.List<UUID> validCardIds, int copies,
-                                 boolean mayCastCopies, String choiceDescription)
-            implements PendingInteraction {
-
-        public ExiledSpellCopyChoice(UUID playerId, java.util.List<UUID> validCardIds, int copies) {
-            this(playerId, validCardIds, copies, false, "an instant or sorcery card");
-        }
-
-        public ExiledSpellCopyChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-            if (copies <= 0) {
-                throw new IllegalArgumentException("copies must be positive");
-            }
-            choiceDescription = choiceDescription == null ? "an instant or sorcery card" : choiceDescription;
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            // "You may copy a card exiled with this": choosing none is the answer "no".
-            return new InteractionOptions.MultiCardPick(validCardIds, 0, 1);
-        }
-    }
-
     /**
      * Choose one card among exiled cards and grant it a temporary play permission: "choose one of them; you may play
      * that card [until ...]". One card must be chosen; the permission is the "may".

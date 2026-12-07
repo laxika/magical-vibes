@@ -2784,9 +2784,14 @@ public class PredicateEvaluationService {
                     && gameData.sourceCreatedTokens.getOrDefault(filterContext.sourcePermanentId(), java.util.Set.of())
                     .contains(permanent.getId());
             case PermanentIsChosenPermanentPredicate chosen -> {
+                // The source on the battlefield, else as it last existed there (a leaves-the-battlefield ability's
+                // "that creature", the one put onto the battlefield with the departed Aura; CR 607.2c, 608.2h).
                 Permanent sourcePermanent = filterContext == null ? null : filterContext.sourcePermanentSnapshot();
                 if (gameData != null && filterContext != null && filterContext.sourcePermanentId() != null) {
-                    sourcePermanent = gameQueryService.findPermanentById(gameData, filterContext.sourcePermanentId());
+                    Permanent live = gameQueryService.findPermanentById(gameData, filterContext.sourcePermanentId());
+                    if (live != null) {
+                        sourcePermanent = live;
+                    }
                 }
                 if (sourcePermanent == null && gameData != null && sourceCardId != null) {
                     sourcePermanent = findPermanentByOriginalCardId(gameData, sourceCardId);

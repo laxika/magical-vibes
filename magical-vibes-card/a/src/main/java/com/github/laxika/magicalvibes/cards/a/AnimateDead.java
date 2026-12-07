@@ -7,7 +7,9 @@ import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReanimateEnchantedCreatureCardEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeEnchantedCreatureOnLeaveEffect;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsChosenPermanentPredicate;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -48,6 +50,9 @@ public class AnimateDead extends Card {
         // "Enchanted creature gets -1/-0."
         addStaticEffect(new StaticBoostEffect(-1, 0, Subjects.attachedCreature()));
         // "When this Aura leaves the battlefield, that creature's controller sacrifices it."
-        addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS), new SacrificeEnchantedCreatureOnLeaveEffect());
+        addTrigger(Triggers.leavesBattlefield(ObjectRelation.THIS), new SacrificeSelfEffect(
+                Subjects.controlledBy(Subjects.eachPlayer(),
+                        new PermanentIsChosenPermanentPredicate(LinkedChoice.PUT_ONTO_BATTLEFIELD)),
+                Subjects.eachPlayer()));
     }
 }

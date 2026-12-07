@@ -1,11 +1,14 @@
 package com.github.laxika.magicalvibes.cards.z;
 
+import com.github.laxika.magicalvibes.model.filter.CardHasCounterInExilePredicate;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.amount.RepeatedAdditionalCostCount;
-import com.github.laxika.magicalvibes.model.effect.CopyCardsExiledWithSourceAndMayCastCopiesEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -27,7 +30,7 @@ public class ZethiArcaneBlademaster extends Card {
                 .addTrigger(Triggers.enters(ObjectRelation.THIS),
                         ExileCardsEffect.upToControllerGraveyardWithKickCounters(instant));
 
-        addTrigger(Triggers.attacks(),
-                CopyCardsExiledWithSourceAndMayCastCopiesEffect.allOwnedKickCounterCardsForNormalCost());
+        addTrigger(Triggers.attacks(), CopyImprintedCardAndMayCastCopyEffect.of(Subjects.exiledCards(Subjects.you(),
+                new CardHasCounterInExilePredicate(CounterType.KICK))).payingItsCosts());
     }
 }

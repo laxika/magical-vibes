@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.w.WhiteKnight;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -20,7 +21,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AnimateDead.class, CrownOfTheAges.class, Disenchant.class, GrafdiggersCage.class,
+@CardUsed({ActOfAggression.class, AnimateDead.class, CrownOfTheAges.class, Disenchant.class, GrafdiggersCage.class,
         GrizzlyBears.class, WhiteKnight.class})
 class AnimateDeadTest extends BaseCardTest {
 
@@ -317,5 +318,34 @@ class AnimateDeadTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("When the Aura leaves, the creature's current controller sacrifices it")
+    void currentControllerSacrificesWhenAuraLeaves() {
+        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
+        UUID targetId = gd.playerGraveyards.get(player1.getId()).getFirst().getId();
+        harness.setHand(player1, List.of(new AnimateDead()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.castEnchantment(player1, 0, targetId);
+        harness.passBothPriorities();
+        resolveAllTriggers();
+        Permanent aura = findPermanent(player1, "Animate Dead");
+        Permanent bears = findPermanent(player1, "Grizzly Bears");
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new ActOfAggression(), new Disenchant()));
+        harness.addMana(player2, ManaColor.RED, 5);
+        harness.castAndResolveInstant(player2, 0, bears.getId());
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+
+        harness.addMana(player2, ManaColor.WHITE, 2);
+        harness.castAndResolveInstant(player2, 0, aura.getId());
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        harness.assertInGraveyard(player1, "Grizzly Bears");
     }
 }

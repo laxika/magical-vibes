@@ -56,4 +56,21 @@ class CopyImprintedCardAndMayCastCopyEffectTest {
         assertThatThrownBy(() -> copy.castBy(Subjects.targetPlayer()))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    @DisplayName("An alternative mana cost is paid for a copy of a card subject, kept by the later options")
+    void alternativeManaCostIsAPaidCastOfACardSubject() {
+        CopyImprintedCardAndMayCastCopyEffect copy =
+                CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))
+                        .payingInsteadOfManaCost("{3}")
+                        .losingLifeOnCast(2);
+
+        assertThat(copy.alternativeManaCost()).isEqualTo("{3}");
+        assertThat(copy.withoutPayingManaCost()).isFalse();
+        assertThatThrownBy(copy::castingAnyNumber).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new CopyImprintedCardAndMayCastCopyEffect().payingInsteadOfManaCost("{1}"))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))
+                .payingInsteadOfManaCost(" ")).isInstanceOf(IllegalArgumentException.class);
+    }
 }

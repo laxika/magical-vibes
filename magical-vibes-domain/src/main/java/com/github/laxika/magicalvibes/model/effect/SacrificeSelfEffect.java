@@ -16,7 +16,9 @@ import java.util.Objects;
  * ("target creature you control deals damage ... Then sacrifice it"; the only subject that declares a target),
  * {@link Subjects#triggeringOrSource()} ("sacrifice it" after "whenever this creature or equipped creature deals
  * combat damage", Ogre-Head Helm), {@link Subjects#granter()} ("sacrifice Spare Dagger" in an ability the Equipment
- * grants) or {@code thisWay(StepKind.CHOOSE)} ("that player sacrifices one of them of their choice" after a
+ * grants), {@link Subjects#attachedTo(PermanentSubject, com.github.laxika.magicalvibes.model.filter.PermanentPredicate)}
+ * ("when this Aura leaves the battlefield, enchanted permanent's controller sacrifices it": {@code attachedTo(source(),
+ * any)}, the host the Aura last enchanted, sacrificed by {@code controllerOf} it; Reality Acid) or {@code thisWay(StepKind.CHOOSE)} ("that player sacrifices one of them of their choice" after a
  * {@link ChoosePermanentsEffect}, sacrificed by {@code controllerOf(thisWay(CHOOSE))}: Incriminate, Barrin's Spite;
  * "that player sacrifices all permanents in the pile of their choice" after a {@link SeparateIntoPilesEffect}, every
  * chosen permanent the sacrificer controls, as one event: Liliana of the Veil) or {@link Subjects#allTargets()} ("for each
@@ -69,10 +71,11 @@ public record SacrificeSelfEffect(PermanentSubject subject,
                 && except.permanents() instanceof PermanentSubject.ControlledBy
                 && !except.excluded().declaresTarget()
                 || subject instanceof PermanentSubject.Granter
+                || subject instanceof PermanentSubject.AttachedTo
                 || subject instanceof PermanentSubject.ThisWay thisWay && thisWay.kind() == StepKind.CHOOSE)) {
             throw new IllegalArgumentException("Sacrifices the source, the triggering (or else the source), the "
-                    + "attached (now or at trigger), the granting, the chosen, the target or the controlled "
-                    + "permanents (but some): " + subject);
+                    + "attached (now or at trigger), the host of an attachment, the granting, the chosen, the target or "
+                    + "the controlled permanents (but some): " + subject);
         }
         if (targetFilter != null && !subject.declaresTarget()) {
             throw new IllegalArgumentException("A target filter needs a target subject: " + subject);

@@ -124,6 +124,7 @@ class WizardsSpellbookTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A 20 copies every card exiled with it and casts the chosen copies for free in one choice")
     void twentyCopiesAllCardsExiledWithSpellbook() {
         setRolls(1, 20);
         WizardsSpellbook spellbook = new WizardsSpellbook();
@@ -141,8 +142,11 @@ class WizardsSpellbookTest extends BaseCardTest {
         findPermanent(player1, "Wizard's Spellbook").untap();
         harness.activateAbility(player1, 0, null, second.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handleMayAbilityChosen(player1, true);
+        PendingInteraction.ImprovisationCapstoneCastChoice copies =
+                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        assertThat(copies.validCardIds()).hasSize(2);
+        assertThat(copies.maxCount()).isEqualTo(2);
+        harness.handleMultipleCardsChosen(player1, copies.validCardIds());
         harness.passBothPriorities();
         harness.passBothPriorities();
 

@@ -112,8 +112,8 @@ class PanopticMirrorTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.ExiledSpellCopyChoice copyChoice =
-                gd.interaction.activeInteraction(PendingInteraction.ExiledSpellCopyChoice.class);
+        PendingInteraction.MultiGraveyardChoice copyChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(copyChoice).isNotNull();
         assertThat(copyChoice.validCardIds()).containsExactlyInAnyOrder(truthCard.getId(), decayCard.getId());
         harness.handleMultipleCardsChosen(player1, List.of(truthCard.getId()));

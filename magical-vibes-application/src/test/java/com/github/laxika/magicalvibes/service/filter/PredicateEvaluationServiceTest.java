@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.filter;
 
+import com.github.laxika.magicalvibes.model.filter.PermanentIsChosenPermanentPredicate;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
@@ -2558,6 +2560,22 @@ class PredicateEvaluationServiceTest {
             assertThat(evaluator.matchesPermanentPredicate(perm,
                     new PermanentHasSourceChosenParityPredicate(false),
                     FilterContext.empty().withSourcePermanentSnapshot(source))).isTrue();
+        }
+
+        @Test
+        @DisplayName("PermanentIsChosenPermanentPredicate reads a source that left the battlefield as it last existed")
+        void chosenPermanentReadsDepartedSourceSnapshot() {
+            Permanent returned = addPermanent(player1Id, createCreature("Returned", 2, 2, CardColor.BLACK));
+            Permanent other = addPermanent(player1Id, createCreature("Other", 2, 2, CardColor.BLACK));
+            Permanent departedAura = new Permanent(createArtifact("Animate Dead"));
+            departedAura.setLinkedChoice(LinkedChoice.PUT_ONTO_BATTLEFIELD, returned.getId());
+            FilterContext ctx = FilterContext.of(gd).withSourcePermanentId(departedAura.getId())
+                    .withSourcePermanentSnapshot(departedAura);
+            PermanentIsChosenPermanentPredicate putOntoBattlefield =
+                    new PermanentIsChosenPermanentPredicate(LinkedChoice.PUT_ONTO_BATTLEFIELD);
+
+            assertThat(evaluator.matchesPermanentPredicate(returned, putOntoBattlefield, ctx)).isTrue();
+            assertThat(evaluator.matchesPermanentPredicate(other, putOntoBattlefield, ctx)).isFalse();
         }
 
         @Test

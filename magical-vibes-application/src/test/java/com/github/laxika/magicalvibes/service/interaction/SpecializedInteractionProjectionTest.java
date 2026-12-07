@@ -250,8 +250,6 @@ class SpecializedInteractionProjectionTest {
                 controllerId, ids, 1, "You may play one of the exiled cards without paying its mana cost."));
         InteractionPromptMessage choosePlayable = prompt(new PendingInteraction.ExiledCardMayPlayChoice(
                 controllerId, ids, true, false, true));
-        InteractionPromptMessage mayCopy = prompt(
-                new PendingInteraction.ExiledSpellCopyChoice(controllerId, ids, 1));
         InteractionPromptMessage searchForTwo = prompt(new PendingInteraction.SearchLibraryAndOrGraveyardChoice(
                 controllerId, List.of(first, second), Set.of(first.getId(), second.getId()), true, "land card",
                 com.github.laxika.magicalvibes.model.LibrarySearchDestination.HAND, 2));
@@ -262,7 +260,6 @@ class SpecializedInteractionProjectionTest {
         assertThat(optionalPlay.minCount()).isIn(null, 0);
         assertThat(choosePlayable.maxCount()).isEqualTo(1);
         assertThat(choosePlayable.minCount()).isEqualTo(1);
-        assertThat(mayCopy.minCount()).isIn(null, 0);
         assertThat(searchForTwo.maxCount()).isEqualTo(2);
         assertThat(mustFindInGraveyard.minCount()).isEqualTo(1);
     }
@@ -277,7 +274,6 @@ class SpecializedInteractionProjectionTest {
 
         List<PendingInteraction> choices = List.of(
                 new PendingInteraction.ImprovisationCapstoneCastChoice(controllerId, ids, 1),
-                new PendingInteraction.ExiledSpellCopyChoice(controllerId, ids, 1),
                 new PendingInteraction.ExiledCardMayPlayChoice(controllerId, ids),
                 new PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice(
                         controllerId, UUID.randomUUID(), 0, 0, null, null, List.of(), java.util.Map.of(), ids),

@@ -150,7 +150,9 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
                     copy,
                     casterId,
                     List.of(copyEffect),
-                    "Cast the copy of " + copy.getName() + "?",
+                    copyEffect.alternativeManaCost() == null ? "Cast the copy of " + copy.getName() + "?"
+                            : "Cast the copy of " + copy.getName() + " by paying "
+                            + copyEffect.alternativeManaCost() + "?",
                     copy.getId(),
                     null,
                     entry.getSourcePermanentId()));

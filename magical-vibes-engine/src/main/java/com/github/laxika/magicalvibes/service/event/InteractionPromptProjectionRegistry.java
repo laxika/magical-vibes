@@ -106,7 +106,6 @@ public class InteractionPromptProjectionRegistry {
                 this::projectPlarggAndNassariCardChoice);
         register(PendingInteraction.EyeOfTheStormCastChoice.class,
                 this::projectEyeOfTheStormCastChoice);
-        register(PendingInteraction.ExiledSpellCopyChoice.class, this::projectExiledSpellCopyChoice);
         register(PendingInteraction.ExiledCreatureCopyChoice.class,
                 this::projectExiledCreatureCopyChoice);
         register(PendingInteraction.EspersToMagiciteCreatureChoice.class,
@@ -522,16 +521,6 @@ public class InteractionPromptProjectionRegistry {
                 interaction.mustCastAll()
                         ? "Choose the order in which to cast the copies without paying their mana costs."
                         : "Choose any number of Eye of the Storm copies to cast without paying their mana costs.");
-    }
-
-    private InteractionPromptMessage projectExiledSpellCopyChoice(
-            GameData gameData, PendingInteraction.ExiledSpellCopyChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                new ArrayList<>(interaction.validCardIds()),
-                exiledCardViews(gameData, interaction.decidingPlayerId(), interaction.validCardIds()),
-                1,
-                "Choose " + interaction.choiceDescription() + " exiled this way to copy "
-                        + interaction.copies() + " times.");
     }
 
     private InteractionPromptMessage projectExiledCreatureCopyChoice(

@@ -268,7 +268,6 @@ scratchpad, then delete the bespoke classes. The handlers:
 - `SacrificeSelfThenDestroyTargetEffectHandler` (Wasp of the Bitter End)
 - `SacrificeEnchantedCreatureEffectHandler`
 - `SacrificeEnchantedCreatureAndCreateTokenEffectHandler`
-- `SacrificeEnchantedCreatureOnLeaveEffectHandler`
 - `SacrificeEnchantedPermanentAndReattachSourceAuraEffectHandler`
 - `SacrificeEquippedCreatureThenDrawPowerEffectHandler`
 - `SacrificeGrantingEquipmentThenEffectHandler`

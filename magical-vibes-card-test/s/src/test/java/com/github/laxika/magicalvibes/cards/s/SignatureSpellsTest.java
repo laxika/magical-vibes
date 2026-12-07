@@ -100,6 +100,7 @@ class SignatureSpellsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Upkeep chooses which of the cards exiled with it to copy, never another source's card")
     void choosesOneOfTwoLinkedCardsWithoutUsingAnotherSourcesCard() {
         CounselOfTheSoratami counsel = new CounselOfTheSoratami();
         Cancel cancel = new Cancel();
@@ -113,8 +114,8 @@ class SignatureSpellsTest extends BaseCardTest {
         advanceToUpkeep(player1);
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.ExiledSpellCopyChoice choice =
-                (PendingInteraction.ExiledSpellCopyChoice) gd.interaction.activeInteraction();
+        PendingInteraction.MultiGraveyardChoice choice =
+                (PendingInteraction.MultiGraveyardChoice) gd.interaction.activeInteraction();
         assertThat(choice.validCardIds()).containsExactlyInAnyOrder(counsel.getId(), cancel.getId());
         harness.handleMultipleCardsChosen(player1, List.of(counsel.getId()));
         harness.handleMayAbilityChosen(player1, true);

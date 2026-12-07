@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -7,7 +9,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.CopyCardsExiledWithSourceAndMayCastCopiesEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
@@ -48,7 +49,8 @@ public class BlueMagesCane extends Card {
                         SequenceEffect.of(
                                 ExileCardsEffect.upToOneTargetFromOpponentGraveyardWithSource(instantOrSorcery)
                                         .imprintingOnSource(),
-                                CopyCardsExiledWithSourceAndMayCastCopiesEffect.oneForThreeGeneric())),
+                                CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))
+                                        .payingInsteadOfManaCost("{3}"))),
                         Subjects.attachedCreature()));
 
         addActivatedAbility(new EquipActivatedAbility("{2}"));
