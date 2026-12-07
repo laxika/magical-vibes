@@ -130,4 +130,53 @@ class DealDamageEffectTest extends BaseCardTest {
         assertThat(nighthawk.getMarkedDamage()).isZero();
         assertThat(gd.getLife(player1.getId())).isEqualTo(22);
     }
+
+    @Test
+    @DisplayName("The attacked player is dealt the damage, which is the resolution's damage step")
+    void attackedPlayerIsDealtTheDamage() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        bears.setAttacking(true);
+        bears.setAttackTarget(player2.getId());
+
+        resolveDealtBy(bears, null,
+                DealDamageEffect.toPlayerOrPlaneswalkerAttackedBy(Subjects.triggering(), 3),
+                new GainLifeEffect(new AmountThisWay(StepKind.DEAL_DAMAGE)));
+
+        assertThat(gd.getLife(player2.getId())).isEqualTo(17);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(23);
+    }
+
+    @Test
+    @DisplayName("A departed attacker's damage goes to the one it was attacking as the ability triggered")
+    void departedAttackerReadsTheRecordedAttackTarget() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        StackEntry entry = TestStackDoor.triggered(new GrizzlyBears(), player1.getId(), "Attack trigger",
+                List.of(DealDamageEffect.toPlayerOrPlaneswalkerAttackedBy(Subjects.triggering(), 2)), null,
+                (UUID) null);
+        entry.setTriggeringPermanentId(bears.getId());
+        entry.setAttackedTargetId(player2.getId());
+        harness.sacrifice(bears);
+        gd.stack.add(entry);
+        harness.passBothPriorities();
+
+        assertThat(gd.getLife(player2.getId())).isEqualTo(18);
+    }
+
+    @Test
+    @DisplayName("An attacker that attacks no one deals no damage to anyone")
+    void attackerAttackingNoOneDealsNothing() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+        resolveDealtBy(bears, null, DealDamageEffect.toPlayerOrPlaneswalkerAttackedBy(Subjects.triggering(), 3));
+
+        assertThat(gd.getLife(player1.getId())).isEqualTo(20);
+        assertThat(gd.getLife(player2.getId())).isEqualTo(20);
+    }
+
+    @Test
+    @DisplayName("The attacked player or planeswalker is read from the source or the triggering creature only")
+    void attackedRecipientRefusesATargetSubject() {
+        assertThatThrownBy(() -> DealDamageEffect.toPlayerOrPlaneswalkerAttackedBy(Subjects.target(), 1))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

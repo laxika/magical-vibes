@@ -47,6 +47,7 @@ class FugitiveOfTheJudoonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapters I and II create the Human and Alien Rhino tokens, then a Clue")
     void chaptersOneAndTwoCreateThePrintedTokens() {
         addSagaWithLore(0);
 
@@ -72,6 +73,7 @@ class FugitiveOfTheJudoonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III exiles the chosen Human and artifact, then puts a Doctor from the library onto the battlefield")
     void chapterThreeExilesChosenHumanAndArtifactThenFindsADoctor() {
         Permanent saga = addSagaWithLore(2);
         Permanent human = harness.addToBattlefieldAndReturn(player1, new SarahJaneSmith());
@@ -111,6 +113,7 @@ class FugitiveOfTheJudoonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III may be declined, exiling nothing")
     void chapterThreeMayBeDeclined() {
         addSagaWithLore(2);
         Permanent human = harness.addToBattlefieldAndReturn(player1, new SarahJaneSmith());
@@ -125,6 +128,7 @@ class FugitiveOfTheJudoonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Human token's ward counters an opponent's spell whose controller doesn't pay")
     void humanWardCountersAnOpponentsSpellWhenPaymentIsDeclined() {
         Permanent human = createChapterOneHuman();
         harness.setHand(player2, List.of(new SwordsToPlowshares()));
@@ -140,6 +144,7 @@ class FugitiveOfTheJudoonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Paying {2} for the Human token's ward lets the spell resolve")
     void payingTwoManaForHumanWardAllowsTheSpellToResolve() {
         Permanent human = createChapterOneHuman();
         harness.setHand(player2, List.of(new SwordsToPlowshares()));
@@ -156,6 +161,7 @@ class FugitiveOfTheJudoonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The Human token's ward doesn't trigger for its controller's own spell")
     void humanWardDoesNotTriggerForItsControllersSpell() {
         Permanent human = createChapterOneHuman();
         harness.setHand(player1, List.of(new SwordsToPlowshares()));
@@ -169,6 +175,7 @@ class FugitiveOfTheJudoonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III can't exile an opponent's artifact, so nothing is exiled")
     void chapterThreeCannotUseAnOpponentsArtifact() {
         addSagaWithLore(2);
         Permanent human = harness.addToBattlefieldAndReturn(player1, new SarahJaneSmith());
@@ -188,6 +195,7 @@ class FugitiveOfTheJudoonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Chapter III still exiles both permanents when no Doctor can be found")
     void chapterThreeStillExilesBothPermanentsWhenNoDoctorCanBeFound() {
         addSagaWithLore(2);
         Permanent human = harness.addToBattlefieldAndReturn(player1, new SarahJaneSmith());
@@ -207,6 +215,7 @@ class FugitiveOfTheJudoonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Human that is also an artifact is exiled as the Human beside another artifact")
     void chapterThreeMustExileDistinctHumanAndArtifactPermanents() {
         addSagaWithLore(2);
         Permanent human = harness.addToBattlefieldAndReturn(player1, new SarahJaneSmith());
@@ -228,6 +237,43 @@ class FugitiveOfTheJudoonTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(doctor.getId()));
     }
+    @Test
+    @DisplayName("A lone Human that is also the only artifact can't be both, so nothing is exiled and no Doctor is found")
+    void loneHumanArtifactCannotPayForBoth() {
+        addSagaWithLore(2);
+        Permanent human = harness.addToBattlefieldAndReturn(player1, new SarahJaneSmith());
+        harness.addToBattlefield(player2, new LiquimetalCoating());
+        TheFourthDoctor doctor = new TheFourthDoctor();
+        harness.setLibrary(player1, List.of(doctor));
+
+        advanceToNextChapter();
+        harness.activateAbility(player2, 0, 0, null, human.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(human);
+        assertThat(gd.exiledCards).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(doctor);
+    }
+
+    @Test
+    @DisplayName("A Human with no artifact to go with it isn't exiled on its own")
+    void humanWithoutAnArtifactIsNotExiled() {
+        addSagaWithLore(2);
+        Permanent human = harness.addToBattlefieldAndReturn(player1, new SarahJaneSmith());
+        Permanent otherHuman = harness.addToBattlefieldAndReturn(player1, new MarthaJones());
+
+        advanceToNextChapter();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(human, otherHuman);
+        assertThat(gd.exiledCards).isEmpty();
+    }
+
     private Permanent createChapterOneHuman() {
         addSagaWithLore(0);
         advanceToNextChapter();

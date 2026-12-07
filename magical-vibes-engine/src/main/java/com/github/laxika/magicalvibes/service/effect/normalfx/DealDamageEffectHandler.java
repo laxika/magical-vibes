@@ -48,6 +48,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -72,6 +73,8 @@ import java.util.UUID;
  *       battle, the greatest for several types. With {@link ExcessRedirect} the excess, worked out before the damage,
  *       is dealt to the target creature's controller instead in the same damage event (CR 120.4a) and is the event
  *       value.</li>
+ *   <li><b>The attacked player or planeswalker</b> ({@link Recipient#PLAYER_OR_PLANESWALKER_ATTACKED}): through the
+ *       targets' path with {@link #attackedBy} as its one recipient, targeting nothing.</li>
  *   <li><b>Players</b> ({@link Recipient#PLAYERS}, {@link Recipient#PLAYER_OR_THEIR_PLANESWALKER}): see
  *       {@link #damagePlayers}.</li>
  *   <li><b>Non-target subjects</b> (creature kind): {@code source()} through the same path; {@code triggering()} and
@@ -115,6 +118,10 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
         }
         if (e.recipient() == Recipient.EACH_TARGET) {
             damageEachTarget(gameData, entry, e);
+            return;
+        }
+        if (e.recipient() == Recipient.PLAYER_OR_PLANESWALKER_ATTACKED) {
+            damageTargets(gameData, entry, e);
             return;
         }
         switch (e.subject()) {
@@ -296,6 +303,7 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
             }
             case PLAYER_OR_PLANESWALKER, PERMANENT ->
                     entry.getTargetId() == null ? List.of() : List.of(entry.getTargetId());
+            case PLAYER_OR_PLANESWALKER_ATTACKED -> attackedBy(gameData, entry, e);
             case CREATURE, CREATURE_OR_PLANESWALKER -> {
                 List<UUID> effectTargets = entry.targetsForEffect(e);
                 if (effectTargets != null && !effectTargets.isEmpty()
@@ -308,7 +316,8 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
                     throw new IllegalStateException("Not one target's damage: " + e.recipient());
         };
         boolean playersAllowed = e.recipient() == Recipient.ANY_TARGET
-                || e.recipient() == Recipient.PLAYER_OR_PLANESWALKER;
+                || e.recipient() == Recipient.PLAYER_OR_PLANESWALKER
+                || e.recipient() == Recipient.PLAYER_OR_PLANESWALKER_ATTACKED;
         List<UUID> recipients = new ArrayList<>(candidates.size());
         for (UUID targetId : candidates) {
             if (gameData.playerIds.contains(targetId)) {
@@ -321,6 +330,26 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
             }
         }
         return recipients;
+    }
+
+    /**
+     * {@link Recipient#PLAYER_OR_PLANESWALKER_ATTACKED}: the player or planeswalker the attacking creature the subject
+     * names is attacking, read from the creature as it is (none once it was removed from combat, CR 506.4), else, once
+     * it left the battlefield, as it last existed (CR 608.2h): the one it was attacking as the ability triggered. A
+     * battle, or a permanent that is no longer a planeswalker, is no recipient.
+     */
+    private List<UUID> attackedBy(GameData gameData, StackEntry entry, DealDamageEffect e) {
+        Permanent attacker = subjectResolutionService.permanentIds(gameData, entry, e, e.subject()).stream()
+                .map(id -> gameQueryService.findPermanentById(gameData, id))
+                .filter(Objects::nonNull)
+                .findFirst().orElse(null);
+        UUID attacked = attacker != null ? attacker.getAttackTarget() : entry.getAttackedTargetId();
+        if (attacked == null || gameData.playerIds.contains(attacked)) {
+            return attacked == null ? List.of() : List.of(attacked);
+        }
+        Permanent planeswalker = gameQueryService.findPermanentById(gameData, attacked);
+        return planeswalker != null && gameQueryService.isPlaneswalker(gameData, planeswalker)
+                ? List.of(attacked) : List.of();
     }
 
     /**

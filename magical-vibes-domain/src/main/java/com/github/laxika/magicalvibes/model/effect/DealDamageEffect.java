@@ -33,7 +33,8 @@ import java.util.Objects;
  *
  * <p>Build it with the factories, which read like the wording: {@link #toAnyTarget}, {@link #toTargetCreature},
  * {@link #toTargetCreatureOrPlaneswalker}, {@link #toTargetPlayerOrPlaneswalker},
- * {@link #toTargetOpponentOrPlaneswalker}, {@link #toTargetPermanent}, {@link #to(PermanentSubject, int)}, the
+ * {@link #toTargetOpponentOrPlaneswalker}, {@link #toTargetPermanent}, {@link #to(PermanentSubject, int)},
+ * {@link #toPlayerOrPlaneswalkerAttackedBy(PermanentSubject, int)} ("the player or planeswalker it's attacking"), the
  * player factories ({@link #to(PlayerSubject, int)}, {@link #eachEvaluatedFor}, {@link #toPlayerOrTheirPlaneswalker}
  * and the rider {@link #byEventDamageSource}), the set factories ({@link #toEach(PermanentSubject, int)},
  * {@link #toEachCreatureOfTargetedPlayer}, {@link #toEachControlledByTargetedPlayer(int, PermanentPredicate)},
@@ -137,6 +138,14 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
         PLAYER_OR_PLANESWALKER,
         /** "Target permanent" that can be dealt damage. */
         PERMANENT,
+        /**
+         * "The player or planeswalker it's attacking": the one the attacking creature {@code subject} names
+         * ({@code source()}, {@code triggering()}, {@code triggeringOrSource()}) is attacking, not a target
+         * (CR 506.3, 508.1b). Read from the creature as it is as the effect resolves, nothing once it was removed
+         * from combat (CR 506.4), else as it last existed (CR 608.2h): the one it was attacking as the ability
+         * triggered. A battle it attacks, or a planeswalker that is gone or no longer one, is dealt nothing.
+         */
+        PLAYER_OR_PLANESWALKER_ATTACKED,
         /**
          * The players {@code players} names ("to each opponent", "to you", "to that player", "to target player"):
          * a target only when the subject declares one.
@@ -363,7 +372,15 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
         if (groupTarget && recipient != Recipient.CREATURE && recipient != Recipient.PERMANENT) {
             throw new IllegalArgumentException("Only creature and permanent damage name a target group: " + subject);
         }
-        if (!subject.equals(Subjects.target()) && !groupTarget) {
+        if (recipient == Recipient.PLAYER_OR_PLANESWALKER_ATTACKED) {
+            if (!(subject instanceof PermanentSubject.Source || subject instanceof PermanentSubject.Triggering
+                    || subject instanceof PermanentSubject.TriggeringOrSource)
+                    || damageSource == DamageSource.EVENT_DAMAGE_SOURCE || alwaysUnpreventable
+                    || unpreventableWhen != null || targetFilter != null || exile != ExileIfItWouldDie.NONE) {
+                throw new IllegalArgumentException("The attacked player or planeswalker is read from the attacking "
+                        + "source or triggering creature and takes no rider: " + subject);
+            }
+        } else if (!subject.equals(Subjects.target()) && !groupTarget) {
             if (recipient != Recipient.CREATURE) {
                 throw new IllegalArgumentException("Only creature damage takes a non-target subject: " + subject);
             }
@@ -649,6 +666,24 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
      */
     public static DealDamageEffect eachEvaluatedFor(DynamicAmount damage, PlayerSubject players) {
         return ofPlayers(damage, Recipient.PLAYERS, players, true);
+    }
+
+    /**
+     * "Deals N damage to the player or planeswalker it's attacking" ({@link Recipient#PLAYER_OR_PLANESWALKER_ATTACKED}):
+     * the one the attacking creature {@code attacker} names is attacking, not a target. The ability's source deals it
+     * ("Hellrider deals 1 damage to the player or planeswalker it's attacking": {@code triggeringOrSource()}); "it
+     * deals" of the creature the trigger event was about is {@link #byTriggeringPermanent}.
+     */
+    public static DealDamageEffect toPlayerOrPlaneswalkerAttackedBy(PermanentSubject attacker, int damage) {
+        return toPlayerOrPlaneswalkerAttackedBy(attacker, new Fixed(damage));
+    }
+
+    /** {@link #toPlayerOrPlaneswalkerAttackedBy(PermanentSubject, int)} of an evaluated amount. */
+    public static DealDamageEffect toPlayerOrPlaneswalkerAttackedBy(PermanentSubject attacker, DynamicAmount damage) {
+        return new DealDamageEffect(damage, Recipient.PLAYER_OR_PLANESWALKER_ATTACKED,
+                Objects.requireNonNull(attacker, "attacker"), null, PlayerRelation.ANY, -1,
+                DamageSource.ABILITY_SOURCE, false, null, false, false, false, ExileIfItWouldDie.NONE, false, null,
+                false, null, ExcessRedirect.NONE, ExcessRead.TARGET);
     }
 
     /**
@@ -1036,6 +1071,7 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
             case CREATURE_OR_PLANESWALKER -> TargetSpec.harmful(TargetPredicates.creatureOrPlaneswalker(), targetFilter);
             case PLAYER_OR_PLANESWALKER -> TargetSpec.harmful(TargetPredicates.playerOrPlaneswalker());
             case PERMANENT -> TargetSpec.harmful(TargetPredicates.permanent());
+            case PLAYER_OR_PLANESWALKER_ATTACKED -> TargetSpec.NONE;
             case PLAYERS, PLAYER_OR_THEIR_PLANESWALKER -> playersTargetSpec();
             case EACH_PERMANENT -> subject.declaresPlayerTarget()
                     ? TargetSpec.harmful(TargetPredicates.player())
@@ -1132,7 +1168,8 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
         if (dealers != null && (dealers.declaresTarget() || dealtToItself())) {
             return false;
         }
-        return recipient != Recipient.PLAYER_OR_PLANESWALKER && !recipient.namesPlayers()
+        return recipient != Recipient.PLAYER_OR_PLANESWALKER
+                && recipient != Recipient.PLAYER_OR_PLANESWALKER_ATTACKED && !recipient.namesPlayers()
                 && !recipient.dealsToSeveral() && !(subject instanceof PermanentSubject.Source);
     }
 
@@ -1149,7 +1186,7 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
             return false;
         }
         return recipient == Recipient.ANY_TARGET || recipient == Recipient.PLAYER_OR_PLANESWALKER
-                || recipient.namesPlayers();
+                || recipient == Recipient.PLAYER_OR_PLANESWALKER_ATTACKED || recipient.namesPlayers();
     }
 
     /**

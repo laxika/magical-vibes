@@ -156,6 +156,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                     UUID qualityChooserId = choose.chosenByEach() ? playerId : entry.getControllerId();
                     String whose = choose.chosenByEach() ? " you control"
                             : " " + gameData.playerIdToName.get(playerId) + " controls";
+                    List<Offer> theirs = new ArrayList<>();
                     for (ChoosePermanentsEffect.Each quality : choose.qualities()) {
                         List<UUID> having = candidates.stream()
                                 .filter(permanent -> offered.contains(permanent.getId())
@@ -163,11 +164,15 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                                         gameData, permanent, quality.filter()))
                                 .map(Permanent::getId)
                                 .toList();
-                        if (!having.isEmpty()) {
-                            choices.add(new Offer(qualityChooserId, having, sourceName + verb + quality.label()
-                                    + whose + " (" + choose.label() + ")."));
-                        }
+                        theirs.add(new Offer(qualityChooserId, having, sourceName + verb + quality.label()
+                                + whose + " (" + choose.label() + ")."));
                     }
+                    if (choose.eachChoice().inFull() && !fillable(
+                            theirs.stream().map(Offer::permanentIds).toList(), Set.of())) {
+                        // A different one for every quality or none at all (CR 118.3).
+                        continue;
+                    }
+                    theirs.stream().filter(offer -> !offer.permanentIds().isEmpty()).forEach(choices::add);
                 } else if (!offered.isEmpty()) {
                     choices.add(choose.chosenByEach()
                             ? new Offer(playerId, offered, sourceName + verb + choose.label()
@@ -333,6 +338,12 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                     .filter(id -> gameQueryService.findPermanentById(gameData, id) != null)
                     .filter(id -> !offeredOnce || chosen.stream().noneMatch(choice -> choice.objectId().equals(id)))
                     .toList();
+            if (choose.eachChoice() != null && choose.eachChoice().inFull()) {
+                offered = leavingOneForEachLater(gameData, offered, chosen,
+                        choices.subList(i + 1, choices.size()).stream()
+                                .filter(later -> later.chooserId().equals(offer.chooserId()))
+                                .toList());
+            }
             int most = maximum == null ? offered.size() : Math.min(maximum, offered.size());
             if (choose.paidFor() != null) {
                 most = timesPayable(gameData, entry, choose, offer.chooserId(), most);
@@ -373,6 +384,47 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         }
         record(gameData, entry, choose, present(gameData, made.stream().map(StepOutcome.Choice::objectId).toList()),
                 made);
+        return false;
+    }
+
+    /**
+     * Of {@code offered}, the permanents whose choice leaves a different one, not chosen before, for each of
+     * {@code later} ({@link ChoosePermanentsEffect.EachChoice#inFull}): a choice that would make the rest impossible is
+     * no option (CR 608.2d).
+     */
+    private List<UUID> leavingOneForEachLater(GameData gameData, List<UUID> offered, List<StepOutcome.Choice> chosen,
+                                              List<Offer> later) {
+        List<List<UUID>> rest = later.stream()
+                .map(offer -> offer.permanentIds().stream()
+                        .filter(id -> gameQueryService.findPermanentById(gameData, id) != null)
+                        .toList())
+                .toList();
+        Set<UUID> taken = new HashSet<>();
+        chosen.forEach(choice -> taken.add(choice.objectId()));
+        return offered.stream()
+                .filter(id -> {
+                    Set<UUID> with = new HashSet<>(taken);
+                    with.add(id);
+                    return fillable(rest, with);
+                })
+                .toList();
+    }
+
+    /** Whether each of {@code options} can be given a different permanent of its own, none of {@code taken}. */
+    private static boolean fillable(List<List<UUID>> options, Set<UUID> taken) {
+        if (options.isEmpty()) {
+            return true;
+        }
+        for (UUID id : options.getFirst()) {
+            if (taken.contains(id)) {
+                continue;
+            }
+            Set<UUID> with = new HashSet<>(taken);
+            with.add(id);
+            if (fillable(options.subList(1, options.size()), with)) {
+                return true;
+            }
+        }
         return false;
     }
 

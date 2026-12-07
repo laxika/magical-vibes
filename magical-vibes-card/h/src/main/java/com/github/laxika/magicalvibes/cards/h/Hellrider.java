@@ -2,7 +2,8 @@ package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.DealDamageToAttackedTargetEffect;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "DKA", collectorNumber = "93")
@@ -11,6 +12,6 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class Hellrider extends Card {
 
     public Hellrider() {
-        addTrigger(Triggers.creatureYouControlAttacks(), new DealDamageToAttackedTargetEffect(1));
+        addTrigger(Triggers.creatureYouControlAttacks(), DealDamageEffect.toPlayerOrPlaneswalkerAttackedBy(Subjects.triggeringOrSource(), 1));
     }
 }

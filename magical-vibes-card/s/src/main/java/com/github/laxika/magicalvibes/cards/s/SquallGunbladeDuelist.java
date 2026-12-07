@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.condition.AttackersHavePowerOrToughnessEqualToSourceChosenNumber;
 import com.github.laxika.magicalvibes.model.effect.ChooseNumberOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.DealDamageToAttackedTargetEffect;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -17,6 +18,6 @@ public class SquallGunbladeDuelist extends Card {
         addTrigger(Triggers.playerAttacksOneOfYourOpponents(),
                 TriggerOptions.DEFAULT.withInterveningIf(
                         new AttackersHavePowerOrToughnessEqualToSourceChosenNumber()),
-                new DealDamageToAttackedTargetEffect(new SourcePower()));
+                DealDamageEffect.to(Subjects.defendingPlayer(), new SourcePower()));
     }
 }

@@ -4,8 +4,10 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyCreatureCardInGraveyardOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileChosenPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnExiledCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -29,7 +31,10 @@ public class TheMasterFormedAnew extends Card {
     public TheMasterFormedAnew() {
         addTrigger(Triggers.youCastThisSpell(), new MayEffect(
                 SequenceEffect.of(
-                        ExileChosenPermanentsEffect.youControl(new PermanentIsCreaturePredicate(), "creature"),
+                        ChoosePermanentsEffect.exactly(1,
+                                Subjects.controlledBy(Subjects.you(), new PermanentIsCreaturePredicate()),
+                                "a creature you control"),
+                        new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)),
                         PutCounterOnExiledCardsEffect.onCardsExiledThisWay(CounterType.TAKEOVER)),
                 "Exile a creature you control and put a takeover counter on it?"));
         addStaticEffect(CopyCreatureCardInGraveyardOnEnterEffect.of(Subjects.exiledCards(new CardAllOfPredicate(List.of(

@@ -6,12 +6,14 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileChosenPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
@@ -39,7 +41,9 @@ public class DalekIntensiveCare extends Card {
                 new PermanentIsCreaturePredicate(),
                 new PermanentNotPredicate(new PermanentHasSubtypePredicate(CardSubtype.DALEK))));
         var intensiveCare = SequenceEffect.of(
-                ExileChosenPermanentsEffect.youControl(nonDalekCreature, "non-Dalek creature you control"),
+                ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(), nonDalekCreature),
+                        "a non-Dalek creature you control"),
+                new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)),
                 new ConditionalEffect(HappenedThisWay.exiled(), dalekToken));
 
         addTrigger(Triggers.planeswalkToThis(), intensiveCare);

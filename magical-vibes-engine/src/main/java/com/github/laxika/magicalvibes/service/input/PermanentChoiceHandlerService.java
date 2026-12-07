@@ -543,8 +543,6 @@ public class PermanentChoiceHandlerService {
             battlefieldHandler.handleChooseOpponentForSelfFlicker(gameData, permanentId, chooseOpponent);
         } else if (context instanceof PermanentChoiceContext.ChooseOpponentForSubtype chooseOpponent) {
             battlefieldHandler.handleChooseOpponentForSubtype(gameData, permanentId, chooseOpponent);
-        } else if (context instanceof PermanentChoiceContext.ExileChosenPermanents exileChoice) {
-            battlefieldHandler.handleExileChosenPermanents(gameData, permanentId, exileChoice);
         } else if (context instanceof PermanentChoiceContext.ChooseOpponentThen chooseOpponent) {
             chosenOpponentSupport.complete(gameData, permanentId, chooseOpponent);
         } else if (context instanceof PermanentChoiceContext.MemoriesReturningOpponentChoice memoriesChoice) {

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileChosenPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.MeldWithNamedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.MayReturnPermanentToHandAndEnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -344,14 +343,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
             implements PermanentChoiceContext {
         public ChooseOpponentForSubtype {
             allowedSubtypes = allowedSubtypes == null ? List.of() : List.copyOf(allowedSubtypes);
-        }
-    }
-
-    /** One answer of "exile a [filter] you control": {@code chosen} are the earlier choices' answers. */
-    record ExileChosenPermanents(ExileChosenPermanentsEffect effect, List<UUID> chosen)
-            implements PermanentChoiceContext {
-        public ExileChosenPermanents {
-            chosen = List.copyOf(chosen);
         }
     }
 

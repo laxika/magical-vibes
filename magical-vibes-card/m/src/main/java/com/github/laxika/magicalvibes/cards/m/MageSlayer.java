@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
-import com.github.laxika.magicalvibes.model.effect.EquippedCreatureDealsPowerToAttackedTargetEffect;
+import com.github.laxika.magicalvibes.model.amount.SourcePower;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 @CardRegistration(set = "ARB", collectorNumber = "57")
@@ -12,11 +14,8 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class MageSlayer extends Card {
 
     public MageSlayer() {
-        // Whenever equipped creature attacks, it deals damage equal to its power to the player or
-        // planeswalker it's attacking.
-        addTrigger(Triggers.attacks(), new EquippedCreatureDealsPowerToAttackedTargetEffect());
-
-        // Equip {3}
+        addTrigger(Triggers.attacks(), DealDamageEffect.toPlayerOrPlaneswalkerAttackedBy(Subjects.triggering(),
+                new SourcePower()).byTriggeringPermanent());
         addActivatedAbility(new EquipActivatedAbility("{3}"));
     }
 }

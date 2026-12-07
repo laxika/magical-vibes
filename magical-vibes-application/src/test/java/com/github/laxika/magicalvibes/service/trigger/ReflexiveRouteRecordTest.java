@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.effect.EarthbendTargetLandThenFightEffect;
 import com.github.laxika.magicalvibes.model.effect.ExertAsItAttacksEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileChosenPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
@@ -129,7 +129,9 @@ class ReflexiveRouteRecordTest extends BaseCardTest {
                 new SacrificePermanentsEffect(1, new PermanentIsCreaturePredicate(), Subjects.you()),
                 new ConditionalEffect(HappenedThisWay.sacrificed(), new QueueReflexiveAbilityEffect(effect)))),
         EXILE_THEN_EXILE_MATCHING(effect -> SequenceEffect.of(
-                ExileChosenPermanentsEffect.youControl(new PermanentIsCreaturePredicate(), "creature"),
+                ChoosePermanentsEffect.exactly(1,
+                        Subjects.controlledBy(Subjects.you(), new PermanentIsCreaturePredicate()), "a creature"),
+                new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)),
                 new ConditionalEffect(HappenedThisWay.exiled(), new QueueReflexiveAbilityEffect(
                         ExileTargetPermanentEffect.all(new PermanentIsCreaturePredicate()))))),
         CREATE_TOKEN_THEN(effect -> new CreateTokenThenEffect(CreateTokenEffect.ofTreasureToken(1), effect)),

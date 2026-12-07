@@ -5,12 +5,13 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerCreatesTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileChosenPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GoadTargetCreatureUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
@@ -19,7 +20,6 @@ import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
@@ -39,8 +39,7 @@ public class TheWarGames extends Card {
             new PermanentIsCreaturePredicate(), WARRIOR));
     private static final PermanentPredicate NONTOKEN_CREATURE = new PermanentAllOfPredicate(List.of(
             new PermanentIsCreaturePredicate(),
-            new PermanentNotPredicate(new PermanentIsTokenPredicate()),
-            new PermanentControlledBySourceControllerPredicate()));
+            new PermanentNotPredicate(new PermanentIsTokenPredicate())));
 
     public TheWarGames() {
         addTrigger(Triggers.chapter(1), SequenceEffect.of(
@@ -55,7 +54,9 @@ public class TheWarGames extends Card {
         addTrigger(Triggers.chapter(3), warriorCounter);
         addTrigger(Triggers.chapter(4), new MayEffect(
                 SequenceEffect.of(
-                        ExileChosenPermanentsEffect.youControl(NONTOKEN_CREATURE, "nontoken creature you control"),
+                        ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(), NONTOKEN_CREATURE),
+                                "a nontoken creature you control"),
+                        new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)),
                         new ConditionalEffect(HappenedThisWay.exiled(),
                                 new QueueReflexiveAbilityEffect(ExileTargetPermanentEffect.all(WARRIOR)))),
                 "Exile a nontoken creature you control?"));

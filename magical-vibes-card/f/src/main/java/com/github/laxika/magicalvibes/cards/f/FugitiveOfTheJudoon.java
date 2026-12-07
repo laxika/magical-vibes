@@ -10,10 +10,12 @@ import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileChosenPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -45,10 +47,15 @@ public class FugitiveOfTheJudoon extends Card {
         addTrigger(Triggers.chapter(2), CreateTokenEffect.ofClueToken(1));
         addTrigger(Triggers.chapter(3), new MayEffect(
                 SequenceEffect.of(
-                        ExileChosenPermanentsEffect
-                                .youControl(new PermanentHasSubtypePredicate(CardSubtype.HUMAN), "Human")
-                                .and(new PermanentIsArtifactPredicate(), "artifact"),
-                        new ConditionalEffect(HappenedThisWay.atLeast(StepKind.EXILE, 2),
+                        ChoosePermanentsEffect.eachChoosesOneOfEach(Subjects.you(), Subjects.permanentsYouControl(),
+                                "a Human and an artifact to exile",
+                                new ChoosePermanentsEffect.Each(new PermanentHasSubtypePredicate(CardSubtype.HUMAN),
+                                        "a Human"),
+                                new ChoosePermanentsEffect.Each(new PermanentIsArtifactPredicate(), "an artifact"))
+                                .inFullOrNotAtAll(),
+                        new ExileTargetPermanentEffect(Subjects.thisWay(StepKind.CHOOSE)),
+                        // "If you do" checks the choice to pay the exile cost, not what was exiled (CR 118.12).
+                        new ConditionalEffect(HappenedThisWay.atLeast(StepKind.CHOOSE, 2),
                                 new SearchLibraryEffect(new CardSubtypePredicate(CardSubtype.DOCTOR),
                                         LibrarySearchDestination.BATTLEFIELD))),
                 "Exile a Human you control and an artifact you control?"));

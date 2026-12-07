@@ -69,7 +69,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.CipherSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileChosenPermanentsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSelfAndReturnUnderOpponentControlEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GainControlOfDefendingPlayerCreatureAndAttackEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
@@ -260,7 +259,6 @@ public class PermanentChoiceBattlefieldHandlerService {
 
 
 
-    private final ExileChosenPermanentsEffectHandler exileChosenPermanentsHandler;
 
     private final ExileSelfAndReturnUnderOpponentControlEffectHandler exileSelfAndReturnUnderOpponentControlHandler;
 
@@ -581,12 +579,6 @@ public class PermanentChoiceBattlefieldHandlerService {
             playerInputService.beginSubtypeChoice(gameData, opponentId, context.permanentId(),
                     context.allowedSubtypes(), context.landPlay());
         }
-    }
-
-    public void handleExileChosenPermanents(GameData gameData, UUID permanentId,
-            PermanentChoiceContext.ExileChosenPermanents context) {
-        exileChosenPermanentsHandler.completeChoice(gameData, permanentId, context);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
     public void handleCuratorOpponentChoice(GameData gameData, UUID opponentId) {

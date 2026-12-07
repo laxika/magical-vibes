@@ -6,15 +6,16 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.MayChoicePlayer;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileChosenPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchTargetPlayerLibraryForNamedCardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
@@ -46,7 +47,6 @@ public class YannikScavengingSentinel extends Card {
 
         var anotherCreature = new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(),
-                new PermanentControlledBySourceControllerPredicate(),
                 new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate())));
         var distributeCounters =
                 DistributeCountersAmongTargetsEffect.chosenAmongAnyNumberOfTargetCreatures(
@@ -55,7 +55,9 @@ public class YannikScavengingSentinel extends Card {
         registerEffectTargetIndex(distributeCounters, counterTargets.getIndex());
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 SequenceEffect.of(
-                ExileChosenPermanentsEffect.youControl(anotherCreature, "creature you control").untilSourceLeaves(),
+                ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(Subjects.you(), anotherCreature),
+                        "another creature you control"),
+                ExileTargetPermanentUntilSourceLeavesEffect.chosen(),
                 new ConditionalEffect(HappenedThisWay.exiled(),
                         new QueueReflexiveAbilityEffect(distributeCounters))));
     }

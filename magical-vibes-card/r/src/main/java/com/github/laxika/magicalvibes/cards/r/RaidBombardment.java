@@ -2,7 +2,8 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.DealDamageToAttackedTargetEffect;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentPowerAtMostPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -14,6 +15,6 @@ public class RaidBombardment extends Card {
 
     public RaidBombardment() {
         addTrigger(Triggers.creatureYouControlAttacks().withFilter(new PermanentPowerAtMostPredicate(2)),
-                new DealDamageToAttackedTargetEffect(1));
+                DealDamageEffect.toPlayerOrPlaneswalkerAttackedBy(Subjects.triggering(), 1));
     }
 }

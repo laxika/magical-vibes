@@ -159,8 +159,11 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
      * @param offeredOnce whether a permanent chosen before isn't offered again ({@link #offeringEachOnce}): for the
      *                    next quality, or to a later chooser ("that hasn't been chosen this way"); otherwise one with
      *                    several of the qualities may be chosen for each
+     * @param inFull      whether each player chooses a different permanent for every quality or none at all
+     *                    ({@link #inFullOrNotAtAll}): only a permanent that leaves one for each later quality is
+     *                    offered, and a player who couldn't choose one for each chooses none
      */
-    public record EachChoice(Among among, FirstChooser first, List<Each> each, boolean offeredOnce) {
+    public record EachChoice(Among among, FirstChooser first, List<Each> each, boolean offeredOnce, boolean inFull) {
 
         public EachChoice {
             Objects.requireNonNull(among, "among");
@@ -173,6 +176,14 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
             if (among != Among.OWN && !each.isEmpty()) {
                 throw new IllegalArgumentException("One of each quality is chosen among a player's own permanents");
             }
+            if (inFull && (each.isEmpty() || !offeredOnce)) {
+                throw new IllegalArgumentException("Only a choice of a different permanent for each quality is made"
+                        + " in full or not at all");
+            }
+        }
+
+        public EachChoice(Among among, FirstChooser first, List<Each> each, boolean offeredOnce) {
+            this(among, first, each, offeredOnce, false);
         }
 
         /** One choice per player, of no particular quality. */
@@ -610,7 +621,27 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         requireEachChoice();
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs,
-                new EachChoice(eachChoice.among(), eachChoice.first(), eachChoice.each(), true),
+                new EachChoice(eachChoice.among(), eachChoice.first(), eachChoice.each(), true,
+                        eachChoice.inFull()),
+                totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost);
+    }
+
+    /**
+     * The choice of one of each quality ({@link #eachChoosesOneOfEach}) as one cost, paid in full or not at all
+     * ("you may exile a Human you control and an artifact you control. If you do, …": the exile is a cost paid as
+     * the ability resolves, CR 118.12, and a cost can't be paid without the resources to pay it fully, CR 118.3):
+     * each player chooses a different permanent for each quality, only a permanent that leaves one for each later
+     * quality offered (a choice that would make the rest impossible is no option, CR 608.2d), or none at all when
+     * they couldn't choose one for each. A quality with one candidate left is taken unasked.
+     */
+    public ChoosePermanentsEffect inFullOrNotAtAll() {
+        if (!chosenByEach() || qualities().isEmpty() || eachChoice.among() != Among.OWN) {
+            throw new IllegalStateException("Only a player's own choice of one of each quality is made in full: "
+                    + this);
+        }
+        return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
+                forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs,
+                new EachChoice(eachChoice.among(), eachChoice.first(), eachChoice.each(), true, true),
                 totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost);
     }
 
@@ -647,7 +678,8 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
         requireEachChoice();
         return new ChoosePermanentsEffect(candidates, minimum, maximum, different, label, oneForEach, random, chooser,
                 forEachVote, attachableTo, hostFor, triggeringSpellCouldTarget, sacrificing, sacrificer, keptAs,
-                new EachChoice(eachChoice.among(), first, eachChoice.each(), eachChoice.offeredOnce()),
+                new EachChoice(eachChoice.among(), first, eachChoice.each(), eachChoice.offeredOnce(),
+                        eachChoice.inFull()),
                 totalPowerAtMost, hostForAny, recordedApart, paidFor, oneForEachHost);
     }
 

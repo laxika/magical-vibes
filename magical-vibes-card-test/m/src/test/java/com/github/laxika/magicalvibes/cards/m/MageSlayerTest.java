@@ -83,6 +83,7 @@ class MageSlayerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Equip attaches Mage Slayer to a creature its controller controls")
     void equipAttachesToControlledCreature() {
         Permanent slayer = addMageSlayer(player1);
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
@@ -95,6 +96,7 @@ class MageSlayerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The trigger still deals damage after Mage Slayer leaves the battlefield")
     void triggerStillDealsDamageAfterEquipmentLeaves() {
         harness.setLife(player2, 20);
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
@@ -110,6 +112,7 @@ class MageSlayerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The creature that attacked deals the damage after Mage Slayer moves to another creature")
     void triggerUsesOriginalAttackerAfterEquipmentMoves() {
         harness.setLife(player2, 20);
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
@@ -125,6 +128,7 @@ class MageSlayerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The damage is the creature's power as the trigger resolves")
     void usesPowerAtResolution() {
         harness.setLife(player2, 20);
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
@@ -139,6 +143,7 @@ class MageSlayerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The equipped creature is the source of the damage, so its lifelink applies")
     void planeswalkerDamageAppliesCreaturesLifelink() {
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
@@ -154,6 +159,38 @@ class MageSlayerTest extends BaseCardTest {
 
         assertThat(planeswalker.getCounterCount(CounterType.LOYALTY)).isEqualTo(1);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(24);
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
+    }
+
+    @Test
+    @DisplayName("A creature that left the battlefield deals damage equal to its power as it last existed")
+    void departedAttackerDealsItsLastKnownPower() {
+        harness.setLife(player2, 20);
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        PermanentGrants.setPowerBoost(gd, creature, 3);
+        Permanent slayer = addMageSlayer(player1);
+        slayer.setAttachedTo(creature.getId());
+        declareAttackers(player1, List.of(0));
+
+        harness.sacrifice(creature);
+        harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(15);
+    }
+
+    @Test
+    @DisplayName("A creature removed from combat attacks no one and deals no damage")
+    void creatureRemovedFromCombatDealsNoDamage() {
+        harness.setLife(player2, 20);
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        Permanent slayer = addMageSlayer(player1);
+        slayer.setAttachedTo(creature.getId());
+        declareAttackers(player1, List.of(0));
+
+        creature.setAttacking(false);
+        creature.setAttackTarget(null);
+        harness.inMutationScope(() -> harness.getStackResolutionService().resolveTopOfStack(gd));
+
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
     }
 

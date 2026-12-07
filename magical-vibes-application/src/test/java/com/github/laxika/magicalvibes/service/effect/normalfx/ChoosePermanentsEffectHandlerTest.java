@@ -619,7 +619,8 @@ class ChoosePermanentsEffectHandlerTest {
                     .thenReturn(List.of(yours, yoursToo));
             when(subjectResolutionService.players(gd, entry, choose, Subjects.eachPlayer()))
                     .thenReturn(List.of(controllerId, opponentId));
-            when(gameQueryService.findPermanentById(eq(gd), any())).thenAnswer(invocation -> {
+            org.mockito.Mockito.lenient().when(gameQueryService.findPermanentById(eq(gd), any()))
+                    .thenAnswer(invocation -> {
                 UUID id = invocation.getArgument(1);
                 return List.of(yours, yoursToo).stream().filter(p -> p.getId().equals(id)).findFirst().orElse(null);
             });
@@ -677,6 +678,50 @@ class ChoosePermanentsEffectHandlerTest {
             verify(playerInputService).beginMultiPermanentChoice(eq(gd), eq(controllerId),
                     eq(List.of(island.getId())), eq(1), any(MultiPermanentChoiceContext.ChoosePermanents.class),
                     eq("island"));
+        }
+
+        @Test
+        @DisplayName("In full: a permanent that would leave none for a later quality isn't offered, so a lone option"
+                + " is taken unasked and each quality gets a different permanent")
+        void inFullOffersOnlyWhatLeavesOneForEachLaterQuality() {
+            Permanent island = setUpOneOfEach(ChoosePermanentsEffect.eachChoosesOneOfEach(Subjects.eachPlayer(),
+                    Subjects.allLands(), "an Island and a Plains",
+                    ChoosePermanentsEffect.Each.ofSubtypes(List.of(CardSubtype.ISLAND, CardSubtype.PLAINS)))
+                    .inFullOrNotAtAll(), land("Island"));
+
+            handler.resolve(gd, entry, choose);
+
+            verify(playerInputService, org.mockito.Mockito.never()).beginPermanentChoice(any(), any(), any(), any(),
+                    any());
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(island.getId(), yours.getId());
+        }
+
+        @Test
+        @DisplayName("In full: a player who couldn't choose a different permanent for each quality chooses none")
+        void inFullChoosesNoneWhenAQualityWouldBeLeftEmpty() {
+            setUpOneOfEach(ChoosePermanentsEffect.eachChoosesOneOfEach(Subjects.eachPlayer(), Subjects.allLands(),
+                    "two Plains", ChoosePermanentsEffect.Each.ofSubtypes(List.of(CardSubtype.PLAINS,
+                            CardSubtype.PLAINS))).inFullOrNotAtAll(), land("Island"));
+
+            handler.resolve(gd, entry, choose);
+
+            verify(playerInputService, org.mockito.Mockito.never()).beginPermanentChoice(any(), any(), any(), any(),
+                    any());
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Only a player's own choice of one of each quality is made in full or not at all")
+        void inFullShape() {
+            assertThatThrownBy(() -> ChoosePermanentsEffect.exactly(1, Subjects.creaturesYouControl(), "a creature")
+                    .inFullOrNotAtAll()).isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> ChoosePermanentsEffect.oneOfEachForEach(Subjects.eachPlayer(),
+                    Subjects.allLands(), "lands", ChoosePermanentsEffect.Each.ofSubtypes(List.of(CardSubtype.ISLAND)))
+                    .inFullOrNotAtAll()).isInstanceOf(IllegalStateException.class);
+            assertThat(ChoosePermanentsEffect.eachChoosesOneOfEach(Subjects.eachPlayer(), Subjects.allLands(),
+                    "lands", ChoosePermanentsEffect.Each.ofSubtypes(List.of(CardSubtype.ISLAND)))
+                    .inFullOrNotAtAll().eachChoice().offeredOnce()).isTrue();
         }
 
         @Test

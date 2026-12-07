@@ -151,7 +151,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   paying once for all theirs, `AmountThisWay.notPaidFor()` the unpaid ones each was asked about: Killing Wave, Fade Away, Feather, entry 16
   C49), or one of their own for each quality (`.eachChoosesOneOfEach` /
   `.eachChoosesUpToOneOfEach` with `Each.ofSubtypes(...)` / `Each.ofCardTypes(...)`, `.offeringEachOnce()`: Global Ruin, Planar Overlay, Stick
-  Together, Cataclysm; "for each player, you choose ... that player controls" `.oneOfEachForEach`: Tragic Arrogance), then the verb over
+  Together, Cataclysm; `.inFullOrNotAtAll()`, a cost paid in full or not at all, CR 118.12, 118.3: Fugitive of the Judoon, entry 16 C122; "for each player, you choose ... that player controls" `.oneOfEachForEach`: Tragic Arrogance), then the verb over
   `thisWay(CHOOSE)` (the step keeps who chose what, `StepOutcome.choices`: a counter per choice, a permanent two chose
   getting two, is `AmountThisWay.timesChosen()`, Eye of Doom; "damage to each opponent equal to the power of the creature
   they exiled" `DealDamageEffect.eachEvaluatedFor(AmountThisWay.exiledPower().controlledByYou(), eachOpponent())` after
@@ -270,7 +270,10 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `cantBeRegenerated()`, `withUnconditionalRegenerationPrevention()`, `exilingDamagedCreaturesThatWouldDie()`, `exilingIfItWouldDie()`,
   `exilingPermanentsDealtDamage()`, `recordingDamageDealt()`, `withDamage(a)`. Run Damage P: the player kinds `to(PlayerSubject, int |
   DynamicAmount)`, `eachEvaluatedFor(amount, players)` (each amount fixed first, CR 608.2h), `toPlayerOrTheirPlaneswalker`, rider
-  `byEventDamageSource()`; `subject` is null for them. Run Damage M1: the set kinds `toEach(PermanentSubject set, n)` (found once, CR
+  `byEventDamageSource()`; `subject` is null for them. "The player or planeswalker it's attacking" is
+  `toPlayerOrPlaneswalkerAttackedBy(attacker, amount)` (entry 16 C122; `source()`, `triggering()` or `triggeringOrSource()` the
+  attacker, not a target: read from it as it is, nothing once removed from combat, CR 506.4, else as it last existed, CR 608.2h;
+  `.byTriggeringPermanent()` for "it deals", Mage Slayer). Run Damage M1: the set kinds `toEach(PermanentSubject set, n)` (found once, CR
   608.2h; `toEachCreatureOfTargetedPlayer`, `toEachControlledByTargetedPlayer`, `toCreaturesOfTargetedPlayer`) and `toEachTarget`
   (`toEachTargetCreature`, `toEachTargetCreatureOrPlaneswalker`), one damage event, no AI one-target view. Run Damage M2: the mass factories
   `toEachCreature(n[, filter])`, `toEachCreatureAndPlaneswalker(n[, filter])` (the filter narrows both) over `controlledBy(eachPlayer(), …)`,
@@ -616,7 +619,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - Movers over card subjects: `PutCardsOntoBattlefieldEffect` (`underControlOf`, `manifested()`, `attachedTo(host)`, face down, entering
   effects, `exiledIfItLeaves()` for "it gains 'if it would leave the battlefield, exile it instead'", entry 16 C25), `PutCardsIntoHandEffect`, `PutCardsIntoLibraryEffect` (`shuffledIn`, `alwaysShuffling`, `onBottomInRandomOrder`; each library
   shuffled once, CR 701.24c, 701.24d), `ShuffleTargetPermanentIntoLibraryEffect.of(subject)`, `ReturnChosenPermanentsToHandEffect`,
-  `ExileChosenPermanentsEffect`, `ExileCardFromHandEffect`, `ExileCardsWithSameNameEffect`, `ExileCardAtRandomEffect` / 
+  `ExileCardFromHandEffect`, `ExileCardsWithSameNameEffect`, `ExileCardAtRandomEffect` / 
   `ExileCardsFromTopUntilEffect` (`.withSource()`, CR 607.2a), `ExileTargetPermanentEffect` (`.withSource([link])`,
   `.imprintedOnSource()`, `.faceDown()`), `ExileCardsEffect.cards(...)` (`.imprintingOnSource()`),
   `ExileTargetSpellEffect` (`.triggeringSpellWithSource()`), `ExileTopCardOfOwnLibraryEffect.exiledFaceDown()`, `RevealCardsFromTopUntilEffect`,
