@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TargetGroup;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
@@ -468,6 +469,7 @@ public class PermanentChoiceSpellHandlerService {
                     && ect.physicalCard().getCastingOption(com.github.laxika.magicalvibes.model.AdventureCast.class).isPresent()
                     && ect.physicalCard().getBackFaceCard() != null
                     && ect.physicalCard().getBackFaceCard().getName().equals(ect.cardToCast().getName()));
+            entry.setCastTransformed(ExileFreeCastSupport.castsTransformedBackFace(ect.physicalCard(), ect.cardToCast()));
             entry.setSourceZone(Zone.EXILE);
             var exiledEntry = gameData.findExiledCard(entry.getPhysicalCard().getId());
             if (!ect.copy()) {
@@ -661,6 +663,7 @@ public class PermanentChoiceSpellHandlerService {
                 && ect.physicalCard().getCastingOption(com.github.laxika.magicalvibes.model.AdventureCast.class).isPresent()
                 && ect.physicalCard().getBackFaceCard() != null
                 && ect.physicalCard().getBackFaceCard().getName().equals(card.getName()));
+        entry.setCastTransformed(ExileFreeCastSupport.castsTransformedBackFace(ect.physicalCard(), card));
         entry.setSourceZone(Zone.EXILE);
         var exiledEntry = gameData.findExiledCard(entry.getPhysicalCard().getId());
         if (!ect.copy()) {

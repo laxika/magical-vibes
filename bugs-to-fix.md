@@ -7,35 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 5. A defeated Siege's transformed cast skips the exile-cast checks, cost increases and EXILE origin
-
-**Found:** 2026-12-05, review of `BattleDefeatSupport`
-
-**Problem.** `BattleDefeatSupport.castExiledBattleTransformed` asks only
-`CastingPermissionService.canCastDuringResolution`, then removes the card from exile and pushes a bare `StackEntry`.
-Everything the shared exile free-cast path (`ExileFreeCastQueueSupport.castableFromExile`,
-`ExileFreeCastSupport.castSelectedFace`) does is skipped:
-
-- **Zone restrictions.** `gameQueryService.canCastSpellFromZone(..., Zone.EXILE, ...)` is never asked, so an
-  opponent's Drannith Magistrate ("Your opponents can't cast spells from anywhere other than their hands") doesn't
-  stop the cast.
-- **Cost increases and additional costs.** Casting without paying the mana cost still pays the total cost's
-  increases and additional costs (CR 601.2f). Neither `payCostIncreases`/`FreeCastCostIncreaseSupport` nor
-  `additionalSpellCostService.satisfiableWithoutManaCost` runs, so for example Thalia, Guardian of Thraben's tax on
-  a noncreature back face (Invasion of Alara's sorcery Awaken the Maelstrom, Invasion of Kaldheim's enchantment Pyre
-  of the World Tree) is never paid.
-- **Cast origin.** The entry keeps the `StackEntry` default `sourceZone = Zone.HAND` (`StackEntry.java:2408`), and
-  `StackResolutionService` copies that to `Permanent.setCastFromZone`. So the resulting permanent says it was cast from
-  hand: `PermanentCastFromZonePredicate` and the "cast from hand" checks in `LibraryChoiceHandlerService` and
-  `RevealAnyNumberOfCardsFromHandChoiceInteractionHandler` read it wrong. `spellEvents.cast` is told `Zone.EXILE`, so
-  cast triggers see the right zone while the permanent doesn't.
-- `gameData.recordCardPlayedFromExile` is not recorded either.
-
-**Needs.** Cast the back face through the shared exile free-cast preparation, with its face fixed to the back face and
-the card left in exile if it can't be cast (CR 310.12b says "you may", and a card that can't be cast stays where it
-is). Tests: Drannith Magistrate stops the cast and the card stays exiled; Thalia's tax is asked for a noncreature back
-face; the transformed permanent reports `castFromZone == EXILE`.
-
 ## 6. A Siege's defeat trigger is missed when its last defense counter is removed as a cost
 
 **Found:** 2026-12-05, review of `BattleDefeatSupport`

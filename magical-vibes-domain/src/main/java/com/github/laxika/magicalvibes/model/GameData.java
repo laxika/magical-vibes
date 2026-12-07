@@ -11634,6 +11634,10 @@ public class GameData {
                 && entry.getCard().getBackFaceCard() != null) {
             return spellManaValueOf(entry.getCard().getBackFaceCard(), entry.getXValue());
         }
+        if (entry.isCastTransformed()) {
+            // A spell cast transformed has its back face up, with the mana value of its front face (CR 202.3b).
+            return spellManaValueOf(entry.getPhysicalCard(), entry.getXValue());
+        }
         return spellManaValueOf(entry.getCard(), entry.getXValue());
     }
 

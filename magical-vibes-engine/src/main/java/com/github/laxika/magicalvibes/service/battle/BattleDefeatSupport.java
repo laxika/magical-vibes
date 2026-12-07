@@ -2,25 +2,24 @@ package com.github.laxika.magicalvibes.service.battle;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.BattleDefeatedExileAndCastTransformedEffect;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
+import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import java.util.List;
@@ -47,22 +46,22 @@ public class BattleDefeatSupport {
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
-    private final SpellEvents spellEvents;
     private final TriggeredAbilityStackService triggeredAbilityStackService;
-    private final CastingPermissionService castingPermissionService;
+    private final ExileFreeCastSupport exileFreeCastSupport;
+    private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
 
     public BattleDefeatSupport(GameQueryService gameQueryService,
                                GameLogService gameLogService,
                                PermanentRemovalService permanentRemovalService,
-                               @Lazy SpellEvents spellEvents,
                                @Lazy TriggeredAbilityStackService triggeredAbilityStackService,
-                               @Lazy CastingPermissionService castingPermissionService) {
+                               @Lazy ExileFreeCastSupport exileFreeCastSupport,
+                               @Lazy ExileFreeCastQueueSupport exileFreeCastQueueSupport) {
         this.gameQueryService = gameQueryService;
         this.gameLogService = gameLogService;
         this.permanentRemovalService = permanentRemovalService;
-        this.spellEvents = spellEvents;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
-        this.castingPermissionService = castingPermissionService;
+        this.exileFreeCastSupport = exileFreeCastSupport;
+        this.exileFreeCastQueueSupport = exileFreeCastQueueSupport;
     }
     /**
      * Call after defense counters change. If the battle has ≤0 defense and is a Siege, queue the defeat trigger
@@ -147,70 +146,33 @@ public class BattleDefeatSupport {
     }
 
     /**
-     * Casts a defeated battle that is still in exile, transformed and without paying its mana cost.
-     * Called when the controller accepts the optional cast (CR 310.12b). A "can't cast" that applies to the
-     * transformed spell stops the cast (CR 608.2g, CR 601.3), and the card stays in exile.
+     * Casts a defeated battle that is still in exile, transformed and without paying its mana cost, when its
+     * controller accepts the optional cast (CR 310.12b). The cast goes through the shared free cast from exile, so a
+     * restriction on casting from exile (Drannith Magistrate) or any other "can't cast" stops it (CR 601.3), its
+     * additional costs and cost increases are paid (CR 601.2f), its targets are chosen, and it is cast from exile. A
+     * card that can't be cast stays in exile (CR 310.12b says "you may").
+     *
+     * @return whether the cast began; it then ends through the input epilogue, otherwise the caller ends the flow
      */
-    public void castExiledBattleTransformed(GameData gameData, UUID controllerId, Card frontCard) {
+    public boolean castExiledBattleTransformed(GameData gameData, Player player, Card frontCard) {
         if (gameData.findExiledCard(frontCard.getId()) == null) {
-            return;
+            return false;
         }
         Card backFace = frontCard.getBackFaceCard();
-        UUID ownerId = frontCard.getOwnerId() != null ? frontCard.getOwnerId() : controllerId;
-        Card castCharacteristics = frontCard;
-        if (backFace != null) {
-            castCharacteristics = frontCard.createRuntimeCopyWithFace(backFace);
-            castCharacteristics.freeze();
+        if (backFace == null) {
+            gameLogService.append(gameData, GameLog.cardThen(frontCard, " has no back face to cast and stays exiled."));
+            return false;
         }
-        if (!castingPermissionService.canCastDuringResolution(gameData, controllerId, castCharacteristics)) {
-            gameLogService.append(gameData, GameLog.cardThen(backFace != null ? backFace : frontCard,
-                    " can't be cast right now and stays exiled."));
-            return;
+        Card castCharacteristics = frontCard.createRuntimeCopyWithFace(backFace);
+        castCharacteristics.freeze();
+        if (!exileFreeCastQueueSupport.castableFromExile(gameData, player.getId(), castCharacteristics)) {
+            gameLogService.append(gameData, GameLog.cardThen(backFace, " can't be cast right now and stays exiled."));
+            return false;
         }
-
-        gameData.removeFromExile(frontCard.getId());
-
-        StackEntryType spellType = mapBackFaceSpellType(backFace != null ? backFace : frontCard);
-        StackEntry spell = new StackEntry(
-                spellType,
-                frontCard,
-                controllerId,
-                backFace != null ? backFace.getName() : frontCard.getName(),
-                backFace != null ? backFace.getCastingCostsAndSpellEffects() : List.of());
-        spell.setCastTransformed(true);
-        spell.setOwnerIdOverride(ownerId.equals(controllerId) ? null : ownerId);
-        gameData.stack.add(spell);
-        gameData.recordSpellCast(controllerId, castCharacteristics);
-        gameData.priorityPassedBy.clear();
-
-        String playerName = gameData.playerIdToName.get(controllerId);
-        Card announced = backFace != null ? backFace : frontCard;
-        gameLogService.append(gameData, GameLog.playerPlays(playerName, announced,
-                " transformed without paying its mana cost."));
-        log.info("Game {} - {} casts defeated battle {} transformed", gameData.id, playerName, frontCard.getName());
-
-        spellEvents.cast(gameData, castCharacteristics, controllerId, Zone.EXILE, null);
+        log.info("Game {} - {} casts defeated battle {} transformed", gameData.id, player.getUsername(),
+                frontCard.getName());
+        exileFreeCastSupport.castTransformedWithoutPaying(gameData, player, frontCard.getId());
+        return true;
     }
 
-    private static StackEntryType mapBackFaceSpellType(Card card) {
-        if (card.hasType(CardType.SORCERY)) {
-            return StackEntryType.SORCERY_SPELL;
-        }
-        if (card.hasType(CardType.INSTANT)) {
-            return StackEntryType.INSTANT_SPELL;
-        }
-        if (card.hasType(CardType.CREATURE)) {
-            return StackEntryType.CREATURE_SPELL;
-        }
-        if (card.hasType(CardType.ARTIFACT)) {
-            return StackEntryType.ARTIFACT_SPELL;
-        }
-        if (card.hasType(CardType.PLANESWALKER)) {
-            return StackEntryType.PLANESWALKER_SPELL;
-        }
-        if (card.hasType(CardType.BATTLE)) {
-            return StackEntryType.BATTLE_SPELL;
-        }
-        return StackEntryType.ENCHANTMENT_SPELL;
-    }
 }

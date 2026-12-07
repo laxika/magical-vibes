@@ -1,18 +1,22 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.d.DrannithMagistrate;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.PyreOfTheWorldTree;
+import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.cards.v.VolcanicSpite;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,10 +25,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Forest.class, InvasionOfKaldheim.class, Island.class, Mountain.class,
-        PyreOfTheWorldTree.class, VolcanicSpite.class})
+        PyreOfTheWorldTree.class, VolcanicSpite.class, DrannithMagistrate.class, ThaliaGuardianOfThraben.class})
 class InvasionOfKaldheimTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Entering exiles the hand, draws that many and lets those cards be played")
     void etbExilesHandDrawsTheSameNumberAndAllowsPlayingThoseCards() {
         Card exiledLand = new Forest();
         Card exiledSpell = new VolcanicSpite();
@@ -54,6 +59,7 @@ class InvasionOfKaldheimTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Defeating the Siege casts Pyre of the World Tree transformed")
     void defeatCastsPyreOfTheWorldTreeTransformed() {
         Permanent battle = harness.addToBattlefieldAndReturn(player1, new InvasionOfKaldheim());
         battle.setCounterCount(CounterType.DEFENSE, 0);
@@ -72,6 +78,7 @@ class InvasionOfKaldheimTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Discarding a land to Pyre deals 2 damage and exiles the top card to play")
     void discardingLandWithPyreDealsDamageAndExilesTopCardForPlay() {
         Permanent pyre = harness.addToBattlefieldAndReturn(player1, new InvasionOfKaldheim());
         pyre.setCard(new PyreOfTheWorldTree());
@@ -93,6 +100,7 @@ class InvasionOfKaldheimTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A defeated Siege may be left in exile instead of casting its back face")
     void defeatedSiegeMayBeLeftInExileInsteadOfCastingItsBackFace() {
         InvasionOfKaldheim card = new InvasionOfKaldheim();
         Permanent battle = harness.addToBattlefieldAndReturn(player1, card);
@@ -111,6 +119,7 @@ class InvasionOfKaldheimTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Entering with an empty hand draws and exiles nothing")
     void enteringWithAnEmptyHandDoesNotDrawOrExileAnything() {
         Card topCard = new Mountain();
         harness.setLibrary(player1, List.of(topCard));
@@ -128,6 +137,7 @@ class InvasionOfKaldheimTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Pyre's activation cost can't be paid with a nonland card")
     void pyreCannotPayItsActivationCostWithANonlandCard() {
         harness.addToBattlefield(player1, new PyreOfTheWorldTree());
         Card nonland = new VolcanicSpite();
@@ -141,6 +151,7 @@ class InvasionOfKaldheimTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Pyre still deals damage when its discard trigger finds an empty library")
     void pyreStillDealsDamageWhenItsDiscardTriggerFindsAnEmptyLibrary() {
         harness.addToBattlefield(player1, new PyreOfTheWorldTree());
         Card land = new Forest();
@@ -159,6 +170,7 @@ class InvasionOfKaldheimTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The exiled hand stays playable through its controller's next turn only")
     void handExilePermissionLastsThroughTheControllersNextTurnOnly() {
         Card exiledLand = new Forest();
         harness.setHand(player1, List.of(new InvasionOfKaldheim(), exiledLand));
@@ -181,6 +193,7 @@ class InvasionOfKaldheimTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Pyre's exile permission ends with the current turn")
     void pyresExilePermissionExpiresAtTheEndOfTheCurrentTurn() {
         harness.addToBattlefield(player1, new PyreOfTheWorldTree());
         Card land = new Forest();
@@ -198,5 +211,71 @@ class InvasionOfKaldheimTest extends BaseCardTest {
 
         assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(topCard);
+    }
+
+    @Test
+    @DisplayName("The transformed Siege permanent was cast from exile")
+    void transformedSiegeWasCastFromExile() {
+        defeatAndAcceptCast(new InvasionOfKaldheim());
+        harness.passBothPriorities();
+
+        Permanent pyre = findPyre();
+        assertThat(pyre.getCastFromZone()).isEqualTo(Zone.EXILE);
+    }
+
+    @Test
+    @DisplayName("An opponent's Drannith Magistrate stops the transformed cast and the Siege stays exiled")
+    void drannithMagistrateStopsTransformedCast() {
+        harness.addToBattlefield(player2, new DrannithMagistrate());
+        InvasionOfKaldheim card = new InvasionOfKaldheim();
+
+        defeatAndAcceptCast(card);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Thalia's tax is paid for the noncreature back face cast without paying its mana cost")
+    void thaliaTaxIsPaidForNoncreatureBackFace() {
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        defeatAndAcceptCast(new InvasionOfKaldheim());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.passBothPriorities();
+        assertThat(findPyre().isTransformed()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Without mana for Thalia's tax the back face can't be cast and the Siege stays exiled")
+    void unpaidThaliaTaxLeavesSiegeExiled() {
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        InvasionOfKaldheim card = new InvasionOfKaldheim();
+
+        defeatAndAcceptCast(card);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(card);
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+    }
+
+    private void defeatAndAcceptCast(InvasionOfKaldheim card) {
+        Permanent battle = harness.addToBattlefieldAndReturn(player1, card);
+        battle.setCounterCount(CounterType.DEFENSE, 0);
+        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(BattleDefeatSupport.class)
+                .checkAfterDefenseRemoved(gd, battle));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+    }
+
+    private Permanent findPyre() {
+        return gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard() instanceof PyreOfTheWorldTree)
+                .findFirst()
+                .orElseThrow();
     }
 }

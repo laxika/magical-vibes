@@ -33,8 +33,9 @@ public class BattleDefeatedCastTransformedMayHandler implements MayEffectHandler
 
     @Override
     public void handle(GameData gameData, Player player, boolean accepted, PendingMayAbility ability) {
-        if (accepted) {
-            battleDefeatSupport.castExiledBattleTransformed(gameData, ability.controllerId(), ability.sourceCard());
+        if (accepted && battleDefeatSupport.castExiledBattleTransformed(gameData, player, ability.sourceCard())) {
+            // The cast ends through the input epilogue, after any target or payment question it asks.
+            return;
         }
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }

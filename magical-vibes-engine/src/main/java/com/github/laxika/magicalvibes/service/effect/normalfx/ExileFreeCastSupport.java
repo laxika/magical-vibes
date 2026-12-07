@@ -84,8 +84,38 @@ public class ExileFreeCastSupport {
         this.interactionHandlerRegistry = interactionHandlerRegistry;
     }
 
+    /**
+     * The {@code face} {@link #castSelectedFace} reads as a transforming double-faced card's back face, cast
+     * transformed: a defeated Siege's "you may cast it transformed without paying its mana cost" (CR 310.12b).
+     */
+    private static final int TRANSFORMED_BACK_FACE = -1;
+
     public void castFromExileWithoutPaying(GameData gameData, Player player, UUID exileCardId) {
         castFromExileWithoutPaying(gameData, player, exileCardId, false);
+    }
+
+    /**
+     * Casts the back face of the transforming double-faced card {@code exileCardId} from exile, transformed and
+     * without paying its mana cost (a defeated Siege, CR 310.12b): with the same additional costs, cost increases
+     * (CR 601.2f), targets and exile origin as any other free cast from exile. A card that can't be cast stays exiled.
+     * The caller asks {@link ExileFreeCastQueueSupport#castableFromExile} first; the cast ends through the input
+     * epilogue.
+     */
+    public void castTransformedWithoutPaying(GameData gameData, Player player, UUID exileCardId) {
+        castSelectedFace(gameData, player, exileCardId, false, false, false, true, TRANSFORMED_BACK_FACE);
+    }
+
+    /**
+     * Whether a spell cast from {@code physicalCard} as {@code cast} is that transforming double-faced card's back
+     * face, so it is cast transformed: not an Adventure (CR 716.3) and not a modal double-faced card's back face
+     * (CR 712.11).
+     */
+    public static boolean castsTransformedBackFace(Card physicalCard, Card cast) {
+        return physicalCard != null && cast != null
+                && physicalCard.getBackFaceCard() != null
+                && !physicalCard.isModalDoubleFaced()
+                && physicalCard.getCastingOption(AdventureCast.class).isEmpty()
+                && physicalCard.getBackFaceCard().getName().equals(cast.getName());
     }
 
     public void castFromExileWithoutPaying(GameData gameData, Player player, UUID exileCardId,
@@ -204,7 +234,8 @@ public class ExileFreeCastSupport {
             castSplitCard(gameData, player, physicalCard, returnToHandIfUnable, completeInput, Integer.MAX_VALUE);
             return;
         }
-        Card card = face == 1 ? physicalCard.createRuntimeCopyWithFace(physicalCard.getBackFaceCard()) : physicalCard;
+        Card card = face == 1 || face == TRANSFORMED_BACK_FACE
+                ? physicalCard.createRuntimeCopyWithFace(physicalCard.getBackFaceCard()) : physicalCard;
         ChooseOneEffect splitModes = card.getSpellEffects().stream()
                 .filter(ChooseOneEffect::isCastersModal).map(ChooseOneEffect.class::cast)
                 .filter(modal -> modal.options().stream().anyMatch(option -> option.manaCost() != null)
@@ -369,6 +400,7 @@ public class ExileFreeCastSupport {
         stackEntry.setExileInsteadOfGraveyard(exileInsteadOfGraveyard);
         stackEntry.setPhysicalCard(physicalCard);
         stackEntry.setCastWithAdventure(face == 1);
+        stackEntry.setCastTransformed(face == TRANSFORMED_BACK_FACE);
         stackEntry.setOwnerIdOverride(exiledEntry.ownerId());
         stackEntry.setSourceZone(Zone.EXILE);
         stackEntry.setSuspendHasteOnEntry(suspendHaste && card.hasType(CardType.CREATURE));

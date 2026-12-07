@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -286,6 +287,31 @@ class InvasionOfAlaraTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isNotNull();
+    }
+
+    @Test
+    @DisplayName("The targeted back face is cast transformed from exile with the front face's mana value")
+    void defeatCastsTargetedBackFaceTransformed() {
+        setLibrary(List.of());
+        castInvasion();
+        Permanent plains = harness.addToBattlefieldAndReturn(player2, new Plains());
+        var battle = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard() instanceof InvasionOfAlara)
+                .findFirst().orElseThrow();
+        battle.setCounterCount(CounterType.DEFENSE, 0);
+        harness.inMutationScope(() -> GameTestEngineContext.get().getBean(BattleDefeatSupport.class)
+                .checkAfterDefenseRemoved(gd, battle));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.handlePermanentChosen(player1, player1.getId());
+        harness.handlePermanentChosen(player1, plains.getId());
+
+        var spell = gd.stack.getLast();
+        assertThat(spell.getEntryType()).isEqualTo(StackEntryType.SORCERY_SPELL);
+        assertThat(spell.isCastTransformed()).isTrue();
+        assertThat(spell.getSourceZone()).isEqualTo(Zone.EXILE);
+        assertThat(gd.spellManaValueOf(spell)).isEqualTo(5);
     }
 
     @Test
