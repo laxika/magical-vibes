@@ -2,7 +2,8 @@
 """Inventory of the effect types in model/effect/: tells a card author whether an effect already exists and who uses it.
 
 Built for the effect cleanup (closed 2026-11-26; its plan is in git history, `git show 3b0d60d42d4:effect-cleanup-refactor.md`).
-scripts/effect-audit-ledger.csv is that cleanup's per-class verdict ledger; the open blocked rows are in refactors-to-do.md.
+scripts/effect-audit-ledger.csv is that cleanup's per-class verdict ledger; the open blocked rows are in refactors-to-do.md
+entries 47 to 55, the engine parts they wait for in missing-features-to-do.md entries 103 to 109.
 
 For every type in magical-vibes-domain's model/effect/ it finds: its kind (record, class, enum, interface), its
 record components, the card classes that name it, the main-code files outside its own file and its own handlers

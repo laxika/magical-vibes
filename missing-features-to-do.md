@@ -939,6 +939,257 @@ DeclareTargetEffect) and grep for every other card built the same way. Run only 
 Don't commit.
 ```
 
+## 103. No step sequence runs once per player in turn order
+
+**Status:** open · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
+
+**Failing tests:**
+- None yet. Add one each for Grave Sifter and Orzhov Advokist (the order defects below) before the fix.
+
+**What the rules require.** CR 101.4: when several players make choices, each makes theirs in APNAP order and then the
+actions happen together; CR 608.2e: a spell with several steps involving several players makes the choices of each step in
+APNAP order and processes that step before the next. Some cards go further and run a whole sequence for one player (or one
+object) before the next starts. Today `ChoosePermanentsEffect.eachChooses…`, `ChooseCardEffect.eachChooses`,
+`ChooseOptionEffect.each`, `EachPlayerMayEffect` and `UnlessPaysEffect.eachUnless` / `forEach` each ask one question of every
+player, and the next step asks the next one; `RepeatEffect` repeats a count, each target, or a "you may repeat". Missing:
+
+- a step repeat over players: a `SequenceEffect` run once for each player of a `PlayerSubject` in turn order, the player bound
+  (as `triggeringPlayer()` or a new "this player" subject) for that run's steps, and the runs' step results kept per player
+  (Grave Sifter: type, then that player's cards, before the next player chooses; Protection Racket: reveal, the opponent may pay
+  life, exile or into your hand, for each opponent in turn; Conundrum Sphinx: each player names a card, then reveals);
+- rounds over several payers that repeat until none pays (Plague of Vermin);
+- one reflexive ability per object or player an earlier step named, each with its own target (Explosion of Riches: one per card
+  drawn this way, an opponent chosen at random; Nihiloor: one per creature tapped, naming that opponent);
+- a separation that every player makes before any pile is chosen (Make an Example);
+- "each player who …" casts offered to several players in turn (Guff Rewrites History);
+- the order of one player's picks and "the token they created" read per chooser (Human-Time Lord Meta-Crisis).
+
+Two handlers act before every player has chosen, against CR 101.4: Grave Sifter's
+(`EachPlayerReturnsCreaturesOfChosenTypeFromGraveyardToHandEffect` asks every type first, then every card choice) and Orzhov
+Advokist / Agitator Ant's (`EachPlayerMayPutCountersOnCreatureAndRestrictAttacksEffect` puts each player's counters before the
+next player chooses; both rulings put them all at once).
+
+**Why it's large.** A per-player run needs its own step-result scope inside one resolution (the CHOOSE, REVEAL and DRAW results
+of player 1's run must not leak into player 2's), pauses and resumes across prompts in the middle of each run, and a way for the
+AI and the client to see whose run is asking. Refactors-to-do.md entry 47 lists the 15 records that fold once it exists.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 103: build a step repeat that runs a sequence of steps once for each player of a
+PlayerSubject in turn order, binding that player for the run and keeping each run's step results apart, plus the reflexive
+"one ability per object named this way" queue. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md
+and agent-docs/architecture/effect-building-blocks.md first. Verify CR 101.4 and 608.2e with get_rule. Start with failing tests
+for Grave Sifter (each player chooses a type and then their cards before the next player chooses) and Orzhov Advokist (every
+player chooses before any counters are put); check both cards' rulings with get_rulings. Then fold the records in
+refactors-to-do.md entry 47 that the new part unblocks. Run only the touched test classes by FQCN. Don't commit.
+```
+
+## 104. A resolution can't cast a card by paying a cost, and the cast request can't carry some cost choices
+
+**Status:** open · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
+
+**Failing tests:**
+- None yet. Add a JadziOracleOfArcavios test: Thalia, Guardian of Thraben on the battlefield, Jadzi reveals a noncreature spell
+  and you cast it by paying {1}; the cast must cost {2} (CR 601.2f).
+
+**What the rules require.** A spell cast by paying an alternative cost (CR 118.9) has its total cost worked out as any other
+cast: the alternative cost plus additional costs and increases, less reductions (CR 601.2f). Casting a copy of an object while a
+spell or ability resolves follows the casting rules, the copy created in the zone the object is in (CR 707.12). Web-slinging is a
+static ability of the spell, an alternative cost that also returns a tapped creature (CR 702.188a). What's missing:
+
+- a paid or alternative-cost cast at resolution: `CastCardEffect` casts a library card only for free (`of`, `play`); the free cast
+  (`LibraryChoiceHandlerService` CAST_WITHOUT_PAYING, `FreeCastCostIncreaseSupport`, `PayFreeCastCostIncreaseEffect`'s paused
+  casts) charges {0} plus increases less reductions, and a {1} base (Jadzi) must go through every pause (targets, modes, split
+  halves, cost-increase questions). Jadzi's record today asks for {1} as an "unless" payment and then puts the spell on the stack
+  without charging its cost increases (a defect);
+- free casts from a hand and a graveyard under one total mana-value cap with an exile-instead replacement (Invoke Calamity), and a
+  free cast from another player's hand of a card that player chose to show (Extract Brain);
+- cost choices carried on the cast request: Dream Halls' shared-colour discard (`sharedColorDiscardHandCardIndex` through
+  `PlayCardRequest`, `SpellCastingService`, `GameActionAvailabilityService`, the projection, the AI and the frontend), a
+  web-slinging cast granted to other spells (Amazing Spider-Man), Jaya's emblem flashback (emblem graveyard permissions aren't read
+  by `CastingPermissionService.findFilteredGraveyardPermission`; `SpellCastingService.isFlashbackGrantedOnlyByEmblem`
+  special-cases it), and a perpetually granted additional cost read by the cast path in every zone (Cottontail Caretaker's
+  offspring, today a runtime copy of the hand card);
+- copies cast from the zone the card is in: God-Eternal Kefnet's copy is created in and cast from the hand with {2} less to pay,
+  Spellweaver Volute's from the graveyard (the survivor `CopyImprintedCardAndMayCastCopyEffect` parks every copy in exile).
+
+**Why it's large.** Each part goes through the casting path (`SpellCastingService`, the free-cast pauses, the request, the
+projection, the AI, the client). Refactors-to-do.md entry 48 lists the 10 records that fold once they exist.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 104, starting with the paid library cast: give CastCardEffect an alternative-cost form
+("you may cast it by paying {1} rather than paying its mana cost") that goes through every pause of the free cast with that base
+cost. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the casting topic file it names first. Verify CR 118.9, 601.2f and 707.12
+with get_rule and check Jadzi's rulings with get_rulings. Start with a failing test: Thalia, Guardian of Thraben out, Jadzi's
+{1} cast of a noncreature spell costs {2}. Then fold the Jadzi records listed in refactors-to-do.md entry 48 and take the other
+casting parts one at a time. Run only the touched test classes by FQCN. Don't commit.
+```
+
+## 105. As-enters choices and some static abilities have no shared record
+
+**Status:** open · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
+
+**Failing tests:**
+- None (each record works); this is a missing home for them.
+
+**What the rules require.** "As [this] enters" and "[this] enters with" effects are replacement effects (CR 614.1c), as are
+"[this] enters ..." effects (CR 614.1d): their choices are made before the permanent is on the battlefield. A static ability
+applies as long as its source has it, unlike a resolved effect's locked set (CR 611.2c). What's missing:
+
+- a shared as-enters replacement for "choose a player / an opponent" (`ChoosePlayerOnEnterEffect` and
+  `ChooseOpponentOnEnterEffect` are two records read by different paths), for "you may have it enter tapped; if you do, [effect]"
+  (Mariposa Military Base) and for "you may return a permanent; if you do, it enters with counters" (Rescuer Sphinx, which also
+  waits for refactors-to-do.md entry 39's pre-entry choice), and the Aura copy pair (Metamorphic Alteration's choose-as-enters and
+  "enchanted creature is a copy of the chosen creature", kept by `AuraCopyService`);
+- static homes for: a prevention granted to another permanent as a quoted ability (Caduceus; `PreventDamageToRecipientsEffect` is
+  read only as its holder's own static); a player restriction judged as checked, over `enchantedPlayer()`, with an activating kind
+  that excepts loyalty abilities (Overwhelming Splendor); playing from the top of another player's library (a library-owner option
+  on `AllowCastFromTopOfLibraryEffect` / `PlayLandsFromTopOfLibraryEffect`, for the plane's "each player" and a floated "target
+  player" with any-colour spending); a count-gated animation (Starfield of Nyx, its own `LayerSystemService` and
+  `GameQueryService` cases); protection from non-[subtype] creatures that also covers creature spells (Harbinger of Spring, Spare
+  from Evil; `ProtectionFromPermanentsMatchingEffect` judges battlefield permanents only).
+
+**Why it's large.** The as-enters records are read by `AsEntersInteractionService`, the put-onto-battlefield support and cleanup;
+the statics by the layer system and `GameQueryService`. Refactors-to-do.md entry 49 lists the 12 records that fold once they exist.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 105, starting with the as-enters player choice: make one as-enters replacement for "choose a
+player" / "choose an opponent" that every reader (AsEntersInteractionService, the put-onto-battlefield support, cleanup hand size)
+reads. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the topic file it names for entry replacements first. Verify CR 614.1c and
+614.1d with get_rule. Then fold the records in refactors-to-do.md entry 49 that it unblocks, and take the static homes one at a
+time. Run only the touched test classes by FQCN. Don't commit.
+```
+
+## 106. No step loops over objects that left the battlefield, and some last-known reads are missing
+
+**Status:** open · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
+
+**Failing tests:**
+- None yet; each record handles its own case today.
+
+**What the rules require.** An effect that needs information from an object that left its zone uses the object's last known
+information, and "an object does something" means the object as it last existed (CR 608.2h). What's missing:
+
+- `UnlessPaysEffect.forEach` over objects that left (`departedThisWay(DESTROY)`), each unpaid object's last-known controller kept
+  on the CHOOSE step, and an amount summing per player "the unpaid lands that player controlled" (Stench of Evil);
+- "all Equipment that was attached to it" after a destroy (Murderous Spoils): `DepartedAttachments` reaches a dies trigger's entry,
+  not a destroy step's `DepartureResult`;
+- a card as a damage source (Selfless Exorcist: the exiled card deals the damage);
+- a triggering permanent's last-known card in `FilterContext` (Mana Echoes after the entering creature was bounced: its LKI
+  creature types);
+- a spell on the stack as a copy source after it left (The Myriad Pools: `CardsOf` names a spell only while it is there);
+- a permanent subject that falls back from `returnedThisResolution()` to the source as it last existed (Bail Out's dealer).
+
+**Why it's large.** Departed objects are snapshots, not permanents; each subject, amount and verb that takes them needs a snapshot
+path that doesn't fall through to "nothing". Refactors-to-do.md entry 50 lists the 8 records that fold once it exists.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 106, starting with Stench of Evil: let UnlessPaysEffect.forEach ask about objects a step
+removed (departedThisWay), keep each unpaid object's last-known controller, and sum per player the unpaid objects for
+DealDamageEffect.eachEvaluatedFor. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
+agent-docs/architecture/effect-building-blocks.md first. Verify CR 608.2h with get_rule; check rulings with get_rulings. Then
+fold the records in refactors-to-do.md entry 50 that it unblocks. Run only the touched test classes by FQCN. Don't commit.
+```
+
+## 107. Damage doublers, redirects, damage triggers and divisions lack source and recipient scopes
+
+**Status:** open · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
+
+**Failing tests:**
+- None yet; each record handles its own case today.
+
+**What the rules require.** A resolved "damage ... this turn" doubler modifies the rules of the game, not an object's abilities
+(CR 611.2c), so it can't end when the permanent loses its abilities; a static redirection lasts as long as its source has it;
+a division of damage is announced as the spell or ability is put on the stack (CR 601.2d). What's missing:
+
+- a floating doubler with a source set and a recipient scope (Blind Fury: every creature's combat damage to creatures), a floating
+  (non-ability) doubler over a permanent subject (Overblaze), and a multiplier with "one of your opponents" judged from the
+  float's controller (the multiply-until-next-turn record);
+- a static redirection keyed by a spell quality (Harsh Judgment: `SourceKeyedRedirectShield.spellFilter` is floating only);
+- a damage trigger's source filter on non-delayed abilities, with a spell-source form (Tephraderm's two abilities);
+- a division read through `MayEffect` / `SequenceEffect` / `ConditionalEffect` by `StackedDividedDamageTriggerService`
+  (Kuldotha Flamefiend), and a division prompt a damage step takes for damage dealt back (Master of the Wild Hunt; its Javadoc
+  still says the damage back is divided evenly).
+
+**Why it's large.** The doublers and redirects are read in `GameQueryService` and the damage pools; the trigger and division parts
+touch `DamageTriggers` and the stacking services. Refactors-to-do.md entry 51 lists the 7 records that fold once they exist.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 107, one part at a time, starting with a floating damage doubler that takes a source set and
+a recipient scope (Blind Fury, Overblaze, the multiply-to-opponents record). Read AGENTS.md, agent-docs/ARCHITECTURE.md and the
+damage topic file it names first. Verify CR 611.2c, 616.1 and 601.2d with get_rule; check each card's rulings with get_rulings.
+Then fold the records in refactors-to-do.md entry 51 that it unblocks. Run only the touched test classes by FQCN. Don't commit.
+```
+
+## 108. Mana abilities don't resolve through steps, and the potential-mana model can't see colour-reading mana
+
+**Status:** open · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
+
+**Failing tests:**
+- None yet; each record handles its own case today.
+
+**What the rules require.** A mana ability resolves at once, even mid-cast or mid-resolution (CR 605.3a); one that would make mana
+of an undefined type makes none (CR 106.5). Mana abilities resolve off the stack in `ActivatedAbilityExecutionService`, with no
+step records, so `AmountThisWay(REVEAL)` can't read Metalworker's or Sacellum Godspeaker's reveal; no `Condition` reads the
+colours of mana spent to activate (Paragon of Modernity; `TreasureManaSpentToActivate` is the only activation amount); the
+potential-mana model (`AwardAnyColorManaEffect.estimatedWildcardMana`, `AnyColorManaChoiceSupport`) can't see graveyard-card
+colours (Corrupted Grafstone) or a source permanent's current colours (Wrath of Sod's manabond grant). Missing-features entry 70
+(Snowfall's optional choice in a triggered mana ability) needs the same step path.
+
+**Why it's large.** Mana abilities are on the hot path of every payment and of the AI's mana estimates.
+Refactors-to-do.md entry 52 lists the 4 records that fold once it exists.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 108: let a mana ability resolve through steps (recording step results its own later steps
+read) without going on the stack, and model graveyard-card and source-permanent colours in the potential-mana estimate. Read
+AGENTS.md, agent-docs/ARCHITECTURE.md and the mana topic file it names first. Verify CR 605.3a and 106.5 with get_rule. Then fold
+the records in refactors-to-do.md entry 52. Run only the touched test classes by FQCN. Don't commit.
+```
+
+## 109. Delayed abilities about put or created objects, and draw-replacement payload steps, are missing
+
+**Status:** open · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
+
+**Failing tests:**
+- None yet; each record handles its own case today.
+
+**What the rules require.** A delayed triggered ability that refers to an object affects it only while it is still in the zone
+it was expected in (CR 603.7c); a draw replaced within a sequence of draws is completed before the sequence resumes (CR 121.6b).
+What's missing:
+
+- a link step over `createdThisResolution()` with per-token delayed abilities (Stangg, Tetravus, Splintering Wind, Mysterio,
+  Mechtitan Core; the paired leaves-the-battlefield sacrifice and `ExileTetraviteTokensToPutCountersOnSelfEffect` read
+  `sourceCreatedTokens` and the CREATOR link);
+- a command-zone put verb with a choice among commanders, a delayed return to the command zone, and a card subject over a hand and
+  the command zone together (Hellkite Courser; Next of Kin, whose return is attached to what the put step put);
+- a player choice when no graveyard card is targeted (Lodestone Bauble's ruling still has a player chosen);
+- payload steps for `DrawReplacementEffect`: an exile of the top card of a chosen opponent's library face down, tracked per exiler
+  with each exiler's look and play permission (Shared Fate), and a condition on the draw's cause, a cycling ability of another
+  nonland card whose types the payload reads (Unpredictable Cyclone); both still run inline in `DrawService`.
+
+**Why it's large.** Several unrelated services (`StepTriggerService`, the commander zone, `DrawService`) each need one part.
+Refactors-to-do.md entry 53 lists the 6 records that fold once they exist.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 109, one part at a time, starting with the token link step over createdThisResolution() and
+per-token delayed abilities. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the topic file it names for delayed triggers first.
+Verify CR 603.7c and 121.6b with get_rule; check each card's rulings with get_rulings. Then fold the records in
+refactors-to-do.md entry 53 that it unblocks. Run only the touched test classes by FQCN. Don't commit.
+```
+
 ---
 
 <!--
