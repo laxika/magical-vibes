@@ -137,7 +137,7 @@ class DismantleTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Does not place counters if its target leaves before resolution")
+    @DisplayName("Doesn't resolve, and places no counters, if its target leaves before resolution")
     void missingTargetPreventsCounterPlacement() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new AetherVial());
         target.setCounterCount(CounterType.CHARGE, 2);
@@ -152,6 +152,7 @@ class DismantleTest extends BaseCardTest {
         assertThat(recipient.getCounterCount(CounterType.CHARGE)).isZero();
         assertThat(recipient.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gameLogContains("Dismantle fizzles")).isTrue();
         harness.assertInGraveyard(player1, "Dismantle");
     }
 

@@ -1931,21 +1931,6 @@ public sealed interface ChoiceContext {
     record DiscardChosenColorChoice(UUID controllerId, UUID targetPlayerId) implements ChoiceContext {}
 
     /**
-     * The controller chooses a color at resolution; {@code targetPlayerId} then exiles the top
-     * {@code count} cards of their library and, for each exiled card of the chosen color, the
-     * controller creates a token from {@code tokenTemplate} (Oona, Queen of the Fae).
-     *
-     * @param controllerId   controller that chooses the color and creates the tokens
-     * @param targetPlayerId the target opponent who exiles cards
-     * @param count          number of top cards to exile
-     * @param tokenTemplate  one token created per exiled card of the chosen color
-     * @param sourceSetCode  set code of the source card (token art/set)
-     */
-    record ExileTopCardsChosenColorTokensChoice(UUID controllerId, UUID targetPlayerId, int count,
-                                                com.github.laxika.magicalvibes.model.effect.CreateTokenEffect tokenTemplate,
-                                                String sourceSetCode) implements ChoiceContext {}
-
-    /**
      * Jinnie Fay's Cat, Dog or original tokens choice as her replacement applies to {@code event}, a token creation
      * event (blueprint or token-copy) whose other replacements are ordered with hers (CR 616.1); the event continues
      * with the chosen tokens through the replacement order once the player answers.
@@ -1984,9 +1969,6 @@ public sealed interface ChoiceContext {
      * creature, or land; only permanents of the chosen type untap this step.
      */
     record StorageMatrixUntapChoice(UUID playerId) implements ChoiceContext {}
-
-    /** Turnabout: choose whether to tap or untap artifacts, creatures, or lands. */
-    record TurnaboutChoice(UUID playerId) implements ChoiceContext {}
 
     /**
      * Teferi's Realm: {@code playerId} (the player whose upkeep it is) chooses artifact, creature,

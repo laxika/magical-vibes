@@ -1006,10 +1006,6 @@ public class ChoiceHandlerService {
             handleDiscardChosenColorChoice(gameData, colorName, ctx);
             return;
         }
-        if (colorChoice.context() instanceof ChoiceContext.ExileTopCardsChosenColorTokensChoice ctx) {
-            handleExileTopCardsChosenColorTokensChoice(gameData, colorName, ctx);
-            return;
-        }
         if (colorChoice.context() instanceof ChoiceContext.JinnieFayTokenChoice ctx) {
             handleJinnieFayTokenChoice(gameData, player, colorName, colorChoice, ctx);
             return;
@@ -1140,10 +1136,6 @@ public class ChoiceHandlerService {
         }
         if (colorChoice.context() instanceof ChoiceContext.StorageMatrixUntapChoice ctx) {
             handleStorageMatrixUntapChoice(gameData, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.TurnaboutChoice) {
-            handleTurnaboutChoice(gameData, player, colorName);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.TeferisRealmTypeChoice ctx) {
@@ -4127,51 +4119,6 @@ public class ChoiceHandlerService {
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
-    /**
-     * Oona, Queen of the Fae: the controller chose a color; the target opponent exiles the top
-     * {@code count} cards of their library and the controller creates one token per exiled card of
-     * the chosen color. A card is "of the chosen color" per its printed colors, with lands excluded
-     * (an oracle-loaded land derives its colors from color identity, so a colorless Island would
-     * otherwise wrongly count as blue — mirrors Persecute's handling).
-     */
-    private void handleExileTopCardsChosenColorTokensChoice(GameData gameData, String chosenValue,
-            ChoiceContext.ExileTopCardsChosenColorTokensChoice ctx) {
-        CardColor color = CardColor.valueOf(chosenValue);
-
-        gameData.interaction.clearAwaitingInput();
-
-        UUID controllerId = ctx.controllerId();
-        UUID targetPlayerId = ctx.targetPlayerId();
-        String controllerName = gameData.playerIdToName.get(controllerId);
-        String targetName = gameData.playerIdToName.get(targetPlayerId);
-        String colorLabel = color.name().charAt(0) + color.name().substring(1).toLowerCase();
-
-        List<Card> library = gameData.playerDecks.get(targetPlayerId);
-        int toExile = library == null ? 0 : Math.min(ctx.count(), library.size());
-        int matches = 0;
-        for (int i = 0; i < toExile; i++) {
-            Card card = library.removeFirst();
-            gameData.addToExile(targetPlayerId, card);
-            if (gameQueryService.getEffectiveCardColors(gameData, card).contains(color)) {
-                matches++;
-            }
-        }
-
-        gameLogService.append(gameData, GameLog.text(controllerName + " chooses " + colorLabel.toLowerCase()
-                + ". " + targetName + " exiles the top " + toExile + " card" + (toExile != 1 ? "s" : "")
-                + " of their library."));
-        log.info("Game {} - Oona: {} exiles {} card(s); {} of chosen colour {}",
-                gameData.id, targetName, toExile, matches, colorLabel.toLowerCase());
-
-        if (matches > 0) {
-            permanentControlSupport.applyCreateToken(gameData, controllerId, ctx.tokenTemplate(), matches, ctx.sourceSetCode());
-            gameLogService.append(gameData, GameLog.text(controllerName + " creates " + matches
-                    + " Faerie Rogue token" + (matches != 1 ? "s" : "") + "."));
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
     private void handleJinnieFayTokenChoice(GameData gameData, Player player, String choice,
                                              PendingInteraction.ColorChoice colorChoice,
                                              ChoiceContext.JinnieFayTokenChoice ctx) {
@@ -4791,57 +4738,12 @@ public class ChoiceHandlerService {
         }
         CardType cardType = CardType.valueOf(typeName);
 
-        gameData.chosenSpellPermanentType = cardType;
         gameData.chosenSpellCardType = cardType;
         gameData.interaction.clearAwaitingInput();
 
         String logEntry = player.getUsername() + " chooses " + cardType.getDisplayName().toLowerCase() + ".";
         gameLogService.append(gameData, GameLog.text(logEntry));
         log.info("Game {} - {} chooses card type {} for a spell", gameData.id, player.getUsername(), cardType);
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleTurnaboutChoice(GameData gameData, Player player, String choice) {
-        CardType chosenType;
-        boolean tap;
-        switch (choice) {
-            case "TAP_ARTIFACT" -> {
-                chosenType = CardType.ARTIFACT;
-                tap = true;
-            }
-            case "TAP_CREATURE" -> {
-                chosenType = CardType.CREATURE;
-                tap = true;
-            }
-            case "TAP_LAND" -> {
-                chosenType = CardType.LAND;
-                tap = true;
-            }
-            case "UNTAP_ARTIFACT" -> {
-                chosenType = CardType.ARTIFACT;
-                tap = false;
-            }
-            case "UNTAP_CREATURE" -> {
-                chosenType = CardType.CREATURE;
-                tap = false;
-            }
-            case "UNTAP_LAND" -> {
-                chosenType = CardType.LAND;
-                tap = false;
-            }
-            default -> throw new IllegalArgumentException("Invalid Turnabout choice: " + choice);
-        }
-
-        gameData.chosenSpellPermanentType = chosenType;
-        gameData.turnaboutTap = tap;
-        gameData.interaction.clearAwaitingInput();
-
-        String action = tap ? "tap" : "untap";
-        gameLogService.append(gameData, GameLog.text(player.getUsername() + " chooses to " + action + " "
-                + chosenType.getDisplayName().toLowerCase() + " permanents."));
-        log.info("Game {} - {} chooses to {} {} permanents for Turnabout",
-                gameData.id, player.getUsername(), action, chosenType.getDisplayName().toLowerCase());
 
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }

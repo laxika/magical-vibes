@@ -81,18 +81,6 @@ public class CreateTokenAttachedToTargetEffectHandler implements NormalEffectHan
         }
     }
 
-    /**
-     * Resolves {@code e} for {@code targetIds} as a step of its own and records it (an "up to one target" Role's
-     * creation, {@code CreateTokenAttachedToUpToOneTargetEffectHandler}), or leaves the record to the attach step a
-     * stopped creation inserts.
-     */
-    void resolveStep(GameData gameData, StackEntry entry, CreateTokenAttachedToTargetEffect e, List<UUID> targetIds) {
-        int createdBefore = entry.getCreatedPermanentIds().size();
-        if (resolve(gameData, entry, e, targetIds, createdBefore)) {
-            recordCreated(gameData, entry, createdBefore);
-        }
-    }
-
     /** The step's result: the tokens it created and their controllers ("when you do", Curse of the Werefox). */
     private void recordCreated(GameData gameData, StackEntry entry, int createdBefore) {
         List<UUID> created = List.copyOf(entry.getCreatedPermanentIds()

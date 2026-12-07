@@ -864,19 +864,6 @@ public class PlayerInputService {
         log.info("Game {} - Awaiting {} to choose a color (discard all cards of that color)", gameData.id, playerName);
     }
 
-    public void beginExileTopCardsChosenColorTokensChoice(GameData gameData, UUID controllerId, UUID targetPlayerId,
-            int count, com.github.laxika.magicalvibes.model.effect.CreateTokenEffect tokenTemplate, String sourceSetCode) {
-        ChoiceContext.ExileTopCardsChosenColorTokensChoice ctx =
-                new ChoiceContext.ExileTopCardsChosenColorTokensChoice(controllerId, targetPlayerId, count, tokenTemplate, sourceSetCode);
-
-        List<String> colors = List.of("WHITE", "BLUE", "BLACK", "RED", "GREEN");
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                controllerId, null, null, ctx, colors, "Choose a color."));
-
-        String playerName = gameData.playerIdToName.get(controllerId);
-        log.info("Game {} - Awaiting {} to choose a color (Oona-style exile/token)", gameData.id, playerName);
-    }
-
     /**
      * Asks for Jinnie Fay's Cat, Dog or original tokens as her replacement applies to a token creation event,
      * queued behind any prompt already awaiting an answer.
@@ -2078,19 +2065,6 @@ public class PlayerInputService {
 
         String playerName = gameData.playerIdToName.get(playerId);
         log.info("Game {} - Awaiting {} to choose a permanent type to untap (Storage Matrix)", gameData.id, playerName);
-    }
-
-    public void beginTurnaboutChoice(GameData gameData, UUID playerId) {
-        ChoiceContext.TurnaboutChoice choiceContext = new ChoiceContext.TurnaboutChoice(playerId);
-        List<String> options = List.of(
-                "TAP_ARTIFACT", "TAP_CREATURE", "TAP_LAND",
-                "UNTAP_ARTIFACT", "UNTAP_CREATURE", "UNTAP_LAND");
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                playerId, null, null, choiceContext, options,
-                "Choose whether to tap or untap artifacts, creatures, or lands."));
-
-        String playerName = gameData.playerIdToName.get(playerId);
-        log.info("Game {} - Awaiting {} to choose Turnabout action and permanent type", gameData.id, playerName);
     }
 
     /**

@@ -28,8 +28,13 @@ public record ChooseOneAtResolutionEffect(ChooseOneEffect choice, boolean secret
         return TargetSpec.benign(TargetPredicates.permanent());
     }
 
+    /**
+     * An option's own target may be illegal and the choice still made (another option needs none); a choice whose
+     * options declare no target leaves the spell's targets to the rest of it, so a spell whose every target is illegal
+     * doesn't resolve (CR 608.2b): Turnabout's "that player".
+     */
     @Override
     public boolean resolvesWhenTargetIllegal() {
-        return true;
+        return targetSpec().declaredTarget() != null;
     }
 }

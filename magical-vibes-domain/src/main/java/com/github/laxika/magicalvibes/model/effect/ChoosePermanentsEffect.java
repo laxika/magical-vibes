@@ -326,7 +326,8 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
             throw new IllegalArgumentException("Permanents with different qualities are any number: " + minimum);
         }
         if (oneForEach != null && (different != null || random
-                || eachChoice == null && (!minimum.equals(new Fixed(1)) || !new Fixed(1).equals(maximum))
+                || eachChoice == null && (!(minimum.equals(new Fixed(0)) || minimum.equals(new Fixed(1)))
+                || !new Fixed(1).equals(maximum))
                 || oneForEach.declaresTarget())) {
             throw new IllegalArgumentException("One is chosen for each of players who are no target: " + oneForEach);
         }
@@ -414,6 +415,17 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     public static ChoosePermanentsEffect oneForEach(PlayerSubject players, PermanentSubject candidates,
                                                     String label) {
         return new ChoosePermanentsEffect(candidates, new Fixed(1), new Fixed(1), null, label,
+                Objects.requireNonNull(players, "players"), false, null);
+    }
+
+    /**
+     * "For each [of players], [destroy] up to one [of candidates] that player controls": as {@link #oneForEach}, but
+     * the controller may choose none for a player, and is asked about each player even when that player controls only
+     * one candidate. Nothing is targeted.
+     */
+    public static ChoosePermanentsEffect upToOneForEach(PlayerSubject players, PermanentSubject candidates,
+                                                        String label) {
+        return new ChoosePermanentsEffect(candidates, new Fixed(0), new Fixed(1), null, label,
                 Objects.requireNonNull(players, "players"), false, null);
     }
 

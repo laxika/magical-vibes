@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.a.ArgothianSwine;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HoppingAutomaton;
+import com.github.laxika.magicalvibes.cards.l.LeylineOfSanctity;
 import com.github.laxika.magicalvibes.cards.w.Whetstone;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -16,7 +17,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Turnabout.class, ArgothianSwine.class, Forest.class, HoppingAutomaton.class, Whetstone.class})
+@CardUsed({Turnabout.class, ArgothianSwine.class, Forest.class, HoppingAutomaton.class, Whetstone.class,
+        LeylineOfSanctity.class})
 class TurnaboutTest extends BaseCardTest {
 
     @Test
@@ -29,7 +31,7 @@ class TurnaboutTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Forest());
 
         castTurnabout(player2.getId());
-        harness.handleListChoice(player1, "TAP_CREATURE");
+        harness.handleListChoice(player1, "Tap all untapped creatures that player controls");
 
         assertThat(untappedCreature.isTapped()).isTrue();
         assertThat(tappedCreature.isTapped()).isTrue();
@@ -47,7 +49,7 @@ class TurnaboutTest extends BaseCardTest {
         creature.tap();
 
         castTurnabout(player2.getId());
-        harness.handleListChoice(player1, "UNTAP_LAND");
+        harness.handleListChoice(player1, "Untap all tapped lands that player controls");
 
         assertThat(tappedLand.isTapped()).isFalse();
         assertThat(untappedLand.isTapped()).isFalse();
@@ -63,7 +65,7 @@ class TurnaboutTest extends BaseCardTest {
         Permanent ownArtifact = harness.addToBattlefieldAndReturn(player1, new Whetstone());
 
         castTurnabout(player2.getId());
-        harness.handleListChoice(player1, "TAP_ARTIFACT");
+        harness.handleListChoice(player1, "Tap all untapped artifacts that player controls");
 
         assertThat(artifact.isTapped()).isTrue();
         assertThat(artifactCreature.isTapped()).isTrue();
@@ -81,7 +83,7 @@ class TurnaboutTest extends BaseCardTest {
         Permanent ownLand = harness.addToBattlefieldAndReturn(player1, new Forest());
 
         castTurnabout(player2.getId());
-        harness.handleListChoice(player1, "TAP_LAND");
+        harness.handleListChoice(player1, "Tap all untapped lands that player controls");
 
         assertThat(untappedLand.isTapped()).isTrue();
         assertThat(tappedLand.isTapped()).isTrue();
@@ -99,7 +101,7 @@ class TurnaboutTest extends BaseCardTest {
         land.tap();
 
         castTurnabout(player2.getId());
-        harness.handleListChoice(player1, "UNTAP_CREATURE");
+        harness.handleListChoice(player1, "Untap all tapped creatures that player controls");
 
         assertThat(tappedCreature.isTapped()).isFalse();
         assertThat(untappedCreature.isTapped()).isFalse();
@@ -116,7 +118,7 @@ class TurnaboutTest extends BaseCardTest {
         creature.tap();
 
         castTurnabout(player2.getId());
-        harness.handleListChoice(player1, "UNTAP_ARTIFACT");
+        harness.handleListChoice(player1, "Untap all tapped artifacts that player controls");
 
         assertThat(tappedArtifact.isTapped()).isFalse();
         assertThat(untappedArtifact.isTapped()).isFalse();
@@ -132,7 +134,7 @@ class TurnaboutTest extends BaseCardTest {
         opposingLand.tap();
 
         castTurnabout(player1.getId());
-        harness.handleListChoice(player1, "UNTAP_LAND");
+        harness.handleListChoice(player1, "Untap all tapped lands that player controls");
 
         assertThat(ownLand.isTapped()).isFalse();
         assertThat(opposingLand.isTapped()).isTrue();
@@ -146,7 +148,7 @@ class TurnaboutTest extends BaseCardTest {
         creature.tap();
 
         castTurnabout(player2.getId());
-        harness.handleListChoice(player1, "UNTAP_ARTIFACT");
+        harness.handleListChoice(player1, "Untap all tapped artifacts that player controls");
 
         assertThat(creature.isTapped()).isTrue();
         harness.assertInGraveyard(player1, "Turnabout");
@@ -163,11 +165,29 @@ class TurnaboutTest extends BaseCardTest {
         opposingCreature.tap();
 
         castTurnabout(player2.getId());
-        harness.handleListChoice(player1, "UNTAP_CREATURE");
+        harness.handleListChoice(player1, "Untap all tapped creatures that player controls");
 
         assertThat(artifactCreature.isTapped()).isFalse();
         assertThat(artifact.isTapped()).isTrue();
         assertThat(opposingCreature.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Doesn't resolve, and asks for no choice, when its target player became an illegal target")
+    void fizzlesWhenTheTargetPlayerBecomesIllegal() {
+        Permanent creature = addCreatureReady(player2, new ArgothianSwine());
+        harness.setHand(player1, List.of(new Turnabout()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castInstant(player1, 0, player2.getId());
+        harness.addToBattlefield(player2, new LeylineOfSanctity());
+
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(creature.isTapped()).isFalse();
+        assertThat(gameLogContains("Turnabout fizzles")).isTrue();
+        harness.assertInGraveyard(player1, "Turnabout");
     }
 
     private void castTurnabout(UUID targetPlayerId) {

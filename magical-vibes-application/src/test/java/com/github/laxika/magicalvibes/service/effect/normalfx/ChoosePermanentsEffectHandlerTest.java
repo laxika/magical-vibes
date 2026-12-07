@@ -439,6 +439,32 @@ class ChoosePermanentsEffectHandlerTest {
         }
 
         @Test
+        @DisplayName("Up to one for each player: you are asked about each player's lone permanent, and may choose none"
+                + " for one of them")
+        void upToOneForEachPlayer() {
+            resolve(ChoosePermanentsEffect.upToOneForEach(Subjects.eachPlayer(),
+                    Subjects.controlledBy(Subjects.eachPlayer(), new PermanentIsLandPredicate()), "a land"),
+                    List.of(controllerId, opponentId));
+
+            var first = ArgumentCaptor.forClass(MultiPermanentChoiceContext.class);
+            verify(playerInputService).beginMultiPermanentChoice(eq(gd), eq(controllerId),
+                    eq(List.of(yours.getId())), eq(1), first.capture(), anyString());
+            var forYou = (MultiPermanentChoiceContext.ChoosePermanents) first.getValue();
+            assertThat(forYou.minimum()).isZero();
+
+            clearInvocations(playerInputService);
+            assertThat(handler.completeMultiChoice(gd, List.of(), forYou)).isTrue();
+            var second = ArgumentCaptor.forClass(MultiPermanentChoiceContext.class);
+            verify(playerInputService).beginMultiPermanentChoice(eq(gd), eq(controllerId),
+                    eq(List.of(theirs.getId())), eq(1), second.capture(), anyString());
+
+            assertThat(handler.completeMultiChoice(gd, List.of(theirs.getId()),
+                    (MultiPermanentChoiceContext.ChoosePermanents) second.getValue())).isFalse();
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(theirs.getId());
+        }
+
+        @Test
         @DisplayName("A player who may choose none is asked even about one candidate, and may choose none")
         void mayChooseNone() {
             ChoosePermanentsEffect theirsOnly = ChoosePermanentsEffect.eachChoosesOneOf(Subjects.eachPlayer(),

@@ -1172,12 +1172,8 @@ public class GameData {
     public Integer chosenSpellNumber;
     /** Resolution-time odd/even mana value quality choice for a spell with no permanent to store it on. */
     public ManaValueParity chosenSpellManaValueParity;
-    /** Resolution-time Turnabout permanent type choice. */
-    public CardType chosenSpellPermanentType;
     /** Resolution-time card type choice for a spell with no permanent to store it on. */
     public CardType chosenSpellCardType;
-    /** Resolution-time Turnabout action choice: true to tap, false to untap. */
-    public Boolean turnaboutTap;
     /**
      * Generic re-entry signal: when set, {@code EffectResolutionService} re-runs the current
      * effect (rather than advancing to the next) after the pending interaction completes.
@@ -10116,9 +10112,7 @@ public class GameData {
         copy.chosenSpellParity = this.chosenSpellParity;
         copy.chosenSpellNumber = this.chosenSpellNumber;
         copy.chosenSpellManaValueParity = this.chosenSpellManaValueParity;
-        copy.chosenSpellPermanentType = this.chosenSpellPermanentType;
         copy.chosenSpellCardType = this.chosenSpellCardType;
-        copy.turnaboutTap = this.turnaboutTap;
         copy.rerunCurrentEffectAfterInteraction = this.rerunCurrentEffectAfterInteraction;
         copy.deferPlayerLossCheck = this.deferPlayerLossCheck;
         copy.effectResolutionDepth = this.effectResolutionDepth;

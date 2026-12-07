@@ -31,6 +31,5 @@ public class ChooseCardTypeAtResolutionEffectHandler implements NormalEffectHand
         gameData.rerunCurrentEffectAfterInteraction = false;
         entry.setChosenCardType(gameData.chosenSpellCardType);
         gameData.chosenSpellCardType = null;
-        gameData.chosenSpellPermanentType = null;
     }
 }

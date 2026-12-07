@@ -772,18 +772,6 @@ public sealed interface MultiPermanentChoiceContext {
         }
     }
 
-    /** Krenko's Buzzcrusher: the controller chooses up to one nonbasic land for each player. */
-    record DestroyUpToOneNonbasicLandPerPlayerChoice(UUID controllerId, List<UUID> playerIds,
-                                                     int playerIndex, List<UUID> selectedIds,
-                                                     String sourceName)
-            implements MultiPermanentChoiceContext {
-
-        public DestroyUpToOneNonbasicLandPerPlayerChoice {
-            playerIds = List.copyOf(playerIds);
-            selectedIds = List.copyOf(selectedIds);
-        }
-    }
-
     /**
      * Release-style choice: the current player chooses one permanent for the current card type.
      * The current player's picks and the already completed players' picks are carried separately so

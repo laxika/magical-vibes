@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenAttachedToUpToOneTargetEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenAttachedToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -38,12 +38,12 @@ public class GiantInheritance extends Card {
                 .addStaticEffect(new StaticBoostEffect(5, 5, Subjects.attachedCreature()))
                 .addStaticEffect(new GrantTriggeredAbilityEffect(
                         new TriggeredAbility(Triggers.attacks(),
-                        new CreateTokenAttachedToUpToOneTargetEffect(
+                        SequenceEffect.upToOneTarget(new CreateTokenAttachedToTargetEffect(
                                 monsterRoleToken(),
                                 PlayerRelation.ANY,
                                 new PermanentAllOfPredicate(List.of(
                                         new PermanentIsCreaturePredicate(),
-                                        new PermanentIsAttackingPredicate())))),
+                                        new PermanentIsAttackingPredicate()))))),
                         Subjects.attachedCreature()));
         // When this Aura is put into a graveyard from the battlefield, return it to its owner's hand.
         addTrigger(Triggers.putIntoGraveyardFrom(Zone.BATTLEFIELD, ObjectRelation.THIS),

@@ -151,9 +151,6 @@ public class MultiPermanentChoiceHandlerService {
     private final com.github.laxika.magicalvibes.service.effect.normalfx
             .ChooseCreatureForEachPlayerThenSacrificeNonsharingCreaturesEffectHandler winnowingHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .DestroyUpToOneNonbasicLandPerPlayerThenSearchEffectHandler
-            destroyUpToOneNonbasicLandPerPlayerThenSearchHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
             .EachPlayerSacrificesOneOfEachTypeEffectHandler eachPlayerSacrificesOneOfEachTypeHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
             .TargetPlayerSacrificesCreatureAndPlaneswalkerEffectHandler
@@ -1279,9 +1276,7 @@ public class MultiPermanentChoiceHandlerService {
      * context and ends in a {@link DestructionSupport#destroyBatch} batch, which asks the whole batch first.
      * {@link MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice} keeps the lands
      * chosen so far in the immutable context and only prompts for the next basic land type before its
-     * {@link DestructionSupport#destroyBatch} batch, and
-     * {@link MultiPermanentChoiceContext.DestroyUpToOneNonbasicLandPerPlayerChoice} likewise keeps its picks
-     * and only prompts for the next player's land before its batch; its basic land searches come after.
+     * {@link DestructionSupport#destroyBatch} batch.
      * {@link MultiPermanentChoiceContext.ResolutionCostPayment} of a sacrifice (a ransom of several permanents) asks
      * its whole selection before the first sacrifice, and its asking effect resumes only after the sacrifices.
      * The "choose, then remove the chosen" contexts only read their picks before one batch:
@@ -1304,7 +1299,6 @@ public class MultiPermanentChoiceHandlerService {
                 || context instanceof MultiPermanentChoiceContext.WinnowingChoice
                 || context instanceof MultiPermanentChoiceContext.DestroyRestChoice
                 || context instanceof MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice
-                || context instanceof MultiPermanentChoiceContext.DestroyUpToOneNonbasicLandPerPlayerChoice
                 || context instanceof MultiPermanentChoiceContext.ResolutionCostPayment payment
                         && (payment.cost() instanceof com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost
                         || payment.cost() instanceof com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesWithTotalPowerCost)
@@ -1385,10 +1379,6 @@ public class MultiPermanentChoiceHandlerService {
             }
             case MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice ctx -> {
                 handleChooseLandOfEachBasicTypeThenDestroyChoice(gameData, permanentIds, ctx);
-                return;
-            }
-            case MultiPermanentChoiceContext.DestroyUpToOneNonbasicLandPerPlayerChoice ctx -> {
-                handleDestroyUpToOneNonbasicLandPerPlayerChoice(gameData, permanentIds, ctx);
                 return;
             }
             case MultiPermanentChoiceContext.ResolutionCostPayment ctx -> {
@@ -2080,18 +2070,6 @@ public class MultiPermanentChoiceHandlerService {
 
 
 
-
-    private void handleDestroyUpToOneNonbasicLandPerPlayerChoice(GameData gameData,
-            List<UUID> permanentIds,
-            MultiPermanentChoiceContext.DestroyUpToOneNonbasicLandPerPlayerChoice context) {
-        destroyUpToOneNonbasicLandPerPlayerThenSearchHandler.completeChoice(gameData, permanentIds, context);
-
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
 
     private void handleChooseLandOfEachBasicTypeThenDestroyChoice(
             GameData gameData, List<UUID> permanentIds,
