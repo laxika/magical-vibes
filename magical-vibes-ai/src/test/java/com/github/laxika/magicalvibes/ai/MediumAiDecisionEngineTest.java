@@ -31,6 +31,7 @@ import com.github.laxika.magicalvibes.cards.b.BasalThrull;
 import com.github.laxika.magicalvibes.cards.b.BairdStewardOfArgive;
 import com.github.laxika.magicalvibes.cards.b.BlindingBeam;
 import com.github.laxika.magicalvibes.cards.b.BerserkersOfBloodRidge;
+import com.github.laxika.magicalvibes.cards.b.BlazingArchon;
 import com.github.laxika.magicalvibes.cards.c.ChampionOfThePath;
 import com.github.laxika.magicalvibes.cards.c.CatharticReunion;
 import com.github.laxika.magicalvibes.cards.c.CradleClearcutter;
@@ -38,6 +39,7 @@ import com.github.laxika.magicalvibes.cards.c.CrypticCommand;
 import com.github.laxika.magicalvibes.cards.c.CostlyPlunder;
 import com.github.laxika.magicalvibes.cards.c.CurseOfEchoes;
 import com.github.laxika.magicalvibes.cards.c.Crawlspace;
+import com.github.laxika.magicalvibes.cards.c.CavernsOfDespair;
 import com.github.laxika.magicalvibes.cards.d.DampingSphere;
 import com.github.laxika.magicalvibes.cards.d.Dominate;
 import com.github.laxika.magicalvibes.cards.o.OverlaidTerrain;
@@ -54,6 +56,7 @@ import com.github.laxika.magicalvibes.cards.e.Evangelize;
 import com.github.laxika.magicalvibes.cards.f.FinalShowdown;
 import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.f.FieryJustice;
+import com.github.laxika.magicalvibes.cards.f.FloodtideSerpent;
 import com.github.laxika.magicalvibes.cards.f.FinaleOfPromise;
 import com.github.laxika.magicalvibes.cards.d.DefilerOfVigor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -76,6 +79,7 @@ import com.github.laxika.magicalvibes.cards.k.KjeldoranRoyalGuard;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.l.Lure;
 import com.github.laxika.magicalvibes.cards.k.KuldothaRebirth;
+import com.github.laxika.magicalvibes.cards.s.SilentArbiter;
 import com.github.laxika.magicalvibes.cards.s.Slagstorm;
 import com.github.laxika.magicalvibes.cards.s.SteelSabotage;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
@@ -1134,6 +1138,142 @@ class MediumAiDecisionEngineTest {
 
         assertThat(cyclops.isAttacking()).isTrue();
         assertThat(bears.isAttacking()).isTrue();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
+    }
+
+    @Test
+    @DisplayName("Medium AI keeps an attack-if-another-attacks declaration within Silent Arbiter's attacker cap")
+    void conditionalAttackRequirementRespectsSilentArbiter() {
+        gd.playerLifeTotals.put(human.getId(), 5);
+        harness.addToBattlefield(human, new SilentArbiter());
+        Permanent cyclops = harness.addToBattlefieldAndReturn(aiPlayer, new EkunduCyclops());
+        cyclops.setSummoningSick(false);
+        Permanent bears = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+        bears.setSummoningSick(false);
+
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.handleEvent(AiDecisionKind.ATTACKER_DECLARATION);
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(List.of(cyclops, bears)).filteredOn(Permanent::isAttacking).hasSize(1);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
+    }
+
+    @Test
+    @CardUsed({EkunduCyclops.class, GrizzlyBears.class, Errantry.class})
+    @DisplayName("Medium AI adds Ekundu Cyclops once a creature that can only attack alone leaves its declaration")
+    void conditionalAttackRequirementJoinsAfterLoneAttackerIsDropped() {
+        Permanent cyclops = harness.addToBattlefieldAndReturn(aiPlayer, new EkunduCyclops());
+        cyclops.setSummoningSick(false);
+        Permanent bears = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+        bears.setSummoningSick(false);
+        Permanent loner = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+        loner.setSummoningSick(false);
+        Permanent aura = harness.addToBattlefieldAndReturn(aiPlayer, new Errantry());
+        aura.setAttachedTo(loner.getId());
+        List<Permanent> battlefield = gd.playerBattlefields.get(aiPlayer.getId());
+
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.sendAttackerDeclaration(new DeclareAttackersRequest(
+                    List.of(battlefield.indexOf(bears), battlefield.indexOf(loner)), null));
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(cyclops.isAttackedThisTurn()).isTrue();
+        assertThat(bears.isAttackedThisTurn()).isTrue();
+        assertThat(loner.isAttackedThisTurn()).isFalse();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
+    }
+
+    @Test
+    @CardUsed({BlazingArchon.class, GideonJura.class, BerserkersOfBloodRidge.class, EkunduCyclops.class,
+            GrizzlyBears.class, Errantry.class})
+    @DisplayName("Medium AI sends Ekundu Cyclops at Gideon Jura when it joins attackers already sent there")
+    void conditionalAttackerJoiningRedirectedAttackersFindsItsOwnTarget() {
+        harness.addToBattlefield(human, new BlazingArchon());
+        Permanent gideon = harness.addToBattlefieldAndReturn(human, new GideonJura());
+        gideon.setCounterCount(CounterType.LOYALTY, 20);
+        Permanent berserkers = harness.addToBattlefieldAndReturn(aiPlayer, new BerserkersOfBloodRidge());
+        berserkers.setSummoningSick(false);
+        Permanent cyclops = harness.addToBattlefieldAndReturn(aiPlayer, new EkunduCyclops());
+        cyclops.setSummoningSick(false);
+        Permanent loner = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+        loner.setSummoningSick(false);
+        Permanent aura = harness.addToBattlefieldAndReturn(aiPlayer, new Errantry());
+        aura.setAttachedTo(loner.getId());
+        List<Permanent> battlefield = gd.playerBattlefields.get(aiPlayer.getId());
+
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.inMutationScope(() -> harness.getCombatAttackService().handleDeclareAttackersStep(gd));
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.sendAttackerDeclaration(new DeclareAttackersRequest(
+                    List.of(battlefield.indexOf(berserkers), battlefield.indexOf(loner)), null));
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(berserkers.isAttackedThisTurn()).isTrue();
+        assertThat(cyclops.isAttackedThisTurn()).isTrue();
+        assertThat(loner.isAttackedThisTurn()).isFalse();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
+    }
+
+    @Test
+    @CardUsed({CavernsOfDespair.class, EkunduCyclops.class, GrizzlyBears.class, FloodtideSerpent.class})
+    @DisplayName("Medium AI adds Ekundu Cyclops into the attacker slot an unpayable attack cost frees")
+    void conditionalAttackRequirementJoinsAfterUnpayableAttackerIsDropped() {
+        harness.addToBattlefield(human, new CavernsOfDespair());
+        Permanent cyclops = harness.addToBattlefieldAndReturn(aiPlayer, new EkunduCyclops());
+        cyclops.setSummoningSick(false);
+        Permanent bears = harness.addToBattlefieldAndReturn(aiPlayer, new GrizzlyBears());
+        bears.setSummoningSick(false);
+        Permanent serpent = harness.addToBattlefieldAndReturn(aiPlayer, new FloodtideSerpent());
+        serpent.setSummoningSick(false);
+        List<Permanent> battlefield = gd.playerBattlefields.get(aiPlayer.getId());
+
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+
+        FuzzLogWatcher watcher = FuzzLogWatcher.install();
+        try {
+            ai.sendAttackerDeclaration(new DeclareAttackersRequest(
+                    List.of(battlefield.indexOf(bears), battlefield.indexOf(serpent)), null));
+
+            assertThat(watcher.drainFailures()).isEmpty();
+        } finally {
+            watcher.uninstall();
+        }
+
+        assertThat(cyclops.isAttackedThisTurn()).isTrue();
+        assertThat(bears.isAttackedThisTurn()).isTrue();
+        assertThat(serpent.isAttackedThisTurn()).isFalse();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.AttackerDeclaration.class)).isNull();
     }
 

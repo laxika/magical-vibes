@@ -8,8 +8,10 @@ import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.cards.a.AngelicArbiter;
 import com.github.laxika.magicalvibes.cards.b.BerserkersOfBloodRidge;
 import com.github.laxika.magicalvibes.cards.b.Brainwash;
+import com.github.laxika.magicalvibes.cards.c.CavernsOfDespair;
 import com.github.laxika.magicalvibes.cards.d.DuelingGrounds;
 import com.github.laxika.magicalvibes.cards.e.Errantry;
+import com.github.laxika.magicalvibes.cards.c.Crawlspace;
 import com.github.laxika.magicalvibes.cards.e.EkunduCyclops;
 import com.github.laxika.magicalvibes.cards.e.ExaltedDragon;
 import com.github.laxika.magicalvibes.cards.f.FearOfMissingOut;
@@ -38,7 +40,9 @@ import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.SightlessBrawler;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
+import com.github.laxika.magicalvibes.cards.s.SilentArbiter;
 import com.github.laxika.magicalvibes.cards.t.TroveOfTemptation;
+import com.github.laxika.magicalvibes.cards.v.ViashinoBey;
 import com.github.laxika.magicalvibes.cards.v.ViashinoWarrior;
 import com.github.laxika.magicalvibes.cards.w.WindDrake;
 import com.github.laxika.magicalvibes.cards.w.WindbornMuse;
@@ -364,6 +368,106 @@ class CombatAttackServiceTest extends BaseCardTest {
             assertThat(service().getMustAttackAlongsideIndices(
                     gd, player1.getId(), attackable, List.of(index(unrelated))))
                     .isEmpty();
+        }
+
+        @Test
+        @CardUsed({SilentArbiter.class, EkunduCyclops.class, ViashinoWarrior.class})
+        @DisplayName("CR 508.1d: a conditional requirement adds no attacker once no more creatures may attack")
+        void conditionalRequirementRespectsAttackerCap() {
+            harness.addToBattlefield(player2, new SilentArbiter());
+            addCreatureReady(player1, new EkunduCyclops());
+            Permanent ally = addCreatureReady(player1, new ViashinoWarrior());
+
+            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
+
+            assertThat(service().getMustAttackAlongsideIndices(
+                    gd, player1.getId(), attackable, List.of(index(ally))))
+                    .isEmpty();
+        }
+
+        @Test
+        @CardUsed({CavernsOfDespair.class, ViashinoBey.class, ViashinoWarrior.class})
+        @DisplayName("CR 508.1d: a conditional requirement adds attackers only until the attacker cap is reached")
+        void conditionalRequirementFillsUpToAttackerCap() {
+            harness.addToBattlefield(player2, new CavernsOfDespair());
+            Permanent bey = addCreatureReady(player1, new ViashinoBey());
+            Permanent first = addCreatureReady(player1, new ViashinoWarrior());
+            addCreatureReady(player1, new ViashinoWarrior());
+
+            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
+
+            assertThat(service().getMustAttackAlongsideIndices(
+                    gd, player1.getId(), attackable, List.of(index(bey))))
+                    .containsExactly(index(first));
+        }
+
+        @Test
+        @CardUsed({ViashinoBey.class, GrizzlyBears.class, Errantry.class})
+        @DisplayName("CR 508.1d: a conditional requirement doesn't add a creature that can only attack alone")
+        void conditionalRequirementSkipsCreatureThatCanOnlyAttackAlone() {
+            Permanent bey = addCreatureReady(player1, new ViashinoBey());
+            Permanent loner = addCreatureReady(player1, new GrizzlyBears());
+            Permanent aura = harness.addToBattlefieldAndReturn(player1, new Errantry());
+            aura.setAttachedTo(loner.getId());
+            Permanent ally = addCreatureReady(player1, new GrizzlyBears());
+
+            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
+
+            assertThat(service().getMustAttackAlongsideIndices(
+                    gd, player1.getId(), attackable, List.of(index(bey))))
+                    .containsExactly(index(ally));
+        }
+
+        @Test
+        @CardUsed({Crawlspace.class, GideonJura.class, EkunduCyclops.class, GrizzlyBears.class})
+        @DisplayName("CR 508.1d: a conditional requirement counts only the attackers attacking Crawlspace's controller")
+        void conditionalRequirementCountsPlayerScopedCapByAttackTarget() {
+            harness.addToBattlefield(player2, new Crawlspace());
+            Permanent gideon = harness.addToBattlefieldAndReturn(player2, new GideonJura());
+            gideon.setCounterCount(CounterType.LOYALTY, 6);
+            Permanent cyclops = addCreatureReady(player1, new EkunduCyclops());
+            Permanent atGideon = addCreatureReady(player1, new GrizzlyBears());
+            Permanent atPlayer = addCreatureReady(player1, new GrizzlyBears());
+            List<Integer> declared = List.of(index(atGideon), index(atPlayer));
+
+            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
+
+            assertThat(service().getMustAttackAlongsideIndices(gd, player1.getId(), attackable, declared))
+                    .isEmpty();
+            assertThat(service().getMustAttackAlongsideIndices(gd, player1.getId(), attackable, declared,
+                    Map.of(index(atGideon), gideon.getId())))
+                    .containsExactly(index(cyclops));
+        }
+
+        @Test
+        @CardUsed({ViashinoBey.class, HollowWarrior.class, GrizzlyBears.class})
+        @DisplayName("CR 508.1d: a conditional requirement doesn't add a creature with a non-mana attack cost")
+        void conditionalRequirementSkipsCreatureWithNonManaAttackCost() {
+            Permanent bey = addCreatureReady(player1, new ViashinoBey());
+            addCreatureReady(player1, new HollowWarrior());
+            Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+
+            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
+
+            assertThat(service().getMustAttackAlongsideIndices(
+                    gd, player1.getId(), attackable, List.of(index(bey))))
+                    .containsExactly(index(bears));
+        }
+
+        @Test
+        @CardUsed({ViashinoBey.class, HollowWarrior.class, GrizzlyBears.class})
+        @DisplayName("CR 508.1d: Viashino Bey may attack without the creature whose attack would cost a tapped creature")
+        void conditionalRequirementDoesNotDemandANonManaAttackCost() {
+            Permanent bey = addCreatureReady(player1, new ViashinoBey());
+            Permanent warrior = addCreatureReady(player1, new HollowWarrior());
+            Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+            enterDeclareAttackers();
+
+            declare(List.of(index(bey), index(bears)));
+
+            assertThat(bey.isAttacking()).isTrue();
+            assertThat(bears.isAttacking()).isTrue();
+            assertThat(warrior.isAttacking()).isFalse();
         }
 
         @Test

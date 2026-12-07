@@ -36,32 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 72. The AI's must-attack-alongside hint ignores attacker-count caps
-
-**Status:** open · **Found:** 2026-11-19, closing the durations refactor
-
-**Failing tests:**
-- None yet. Add an AI test: Silent Arbiter (or another "no more than one creature can attack") with a conditional
-  "attacks if another creature attacks" requirement; the AI's declaration must be legal.
-
-**What the rules require.** CR 508.1d: the declaration must obey the maximum number of requirements that can be obeyed
-without disobeying a restriction. The engine's legality check searches for that maximum (`CombatAttackService`), but
-`CombatAttackService.getMustAttackAlongsideIndices`, which `AiDecisionEngine` uses to add required attackers, adds every
-creature a conditional requirement names without checking attacker caps, so the AI can propose an illegal declaration.
-
-**Why it's large.** The hint has to reuse the requirement search's restriction model (caps, taxes, alone/power
-restrictions) rather than a list of indices.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 72: make CombatAttackService.getMustAttackAlongsideIndices (used by
-AiDecisionEngine) respect attacker-count caps and the other restrictions the requirement search obeys (CR 508.1d,
-verify with get_rule). Add an AI test with Silent Arbiter and a conditional requirement. Don't commit until I say so.
-```
-
----
-
 ## 73. Attack and block requirement searches give up after 200,000 declarations
 
 **Status:** open · **Found:** 2026-11-19, closing the durations refactor

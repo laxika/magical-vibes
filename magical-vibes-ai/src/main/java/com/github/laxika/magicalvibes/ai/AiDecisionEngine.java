@@ -133,6 +133,13 @@ import java.util.stream.Collectors;
 @Slf4j
 public abstract class AiDecisionEngine {
 
+    /**
+     * How often {@link #legalizeAttackerDeclaration} reapplies conditional attack requirements to a trimmed
+     * declaration. Every board reaches a stable declaration within a couple of passes; the bound only guards against
+     * two steps that undo each other forever.
+     */
+    private static final int MAX_ATTACKER_DECLARATION_PASSES = 8;
+
     protected final UUID gameId;
     protected final Player aiPlayer;
     protected final GameRegistry gameRegistry;
@@ -1512,17 +1519,7 @@ public abstract class AiDecisionEngine {
 
     private DeclareAttackersRequest normalizeAttackerDeclaration(
             GameData gameData, DeclareAttackersRequest request) {
-        DeclareAttackersRequest requirementLegalRequest =
-                enforceAttackerDeclarationRequirements(gameData, request);
-        requirementLegalRequest = enforceConditionalAttackRequirements(gameData, requirementLegalRequest);
-        DeclareAttackersRequest targetLegalRequest = assignRequiredAttackTargets(gameData,
-                removeAttackersThatCannotAttackDefaultTarget(gameData, requirementLegalRequest));
-        DeclareAttackersRequest restrictionLegalRequest =
-                removeUnmetAttackRestrictions(gameData, targetLegalRequest);
-        DeclareAttackersRequest combatLimitLegalRequest =
-                capAttackersToCombatMaximum(gameData, restrictionLegalRequest);
-        combatLimitLegalRequest = removeUnmetAttackRestrictions(gameData, combatLimitLegalRequest);
-        combatLimitLegalRequest = fitAttackersToNonManaCosts(gameData, combatLimitLegalRequest);
+        DeclareAttackersRequest combatLimitLegalRequest = legalizeAttackerDeclaration(gameData, request);
         if (combatLimitLegalRequest.attackerIndices().isEmpty()
                 && combatAttackService.isOpponentForcedToAttack(
                         gameData, activeDecisionPlayerId(gameData))) {
@@ -1541,16 +1538,36 @@ public abstract class AiDecisionEngine {
             return new DeclareAttackersRequest(List.of(), null);
         }
 
-        DeclareAttackersRequest fallback = new DeclareAttackersRequest(allAttackable, null);
-        fallback = enforceAttackerDeclarationRequirements(gameData, fallback);
-        fallback = enforceConditionalAttackRequirements(gameData, fallback);
-        fallback = removeAttackersThatCannotAttackDefaultTarget(gameData, fallback);
-        fallback = assignRequiredAttackTargets(gameData, fallback);
-        fallback = removeUnmetAttackRestrictions(gameData, fallback);
-        fallback = capAttackersToCombatMaximum(gameData, fallback);
-        fallback = removeUnmetAttackRestrictions(gameData, fallback);
-        fallback = fitAttackersToNonManaCosts(gameData, fallback);
-        return fallback;
+        return legalizeAttackerDeclaration(gameData, new DeclareAttackersRequest(allAttackable, null));
+    }
+
+    /**
+     * Fits a candidate declaration to the engine's legality check: adds the required attackers, keeps only attack
+     * targets each attacker may attack, then drops attackers that break a restriction (CR 508.1c), exceed a limit on
+     * how many creatures attack, or whose non-mana attack costs can't be paid.
+     *
+     * <p>Whether a conditional "also attacks if able" requirement is obeyable depends on the final attackers, and
+     * dropping attackers can make room for a creature the requirement names — a creature that can only attack alone
+     * leaves, and the Ekundu Cyclops it was keeping out may now join. CR 508.1d would make the smaller declaration
+     * illegal without that creature, so the requirements are applied again to every trimmed declaration until it no
+     * longer changes.
+     */
+    private DeclareAttackersRequest legalizeAttackerDeclaration(
+            GameData gameData, DeclareAttackersRequest request) {
+        DeclareAttackersRequest legal = enforceAttackerDeclarationRequirements(gameData, request);
+        for (int pass = 0; pass < MAX_ATTACKER_DECLARATION_PASSES; pass++) {
+            DeclareAttackersRequest next = enforceConditionalAttackRequirements(gameData, legal);
+            next = assignRequiredAttackTargets(gameData, removeAttackersThatCannotAttackDefaultTarget(gameData, next));
+            next = removeUnmetAttackRestrictions(gameData, next);
+            next = capAttackersToCombatMaximum(gameData, next);
+            next = removeUnmetAttackRestrictions(gameData, next);
+            next = fitAttackersToNonManaCosts(gameData, next);
+            if (next.equals(legal)) {
+                break;
+            }
+            legal = next;
+        }
+        return legal;
     }
 
     /**
@@ -1626,8 +1643,12 @@ public abstract class AiDecisionEngine {
         UUID attackingPlayerId = activeDecisionPlayerId(gameData);
         List<Integer> attackableIndices = combatAttackService.getAttackableCreatureIndices(
                 gameData, attackingPlayerId);
+        Map<Integer, UUID> attackTargets = new HashMap<>();
+        if (request.attackTargets() != null) {
+            request.attackTargets().forEach((index, targetId) -> attackTargets.put(index, UUID.fromString(targetId)));
+        }
         List<Integer> requiredIndices = combatAttackService.getMustAttackAlongsideIndices(
-                gameData, attackingPlayerId, attackableIndices, request.attackerIndices());
+                gameData, attackingPlayerId, attackableIndices, request.attackerIndices(), attackTargets);
         if (requiredIndices.isEmpty()) {
             return request;
         }
@@ -1644,7 +1665,9 @@ public abstract class AiDecisionEngine {
      * The combat service exposes target-independent attackers for the declaration prompt, while
      * the AI's default request attacks the opponent. Remove optional creatures barred by a
      * defender-scoped restriction, while assigning a required creature to another legal target
-     * when the defending player is unavailable.
+     * when the defending player is unavailable. Attackers the request already points at a target
+     * keep it; only those left attacking the opponent by default are checked, so a creature a
+     * conditional requirement adds beside redirected attackers is checked too.
      */
     private DeclareAttackersRequest removeAttackersThatCannotAttackDefaultTarget(
             GameData gameData, DeclareAttackersRequest request) {
@@ -1653,8 +1676,8 @@ public abstract class AiDecisionEngine {
 
     private DeclareAttackersRequest removeAttackersThatCannotAttackDefaultTarget(
             GameData gameData, DeclareAttackersRequest request, Set<Integer> additionalRequiredIndices) {
-        if (request.attackerIndices().isEmpty()
-                || (request.attackTargets() != null && !request.attackTargets().isEmpty())) {
+        Map<Integer, String> assignedTargets = request.attackTargets() == null ? Map.of() : request.attackTargets();
+        if (request.attackerIndices().stream().allMatch(assignedTargets::containsKey)) {
             return request;
         }
 
@@ -1679,7 +1702,7 @@ public abstract class AiDecisionEngine {
         List<Integer> filtered = new ArrayList<>();
         Map<Integer, String> redirectedTargets = new LinkedHashMap<>();
         for (int attackerIndex : request.attackerIndices()) {
-            if (targetLegal.contains(attackerIndex)) {
+            if (assignedTargets.containsKey(attackerIndex) || targetLegal.contains(attackerIndex)) {
                 filtered.add(attackerIndex);
                 continue;
             }
@@ -1699,8 +1722,10 @@ public abstract class AiDecisionEngine {
         if (filtered.equals(request.attackerIndices()) && redirectedTargets.isEmpty()) {
             return request;
         }
-        return new DeclareAttackersRequest(filtered,
-                redirectedTargets.isEmpty() ? null : redirectedTargets, request.bands());
+        Map<Integer, String> targets = new LinkedHashMap<>(assignedTargets);
+        targets.keySet().retainAll(filtered);
+        targets.putAll(redirectedTargets);
+        return new DeclareAttackersRequest(filtered, targets.isEmpty() ? null : targets, request.bands());
     }
 
     /**

@@ -368,10 +368,32 @@ public class CombatAttackService {
      * ordinary "attacks each combat if able" requirements, these requirements only apply after
      * another creature has been selected for the same combat, including board-wide counter-bearer
      * requirements such as Magnetic Web.
+     *
+     * <p>CR 508.1d obeys these requirements only as far as no restriction is disobeyed, so a creature is added only
+     * when it can join the attackers gathered so far without breaking a restriction the legality check enforces —
+     * how many creatures may attack (Silent Arbiter), who can only attack alone, and who needs other attackers
+     * beside it — and without an attack cost of its own, mana or otherwise. Creatures are gathered until none more
+     * can join, so one added creature can satisfy another's restriction. Every declared attacker is taken to attack
+     * the defending player; {@link #getMustAttackAlongsideIndices(GameData, UUID, List, List, Map)} takes the
+     * declaration's own attack targets.
      */
     public List<Integer> getMustAttackAlongsideIndices(GameData gameData, UUID playerId,
                                                         List<Integer> attackableIndices,
                                                         List<Integer> declaredAttackerIndices) {
+        return getMustAttackAlongsideIndices(gameData, playerId, attackableIndices, declaredAttackerIndices, null);
+    }
+
+    /**
+     * The conditional attack requirements that apply to a candidate declaration whose attackers attack
+     * {@code attackTargets} (the defending player when an attacker has no entry, or when the map is {@code null}).
+     * A limit on how many creatures may attack one player (Crawlspace) counts only the attackers attacking that
+     * player, exactly as the legality check does; a creature the requirements add is taken to attack the defending
+     * player.
+     */
+    public List<Integer> getMustAttackAlongsideIndices(GameData gameData, UUID playerId,
+                                                        List<Integer> attackableIndices,
+                                                        List<Integer> declaredAttackerIndices,
+                                                        Map<Integer, UUID> attackTargets) {
         if (declaredAttackerIndices.isEmpty()) {
             return List.of();
         }
@@ -401,7 +423,9 @@ public class CombatAttackService {
                         continue;
                     }
                     if (attackTogetherRequires(gameData, battlefield.get(idx), requirement)
-                            && gameQueryService.getCreatureAttackTax(gameData, battlefield.get(idx)) == 0) {
+                            && !requiresNonManaAttackCost(gameData, playerId, battlefield.get(idx))
+                            && canAttackAlongside(gameData, playerId, battlefield, attackingIndices, attackTargets,
+                            idx)) {
                         mustAttack.add(idx);
                         attackingIndices.add(idx);
                         added = true;
@@ -1674,7 +1698,7 @@ public class CombatAttackService {
                 }
                 Permanent creature = battlefield.get(idx);
                 if (attackTogetherRequires(gameData, creature, requirement)
-                        && gameQueryService.getCreatureAttackTax(gameData, creature) == 0
+                        && !requiresNonManaAttackCost(gameData, playerId, creature)
                         && canAttackAlongside(gameData, playerId, battlefield, declaredAttackerIndices, attackTargets,
                         idx)) {
                     throw new IllegalStateException(FaceDownVisibility.publicName(gameData, creature)
