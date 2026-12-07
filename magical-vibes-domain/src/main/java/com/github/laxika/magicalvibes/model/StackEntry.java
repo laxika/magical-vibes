@@ -570,12 +570,13 @@ public class StackEntry {
      */
     @Setter private boolean awaitingProducedManaColor;
     /**
-     * Whether this triggered ability triggered while a mana ability resolved and waits in
-     * {@code GameData.pendingManaAbilityTriggers} with no mode or target chosen yet: those are chosen as it goes on
-     * the stack the next time a player would receive priority (CR 603.3, 603.3c, 603.3d), not while its trigger's
-     * mana is being produced, perhaps to pay for a spell.
+     * Whether this triggered ability waits off the stack with no mode or target chosen yet: those are chosen as it goes
+     * on the stack (CR 603.3, 603.3c, 603.3d). It triggered while a mana ability resolved and waits in
+     * {@code GameData.pendingManaAbilityTriggers}, not choosing while its trigger's mana is being produced, perhaps to
+     * pay for a spell; or it triggered while copies made together were being put on the stack and waits in
+     * {@code GameData.triggersHeldForCopies}, not choosing before the last of them is there.
      */
-    @Setter private boolean heldForManaAbility;
+    @Setter private boolean heldUnchosen;
     /**
      * The players who said yes to the "each player may" choice of this resolution ("each opponent who discarded their
      * hand this way"), set by that choice before its follow-up resolves.
@@ -1645,7 +1646,7 @@ public class StackEntry {
         this.onceEachTurnActionKey = source.onceEachTurnActionKey;
         this.giftAbility = source.giftAbility;
         this.awaitingProducedManaColor = source.awaitingProducedManaColor;
-        this.heldForManaAbility = source.heldForManaAbility;
+        this.heldUnchosen = source.heldUnchosen;
         this.acceptedPlayerIds = source.acceptedPlayerIds;
         this.modeChooserId = source.modeChooserId;
         this.counteredSpellControllerId = source.counteredSpellControllerId;

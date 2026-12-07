@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.a.AegisSculptor;
 import com.github.laxika.magicalvibes.cards.a.AshcoatBear;
+import com.github.laxika.magicalvibes.cards.s.StormKilnArtist;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -12,7 +15,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Grapeshot.class, AshcoatBear.class})
+@CardUsed({Grapeshot.class, AshcoatBear.class, StormKilnArtist.class, AegisSculptor.class})
 class GrapeshotTest extends BaseCardTest {
 
     @Test
@@ -121,6 +124,51 @@ class GrapeshotTest extends BaseCardTest {
         assertThat(findPermanent(player2, "Ashcoat Bear").getMarkedDamage()).isEqualTo(1);
         harness.assertLife(player2, 19);
         assertThat(gd.getTotalSpellsCastThisTurnCount()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Abilities the storm copies trigger go on the stack only once every copy's targets are decided")
+    void copyTriggersWaitForEveryCopy() {
+        gd.recordSpellCast(player1.getId(), new AshcoatBear());
+        gd.recordSpellCast(player2.getId(), new AshcoatBear());
+        castGrapeshot(player2.getId());
+        // Added after the cast, so only the copies trigger its "whenever you copy" ability.
+        harness.addToBattlefield(player1, new StormKilnArtist());
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, false);
+
+        // The first copy is on the stack, but its trigger waits for the second copy (CR 603.3).
+        assertThat(gd.stack).filteredOn(StackEntry::isCopy).hasSize(1);
+        assertThat(gd.stack).noneMatch(GrapeshotTest::isStormKilnArtistTrigger);
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stack).extracting(entry -> entry.isCopy() ? "copy"
+                        : isStormKilnArtistTrigger(entry) ? "trigger" : "original")
+                .containsExactly("original", "copy", "copy", "trigger", "trigger");
+    }
+
+    @Test
+    @DisplayName("Ward triggers from storm copies retargeted at a ward creature go on the stack above every copy")
+    void wardTriggersFromRetargetedCopiesWaitForEveryCopy() {
+        UUID sculptorId = harness.addToBattlefieldAndReturn(player2, new AegisSculptor()).getId();
+        gd.recordSpellCast(player1.getId(), new AshcoatBear());
+        gd.recordSpellCast(player2.getId(), new AshcoatBear());
+        castGrapeshot(player2.getId());
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, sculptorId);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, sculptorId);
+
+        assertThat(gd.stack).extracting(entry -> entry.isCopy() ? "copy"
+                        : entry.getCard().getName().equals("Aegis Sculptor") ? "ward" : "original")
+                .containsExactly("original", "copy", "copy", "ward", "ward");
+    }
+
+    private static boolean isStormKilnArtistTrigger(StackEntry entry) {
+        return entry.getCard().getName().equals("Storm-Kiln Artist");
     }
 
     private void castGrapeshot(UUID targetId) {

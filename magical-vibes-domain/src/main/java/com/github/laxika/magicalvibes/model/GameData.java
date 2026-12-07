@@ -131,7 +131,7 @@ public class GameData {
     private transient volatile BiConsumer<GameData, RulesEventBatch> rulesEventListener;
     /**
      * The engine's stack door for a triggered ability held in {@link #pendingManaAbilityTriggers} with its mode and
-     * targets unchosen ({@link StackEntry#isHeldForManaAbility()}): it chooses them as the ability goes on the stack
+     * targets unchosen ({@link StackEntry#isHeldUnchosen()}): it chooses them as the ability goes on the stack
      * (CR 603.3c, 603.3d). Set at game setup.
      */
     private transient volatile BiConsumer<GameData, StackEntry> heldTriggerDoor;
@@ -711,6 +711,14 @@ public class GameData {
      * abilities that have triggered but not yet left the stack ({@link #triggeredAbilitiesAwaitingStack}).
      */
     public final List<StackEntry> heldActivationTriggers = Collections.synchronizedList(new ArrayList<>());
+    /**
+     * Triggered abilities that triggered while copies made together were being put onto the stack
+     * ({@link #holdsTriggersForCopies}). No player receives priority between those copies, so these go on the stack
+     * together above the last of them ({@link #endCopyBatch}, CR 603.3), choosing their modes and targets then.
+     */
+    public final List<StackEntry> triggersHeldForCopies = Collections.synchronizedList(new ArrayList<>());
+    /** How many copy batches ({@link #beginCopyBatch}) are open now; scratch state of one synchronous action. */
+    private int copyBatchDepth;
 
     /**
      * Set while a multi-card discard cost is being paid one card at a time: the cards are put into the
@@ -744,7 +752,7 @@ public class GameData {
     /** CR 603.3 / 603.3d — depth counter for a mana ability being activated: its costs paid, its mana produced and
      *  its source tapped for mana. While it or {@link #manaAbilityResolutionDepth} is > 0, the engine's trigger
      *  door holds a triggered ability in {@link #pendingManaAbilityTriggers} with its mode and targets unchosen
-     *  ({@link StackEntry#isHeldForManaAbility()}), so no choice for it is asked while the mana is paid for a
+     *  ({@link StackEntry#isHeldUnchosen()}), so no choice for it is asked while the mana is paid for a
      *  spell; unlike the resolution depth, it doesn't reroute abilities that already made their choices.
      *  Incremented/decremented in a try/finally pair around the activation. */
     public int manaAbilityActivationDepth;
@@ -3877,7 +3885,7 @@ public class GameData {
     public synchronized long markGraveyardEntry(Card card) {
         long version = ++graveyardEntryVersion;
         graveyardEntryVersions.put(card.getId(), version);
-        java.util.stream.Stream.of(stack, pendingManaAbilityTriggers, suspendedZoneTriggers)
+        java.util.stream.Stream.of(stack, pendingManaAbilityTriggers, triggersHeldForCopies, suspendedZoneTriggers)
                 .flatMap(java.util.Collection::stream)
                 .filter(entry -> card.getId().equals(entry.getTriggeringCardId())
                         && entry.getTriggeringCardGraveyardEntryVersion() == -1L)
@@ -3889,7 +3897,7 @@ public class GameData {
     public synchronized void markUnattachedAuraPutIntoGraveyard(Permanent aura) {
         long version = graveyardEntryVersion(aura.getOriginalCard().getId());
         unattachedAuraGraveyardStays.put(aura.getId(), version);
-        java.util.stream.Stream.of(stack, pendingManaAbilityTriggers, suspendedZoneTriggers)
+        java.util.stream.Stream.of(stack, pendingManaAbilityTriggers, triggersHeldForCopies, suspendedZoneTriggers)
                 .flatMap(java.util.Collection::stream)
                 .filter(entry -> entry.isAwaitingSourceGraveyardEntry() && aura.getId().equals(awaitedAuraId(entry)))
                 .forEach(entry -> {
@@ -3924,7 +3932,7 @@ public class GameData {
      */
     public synchronized void stampGraveyardEntryOnPendingTriggers(UUID cardId) {
         long version = graveyardEntryVersion(cardId);
-        java.util.stream.Stream.of(stack, pendingManaAbilityTriggers, suspendedZoneTriggers)
+        java.util.stream.Stream.of(stack, pendingManaAbilityTriggers, triggersHeldForCopies, suspendedZoneTriggers)
                 .flatMap(java.util.Collection::stream)
                 .filter(entry -> cardId.equals(entry.getTriggeringCardId())
                         && entry.getTriggeringCardGraveyardEntryVersion() == -1L)
@@ -4119,7 +4127,7 @@ public class GameData {
     private void notifyCardsExiled(Card card, boolean faceDown) {
         if (card != null) {
             long version = exileEntryVersions.merge(card.getId(), 1L, Long::sum);
-            java.util.stream.Stream.of(stack, pendingManaAbilityTriggers, suspendedZoneTriggers)
+            java.util.stream.Stream.of(stack, pendingManaAbilityTriggers, triggersHeldForCopies, suspendedZoneTriggers)
                     .flatMap(java.util.Collection::stream)
                     .filter(entry -> card.getId().equals(entry.getTriggeringCardId())
                             && entry.getTriggeringCardExileEntryVersion() == -1L
@@ -6334,9 +6342,59 @@ public class GameData {
             for (int i = 1; i < activeTriggeredAbilityCopies; i++) {
                 pendingManaAbilityTriggers.add(entry.copyForNewStackObject());
             }
+        } else if (holdsTriggersForCopies()) {
+            triggersHeldForCopies.add(entry);
+            for (int i = 1; i < activeTriggeredAbilityCopies; i++) {
+                triggersHeldForCopies.add(entry.copyForNewStackObject());
+            }
         } else {
             stack.add(entry);
         }
+    }
+
+    /**
+     * Whether a triggered ability that triggers now waits in {@link #triggersHeldForCopies}: copies made together are
+     * still being put onto the stack, in an open copy batch ({@link #beginCopyBatch}) or staged while their new targets
+     * are chosen ({@link #stagedCopies}).
+     */
+    public boolean holdsTriggersForCopies() {
+        return copyBatchDepth > 0 || !stagedCopies.isEmpty();
+    }
+
+    /**
+     * Opens a copy batch: the copies one effect makes go onto the stack one after another with no player receiving
+     * priority in between, so every ability they trigger (a "whenever you copy a spell" ability, ward) is held until
+     * the last of them is on the stack (CR 603.3). Batches nest; {@link #endCopyBatch} closes it.
+     */
+    public void beginCopyBatch() {
+        copyBatchDepth++;
+    }
+
+    /** Runs {@code makeCopies}, which makes copies together, in a copy batch ({@link #beginCopyBatch}). */
+    public void inCopyBatch(Runnable makeCopies) {
+        beginCopyBatch();
+        try {
+            makeCopies.run();
+        } finally {
+            endCopyBatch();
+        }
+    }
+
+    /**
+     * Closes a copy batch. Once no batch is open and no copy is staged, the held triggered abilities go on the stack
+     * in the order they triggered, choosing their modes and targets now ({@link #putManaAbilityTriggersOnStack}); their
+     * controllers then order them (CR 603.3b).
+     */
+    public void endCopyBatch() {
+        if (copyBatchDepth > 0) {
+            copyBatchDepth--;
+        }
+        if (holdsTriggersForCopies() || triggersHeldForCopies.isEmpty()) {
+            return;
+        }
+        List<StackEntry> held = List.copyOf(triggersHeldForCopies);
+        triggersHeldForCopies.clear();
+        putManaAbilityTriggersOnStack(held);
     }
 
     /**
@@ -7892,7 +7950,8 @@ public class GameData {
 
     /**
      * The triggered abilities that have triggered but wait to be put on the stack: those of mana abilities, of a
-     * spell's or an ability's costs, and those an activation holds until its ability is on the stack (CR 603.3). A
+     * spell's or an ability's costs, those an activation holds until its ability is on the stack, and those held until
+     * copies made together are all on it (CR 603.3). A
      * state-based action that spares the source of an ability that "has triggered but not yet left the stack" (a
      * Siege's defeat, CR 704.5v) reads them as well as the stack.
      */
@@ -7901,6 +7960,7 @@ public class GameData {
         awaiting.addAll(pendingSpellCastCostTriggers);
         awaiting.addAll(pendingActivatedAbilityCostTriggers);
         awaiting.addAll(heldActivationTriggers);
+        awaiting.addAll(triggersHeldForCopies);
         return awaiting;
     }
 
@@ -8275,15 +8335,15 @@ public class GameData {
     }
 
     /**
-     * Puts {@code entries}, triggered abilities taken out of {@link #pendingManaAbilityTriggers}, on the stack in
-     * order, the next time a player would receive priority (CR 603.3). One held as it triggered while a mana ability
-     * resolved goes through the held-trigger door, which chooses its mode and targets as it goes there and removes it
+     * Puts {@code entries}, triggered abilities taken out of {@link #pendingManaAbilityTriggers} or
+     * {@link #triggersHeldForCopies}, on the stack in order, the next time a player would receive priority
+     * (CR 603.3). One held unchosen as it triggered ({@link StackEntry#isHeldUnchosen()}) goes through the held-trigger door, which chooses its mode and targets as it goes there and removes it
      * with no legal choice (CR 603.3c, 603.3d); a choice it needs is queued, and the ability reaches the stack once
      * it is answered. Any other ability chose what it needed as it triggered and goes on the stack as it is.
      */
     public void putManaAbilityTriggersOnStack(List<StackEntry> entries) {
         for (StackEntry entry : List.copyOf(entries)) {
-            if (!entry.isHeldForManaAbility()) {
+            if (!entry.isHeldUnchosen()) {
                 stack.add(entry);
                 continue;
             }
@@ -10796,6 +10856,7 @@ public class GameData {
         this.pendingSpellCastCostTriggers.forEach(se -> copy.pendingSpellCastCostTriggers.add(new StackEntry(se)));
         this.pendingActivatedAbilityCostTriggers.forEach(se -> copy.pendingActivatedAbilityCostTriggers.add(new StackEntry(se)));
         this.heldActivationTriggers.forEach(se -> copy.heldActivationTriggers.add(new StackEntry(se)));
+        this.triggersHeldForCopies.forEach(se -> copy.triggersHeldForCopies.add(new StackEntry(se)));
         copy.pendingActivationCostSacrificeIds.addAll(this.pendingActivationCostSacrificeIds);
 
         // --- InteractionState ---
@@ -11313,6 +11374,7 @@ public class GameData {
         copy.playersWhoInvestigatedThisTurn.addAll(this.playersWhoInvestigatedThisTurn);
         copy.manaAbilityResolutionDepth = this.manaAbilityResolutionDepth;
         copy.manaAbilityActivationDepth = this.manaAbilityActivationDepth;
+        copy.copyBatchDepth = this.copyBatchDepth;
         copy.activeTriggeredAbilityCopies = this.activeTriggeredAbilityCopies;
         this.permanentTypesCastFromGraveyardThisTurn.forEach((k, v) ->
                 copy.permanentTypesCastFromGraveyardThisTurn.put(k, new HashSet<>(v)));

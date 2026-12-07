@@ -79,9 +79,11 @@ public class CopyControllerCastSpellEffectHandler implements NormalEffectHandler
         }
         boolean singleCopy = requestedCopies <= 1;
         int copyCount = singleCopy ? 1 : copySupport.adjustedSpellCopyCount(gameData, castingPlayerId, requestedCopies);
-        for (int copyIndex = 0; copyIndex < copyCount; copyIndex++) {
-            createCopy(gameData, entry, e, spellSnapshot, castingPlayerId, spellCard, singleCopy);
-        }
+        gameData.inCopyBatch(() -> {
+            for (int copyIndex = 0; copyIndex < copyCount; copyIndex++) {
+                createCopy(gameData, entry, e, spellSnapshot, castingPlayerId, spellCard, singleCopy);
+            }
+        });
     }
 
     /**

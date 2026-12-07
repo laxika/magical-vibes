@@ -9,40 +9,6 @@ Remove an entry once the feature has landed and its tests pass.
 
 ---
 
-## 68. Triggers from a committed copy are placed between copies created together
-
-**Status:** open · **Found:** 2026-10-28, copy-spell staging fix (C batch)
-
-**Failing tests:**
-- None yet. Add one with storm (or another multi-copy effect) plus a "whenever you copy a spell" or ward
-  trigger, checking that all copies are on the stack before any of those triggers.
-
-**What the rules require.** CR 603.3: a triggered ability is put on the stack "the next time a player would
-receive priority." When one effect creates several copies, no player receives priority between them, so
-every copy should be on the stack before any trigger they caused, and those triggers then go on top, in
-APNAP order (CR 603.3b). `CopySupport.commitDecidedStagedCopies` (and the immediate `addCopyToStack` path)
-calls `checkSpellCopyTriggers` and `checkBecomesTargetOfSpellTriggers` (`checkBecomesTargetOfAbilityTriggers`
-for an ability copy) per copy. Any trigger those checks
-put onto the stack right away can end up between copies. The pre-staging code did the same per copy.
-
-**Why it's large.** The fix is to queue those triggers as pending until the batch of copies is committed,
-then stack them together. That touches how the copy and becomes-target trigger collectors push entries,
-and those collectors are shared with ordinary spell casting.
-
-**Prompt to start it:**
-
-```
-In magical-vibes, make the triggers caused by copying spells (checkSpellCopyTriggers and
-checkBecomesTargetOfSpellTriggers called from CopySupport.addCopyToStack and commitDecidedStagedCopies)
-wait until all copies made by the same effect are on the stack, then go on the stack together in APNAP
-order (CR 603.3 / 603.3b; verify with get_rule). First write a failing test (e.g. Grapeshot or another
-storm card with a "whenever you copy a spell" permanent or a ward target) showing a trigger landing
-between copies. Keep ordinary cast-time trigger behavior unchanged; run the copy-card and storm
-regression tests one class at a time.
-```
-
----
-
 ## 69. The frontend can't activate an "any player may activate" ability on another player's permanent
 
 **Status:** open (backend done 2026-10-30) · **Found:** 2026-10-28, F-card test batch

@@ -479,7 +479,7 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
 - An ability that triggers while a mana ability is activated or resolves (`manaAbilityActivationDepth`, set around
   `ActivatedAbilityExecutionService.completeActivationAfterCosts` of a mana ability, the direct tap path and Piracy's
   foreign tap; `manaAbilityResolutionDepth`) is held unchosen in `pendingManaAbilityTriggers`
-  (`StackEntry.heldForManaAbility`): Sanguine Bond on Pristine Talisman's life gain, Disciple of the Vault on an
+  (`StackEntry.heldUnchosen`, also used for `triggersHeldForCopies`, see casting-stack.md): Sanguine Bond on Pristine Talisman's life gain, Disciple of the Vault on an
   artifact sacrificed for mana. No prompt opens while mana is paid for a spell (CR 601.2g, 605.3a). Every flush site
   hands the queue to `GameData.putManaAbilityTriggersOnStack`: a held entry goes through the game's held-trigger door
   (`RulesEventPipeline.putHeld` → `putHeld`, set at setup), which chooses its mode and targets as it goes on the

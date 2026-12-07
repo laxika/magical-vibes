@@ -138,9 +138,17 @@ public class CopySupport {
      * <p>A staged copy is found through {@link #findStagedOrStackEntry}; code that changes its targets fires no
      * becomes-the-target trigger for it ({@link #isStagedCopy}), because the commit fires them for the final
      * targets. A "choose new targets" prompt is never queued for a copy that is already on the stack.</p>
+     *
+     * <p>The copy and its extra copies are one copy batch ({@link GameData#inCopyBatch}): what they trigger goes on
+     * the stack above all of them. An effect making several copies wraps them all in one batch.</p>
      */
     public void addCopyToStack(GameData gameData, StackEntry copyEntry, boolean applySpellCopyReplacement,
                                PendingMayAbility retargetPrompt) {
+        gameData.inCopyBatch(() -> addCopiesToStack(gameData, copyEntry, applySpellCopyReplacement, retargetPrompt));
+    }
+
+    private void addCopiesToStack(GameData gameData, StackEntry copyEntry, boolean applySpellCopyReplacement,
+                                  PendingMayAbility retargetPrompt) {
         if (retargetPrompt != null) {
             stageCopy(gameData, copyEntry, retargetPrompt);
         } else {
@@ -168,7 +176,7 @@ public class CopySupport {
                                     + extraCopy.getCard().getName() + "?",
                             extraCopyCard.getId())
                     : null;
-            addCopyToStack(gameData, extraCopy, false, extraPrompt);
+            addCopiesToStack(gameData, extraCopy, false, extraPrompt);
         }
     }
 
@@ -245,10 +253,17 @@ public class CopySupport {
      * Puts staged spell and ability copies whose targets are decided onto the stack, in creation order,
      * stopping at the first copy whose prompt or per-target choice is still pending. Each copy enters the
      * stack once, with its final targets (CR 707.10c); only then do "whenever you copy a spell" triggers and
-     * the becomes-the-target triggers of its final targets (such as ward, CR 702.21a) happen. Called from the
-     * input-completion epilogue, so every way a retarget decision can end commits through here.
+     * the becomes-the-target triggers of its final targets (such as ward, CR 702.21a) happen. Those abilities, and
+     * any other that triggers while copies are staged, wait until the last copy is committed and then go on the
+     * stack together above every copy, as no player receives priority in between (CR 603.3,
+     * {@link GameData#holdsTriggersForCopies}). Called from the input-completion epilogue, so every way a retarget
+     * decision can end commits through here.
      */
     public void commitDecidedStagedCopies(GameData gameData) {
+        gameData.inCopyBatch(() -> commitDecidedCopies(gameData));
+    }
+
+    private void commitDecidedCopies(GameData gameData) {
         while (!gameData.stagedCopies.isEmpty()) {
             StackEntry next = gameData.stagedCopies.getFirst();
             UUID copyId = next.getTargetableId();
@@ -313,6 +328,10 @@ public class CopySupport {
         }
         List<DeferredSpellCopy> deferred = new ArrayList<>(gameData.deferredGraveyardCastCopies);
         gameData.deferredGraveyardCastCopies.clear();
+        gameData.inCopyBatch(() -> createDeferredGraveyardCastCopies(gameData, deferred));
+    }
+
+    private void createDeferredGraveyardCastCopies(GameData gameData, List<DeferredSpellCopy> deferred) {
         for (DeferredSpellCopy pending : deferred) {
             int copyCount = adjustedSpellCopyCount(gameData, pending.controllerId(), pending.requestedCopies());
             for (int i = 0; i < copyCount; i++) {

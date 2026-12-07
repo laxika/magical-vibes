@@ -2498,7 +2498,7 @@ public class GameService {
      * receives priority (CR 117.3c, 603.3), and begins the choice of a held one's target as it goes there (CR 603.3d).
      */
     private void putManaAbilityTriggersOnStack(GameData gameData, List<StackEntry> deferred) {
-        boolean anyHeld = deferred.stream().anyMatch(StackEntry::isHeldForManaAbility);
+        boolean anyHeld = deferred.stream().anyMatch(StackEntry::isHeldUnchosen);
         gameData.putManaAbilityTriggersOnStack(deferred);
         gameData.priorityPassedBy.clear();
         if (anyHeld) {

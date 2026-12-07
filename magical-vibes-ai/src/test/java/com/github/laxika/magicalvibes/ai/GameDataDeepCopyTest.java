@@ -354,6 +354,21 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps the abilities held until copies made together are on the stack, in an independent list")
+    void deepCopyKeepsTriggersHeldForCopies() {
+        StackEntry held = new StackEntry(StackEntryType.SORCERY_SPELL, new GrizzlyBears(),
+                player1.getId(), "Held", List.of());
+        gd.triggersHeldForCopies.add(held);
+        gd.beginCopyBatch();
+
+        GameData copy = gd.simulationCopy();
+        copy.triggersHeldForCopies.clear();
+
+        assertThat(copy.holdsTriggersForCopies()).isTrue();
+        assertThat(gd.triggersHeldForCopies).containsExactly(held);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps an entry batch's waiting as-enters choices in an independent list")
     void deepCopyKeepsEntryBatchAsEntersQueue() {
         java.util.UUID waiting = java.util.UUID.randomUUID();

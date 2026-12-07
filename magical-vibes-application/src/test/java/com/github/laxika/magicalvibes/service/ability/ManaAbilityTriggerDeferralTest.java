@@ -533,7 +533,7 @@ class ManaAbilityTriggerDeferralTest extends BaseCardTest {
             harness.activateAbilityToPayFor(player2, 0, ManaPaymentIntent.forCast(0, 0));
 
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
-            assertThat(gd.pendingManaAbilityTriggers.getFirst().isHeldForManaAbility()).isTrue();
+            assertThat(gd.pendingManaAbilityTriggers.getFirst().isHeldUnchosen()).isTrue();
         }
 
         @Test
@@ -613,7 +613,7 @@ class ManaAbilityTriggerDeferralTest extends BaseCardTest {
             assertThat(gd.stack).isEmpty();
             assertThat(gd.pendingManaAbilityTriggers)
                     .anyMatch(entry -> entry.getCard().getName().equals("Disciple of the Vault")
-                            && entry.isHeldForManaAbility());
+                            && entry.isHeldUnchosen());
 
             harness.castSorcery(player2, 0, 0);
 

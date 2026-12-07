@@ -76,9 +76,12 @@ public class CopySpellEffectHandler implements NormalEffectHandlerBean {
                 ? targetEntry.getControllerId()
                 : entry.getControllerId();
         int copyCount = copyEffect.copies() <= 1 ? 1 : copySupport.adjustedSpellCopyCount(gameData, copyControllerId, copyEffect.copies());
-        for (int copyIndex = 0; copyIndex < copyCount; copyIndex++) {
-            createCopy(gameData, entry, copyEffect, targetEntry, copyControllerId);
-        }
+        StackEntry copied = targetEntry;
+        gameData.inCopyBatch(() -> {
+            for (int copyIndex = 0; copyIndex < copyCount; copyIndex++) {
+                createCopy(gameData, entry, copyEffect, copied, copyControllerId);
+            }
+        });
     }
 
     private void createCopy(GameData gameData, StackEntry entry, CopySpellEffect copyEffect,

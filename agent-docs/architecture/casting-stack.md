@@ -127,6 +127,11 @@ A spell or ability copy with a retarget prompt waits in `GameData.stagedCopies`;
 Owner: `CopySupport` (`addCopyToStack`, `commitDecidedStagedCopies`).
 Why: ward sees only the final targets.
 
+### Copies made together are all on the stack before anything they trigger (CR 603.3)
+An effect making several copies wraps them in `GameData.inCopyBatch`; while a batch is open or a copy is staged, the stack door holds new triggers unchosen in `triggersHeldForCopies` and `endCopyBatch` puts them on above the last copy.
+Owner: `GameData` (`holdsTriggersForCopies`, `endCopyBatch`), `TriggeredAbilityStackService.put`.
+Why: no player receives priority between the copies, so no trigger may land between them.
+
 ### New targets for a target-group spell are judged per position (CR 115.7d, 115.7a, 115.3)
 A changed target is judged at its own position; the list only by the constraints between positions, and only once something changed. Each step carries the targets its sequence started with (`startTargets` on `PsychicBattleRetargetEffect`, `PermanentChoiceContext.PsychicBattleRetarget` and `SpellRetarget`); pass `null` only when the step starts the sequence. A pairwise constraint (shared or different types, names, mana values, toughness, controllers, or each later target against the first) is held only in pairs with a changed target, so unchanged targets may stay beside each other even when they already clash; quotas, totals and "for each opponent" coverage are judged on the whole list (`MultiSpellTargetLegality.allowsChanged`). A target must change when an earlier change took it or broke a constraint only its change can meet. "Change the targets" changes every target or none (`collectAllChangeAlternatives`). A copy's card keeps the constraint (`Card.copyTargetingFrom`, CR 707.2).
 Owner: `PsychicBattleSupport` (`GroupRetarget`), `TargetLegalityService.multiSpellTargetLegality`.

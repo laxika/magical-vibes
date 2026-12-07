@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.c.Cancel;
+import com.github.laxika.magicalvibes.cards.s.StormKilnArtist;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -17,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({EmptyTheWarrens.class, Cancel.class})
+@CardUsed({EmptyTheWarrens.class, Cancel.class, StormKilnArtist.class})
 class EmptyTheWarrensTest extends BaseCardTest {
 
     @Test
@@ -98,6 +99,23 @@ class EmptyTheWarrensTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Goblin")).hasSize(12);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
+    }
+
+    @Test
+    @DisplayName("Abilities the storm copies trigger go on the stack only once every copy is on it")
+    void copyTriggersGoAboveEveryCopy() {
+        gd.recordSpellCast(player1.getId(), new EmptyTheWarrens());
+        gd.recordSpellCast(player2.getId(), new EmptyTheWarrens());
+        castEmptyTheWarrens();
+        // Added after the cast, so only the copies trigger its "whenever you copy" ability.
+        harness.addToBattlefield(player1, new StormKilnArtist());
+
+        harness.passBothPriorities();
+
+        // No player receives priority between the copies (CR 603.3).
+        assertThat(gd.stack).extracting(entry -> entry.isCopy() ? "copy"
+                        : entry.getCard().getName().equals("Storm-Kiln Artist") ? "trigger" : "original")
+                .containsExactly("original", "copy", "copy", "trigger", "trigger");
     }
 
     private void castEmptyTheWarrens() {

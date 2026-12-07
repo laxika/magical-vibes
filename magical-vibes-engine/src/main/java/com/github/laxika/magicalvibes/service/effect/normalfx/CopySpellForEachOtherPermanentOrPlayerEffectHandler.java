@@ -75,33 +75,35 @@ public class CopySpellForEachOtherPermanentOrPlayerEffectHandler implements Norm
 
         UUID copyControllerId = triggeringSpellCopy ? targetEntry.getControllerId() : entry.getControllerId();
 
-        for (TargetCopy target : targets) {
-            Card copyCard = spellCard == null ? null : copySupport.createCopyCard(spellCard);
-            StackEntry copyEntry;
-            if (!targetEntry.getDamageAssignments().isEmpty()) {
-                copyEntry = copySupport.createCopyStackEntry(targetEntry, copyCard, copyControllerId, target.id(),
-                        Map.of(target.id(), totalDamage(targetEntry)), List.of(target.id()));
-            } else if (targetEntry.getTargetIds().size() > 1) {
-                copyEntry = copySupport.createCopyStackEntry(targetEntry, copyCard, copyControllerId, target.id(),
-                        Map.of(), new ArrayList<>(Collections.nCopies(targetEntry.getTargetIds().size(), target.id())));
-            } else {
-                copyEntry = copySupport.createCopyStackEntry(
-                        targetEntry, copyCard, copyControllerId, target.id(), target.zone());
-            }
-            if (isAbility(targetEntry)) {
-                copyEntry.setTargetFilter(targetEntry.getTargetFilter());
-                copyEntry.setTargetFilters(targetEntry.getTargetFilters());
-                copyEntry.setMultiTargetConstraint(targetEntry.getMultiTargetConstraint());
-            }
-            copySupport.addCopyToStack(gameData, copyEntry);
+        gameData.inCopyBatch(() -> {
+            for (TargetCopy target : targets) {
+                Card copyCard = spellCard == null ? null : copySupport.createCopyCard(spellCard);
+                StackEntry copyEntry;
+                if (!targetEntry.getDamageAssignments().isEmpty()) {
+                    copyEntry = copySupport.createCopyStackEntry(targetEntry, copyCard, copyControllerId, target.id(),
+                            Map.of(target.id(), totalDamage(targetEntry)), List.of(target.id()));
+                } else if (targetEntry.getTargetIds().size() > 1) {
+                    copyEntry = copySupport.createCopyStackEntry(targetEntry, copyCard, copyControllerId, target.id(),
+                            Map.of(), new ArrayList<>(Collections.nCopies(targetEntry.getTargetIds().size(), target.id())));
+                } else {
+                    copyEntry = copySupport.createCopyStackEntry(
+                            targetEntry, copyCard, copyControllerId, target.id(), target.zone());
+                }
+                if (isAbility(targetEntry)) {
+                    copyEntry.setTargetFilter(targetEntry.getTargetFilter());
+                    copyEntry.setTargetFilters(targetEntry.getTargetFilters());
+                    copyEntry.setMultiTargetConstraint(targetEntry.getMultiTargetConstraint());
+                }
+                copySupport.addCopyToStack(gameData, copyEntry);
 
-            if (spellCard != null) {
-                gameLogService.append(gameData, GameLog.textCardText("A copy of ", spellCard, " is created."));
-            } else {
-                gameLogService.append(gameData, GameLog.text("A copy of "
-                    + FaceDownVisibility.descriptionShownTo(gameData, targetEntry, null) + " is created."));
+                if (spellCard != null) {
+                    gameLogService.append(gameData, GameLog.textCardText("A copy of ", spellCard, " is created."));
+                } else {
+                    gameLogService.append(gameData, GameLog.text("A copy of "
+                        + FaceDownVisibility.descriptionShownTo(gameData, targetEntry, null) + " is created."));
+                }
             }
-        }
+        });
     }
 
     private List<TargetCopy> legalTargets(GameData gameData, StackEntry targetEntry,

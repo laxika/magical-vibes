@@ -106,10 +106,12 @@ public class CopyTriggeringSpellEffectHandler implements NormalEffectHandlerBean
         entry.recordStep(StepKind.COPY_SPELL, StepOutcome.ofObjects(List.of(spell.getTargetableId()), List.of()));
         // The shared copy machinery makes each copier's copies, with the effect's modifications, and offers the
         // new-target choice; copies made in APNAP order are decided and put on the stack in that order.
-        for (UUID copierId : copierIds) {
-            copyControllerCastSpellEffectHandler.resolve(gameData, entry,
-                    controllerCopy(triggeringSpellEffect, spell, copierId));
-        }
+        gameData.inCopyBatch(() -> {
+            for (UUID copierId : copierIds) {
+                copyControllerCastSpellEffectHandler.resolve(gameData, entry,
+                        controllerCopy(triggeringSpellEffect, spell, copierId));
+            }
+        });
     }
 
     private static CopyControllerCastSpellEffect controllerCopy(CopyTriggeringSpellEffect e, StackEntry spell,
@@ -174,18 +176,21 @@ public class CopyTriggeringSpellEffectHandler implements NormalEffectHandlerBean
         boolean token = effect.tokenCopy() || effect.permanentSpellToken() && isPermanentSpell(spell.getEntryType());
         int dividedDamage = spell.getDamageAssignments().values().stream().mapToInt(Integer::intValue).sum();
         List<StackEntry> copies = new ArrayList<>();
-        for (Permanent target : targets) {
-            Card copyCard = token ? copySupport.createTokenCopyCard(spellCard) : copySupport.createCopyCard(spellCard);
-            UUID targetId = target.getId();
-            StackEntry copyEntry = copySupport.createCopyStackEntry(spell, copyCard, copierId, targetId,
-                    spell.getDamageAssignments().isEmpty() ? Map.of() : Map.of(targetId, dividedDamage),
-                    new ArrayList<>(Collections.nCopies(spell.getDeclaredTargetIds().size(), targetId)));
-            copySupport.addCopyToStack(gameData, copyEntry);
-            copies.add(copyEntry);
-            gameLogService.append(gameData, GameLog.builder()
-                    .text("A copy of ").card(spellCard)
-                    .text(" is created targeting ").card(target.getCard()).text(".").build());
-        }
+        gameData.inCopyBatch(() -> {
+            for (Permanent target : targets) {
+                Card copyCard = token ? copySupport.createTokenCopyCard(spellCard)
+                        : copySupport.createCopyCard(spellCard);
+                UUID targetId = target.getId();
+                StackEntry copyEntry = copySupport.createCopyStackEntry(spell, copyCard, copierId, targetId,
+                        spell.getDamageAssignments().isEmpty() ? Map.of() : Map.of(targetId, dividedDamage),
+                        new ArrayList<>(Collections.nCopies(spell.getDeclaredTargetIds().size(), targetId)));
+                copySupport.addCopyToStack(gameData, copyEntry);
+                copies.add(copyEntry);
+                gameLogService.append(gameData, GameLog.builder()
+                        .text("A copy of ").card(spellCard)
+                        .text(" is created targeting ").card(target.getCard()).text(".").build());
+            }
+        });
         log.info("Game {} - {} copies of {} created, one targeting each of {} permanents",
                 gameData.id, targets.size(), spellCard.getName(), targets.size());
         if (copies.size() > 1 && !gameData.playersAutoOrderingTriggers.contains(copierId)) {

@@ -1142,7 +1142,7 @@ public class ActivatedAbilityExecutionService {
         // Flush any deferred mana-ability triggers (e.g. from mana abilities activated
         // earlier to pay for this ability) — they go on top per CR 603.3.
         boolean heldManaAbilityTriggers = gameData.pendingManaAbilityTriggers.stream()
-                .anyMatch(StackEntry::isHeldForManaAbility);
+                .anyMatch(StackEntry::isHeldUnchosen);
         if (!gameData.pendingManaAbilityTriggers.isEmpty()) {
             List<StackEntry> deferred = List.copyOf(gameData.pendingManaAbilityTriggers);
             gameData.pendingManaAbilityTriggers.clear();
