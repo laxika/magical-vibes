@@ -3,9 +3,11 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.a.AbundantGrowth;
 import com.github.laxika.magicalvibes.cards.b.Boomerang;
 import com.github.laxika.magicalvibes.cards.f.FlickerOfFate;
+import com.github.laxika.magicalvibes.cards.g.GodsWilling;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyStrength;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -186,6 +188,28 @@ class StormHeraldTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, findPermanent(player1, "Storm Herald").getId());
 
         harness.assertInHand(player1, "Storm Herald");
+        harness.assertNotOnBattlefield(player1, "Holy Strength");
+        harness.assertNotInGraveyard(player1, "Holy Strength");
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .anyMatch(card -> card.getId().equals(holyStrength.getId()));
+    }
+
+    @Test
+    @DisplayName("A returned Aura that becomes illegally attached is exiled instead of put into the graveyard")
+    void returnedAuraIllegallyAttachedIsExiled() {
+        HolyStrength holyStrength = new HolyStrength();
+        castStormHerald(List.of(holyStrength));
+        harness.handleMultipleCardsChosen(player1, List.of(holyStrength.getId()));
+        Permanent herald = findPermanent(player1, "Storm Herald");
+        harness.assertOnBattlefield(player1, "Holy Strength");
+        harness.setHand(player1, List.of(new GodsWilling()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castAndResolveInstant(player1, 0, herald.getId());
+        harness.handleListChoice(player1, "WHITE");
+        harness.getGameService().handleInteractionAnswer(
+                gd, player1, new InteractionAnswer.ScryOrder(List.of(0), List.of()));
+
         harness.assertNotOnBattlefield(player1, "Holy Strength");
         harness.assertNotInGraveyard(player1, "Holy Strength");
         assertThat(gd.getPlayerExiledCards(player1.getId()))

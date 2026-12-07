@@ -261,6 +261,22 @@ class AuraAttachmentServiceTest {
         }
 
         @Test
+        @DisplayName("An orphaned Aura controlled by someone else goes to its owner's graveyard")
+        void stolenOrphanedAuraGoesToOwnersGraveyard() {
+            UUID deadCreatureId = UUID.randomUUID();
+            Permanent aura = createOwnedAura("Holy Strength", player2Id);
+            aura.setAttachedTo(deadCreatureId);
+            gd.playerBattlefields.get(player1Id).add(aura);
+
+            when(gameQueryService.findPermanentById(gd, deadCreatureId)).thenReturn(null);
+
+            service.removeOrphanedAuras(gd);
+
+            verify(graveyardService).addCardToGraveyard(
+                    gd, player2Id, aura.getOriginalCard(), Zone.BATTLEFIELD, player1Id, aura);
+        }
+
+        @Test
         @DisplayName("Player 1's aura on player 2's creature goes to player 1's graveyard")
         void crossPlayerAuraGoesToControllerGraveyard() {
             UUID deadCreatureId = UUID.randomUUID();
@@ -409,6 +425,50 @@ class AuraAttachmentServiceTest {
 
             assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(host);
             assertThat(result.removals()).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("An illegally attached Aura controlled by someone else goes to its owner's graveyard")
+        void stolenAuraGoesToOwnersGraveyard() {
+            Permanent host = createCreature("White Knight");
+            Permanent aura = createOwnedAura("Unholy Strength", player2Id);
+            aura.setAttachedTo(host.getId());
+            gd.playerBattlefields.get(player1Id).add(host);
+            gd.playerBattlefields.get(player1Id).add(aura);
+
+            when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
+            when(gameQueryService.hasProtectionFromSource(gd, host, aura)).thenReturn(true);
+            when(graveyardService.addCardToGraveyard(
+                    gd, player2Id, aura.getOriginalCard(), Zone.BATTLEFIELD, player1Id, aura)).thenReturn(true);
+
+            var result = service.enforceAttachmentLegality(gd);
+
+            assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(host);
+            assertThat(result.removals()).hasSize(1);
+            verify(graveyardService, never()).addCardToGraveyard(
+                    eq(gd), eq(player1Id), any(), any(), any(), any(Permanent.class));
+        }
+
+        @Test
+        @DisplayName("An illegally attached Aura with an exile-if-it-leaves replacement is exiled to its owner's exile")
+        void auraWithExileReplacementIsExiled() {
+            Permanent host = createCreature("White Knight");
+            Permanent aura = createOwnedAura("Unholy Strength", player2Id);
+            aura.setExileIfLeavesBattlefield(true);
+            aura.setAttachedTo(host.getId());
+            gd.playerBattlefields.get(player1Id).add(host);
+            gd.playerBattlefields.get(player1Id).add(aura);
+
+            when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
+            when(gameQueryService.hasProtectionFromSource(gd, host, aura)).thenReturn(true);
+
+            var result = service.enforceAttachmentLegality(gd);
+
+            assertThat(gd.playerBattlefields.get(player1Id)).containsExactly(host);
+            assertThat(gd.getPlayerExiledCards(player2Id)).containsExactly(aura.getOriginalCard());
+            assertThat(result.removals()).isEmpty();
+            verify(graveyardService, never()).addCardToGraveyard(
+                    any(), any(), any(), any(), any(), any(Permanent.class));
         }
 
         @Test
@@ -625,6 +685,14 @@ class AuraAttachmentServiceTest {
         Card card = createCard(name);
         card.setType(CardType.ENCHANTMENT);
         card.setSubtypes(List.of(CardSubtype.AURA));
+        return new Permanent(card);
+    }
+
+    private Permanent createOwnedAura(String name, UUID ownerId) {
+        Card card = createCard(name);
+        card.setType(CardType.ENCHANTMENT);
+        card.setSubtypes(List.of(CardSubtype.AURA));
+        card.setOwnerId(ownerId);
         return new Permanent(card);
     }
 

@@ -7,49 +7,14 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 1. An illegally attached Aura goes to its controller's graveyard, not its owner's
-
-**Found:** 2026-12-05, review of `AuraAttachmentService`
-
-**Problem.** In `AuraAttachmentService.enforceAttachmentLegality`, the `PUT_INTO_GRAVEYARD` branch passes the
-battlefield list's player (`playerId`, the controller) as the owner. It does this both to
-`emitSweptDeparture(gameData, p, playerId, playerId, ...)` and to
-`graveyardService.addCardToGraveyard(gameData, playerId, ...)`. `addCardToGraveyard` does not redirect to the card's
-owner, so the Aura lands in whichever graveyard it is given. An Aura controlled by someone other than its owner, for
-example one taken with a "gain control of target enchantment" effect, goes to the wrong graveyard when it becomes
-illegally attached. One way this happens is when the enchanted creature gains protection from the Aura's color. That
-breaks CR 704.5m ("put into its owner's graveyard") and CR 400.3. The departure event also reports the wrong owner.
-
-**Needs.** Resolve the owner the way the orphan path in `removeOrphanedAuras` already does: `gameData.stolenCreatures`,
-then `p.getOriginalCard().getOwnerId()`, then the controller. Use that owner for both the departure event and the
-graveyard move. Extract one helper so the two sweeps can't drift apart again. Add a test that steals an Aura, makes its
-attachment illegal, and asserts it ends up in its owner's graveyard.
-
-## 2. An illegally attached Aura ignores its "exile it if it would leave the battlefield" replacement
-
-**Found:** 2026-12-05, review of `AuraAttachmentService`
-
-**Problem.** The `PUT_INTO_GRAVEYARD` branch of `AuraAttachmentService.enforceAttachmentLegality` always calls
-`graveyardService.addCardToGraveyard`, and that method never reads `Permanent.isExileIfLeavesBattlefield`. The orphan
-path in `removeOrphanedAuras` does check the flag and exiles the Aura instead. An Aura that Storm Herald (`THB` 156)
-returned carries the replacement "If those Auras would leave the battlefield, exile them instead of putting them
-anywhere else" (CR 614.1a). If that Aura becomes illegally attached, for example because the creature gains protection
-or stops being a creature, it goes to the graveyard instead of exile. Each departure event's destination is corrected
-when the card arrives in exile (`RulesEventLog.consumeDeparture`), so only the move itself needs fixing.
-
-**Needs.** Check `isExileIfLeavesBattlefield` in the legality sweep before the graveyard move, as the orphan path does,
-but don't copy the orphan path's `hasLostAllAbilities` guard (see entry 3). Exile the Aura to its owner's exile (see
-entry 1) and skip the graveyard bookkeeping (`markUnattachedAuraPutIntoGraveyard`, the oil-counter record, the
-`removals` entry). Ideally both sweeps share one "remove this Aura" routine. Add a Storm Herald test in which a
-returned Aura becomes illegally attached and is exiled.
-
 ## 3. "Exile it if it would leave the battlefield" is switched off when the permanent loses all its abilities
 
-**Found:** 2026-12-05, follow-up to entry 2
+**Found:** 2026-12-05, follow-up to the fix of the Aura legality sweep's exile replacement
 
 **Problem.** Two removal paths skip the replacement whenever `gameQueryService.hasLostAllAbilities` is true:
 `PermanentRemovalService.exileReplacementAppliesInScope`, which every ordinary destroy, sacrifice or bounce goes
-through, and the orphan path in `AuraAttachmentService.removeOrphanedAuras`. The guard came in with the
+through, and (until the Aura sweeps were unified) the orphan path in `AuraAttachmentService.removeOrphanedAuras`.
+`AuraAttachmentService.removeSweptAura`, which both Aura sweeps now share, reads the flag with no guard at all. The guard came in with the
 lost-ability sweep in `3e294217f70` and was copied into the orphan path in `a7ec4a948e2`. One flag,
 `Permanent.exileIfLeavesBattlefield`, is set from three kinds of source, and the guard is right for only one of them:
 
@@ -71,8 +36,8 @@ lost-ability sweep in `3e294217f70` and was copied into the orphan path in `a7ec
 
 **Needs.** Record which kind of source set the flag, and the grant's timestamp for the "it gains" kind. Then: never
 check lost abilities for replacements from a resolving effect; use `grantedAbilitySurvivesRemoval` with the grant
-timestamp for granted abilities; keep `hasLostAllAbilities` for printed ones. Apply this in both removal paths and in
-the legality sweep fix from entry 2. Add tests: Whip of Erebos plus a lose-all-abilities effect, then destroy, is
+timestamp for granted abilities; keep `hasLostAllAbilities` for printed ones. Apply this in
+`PermanentRemovalService` and in `AuraAttachmentService.removeSweptAura`. Add tests: Whip of Erebos plus a lose-all-abilities effect, then destroy, is
 exiled; Geth with Humility already out is exiled; Geth with Humility arriving later goes to the graveyard; Personal
 Decoy that has lost its abilities goes to the graveyard.
 

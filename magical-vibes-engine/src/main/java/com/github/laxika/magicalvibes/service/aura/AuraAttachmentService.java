@@ -135,42 +135,17 @@ public class AuraAttachmentService {
                         log.info("Game {} - {} unattached (attached permanent left)", gameData.id, p.getCard().getName());
                     } else {
                         boolean attachmentIsMissing = finding.attachmentIsMissing();
-                        boolean hadOilCounter = p.getCounterCount(CounterType.OIL) > 0;
                         // An Aura enchanting a card in a graveyard whose card left was enchanting nothing when it
                         // fell off (Spellweaver Volute's triggered ability finds no enchanted card).
                         // An Aura whose enchanted object already left in an earlier pass was enchanting nothing
                         // when it last existed on the battlefield (CR 608.2h, CR 400.7).
-                        snapshotDepartingSource(gameData, p, attachmentIsMissing);
-                        // An Aura controlled by someone else goes to its owner's graveyard (CR 400.3).
-                        UUID auraOwnerId = gameData.stolenCreatures.get(p.getId());
-                        if (auraOwnerId == null) {
-                            auraOwnerId = p.getOriginalCard().getOwnerId() != null
-                                    ? p.getOriginalCard().getOwnerId() : playerId;
-                        }
-                        emitSweptDeparture(gameData, p, playerId, auraOwnerId, attachmentIsMissing);
-                        it.remove();
-                        durationClock.sourceLeft(gameData, p.getId());
-                        durationClock.affectedLeft(gameData, p.getId());
-                        if (p.isExileIfLeavesBattlefield() && !gameQueryService.hasLostAllAbilities(gameData, p)) {
-                            // "If this would leave the battlefield, exile it instead" (Storm Herald's Auras).
-                            gameData.addToExile(auraOwnerId, p.getOriginalCard());
-                            gameLogService.append(gameData, GameLog.cardThen(p.getCard(),
-                                    " is exiled instead of being put into the graveyard."));
-                            continue;
-                        }
-                        boolean wentToGraveyard = graveyardService.addCardToGraveyard(
-                                gameData, auraOwnerId, p.getOriginalCard(), Zone.BATTLEFIELD, playerId, p);
-                        if (wentToGraveyard && hadOilCounter) {
-                            gameData.recordPermanentWithOilCounterPutIntoGraveyard();
-                        }
                         String reason = p.isAttached()
                                 ? "enchanted permanent left the battlefield"
                                 : "Aura is not attached";
-                        gameLogService.append(gameData, GameLog.cardThen(p.getCard(), " is put into the graveyard (" + reason + ")."));
-                        log.info("Game {} - {} removed (orphaned aura)", gameData.id, p.getCard().getName());
-                        if (wentToGraveyard) {
-                            gameData.markUnattachedAuraPutIntoGraveyard(p);
-                            removals.add(new OrphanedAuraRemoval(p.getCard(), playerId, p));
+                        OrphanedAuraRemoval removal =
+                                removeSweptAura(gameData, it, p, playerId, attachmentIsMissing, reason);
+                        if (removal != null) {
+                            removals.add(removal);
                         }
                     }
                 }
@@ -180,6 +155,60 @@ public class AuraAttachmentService {
         } finally {
             gameData.rulesEvents.endBatch();
         }
+    }
+
+    /**
+     * Takes an Aura that {@link #removeOrphanedAuras} or {@link #enforceAttachmentLegality} found off the
+     * battlefield (CR 704.5m) and puts it into its owner's graveyard: an Aura controlled by someone else goes to its
+     * owner's graveyard, not its controller's (CR 400.3), unless a replacement exiles it instead.
+     * {@code it} is positioned on {@code aura}.
+     *
+     * @param enchantingNothing whether the Aura enchanted nothing as it left
+     * @param reason            why it is put into the graveyard, for the game log
+     * @return the removal for the caller to fire graveyard triggers for, or {@code null} if the card didn't reach a
+     *         graveyard
+     */
+    private OrphanedAuraRemoval removeSweptAura(GameData gameData, Iterator<Permanent> it, Permanent aura,
+                                                UUID controllerId, boolean enchantingNothing, String reason) {
+        boolean hadOilCounter = aura.getCounterCount(CounterType.OIL) > 0;
+        snapshotDepartingSource(gameData, aura, enchantingNothing);
+        UUID ownerId = auraOwner(gameData, aura, controllerId);
+        emitSweptDeparture(gameData, aura, controllerId, ownerId, enchantingNothing);
+        it.remove();
+        durationClock.sourceLeft(gameData, aura.getId());
+        durationClock.affectedLeft(gameData, aura.getId());
+        if (aura.isExileIfLeavesBattlefield()) {
+            // Storm Herald's "If those Auras would leave the battlefield, exile them instead" is a replacement
+            // effect (CR 614.1a): the Aura goes to its owner's exile and never reaches a graveyard.
+            gameData.addToExile(ownerId, aura.getOriginalCard());
+            gameLogService.append(gameData, GameLog.cardThen(aura.getCard(),
+                    " is exiled instead of being put into the graveyard."));
+            return null;
+        }
+        boolean wentToGraveyard = graveyardService.addCardToGraveyard(
+                gameData, ownerId, aura.getOriginalCard(), Zone.BATTLEFIELD, controllerId, aura);
+        if (wentToGraveyard && hadOilCounter) {
+            gameData.recordPermanentWithOilCounterPutIntoGraveyard();
+        }
+        gameLogService.append(gameData, GameLog.cardThen(aura.getCard(), " is put into the graveyard (" + reason + ")."));
+        log.info("Game {} - {} put into the graveyard ({})", gameData.id, aura.getCard().getName(), reason);
+        if (!wentToGraveyard) {
+            return null;
+        }
+        gameData.markUnattachedAuraPutIntoGraveyard(aura);
+        return new OrphanedAuraRemoval(aura.getCard(), controllerId, aura);
+    }
+
+    /**
+     * The owner of a swept Aura: the player it was taken from, else its card's owner, else its controller.
+     */
+    private UUID auraOwner(GameData gameData, Permanent aura, UUID controllerId) {
+        UUID trackedOwnerId = gameData.stolenCreatures.get(aura.getId());
+        if (trackedOwnerId != null) {
+            return trackedOwnerId;
+        }
+        UUID cardOwnerId = gameData.ownerOf(aura.getOriginalCard());
+        return cardOwnerId != null ? cardOwnerId : controllerId;
     }
 
     /** What an attachment sweep does to one permanent it finds. */
@@ -411,24 +440,10 @@ public class AuraAttachmentService {
                     } else {
                         // CR 704.5m — an illegally attached aura is put into its owner's graveyard. One that is
                         // also a creature becomes unattached first, so it enchanted nothing as it left (CR 303.4d).
-                        boolean hadOilCounter = p.getCounterCount(CounterType.OIL) > 0;
-                        boolean unattachedFirst = AURA_IS_A_CREATURE.equals(reason);
-                        snapshotDepartingSource(gameData, p, unattachedFirst);
-                        emitSweptDeparture(gameData, p, playerId, playerId, unattachedFirst);
-                        it.remove();
-                        durationClock.sourceLeft(gameData, p.getId());
-                        durationClock.affectedLeft(gameData, p.getId());
-                        boolean wentToGraveyard = graveyardService.addCardToGraveyard(
-                                gameData, playerId, p.getOriginalCard(), Zone.BATTLEFIELD, playerId, p);
-                        if (wentToGraveyard && hadOilCounter) {
-                            gameData.recordPermanentWithOilCounterPutIntoGraveyard();
-                        }
-
-                        gameLogService.append(gameData, GameLog.builder().card(p.getCard()).text(" is put into the graveyard (" + reason + ").").build());
-                        log.info("Game {} - {} removed (illegally attached: {})", gameData.id, p.getCard().getName(), reason);
-                        if (wentToGraveyard) {
-                            gameData.markUnattachedAuraPutIntoGraveyard(p);
-                            removals.add(new OrphanedAuraRemoval(p.getCard(), playerId, p));
+                        OrphanedAuraRemoval removal = removeSweptAura(gameData, it, p, playerId,
+                                AURA_IS_A_CREATURE.equals(reason), reason);
+                        if (removal != null) {
+                            removals.add(removal);
                         }
                     }
                 }

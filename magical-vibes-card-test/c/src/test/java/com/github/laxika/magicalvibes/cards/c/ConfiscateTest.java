@@ -3,8 +3,11 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.d.DarkBanishing;
 import com.github.laxika.magicalvibes.cards.d.Demystify;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GodsWilling;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HolyStrength;
 import com.github.laxika.magicalvibes.cards.v.VulshokMorningstar;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -331,5 +334,28 @@ class ConfiscateTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         assertThat(findPermanent(player1, "Confiscate").getAttachedTo()).isEqualTo(bears.getId());
+    }
+
+    @Test
+    @DisplayName("A stolen Aura that becomes illegally attached goes to its owner's graveyard")
+    void stolenAuraIllegallyAttachedGoesToOwnersGraveyard() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent holyStrength = harness.addToBattlefieldAndReturn(player2, new HolyStrength());
+        holyStrength.setAttachedTo(bears.getId());
+        harness.setHand(player1, List.of(new Confiscate(), new GodsWilling()));
+        harness.addMana(player1, ManaColor.BLUE, 6);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castEnchantment(player1, 0, holyStrength.getId());
+        harness.passBothPriorities();
+        harness.assertOnBattlefield(player1, "Holy Strength");
+
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+        harness.handleListChoice(player1, "WHITE");
+        harness.getGameService().handleInteractionAnswer(
+                gd, player1, new InteractionAnswer.ScryOrder(List.of(0), List.of()));
+
+        harness.assertNotOnBattlefield(player1, "Holy Strength");
+        harness.assertInGraveyard(player2, "Holy Strength");
+        harness.assertNotInGraveyard(player1, "Holy Strength");
     }
 }
