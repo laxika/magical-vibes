@@ -29,7 +29,7 @@ class DisorientingChoiceTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
 
         cast(List.of(anthem.getId()));
-        harness.handleListChoice(player2, "Keep it");
+        harness.handleMayAbilityChosen(player2, false);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(anthem);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
@@ -49,7 +49,7 @@ class DisorientingChoiceTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
 
         cast(List.of(ring.getId()));
-        harness.handleListChoice(player2, "Exile it");
+        harness.handleMayAbilityChosen(player2, true);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).noneMatch(permanent -> permanent.getId().equals(ring.getId()));
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -122,7 +122,7 @@ class DisorientingChoiceTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
 
         cast(List.of(ring.getId()));
-        harness.handleListChoice(player2, "Keep it");
+        harness.handleMayAbilityChosen(player2, false);
         harness.handleCardChosen(player1, -1);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
@@ -138,7 +138,7 @@ class DisorientingChoiceTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new SolRing()));
 
         cast(List.of(ring.getId()));
-        harness.handleListChoice(player2, "Keep it");
+        harness.handleMayAbilityChosen(player2, false);
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
@@ -154,14 +154,14 @@ class DisorientingChoiceTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Forest()));
 
         cast(List.of(anthem.getId(), ring.getId()));
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player2.getId());
-        harness.handleListChoice(player2, "Exile it");
+        harness.handleMayAbilityChosen(player2, true);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(ring);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
                 .isEqualTo(player3.getId());
-        harness.handleListChoice(player3, "Exile it");
+        harness.handleMayAbilityChosen(player3, true);
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(ring);
         assertThat(gd.playerBattlefields.get(player3.getId())).doesNotContain(anthem);
@@ -174,7 +174,7 @@ class DisorientingChoiceTest extends BaseCardTest {
     private void cast(List<UUID> targetIds) {
         prepareCast();
         harness.castAndResolveSorcery(player1, 0, targetIds);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
     }
 
     private void prepareCast() {

@@ -2123,16 +2123,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
-    /** Each opponent chooses a creature they control for a mandatory blight action. */
-    record EachOpponentBlightsCreature(
-            UUID choosingPlayerId,
-            UUID sourceControllerId,
-            Card sourceCard,
-            UUID sourcePermanentId,
-            List<UUID> remainingOpponentIds,
-            int count
-    ) implements PermanentChoiceContext {}
-
     /** A mana ability where the activating player chooses the recipient. */
     record ManaAbilityAddToChosenPlayer(ManaColor color, int amount, boolean creatureSource,
                                         String sourceCardName, boolean anyColor, UUID controllerId)

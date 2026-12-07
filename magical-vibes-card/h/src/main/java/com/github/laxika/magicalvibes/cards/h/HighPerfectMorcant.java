@@ -7,7 +7,14 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.EachOpponentBlightsEffect;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentCanHaveCountersPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.effect.ProliferateEffect;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -27,7 +34,14 @@ public class HighPerfectMorcant extends Card {
                         new TriggerCondition(Triggers.enters(ObjectRelation.THIS)),
                         new TriggerCondition(Triggers.enters(new PermanentHasSubtypePredicate(CardSubtype.ELF),
                                 ObjectRelation.ANOTHER_YOU_CONTROL))),
-                TriggerOptions.DEFAULT, List.of(new EffectRegistration(new EachOpponentBlightsEffect(1)))));
+                TriggerOptions.DEFAULT, List.of(
+                        new EffectRegistration(ChoosePermanentsEffect.eachChoosesOne(Subjects.eachOpponent(),
+                                Subjects.controlledBy(Subjects.eachOpponent(), new PermanentAllOfPredicate(List.of(
+                                        new PermanentIsCreaturePredicate(),
+                                        new PermanentCanHaveCountersPredicate(CounterType.MINUS_ONE_MINUS_ONE)))),
+                                "a creature to blight")),
+                        new EffectRegistration(new PutCountersEffect(Subjects.thisWay(StepKind.CHOOSE),
+                                CounterType.MINUS_ONE_MINUS_ONE, 1).placedByEachController()))));
 
         addActivatedAbility(new ActivatedAbility(
                 false,

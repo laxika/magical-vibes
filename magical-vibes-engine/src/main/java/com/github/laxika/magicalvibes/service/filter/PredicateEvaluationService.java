@@ -341,6 +341,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentCanBecomeTappedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsHauntedPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentCanHaveCountersPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTargetCardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTransformedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTriggeringPermanentPredicate;
@@ -2061,6 +2062,13 @@ public class PredicateEvaluationService {
                     permanent.isTapped();
             case PermanentCanBecomeTappedPredicate ignored ->
                     !permanent.isTapped() && (permanent.isAttacking() || !permanent.isTapRestrictedUnlessAttacking());
+            case PermanentCanHaveCountersPredicate counters -> gameData == null
+                    || !gameQueryService.cantHaveCounters(gameData, permanent) && switch (counters.counterType()) {
+                        case PLUS_ONE_PLUS_ONE -> !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, permanent);
+                        case MINUS_ONE_MINUS_ONE ->
+                                !gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent);
+                        default -> true;
+                    };
             case PermanentIsBestowedPredicate ignored ->
                     permanent.isBestow();
             case PermanentIsRenownedPredicate ignored ->

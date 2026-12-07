@@ -271,6 +271,7 @@ public sealed interface Condition permits
         EquippedCreatureDidntDealCombatDamageToCreatureThisTurn,
         EquippedCreatureHasAtLeastEquipment,
         EventValueAtLeast,
+        AmountAtLeast,
         ExactlyAttackers,
         FaceDownCreatureEnteredThisTurn,
         FaceDownPermanentEnteredThisTurn,

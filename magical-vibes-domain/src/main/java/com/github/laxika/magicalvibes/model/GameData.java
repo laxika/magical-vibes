@@ -942,8 +942,6 @@ public class GameData {
     /** Tapped Time Vaults whose controller declined the turn-start skip choice since the last turn began.
      *  A declined Vault is not offered again before the turn starts. */
     public final Set<UUID> timeVaultsDeclinedThisTurnStart = ConcurrentHashMap.newKeySet();
-    /** Players who accepted Rebirth's ante choice; their ante and life change wait until every player has decided (CR 608.2e). */
-    public final Set<UUID> rebirthAnteAcceptedPlayerIds = ConcurrentHashMap.newKeySet();
     /**
      * The counters on cards in exile (CR 122.1), by card id and kind: "exile it with an ice counter on it", "with three
      * egg counters on it", "a card you own in exile with a silver counter on it", suspend's time counters. One store for
@@ -1259,8 +1257,6 @@ public class GameData {
     public final VillainousChoiceState villainousChoice = new VillainousChoiceState();
     /** Progress state for Winter's Chill's per-target "may pay {1} or {2}" flow. */
     public final WintersChillState wintersChill = new WintersChillState();
-    /** Progress state for Disorienting Choice's per-target optional exile flow. */
-    public final DisorientingChoiceState disorientingChoice = new DisorientingChoiceState();
     /** Progress state for Forgotten Lore and Shrouded Lore's repeating graveyard-choice flow. */
     public final ForgottenLoreState forgottenLore = new ForgottenLoreState();
 
@@ -10227,12 +10223,6 @@ public class GameData {
         copy.wintersChill.remainingTargetIds.addAll(this.wintersChill.remainingTargetIds);
         copy.wintersChill.currentTargetId = this.wintersChill.currentTargetId;
         copy.wintersChill.chosenMode = this.wintersChill.chosenMode;
-        copy.disorientingChoice.active = this.disorientingChoice.active;
-        copy.disorientingChoice.remainingTargetIds.addAll(this.disorientingChoice.remainingTargetIds);
-        copy.disorientingChoice.selectedTargetIds.addAll(this.disorientingChoice.selectedTargetIds);
-        copy.disorientingChoice.exileTargetIds.addAll(this.disorientingChoice.exileTargetIds);
-        copy.disorientingChoice.currentTargetId = this.disorientingChoice.currentTargetId;
-        copy.disorientingChoice.chosenMode = this.disorientingChoice.chosenMode;
         copy.forgottenLore.active = this.forgottenLore.active;
         copy.forgottenLore.chosenCardIds.addAll(this.forgottenLore.chosenCardIds);
         copy.forgottenLore.lastChosenCardId = this.forgottenLore.lastChosenCardId;
@@ -10736,7 +10726,6 @@ public class GameData {
         copy.exiledCards.addAll(this.exiledCards);
         copy.hauntingCardToPermanentId.putAll(this.hauntingCardToPermanentId);
         copy.antedCardIds.addAll(this.antedCardIds);
-        copy.rebirthAnteAcceptedPlayerIds.addAll(this.rebirthAnteAcceptedPlayerIds);
         copy.exiledCardCounters.putAll(this.exiledCardCounters);
         copy.exiledCardsWithNonSuspendTimeCounters.addAll(this.exiledCardsWithNonSuspendTimeCounters);
         copy.exiledCardsWithAlaundoCastAbility.addAll(this.exiledCardsWithAlaundoCastAbility);

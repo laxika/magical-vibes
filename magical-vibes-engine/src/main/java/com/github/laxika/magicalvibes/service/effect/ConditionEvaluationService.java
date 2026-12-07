@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
+import com.github.laxika.magicalvibes.model.condition.AmountAtLeast;
 import com.github.laxika.magicalvibes.model.condition.VoteResult;
 import com.github.laxika.magicalvibes.model.condition.APlayerControlsMoreCreaturesThanEachOtherPlayer;
 import com.github.laxika.magicalvibes.model.condition.APlayerHasMoreCardsInHandThanEachOtherPlayer;
@@ -936,6 +937,9 @@ public class ConditionEvaluationService {
             case ExtraTurn ignored -> gameData.currentTurnIsExtraTurn;
             case EventValueAtLeast c ->
                     (eventValue != null ? eventValue : ctx.eventValue()) >= c.minimum();
+            case AmountAtLeast c -> ctx.resolvingEntry() != null && amountEvaluationService != null
+                    && amountEvaluationService.evaluate(gameData, c.amount(),
+                    AmountContext.forStackEntry(ctx.resolvingEntry(), ctx.sourcePermanent())) >= c.minimum();
             case FaceDownCreatureEnteredThisTurn ignored ->
                     ctx.controllerId() != null
                             && !gameData.faceDownCreaturesEnteredBattlefieldThisTurn

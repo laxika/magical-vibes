@@ -7,7 +7,7 @@ package com.github.laxika.magicalvibes.model.effect;
  *
  * <p>The targeted opponent is the decision maker. Anteing is modelled as the observable single-game
  * zone movement — the top card of that player's library leaves the game (moved to exile), mirroring
- * {@link RebirthAnteEffect}; the permanent, cross-game transfer of card ownership is outside a single
+ * Rebirth; the permanent, cross-game transfer of card ownership is outside a single
  * game's scope and is not modeled. An opponent with an empty library has no top card to ante, so they
  * can't ante and the coin flip happens immediately.
  *

@@ -301,8 +301,8 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
     @Test
     @CardUsed(Rebirth.class)
     @FailOnLegacyDepartureFallback
-    @DisplayName("Rebirth's \"life total becomes 20\" from 30 asks the Mastery's sacrifice before the ante")
-    void rebirthAsksTheMasteryBeforeTheAnte() {
+    @DisplayName("Rebirth's \"life total becomes 20\" from 30 asks the Mastery's sacrifice after the ante, before the life change")
+    void rebirthAsksTheMasteryAfterTheAnte() {
         Permanent mastery = shieldlessMasteryBetweenWheelAndLeyline(player2);
         harness.setLife(player2, 30);
         Card anted = new GrizzlyBears();
@@ -315,7 +315,7 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
 
         assertMasteryAsked(player2);
         harness.assertLife(player2, 30);
-        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(anted);
+        assertThat(gd.antedCardIds).containsExactly(anted.getId());
 
         answerExile(player2, mastery);
 

@@ -233,7 +233,6 @@ public class PermanentChoiceBattlefieldHandlerService {
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.BlightEffectHandler blightEffectHandler;
 
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.EachOpponentBlightsEffectHandler eachOpponentBlightsEffectHandler;
 
 
 
@@ -528,14 +527,6 @@ public class PermanentChoiceBattlefieldHandlerService {
             return;
         }
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleEachOpponentBlightsCreature(GameData gameData, UUID permanentId,
-            PermanentChoiceContext.EachOpponentBlightsCreature context) {
-        eachOpponentBlightsEffectHandler.completeChoice(gameData, permanentId, context);
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
     }
 
     public void handleEachOpponentChoosesCreatureForTokenCopy(GameData gameData, UUID permanentId,

@@ -201,6 +201,7 @@ public sealed interface PermanentPredicate permits
         PermanentIsSpecificPermanentPredicate,
         PermanentIsTappedPredicate,
         PermanentCanBecomeTappedPredicate,
+        PermanentCanHaveCountersPredicate,
         PermanentIsTokenPredicate,
         PermanentIsHauntedPredicate,
         PermanentIsTransformedPredicate,

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.cards.e.ElvishWarrior;
 import com.github.laxika.magicalvibes.cards.c.Conspiracy;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.MelirasKeepers;
 import com.github.laxika.magicalvibes.cards.p.ProwessOfTheFair;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -109,6 +110,7 @@ class HighPerfectMorcantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Entering itself triggers blight even when its creature type is replaced")
     void enteringItselfTriggersEvenWhenItsCreatureTypeIsReplaced() {
         Permanent conspiracy = harness.addToBattlefieldAndReturn(player1, new Conspiracy());
         conspiracy.setChosenSubtype(CardSubtype.GOBLIN);
@@ -125,6 +127,7 @@ class HighPerfectMorcantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A noncreature Elf entering under your control triggers blight")
     void noncreatureElfEnteringTriggersBlight() {
         addReadyMorcant(player1);
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -140,6 +143,7 @@ class HighPerfectMorcantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's Elf entering does not trigger blight")
     void opponentsElfEnteringDoesNotTriggerBlight() {
         Permanent morcant = addReadyMorcant(player1);
         harness.forceActivePlayer(player2);
@@ -153,6 +157,7 @@ class HighPerfectMorcantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent without creatures blights nothing, and none of the controller's creatures")
     void opponentWithoutCreaturesDoesNotBlightControllersCreature() {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.castFromHand(player1, new HighPerfectMorcant(), "{2}{B}{G}");
@@ -165,6 +170,7 @@ class HighPerfectMorcantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Summoning-sick Elves can pay the tap cost")
     void summoningSickElvesCanPayTapCost() {
         Permanent morcant = harness.addToBattlefieldAndReturn(player1, new HighPerfectMorcant());
         Permanent firstElf = harness.addToBattlefieldAndReturn(player1, new ElvishWarrior());
@@ -182,6 +188,7 @@ class HighPerfectMorcantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Tapped Elves, non-Elves and an opponent's Elves can't pay the tap cost")
     void tappedElvesNonElvesAndOpponentsElvesCannotPayCost() {
         Permanent morcant = addReadyMorcant(player1);
         Permanent tappedElf = addCreatureReady(player1, new ElvishWarrior());
@@ -199,6 +206,7 @@ class HighPerfectMorcantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Proliferate adds each kind of counter already on the chosen permanents and players")
     void proliferateAddsEveryExistingCounterKindToSelectedPermanentsAndPlayers() {
         addReadyMorcant(player1);
         addCreatureReady(player1, new ElvishWarrior());
@@ -225,6 +233,7 @@ class HighPerfectMorcantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Proliferate may choose nothing")
     void proliferateMayChooseNothing() {
         addReadyMorcant(player1);
         addCreatureReady(player1, new ElvishWarrior());
@@ -243,6 +252,7 @@ class HighPerfectMorcantTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The proliferate ability can't be activated while a spell is on the stack")
     void proliferateCannotBeActivatedWithSpellOnStack() {
         Permanent morcant = addReadyMorcant(player1);
         addCreatureReady(player1, new ElvishWarrior());
@@ -255,6 +265,22 @@ class HighPerfectMorcantTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(morcant.isTapped()).isFalse();
         assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @CardUsed(MelirasKeepers.class)
+    @DisplayName("An opponent can't choose a creature that can't have counters put on it to blight")
+    void creatureThatCantHaveCountersIsNotOffered() {
+        Permanent keepers = harness.addToBattlefieldAndReturn(player2, new MelirasKeepers());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        harness.castFromHand(player1, new HighPerfectMorcant(), "{2}{B}{G}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(bears.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
+        assertThat(keepers.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
     }
 
     private Permanent addReadyMorcant(com.github.laxika.magicalvibes.model.Player player) {

@@ -147,6 +147,23 @@ class TargetLegalityServiceTest {
     }
 
     @Test
+    @DisplayName("A player matches \"at least N cards in a zone\" only while their own zone holds that many")
+    void playerHasCardsInZoneAtLeastCountsThatPlayersOwnZone() {
+        var graveyardOfThree = new com.github.laxika.magicalvibes.model.filter.PlayerHasCardsInZoneAtLeastPredicate(
+                com.github.laxika.magicalvibes.model.Zone.GRAVEYARD, 3);
+        var library = new com.github.laxika.magicalvibes.model.filter.PlayerHasCardsInZoneAtLeastPredicate(
+                com.github.laxika.magicalvibes.model.Zone.LIBRARY, 1);
+        gd.playerGraveyards.get(player1Id).addAll(List.of(new Card(), new Card(), new Card()));
+        gd.playerGraveyards.get(player2Id).addAll(List.of(new Card(), new Card()));
+        gd.playerDecks.get(player2Id).add(new Card());
+
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player1Id, graveyardOfThree)).isTrue();
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, graveyardOfThree)).isFalse();
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player1Id, library)).isFalse();
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, library)).isTrue();
+    }
+
+    @Test
     @DisplayName("Player protection is checked against every color of the source")
     void playerProtectionChecksEverySourceColor() {
         Card source = new Card();

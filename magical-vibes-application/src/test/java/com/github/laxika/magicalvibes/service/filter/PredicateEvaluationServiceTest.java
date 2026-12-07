@@ -405,6 +405,20 @@ class PredicateEvaluationServiceTest {
     }
 
     @Test
+    @DisplayName("Can-have-counters matches a creature that counters can be put on, not one that can't have them")
+    void canHaveCountersRejectsAPermanentThatCantHaveCounters() {
+        Permanent plain = addPermanent(player1Id, createCreature("Plain Creature", 2, 2, CardColor.GREEN));
+        Card keeperCard = createCreature("Counterless Creature", 4, 4, CardColor.GREEN);
+        keeperCard.addStaticEffect(new com.github.laxika.magicalvibes.model.effect.CantHaveCountersEffect());
+        Permanent keeper = addPermanent(player1Id, keeperCard);
+        var predicate = new com.github.laxika.magicalvibes.model.filter.PermanentCanHaveCountersPredicate(
+                com.github.laxika.magicalvibes.model.CounterType.MINUS_ONE_MINUS_ONE);
+
+        assertThat(evaluator.matchesPermanentPredicate(gd, plain, predicate)).isTrue();
+        assertThat(evaluator.matchesPermanentPredicate(gd, keeper, predicate)).isFalse();
+    }
+
+    @Test
     void powerDifferentFromBaseMatchesBothPositiveAndNegativeModifiers() {
         Permanent permanent = addPermanent(player1Id,
                 createCreature("Test Creature", 2, 2, CardColor.GREEN));

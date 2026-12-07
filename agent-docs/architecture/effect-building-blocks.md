@@ -160,7 +160,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   control change for all, and `CreateTokenCopyOfTargetPermanentEffect...forController(itsChooser())`: Order of Succession,
   Caught in a Parallel Universe, entry 16 C48), or "the rest" over `except(set, thisWay(CHOOSE))` (`SacrificeSelfEffect` sacrifices such a set, each by its controller), and `EachPlayerMayEffect` (each says yes or no, then X once over `acceptedPlayers()`; "each who doesn't" a later step over
   `except(players, acceptedPlayers())`, "for each who did" `PlayerCount(acceptedPlayers())`; only those who could do X as deciders,
-  `matching(eachPlayer(), new PlayerCanBeMadeToDiscardPredicate())`, CR 608.2d). An "X or Y" offer to each opponent whose "who didn't"
+  `matching(eachPlayer(), new PlayerCanBeMadeToDiscardPredicate())` or `new PlayerHasCardsInZoneAtLeastPredicate(GRAVEYARD, n)`, CR 608.2d; Carrion Rats, Rebirth, and Disorienting Choice's "its controller may exile it" over `controllerOf(allTargets())`, entry 16 C110). The candidates of a choice whose chosen permanents then get counters are narrowed by `PermanentCanHaveCountersPredicate(kind)` ("each opponent blights 1", High Perfect Morcant, with `PutCountersEffect...placedByEachController()`). An "X or Y" offer to each opponent whose "who didn't"
   get the rest is `UnlessPaysEffect.eachUnless` with the offer as the ransom (`AnyOfCost` for "discard a card or sacrifice a permanent").
   An amount per player ("a third of the cards in their hand, round up", "their excess over the fewest") is the verb's per-player
   amount: `DiscardEffect.eachEvaluatedFor`, `SacrificePermanentsEffect`'s `countPerSacrificingPlayer`, with `Divided.roundedUp` /

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.filter.PlayerControlsMostCreaturesPr
 import com.github.laxika.magicalvibes.model.filter.PlayerControlsCreaturesSharingCreatureTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerControlsPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerHasNoCardsInHandPredicate;
+import com.github.laxika.magicalvibes.model.filter.PlayerHasCardsInZoneAtLeastPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerWithoutMaxSpeedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerCanBeMadeToDiscardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerCanSearchTheirLibraryPredicate;
@@ -6553,6 +6554,12 @@ public class TargetLegalityService {
             case PlayerHasNoCardsInHandPredicate ignored ->
                     targetPlayerId != null
                             && gameData.playerHands.getOrDefault(targetPlayerId, List.of()).isEmpty();
+            case PlayerHasCardsInZoneAtLeastPredicate cards -> targetPlayerId != null
+                    && (switch (cards.zone()) {
+                        case LIBRARY -> gameData.playerDecks.getOrDefault(targetPlayerId, List.of());
+                        case GRAVEYARD -> gameData.playerGraveyards.getOrDefault(targetPlayerId, List.of());
+                        default -> gameData.playerHands.getOrDefault(targetPlayerId, List.of());
+                    }).size() >= cards.minimum();
             case PlayerControlsMostCreaturesPredicate most -> most.creatureFilter() == null
                     ? gameQueryService.controlsMostCreaturesOrTied(gameData, targetPlayerId)
                     : targetPlayerId != null && gameData.orderedPlayerIds.stream()

@@ -29,6 +29,7 @@ public sealed interface PlayerPredicate permits
         PlayerLostLifeThisTurnPredicate,
         PlayerTappedLandForManaThisTurnPredicate,
         PlayerHasNoCardsInHandPredicate,
+        PlayerHasCardsInZoneAtLeastPredicate,
         PlayerHasPoisonCountersAtLeastPredicate,
         PlayerRelationPredicate,
         PlayerIdPredicate,
