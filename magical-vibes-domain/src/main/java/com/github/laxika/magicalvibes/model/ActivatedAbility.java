@@ -776,6 +776,55 @@ public non-sealed class ActivatedAbility implements Ability {
         return this;
     }
 
+    /**
+     * Whether {@code playerId} is a player this ability lets activate it, judged only by who may activate it: the
+     * source's controller unless the ability says otherwise (CR 602.2), any player when
+     * {@link #isActivatableByAnyPlayer()}, then narrowed as {@link #activatorRestrictionViolation} describes. Costs,
+     * timing and locks are not considered.
+     *
+     * @param sourceControllerId             the controller of the ability's source
+     * @param sourceOwnerId                  the owner of the ability's source
+     * @param enchantedPermanentControllerId the controller of the permanent the source is attached to, or
+     *                                       {@code null} when it is attached to none
+     */
+    public boolean permitsActivator(UUID playerId, UUID sourceControllerId, UUID sourceOwnerId,
+                                    UUID enchantedPermanentControllerId) {
+        if (!playerId.equals(sourceControllerId) && !activatableByAnyPlayer) {
+            return false;
+        }
+        return activatorRestrictionViolation(playerId, sourceControllerId, sourceOwnerId,
+                enchantedPermanentControllerId) == null;
+    }
+
+    /** Whether this ability narrows who may activate it (see {@link #activatorRestrictionViolation}). */
+    public boolean hasActivatorRestriction() {
+        return activatableOnlyByEnchantedPermanentController || activatableOnlyByOwner
+                || activatableOnlyByGrantingPlayer || activatableOnlyByOpponents;
+    }
+
+    /**
+     * The narrowing of who may activate this ability that {@code playerId} falls outside of, as the message telling
+     * them so, or {@code null} when they are within all of them: only the enchanted permanent's controller, only the
+     * source's owner, only the player who granted it, only the source controller's opponents. Who may reach the
+     * ability at all (its controller, or any player) is not part of this.
+     */
+    public String activatorRestrictionViolation(UUID playerId, UUID sourceControllerId, UUID sourceOwnerId,
+                                                UUID enchantedPermanentControllerId) {
+        if (activatableOnlyByEnchantedPermanentController && !playerId.equals(enchantedPermanentControllerId)) {
+            return "Only the enchanted permanent's controller may activate this ability";
+        }
+        if (activatableOnlyByOwner && !playerId.equals(sourceOwnerId)) {
+            return "Only this permanent's owner may activate this ability";
+        }
+        if (activatableOnlyByGrantingPlayer && !playerId.equals(grantingPlayerId)) {
+            return "Only the player who granted this ability may activate it";
+        }
+        if (activatableOnlyByOpponents && playerId.equals(sourceControllerId)) {
+            return "Only your opponents may activate this ability";
+        }
+        return null;
+    }
+
     public ActivatedAbility withActivatableOnlyByGrantingPlayer() {
         this.activatableByAnyPlayer = true;
         this.activatableOnlyByGrantingPlayer = true;

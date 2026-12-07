@@ -524,6 +524,7 @@ export class GameComponent implements OnInit, OnDestroy {
       planechase: state.planechase ?? null,
       delayedTriggerPayments: state.delayedTriggerPayments ?? [],
       playableOpponentHandIndices: state.playableOpponentHandIndices ?? [],
+      barredAbilityIndices: state.barredAbilityIndices ?? {},
       monarchPlayerId: state.monarchPlayerId ?? null,
       commander: state.commander,
       activePlayerId: state.activePlayerId,

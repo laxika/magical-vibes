@@ -207,6 +207,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -1203,6 +1204,69 @@ public class AbilityActivationService {
     public void activateAbility(GameData gameData, Player player, Permanent source, Integer abilityIndex, Integer xValue, UUID targetId, Zone targetZone, List<UUID> targetIds, Map<UUID, Integer> damageAssignments) {
         requireReachableAbility(gameData, player.getId(), source, abilityIndex);
         activateAbilityInternal(gameData, player, -1, abilityIndex, xValue, targetId, targetZone, null, null, targetIds, damageAssignments, source, null);
+    }
+
+    /**
+     * Whether {@code playerId} is a player {@code ability} of {@code source} lets activate it, judged only by who may
+     * activate it ({@link ActivatedAbility#permitsActivator}); costs, timing and locks are not considered.
+     */
+    public boolean permitsActivator(GameData gameData, UUID playerId, Permanent source, ActivatedAbility ability) {
+        UUID controllerId = gameQueryService.findPermanentController(gameData, source.getId());
+        return ability.permitsActivator(playerId, controllerId, activationOwnerOf(gameData, source, controllerId),
+                enchantedPermanentControllerOf(gameData, source));
+    }
+
+    /**
+     * For each battlefield permanent, the indices of the abilities the client offers {@code playerId} (every ability
+     * of a permanent they control, and those any player may activate on the others) that they may not activate
+     * because of who may activate them: Soul Ransom to its controller, an owner-only ability to a non-owner. Permanents
+     * with none are left out.
+     */
+    public Map<UUID, List<Integer>> getBarredAbilityIndices(GameData gameData, UUID playerId) {
+        Map<UUID, List<Integer>> barred = new HashMap<>();
+        for (Map.Entry<UUID, List<Permanent>> battlefield : gameData.playerBattlefields.entrySet()) {
+            boolean own = battlefield.getKey().equals(playerId);
+            for (Permanent permanent : battlefield.getValue()) {
+                List<ActivatedAbility> abilities = getEffectiveActivatedAbilities(gameData, permanent);
+                List<Integer> indices = new ArrayList<>();
+                for (int i = 0; i < abilities.size(); i++) {
+                    ActivatedAbility ability = abilities.get(i);
+                    // Every ability of a permanent the player controls is theirs unless it narrows who may activate it.
+                    boolean offeredAndRestricted = own ? ability.hasActivatorRestriction()
+                            : ability.isActivatableByAnyPlayer();
+                    if (offeredAndRestricted && !permitsActivator(gameData, playerId, permanent, ability)) {
+                        indices.add(i);
+                    }
+                }
+                if (!indices.isEmpty()) {
+                    barred.put(permanent.getId(), List.copyOf(indices));
+                }
+            }
+        }
+        return barred;
+    }
+
+    private String activatorRestrictionViolation(GameData gameData, UUID playerId, Permanent source,
+                                                 ActivatedAbility ability) {
+        UUID controllerId = gameQueryService.findPermanentController(gameData, source.getId());
+        return ability.activatorRestrictionViolation(playerId, controllerId,
+                activationOwnerOf(gameData, source, controllerId), enchantedPermanentControllerOf(gameData, source));
+    }
+
+    /**
+     * The source's owner: its card's recorded owner, else the player it was stolen from
+     * ({@code GameData.stolenCreatures}), else its controller.
+     */
+    private static UUID activationOwnerOf(GameData gameData, Permanent source, UUID controllerId) {
+        UUID ownerId = source.getCard().getOwnerId();
+        if (ownerId == null) {
+            ownerId = gameData.stolenCreatures.get(source.getId());
+        }
+        return ownerId != null ? ownerId : controllerId;
+    }
+
+    private UUID enchantedPermanentControllerOf(GameData gameData, Permanent source) {
+        return source.isAttached() ? gameQueryService.findPermanentController(gameData, source.getAttachedTo()) : null;
     }
 
     /**
@@ -6814,31 +6878,9 @@ public class AbilityActivationService {
                 throw new IllegalStateException("That mode has already been chosen");
             }
         }
-        // Volrath's Curse: only the enchanted permanent's controller may activate this ability.
-        if (ability.isActivatableOnlyByEnchantedPermanentController()) {
-            UUID enchantedController = permanent.isAttached()
-                    ? gameQueryService.findPermanentController(gameData, permanent.getAttachedTo())
-                    : null;
-            if (!playerId.equals(enchantedController)) {
-                throw new IllegalStateException(
-                        "Only the enchanted permanent's controller may activate this ability");
-            }
-        }
-
-        UUID ownerId = permanent.getCard().getOwnerId();
-        if (ownerId == null) {
-            ownerId = gameData.stolenCreatures.get(permanent.getId());
-        }
-        if (ownerId == null) {
-            ownerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-        }
-        if (ability.isActivatableOnlyByOwner() && !playerId.equals(ownerId)) {
-            throw new IllegalStateException("Only this permanent's owner may activate this ability");
-        }
-
-        if (ability.isActivatableOnlyByGrantingPlayer()
-                && !playerId.equals(ability.getGrantingPlayerId())) {
-            throw new IllegalStateException("Only the player who granted this ability may activate it");
+        String activatorViolation = activatorRestrictionViolation(gameData, playerId, permanent, ability);
+        if (activatorViolation != null) {
+            throw new IllegalStateException(activatorViolation);
         }
 
         if (ability.isSpecialAction()) {
@@ -6886,12 +6928,6 @@ public class AbilityActivationService {
 
         // City of Solitude, Grand Abolisher: a lock on every ability, or on abilities of this permanent's types.
         validateNotBlockedByAbilityLock(gameData, playerId, permanent);
-
-        // Soul Ransom: only opponents of the source permanent's controller may activate this ability.
-        if (ability.isActivatableOnlyByOpponents()
-                && playerId.equals(gameQueryService.findPermanentController(gameData, permanent.getId()))) {
-            throw new IllegalStateException("Only your opponents may activate this ability");
-        }
 
         // Pithing Needle check: block non-mana activated abilities of the chosen name
         validateNotBlockedByPithingNeedle(gameData, permanent, ability);

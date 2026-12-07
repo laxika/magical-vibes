@@ -136,6 +136,8 @@ public class GameViewProjectionFactory {
             int potentialManaTotal = actionAvailabilityService.getPotentialManaTotal(gameData, playerId);
             Map<UUID, List<Integer>> potentialPayableAbilityIndices =
                     actionAvailabilityService.getPotentialPayableAbilityIndices(gameData, playerId);
+            Map<UUID, List<Integer>> barredAbilityIndices =
+                    actionAvailabilityService.getBarredAbilityIndices(gameData, playerId);
             List<Integer> playableGraveyardLandIndices =
                     actionAvailabilityService.getPlayableGraveyardLandIndices(gameData, playerId);
             List<CardView> playableExileCards = getPlayableExileCards(gameData, playerId);
@@ -164,6 +166,8 @@ public class GameViewProjectionFactory {
                     potentialPayableAbilityIndices =
                             actionAvailabilityService.getPotentialPayableAbilityIndices(
                                     gameData, controlledId);
+                    barredAbilityIndices =
+                            actionAvailabilityService.getBarredAbilityIndices(gameData, controlledId);
                     playableGraveyardLandIndices =
                             actionAvailabilityService.getPlayableGraveyardLandIndices(
                                     gameData, controlledId);
@@ -200,7 +204,8 @@ public class GameViewProjectionFactory {
                             .toList(),
                     List.of(),
                     getDelayedTriggerPayments(gameData, playerId),
-                    playableOpponentHandIndices
+                    playableOpponentHandIndices,
+                    barredAbilityIndices
             ));
         }
         return Collections.unmodifiableMap(messages);

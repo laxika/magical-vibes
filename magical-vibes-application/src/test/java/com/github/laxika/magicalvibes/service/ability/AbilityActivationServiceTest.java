@@ -1772,8 +1772,8 @@ class AbilityActivationServiceTest {
     // =========================================================================
 
     @Nested
-    @DisplayName("requireReachableAbility")
-    class RequireReachableAbility {
+    @DisplayName("who may activate an ability — requireReachableAbility, permitsActivator, getBarredAbilityIndices")
+    class WhoMayActivate {
 
         private Permanent permanentWithAbilities(UUID controllerId, ActivatedAbility... abilities) {
             Card card = createCreatureCard("Flailing Soldier", 2, 2);
@@ -1832,6 +1832,50 @@ class AbilityActivationServiceTest {
             assertThatThrownBy(() -> service.requireReachableAbility(gameData, player2Id, permanent, 1))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("You cannot activate that ability");
+        }
+
+        @Test
+        @DisplayName("An owner-only ability on a permanent another player stole is permitted to its owner, not its controller")
+        void ownerOnlyAbilityFollowsOwnership() {
+            ActivatedAbility ownerOnly = new ActivatedAbility(false, null, List.of(), "owner-only ability")
+                    .withActivatableOnlyByOwner();
+            Permanent permanent = permanentWithAbilities(player2Id, ownerOnly);
+            gameData.stolenCreatures.put(permanent.getId(), player1Id);
+
+            assertThat(service.permitsActivator(gameData, player1Id, permanent, ownerOnly)).isTrue();
+            assertThat(service.permitsActivator(gameData, player2Id, permanent, ownerOnly)).isFalse();
+        }
+
+        @Test
+        @DisplayName("An ability only the enchanted permanent's controller may activate is permitted to that player")
+        void enchantedControllerOnlyAbilityFollowsTheEnchantedPermanent() {
+            ActivatedAbility curse = new ActivatedAbility(false, null, List.of(), "enchanted controller ability")
+                    .withActivatableByAnyPlayer().withActivatableOnlyByEnchantedPermanentController();
+            Permanent creature = permanentWithAbilities(player2Id);
+            Permanent aura = permanentWithAbilities(player1Id, curse);
+            aura.setAttachedTo(creature.getId());
+
+            assertThat(service.permitsActivator(gameData, player2Id, aura, curse)).isTrue();
+            assertThat(service.permitsActivator(gameData, player1Id, aura, curse)).isFalse();
+        }
+
+        @Test
+        @DisplayName("The barred abilities are the offered ones a player may not activate, on either battlefield")
+        void barredAbilityIndicesListOfferedAbilitiesThePlayerMayNotActivate() {
+            Permanent ransom = permanentWithAbilities(player1Id,
+                    new ActivatedAbility(false, "{1}", List.of(), "{1}: controller ability"),
+                    new ActivatedAbility(false, null, List.of(), "Only your opponents may activate this ability.")
+                            .withActivatableByAnyPlayer().withActivatableOnlyByOpponents());
+            Permanent relic = permanentWithAbilities(player2Id,
+                    new ActivatedAbility(false, "{1}", List.of(), "{1}: controller-only ability"),
+                    new ActivatedAbility(false, null, List.of(), "owner-only ability").withActivatableOnlyByOwner(),
+                    new ActivatedAbility(false, "{W}", List.of(), "{W}: Any player may activate this ability.")
+                            .withActivatableByAnyPlayer());
+
+            assertThat(service.getBarredAbilityIndices(gameData, player1Id)).containsOnly(
+                    java.util.Map.entry(ransom.getId(), List.of(1)),
+                    java.util.Map.entry(relic.getId(), List.of(1)));
+            assertThat(service.getBarredAbilityIndices(gameData, player2Id)).isEmpty();
         }
     }
 

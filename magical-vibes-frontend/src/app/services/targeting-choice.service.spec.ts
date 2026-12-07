@@ -700,6 +700,50 @@ describe('TargetingChoiceService "any player may activate" abilities on another 
       xValue: 1, sourcePermanentId: 'theirs' });
   });
 
+  it('offers no ability the server bars the player from on another player\'s permanent', () => {
+    // An owner-only ability on a permanent its owner controls: any player could reach it, but only its owner may activate it.
+    const relic = abilitySource('relic', [anyPlayer({ manaCost: null })]);
+    const sent: any[] = [];
+    const game = { ...gameWithPool({}), barredAbilityIndices: { relic: [0] } } as Game;
+    const service = makeService([], [relic], signal(game), sent);
+
+    expect(service.canActivateOpponentPermanent(0)).toBe(false);
+    service.activateOpponentPermanentAbility(0);
+
+    expect(sent).toEqual([]);
+  });
+
+  it('leaves a barred ability of the player\'s own permanent out of the picker', () => {
+    // Soul Ransom: only its controller's opponents may activate its ability.
+    const ransom = abilitySource('ransom', [
+      abilityView({ manaCost: null, description: 'return' }),
+      anyPlayer({ manaCost: null, description: 'opponents only' }),
+      abilityView({ manaCost: null, description: 'other' }),
+    ]);
+    const sent: any[] = [];
+    const game = { ...gameWithPool({}), barredAbilityIndices: { ransom: [1] } } as Game;
+    const service = makeService([ransom], [], signal(game), sent);
+
+    service.tapPermanent(0);
+
+    expect(service.choosingAbility).toBe(true);
+    expect(service.abilityChoices.map(c => c.index)).toEqual([0, 2]);
+  });
+
+  it('activates directly when the barred ability leaves one the player may activate', () => {
+    const ransom = abilitySource('ransom', [
+      abilityView({ manaCost: null }),
+      anyPlayer({ manaCost: null }),
+    ]);
+    const sent: any[] = [];
+    const game = { ...gameWithPool({}), barredAbilityIndices: { ransom: [1] } } as Game;
+    const service = makeService([ransom], [], signal(game), sent);
+
+    service.tapPermanent(0);
+
+    expect(sent).toEqual([{ type: MessageType.ACTIVATE_ABILITY, permanentIndex: 0, abilityIndex: 0 }]);
+  });
+
   it('holds an unaffordable activation and fires it with its source ID once paid', () => {
     const soldier = abilitySource('soldier', [anyPlayer({ manaCost: '{W}' })]);
     const game = signal<Game | null>(gameWithPool({}));

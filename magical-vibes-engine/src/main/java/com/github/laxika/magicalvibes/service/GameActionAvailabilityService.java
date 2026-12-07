@@ -19,7 +19,9 @@ import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristics
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
+import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -43,6 +45,11 @@ public class GameActionAvailabilityService {
     private final PotentialManaService potentialManaService;
     private final AdditionalSpellCostService additionalSpellCostService;
     private final PredicateEvaluationService predicateEvaluationService;
+    /**
+     * Who may activate an ability, and the effective ability list. Injected {@code @Lazy} for the same construction
+     * cycle {@link PotentialManaService} breaks: {@code AbilityActivationService} reaches back here.
+     */
+    private final AbilityActivationService abilityActivationService;
 
     @Autowired
     public GameActionAvailabilityService(GameQueryService gameQueryService,
@@ -51,7 +58,8 @@ public class GameActionAvailabilityService {
                                          CastingPermissionService castingPermissionService,
                                          PotentialManaService potentialManaService,
                                          AdditionalSpellCostService additionalSpellCostService,
-                                         PredicateEvaluationService predicateEvaluationService) {
+                                         PredicateEvaluationService predicateEvaluationService,
+                                         @Lazy AbilityActivationService abilityActivationService) {
         this.gameQueryService = gameQueryService;
         this.validTargetService = validTargetService;
         this.castingCostService = castingCostService;
@@ -59,6 +67,7 @@ public class GameActionAvailabilityService {
         this.potentialManaService = potentialManaService;
         this.additionalSpellCostService = additionalSpellCostService;
         this.predicateEvaluationService = predicateEvaluationService;
+        this.abilityActivationService = abilityActivationService;
     }
 
     /** Compatibility constructor for focused service tests that predate additional-cost queries. */
@@ -67,10 +76,11 @@ public class GameActionAvailabilityService {
                                          CastingCostService castingCostService,
                                          CastingPermissionService castingPermissionService,
                                          PotentialManaService potentialManaService,
-                                         PredicateEvaluationService predicateEvaluationService) {
+                                         PredicateEvaluationService predicateEvaluationService,
+                                         AbilityActivationService abilityActivationService) {
         this(gameQueryService, validTargetService, castingCostService, castingPermissionService,
                 potentialManaService, new AdditionalSpellCostService(gameQueryService, predicateEvaluationService),
-                predicateEvaluationService);
+                predicateEvaluationService, abilityActivationService);
     }
 
     /**
@@ -247,14 +257,15 @@ public class GameActionAvailabilityService {
             VirtualManaPool specialActionPool = null;
             for (int i = 0; i < abilities.size(); i++) {
                 ActivatedAbility ability = abilities.get(i);
-                if (!own && !isReachableByNonController(gameData, playerId, perm, ability)) {
+                if (!own && !ability.isActivatableByAnyPlayer()
+                        || !abilityActivationService.permitsActivator(gameData, playerId, perm, ability)) {
                     continue;
                 }
                 if (castingPermissionService.isSplitSecondActive(gameData)
                         && !com.github.laxika.magicalvibes.service.ability.AbilityActivationService.isManaAbility(ability)) {
                     continue;
                 }
-                String abilityManaCost = effectiveAbilityManaCost(gameData, playerId, perm, ability);
+                String abilityManaCost = effectiveAbilityManaCost(gameData, perm, ability);
                 if (abilityManaCost == null
                         || !PotentialManaService.meetsRequiredSourceCounters(ability, perm)) {
                     continue;
@@ -328,35 +339,14 @@ public class GameActionAvailabilityService {
     }
 
     /**
-     * Whether {@code playerId}, who doesn't control {@code source}, may activate {@code ability}: one any player may
-     * activate, unless it is further limited to the source's owner or to the player who granted it. The limit to
-     * the enchanted permanent's controller is applied with the ability's cost.
+     * For each battlefield permanent, the indices of the abilities the client offers {@code playerId} that they may
+     * not activate because of who may activate them; see {@link AbilityActivationService#getBarredAbilityIndices}.
      */
-    private boolean isReachableByNonController(GameData gameData, UUID playerId, Permanent source,
-                                               ActivatedAbility ability) {
-        if (!ability.isActivatableByAnyPlayer()) {
-            return false;
-        }
-        if (ability.isActivatableOnlyByGrantingPlayer() && !playerId.equals(ability.getGrantingPlayerId())) {
-            return false;
-        }
-        if (!ability.isActivatableOnlyByOwner()) {
-            return true;
-        }
-        UUID ownerId = source.getCard().getOwnerId() != null
-                ? source.getCard().getOwnerId() : gameData.stolenCreatures.get(source.getId());
-        return playerId.equals(ownerId);
+    public Map<UUID, List<Integer>> getBarredAbilityIndices(GameData gameData, UUID playerId) {
+        return abilityActivationService.getBarredAbilityIndices(gameData, playerId);
     }
 
-    private String effectiveAbilityManaCost(GameData gameData, UUID playerId, Permanent source,
-                                            ActivatedAbility ability) {
-        if (ability.isActivatableOnlyByEnchantedPermanentController()) {
-            UUID enchantedController = source.isAttached()
-                    ? gameQueryService.findPermanentController(gameData, source.getAttachedTo()) : null;
-            if (!playerId.equals(enchantedController)) {
-                return null;
-            }
-        }
+    private String effectiveAbilityManaCost(GameData gameData, Permanent source, ActivatedAbility ability) {
         if (!ability.isManaCostOfEnchantedPermanent()) {
             return ability.getManaCost();
         }

@@ -137,7 +137,9 @@ class GameActionAvailabilityServiceTest {
                 castingPermissionService,
                 new com.github.laxika.magicalvibes.service.cast.PotentialManaService(
                         gameQueryService, abilityActivationService),
-                predicateEvaluationService);
+                predicateEvaluationService, abilityActivationService);
+        // Every player may activate every ability unless a test says otherwise.
+        lenient().when(abilityActivationService.permitsActivator(any(), any(), any(), any())).thenReturn(true);
         projectionFactory = new GameViewProjectionFactory(
                 cardViewFactory, gameLogViewFactory, permanentViewFactory,
                 stackEntryViewFactory, gameQueryService, validTargetService,
@@ -184,6 +186,24 @@ class GameActionAvailabilityServiceTest {
             assertThat(projectionFactory.createGameStateMessages(gd, List.of(), List.of())).isEmpty();
 
             verify(gameQueryService).withQueryScope(same(gd), any());
+        }
+    }
+
+    @Nested
+    @DisplayName("barred ability indices")
+    class BarredAbilityIndices {
+
+        @Test
+        @DisplayName("Each recipient's game state carries the abilities they may not activate")
+        void gameStateCarriesRecipientsBarredAbilities() {
+            UUID ransomId = UUID.randomUUID();
+            when(abilityActivationService.getBarredAbilityIndices(gd, player1Id))
+                    .thenReturn(java.util.Map.of(ransomId, List.of(0)));
+
+            var messages = projectionFactory.createGameStateMessages(gd, List.of(), List.of(player1Id));
+
+            assertThat(messages.get(player1Id).barredAbilityIndices())
+                    .containsExactly(java.util.Map.entry(ransomId, List.of(0)));
         }
     }
 
@@ -930,30 +950,20 @@ class GameActionAvailabilityServiceTest {
         }
 
         @Test
-        @DisplayName("An ability only its owner may activate is listed on another player's permanent only for its owner")
-        void ownerOnlyAbilityListedOnlyForOwner() {
+        @DisplayName("An ability the player may not activate because of who may activate it is not listed")
+        void abilityBarredByItsActivatorRestrictionNotListed() {
             when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
+
+            Permanent ransom = abilitySource("Soul Ransom",
+                    new com.github.laxika.magicalvibes.model.ActivatedAbility(
+                            false, "{1}", List.of(), "{1}: Only your opponents may activate this ability.")
+                            .withActivatableByAnyPlayer().withActivatableOnlyByOpponents());
+            gd.playerBattlefields.get(player1Id).add(ransom);
             gd.playerManaPools.get(player1Id).add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS, 1);
+            when(abilityActivationService.permitsActivator(same(gd), eq(player1Id), same(ransom), any()))
+                    .thenReturn(false);
 
-            Permanent keptByOwner = ownerOnlyRelic(player2Id);
-            gd.playerBattlefields.get(player2Id).add(keptByOwner);
             assertThat(svc.getPotentialPayableAbilityIndices(gd, player1Id)).isEmpty();
-
-            gd.playerBattlefields.get(player2Id).remove(keptByOwner);
-            Permanent stolen = ownerOnlyRelic(player1Id);
-            gd.playerBattlefields.get(player2Id).add(stolen);
-            assertThat(svc.getPotentialPayableAbilityIndices(gd, player1Id))
-                    .containsExactly(java.util.Map.entry(stolen.getId(), List.of(0)));
-        }
-
-        private Permanent ownerOnlyRelic(UUID ownerId) {
-            Card card = new Card();
-            card.setName("Relic");
-            card.setType(CardType.ARTIFACT);
-            card.setOwnerId(ownerId);
-            card.addActivatedAbility(new com.github.laxika.magicalvibes.model.ActivatedAbility(
-                    false, "{1}", List.of(), "{1}: owner-only ability").withActivatableOnlyByOwner());
-            return new Permanent(card);
         }
 
         @Test

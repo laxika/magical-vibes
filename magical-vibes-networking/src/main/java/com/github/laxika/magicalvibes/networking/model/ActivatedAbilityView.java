@@ -12,9 +12,9 @@ import java.util.List;
  *                                does for {@code variableLoyaltyCost}.
  * @param activatableByAnyPlayer  whether a player who doesn't control the source may activate the
  *                                ability ("Any player may activate this ability."). The client then
- *                                offers it on other players' permanents and names the source by ID;
- *                                narrower restrictions (owner only, opponents only) are left to the
- *                                server.
+ *                                offers it on other players' permanents and names the source by ID,
+ *                                less those the recipient's {@code GameStateMessage.barredAbilityIndices}
+ *                                bar them from (owner only, opponents only).
  */
 public record ActivatedAbilityView(String description, boolean requiresTap, boolean needsTarget, boolean needsSpellTarget, String manaCost, Integer loyaltyCost, int minTargets, int maxTargets, boolean isManaAbility, boolean variableLoyaltyCost, String variableCounterCostType, boolean requiresXValue, boolean xValueFromControlledCreatureCounters, boolean xValueFromEnergyCounters, CardColor xValueFromCardsInHandColor, boolean xValueFromWaterbendCost, int xValueMin, int modalChoicesRequired, int modalChoicesMax, List<ModalOptionView> modalOptions, boolean activatableByAnyPlayer) {
 }

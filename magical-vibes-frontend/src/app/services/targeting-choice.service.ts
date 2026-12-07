@@ -3477,7 +3477,7 @@ export class TargetingChoiceService {
     if (g && this.canTapPermanent(index)) {
       const perm = this.myBattlefieldFn()[index];
       if (!perm) return;
-      this.offerAbilities(index, perm, () => true);
+      this.offerAbilities(index, perm, this.offeredAbilities(perm, true));
     }
   }
 
@@ -3486,19 +3486,20 @@ export class TargetingChoiceService {
     if (!this.canActivateOpponentPermanent(index)) return;
     const perm = this.opponentBattlefieldFn()[index];
     if (!perm) return;
-    this.offerAbilities(index, perm, a => !!a.activatableByAnyPlayer);
+    this.offerAbilities(index, perm, this.offeredAbilities(perm, false));
   }
 
   /** Whether another player's permanent has an ability the player may activate right now. */
   canActivateOpponentPermanent(index: number): boolean {
     const perm = this.opponentBattlefieldFn()[index];
-    return perm != null && this.canActivateAbilityOf(perm, a => !!a.activatableByAnyPlayer);
+    return perm != null && this.canActivateAbilityOf(perm, this.offeredAbilities(perm, false));
   }
 
   /** Activates the one usable ability of {@code perm} that {@code offered} admits, or opens the
       picker when there are several. {@code index} is the permanent's index on its controller's
       battlefield as the client shows it. */
-  private offerAbilities(index: number, perm: Permanent, offered: (a: ActivatedAbilityView) => boolean): void {
+  private offerAbilities(index: number, perm: Permanent,
+                         offered: (a: ActivatedAbilityView, i: number) => boolean): void {
     const abilities = perm.card.activatedAbilities;
 
     // While paying for a held-back cast/activation only mana production is actionable —
@@ -3506,7 +3507,7 @@ export class TargetingChoiceService {
     const paying = this.payingForCast || this.payingForAbility;
 
     // Filter to usable abilities
-    const usable = abilities.filter(a => offered(a) && this.abilityUsableNow(perm, a, paying));
+    const usable = abilities.filter((a, i) => offered(a, i) && this.abilityUsableNow(perm, a, paying));
     if (usable.length === 0) {
       return;
     }
@@ -3522,8 +3523,16 @@ export class TargetingChoiceService {
       this.abilityChoiceSourceId = this.isOwnPermanent(perm) ? null : perm.id;
       this.abilityChoices = abilities
         .map((a, i) => ({ ability: a, index: i, usable: this.abilityUsableNow(perm, a, paying) }))
-        .filter(choice => offered(choice.ability));
+        .filter(choice => offered(choice.ability, choice.index));
     }
+  }
+
+  /** The abilities of {@code perm} the player may activate by who may activate them: on their own
+      permanent all of them, on another player's those any player may activate, less those the
+      server bars them from (Soul Ransom to its controller, an owner-only ability to a non-owner). */
+  private offeredAbilities(perm: Permanent, own: boolean): (a: ActivatedAbilityView, i: number) => boolean {
+    const barred = this.gameSignal()?.barredAbilityIndices?.[perm.id] ?? [];
+    return (a, i) => (own || !!a.activatableByAnyPlayer) && !barred.includes(i);
   }
 
   private isOwnPermanent(perm: Permanent): boolean {
@@ -3801,11 +3810,12 @@ export class TargetingChoiceService {
 
   canTapPermanent(index: number): boolean {
     const perm = this.myBattlefieldFn()[index];
-    return perm != null && this.canActivateAbilityOf(perm, () => true);
+    return perm != null && this.canActivateAbilityOf(perm, this.offeredAbilities(perm, true));
   }
 
   /** Whether {@code perm} has an ability {@code offered} admits that the player can use now. */
-  private canActivateAbilityOf(perm: Permanent, offered: (a: ActivatedAbilityView) => boolean): boolean {
+  private canActivateAbilityOf(perm: Permanent,
+                               offered: (a: ActivatedAbilityView, i: number) => boolean): boolean {
     if (!this.hasPriority) return false;
     // Mid-targeting: the player must lock in a target before they can tap mana.
     if (this.selectingCastTarget) return false;
@@ -3816,6 +3826,6 @@ export class TargetingChoiceService {
     const abilities = perm.card.activatedAbilities;
     // Check if any activated ability can be used right now, mana abilities included
     const paying = this.payingForCast || this.payingForAbility;
-    return abilities.some(a => offered(a) && this.abilityUsableNow(perm, a, paying));
+    return abilities.some((a, i) => offered(a, i) && this.abilityUsableNow(perm, a, paying));
   }
 }

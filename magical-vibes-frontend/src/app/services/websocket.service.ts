@@ -156,7 +156,8 @@ export interface ActivatedAbilityView {
   modalChoicesRequired?: number;
   modalChoicesMax?: number;
   modalOptions?: ModalOptionView[] | null;
-  /** "Any player may activate this ability": offered on permanents the player doesn't control. */
+  /** "Any player may activate this ability": offered on permanents the player doesn't control,
+      unless Game.barredAbilityIndices bars this player from it. */
   activatableByAnyPlayer?: boolean;
 }
 
@@ -400,6 +401,9 @@ export interface Game {
   delayedTriggerPayments?: DelayedTriggerPayment[];
   /** Revealed opponent-hand indices this player may play from right now (Sen Triplets). */
   playableOpponentHandIndices?: number[];
+  /** Per permanent ID, indices of offered abilities this player may not activate because of who
+      may activate them (Soul Ransom to its controller, an owner-only ability to a non-owner). */
+  barredAbilityIndices?: Record<string, number[]>;
   monarchPlayerId: string | null;
   id: string;
   gameName: string;
@@ -533,6 +537,9 @@ export interface GameStateNotification {
   delayedTriggerPayments?: DelayedTriggerPayment[];
   /** Revealed opponent-hand indices this player may play from right now (Sen Triplets). */
   playableOpponentHandIndices?: number[];
+  /** Per permanent ID, indices of offered abilities this player may not activate because of who
+      may activate them (Soul Ransom to its controller, an owner-only ability to a non-owner). */
+  barredAbilityIndices?: Record<string, number[]>;
   monarchPlayerId: string | null;
   type: MessageType;
   status: GameStatus;
