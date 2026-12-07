@@ -848,6 +848,50 @@ class CombatBlockServiceTest extends BaseCardTest {
         }
 
         @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.s.SilentArbiter.class,
+                com.github.laxika.magicalvibes.cards.g.GaeasProtector.class, PalaceGuard.class, GrizzlyBears.class})
+        @DisplayName("CR 509.1c: when only one creature may block, the one that can block any number blocks both attackers that must be blocked")
+        void blockerCapLeavesTheBlockToACreatureThatCanBlockAnyNumber() {
+            harness.addToBattlefield(player1, new com.github.laxika.magicalvibes.cards.s.SilentArbiter());
+            Permanent first = attacking(player1, new com.github.laxika.magicalvibes.cards.g.GaeasProtector());
+            Permanent second = attacking(player1, new com.github.laxika.magicalvibes.cards.g.GaeasProtector());
+            Permanent guard = addCreatureReady(player2, new PalaceGuard());
+            Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+            enterDeclareBlockers();
+
+            BlockerAssignment guardBlocksFirst = new BlockerAssignment(defenderIndex(guard), attackerIndex(first));
+            BlockerAssignment guardBlocksSecond = new BlockerAssignment(defenderIndex(guard), attackerIndex(second));
+            assertThat(service().obeysRestrictionsAndRequirements(gd,
+                    List.of(new BlockerAssignment(defenderIndex(bears), attackerIndex(first))))).isFalse();
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of(guardBlocksFirst, guardBlocksSecond)))
+                    .isTrue();
+            assertThat(service().requirementObeyingDeclaration(gd, List.of()))
+                    .containsExactlyInAnyOrder(guardBlocksFirst, guardBlocksSecond);
+        }
+
+        @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.s.SilentArbiter.class,
+                com.github.laxika.magicalvibes.cards.g.GaeasProtector.class, PalaceGuard.class})
+        @DisplayName("CR 509.1c: when only one creature may block, one of two creatures that can block any number blocks every attacker that must be blocked")
+        void blockerCapPicksOneOfTwoCreaturesThatCanBlockAnyNumber() {
+            harness.addToBattlefield(player1, new com.github.laxika.magicalvibes.cards.s.SilentArbiter());
+            List<Permanent> protectors = new java.util.ArrayList<>();
+            for (int i = 0; i < 3; i++) {
+                protectors.add(attacking(player1, new com.github.laxika.magicalvibes.cards.g.GaeasProtector()));
+            }
+            addCreatureReady(player2, new PalaceGuard());
+            addCreatureReady(player2, new PalaceGuard());
+            enterDeclareBlockers();
+
+            List<BlockerAssignment> repaired = service().requirementObeyingDeclaration(gd, List.of());
+
+            assertThat(repaired).extracting(BlockerAssignment::blockerIndex).containsOnly(repaired.getFirst().blockerIndex());
+            assertThat(repaired).extracting(BlockerAssignment::attackerIndex)
+                    .containsExactlyInAnyOrderElementsOf(protectors.stream().map(protector -> attackerIndex(protector)).toList());
+            assertThat(service().obeysRestrictionsAndRequirements(gd, repaired.subList(1, repaired.size()))).isFalse();
+        }
+
+        @Test
         @CardUsed({GrizzlyBears.class, HillGiant.class})
         @DisplayName("An accepted declaration is returned unchanged")
         void acceptedDeclarationIsKept() {

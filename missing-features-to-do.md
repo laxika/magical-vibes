@@ -56,24 +56,23 @@ arcs). "Can't block alone" and the other companion restrictions ("unless at leas
 creature with greater power also blocks") are met the same way: a creature the flow has block without its companions is
 made to block (a bonus on its first block) or kept from blocking, and once it must block, so is a companion the flow
 leaves out. An attacker that "can't be blocked unless all creatures defending player controls block it" is left
-unblocked or given every defending creature as its minimum. All of these share `BRANCHING_FLOW_BUDGET` flows; when a
-branch's blocks disobey no other restriction they are the answer, and when no branch obeys more, nothing does. The
-declaration search runs only when a branch's blocks break the one restriction the flow can't express: a cap on blocking
-creatures while some creature can block several attackers. It then uses the flow as its bound, up to `FLOW_BOUND_BUDGET` flows. The attack search drops creatures no requirement makes attack unless a requirement-obeying
+unblocked or given every defending creature as its minimum. The cap on how many creatures may block limits each
+creature's first block in the flow; a creature the flow has block without a first block, while more creatures block
+than may, is made to block or kept from blocking. All of these share `BRANCHING_FLOW_BUDGET` flows; when a branch's
+blocks disobey no other restriction they are the answer, and when no branch obeys more, nothing does. The declaration
+search runs only when a branch's blocks still break a restriction (an attacker's blocker cap, which the flow takes at
+its loosest when menace meets "must be blocked by exactly one if able") or the branching budget runs out. It then uses the flow as its bound, up to `FLOW_BOUND_BUDGET` flows. The attack search drops creatures no requirement makes attack unless a requirement-obeying
 attacker needs company or a command-zone card restricts the attacker count, and bounds each branch by the room the
 per-target attacker limits leave.
 
-**Why it's large.** What is left needs exact handling of the combinatorial restrictions: on the block side, branching
-on the blocker cap; on the attack side, an exact split (a greatest
+**Why it's large.** What is left is the attack side: an exact split (a greatest
 fixpoint for companion restrictions without caps, a b-matching of creatures to targets for per-target caps) with
 branching only on creatures whose restrictions mix with caps. The cost must stay bounded for AI simulations.
 
 **Prompt to start it:**
 
 ```
-Do missing-features-to-do.md entry 73: make the remaining budgeted requirement searches exact. In
-CombatBlockService, handle the restrictions BlockRequirementSearch's flow and its minimum-blocker branching
-can't express (the blocker cap with multi-block creatures) by branching on the few creatures it involves. In CombatAttackService, replace the budgeted search with an
+Do missing-features-to-do.md entry 73: make the remaining budgeted requirement searches exact. In CombatAttackService, replace the budgeted search with an
 exact computation (companion restrictions as a greatest fixpoint, per-target caps as a b-matching) that
 branches only where restrictions and caps mix (CR 508.1d, 509.1c; verify with get_rule). Benchmark against
 the current searches and keep the existing requirement tests green. Don't commit until I say so.
