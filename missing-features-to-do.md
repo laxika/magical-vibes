@@ -41,41 +41,41 @@ agent-docs/ARCHITECTURE.md first.
 **Status:** open (narrowed 2026-12-07) · **Found:** 2026-11-19, closing the durations refactor
 
 **Failing tests:**
-- None. A board large enough to exhaust the budget is needed to show it.
+- None. A board needing the fallback search and large enough to exhaust its budget is needed to show it.
 
 **What the rules require.** CR 508.1d and 509.1c: a declaration is illegal if it obeys fewer requirements than the
-maximum possible. `CombatAttackService` and `CombatBlockService` find that maximum by search
-(`REQUIREMENT_SEARCH_BUDGET = 200_000`); past the budget they log a warning and settle for the best found so far, so
-on a huge board a declaration obeying fewer than the true maximum can be accepted.
+maximum possible. `CombatAttackService` and `CombatBlockService` find that maximum by a maximum-gain flow
+(`MaxGainFlow`) with branch and bound on the restrictions a flow can't express, and fall back to a declaration search
+(`REQUIREMENT_SEARCH_BUDGET = 200_000`) only in the cases below; past that budget the search logs a warning and settles
+for the best found so far, so a declaration obeying fewer than the true maximum can be accepted.
 
-**What is already exact.** The block search first solves a maximum-gain flow (`MaxGainFlow`) that weighs every
-blocking requirement and keeps the restrictions a flow can express. When the flow obeys no more than the declaration,
-the declaration stands. Menace and "can't be blocked except by N or more creatures" are met by branching on the
-attackers the flow gives too few blockers (left unblocked, or given at least their minimum through bonus-weighted
-arcs). "Can't block alone" and the other companion restrictions ("unless at least N other creatures block", "unless a
-creature with greater power also blocks") are met the same way: a creature the flow has block without its companions is
-made to block (a bonus on its first block) or kept from blocking, and once it must block, so is a companion the flow
-leaves out. An attacker that "can't be blocked unless all creatures defending player controls block it" is left
-unblocked or given every defending creature as its minimum. The cap on how many creatures may block limits each
-creature's first block in the flow; a creature the flow has block without a first block, while more creatures block
-than may, is made to block or kept from blocking. All of these share `BRANCHING_FLOW_BUDGET` flows; when a branch's
-blocks disobey no other restriction they are the answer, and when no branch obeys more, nothing does. The declaration
-search runs only when a branch's blocks still break a restriction (an attacker's blocker cap, which the flow takes at
-its loosest when menace meets "must be blocked by exactly one if able") or the branching budget runs out. It then uses the flow as its bound, up to `FLOW_BOUND_BUDGET` flows. The attack search drops creatures no requirement makes attack unless a requirement-obeying
-attacker needs company or a command-zone card restricts the attacker count, and bounds each branch by the room the
-per-target attacker limits leave.
+**What is already exact.** Blocks: the flow weighs every blocking requirement under which creatures can block which
+attackers, how many attackers each blocks, each attacker's blocker cap and the cap on blocking creatures (on each
+creature's first block). Branching meets menace and "can't be blocked except by N or more creatures", "can't block
+alone" and the other companion restrictions, "can't be blocked unless all creatures defending player controls block
+it", and creatures the flow lets block without counting toward the cap. Attacks: the flow weighs every attack
+requirement under the limits on how many creatures may attack (a limit counting every target as one cap, a limit
+counting one target as that target's cap); branching meets the companion restrictions, "can only attack alone" (each
+such creature is tried alone) and a command-zone attacker-count restriction (each allowed count in turn). Each side
+stops branching after 2,000 flows (`BRANCHING_FLOW_BUDGET`, `ATTACK_BRANCHING_FLOW_BUDGET`).
 
-**Why it's large.** What is left is the attack side: an exact split (a greatest
-fixpoint for companion restrictions without caps, a b-matching of creatures to targets for per-target caps) with
-branching only on creatures whose restrictions mix with caps. The cost must stay bounded for AI simulations.
+**What still falls back.** The declaration search runs when the branching budget is spent, or when a branch's
+declaration still breaks a restriction the flow only relaxes: on blocks, an attacker's blocker cap when menace meets
+"must be blocked by exactly one if able" (the flow takes the looser cap); on attacks, a limit on how many creatures may
+attack that counts some but not all of the targets. No card in the engine makes the attack case, and none of the
+block- and attack-related card tests reach the fallback.
+
+**Why it's large.** Little is left: modelling the exactly-one cap and the partial-target attack limits in the flow (or
+branching on them), after which the declaration searches and their budgets can go.
 
 **Prompt to start it:**
 
 ```
-Do missing-features-to-do.md entry 73: make the remaining budgeted requirement searches exact. In CombatAttackService, replace the budgeted search with an
-exact computation (companion restrictions as a greatest fixpoint, per-target caps as a b-matching) that
-branches only where restrictions and caps mix (CR 508.1d, 509.1c; verify with get_rule). Benchmark against
-the current searches and keep the existing requirement tests green. Don't commit until I say so.
+Do missing-features-to-do.md entry 73: remove the fallback declaration searches. Make the block flow's
+per-attacker cap exact when menace meets "must be blocked by exactly one if able", and the attack flow handle a
+limit on attackers that counts some but not all targets (branching if a flow can't express it), then delete
+AttackRequirementSearch, BlockRequirementSearch's visit() search and REQUIREMENT_SEARCH_BUDGET (CR 508.1d, 509.1c;
+verify with get_rule). Keep the existing requirement tests green. Don't commit until I say so.
 ```
 
 ---

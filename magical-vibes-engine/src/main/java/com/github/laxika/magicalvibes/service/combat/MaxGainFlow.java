@@ -1,10 +1,11 @@
-package com.github.laxika.magicalvibes.service.combat.block;
+package com.github.laxika.magicalvibes.service.combat;
 
 import java.util.ArrayDeque;
 import java.util.Arrays;
 
 /**
- * A maximum-gain flow over a small network of integer-capacity arcs, for weighing blocking requirements (CR 509.1c):
+ * A maximum-gain flow over a small network of integer-capacity arcs, for weighing attack and blocking requirements
+ * (CR 508.1d, 509.1c):
  * flow is pushed along the highest-gain path from source to sink, again and again, until no path adds gain. Paths are
  * found by a queue-based Bellman-Ford, since flow taken back along an arc carries its gain negated; no cycle of positive
  * gain arises, as each augmentation follows a best path.
@@ -13,10 +14,10 @@ import java.util.Arrays;
  * the gain beside one of the remaining capacity with none ("a blocker that must block if able obeys that requirement
  * with its first block").
  */
-final class MaxGainFlow {
+public final class MaxGainFlow {
 
     /** A capacity no flow in these networks reaches, for arcs whose flow only other arcs bound. */
-    static final int UNBOUNDED = Integer.MAX_VALUE / 4;
+    public static final int UNBOUNDED = Integer.MAX_VALUE / 4;
 
     private int nodes;
     private int arcs;
@@ -26,12 +27,12 @@ final class MaxGainFlow {
     private int[] capacity = new int[32];
     private int[] gain = new int[32];
 
-    MaxGainFlow() {
+    public MaxGainFlow() {
         Arrays.fill(head, -1);
     }
 
     /** Adds a node and returns its number. */
-    int addNode() {
+    public int addNode() {
         if (nodes == head.length) {
             int oldLength = head.length;
             head = Arrays.copyOf(head, oldLength * 2);
@@ -44,7 +45,7 @@ final class MaxGainFlow {
      * Adds an arc from {@code from} to {@code into} carrying at most {@code arcCapacity} units, each earning
      * {@code arcGain}, and returns its number for {@link #flowOn}. Arcs without capacity are skipped (number -1).
      */
-    int addArc(int from, int into, int arcCapacity, int arcGain) {
+    public int addArc(int from, int into, int arcCapacity, int arcGain) {
         if (arcCapacity <= 0) {
             return -1;
         }
@@ -54,12 +55,12 @@ final class MaxGainFlow {
     }
 
     /** The flow on arc {@code arc} (from {@link #addArc}), 0 for a skipped arc. */
-    int flowOn(int arc) {
+    public int flowOn(int arc) {
         return arc < 0 ? 0 : capacity[arc ^ 1];
     }
 
     /** Pushes flow from {@code source} to {@code sink} while a path adds gain, and returns the total gain earned. */
-    int maximize(int source, int sink) {
+    public int maximize(int source, int sink) {
         int total = 0;
         int[] best = new int[nodes];
         int[] via = new int[nodes];

@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectConditionResolver;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -179,19 +180,42 @@ public final class CombatHelper {
     public static void validateMaximumAttackers(GameData gameData, List<Integer> attackerIndices,
                                                 Map<Integer, UUID> attackTargets,
                                                 GameQueryService gameQueryService) {
+        for (AttackerLimit limit : attackerLimits(gameData, gameQueryService)) {
+            validateMaximumAttackers(limit.limit(), limit.controllerId(), limit.sourceId(),
+                    attackerIndices, attackTargets);
+        }
+    }
+
+    /**
+     * A static limit on how many creatures may attack (Silent Arbiter, Crawlspace), with the controller and permanent
+     * whose attack targets it counts.
+     */
+    public record AttackerLimit(CombatCreatureLimitEffect limit, UUID controllerId, UUID sourceId) {
+
+        /** Whether a creature attacking {@code attackTargetId} counts toward this limit. */
+        public boolean appliesTo(UUID attackTargetId) {
+            return limit.appliesToAttackTarget(controllerId, sourceId, attackTargetId);
+        }
+    }
+
+    /** Every limit on how many creatures may attack this combat: the battlefield's and the face-up planes'. */
+    public static List<AttackerLimit> attackerLimits(GameData gameData, GameQueryService gameQueryService) {
+        List<AttackerLimit> limits = new ArrayList<>();
         for (GameQueryService.ActiveStaticEffect<CombatCreatureLimitEffect> active
                 : gameQueryService.activeStaticEffects(gameData, CombatCreatureLimitEffect.class)) {
-            validateMaximumAttackers(active.effect(), active.controllerId(), active.source().getId(),
-                    attackerIndices, attackTargets);
+            limits.add(new AttackerLimit(active.effect(), active.controllerId(), active.source().getId()));
         }
         if (gameData.planechase != null) {
             for (var planar : gameData.planechase.faceUp) {
                 for (CardEffect effect : planar.getCard().getStaticEffects()) {
-                    validateMaximumAttackers(limitOrNull(effect), gameData.planechase.controllerId,
-                            planar.getId(), attackerIndices, attackTargets);
+                    CombatCreatureLimitEffect limit = limitOrNull(effect);
+                    if (limit != null) {
+                        limits.add(new AttackerLimit(limit, gameData.planechase.controllerId, planar.getId()));
+                    }
                 }
             }
         }
+        return limits;
     }
 
     /** Validates attack-count restrictions carried by face-up cards in the attacking player's command zone. */

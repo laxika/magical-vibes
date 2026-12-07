@@ -385,6 +385,92 @@ class CombatAttackServiceTest extends BaseCardTest {
         }
 
         @Test
+        @CardUsed({BerserkersOfBloodRidge.class, Errantry.class})
+        @DisplayName("CR 508.1d: two forced creatures attacking together beat a forced creature that can only attack alone")
+        void forcedCreaturesTogetherBeatOneThatCanOnlyAttackAlone() {
+            Permanent loner = addCreatureReady(player1, new BerserkersOfBloodRidge());
+            harness.addToBattlefieldAndReturn(player1, new Errantry()).setAttachedTo(loner.getId());
+            Permanent first = addCreatureReady(player1, new BerserkersOfBloodRidge());
+            Permanent second = addCreatureReady(player1, new BerserkersOfBloodRidge());
+
+            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
+            assertThat(service().getMustAttackIndices(gd, player1.getId(), attackable))
+                    .containsExactlyInAnyOrder(index(first), index(second));
+
+            enterDeclareAttackers();
+
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(loner))))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("must attack this combat");
+            assertThatCode(() -> declare(List.of(index(first), index(second)))).doesNotThrowAnyException();
+        }
+
+        @Test
+        @CardUsed({Okk.class, HillGiant.class, com.github.laxika.magicalvibes.cards.c.CrawWurm.class})
+        @DisplayName("CR 508.1d: a forced creature that needs a greater-power attacker beside it brings the one with greater power")
+        void forcedGreaterPowerRestrictedCreatureBringsAGreaterPowerCompanion() {
+            Permanent okk = addCreatureReady(player1, new Okk());
+            gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
+                    new MustAttackIfAbleEffect(), okk.getId(), Duration.UNTIL_END_OF_TURN));
+            Permanent giant = addCreatureReady(player1, new HillGiant());
+            Permanent wurm = addCreatureReady(player1, new com.github.laxika.magicalvibes.cards.c.CrawWurm());
+
+            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
+            assertThat(service().getMustAttackIndices(gd, player1.getId(), attackable)).containsExactly(index(okk));
+
+            enterDeclareAttackers();
+
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of()))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("must attack this combat");
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(okk), index(giant))))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThatCode(() -> declare(List.of(index(okk), index(wurm)))).doesNotThrowAnyException();
+        }
+
+        @Test
+        @CardUsed({Crawlspace.class, GideonJura.class, BerserkersOfBloodRidge.class})
+        @DisplayName("CR 508.1d: forced creatures Crawlspace keeps off its controller attack a planeswalker instead")
+        void forcedCreaturesBeyondAPlayerCapAttackAPlaneswalker() {
+            harness.addToBattlefield(player2, new Crawlspace());
+            Permanent gideon = harness.addToBattlefieldAndReturn(player2, new GideonJura());
+            gideon.setCounterCount(CounterType.LOYALTY, 6);
+            List<Permanent> berserkers = new java.util.ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                berserkers.add(addCreatureReady(player1, new BerserkersOfBloodRidge()));
+            }
+
+            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
+            Map<Integer, UUID> required = service().getRequiredAttackTargets(gd, player1.getId(), attackable);
+            assertThat(required).hasSize(4);
+            assertThat(required.values()).filteredOn(gideon.getId()::equals).hasSize(2);
+
+            enterDeclareAttackers();
+
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1,
+                    List.of(index(berserkers.get(0)), index(berserkers.get(1)))))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("must attack this combat");
+        }
+
+        @Test
+        @CardUsed(OrcishConscripts.class)
+        @DisplayName("CR 508.1d: twenty forced creatures that each need two other attackers all attack")
+        void manyForcedCreaturesNeedingCompanionsAllAttack() {
+            List<Permanent> conscripts = new java.util.ArrayList<>();
+            for (int i = 0; i < 20; i++) {
+                Permanent creature = addCreatureReady(player1, new OrcishConscripts());
+                gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
+                        new MustAttackIfAbleEffect(), creature.getId(), Duration.UNTIL_END_OF_TURN));
+                conscripts.add(creature);
+            }
+
+            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
+            assertThat(service().getMustAttackIndices(gd, player1.getId(), attackable))
+                    .containsExactlyInAnyOrderElementsOf(conscripts.stream().map(creature -> index(creature)).toList());
+        }
+
+        @Test
         @CardUsed({BerserkersOfBloodRidge.class, WindbornMuse.class})
         @DisplayName("CR 508.1d: an attack tax suspends every requirement, since the cost is optional")
         void anAttackTaxSuspendsEveryRequirement() {
