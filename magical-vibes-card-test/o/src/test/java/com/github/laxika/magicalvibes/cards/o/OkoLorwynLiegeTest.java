@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -69,6 +70,23 @@ class OkoLorwynLiegeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(powerBeforeMinusOne - 2);
+    }
+
+    @Test
+    @DisplayName("+2's creature types don't end at end of turn")
+    void allCreatureTypesLastPastEndOfTurn() {
+        Permanent oko = addFrontFace(player1, 3);
+        Permanent target = addCreatureReady(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of());
+
+        int okoIndex = gd.playerBattlefields.get(player1.getId()).indexOf(oko);
+        harness.activateAbility(player1, okoIndex, 0, null, target.getId());
+        harness.passBothPriorities();
+        harness.passUntilWithNoAttackers(player2, TurnStep.UPKEEP);
+
+        assertThat(gqs.hasEffectiveSubtype(gd, target, CardSubtype.ELF)).isTrue();
+        assertThat(gqs.hasEffectiveSubtype(gd, target, CardSubtype.GOBLIN)).isTrue();
+        assertThat(gqs.hasKeyword(gd, target, Keyword.CHANGELING)).isFalse();
     }
 
     @Test

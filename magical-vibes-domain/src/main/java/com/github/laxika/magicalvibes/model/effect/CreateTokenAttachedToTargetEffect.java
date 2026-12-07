@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 
+import java.util.Objects;
+
 /**
  * Creates the supplied token profile attached to a permanent named by {@link #subject()} that matches
  * {@link #targetFilter()} and is controlled by {@link #targetControllerRelation()}:
@@ -17,17 +19,36 @@ import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
  *       event was about several, one of them that still fits, chosen as the ability resolves without targeting
  *       ("create a Wicked Role token attached to one of them", Dunbarrow Revivalist's boon).</li>
  * </ul>
+ * An Aura token that enchants a player is created attached to each player {@link #playerHost()} names instead
+ * ({@link #attachedToPlayer}: "curse defending player", Celestine Cave Witch); {@link #subject()} is then {@code null}
+ * and nothing is targeted. A token that couldn't legally be attached to its host isn't created (CR 303.4g).
  */
 public record CreateTokenAttachedToTargetEffect(CreateTokenEffect token,
                                                PlayerRelation targetControllerRelation,
                                                PermanentPredicate targetFilter,
-                                               PermanentSubject subject)
+                                               PermanentSubject subject,
+                                               PlayerSubject playerHost)
         implements CardEffect, TokenCreatingEffect {
 
     /** The token attached to a target matching {@code targetFilter} controlled by {@code targetControllerRelation}. */
     public CreateTokenAttachedToTargetEffect(CreateTokenEffect token, PlayerRelation targetControllerRelation,
                                              PermanentPredicate targetFilter) {
         this(token, targetControllerRelation, targetFilter, null);
+    }
+
+    /** The token attached to the permanent {@code subject} names that matches the filter and relation. */
+    public CreateTokenAttachedToTargetEffect(CreateTokenEffect token, PlayerRelation targetControllerRelation,
+                                             PermanentPredicate targetFilter, PermanentSubject subject) {
+        this(token, targetControllerRelation, targetFilter, subject, null);
+    }
+
+    /**
+     * The Aura token {@code token} created attached to each player {@code host} names, without targeting ("curse
+     * defending player": {@code Subjects.defendingPlayer()}); none for a player it can't enchant (CR 303.4g).
+     */
+    public static CreateTokenAttachedToTargetEffect attachedToPlayer(CreateTokenEffect token, PlayerSubject host) {
+        return new CreateTokenAttachedToTargetEffect(token, PlayerRelation.ANY, null, null,
+                Objects.requireNonNull(host, "host"));
     }
 
     /** {@code token} attached to the creature {@code subject} names, whoever controls it. */
@@ -55,8 +76,11 @@ public record CreateTokenAttachedToTargetEffect(CreateTokenEffect token,
     public CreateTokenAttachedToTargetEffect {
         targetControllerRelation = targetControllerRelation == null
                 ? PlayerRelation.SELF : targetControllerRelation;
-        subject = subject == null ? Subjects.target() : subject;
-        if (!(subject instanceof PermanentSubject.Target) && !(subject instanceof PermanentSubject.Source)
+        if (playerHost != null && subject != null) {
+            throw new IllegalArgumentException("A token is attached to a player or to a permanent, not both");
+        }
+        subject = subject == null && playerHost == null ? Subjects.target() : subject;
+        if (playerHost == null && !(subject instanceof PermanentSubject.Target) && !(subject instanceof PermanentSubject.Source)
                 && !(subject instanceof PermanentSubject.Triggering)
                 && !(subject instanceof PermanentSubject.Returned)
                 && !(subject instanceof PermanentSubject.ReturnedThisResolution)) {
@@ -67,7 +91,7 @@ public record CreateTokenAttachedToTargetEffect(CreateTokenEffect token,
 
     @Override
     public TargetSpec targetSpec() {
-        if (!subject.declaresTarget()) {
+        if (playerHost != null || !subject.declaresTarget()) {
             return TargetSpec.NONE;
         }
         return TargetSpec.benign(TargetPredicates.permanent(), targetFilter);

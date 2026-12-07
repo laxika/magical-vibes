@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.CumulativeUpkeepEffect;
-import com.github.laxika.magicalvibes.model.effect.DealDamageToTargetAndTheirCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardsCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfLibraryCost;
@@ -181,10 +181,19 @@ public class CumulativeUpkeepEffectHandler implements NormalEffectHandlerBean {
             List<CardEffect> effects) {
         AmountContext context = AmountContext.forStackEntry(entry, self);
         return effects.stream()
-                .map(fx -> fx instanceof DealDamageToTargetAndTheirCreaturesEffect damage
-                        ? new DealDamageToTargetAndTheirCreaturesEffect(new Fixed(Math.max(0,
-                                amountEvaluationService.evaluate(gameData, damage.amount(), context))))
-                        : fx)
+                .map(fx -> snapshotAmounts(gameData, context, fx))
                 .toList();
+    }
+
+    /** {@code effect} with each damage amount in it, or in its sequence's steps, fixed as it is now. */
+    private CardEffect snapshotAmounts(GameData gameData, AmountContext context, CardEffect effect) {
+        return switch (effect) {
+            case DealDamageEffect damage -> damage.withDamage(new Fixed(Math.max(0,
+                    amountEvaluationService.evaluate(gameData, damage.damage(), context))));
+            case SequenceEffect sequence -> sequence.withSteps(sequence.steps().stream()
+                    .map(step -> snapshotAmounts(gameData, context, step))
+                    .toList());
+            default -> effect;
+        };
     }
 }

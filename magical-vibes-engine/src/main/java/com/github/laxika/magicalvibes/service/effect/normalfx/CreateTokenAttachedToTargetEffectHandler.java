@@ -50,6 +50,13 @@ public class CreateTokenAttachedToTargetEffectHandler implements NormalEffectHan
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (CreateTokenAttachedToTargetEffect) effect;
         int createdBefore = entry.getCreatedPermanentIds().size();
+        if (e.playerHost() != null) {
+            if (resolve(gameData, entry, e, subjectResolutionService.players(gameData, entry, e, e.playerHost()),
+                    createdBefore)) {
+                recordCreated(gameData, entry, createdBefore);
+            }
+            return;
+        }
         if (e.subject() instanceof PermanentSubject.Triggering) {
             if (resolveOneOfTriggeringPermanents(gameData, entry, e)) {
                 recordCreated(gameData, entry, createdBefore);
@@ -170,8 +177,9 @@ public class CreateTokenAttachedToTargetEffectHandler implements NormalEffectHan
                 List<CardEffect> rest = new ArrayList<>();
                 // From the step's first token: those of the hosts before this one are attached already.
                 rest.add(new AttachCreatedTokensToHostsEffect(stepCreatedFrom, List.of(targetIds.get(i))));
-                targetIds.subList(i + 1, targetIds.size()).forEach(hostId -> rest.add(
-                        new CreateTokenAttachedToTargetEffect(e.token(), e.targetControllerRelation(),
+                targetIds.subList(i + 1, targetIds.size()).forEach(hostId -> rest.add(e.playerHost() != null
+                        ? CreateTokenAttachedToTargetEffect.attachedToPlayer(e.token(), Subjects.player(hostId))
+                        : new CreateTokenAttachedToTargetEffect(e.token(), e.targetControllerRelation(),
                                 e.targetFilter(), Subjects.named(hostId))));
                 entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, rest);
                 return false;
@@ -183,6 +191,9 @@ public class CreateTokenAttachedToTargetEffectHandler implements NormalEffectHan
     /** @return false when the creation stopped for its replacements' order, so nothing was attached yet */
     private boolean createAttachedToken(GameData gameData, StackEntry entry,
                                         CreateTokenAttachedToTargetEffect e, UUID targetId) {
+        if (e.playerHost() != null) {
+            return createAttachedToPlayer(gameData, entry, e, targetId);
+        }
         Permanent target = gameQueryService.findPermanentById(gameData, targetId);
         UUID targetControllerId = target == null
                 ? null : gameQueryService.findPermanentController(gameData, target.getId());
@@ -234,6 +245,57 @@ public class CreateTokenAttachedToTargetEffectHandler implements NormalEffectHan
             role.setAttachedTo(target.getId());
             role.setTimestamp(gameData.nextTimestamp());
             gameData.rulesEvents.occur(new AttachmentEvent.AuraAttached(role, target.getId()));
+        }
+        return true;
+    }
+
+    /**
+     * Creates the Aura token attached to the player {@code playerId}; none when the token couldn't enchant that player
+     * (CR 303.4g).
+     *
+     * @return false when the creation stopped for its replacements' order, so nothing was attached yet
+     */
+    private boolean createAttachedToPlayer(GameData gameData, StackEntry entry, CreateTokenAttachedToTargetEffect e,
+                                           UUID playerId) {
+        if (playerId == null || !gameData.playerIds.contains(playerId)) {
+            return true;
+        }
+        Permanent source = entry.getSourcePermanentId() == null
+                ? entry.getSourcePermanentSnapshot()
+                : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
+        if (source == null) {
+            source = entry.getSourcePermanentSnapshot();
+        }
+        AmountContext context = AmountContext.forStackEntry(entry, source);
+        int amount = amountEvaluationService.evaluate(gameData, e.token().amount(), context);
+        if (amount <= 0) {
+            return true;
+        }
+        int power = amountEvaluationService.evaluate(gameData, e.token().power(), context);
+        int toughness = amountEvaluationService.evaluate(gameData, e.token().toughness(), context);
+        Card preview = TokenCardFactory.create(e.token(), power, toughness, entry.getCard().getSetCode());
+        if (!auraAttachmentService.canEnchantPlayer(gameData, preview, entry.getControllerId(), playerId)) {
+            return true;
+        }
+
+        List<UUID> createdIds = permanentControlSupport.applyCreateToken(
+                gameData, entry.getControllerId(), e.token(), amount,
+                entry.getCard().getSetCode(), power, toughness);
+        entry.getCreatedPermanentIds().addAll(createdIds);
+        if (createdIds.isEmpty() && gameData.interaction.isAwaitingInput()
+                && gameData.pendingTokenCreationReplacement == null && entry.getResolvingEffectIndex() >= 0) {
+            return false;
+        }
+        for (UUID createdId : createdIds) {
+            Permanent aura = gameQueryService.findPermanentById(gameData, createdId);
+            if (aura == null || !auraAttachmentService.canEnchantPlayer(
+                    gameData, aura.getCard(), entry.getControllerId(), playerId)) {
+                continue;
+            }
+            durationClock.sourceUnattached(gameData, aura.getId());
+            aura.setAttachedTo(playerId);
+            aura.setTimestamp(gameData.nextTimestamp());
+            gameData.rulesEvents.occur(new AttachmentEvent.AuraAttached(aura, playerId));
         }
         return true;
     }

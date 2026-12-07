@@ -142,7 +142,8 @@ public class PermanentChoiceTriggerHandlerService {
     }
 
     private boolean hasOptionalSingleTarget(Card card, List<CardEffect> effects) {
-        if (effects.stream().anyMatch(OptionalTargetEffect.class::isInstance)) {
+        if (effects.stream().anyMatch(effect -> effect instanceof OptionalTargetEffect
+                || effect.hasOptionalTarget())) {
             return true;
         }
         return card.getTargetGroups().stream()

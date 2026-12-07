@@ -6,7 +6,8 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.GrantAllCreatureTypesToTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantAllCreatureTypesToOwnCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TransformSelfEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
@@ -27,7 +28,7 @@ public class OkoLorwynLiege extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 null,
-                List.of(new GrantAllCreatureTypesToTargetCreatureEffect()),
+                List.of(new GrantAllCreatureTypesToOwnCreaturesEffect(Subjects.target()).permanently()),
                 "+2: Up to one target creature gains all creature types. (This effect doesn't end.)",
                 TargetFilters.creature(),
                 +2,

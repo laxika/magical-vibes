@@ -5,7 +5,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyPermanentOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.DestroyUpToOneTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSameNameAsSourcePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -27,7 +28,8 @@ public class CallidusAssassin extends Card {
                 new PermanentHasSameNameAsSourcePredicate(),
                 new PermanentNotPredicate(new PermanentIsSourcePermanentPredicate())
         ));
-        CardEffect destroyAbility = new DestroyUpToOneTargetPermanentEffect(otherCreatureWithSameName);
+        CardEffect destroyAbility = SequenceEffect.upToOneTarget(
+                new DestroyTargetPermanentEffect(otherCreatureWithSameName));
 
         // "You may have this creature enter tapped as a copy of any creature on the battlefield"
         addStaticEffect(new CopyPermanentOnEnterEffect(

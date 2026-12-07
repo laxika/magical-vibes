@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenAttachedToDefendingPlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenAttachedToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -40,7 +40,8 @@ public class CelestineCaveWitch extends Card {
                         SequenceEffect.of(
                                 new SacrificePermanentsEffect(1, new PermanentHasSubtypePredicate(CardSubtype.INSECT), Subjects.you()),
                                 new ConditionalEffect(HappenedThisWay.sacrificed(), new QueueReflexiveAbilityEffect(
-                                        new CreateTokenAttachedToDefendingPlayerEffect(curseToken())))),
+                                        CreateTokenAttachedToTargetEffect.attachedToPlayer(
+                                                curseToken(), Subjects.defendingPlayer())))),
                         "Sacrifice an Insect?")));
     }
 

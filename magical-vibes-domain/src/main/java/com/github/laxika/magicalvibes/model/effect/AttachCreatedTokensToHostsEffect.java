@@ -15,7 +15,8 @@ import java.util.UUID;
  * token made from {@code createdFrom} on, so a later "when you do" reads it (Curse of the Werefox). Never put on a card.
  *
  * @param createdFrom the index in the resolution's created permanents of the first token this creation made
- * @param hostIds     the permanents the tokens are created attached to, one per token before replacements
+ * @param hostIds     the permanents, or the players, the tokens are created attached to, one per token before
+ *                    replacements
  */
 public record AttachCreatedTokensToHostsEffect(int createdFrom, List<UUID> hostIds) implements CardEffect {
 

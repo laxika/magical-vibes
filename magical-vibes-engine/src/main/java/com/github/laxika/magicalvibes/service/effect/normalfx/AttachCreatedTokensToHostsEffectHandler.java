@@ -21,7 +21,8 @@ import java.util.UUID;
 /**
  * Resolves {@link AttachCreatedTokensToHostsEffect}: the {@code n} Aura tokens the creation made are split over the
  * {@code h} hosts in order, token {@code i} going to host {@code i * h / n}, so each host gets as many as a doubler
- * made of its token. A token that can't enchant its host (it left, or gained protection) is left unattached.
+ * made of its token. A token that can't enchant its host (it left, or gained protection) is left unattached; a
+ * player host is enchanted as the token can enchant that player.
  */
 @Component
 @RequiredArgsConstructor
@@ -52,18 +53,25 @@ public class AttachCreatedTokensToHostsEffectHandler implements NormalEffectHand
                 .toList();
         for (int i = 0; i < auras.size(); i++) {
             Permanent aura = auras.get(i);
-            Permanent host = gameQueryService.findPermanentById(gameData,
-                    hostIds.get((int) ((long) i * hostIds.size() / auras.size())));
+            UUID hostId = hostIds.get((int) ((long) i * hostIds.size() / auras.size()));
             UUID auraControllerId = gameQueryService.findPermanentController(gameData, aura.getId());
-            if (host == null || auraControllerId == null
-                    || !auraAttachmentService.canEnchant(gameData, aura.getCard(), auraControllerId, host)) {
+            if (auraControllerId == null || !canEnchantHost(gameData, aura, auraControllerId, hostId)) {
                 continue;
             }
             durationClock.sourceUnattached(gameData, aura.getId());
-            aura.setAttachedTo(host.getId());
+            aura.setAttachedTo(hostId);
             aura.setTimestamp(gameData.nextTimestamp());
-            gameData.rulesEvents.occur(new AttachmentEvent.AuraAttached(aura, host.getId()));
+            gameData.rulesEvents.occur(new AttachmentEvent.AuraAttached(aura, hostId));
         }
+    }
+
+    /** Whether {@code aura} can enchant the host {@code hostId} names: a player, else a permanent still there. */
+    private boolean canEnchantHost(GameData gameData, Permanent aura, UUID auraControllerId, UUID hostId) {
+        if (gameData.playerIds.contains(hostId)) {
+            return auraAttachmentService.canEnchantPlayer(gameData, aura.getCard(), auraControllerId, hostId);
+        }
+        Permanent host = gameQueryService.findPermanentById(gameData, hostId);
+        return host != null && auraAttachmentService.canEnchant(gameData, aura.getCard(), auraControllerId, host);
     }
 
     /**

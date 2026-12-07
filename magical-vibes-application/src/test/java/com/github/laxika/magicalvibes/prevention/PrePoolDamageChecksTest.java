@@ -26,7 +26,6 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageDividedEvenlyAmongC
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageToEndStepPlayerUnlessOpponentWasDealtDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.DealDamageToTargetAndTheirCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -74,15 +73,6 @@ class PrePoolDamageChecksTest extends BaseCardTest {
         @BeforeEach
         void preventRed() {
             Prevention.add(gd, PreventDamageEffect.fromColors(Set.of(CardColor.RED)));
-        }
-
-        @Test
-        @DisplayName("Damage to target player and each creature they control")
-        void targetAndTheirCreatures() {
-            Permanent bears = shielded(addCreatureReady(player2, new GrizzlyBears()));
-            redAbility(player2.getId(), new DealDamageToTargetAndTheirCreaturesEffect(new Fixed(2)));
-            chooseShieldFirst(bears, 3);
-            harness.assertLife(player2, 20);
         }
 
         @Test
