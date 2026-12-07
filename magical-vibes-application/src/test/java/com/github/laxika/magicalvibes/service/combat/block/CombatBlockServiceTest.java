@@ -614,6 +614,46 @@ class CombatBlockServiceTest extends BaseCardTest {
         }
 
         @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.g.GaeasProtector.class, GrizzlyBears.class})
+        @DisplayName("CR 509.1c: thirty must-be-blocked attackers facing thirty creatures are each blocked in the repair")
+        void repairBlocksEveryMustBeBlockedAttackerOnALargeBoard() {
+            List<Permanent> protectors = new java.util.ArrayList<>();
+            for (int i = 0; i < 30; i++) {
+                protectors.add(attacking(player1, new com.github.laxika.magicalvibes.cards.g.GaeasProtector()));
+            }
+            for (int i = 0; i < 30; i++) {
+                addCreatureReady(player2, new GrizzlyBears());
+            }
+            enterDeclareBlockers();
+
+            List<BlockerAssignment> repaired = service().requirementObeyingDeclaration(gd, List.of());
+
+            assertThat(repaired).extracting(BlockerAssignment::attackerIndex)
+                    .containsExactlyInAnyOrderElementsOf(protectors.stream().map(protector -> attackerIndex(protector)).toList());
+            assertThat(service().obeysRestrictionsAndRequirements(gd, repaired)).isTrue();
+            assertThat(service().obeysRestrictionsAndRequirements(gd, repaired.subList(1, repaired.size()))).isFalse();
+        }
+
+        @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.b.BoggartBrute.class,
+                com.github.laxika.magicalvibes.cards.w.Watchdog.class, GrizzlyBears.class})
+        @DisplayName("CR 509.1c: a creature that blocks if able and one with no abilities must both block a menace attacker")
+        void blocksIfAbleCreatureNeedsACompanionAgainstMenace() {
+            Permanent brute = attacking(player1, new com.github.laxika.magicalvibes.cards.b.BoggartBrute());
+            Permanent watchdog = addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.w.Watchdog());
+            Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+            enterDeclareBlockers();
+
+            BlockerAssignment watchdogBlocks = new BlockerAssignment(defenderIndex(watchdog), attackerIndex(brute));
+            BlockerAssignment bearsBlocks = new BlockerAssignment(defenderIndex(bears), attackerIndex(brute));
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of())).isFalse();
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of(watchdogBlocks))).isFalse();
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of(watchdogBlocks, bearsBlocks))).isTrue();
+            assertThat(service().requirementObeyingDeclaration(gd, List.of()))
+                    .containsExactlyInAnyOrder(watchdogBlocks, bearsBlocks);
+        }
+
+        @Test
         @CardUsed({GrizzlyBears.class, HillGiant.class})
         @DisplayName("An accepted declaration is returned unchanged")
         void acceptedDeclarationIsKept() {

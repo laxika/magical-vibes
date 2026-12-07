@@ -1062,6 +1062,9 @@ public class CombatBlockService {
     /** Upper bound on the declarations a blocking-requirement search visits before it settles for what it found. */
     private static final int REQUIREMENT_SEARCH_BUDGET = 200_000;
 
+    /** Upper bound on the flow bounds one blocking-requirement search computes; past it only the cheap bound prunes. */
+    private static final int FLOW_BOUND_BUDGET = 5_000;
+
     /**
      * CR 509.1b: throws when {@code blockerAssignments} disobey a restriction — a creature that can't block, can't
      * block that attacker or blocks more attackers than it may, how many creatures may block or block one attacker,
@@ -1166,11 +1169,23 @@ public class CombatBlockService {
      * disobeys no restriction and needs no cost to block could obey. Each kind of requirement first checks the
      * declaration against the most of its own kind that could be obeyed; only when one says too few does a search
      * over the declarations weigh every kind together under the restrictions (how many creatures may block, for one),
-     * and the declaration stands when no declaration obeys more of them in all.
+     * and the declaration stands when no declaration obeys more of them in all. Every check only reads the game, so
+     * they share one query scope.
      */
     private void validateBlockRequirements(GameData gameData, BlockLegalityContext blockContext,
                                            List<Permanent> attackerBattlefield, List<Permanent> defenderBattlefield,
                                            List<Integer> blockable, List<BlockerAssignment> blockerAssignments) {
+        gameQueryService.withQueryScope(gameData, () -> {
+            validateBlockRequirementsInScope(gameData, blockContext, attackerBattlefield, defenderBattlefield,
+                    blockable, blockerAssignments);
+            return null;
+        });
+    }
+
+    private void validateBlockRequirementsInScope(GameData gameData, BlockLegalityContext blockContext,
+                                                  List<Permanent> attackerBattlefield,
+                                                  List<Permanent> defenderBattlefield, List<Integer> blockable,
+                                                  List<BlockerAssignment> blockerAssignments) {
         try {
             validateMaximumBlockRequirements(gameData, blockContext, attackerBattlefield, defenderBattlefield,
                     blockable, blockerAssignments);
@@ -1269,6 +1284,14 @@ public class CombatBlockService {
      * requirement tries not blocking first, so it blocks only when a restriction needs it to. The requirements a
      * partial declaration obeys are counted as blocks are added and taken back, as
      * {@link #obeyedBlockRequirements} counts them.
+     *
+     * <p>Before searching it weighs every requirement in a maximum-gain flow ({@link #flowGain}) that keeps only the
+     * restrictions a flow can express — which creatures can block which attackers, how many attackers each blocks, how
+     * many creatures may block each attacker and, when every blocker blocks one attacker, how many creatures may block
+     * — so it obeys at least as many requirements as any declaration. When even it obeys no more than the declaration
+     * being checked, nothing does; when the blocks it makes disobey no other restriction (menace, "can't block alone",
+     * "can't be blocked unless all creatures defending player controls block it"), they are a declaration obeying the
+     * most requirements possible. Only otherwise does the search run, with the flow as its bound too.
      */
     private final class BlockRequirementSearch {
 
@@ -1288,6 +1311,7 @@ public class CombatBlockService {
         private final int[] blockersOn;
         private final int[][] matchingBlockersOn;
         private final int[] remaining;
+        private final int[] attackerCaps;
         private final int attackerSideRequirements;
         private final int maximumBlockers;
         private final List<BlockerAssignment> assignments = new ArrayList<>();
@@ -1296,6 +1320,7 @@ public class CombatBlockService {
         private boolean found;
         private List<BlockerAssignment> declaration = List.of();
         private int visited;
+        private int flowBounds;
 
         private BlockRequirementSearch(GameData gameData, BlockLegalityContext blockContext,
                                        List<Permanent> attackerBattlefield, List<Permanent> defenderBattlefield,
@@ -1309,6 +1334,7 @@ public class CombatBlockService {
             this.mustBeBlocked = new boolean[attackerBattlefield.size()];
             this.blockersOn = new int[attackerBattlefield.size()];
             this.matchingBlockersOn = new int[attackerBattlefield.size()][];
+            this.attackerCaps = new int[attackerBattlefield.size()];
             List<Integer> attackers = new ArrayList<>();
             List<List<MustBeBlockedIfAbleEffect>> matchingRequirements = new ArrayList<>();
             int attackerSide = 0;
@@ -1320,6 +1346,11 @@ public class CombatBlockService {
                     mustBeBlocked[attackerIdx] = mustBeBlockedIfAble(gameData, attacker);
                     requirements = gameQueryService.mustBeBlockedByMatchingCreatureRequirements(gameData, attacker);
                     attackerSide += (mustBeBlocked[attackerIdx] ? 1 : 0) + requirements.size();
+                    // Menace with "must be blocked by exactly one if able" lifts the attacker's own cap (see
+                    // validateBlockRestrictions); the looser of the two caps keeps the flow an upper bound.
+                    attackerCaps[attackerIdx] = Math.min(MaxGainFlow.UNBOUNDED, Math.max(
+                            gameQueryService.getMaxBlockersAllowed(gameData, attacker),
+                            gameQueryService.getMaxBlockersAllowedIgnoringOwnStatics(gameData, attacker)));
                 }
                 matchingRequirements.add(requirements);
                 matchingBlockersOn[attackerIdx] = new int[requirements.size()];
@@ -1434,6 +1465,16 @@ public class CombatBlockService {
         }
 
         private boolean findsMore() {
+            List<BlockerAssignment> flowBlocks = new ArrayList<>();
+            if (flowGain(0, flowBlocks) <= toBeat) {
+                return false;
+            }
+            if (obeyedBlockRequirements(gameData, attackerBattlefield, defenderBattlefield, flowBlocks) > toBeat
+                    && allowed(flowBlocks)) {
+                found = true;
+                declaration = List.copyOf(flowBlocks);
+                return true;
+            }
             visit(0);
             if (visited > REQUIREMENT_SEARCH_BUDGET) {
                 log.warn("Game {} - block requirement search gave up after {} declarations without finding one"
@@ -1451,11 +1492,17 @@ public class CombatBlockService {
                 return;
             }
             if (position == blockers.size()) {
-                if (obeyed > toBeat && allowed()) {
+                if (obeyed > toBeat && allowed(assignments)) {
                     found = true;
                     declaration = List.copyOf(assignments);
                 }
                 return;
+            }
+            if (position > 0 && flowBounds < FLOW_BOUND_BUDGET) {
+                flowBounds++;
+                if (obeyed + flowGain(position, null) <= toBeat) {
+                    return;
+                }
             }
             boolean notBlockingFirst = this.notBlockingFirst.get(position);
             if (notBlockingFirst) {
@@ -1520,10 +1567,109 @@ public class CombatBlockService {
             }
         }
 
-        private boolean allowed() {
+        /**
+         * The most requirements the blockers from {@code position} on could obey on top of those the blocks already
+         * declared obey, by a maximum-gain flow: each blocker sends one unit to each attacker it blocks, earning that
+         * block's own requirements and, on its first block, its "blocks if able"; an attacker earns its "must be
+         * blocked if able" with its first blocker and each "must be blocked by a [quality] creature" with a matching
+         * blocker — taken as one requirement per matching blocker, up to as many as are unmet, so an attacker with
+         * several such requirements may be counted high. The bound keeps how many attackers each creature blocks, how
+         * many creatures may block each attacker and, when every creature left blocks only one attacker, how many
+         * creatures may block. With {@code flowBlocks} non-null, the blocks the flow makes are added to it.
+         */
+        private int flowGain(int position, List<BlockerAssignment> flowBlocks) {
+            if (distinctBlockers >= maximumBlockers) {
+                return 0;
+            }
+            MaxGainFlow network = new MaxGainFlow();
+            int source = network.addNode();
+            int sink = network.addNode();
+            int supply = source;
+            boolean oneBlockEach = true;
+            for (int p = position; p < blockers.size(); p++) {
+                oneBlockEach &= options.get(p).maxBlocks() == 1;
+            }
+            if (oneBlockEach && maximumBlockers < MaxGainFlow.UNBOUNDED) {
+                supply = network.addNode();
+                network.addArc(source, supply, maximumBlockers - distinctBlockers, 0);
+            }
+            int[] attackerNodes = new int[attackerBattlefield.size()];
+            int[] matchingNodes = new int[attackerBattlefield.size()];
+            Arrays.fill(attackerNodes, -1);
+            Arrays.fill(matchingNodes, -1);
+            List<int[]> blockArcs = new ArrayList<>();
+            for (int p = position; p < blockers.size(); p++) {
+                int blockerNode = network.addNode();
+                int maxBlocks = options.get(p).maxBlocks();
+                if (mustBlock.get(p)) {
+                    network.addArc(supply, blockerNode, 1, 1);
+                    network.addArc(supply, blockerNode, maxBlocks - 1, 0);
+                } else {
+                    network.addArc(supply, blockerNode, maxBlocks, 0);
+                }
+                for (int attackerIdx : options.get(p).attackers()) {
+                    int room = attackerCaps[attackerIdx] - blockersOn[attackerIdx];
+                    if (room <= 0) {
+                        continue;
+                    }
+                    if (attackerNodes[attackerIdx] < 0) {
+                        attackerNodes[attackerIdx] = network.addNode();
+                        boolean blockObeys = mustBeBlocked[attackerIdx] && blockersOn[attackerIdx] == 0;
+                        network.addArc(attackerNodes[attackerIdx], sink, blockObeys ? 1 : room, blockObeys ? 1 : 0);
+                        if (blockObeys) {
+                            network.addArc(attackerNodes[attackerIdx], sink, room - 1, 0);
+                        }
+                    }
+                    int into = attackerNodes[attackerIdx];
+                    if (matchesUnmetRequirement(p, attackerIdx)) {
+                        if (matchingNodes[attackerIdx] < 0) {
+                            matchingNodes[attackerIdx] = network.addNode();
+                            network.addArc(matchingNodes[attackerIdx], attackerNodes[attackerIdx],
+                                    unmetMatchingRequirements(attackerIdx), 1);
+                            network.addArc(matchingNodes[attackerIdx], attackerNodes[attackerIdx],
+                                    MaxGainFlow.UNBOUNDED, 0);
+                        }
+                        into = matchingNodes[attackerIdx];
+                    }
+                    int arc = network.addArc(blockerNode, into, 1, pairCounts.get(p).get(attackerIdx));
+                    blockArcs.add(new int[]{arc, blockers.get(p), attackerIdx});
+                }
+            }
+            int gain = network.maximize(source, sink);
+            if (flowBlocks != null) {
+                for (int[] blockArc : blockArcs) {
+                    if (network.flowOn(blockArc[0]) > 0) {
+                        flowBlocks.add(new BlockerAssignment(blockArc[1], blockArc[2]));
+                    }
+                }
+            }
+            return gain;
+        }
+
+        private boolean matchesUnmetRequirement(int position, int attackerIdx) {
+            boolean[] matches = matchedRequirements.get(position).get(attackerIdx);
+            for (int r = 0; r < matches.length; r++) {
+                if (matches[r] && matchingBlockersOn[attackerIdx][r] == 0) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private int unmetMatchingRequirements(int attackerIdx) {
+            int unmet = 0;
+            for (int blockersMatching : matchingBlockersOn[attackerIdx]) {
+                if (blockersMatching == 0) {
+                    unmet++;
+                }
+            }
+            return unmet;
+        }
+
+        private boolean allowed(List<BlockerAssignment> declared) {
             try {
                 validateBlockRestrictions(gameData, blockContext, attackerBattlefield, defenderBattlefield, blockable,
-                        assignments);
+                        declared);
                 return true;
             } catch (IllegalStateException disobeyed) {
                 return false;
@@ -1595,50 +1741,42 @@ public class CombatBlockService {
                 .flatMap(Set::stream)
                 .distinct()
                 .toList();
-        int source = 0;
-        int blockerStart = 1;
-        int attackerStart = blockerStart + blockerIndices.size();
-        int sink = attackerStart + attackerIndices.size();
-        int[][] residual = new int[sink + 1][sink + 1];
-        int[][] gain = new int[sink + 1][sink + 1];
+        MaxGainFlow network = new MaxGainFlow();
+        int source = network.addNode();
+        int sink = network.addNode();
         int maxWeight = 1;
 
         Map<Integer, Integer> blockerNodes = new HashMap<>();
-        for (int i = 0; i < blockerIndices.size(); i++) {
-            int blockerIdx = blockerIndices.get(i);
-            int blockerNode = blockerStart + i;
+        for (int blockerIdx : blockerIndices) {
+            int blockerNode = network.addNode();
             blockerNodes.put(blockerIdx, blockerNode);
             int capacity = Math.min(getMaxBlocksForCreature(gameData, defenderBattlefield.get(blockerIdx),
                     defenderBattlefield), attackerIndices.size());
-            residual[source][blockerNode] = capacity;
+            network.addArc(source, blockerNode, capacity, 0);
         }
 
         Map<Integer, Integer> attackerNodes = new HashMap<>();
         int globalMaxBlockers = CombatHelper.getMaximumBlockers(gameData,
                 controllerIdOf(gameData, defenderBattlefield), staticEffectConditionResolver);
-        for (int i = 0; i < attackerIndices.size(); i++) {
-            int attackerIdx = attackerIndices.get(i);
-            int attackerNode = attackerStart + i;
+        for (int attackerIdx : attackerIndices) {
+            int attackerNode = network.addNode();
             attackerNodes.put(attackerIdx, attackerNode);
             int capacity = Math.min(
                     gameQueryService.getMaxBlockersAllowed(gameData, attackerBattlefield.get(attackerIdx)),
                     globalMaxBlockers);
             capacity = Math.min(capacity, blockerIndices.size());
-            residual[attackerNode][sink] = capacity;
+            network.addArc(attackerNode, sink, capacity, 0);
         }
 
         for (Map.Entry<Integer, Set<Integer>> entry : requiredAttackersByBlocker.entrySet()) {
             int blockerNode = blockerNodes.get(entry.getKey());
             for (int attackerIdx : entry.getValue()) {
-                int attackerNode = attackerNodes.get(attackerIdx);
                 int weight = requirementWeights.getOrDefault(requirementKey(entry.getKey(), attackerIdx), 1);
-                residual[blockerNode][attackerNode] = 1;
-                gain[blockerNode][attackerNode] = weight;
-                gain[attackerNode][blockerNode] = -weight;
+                network.addArc(blockerNode, attackerNodes.get(attackerIdx), 1, weight);
                 maxWeight = Math.max(maxWeight, weight);
             }
         }
-        int flow = maximumWeightedFlow(residual, gain, source, sink);
+        int flow = network.maximize(source, sink);
         if (globalMaxBlockers < blockerIndices.size()) {
             // A global cap on blocking creatures (Dueling Grounds) also bounds how many requirements
             // can be met: at most that many creatures block, each within its own block capacity.
@@ -1656,50 +1794,6 @@ public class CombatBlockService {
 
     private static long requirementKey(int blockerIdx, int attackerIdx) {
         return ((long) blockerIdx << 32) | attackerIdx;
-    }
-
-    /**
-     * Maximum total weight of satisfied requirements: successive augmentation along the
-     * highest-gain residual path (Bellman-Ford), stopping once no path adds weight. With unit
-     * weights this equals the maximum flow.
-     */
-    private int maximumWeightedFlow(int[][] residual, int[][] gain, int source, int sink) {
-        int nodes = residual.length;
-        int total = 0;
-        while (true) {
-            int[] best = new int[nodes];
-            int[] parent = new int[nodes];
-            Arrays.fill(best, Integer.MIN_VALUE);
-            Arrays.fill(parent, -1);
-            best[source] = 0;
-            for (int round = 0; round < nodes; round++) {
-                boolean improved = false;
-                for (int from = 0; from < nodes; from++) {
-                    if (best[from] == Integer.MIN_VALUE) continue;
-                    for (int to = 0; to < nodes; to++) {
-                        if (residual[from][to] > 0 && best[from] + gain[from][to] > best[to]) {
-                            best[to] = best[from] + gain[from][to];
-                            parent[to] = from;
-                            improved = true;
-                        }
-                    }
-                }
-                if (!improved) break;
-            }
-            if (best[sink] == Integer.MIN_VALUE || best[sink] <= 0) {
-                return total;
-            }
-            int pathCapacity = Integer.MAX_VALUE;
-            for (int current = sink; current != source; current = parent[current]) {
-                pathCapacity = Math.min(pathCapacity, residual[parent[current]][current]);
-            }
-            for (int current = sink; current != source; current = parent[current]) {
-                int previous = parent[current];
-                residual[previous][current] -= pathCapacity;
-                residual[current][previous] += pathCapacity;
-            }
-            total += pathCapacity * best[sink];
-        }
     }
 
     private int maximumFlow(int[][] residual, int source, int sink) {
@@ -1900,11 +1994,12 @@ public class CombatBlockService {
             }
         }
         Integer[] slotAttacker = new Integer[blockerSlots.size()];
+        Map<Long, Boolean> canBlock = new HashMap<>();
         int matched = 0;
         for (int attackerIdx : mustBeBlockedAttackers) {
             if (assignBlockerSlotToMustBeBlockedAttacker(gameData, blockContext, attackerBattlefield,
                     defenderBattlefield, blockable, blockerSlots, slotAttacker,
-                    new boolean[blockerSlots.size()], attackerIdx)) {
+                    new boolean[blockerSlots.size()], canBlock, attackerIdx)) {
                 matched++;
             }
         }
@@ -1919,16 +2014,19 @@ public class CombatBlockService {
                                                              List<Integer> blockerSlots,
                                                              Integer[] slotAttacker,
                                                              boolean[] visited,
+                                                             Map<Long, Boolean> canBlock,
                                                              int attackerIdx) {
         for (int slot = 0; slot < blockerSlots.size(); slot++) {
-            if (visited[slot] || !canBlockAsPartOfLegalDeclaration(gameData, blockContext, attackerBattlefield,
-                    defenderBattlefield, blockable, blockerSlots.get(slot), attackerIdx)) {
+            int blockerIdx = blockerSlots.get(slot);
+            if (visited[slot] || !canBlock.computeIfAbsent(requirementKey(blockerIdx, attackerIdx),
+                    pair -> canBlockAsPartOfLegalDeclaration(gameData, blockContext, attackerBattlefield,
+                            defenderBattlefield, blockable, blockerIdx, attackerIdx))) {
                 continue;
             }
             visited[slot] = true;
             if (slotAttacker[slot] == null || assignBlockerSlotToMustBeBlockedAttacker(gameData, blockContext,
                     attackerBattlefield, defenderBattlefield, blockable, blockerSlots, slotAttacker, visited,
-                    slotAttacker[slot])) {
+                    canBlock, slotAttacker[slot])) {
                 slotAttacker[slot] = attackerIdx;
                 return true;
             }
@@ -2169,6 +2267,9 @@ public class CombatBlockService {
                 blockerIdx, attackerIdx)) {
             return false;
         }
+        if (minimumBlockers <= 1 && blockable.contains(blockerIdx)) {
+            return true;
+        }
 
         long availableBlockers = blockable.stream()
                 .filter(candidateIdx -> blockLegalityService.canBlockAttacker(
@@ -2186,11 +2287,12 @@ public class CombatBlockService {
             int blockerIdx,
             int assignedAttackerIdx) {
         Permanent blocker = defenderBattlefield.get(blockerIdx);
-        int maximumAdditionalBlockers = maximumAdditionalBlockers(
-                gameData, blockContext, attackerBattlefield, defenderBattlefield, blockable,
-                assignedAttackerIdx, blockerIdx);
-
+        Integer maximumAdditionalBlockers = null;
         for (CantAttackOrBlockAloneEffect restriction : combatCompanionRestrictions.restrictions(gameData, blocker, false)) {
+            if (restriction.companion() == null && maximumAdditionalBlockers == null) {
+                maximumAdditionalBlockers = maximumAdditionalBlockers(gameData, blockContext, attackerBattlefield,
+                        defenderBattlefield, blockable, assignedAttackerIdx, blockerIdx);
+            }
             if (restriction.companion() == null
                     ? maximumAdditionalBlockers < restriction.otherCount()
                     : companionBlockers(gameData, blockContext, attackerBattlefield, defenderBattlefield, blockable,

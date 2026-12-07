@@ -38,26 +38,41 @@ agent-docs/ARCHITECTURE.md first.
 
 ## 73. Attack and block requirement searches give up after 200,000 declarations
 
-**Status:** open · **Found:** 2026-11-19, closing the durations refactor
+**Status:** open (narrowed 2026-12-07) · **Found:** 2026-11-19, closing the durations refactor
 
 **Failing tests:**
 - None. A board large enough to exhaust the budget is needed to show it.
 
 **What the rules require.** CR 508.1d and 509.1c: a declaration is illegal if it obeys fewer requirements than the
 maximum possible. `CombatAttackService` and `CombatBlockService` find that maximum by search
-(`REQUIREMENT_SEARCH_BUDGET = 200_000`); past the budget they settle for the best found so far, so on a huge board a
-declaration obeying fewer than the true maximum can be accepted.
+(`REQUIREMENT_SEARCH_BUDGET = 200_000`); past the budget they log a warning and settle for the best found so far, so
+on a huge board a declaration obeying fewer than the true maximum can be accepted.
 
-**Why it's large.** An exact answer needs a better algorithm (pruning, a matching formulation for block requirements)
-whose cost stays bounded for AI simulations.
+**What is already exact.** The block search first solves a maximum-gain flow (`MaxGainFlow`) that weighs every
+blocking requirement and keeps the restrictions a flow can express. When the flow obeys no more than the declaration,
+the declaration stands; when the flow's own blocks disobey no restriction, they are the answer. The search runs only
+when the flow's blocks break a restriction it can't express: menace and "N or more blockers", "can't block alone" and
+companion restrictions, "can't be blocked unless all creatures defending player controls block it", or a cap on
+blocking creatures while some creature can block several attackers. It then uses the flow as its bound, up to
+`FLOW_BOUND_BUDGET` flows. The attack search drops creatures no requirement makes attack unless a requirement-obeying
+attacker needs company or a command-zone card restricts the attacker count, and bounds each branch by the room the
+per-target attacker limits leave.
+
+**Why it's large.** What is left needs exact handling of the combinatorial restrictions: on the block side, branching
+on menace or "all must block" attackers with lower-bounded flows; on the attack side, an exact split (a greatest
+fixpoint for companion restrictions without caps, a b-matching of creatures to targets for per-target caps) with
+branching only on creatures whose restrictions mix with caps. The cost must stay bounded for AI simulations.
 
 **Prompt to start it:**
 
 ```
-Do missing-features-to-do.md entry 73: replace the budgeted requirement searches in CombatAttackService and
-CombatBlockService (REQUIREMENT_SEARCH_BUDGET) with exact maximum-requirement computations that stay fast (CR 508.1d,
-509.1c; verify with get_rule). Benchmark against the current searches and keep the existing requirement tests green.
-Don't commit until I say so.
+Do missing-features-to-do.md entry 73: make the remaining budgeted requirement searches exact. In
+CombatBlockService, handle the restrictions BlockRequirementSearch's flow can't express (menace / minimum
+blockers, companion restrictions, "all creatures must block it", the blocker cap with multi-block creatures)
+by branching on the few creatures they involve. In CombatAttackService, replace the budgeted search with an
+exact computation (companion restrictions as a greatest fixpoint, per-target caps as a b-matching) that
+branches only where restrictions and caps mix (CR 508.1d, 509.1c; verify with get_rule). Benchmark against
+the current searches and keep the existing requirement tests green. Don't commit until I say so.
 ```
 
 ---
