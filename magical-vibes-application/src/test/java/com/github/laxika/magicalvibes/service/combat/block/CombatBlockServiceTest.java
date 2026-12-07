@@ -795,6 +795,59 @@ class CombatBlockServiceTest extends BaseCardTest {
         }
 
         @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.t.Tromokratis.class,
+                com.github.laxika.magicalvibes.cards.w.Watchdog.class, GrizzlyBears.class})
+        @DisplayName("CR 509.1c: a creature that blocks if able brings every other creature to block an attacker all must block")
+        void blocksIfAbleCreatureBringsEveryCreatureAgainstAnAllMustBlockAttacker() {
+            Permanent tromokratis = attacking(player1, new com.github.laxika.magicalvibes.cards.t.Tromokratis());
+            Permanent watchdog = addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.w.Watchdog());
+            Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+            enterDeclareBlockers();
+
+            BlockerAssignment watchdogBlocks = new BlockerAssignment(defenderIndex(watchdog), attackerIndex(tromokratis));
+            BlockerAssignment bearsBlocks = new BlockerAssignment(defenderIndex(bears), attackerIndex(tromokratis));
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of())).isFalse();
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of(watchdogBlocks))).isFalse();
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of(watchdogBlocks, bearsBlocks))).isTrue();
+            assertThat(service().requirementObeyingDeclaration(gd, List.of()))
+                    .containsExactlyInAnyOrder(watchdogBlocks, bearsBlocks);
+        }
+
+        @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.t.Tromokratis.class,
+                com.github.laxika.magicalvibes.cards.w.Watchdog.class, GrizzlyBears.class})
+        @DisplayName("CR 509.1c: a creature that blocks if able may stay home when a tapped creature keeps an attacker all must block unblockable")
+        void tappedCreatureLeavesAnAllMustBlockAttackerUnblocked() {
+            attacking(player1, new com.github.laxika.magicalvibes.cards.t.Tromokratis());
+            addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.w.Watchdog());
+            addCreatureReady(player2, new GrizzlyBears()).tap();
+            enterDeclareBlockers();
+
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of())).isTrue();
+            assertThat(service().requirementObeyingDeclaration(gd, List.of())).isEmpty();
+        }
+
+        @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.t.Tromokratis.class, HillGiant.class,
+                com.github.laxika.magicalvibes.cards.w.Watchdog.class,
+                com.github.laxika.magicalvibes.cards.c.CloudSprite.class})
+        @DisplayName("CR 509.1c: creatures that block if able block another attacker when one creature can't block the attacker all must block")
+        void blocksIfAbleCreaturesTurnToAnotherAttackerWhenOneCreatureCantBlockTheAllMustBlockAttacker() {
+            attacking(player1, new com.github.laxika.magicalvibes.cards.t.Tromokratis());
+            Permanent giant = attacking(player1, new HillGiant());
+            Permanent first = addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.w.Watchdog());
+            Permanent second = addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.w.Watchdog());
+            addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.c.CloudSprite());
+            enterDeclareBlockers();
+
+            BlockerAssignment firstBlocks = new BlockerAssignment(defenderIndex(first), attackerIndex(giant));
+            BlockerAssignment secondBlocks = new BlockerAssignment(defenderIndex(second), attackerIndex(giant));
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of(firstBlocks))).isFalse();
+            assertThat(service().requirementObeyingDeclaration(gd, List.of()))
+                    .containsExactlyInAnyOrder(firstBlocks, secondBlocks);
+        }
+
+        @Test
         @CardUsed({GrizzlyBears.class, HillGiant.class})
         @DisplayName("An accepted declaration is returned unchanged")
         void acceptedDeclarationIsKept() {

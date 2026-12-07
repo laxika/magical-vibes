@@ -1067,7 +1067,8 @@ public class CombatBlockService {
 
     /**
      * Upper bound on the flows one blocking-requirement search solves while branching on attackers that need two or more
-     * blockers and on creatures that can't block alone; past it the declaration search decides.
+     * blockers, attackers that all defending creatures must block and creatures that can't block alone; past it the
+     * declaration search decides.
      */
     private static final int BRANCHING_FLOW_BUDGET = 2_000;
 
@@ -1299,10 +1300,10 @@ public class CombatBlockService {
      * branching ({@link #branch}): an attacker the flow gives too few blockers is either left unblocked or given at
      * least its minimum. "Can't block alone" and "can't block unless [N other creatures, a creature with greater power]
      * also block" are met the same way: a creature the flow has block without its companions is made to block or kept
-     * from blocking, and once it must block, so is one of the companions the flow leaves out. When the flow's blocks
-     * meet all of these and disobey no other restriction ("can't be blocked unless all creatures defending player
-     * controls block it", how many creatures may block when one may block several attackers), they are a declaration
-     * obeying more requirements; when no branch's blocks obey more, no declaration does. Only when another restriction
+     * from blocking, and once it must block, so is one of the companions the flow leaves out. An attacker that can't be
+     * blocked unless all creatures defending player controls block it is either left unblocked or given them all as its
+     * minimum. When the flow's blocks meet all of these and disobey no other restriction (how many creatures may block
+     * when one may block several attackers), they are a declaration obeying more requirements; when no branch's blocks obey more, no declaration does. Only when another restriction
      * rejects a branch's blocks does the declaration search run, with the flow as its bound.
      */
     private final class BlockRequirementSearch {
@@ -1339,6 +1340,11 @@ public class CombatBlockService {
         private boolean branchingUndecided;
         private final List<List<CantAttackOrBlockAloneEffect>> companionRestrictions = new ArrayList<>();
         private final List<List<boolean[]>> companions = new ArrayList<>();
+        /**
+         * Per attacker that can't be blocked unless all creatures defending player controls block it, how many those
+         * are, or -1 when one of them can't block it in a declaration without costs; 0 for every other attacker.
+         */
+        private final int[] allMustBlock;
 
         private BlockRequirementSearch(GameData gameData, BlockLegalityContext blockContext,
                                        List<Permanent> attackerBattlefield, List<Permanent> defenderBattlefield,
@@ -1448,6 +1454,25 @@ public class CombatBlockService {
                 }
                 companionRestrictions.add(restrictions);
                 companions.add(companionsOf);
+            }
+            this.allMustBlock = new int[attackerBattlefield.size()];
+            List<Integer> defendingCreatures = new ArrayList<>();
+            for (int blockerIdx = 0; blockerIdx < defenderBattlefield.size(); blockerIdx++) {
+                if (gameQueryService.isCreature(gameData, defenderBattlefield.get(blockerIdx))) {
+                    defendingCreatures.add(blockerIdx);
+                }
+            }
+            for (int attackerIdx : attackers) {
+                if (!blockLegalityService.requiresAllDefendingCreaturesToBlock(blockContext,
+                        attackerBattlefield.get(attackerIdx))) {
+                    continue;
+                }
+                int currentAttackerIdx = attackerIdx;
+                boolean everyCreatureCanBlock = defendingCreatures.stream().allMatch(blockerIdx -> {
+                    int p = blockers.indexOf(blockerIdx);
+                    return p >= 0 && options.get(p).attackers().contains(currentAttackerIdx);
+                });
+                allMustBlock[attackerIdx] = everyCreatureCanBlock ? defendingCreatures.size() : -1;
             }
         }
 
@@ -1614,12 +1639,15 @@ public class CombatBlockService {
          * creatures also block, each left free, made to block ({@code blockerChoice} 1) or kept from blocking (-1). The
          * flow under those choices bounds every declaration meeting them; a branch is cut once that bound obeys no more
          * than the declaration being checked, or once its choices can't all be met. When the flow gives a free attacker
-         * some blockers but fewer than its minimum, both choices for it are tried (at least its minimum first). When it
-         * has a creature block without the companions one of its restrictions needs, that creature is made to block or
-         * kept from blocking if it is free, and otherwise a companion the flow leaves out is (the branch is cut when
-         * none is left to choose). Once the flow's blocks meet every minimum and companion restriction they are the
-         * declaration found when they obey more requirements and disobey no restriction, and when they don't the branch
-         * is left to the declaration search ({@link #branchingUndecided}), as it is once the flow budget is spent.
+         * some blockers but fewer than its minimum, both choices for it are tried (at least its minimum first). An
+         * attacker that can't be blocked unless all creatures defending player controls block it, blocked by some of
+         * them, is given every one of them as its minimum ({@link #allMustBlock}; blockers are only ever creatures) or
+         * left unblocked; only the latter when some creature can't block it without a cost. When the flow has a
+         * creature block without the companions one of its restrictions needs, that creature is made to block or kept
+         * from blocking if it is free, and otherwise a companion the flow leaves out is (the branch is cut when none is
+         * left to choose). Once the flow's blocks meet every such restriction they are the declaration found when they
+         * obey more requirements and disobey no restriction, and when they don't the branch is left to the declaration
+         * search ({@link #branchingUndecided}), as it is once the flow budget is spent.
          */
         private void branch(int[] atLeast, boolean[] unblocked, int[] blockerChoice) {
             if (found) {
@@ -1648,6 +1676,23 @@ public class CombatBlockService {
                     unblocked[attackerIdx] = true;
                     branch(atLeast, unblocked, blockerChoice);
                     unblocked[attackerIdx] = false;
+                    return;
+                }
+            }
+            for (int attackerIdx = 0; attackerIdx < blockersOnAttacker.length; attackerIdx++) {
+                int needed = allMustBlock[attackerIdx];
+                if (needed != 0 && blockersOnAttacker[attackerIdx] > 0
+                        && (needed < 0 || blockersOnAttacker[attackerIdx] < needed)) {
+                    int minimum = atLeast[attackerIdx];
+                    if (needed > 0) {
+                        atLeast[attackerIdx] = Math.max(needed, minimumBlockers[attackerIdx]);
+                        branch(atLeast, unblocked, blockerChoice);
+                    }
+                    atLeast[attackerIdx] = 0;
+                    unblocked[attackerIdx] = true;
+                    branch(atLeast, unblocked, blockerChoice);
+                    unblocked[attackerIdx] = false;
+                    atLeast[attackerIdx] = minimum;
                     return;
                 }
             }
