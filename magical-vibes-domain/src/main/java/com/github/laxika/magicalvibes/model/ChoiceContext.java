@@ -133,12 +133,39 @@ public sealed interface ChoiceContext {
     record MadnessCostChoice(UUID ownerId, Card card, String nativeCost, String grantedCost) implements ChoiceContext {}
 
     /**
-     * A resolving instant or sorcery spell has two exile replacement effects (rebound and plot), so
-     * its controller picks which one applies (CR 616.1). {@code card} is the spell's card, {@code physicalCard}
-     * the card that actually leaves the stack.
+     * CR 616.1: two or more replacement effects would put a resolving instant or sorcery spell somewhere other
+     * than its owner's graveyard, with different outcomes, so the spell's controller picks the one that applies.
+     * {@code card} is the spell's card, {@code physicalCard} the card that actually leaves the stack, and the card
+     * stays out of every zone until the controller answers.
      */
-    record SpellReboundOrPlotChoice(UUID controllerId, UUID ownerId, Card card, Card physicalCard)
-            implements ChoiceContext {}
+    record ResolvingSpellReplacementChoice(UUID controllerId, UUID ownerId, Card card, Card physicalCard,
+                                           List<Option> options) implements ChoiceContext {
+
+        public ResolvingSpellReplacementChoice {
+            options = List.copyOf(options);
+        }
+
+        /** What a chosen replacement does with the spell's card. */
+        public enum Kind {
+            /** Exiled with nothing else: flashback, or "exile it instead" (CR 702.34a). */
+            EXILE,
+            /** Exiled with rebound's delayed cast from exile (CR 702.88a). */
+            REBOUND,
+            /** Put on the bottom of its owner's library. */
+            BOTTOM_OF_LIBRARY,
+            /** Moved as {@link #triggered()} says. */
+            TRIGGERED
+        }
+
+        /**
+         * One outcome on offer.
+         *
+         * @param label     the option shown to the controller
+         * @param kind      what the replacement does with the card
+         * @param triggered the trigger-created replacement, for {@link Kind#TRIGGERED} only
+         */
+        public record Option(String label, Kind kind, SpellExileReplacement triggered) {}
+    }
 
     /**
      * The controller picks whether cards held out of every zone by a library look all go onto the
@@ -149,23 +176,6 @@ public sealed interface ChoiceContext {
             cards = List.copyOf(cards);
         }
     }
-
-    /**
-     * A resolving hand-cast instant or sorcery spell has two exile replacement effects (rebound and a
-     * dream-counter exile such as Goliath Daydreamer's), so its controller picks which one applies
-     * (CR 616.1). {@code card} is the spell's card, {@code physicalCard} the card that actually leaves
-     * the stack.
-     */
-    record SpellReboundOrDreamCounterChoice(UUID controllerId, UUID ownerId, Card card, Card physicalCard)
-            implements ChoiceContext {}
-
-    /**
-     * Several permanents each replace a resolving spell going to the graveyard with exiling it (Rod of
-     * Absorption), so its controller picks which one applies (CR 616.1). The options are the
-     * permanents' ids; {@code physicalCard} is the card that actually leaves the stack.
-     */
-    record SpellExileSourceChoice(UUID controllerId, UUID ownerId, Card card, Card physicalCard)
-            implements ChoiceContext {}
 
     /** Divides one source's shared combat-damage prevention among its recipients. */
     record CombatSharedDamagePreventionChoice(UUID preventionSourceId, UUID damageSourceId,

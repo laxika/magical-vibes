@@ -58,7 +58,6 @@ public class CipherSupport {
                 creature.getId(), Duration.WHILE_SOURCE_CARD_EXILED);
 
         int resumeIndex = gameData.pendingEffectResolutionIndex;
-        entry.setExileAndReturnToHandAtNextEndStep(false);
         entry.insertEffectsToResolve(resumeIndex, List.of(new ExileSpellEffect()));
         gameLogService.append(gameData, GameLog.builder()
                 .card(entry.getCard())

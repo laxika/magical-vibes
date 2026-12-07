@@ -600,8 +600,6 @@ public class GraveyardService {
         // One move, one rules event batch: it closes after this move's bookkeeping and triggers.
         gameData.rulesEvents.beginBatch();
         try {
-            gameData.spellsWithDreamCounterOnResolution.remove(card.getId());
-            gameData.spellsWithPlotOnResolution.remove(card.getId());
             UUID resolvedCardControllerId = cardControllerId != null ? cardControllerId
                     : battlefieldControllerId != null ? battlefieldControllerId : ownerId;
             // CR 614.7 â€” self-replacement effects apply first

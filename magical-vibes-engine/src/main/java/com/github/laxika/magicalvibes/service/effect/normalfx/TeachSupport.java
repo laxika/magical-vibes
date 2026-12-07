@@ -85,7 +85,6 @@ public class TeachSupport {
                     .build());
         }
 
-        entry.setExileAndReturnToHandAtNextEndStep(false);
         entry.insertEffectsToResolve(resumeIndex, List.of(new ExileSpellEffect()));
         if (resume) {
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);

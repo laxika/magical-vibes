@@ -125,6 +125,11 @@ Death replacements are not `ReplacementEvent`s: the controller picks from option
 Owner: `PermanentRemovalService` (`deathExileReplacementOptions`).
 Why: a fixed pipeline order must not override the choice.
 
+### A resolving spell's graveyard replacements are one choice (CR 616.1, 616.1a)
+A spell-cast trigger that exiles the spell "instead of putting it into a graveyard" records a `SpellExileReplacement` on the spell's entry; as the spell resolves its controller picks one distinct outcome among those, rebound, flashback and the entry's exile/bottom-of-library flags. Its own move instruction comes first; omen and Adventure exile are applied before the choice (CR 614.15).
+Owner: `StackResolutionService` (`resolvingSpellReplacementOptions`), `ExileTriggeringSpellEffectHandler`.
+Why: a marking order (first trigger wins) must not decide which replacement applies.
+
 ### Departures are batches, asked before anything leaves
 New code builds a `DepartureBatch` and calls `depart` / `departNow`, never a legacy wrapper (`LegacyDepartureWrapperRatchetTest`); questions are answered in APNAP order while every member is on the battlefield. A removal needing an answer where its caller can't be stopped and rerun is an engine error (`LegacyDepartureFallback`), never a late prompt.
 Owner: `DepartureService`.

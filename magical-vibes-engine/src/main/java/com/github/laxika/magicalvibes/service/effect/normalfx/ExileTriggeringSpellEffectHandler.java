@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.SpellExileReplacement;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
@@ -13,11 +14,13 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 /**
- * Marks the still-resolving instant or sorcery spell that caused this trigger so that its disposition in
- * {@code StackResolutionService} exiles it instead of putting it into the graveyard. Nothing is marked
- * when the spell is gone from the stack (countered), is a copy, or already moves itself elsewhere as part
- * of its own effects (an {@link ExileSpellEffect}, {@link ShuffleIntoLibraryEffect} or
- * {@link PutSelfOnBottomOfOwnersLibraryEffect}), since it would then never be put into a graveyard.
+ * Gives the still-resolving instant or sorcery spell that caused this trigger the replacement effect "exile it
+ * instead of putting it into a graveyard as it resolves", recorded as a {@link SpellExileReplacement} on its stack
+ * entry. {@code StackResolutionService} offers it, with the spell's other graveyard replacements, to the spell's
+ * controller as the spell resolves (CR 616.1). Nothing is recorded when the spell is gone from the stack (countered),
+ * is a copy, or already moves itself elsewhere as part of its own effects (an {@link ExileSpellEffect},
+ * {@link ShuffleIntoLibraryEffect} or {@link PutSelfOnBottomOfOwnersLibraryEffect}), since it would then never be put
+ * into a graveyard.
  */
 @Component
 public class ExileTriggeringSpellEffectHandler implements NormalEffectHandlerBean {
@@ -44,20 +47,8 @@ public class ExileTriggeringSpellEffectHandler implements NormalEffectHandlerBea
                 .orElse(null);
         if (spell == null) return;
         if (exileEffect.yourGraveyardOnly() && !entry.getControllerId().equals(spell.getOwnerId())) return;
-
-        UUID sourcePermanentId = entry.getSourcePermanentId();
-        if (exileEffect.exile() == TriggeringSpellExile.TRACKED_BY_SOURCE) {
-            if (sourcePermanentId == null) return;
-            if (spell.getExileWithSourcePermanentId() != null
-                    && !sourcePermanentId.equals(spell.getExileWithSourcePermanentId())
-                    && spell.getEffectsToResolve().stream().anyMatch(ExileSpellEffect.class::isInstance)) {
-                // Another source already marked the spell: both replacement effects apply, and the
-                // spell's controller picks which one is used as the spell resolves (CR 616.1).
-                if (!spell.getCompetingExileSourcePermanentIds().contains(sourcePermanentId)) {
-                    spell.getCompetingExileSourcePermanentIds().add(sourcePermanentId);
-                }
-                return;
-            }
+        if (exileEffect.exile() == TriggeringSpellExile.TRACKED_BY_SOURCE && entry.getSourcePermanentId() == null) {
+            return;
         }
         if (spell.getEffectsToResolve().stream().anyMatch(candidateEffect ->
                 candidateEffect instanceof ExileSpellEffect
@@ -66,18 +57,11 @@ public class ExileTriggeringSpellEffectHandler implements NormalEffectHandlerBea
             return;
         }
 
-        switch (exileEffect.exile()) {
-            case TRACKED_BY_SOURCE -> {
-                spell.getEffectsToResolve().add(new ExileSpellEffect());
-                spell.setExileWithSourcePermanentId(sourcePermanentId);
-            }
-            case DREAM_COUNTER -> gameData.spellsWithDreamCounterOnResolution.add(triggeringCardId);
-            case PLOTTED -> gameData.spellsWithPlotOnResolution.add(triggeringCardId);
-            case SUSPENDED -> spell.getEffectsToResolve().add(new ExileSpellEffect(exileEffect.suspendTimeCounters()));
-            case RETURN_TO_HAND_AT_NEXT_END_STEP -> {
-                spell.setExileAndReturnToHandAtNextEndStep(true);
-                spell.setExileAndReturnSourceCard(entry.getCard());
-            }
+        SpellExileReplacement replacement = new SpellExileReplacement(exileEffect.exile(),
+                exileEffect.exile() == TriggeringSpellExile.TRACKED_BY_SOURCE ? entry.getSourcePermanentId() : null,
+                entry.getCard(), exileEffect.suspendTimeCounters());
+        if (!spell.getTriggeredExileReplacements().contains(replacement)) {
+            spell.getTriggeredExileReplacements().add(replacement);
         }
     }
 }

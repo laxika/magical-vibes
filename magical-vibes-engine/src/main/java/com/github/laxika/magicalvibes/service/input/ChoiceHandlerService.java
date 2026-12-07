@@ -357,15 +357,15 @@ public class ChoiceHandlerService {
                     "Sacrifice a Food".equals(colorName));
             return;
         }
-        if (colorChoice.context() instanceof ChoiceContext.SpellReboundOrPlotChoice choice) {
+        if (colorChoice.context() instanceof ChoiceContext.ResolvingSpellReplacementChoice choice) {
             if (!player.getId().equals(colorChoice.playerId())) {
                 throw new IllegalStateException("Not your turn to choose");
             }
             if (!colorChoice.options().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid rebound or plot choice");
+                throw new IllegalArgumentException("Invalid resolving spell replacement choice");
             }
             gameData.interaction.clearAwaitingInput();
-            stackResolutionService.resolveReboundOrPlotChoice(gameData, choice, "REBOUND".equals(colorName));
+            stackResolutionService.resolveResolvingSpellReplacementChoice(gameData, choice, colorName);
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
@@ -374,30 +374,6 @@ public class ChoiceHandlerService {
                 throw new IllegalStateException("Not your turn to choose");
             }
             libraryChoiceHandlerService.completeHeldCardsZoneChoice(gameData, player, choice, colorName);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.SpellReboundOrDreamCounterChoice choice) {
-            if (!player.getId().equals(colorChoice.playerId())) {
-                throw new IllegalStateException("Not your turn to choose");
-            }
-            if (!colorChoice.options().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid rebound or dream counter choice");
-            }
-            gameData.interaction.clearAwaitingInput();
-            stackResolutionService.resolveReboundOrDreamCounterChoice(gameData, choice, "REBOUND".equals(colorName));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.SpellExileSourceChoice choice) {
-            if (!player.getId().equals(colorChoice.playerId())) {
-                throw new IllegalStateException("Not your turn to choose");
-            }
-            if (!colorChoice.options().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid exile replacement choice");
-            }
-            gameData.interaction.clearAwaitingInput();
-            stackResolutionService.resolveSpellExileSourceChoice(gameData, choice, UUID.fromString(colorName));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.GraveyardShuffleOrExileReplacementChoice choice) {

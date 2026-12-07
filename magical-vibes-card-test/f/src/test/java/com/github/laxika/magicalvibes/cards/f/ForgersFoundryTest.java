@@ -99,6 +99,7 @@ class ForgersFoundryTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its mana still exiles the spell after the Foundry leaves the battlefield")
     void manaStillTriggersAfterFoundryLeavesBattlefield() {
         Permanent foundry = harness.addToBattlefieldAndReturn(player1, new ForgersFoundry());
         HighTide highTide = new HighTide();
@@ -117,7 +118,8 @@ class ForgersFoundryTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
-        assertThat(gd.getCardsExiledByPermanent(foundry.getId())).contains(highTide);
+        // The Foundry that left is gone for good (CR 400.7), so nothing links the exiled card to it.
+        assertThat(gd.findExiledCard(highTide.getId())).isNotNull();
         harness.assertNotInGraveyard(player1, "High Tide");
     }
 
@@ -203,9 +205,10 @@ class ForgersFoundryTest extends BaseCardTest {
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.options()).containsExactlyInAnyOrder(foundry.getId().toString(), rod.getId().toString());
+        assertThat(choice.options()).containsExactlyInAnyOrder("Exile it with Forger's Foundry",
+                "Exile it with Rod of Absorption controlled by " + gd.playerIdToName.get(player2.getId()));
 
-        harness.handleListChoice(player1, foundry.getId().toString());
+        harness.handleListChoice(player1, "Exile it with Forger's Foundry");
 
         assertThat(gd.getCardsExiledByPermanent(foundry.getId())).contains(highTide);
         assertThat(gd.getCardsExiledByPermanent(rod.getId())).doesNotContain(highTide);

@@ -981,9 +981,6 @@ public class GameData {
     public final Set<UUID> exiledCardsWithNonSuspendTimeCounters = ConcurrentHashMap.newKeySet();
     /** Alaundo's last-time-counter casting ability, retained for as long as the card stays exiled. */
     public final Set<UUID> exiledCardsWithAlaundoCastAbility = ConcurrentHashMap.newKeySet();
-    /** Spells whose successful resolution is replaced by exile with a dream counter. */
-    public final Set<UUID> spellsWithDreamCounterOnResolution = ConcurrentHashMap.newKeySet();
-    public final Set<UUID> spellsWithPlotOnResolution = ConcurrentHashMap.newKeySet();
     /**
      * "All creatures with [counter] counters on them block that creature this turn if able": the counter
      * types per attacking creature. The requirement is not a characteristic change, so it applies to every
@@ -8993,8 +8990,6 @@ public class GameData {
 
     /** Adds a card to exile without source tracking. */
     public void addToExile(UUID ownerId, Card card) {
-        spellsWithDreamCounterOnResolution.remove(card.getId());
-        spellsWithPlotOnResolution.remove(card.getId());
         if (putOnBottomOfLibraryInsteadOfExile(ownerId, card)) return;
         commanderEnteredReturnZone(card);
         exiledCards.add(new ExiledCardEntry(card, ownerId, null, false, turnNumber));
@@ -9019,8 +9014,6 @@ public class GameData {
 
     /** Adds a card to exile with source permanent tracking. */
     public void addToExile(UUID ownerId, Card card, UUID sourcePermanentId) {
-        spellsWithDreamCounterOnResolution.remove(card.getId());
-        spellsWithPlotOnResolution.remove(card.getId());
         if (putOnBottomOfLibraryInsteadOfExile(ownerId, card)) return;
         commanderEnteredReturnZone(card);
         exiledCards.add(new ExiledCardEntry(card, ownerId, sourcePermanentId, false, null, turnNumber, -1, null,
@@ -9034,8 +9027,6 @@ public class GameData {
      * replacement exiles the card (CR 614.1c).
      */
     public void addToExileUnderScope(UUID ownerId, Card card, UUID sourcePermanentId, UUID copyScopeId) {
-        spellsWithDreamCounterOnResolution.remove(card.getId());
-        spellsWithPlotOnResolution.remove(card.getId());
         if (putOnBottomOfLibraryInsteadOfExile(ownerId, card)) return;
         commanderEnteredReturnZone(card);
         exiledCards.add(new ExiledCardEntry(card, ownerId, sourcePermanentId, false, null, turnNumber, -1, null,
@@ -9178,8 +9169,6 @@ public class GameData {
 
     /** Adds a card to exile with a stash counter. Stash counters are independent of any source permanent. */
     public void addToExileWithStashCounter(UUID ownerId, Card card) {
-        spellsWithDreamCounterOnResolution.remove(card.getId());
-        spellsWithPlotOnResolution.remove(card.getId());
         if (putOnBottomOfLibraryInsteadOfExile(ownerId, card)) return;
         addToExile(ownerId, card);
         addExiledCardCounters(card.getId(), CounterType.STASH, 1);
@@ -9187,8 +9176,6 @@ public class GameData {
 
     /** Adds a card to exile and marks it with an ice counter. */
     public void addToExileWithIceCounter(UUID ownerId, Card card) {
-        spellsWithDreamCounterOnResolution.remove(card.getId());
-        spellsWithPlotOnResolution.remove(card.getId());
         if (putOnBottomOfLibraryInsteadOfExile(ownerId, card)) return;
         addToExile(ownerId, card);
         addExiledCardCounters(card.getId(), CounterType.ICE, 1);
@@ -9208,8 +9195,6 @@ public class GameData {
     /** Adds a card to exile with a fetch counter and source-permanent tracking. */
     public void addToExileWithFetchCounter(UUID ownerId, Card card, UUID sourcePermanentId,
                                            UUID exilerId) {
-        spellsWithDreamCounterOnResolution.remove(card.getId());
-        spellsWithPlotOnResolution.remove(card.getId());
         if (putOnBottomOfLibraryInsteadOfExile(ownerId, card)) return;
         addToExile(ownerId, card, sourcePermanentId, false, exilerId);
         addExiledCardCounters(card.getId(), CounterType.FETCH, 1);
@@ -9217,8 +9202,6 @@ public class GameData {
 
     /** Adds a card to exile with a collection counter and records the exiling ability's controller. */
     public void addToExileWithCollectionCounter(UUID ownerId, Card card, UUID exilerId) {
-        spellsWithDreamCounterOnResolution.remove(card.getId());
-        spellsWithPlotOnResolution.remove(card.getId());
         if (putOnBottomOfLibraryInsteadOfExile(ownerId, card)) return;
         commanderEnteredReturnZone(card);
         exiledCards.add(new ExiledCardEntry(card, ownerId, null, false, exilerId, turnNumber));
@@ -9228,8 +9211,6 @@ public class GameData {
 
     /** Adds a card to exile with source permanent tracking and an explicit face-down status. */
     public void addToExile(UUID ownerId, Card card, UUID sourcePermanentId, boolean faceDown) {
-        spellsWithDreamCounterOnResolution.remove(card.getId());
-        spellsWithPlotOnResolution.remove(card.getId());
         if (putOnBottomOfLibraryInsteadOfExile(ownerId, card)) return;
         commanderEnteredReturnZone(card);
         exiledCards.add(new ExiledCardEntry(card, ownerId, sourcePermanentId, faceDown, null, turnNumber, -1, null,
@@ -9240,8 +9221,6 @@ public class GameData {
     /** Adds a card to exile with source tracking, face-down status, and its exiling player. */
     public void addToExile(UUID ownerId, Card card, UUID sourcePermanentId, boolean faceDown,
                            UUID exilerId) {
-        spellsWithDreamCounterOnResolution.remove(card.getId());
-        spellsWithPlotOnResolution.remove(card.getId());
         if (putOnBottomOfLibraryInsteadOfExile(ownerId, card)) return;
         commanderEnteredReturnZone(card);
         exiledCards.add(new ExiledCardEntry(card, ownerId, sourcePermanentId, faceDown, exilerId, -1, -1, null,
@@ -9251,7 +9230,6 @@ public class GameData {
 
     /** Exiles a card from hand face down and remembers the foretell cost used for that action. */
     public void addForetoldCardToExile(UUID playerId, Card card, ManaCost foretellCost) {
-        spellsWithDreamCounterOnResolution.remove(card.getId());
         if (putOnBottomOfLibraryInsteadOfExile(playerId, card)) return;
         commanderEnteredReturnZone(card);
         exiledCards.add(new ExiledCardEntry(card, playerId, null, true, playerId, turnNumber,
@@ -10839,7 +10817,6 @@ public class GameData {
         copy.exiledCardsWithNonSuspendTimeCounters.addAll(this.exiledCardsWithNonSuspendTimeCounters);
         copy.exiledCardsWithAlaundoCastAbility.addAll(this.exiledCardsWithAlaundoCastAbility);
         copy.cardsExiledFromGraveyardThisTurn.addAll(this.cardsExiledFromGraveyardThisTurn);
-        copy.spellsWithDreamCounterOnResolution.addAll(this.spellsWithDreamCounterOnResolution);
 
         // --- Map<UUID, List<Permanent>> (deep copy each Permanent) ---
         this.playerBattlefields.forEach((k, v) -> {
@@ -11486,7 +11463,6 @@ public class GameData {
                         Collections.synchronizedList(new ArrayList<>(entries))));
         copy.spellsCastFromHandThisTurn.addAll(this.spellsCastFromHandThisTurn);
         copy.spellsCastFromOutsideHandThisTurn.putAll(this.spellsCastFromOutsideHandThisTurn);
-        copy.spellsWithPlotOnResolution.addAll(this.spellsWithPlotOnResolution);
         copy.plottedCardIds.addAll(this.plottedCardIds);
         this.creaturesThatSaddledPermanentThisTurn.forEach((key, ids) ->
                 copy.creaturesThatSaddledPermanentThisTurn.put(key, new HashSet<>(ids)));

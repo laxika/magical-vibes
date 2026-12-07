@@ -10,7 +10,10 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ReboundCastFromExi
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.ChoiceContext.ResolvingSpellReplacementChoice;
+import com.github.laxika.magicalvibes.model.effect.TriggeringSpellExile;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.SpellExileReplacement;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -78,6 +81,8 @@ import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -1494,9 +1499,6 @@ public class StackResolutionService {
             log.info("Game {} - {} resolves", gameData.id, entry.getDescription());
 
             countAbilityResolution(gameData, entry);
-            if (entry.isExileAndReturnToHandAtNextEndStep()) {
-                entry.setExileInsteadOfGraveyard(true);
-            }
             giveGiftIfPromised(gameData, entry);
             effectResolutionService.resolveEffects(gameData, entry);
 
@@ -1637,7 +1639,6 @@ public class StackResolutionService {
             return false;
         }
 
-        gameData.spellsWithDreamCounterOnResolution.remove(card.getId());
         gameData.addToExile(entry.getOwnerId(), card);
         gameData.temporaryGlobalTriggeredAbilities.add(
                 ReboundCastFromExileEffectHandler.reboundAbility(entry.getControllerId(), card));
@@ -1735,7 +1736,6 @@ public class StackResolutionService {
         gameData.spellColorOverrides.remove(physicalCard.getId());
         gameData.endSpellColorUntilEndOfTurn(physicalCard.getId());
         gameData.spellTextReplacements.remove(physicalCard.getId());
-        boolean plotOnResolution = gameData.spellsWithPlotOnResolution.remove(physicalCard.getId());
         if (entry.isSpellMovedDuringResolution()) {
             return;
         }
@@ -1745,27 +1745,17 @@ public class StackResolutionService {
                 .findFirst()
                 .orElse(null);
 
-        // Feather's replacement is chosen first when it is available; otherwise flashback's
-        // replacement exiles the spell instead of letting it go anywhere else.
-        if (entry.isExileAndReturnToHandAtNextEndStep()
-                && exileSpellEffect == null
-                && !entry.isReturnToHandAfterResolving()
-                && entry.getPutIntoLibraryPositionAfterResolving() == null) {
-            gameData.spellsWithDreamCounterOnResolution.remove(physicalCard.getId());
-            gameData.addToExile(ownerId, physicalCard);
-            gameData.temporaryGlobalTriggeredAbilities.add(DelayedExiledCardReturns.toHandAtNextEndStep(
-                    gameData, entry.getControllerId(),
-                    entry.getExileAndReturnSourceCard() != null ? entry.getExileAndReturnSourceCard() : entry.getCard(),
-                    null, List.of(physicalCard.getId()), 0, false));
-            gameLogService.append(gameData, GameLog.isExiled(entry.getCard()));
-        } else if (entry.isCastWithFlashback() && exileSpellEffect == null) {
-            gameData.spellsWithDreamCounterOnResolution.remove(physicalCard.getId());
+        // Flashback exiles the spell instead of putting it anywhere else (CR 702.34a): its own instructions'
+        // destination, or the library an omen is shuffled into. A spell that would only go to the graveyard
+        // offers flashback among its other graveyard replacements below.
+        if (entry.isCastWithFlashback() && exileSpellEffect == null
+                && (movesItselfOutsideGraveyard(entry) || entry.isCastWithOmen())) {
             gameData.addToExile(ownerId, physicalCard);
             gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), " is exiled (flashback)."));
         } else if (entry.isCastWithOmen()) {
-            gameData.spellsWithDreamCounterOnResolution.remove(physicalCard.getId());
-            // The omen face's ShuffleIntoLibraryEffect may already have put the card into the library
-            // during effect resolution; only dispose of it here when it is still outside the library.
+            // An omen's and an adventure's own replacements are applied before other replacements
+            // (CR 721.3d, 716.3d, 616.1a). The omen face's ShuffleIntoLibraryEffect may already have put the card
+            // into the library during effect resolution; only dispose of it here when it is still outside it.
             List<Card> deck = gameData.playerDecks.get(ownerId);
             if (!deck.contains(physicalCard)) {
                 deck.add(physicalCard);
@@ -1773,37 +1763,25 @@ public class StackResolutionService {
                 gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), " is shuffled into its owner's library."));
             }
         } else if (entry.isCastWithAdventure()) {
-            gameData.spellsWithDreamCounterOnResolution.remove(physicalCard.getId());
             gameData.addToExile(ownerId, physicalCard);
             gameData.grantExilePlayPermission(physicalCard.getId(), entry.getControllerId(), Duration.PERMANENT);
             gameLogService.append(gameData, GameLog.cardThen(physicalCard,
                     " is exiled with permission to cast its creature face."));
         } else if (entry.isReturnToHandAfterResolving() && exileSpellEffect == null) {
-            gameData.spellsWithDreamCounterOnResolution.remove(physicalCard.getId());
             gameData.addCardToHand(ownerId, physicalCard);
             gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), " is returned to its owner's hand."));
         } else if (entry.getPutIntoLibraryPositionAfterResolving() != null) {
-            gameData.spellsWithDreamCounterOnResolution.remove(physicalCard.getId());
             // Approach of the Second Sun: the resolved spell goes into its owner's library N from the top.
             List<Card> deck = gameData.playerDecks.get(ownerId);
             int position = Math.min(entry.getPutIntoLibraryPositionAfterResolving(), deck.size());
             deck.add(position, physicalCard);
             gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
                     " is put " + (position + 1) + " from the top of its owner's library."));
-        } else if (exileSpellEffect != null && competingExileSources(gameData, entry).size() > 1) {
-            gameData.spellsWithDreamCounterOnResolution.remove(physicalCard.getId());
-            playerInputService.beginSpellExileSourceChoice(gameData,
-                    new ChoiceContext.SpellExileSourceChoice(
-                            entry.getControllerId(), ownerId, entry.getCard(), physicalCard),
-                    competingExileSources(gameData, entry));
         } else if (exileSpellEffect != null) {
-            gameData.spellsWithDreamCounterOnResolution.remove(physicalCard.getId());
-            UUID exileSourceId = entry.getExileWithSourcePermanentId() != null
-                    ? entry.getExileWithSourcePermanentId() : exileSpellEffect.sourcePermanentId();
-            if (exileSourceId == null) {
+            if (exileSpellEffect.sourcePermanentId() == null) {
                 gameData.addToExile(ownerId, physicalCard);
             } else {
-                gameData.addToExile(ownerId, physicalCard, exileSourceId);
+                gameData.addToExile(ownerId, physicalCard, exileSpellEffect.sourcePermanentId());
             }
             entry.getEffectsToResolve().stream()
                     .filter(ExileSpellEffect.class::isInstance)
@@ -1819,7 +1797,6 @@ public class StackResolutionService {
             gameLogService.append(gameData, GameLog.isExiled(entry.getCard()));
         } else if (entry.getEffectsToResolve().stream()
                 .anyMatch(ShuffleIntoLibraryEffect.class::isInstance)) {
-            gameData.spellsWithDreamCounterOnResolution.remove(physicalCard.getId());
             List<Card> deck = gameData.playerDecks.get(ownerId);
             if (deck.stream().noneMatch(libraryCard -> libraryCard.getId().equals(physicalCard.getId()))) {
                 deck.add(physicalCard);
@@ -1829,48 +1806,181 @@ public class StackResolutionService {
             }
         } else if (entry.getEffectsToResolve().stream()
                 .anyMatch(e -> e instanceof PutSelfOnBottomOfOwnersLibraryEffect)) {
-            gameData.spellsWithDreamCounterOnResolution.remove(physicalCard.getId());
             List<Card> deck = gameData.playerDecks.get(ownerId);
             deck.add(physicalCard);
             gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), " is put on the bottom of its owner's library."));
         } else if (entry.getCard().getKeywords().contains(Keyword.PARADIGM)) {
-            gameData.spellsWithDreamCounterOnResolution.remove(entry.getCard().getId());
             paradigmService.onParadigmSpellResolved(gameData, entry);
-        } else if (plotOnResolution && hasReboundOnResolution(gameData, entry)) {
-            playerInputService.beginSpellReboundOrPlotChoice(gameData, new ChoiceContext.SpellReboundOrPlotChoice(
-                    entry.getControllerId(), ownerId, entry.getCard(), physicalCard));
-        } else if (hasReboundOnResolution(gameData, entry)
-                && gameData.spellsWithDreamCounterOnResolution.contains(physicalCard.getId())) {
-            playerInputService.beginSpellReboundOrDreamCounterChoice(gameData,
-                    new ChoiceContext.SpellReboundOrDreamCounterChoice(
-                            entry.getControllerId(), ownerId, entry.getCard(), physicalCard));
-        } else if (hasReboundOnResolution(gameData, entry)) {
-            exileSpellWithRebound(gameData, entry.getControllerId(), ownerId, entry.getCard());
-        } else if (entry.isPutOnBottomOfOwnersLibraryInsteadOfGraveyard()) {
-            gameData.spellsWithDreamCounterOnResolution.remove(physicalCard.getId());
-            gameData.playerDecks.get(ownerId).add(physicalCard);
-            gameLogService.append(gameData, GameLog.cardThen(
-                    entry.getCard(), " is put on the bottom of its owner's library."));
-        } else if (entry.isExileInsteadOfGraveyard()) {
-            gameData.spellsWithDreamCounterOnResolution.remove(physicalCard.getId());
-            if (gameData.findExiledCard(physicalCard.getId()) == null) gameData.addToExile(ownerId, physicalCard);
-            gameLogService.append(gameData, GameLog.isExiled(entry.getCard()));
-        } else if (plotOnResolution) {
-            plotResolvedSpell(gameData, ownerId, physicalCard);
-        } else if (gameData.spellsWithDreamCounterOnResolution.remove(physicalCard.getId())) {
-            gameData.addToExile(ownerId, physicalCard);
-            gameData.setExiledCardCounters(physicalCard.getId(), CounterType.DREAM, 1);
-            gameLogService.append(gameData,
-                    GameLog.cardThen(entry.getCard(), " is exiled with a dream counter."));
         } else {
-            // The last step of its resolution: "when this spell is put into a graveyard during its resolution"
-            // (haunt, CR 702.55a) triggers on this move only.
+            putResolvedSpellIntoGraveyardOrReplacement(gameData, entry, ownerId, physicalCard);
+        }
+    }
+
+    /** Whether the spell's own instructions put it somewhere other than a graveyard as it resolves. */
+    private static boolean movesItselfOutsideGraveyard(StackEntry entry) {
+        return entry.isReturnToHandAfterResolving()
+                || entry.getPutIntoLibraryPositionAfterResolving() != null
+                || entry.getEffectsToResolve().stream().anyMatch(effect ->
+                        effect instanceof ShuffleIntoLibraryEffect
+                                || effect instanceof PutSelfOnBottomOfOwnersLibraryEffect);
+    }
+
+    /**
+     * The last step of a spell's resolution puts it into its owner's graveyard (CR 608.2n), unless replacement
+     * effects put it elsewhere: the only outcome when they all agree, otherwise the one its controller picks
+     * (CR 616.1). The card stays out of every zone until the controller answers.
+     */
+    private void putResolvedSpellIntoGraveyardOrReplacement(GameData gameData, StackEntry entry, UUID ownerId,
+                                                            Card physicalCard) {
+        List<ResolvingSpellReplacementChoice.Option> options =
+                resolvingSpellReplacementOptions(gameData, entry);
+        if (options.size() == 1) {
+            applyResolvingSpellReplacement(gameData, entry.getControllerId(), ownerId, entry.getCard(), physicalCard,
+                    options.getFirst());
+        } else if (options.size() > 1) {
+            playerInputService.beginResolvingSpellReplacementChoice(gameData,
+                    new ResolvingSpellReplacementChoice(
+                            entry.getControllerId(), ownerId, entry.getCard(), physicalCard, options));
+        } else {
+            // "When this spell is put into a graveyard during its resolution" (haunt, CR 702.55a) triggers on this
+            // move only.
             ZoneChangeCause previousCause = gameData.rulesEvents.setCause(physicalCard.getId(),
                     ZoneChangeCause.RESOLUTION);
             try {
                 graveyardService.addCardToGraveyardFromSpell(gameData, ownerId, physicalCard, entry.getControllerId());
             } finally {
                 gameData.rulesEvents.restoreCause(physicalCard.getId(), previousCause);
+            }
+        }
+    }
+
+    /**
+     * The replacements that would put the resolving spell somewhere other than its owner's graveyard, one per
+     * distinct outcome: every plain exile is the same event, and so is every dream-counter exile; a source-tracked
+     * exile differs per source still on the battlefield. A replacement whose result flashback would exile again
+     * ("instead of putting it anywhere else", CR 616.1f) is left to flashback's plain exile.
+     */
+    private List<ResolvingSpellReplacementChoice.Option> resolvingSpellReplacementOptions(
+            GameData gameData, StackEntry entry) {
+        Map<Object, ResolvingSpellReplacementChoice.Option> outcomes = new LinkedHashMap<>();
+        if (entry.isCastWithFlashback() || entry.isExileInsteadOfGraveyard()) {
+            outcomes.putIfAbsent(ResolvingSpellReplacementChoice.Kind.EXILE, plainExileOption());
+        }
+        if (hasReboundOnResolution(gameData, entry)) {
+            outcomes.putIfAbsent(ResolvingSpellReplacementChoice.Kind.REBOUND,
+                    new ResolvingSpellReplacementChoice.Option("Exile it with rebound",
+                            ResolvingSpellReplacementChoice.Kind.REBOUND, null));
+        }
+        if (entry.isPutOnBottomOfOwnersLibraryInsteadOfGraveyard() && !entry.isCastWithFlashback()) {
+            outcomes.putIfAbsent(ResolvingSpellReplacementChoice.Kind.BOTTOM_OF_LIBRARY,
+                    new ResolvingSpellReplacementChoice.Option(
+                            "Put it on the bottom of its owner's library",
+                            ResolvingSpellReplacementChoice.Kind.BOTTOM_OF_LIBRARY, null));
+        }
+        Map<String, Integer> labelCounts = new HashMap<>();
+        for (SpellExileReplacement replacement : entry.getTriggeredExileReplacements()) {
+            boolean tracked = replacement.exile() == TriggeringSpellExile.TRACKED_BY_SOURCE;
+            if (tracked && gameQueryService.findPermanentById(gameData, replacement.sourcePermanentId()) == null) {
+                // Exiled with a permanent that has left the battlefield: nothing can use the card through it.
+                outcomes.putIfAbsent(ResolvingSpellReplacementChoice.Kind.EXILE, plainExileOption());
+                continue;
+            }
+            Object outcome = tracked ? replacement.sourcePermanentId()
+                    : List.of(replacement.exile(), replacement.suspendTimeCounters());
+            if (outcomes.containsKey(outcome)) {
+                continue;
+            }
+            String label = switch (replacement.exile()) {
+                case TRACKED_BY_SOURCE -> trackedExileLabel(gameData, entry, replacement);
+                case DREAM_COUNTER -> "Exile it with a dream counter";
+                case PLOTTED -> "Exile it and it becomes plotted";
+                case SUSPENDED -> "Exile it with " + replacement.suspendTimeCounters() + " time counters";
+                case RETURN_TO_HAND_AT_NEXT_END_STEP -> "Exile it and return it to hand at the next end step";
+            };
+            int seenBefore = labelCounts.merge(label, 1, Integer::sum);
+            outcomes.put(outcome, new ResolvingSpellReplacementChoice.Option(
+                    seenBefore == 1 ? label : label + " (" + seenBefore + ")",
+                    ResolvingSpellReplacementChoice.Kind.TRIGGERED, replacement));
+        }
+        return List.copyOf(outcomes.values());
+    }
+
+    /** "Exile it with Rod of Absorption", naming the Rod's controller when it isn't the spell's controller. */
+    private String trackedExileLabel(GameData gameData, StackEntry entry, SpellExileReplacement replacement) {
+        String label = "Exile it with " + replacement.sourceCard().getName();
+        UUID sourceControllerId = gameQueryService.findPermanentController(gameData, replacement.sourcePermanentId());
+        if (sourceControllerId == null || sourceControllerId.equals(entry.getControllerId())) {
+            return label;
+        }
+        return label + " controlled by " + gameData.playerIdToName.get(sourceControllerId);
+    }
+
+    private static ResolvingSpellReplacementChoice.Option plainExileOption() {
+        return new ResolvingSpellReplacementChoice.Option("Exile it",
+                ResolvingSpellReplacementChoice.Kind.EXILE, null);
+    }
+
+    /** Applies the replacement its controller picked for a resolved spell (CR 616.1). */
+    public void resolveResolvingSpellReplacementChoice(GameData gameData,
+                                                       ResolvingSpellReplacementChoice choice,
+                                                       String label) {
+        ResolvingSpellReplacementChoice.Option chosen = choice.options().stream()
+                .filter(option -> option.label().equals(label))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Invalid resolving spell replacement choice"));
+        applyResolvingSpellReplacement(gameData, choice.controllerId(), choice.ownerId(), choice.card(),
+                choice.physicalCard(), chosen);
+    }
+
+    private void applyResolvingSpellReplacement(GameData gameData, UUID controllerId, UUID ownerId, Card card,
+                                                Card physicalCard,
+                                                ResolvingSpellReplacementChoice.Option option) {
+        switch (option.kind()) {
+            case EXILE -> {
+                if (gameData.findExiledCard(physicalCard.getId()) == null) {
+                    gameData.addToExile(ownerId, physicalCard);
+                }
+                gameLogService.append(gameData, GameLog.isExiled(card));
+            }
+            case REBOUND -> exileSpellWithRebound(gameData, controllerId, ownerId, card);
+            case BOTTOM_OF_LIBRARY -> {
+                gameData.playerDecks.get(ownerId).add(physicalCard);
+                gameLogService.append(gameData, GameLog.cardThen(card, " is put on the bottom of its owner's library."));
+            }
+            case TRIGGERED -> applyTriggeredExileReplacement(gameData, controllerId, ownerId, card, physicalCard,
+                    option.triggered());
+        }
+    }
+
+    private void applyTriggeredExileReplacement(GameData gameData, UUID controllerId, UUID ownerId, Card card,
+                                                Card physicalCard, SpellExileReplacement replacement) {
+        switch (replacement.exile()) {
+            case TRACKED_BY_SOURCE -> {
+                gameData.addToExile(ownerId, physicalCard, replacement.sourcePermanentId());
+                gameLogService.append(gameData, GameLog.isExiled(card));
+            }
+            case DREAM_COUNTER -> {
+                gameData.addToExile(ownerId, physicalCard);
+                if (gameData.findExiledCard(physicalCard.getId()) != null) {
+                    gameData.setExiledCardCounters(physicalCard.getId(), CounterType.DREAM, 1);
+                }
+                gameLogService.append(gameData, GameLog.cardThen(card, " is exiled with a dream counter."));
+            }
+            case PLOTTED -> plotResolvedSpell(gameData, ownerId, physicalCard);
+            case SUSPENDED -> {
+                gameData.addToExile(ownerId, physicalCard);
+                if (gameData.findExiledCard(physicalCard.getId()) != null) {
+                    gameData.setExiledCardCounters(physicalCard.getId(), CounterType.TIME,
+                            replacement.suspendTimeCounters());
+                }
+                gameLogService.append(gameData, GameLog.isExiled(card));
+            }
+            case RETURN_TO_HAND_AT_NEXT_END_STEP -> {
+                gameData.addToExile(ownerId, physicalCard);
+                gameData.temporaryGlobalTriggeredAbilities.add(DelayedExiledCardReturns.toHandAtNextEndStep(
+                        gameData, controllerId, replacement.sourceCard(), null, List.of(physicalCard.getId()), 0,
+                        false));
+                gameLogService.append(gameData, GameLog.isExiled(card));
             }
         }
     }
@@ -1884,7 +1994,6 @@ public class StackResolutionService {
     }
 
     private void exileSpellWithRebound(GameData gameData, UUID controllerId, UUID ownerId, Card card) {
-        gameData.spellsWithDreamCounterOnResolution.remove(card.getId());
         gameData.addToExile(ownerId, card);
         gameData.temporaryGlobalTriggeredAbilities.add(
                 ReboundCastFromExileEffectHandler.reboundAbility(controllerId, card));
@@ -1898,53 +2007,6 @@ public class StackResolutionService {
         gameData.setExilePlayWithoutPayingManaCost(physicalCard.getId(), true);
         ActionEvents.plotted(gameData, ownerId, physicalCard);
         gameLogService.append(gameData, GameLog.cardThen(physicalCard, " becomes plotted."));
-    }
-
-    /** The distinct permanents still on the battlefield whose exile replacement applies to the spell. */
-    private List<UUID> competingExileSources(GameData gameData, StackEntry entry) {
-        List<UUID> sources = new ArrayList<>();
-        if (entry.getExileWithSourcePermanentId() != null) {
-            sources.add(entry.getExileWithSourcePermanentId());
-        }
-        for (UUID sourceId : entry.getCompetingExileSourcePermanentIds()) {
-            if (!sources.contains(sourceId)) {
-                sources.add(sourceId);
-            }
-        }
-        sources.removeIf(sourceId -> gameQueryService.findPermanentById(gameData, sourceId) == null);
-        return sources;
-    }
-
-    /** Exiles the spell with the permanent its controller picked from competing exile replacements (CR 616.1). */
-    public void resolveSpellExileSourceChoice(GameData gameData, ChoiceContext.SpellExileSourceChoice choice,
-                                              UUID sourcePermanentId) {
-        gameData.addToExile(choice.ownerId(), choice.physicalCard(), sourcePermanentId);
-        gameLogService.append(gameData, GameLog.isExiled(choice.card()));
-    }
-
-    /** Applies the exile replacement the spell's controller picked: rebound or plot (CR 616.1). */
-    public void resolveReboundOrPlotChoice(GameData gameData, ChoiceContext.SpellReboundOrPlotChoice choice,
-                                           boolean rebound) {
-        if (rebound) {
-            exileSpellWithRebound(gameData, choice.controllerId(), choice.ownerId(), choice.card());
-        } else {
-            plotResolvedSpell(gameData, choice.ownerId(), choice.physicalCard());
-        }
-    }
-
-    /** Applies the exile replacement the spell's controller picked: rebound or a dream counter (CR 616.1). */
-    public void resolveReboundOrDreamCounterChoice(GameData gameData,
-                                                   ChoiceContext.SpellReboundOrDreamCounterChoice choice,
-                                                   boolean rebound) {
-        if (rebound) {
-            exileSpellWithRebound(gameData, choice.controllerId(), choice.ownerId(), choice.card());
-        } else {
-            gameData.spellsWithDreamCounterOnResolution.remove(choice.physicalCard().getId());
-            gameData.addToExile(choice.ownerId(), choice.physicalCard());
-            gameData.setExiledCardCounters(choice.physicalCard().getId(), CounterType.DREAM, 1);
-            gameLogService.append(gameData,
-                    GameLog.cardThen(choice.card(), " is exiled with a dream counter."));
-        }
     }
 
     private void logEnterBattlefield(GameData gameData, Card card, UUID controllerId) {

@@ -60,10 +60,12 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.rules.DepartedAttachments;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.LibrarySearchScope;
+import com.github.laxika.magicalvibes.model.SpellExileReplacement;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.effect.TriggeringSpellExile;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.StagedHandExile;
@@ -506,6 +508,23 @@ class GameDataDeepCopyTest {
 
         assertThat(copy.playerBattlefields.get(player1.getId()).getFirst().getLinkedExileSourceId())
                 .isEqualTo(anchorId);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps a spell's trigger-created exile replacements in an independent list")
+    void deepCopyKeepsTriggeredExileReplacements() {
+        StackEntry spell = new StackEntry(StackEntryType.SORCERY_SPELL, new GrizzlyBears(),
+                player1.getId(), "Spell", List.of());
+        SpellExileReplacement replacement = new SpellExileReplacement(
+                TriggeringSpellExile.DREAM_COUNTER, null, new SerraAngel(), 0);
+        spell.getTriggeredExileReplacements().add(replacement);
+        gd.stack.add(spell);
+
+        GameData copy = gd.simulationCopy();
+        copy.stack.getFirst().getTriggeredExileReplacements().clear();
+
+        assertThat(spell.getTriggeredExileReplacements()).containsExactly(replacement);
+        assertThat(gd.simulationCopy().stack.getFirst().getTriggeredExileReplacements()).containsExactly(replacement);
     }
 
     @Test

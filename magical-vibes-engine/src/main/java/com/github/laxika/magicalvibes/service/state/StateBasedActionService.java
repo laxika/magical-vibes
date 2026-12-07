@@ -305,8 +305,6 @@ public class StateBasedActionService {
 
         for (UUID cardId : removedTokenIds) {
             gameData.exiledCardCounters.remove(cardId);
-            gameData.spellsWithDreamCounterOnResolution.remove(cardId);
-            gameData.spellsWithPlotOnResolution.remove(cardId);
             gameData.endFloatingEffectsOnCard(cardId);
             gameData.endExileInsteadOfGraveyard(cardId);
             gameData.foretoldCardIds.remove(cardId);

@@ -322,10 +322,6 @@ public class StackEntry {
     @Setter private boolean castWithMutate;
     /** Cards exiled from the graveyard to pay an escape cost, linked when the permanent enters. */
     @Setter private List<UUID> escapeExiledCardIds = List.of();
-    /** Whether Feather's replacement effect should exile this spell and return it at the next end step. */
-    @Setter private boolean exileAndReturnToHandAtNextEndStep;
-    /** Source of the delayed return ability: the Feather trigger that created it (CR 603.7e). */
-    @Setter private Card exileAndReturnSourceCard;
     /**
      * Whether a replacement effect applies to this spell: "if that spell would be put into a graveyard,
      * exile it instead" (The Dawning Archaic, Chancellor of the Spires). Unlike
@@ -333,13 +329,12 @@ public class StackEntry {
      * into-library dispositions still win.
      */
     @Setter private boolean exileInsteadOfGraveyard;
-    /** Source permanent to record when an ExileSpellEffect tracks the spell in exile. */
-    @Setter private UUID exileWithSourcePermanentId;
     /**
-     * Further source permanents whose replacement effect would also exile this spell (a second Rod of
-     * Absorption); the spell's controller picks which one applies as it resolves (CR 616.1).
+     * The exile replacements that resolved spell-cast triggers created for this spell (Rod of Absorption, Goliath
+     * Daydreamer, Feather, the Redeemed), one per trigger. They join the spell's other graveyard replacements, and
+     * its controller picks the one that applies as it resolves (CR 616.1).
      */
-    private final List<UUID> competingExileSourcePermanentIds = new ArrayList<>();
+    private final List<SpellExileReplacement> triggeredExileReplacements = new ArrayList<>();
     /** Whether this spell goes to the bottom of its owner's library instead of a graveyard. */
     @Setter private boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard;
     /** Whether this spell was cast via Disturb (CR 702.146) — enters transformed; exile on leave-to-GY. */
@@ -1564,11 +1559,8 @@ public class StackEntry {
         this.castWithMutate = source.castWithMutate;
         this.escapeExiledCardIds = source.escapeExiledCardIds.isEmpty()
                 ? List.of() : new ArrayList<>(source.escapeExiledCardIds);
-        this.exileAndReturnToHandAtNextEndStep = source.exileAndReturnToHandAtNextEndStep;
-        this.exileAndReturnSourceCard = source.exileAndReturnSourceCard;
         this.exileInsteadOfGraveyard = source.exileInsteadOfGraveyard;
-        this.exileWithSourcePermanentId = source.exileWithSourcePermanentId;
-        this.competingExileSourcePermanentIds.addAll(source.competingExileSourcePermanentIds);
+        this.triggeredExileReplacements.addAll(source.triggeredExileReplacements);
         this.putOnBottomOfOwnersLibraryInsteadOfGraveyard =
                 source.putOnBottomOfOwnersLibraryInsteadOfGraveyard;
         this.castWithDisturb = source.castWithDisturb;
@@ -2331,8 +2323,7 @@ public class StackEntry {
         this.returnToHandAfterResolving = false;
         this.putIntoLibraryPositionAfterResolving = null;
         this.spellMovedDuringResolution = false;
-        this.exileAndReturnToHandAtNextEndStep = false;
-        this.exileAndReturnSourceCard = null;
+        this.triggeredExileReplacements.clear();
         this.exileInsteadOfGraveyard = false;
         this.putOnBottomOfOwnersLibraryInsteadOfGraveyard = false;
     }

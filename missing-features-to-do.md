@@ -36,35 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 75. Exiling a resolving spell: no CR 616.1 choice beyond two source-tracked exiles
-
-**Status:** open · **Found:** 2026-11-19, Triggering-class audit
-
-**Failing tests:**
-- None yet. Add one: a dream-counter (or plot / suspend / Feather-style return) exile and a source-tracked exile
-  (Rod of Absorption) both apply to one instant; its controller must choose which.
-
-**What the rules require.** CR 616.1: when two or more replacement effects would modify the same event, the affected
-object's controller chooses one to apply. `ExileTriggeringSpellEffectHandler` offers that choice only between two
-`TRACKED_BY_SOURCE` exiles (`StackEntry.competingExileSourcePermanentIds`). Any other pair is settled by marking order:
-the handler returns early once the spell has an `ExileSpellEffect`, while `DREAM_COUNTER` / `PLOTTED` go to
-`GameData.spellsWithDreamCounterOnResolution` / `spellsWithPlotOnResolution` and `RETURN_TO_HAND_AT_NEXT_END_STEP` to a
-`StackEntry` flag without checking the others.
-
-**Why it's large.** Every `TriggeringSpellExile` kind needs one competing-replacement record and one choice point where
-the spell resolves.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 75: generalize StackEntry.competingExileSourcePermanentIds into a record of every
-TriggeringSpellExile replacement that applies to a resolving instant/sorcery, and let its controller choose one as it
-resolves (CR 616.1, verify with get_rule). Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Add tests for each kind
-competing with a source-tracked exile. Run only touched test classes by FQCN. Don't commit until I say so.
-```
-
----
-
 ## 77. "Cast from your hand" triggers match a spell cast from another player's hand
 
 **Status:** open · **Found:** 2026-11-19, Triggering-class audit
@@ -983,6 +954,38 @@ Do missing-features-to-do.md entry 109, one part at a time, starting with the to
 per-token delayed abilities. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the topic file it names for delayed triggers first.
 Verify CR 603.7c and 121.6b with get_rule; check each card's rulings with get_rulings. Then fold the records in
 refactors-to-do.md entry 53 that it unblocks. Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 110. Static graveyard exile replacements don't compete with a resolving spell's own replacements
+
+**Status:** open · **Found:** 2026-12-07, generalizing the resolving-spell exile choice
+
+**Failing tests:**
+- None yet. Add one: with Rest in Peace on the battlefield, an instant with rebound resolves from its caster's hand;
+  its controller must choose between rebound and Rest in Peace's plain exile.
+
+**What the rules require.** CR 616.1: every replacement effect that would modify the spell going to its owner's
+graveyard as it resolves is a candidate, and the spell's controller chooses one. `StackResolutionService`
+(`putResolvedSpellIntoGraveyardOrReplacement`) offers the spell's own replacements (rebound, flashback, "exile it
+instead", bottom of library, and the trigger-created `SpellExileReplacement`s such as Rod of Absorption's), but a
+static `GraveyardExileReplacementEffect` (Rest in Peace, Leyline of the Void, Void Maw) is seen only by
+`GraveyardService.addCardToGraveyard`, which the spell reaches only when none of its own replacements applies. So
+with Rest in Peace out, rebound, Rod of Absorption, Goliath Daydreamer, Lilah and Feather always win.
+
+**Why it's large.** The two choice points have to merge: the spell's options and
+`GraveyardService.graveyardExileReplacements` for a card leaving the stack need one distinct-outcome list and one
+prompt, without breaking the card-from-anywhere replacements `GraveyardService` already settles.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 110: let a resolving instant or sorcery's controller choose between its own
+graveyard replacements (StackResolutionService.resolvingSpellReplacementOptions) and the static
+GraveyardExileReplacementEffects GraveyardService finds for a card leaving the stack, in one CR 616.1 choice. Read
+AGENTS.md and agent-docs/ARCHITECTURE.md first. Verify every CR number with get_rule. Add tests with Rest in Peace
+against rebound and against Rod of Absorption. Run only touched test classes by FQCN. Don't commit.
 ```
 
 ---

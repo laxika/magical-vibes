@@ -618,38 +618,17 @@ public class PlayerInputService {
                 new ArrayList<>(validCardIds), maxCount, context, prompt));
     }
 
-    /** Asks the spell's controller whether rebound or plot replaces the spell going to the graveyard (CR 616.1). */
-    public void beginSpellReboundOrPlotChoice(GameData gameData, ChoiceContext.SpellReboundOrPlotChoice context) {
-        var choice = new PendingInteraction.ColorChoice(
-                context.controllerId(), null, null, context, List.of("REBOUND", "PLOT"),
-                "Choose whether " + context.card().getName() + " is exiled with rebound or becomes plotted.");
-        if (gameData.interaction.isAwaitingInput()) {
-            gameData.pendingInteractions.addLast(choice);
-        } else {
-            interactionHandlerRegistry.begin(gameData, choice);
-        }
-    }
-
-    /** Asks the spell's controller whether rebound or a dream-counter exile replaces the spell going to the graveyard (CR 616.1). */
-    public void beginSpellReboundOrDreamCounterChoice(GameData gameData,
-                                                      ChoiceContext.SpellReboundOrDreamCounterChoice context) {
-        var choice = new PendingInteraction.ColorChoice(
-                context.controllerId(), null, null, context, List.of("REBOUND", "DREAM_COUNTER"),
-                "Choose whether " + context.card().getName() + " is exiled with rebound or with a dream counter.");
-        if (gameData.interaction.isAwaitingInput()) {
-            gameData.pendingInteractions.addLast(choice);
-        } else {
-            interactionHandlerRegistry.begin(gameData, choice);
-        }
-    }
-
-    /** Asks the spell's controller which of several exile replacements applies to the resolving spell (CR 616.1). */
-    public void beginSpellExileSourceChoice(GameData gameData, ChoiceContext.SpellExileSourceChoice context,
-                                            List<UUID> sourcePermanentIds) {
+    /**
+     * Asks a resolved spell's controller which of its graveyard replacements applies (CR 616.1), after any
+     * interaction already waiting.
+     */
+    public void beginResolvingSpellReplacementChoice(GameData gameData,
+                                                     ChoiceContext.ResolvingSpellReplacementChoice context) {
         var choice = new PendingInteraction.ColorChoice(
                 context.controllerId(), null, null, context,
-                sourcePermanentIds.stream().map(UUID::toString).toList(),
-                "Choose which permanent exiles " + context.card().getName() + " instead of putting it into a graveyard.");
+                context.options().stream().map(ChoiceContext.ResolvingSpellReplacementChoice.Option::label).toList(),
+                "Choose which replacement effect applies to " + context.card().getName()
+                        + " instead of putting it into a graveyard.");
         if (gameData.interaction.isAwaitingInput()) {
             gameData.pendingInteractions.addLast(choice);
         } else {

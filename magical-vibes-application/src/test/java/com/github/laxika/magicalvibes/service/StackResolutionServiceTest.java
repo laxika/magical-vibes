@@ -14,6 +14,9 @@ import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.state.StateTriggerService;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.SpellExileReplacement;
+import com.github.laxika.magicalvibes.model.effect.TriggeringSpellExile;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -1110,6 +1113,155 @@ class StackResolutionServiceTest {
             // Spell resolved normally and goes to graveyard (not fizzled)
             verify(effectResolutionService).resolveEffects(gd, entry);
             verify(graveyardService).addCardToGraveyardFromSpell(gd, PLAYER1_ID, card, PLAYER1_ID);
+        }
+    }
+
+    @Nested
+    @DisplayName("Replacements for a resolved instant or sorcery that would go to the graveyard")
+    class ResolvedSpellGraveyardReplacements {
+
+        @Captor private ArgumentCaptor<ChoiceContext.ResolvingSpellReplacementChoice> choiceCaptor;
+
+        private StackEntry instantOnStack(Card card) {
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, card,
+                    PLAYER1_ID, card.getName(), List.of());
+            gd.stack.addLast(entry);
+            return entry;
+        }
+
+        private Permanent permanentOnBattlefield(String name, UUID controllerId) {
+            Permanent permanent = new Permanent(createArtifact(name));
+            lenient().when(gameQueryService.findPermanentById(gd, permanent.getId())).thenReturn(permanent);
+            lenient().when(gameQueryService.findPermanentController(gd, permanent.getId())).thenReturn(controllerId);
+            return permanent;
+        }
+
+        private SpellExileReplacement dreamCounter() {
+            return new SpellExileReplacement(TriggeringSpellExile.DREAM_COUNTER, null,
+                    createCreature("Goliath Daydreamer"), 0);
+        }
+
+        private SpellExileReplacement trackedBy(Permanent source) {
+            return new SpellExileReplacement(TriggeringSpellExile.TRACKED_BY_SOURCE, source.getId(),
+                    source.getCard(), 0);
+        }
+
+        @Test
+        @DisplayName("A lone replacement applies without asking")
+        void loneReplacementAppliesWithoutAsking() {
+            Card card = createInstant("Dream Instant");
+            StackEntry entry = instantOnStack(card);
+            entry.getTriggeredExileReplacements().add(dreamCounter());
+
+            svc.resolveTopOfStack(gd);
+
+            assertThat(gd.exiledCardsWithCounter(CounterType.DREAM)).containsEntry(card.getId(), 1);
+            verify(playerInputService, never()).beginResolvingSpellReplacementChoice(any(), any());
+            verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Replacements with the same outcome apply once without asking")
+        void sameOutcomeReplacementsApplyWithoutAsking() {
+            Card card = createInstant("Dream Instant");
+            StackEntry entry = instantOnStack(card);
+            entry.getTriggeredExileReplacements().add(dreamCounter());
+            entry.getTriggeredExileReplacements().add(dreamCounter());
+
+            svc.resolveTopOfStack(gd);
+
+            assertThat(gd.exiledCardsWithCounter(CounterType.DREAM)).containsEntry(card.getId(), 1);
+            verify(playerInputService, never()).beginResolvingSpellReplacementChoice(any(), any());
+        }
+
+        @Test
+        @DisplayName("Replacements with different outcomes ask the spell's controller, naming another player's source")
+        void differentOutcomesAskTheController() {
+            Permanent rod = permanentOnBattlefield("Rod of Absorption", PLAYER2_ID);
+            Card card = createInstant("Contested Instant");
+            StackEntry entry = instantOnStack(card);
+            entry.getTriggeredExileReplacements().add(trackedBy(rod));
+            entry.getTriggeredExileReplacements().add(dreamCounter());
+            entry.setCastWithFlashback(true);
+
+            svc.resolveTopOfStack(gd);
+
+            verify(playerInputService).beginResolvingSpellReplacementChoice(eq(gd), choiceCaptor.capture());
+            assertThat(choiceCaptor.getValue().controllerId()).isEqualTo(PLAYER1_ID);
+            assertThat(choiceCaptor.getValue().options())
+                    .extracting(ChoiceContext.ResolvingSpellReplacementChoice.Option::label)
+                    .containsExactly("Exile it", "Exile it with Rod of Absorption controlled by Player2",
+                            "Exile it with a dream counter");
+            assertThat(gd.findExiledCard(card.getId())).isNull();
+            verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("A source-tracked exile whose source has left counts as a plain exile")
+        void trackedExileWithGoneSourceIsPlainExile() {
+            Permanent goneRod = new Permanent(createArtifact("Rod of Absorption"));
+            Card card = createInstant("Flashback Instant");
+            StackEntry entry = instantOnStack(card);
+            entry.getTriggeredExileReplacements().add(trackedBy(goneRod));
+            entry.setCastWithFlashback(true);
+
+            svc.resolveTopOfStack(gd);
+
+            verify(playerInputService, never()).beginResolvingSpellReplacementChoice(any(), any());
+            assertThat(gd.findExiledCard(card.getId())).isNotNull();
+            assertThat(gd.getCardsExiledByPermanent(goneRod.getId())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("The spell's own exile instruction wins over every graveyard replacement")
+        void ownExileInstructionWins() {
+            Permanent rod = permanentOnBattlefield("Rod of Absorption", PLAYER2_ID);
+            Card card = createInstant("Self-Exiling Instant");
+            StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, card,
+                    PLAYER1_ID, card.getName(), List.of(new ExileSpellEffect()));
+            gd.stack.addLast(entry);
+            entry.getTriggeredExileReplacements().add(trackedBy(rod));
+            entry.getTriggeredExileReplacements().add(dreamCounter());
+
+            svc.resolveTopOfStack(gd);
+
+            verify(playerInputService, never()).beginResolvingSpellReplacementChoice(any(), any());
+            assertThat(gd.findExiledCard(card.getId())).isNotNull();
+            assertThat(gd.getCardsExiledByPermanent(rod.getId())).isEmpty();
+            assertThat(gd.exiledCardsWithCounter(CounterType.DREAM)).doesNotContainKey(card.getId());
+        }
+
+        @Test
+        @DisplayName("Answering the choice applies the picked replacement")
+        void answeringAppliesThePickedReplacement() {
+            Permanent rod = permanentOnBattlefield("Rod of Absorption", PLAYER2_ID);
+            Card card = createInstant("Contested Instant");
+            var options = List.of(
+                    new ChoiceContext.ResolvingSpellReplacementChoice.Option("Exile it with Rod of Absorption",
+                            ChoiceContext.ResolvingSpellReplacementChoice.Kind.TRIGGERED, trackedBy(rod)),
+                    new ChoiceContext.ResolvingSpellReplacementChoice.Option("Exile it with a dream counter",
+                            ChoiceContext.ResolvingSpellReplacementChoice.Kind.TRIGGERED, dreamCounter()));
+
+            svc.resolveResolvingSpellReplacementChoice(gd, new ChoiceContext.ResolvingSpellReplacementChoice(
+                    PLAYER1_ID, PLAYER1_ID, card, card, options), "Exile it with Rod of Absorption");
+
+            assertThat(gd.getCardsExiledByPermanent(rod.getId())).containsExactly(card);
+            assertThat(gd.exiledCardsWithCounter(CounterType.DREAM)).doesNotContainKey(card.getId());
+        }
+
+        @Test
+        @DisplayName("Answering with a label that isn't offered is rejected")
+        void answeringWithUnofferedLabelIsRejected() {
+            Card card = createInstant("Contested Instant");
+            var options = List.of(new ChoiceContext.ResolvingSpellReplacementChoice.Option("Exile it",
+                    ChoiceContext.ResolvingSpellReplacementChoice.Kind.EXILE, null));
+            var choice = new ChoiceContext.ResolvingSpellReplacementChoice(
+                    PLAYER1_ID, PLAYER1_ID, card, card, options);
+
+            org.assertj.core.api.Assertions.assertThatThrownBy(
+                            () -> svc.resolveResolvingSpellReplacementChoice(gd, choice, "Put it in a graveyard"))
+                    .isInstanceOf(IllegalArgumentException.class);
+            assertThat(gd.findExiledCard(card.getId())).isNull();
         }
     }
 }

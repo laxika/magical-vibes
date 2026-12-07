@@ -1,15 +1,30 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.d.DarkRitual;
 import com.github.laxika.magicalvibes.cards.d.Divination;
+import com.github.laxika.magicalvibes.cards.f.FeatherTheRedeemed;
+import com.github.laxika.magicalvibes.cards.g.GandalfOfTheSecretFire;
+import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
+import com.github.laxika.magicalvibes.cards.g.GoliathDaydreamer;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LilahUndefeatedSlickshot;
 import com.github.laxika.magicalvibes.cards.o.Opt;
+import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.t.Terminate;
+import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
+import com.github.laxika.magicalvibes.cards.v.VirulentSwipe;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class RodOfAbsorptionTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Exiles a resolving sorcery and tracks it as exiled with the Rod")
     void exilesResolvingInstantOrSorceryWithRodTracking() {
         Permanent rod = harness.addToBattlefieldAndReturn(player1, new RodOfAbsorption());
         Divination divination = new Divination();
@@ -39,6 +55,7 @@ class RodOfAbsorptionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Sacrificing it casts any number of its exiled cards within the X mana value limit")
     void sacrificesAndCastsAnyNumberWithinTheXManaValueLimit() {
         Permanent rod = harness.addToBattlefieldAndReturn(player1, new RodOfAbsorption());
         Opt opt = new Opt();
@@ -64,6 +81,7 @@ class RodOfAbsorptionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Rejects a selection whose total mana value exceeds X")
     void rejectsASelectionExceedingX() {
         Permanent rod = harness.addToBattlefieldAndReturn(player1, new RodOfAbsorption());
         Opt opt = new Opt();
@@ -83,6 +101,7 @@ class RodOfAbsorptionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's spell resolves normally before being exiled with the Rod")
     void opponentSpellResolvesNormallyBeforeBeingExiled() {
         Permanent rod = harness.addToBattlefieldAndReturn(player1, new RodOfAbsorption());
         Divination divination = new Divination();
@@ -102,9 +121,10 @@ class RodOfAbsorptionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two Rods let the spell's controller choose which one exiles it")
     void multipleRodsLetSpellControllerChooseAtResolution() {
-        harness.addToBattlefield(player1, new RodOfAbsorption());
-        harness.addToBattlefield(player2, new RodOfAbsorption());
+        Permanent ownRod = harness.addToBattlefieldAndReturn(player1, new RodOfAbsorption());
+        Permanent opponentsRod = harness.addToBattlefieldAndReturn(player2, new RodOfAbsorption());
         Divination divination = new Divination();
         harness.setHand(player1, List.of(divination));
         harness.setLibrary(player1, List.of(new Opt(), new Opt(), new Opt()));
@@ -112,15 +132,21 @@ class RodOfAbsorptionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.castSorcery(player1, 0);
-        harness.passBothPriorities();
-        harness.passBothPriorities();
-        harness.passBothPriorities();
+        resolveAllTriggers();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
-        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        assertThat(replacementOptions()).containsExactlyInAnyOrder(
+                "Exile it with Rod of Absorption", opponentsRodLabel());
+
+        harness.handleListChoice(player1, opponentsRodLabel());
+
+        assertThat(gd.getCardsExiledByPermanent(opponentsRod.getId()))
+                .extracting(Card::getId).containsExactly(divination.getId());
+        assertThat(gd.getCardsExiledByPermanent(ownRod.getId())).isEmpty();
     }
 
     @Test
+    @DisplayName("An opponent-owned card cast for free goes to its owner's graveyard")
     void opponentOwnedSpellReturnsToItsOwnersGraveyardAfterFreeCast() {
         Permanent rod = harness.addToBattlefieldAndReturn(player1, new RodOfAbsorption());
         Divination divination = new Divination();
@@ -142,6 +168,7 @@ class RodOfAbsorptionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May decline every spell, even when X is zero")
     void mayDeclineAllSpellsEvenWhenXIsZero() {
         Permanent rod = harness.addToBattlefieldAndReturn(player1, new RodOfAbsorption());
         Opt opt = new Opt();
@@ -158,6 +185,7 @@ class RodOfAbsorptionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Activation offers only cards exiled with that Rod")
     void activationOnlyOffersCardsExiledWithThatRod() {
         Permanent firstRod = harness.addToBattlefieldAndReturn(player1, new RodOfAbsorption());
         Permanent secondRod = harness.addToBattlefieldAndReturn(player1, new RodOfAbsorption());
@@ -178,6 +206,7 @@ class RodOfAbsorptionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An instant finishes its scry and draw before being exiled")
     void instantFinishesScryAndDrawBeforeBeingExiled() {
         Permanent rod = harness.addToBattlefieldAndReturn(player1, new RodOfAbsorption());
         Opt opt = new Opt();
@@ -195,5 +224,247 @@ class RodOfAbsorptionTest extends BaseCardTest {
         assertThat(gd.getCardsExiledByPermanent(rod.getId()))
                 .extracting(Card::getId).containsExactly(opt.getId());
         harness.assertNotInGraveyard(player1, "Opt");
+    }
+
+    @Nested
+    @DisplayName("When another replacement would also keep the resolving spell out of the graveyard")
+    class CompetingReplacements {
+
+        @Test
+        @CardUsed({GoliathDaydreamer.class, DarkRitual.class})
+        @DisplayName("Its controller may choose Goliath Daydreamer's dream-counter exile over the Rod")
+        void choosesDreamCounterExileOverRod() {
+            Permanent rod = harness.addToBattlefieldAndReturn(player2, new RodOfAbsorption());
+            harness.addToBattlefield(player1, new GoliathDaydreamer());
+            DarkRitual ritual = castDarkRitual();
+
+            assertThat(replacementOptions()).containsExactlyInAnyOrder(
+                    opponentsRodLabel(), "Exile it with a dream counter");
+            harness.handleListChoice(player1, "Exile it with a dream counter");
+
+            assertThat(gd.exiledCardsWithCounter(CounterType.DREAM)).containsEntry(ritual.getId(), 1);
+            assertThat(gd.getCardsExiledByPermanent(rod.getId())).isEmpty();
+            harness.assertNotInGraveyard(player1, "Dark Ritual");
+        }
+
+        @Test
+        @CardUsed({GoliathDaydreamer.class, DarkRitual.class})
+        @DisplayName("Choosing the Rod over a dream-counter exile puts no dream counter on the card")
+        void choosesRodOverDreamCounterExile() {
+            Permanent rod = harness.addToBattlefieldAndReturn(player2, new RodOfAbsorption());
+            harness.addToBattlefield(player1, new GoliathDaydreamer());
+            DarkRitual ritual = castDarkRitual();
+
+            harness.handleListChoice(player1, opponentsRodLabel());
+
+            assertThat(gd.getCardsExiledByPermanent(rod.getId()))
+                    .extracting(Card::getId).containsExactly(ritual.getId());
+            assertThat(gd.exiledCardsWithCounter(CounterType.DREAM)).doesNotContainKey(ritual.getId());
+        }
+
+        @Test
+        @CardUsed({LilahUndefeatedSlickshot.class, Terminate.class, GrizzlyBears.class})
+        @DisplayName("Its controller may choose the Rod over Lilah's plot, and the card isn't plotted")
+        void choosesRodOverPlot() {
+            Permanent rod = harness.addToBattlefieldAndReturn(player2, new RodOfAbsorption());
+            harness.addToBattlefield(player1, new LilahUndefeatedSlickshot());
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            Terminate terminate = new Terminate();
+            harness.setHand(player1, List.of(terminate));
+            harness.addMana(player1, ManaColor.BLACK, 1);
+            harness.addMana(player1, ManaColor.RED, 1);
+
+            harness.castInstant(player1, 0, bears.getId());
+            resolveAllTriggers();
+
+            assertThat(replacementOptions()).containsExactlyInAnyOrder(
+                    opponentsRodLabel(), "Exile it and it becomes plotted");
+            harness.handleListChoice(player1, opponentsRodLabel());
+
+            assertThat(gd.getCardsExiledByPermanent(rod.getId()))
+                    .extracting(Card::getId).containsExactly(terminate.getId());
+            assertThat(gd.plottedCardIds).doesNotContain(terminate.getId());
+        }
+
+        @Test
+        @CardUsed({LilahUndefeatedSlickshot.class, Terminate.class, GrizzlyBears.class})
+        @DisplayName("Choosing Lilah's plot over the Rod plots the card")
+        void choosesPlotOverRod() {
+            Permanent rod = harness.addToBattlefieldAndReturn(player2, new RodOfAbsorption());
+            harness.addToBattlefield(player1, new LilahUndefeatedSlickshot());
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            Terminate terminate = new Terminate();
+            harness.setHand(player1, List.of(terminate));
+            harness.addMana(player1, ManaColor.BLACK, 1);
+            harness.addMana(player1, ManaColor.RED, 1);
+
+            harness.castInstant(player1, 0, bears.getId());
+            resolveAllTriggers();
+            harness.handleListChoice(player1, "Exile it and it becomes plotted");
+
+            assertThat(gd.plottedCardIds).contains(terminate.getId());
+            assertThat(gd.getCardsExiledByPermanent(rod.getId())).isEmpty();
+        }
+
+        @Test
+        @CardUsed({GandalfOfTheSecretFire.class, Shock.class})
+        @DisplayName("Its controller may choose Gandalf's suspend exile over the Rod")
+        void choosesSuspendExileOverRod() {
+            Permanent rod = harness.addToBattlefieldAndReturn(player2, new RodOfAbsorption());
+            harness.addToBattlefield(player1, new GandalfOfTheSecretFire());
+            harness.forceActivePlayer(player2);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+            Shock shock = new Shock();
+            harness.setHand(player1, List.of(shock));
+            harness.addMana(player1, ManaColor.RED, 1);
+
+            harness.castInstant(player1, 0, player2.getId());
+            resolveAllTriggers();
+
+            assertThat(replacementOptions()).containsExactlyInAnyOrder(
+                    opponentsRodLabel(), "Exile it with 3 time counters");
+            harness.handleListChoice(player1, "Exile it with 3 time counters");
+
+            harness.assertLife(player2, 18);
+            assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(shock.getId(), 3);
+            assertThat(gd.getCardsExiledByPermanent(rod.getId())).isEmpty();
+        }
+
+        @Test
+        @CardUsed({FeatherTheRedeemed.class, GiantGrowth.class, GrizzlyBears.class})
+        @DisplayName("Its controller may choose Feather's exile over the Rod, and the card returns at the next end step")
+        void choosesFeatherOverRod() {
+            Permanent rod = harness.addToBattlefieldAndReturn(player2, new RodOfAbsorption());
+            harness.addToBattlefield(player1, new FeatherTheRedeemed());
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            GiantGrowth growth = new GiantGrowth();
+            harness.setHand(player1, List.of(growth));
+            harness.addMana(player1, ManaColor.GREEN, 1);
+
+            harness.castInstant(player1, 0, bears.getId());
+            resolveAllTriggers();
+
+            assertThat(replacementOptions()).containsExactlyInAnyOrder(
+                    opponentsRodLabel(), "Exile it and return it to hand at the next end step");
+            harness.handleListChoice(player1, "Exile it and return it to hand at the next end step");
+
+            assertThat(gd.findExiledCard(growth.getId())).isNotNull();
+            assertThat(gd.getCardsExiledByPermanent(rod.getId())).isEmpty();
+
+            harness.passUntil(TurnStep.END_STEP);
+            resolveAllTriggers();
+
+            assertThat(gd.playerHands.get(player1.getId())).contains(growth);
+        }
+
+        @Test
+        @CardUsed({FeatherTheRedeemed.class, GiantGrowth.class, GrizzlyBears.class})
+        @DisplayName("Choosing the Rod over Feather's exile keeps the card in exile past the next end step")
+        void choosesRodOverFeather() {
+            Permanent rod = harness.addToBattlefieldAndReturn(player2, new RodOfAbsorption());
+            harness.addToBattlefield(player1, new FeatherTheRedeemed());
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            GiantGrowth growth = new GiantGrowth();
+            harness.setHand(player1, List.of(growth));
+            harness.addMana(player1, ManaColor.GREEN, 1);
+
+            harness.castInstant(player1, 0, bears.getId());
+            resolveAllTriggers();
+            harness.handleListChoice(player1, opponentsRodLabel());
+
+            harness.passUntil(TurnStep.END_STEP);
+            resolveAllTriggers();
+
+            assertThat(gd.getCardsExiledByPermanent(rod.getId()))
+                    .extracting(Card::getId).containsExactly(growth.getId());
+            assertThat(gd.playerHands.get(player1.getId())).doesNotContain(growth);
+        }
+
+        @Test
+        @CardUsed({VirulentSwipe.class, GrizzlyBears.class})
+        @DisplayName("Its controller may choose rebound over the Rod")
+        void choosesReboundOverRod() {
+            Permanent rod = harness.addToBattlefieldAndReturn(player2, new RodOfAbsorption());
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            VirulentSwipe swipe = new VirulentSwipe();
+            harness.setHand(player1, List.of(swipe));
+            harness.addMana(player1, ManaColor.BLACK, 1);
+
+            harness.castInstant(player1, 0, bears.getId());
+            resolveAllTriggers();
+
+            assertThat(replacementOptions()).containsExactlyInAnyOrder(
+                    opponentsRodLabel(), "Exile it with rebound");
+            harness.handleListChoice(player1, "Exile it with rebound");
+
+            assertThat(gd.findExiledCard(swipe.getId())).isNotNull();
+            assertThat(gd.getCardsExiledByPermanent(rod.getId())).isEmpty();
+        }
+
+        @Test
+        @CardUsed({ThinkTwice.class})
+        @DisplayName("Its controller may choose flashback's exile over the Rod")
+        void choosesFlashbackExileOverRod() {
+            Permanent rod = harness.addToBattlefieldAndReturn(player2, new RodOfAbsorption());
+            ThinkTwice thinkTwice = new ThinkTwice();
+            harness.setGraveyard(player1, List.of(thinkTwice));
+            harness.setLibrary(player1, List.of(new Opt(), new Opt()));
+            harness.addMana(player1, ManaColor.BLUE, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+            harness.castFlashback(player1, 0);
+            resolveAllTriggers();
+
+            assertThat(replacementOptions()).containsExactlyInAnyOrder(opponentsRodLabel(), "Exile it");
+            harness.handleListChoice(player1, "Exile it");
+
+            assertThat(gd.findExiledCard(thinkTwice.getId())).isNotNull();
+            assertThat(gd.getCardsExiledByPermanent(rod.getId())).isEmpty();
+            harness.assertNotInGraveyard(player1, "Think Twice");
+        }
+
+        @Test
+        @CardUsed({GoliathDaydreamer.class, DarkRitual.class})
+        @DisplayName("A Rod that left the battlefield offers a plain exile against the other replacement")
+        void rodThatLeftOffersPlainExile() {
+            Permanent rod = harness.addToBattlefieldAndReturn(player2, new RodOfAbsorption());
+            harness.addToBattlefield(player1, new GoliathDaydreamer());
+            DarkRitual ritual = new DarkRitual();
+            harness.setHand(player1, List.of(ritual));
+            harness.addMana(player1, ManaColor.BLACK, 1);
+
+            harness.castInstant(player1, 0);
+            harness.passBothPriorities();
+            harness.passBothPriorities();
+            gd.playerBattlefields.get(player2.getId()).remove(rod);
+            resolveAllTriggers();
+
+            assertThat(replacementOptions()).containsExactlyInAnyOrder(
+                    "Exile it", "Exile it with a dream counter");
+            harness.handleListChoice(player1, "Exile it");
+
+            assertThat(gd.findExiledCard(ritual.getId())).isNotNull();
+            assertThat(gd.exiledCardsWithCounter(CounterType.DREAM)).doesNotContainKey(ritual.getId());
+        }
+
+        private DarkRitual castDarkRitual() {
+            DarkRitual ritual = new DarkRitual();
+            harness.setHand(player1, List.of(ritual));
+            harness.addMana(player1, ManaColor.BLACK, 1);
+            harness.castInstant(player1, 0);
+            resolveAllTriggers();
+            return ritual;
+        }
+    }
+
+    private List<String> replacementOptions() {
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        return choice.options();
+    }
+
+    private String opponentsRodLabel() {
+        return "Exile it with Rod of Absorption controlled by " + gd.playerIdToName.get(player2.getId());
     }
 }
