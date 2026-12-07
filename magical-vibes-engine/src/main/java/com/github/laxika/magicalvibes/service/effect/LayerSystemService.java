@@ -3184,10 +3184,42 @@ public class LayerSystemService {
     private void applyLayer6(GameData gameData, List<PermanentSlot> slots,
                              Map<UUID, PermanentSlot> slotsById, LayeredBoardState board) {
         List<EffectInstance> instances = collectInstances(gameData, slots, slotsById, Layer.L6_ABILITIES);
+        // Per board: a dependency trial's board keeps its own, which never reach the real one.
+        Map<LayeredBoardState, List<EffectInstance>> deferredGrants = new IdentityHashMap<>();
         applyInstances(gameData, withoutStaticGrantsLostToLaterAbilityLoss(gameData, instances, slots, slotsById, board),
-                slots, slotsById, board, (pass, instance, passSlots, passSlotsById, passBoard) ->
-                        applyL6Instance(pass, instance, passSlots, passSlotsById, passBoard, instances));
+                slots, slotsById, board, (pass, instance, passSlots, passSlotsById, passBoard) -> {
+                    applyDeferredGrants(pass, instance.timestamp(), passSlots, passSlotsById, passBoard, instances,
+                            deferredGrants);
+                    applyL6Instance(pass, instance, passSlots, passSlotsById, passBoard, instances, deferredGrants);
+                });
+        applyDeferredGrants(gameData, Long.MAX_VALUE, slots, slotsById, board, instances, deferredGrants);
         applyLoyaltyAbilitySharing(slots, board);
+    }
+
+    /**
+     * Applies, in timestamp order, the granted static abilities' layer-6 parts {@code board} deferred to a timestamp
+     * earlier than {@code before}: each comes right after its holder's own layer-6 effects, before the next later
+     * effect (CR 613.7a, see {@link #applyL6Instance}).
+     */
+    private void applyDeferredGrants(GameData gameData, long before, List<PermanentSlot> slots,
+                                     Map<UUID, PermanentSlot> slotsById, LayeredBoardState board,
+                                     List<EffectInstance> layerInstances,
+                                     Map<LayeredBoardState, List<EffectInstance>> deferredGrants) {
+        List<EffectInstance> deferred = deferredGrants.get(board);
+        if (deferred == null) {
+            return;
+        }
+        while (true) {
+            EffectInstance next = deferred.stream()
+                    .filter(grant -> grant.timestamp() < before)
+                    .min(java.util.Comparator.comparingLong(EffectInstance::timestamp))
+                    .orElse(null);
+            if (next == null) {
+                return;
+            }
+            deferred.remove(next);
+            applyL6Instance(gameData, next, slots, slotsById, board, layerInstances, deferredGrants);
+        }
     }
 
     /**
@@ -3335,11 +3367,14 @@ public class LayerSystemService {
 
     /**
      * Applies one layer-6 instance. {@code layerInstances} is every instance of the layer, which decides whether a
-     * static ability the instance grants another permanent is removed again later in the layer.
+     * static ability the instance grants another permanent is removed again later in the layer. A granted static
+     * ability's own layer-6 part whose holder has the later timestamp is put in {@code deferredGrants} for
+     * {@link #applyDeferredGrants}.
      */
     private void applyL6Instance(GameData gameData, EffectInstance instance, List<PermanentSlot> slots,
                                  Map<UUID, PermanentSlot> slotsById, LayeredBoardState board,
-                                 List<EffectInstance> layerInstances) {
+                                 List<EffectInstance> layerInstances,
+                                 Map<LayeredBoardState, List<EffectInstance>> deferredGrants) {
         Map<UUID, CharacteristicState> states = board.states();
         if (instance.floating() != null) {
             if (instance.effect() instanceof GrantStaticEffectToSourceEffect grant) {
@@ -3552,9 +3587,19 @@ public class LayerSystemService {
                             && staticEffectRegistry.getHandler(effect) != null
                             && !lostToLaterAbilityLoss(gameData, layerInstances, instance.timestamp(),
                             target.permanent().getId(), slots, slotsById, board)) {
+                        // It has the holder's timestamp or the grant's, whichever is later; a holder stamped anew
+                        // after the grant (Colossus Hammer equipped again under Rune of Flight) keeps its own
+                        // abilities first, so the granted part applies right after them (CR 613.7a).
+                        long holderTimestamp = target.permanent().getTimestamp();
+                        long grantedTimestamp = Math.max(holderTimestamp, instance.timestamp());
                         EffectInstance grantedInstance = new EffectInstance(target, effect, effect, null,
-                                classification.characteristicDefining(), instance.timestamp(), target.position());
-                        applyL6Instance(gameData, grantedInstance, slots, slotsById, board, layerInstances);
+                                classification.characteristicDefining(), grantedTimestamp, target.position());
+                        if (holderTimestamp > instance.timestamp()) {
+                            deferredGrants.computeIfAbsent(board, ignored -> new ArrayList<>()).add(grantedInstance);
+                        } else {
+                            applyL6Instance(gameData, grantedInstance, slots, slotsById, board, layerInstances,
+                                    deferredGrants);
+                        }
                     }
                 });
                 touched = true;

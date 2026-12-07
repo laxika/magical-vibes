@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.a.AmoeboidChangeling;
 import com.github.laxika.magicalvibes.cards.b.BloodMoon;
 import com.github.laxika.magicalvibes.cards.c.Clone;
+import com.github.laxika.magicalvibes.cards.c.ColossusHammer;
 import com.github.laxika.magicalvibes.cards.c.CoralMerfolk;
 import com.github.laxika.magicalvibes.cards.d.DauntlessDourbark;
 import com.github.laxika.magicalvibes.cards.d.DeepFreeze;
@@ -33,6 +34,7 @@ import com.github.laxika.magicalvibes.cards.n.Nightmare;
 import com.github.laxika.magicalvibes.cards.n.NimDeathmantle;
 import com.github.laxika.magicalvibes.cards.p.PaladinEnVec;
 import com.github.laxika.magicalvibes.cards.r.RagingGoblin;
+import com.github.laxika.magicalvibes.cards.r.RuneOfFlight;
 import com.github.laxika.magicalvibes.cards.s.SeasClaim;
 import com.github.laxika.magicalvibes.cards.s.SowerOfTemptation;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
@@ -68,7 +70,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <p>Each nested class covers one layer (or layer-7 sublayer) with scenarios whose outcome
  * depends on layer ordering, timestamps (CR 613.7), or dependency (CR 613.8). The layered
- * refactor is complete: all 100 tests are GREEN and MUST STAY GREEN — this suite pins the
+ * refactor is complete: all 101 tests are GREEN and MUST STAY GREEN — this suite pins the
  * rules-correct behavior of the layered pass ({@code LayerSystemService} and the floating
  * continuous-effect lifecycle; see {@code agent-docs/LAYER_SYSTEM.md}). Never weaken an
  * expectation to make a change pass; the only permitted corrections are oracle-wrong card
@@ -1111,6 +1113,26 @@ class SevenLayerTest extends BaseCardTest {
             attach(player1, new MagebaneArmor(), bears); // later: loses flying
 
             assertThat(hasKeyword(bears, Keyword.FLYING)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A granted ability keeps its order after its holder's own abilities when the holder is stamped anew (CR 613.7a)")
+        @CardUsed({GrizzlyBears.class, ColossusHammer.class, RuneOfFlight.class})
+        void grantedAbilityKeepsRelativeOrderAfterHolderRestamp() {
+            Permanent firstBears = addReady(player1, new GrizzlyBears());
+            Permanent secondBears = addReady(player1, new GrizzlyBears());
+            Permanent hammer = attach(player1, new ColossusHammer(), firstBears);
+            attach(player1, new RuneOfFlight(), hammer);
+            // The Rune's granted "equipped creature has flying" is later than the Hammer's "loses flying".
+            assertThat(hasKeyword(firstBears, Keyword.FLYING)).isTrue();
+
+            // Attached again, the Hammer gets a new timestamp (CR 613.7e); its abilities and the granted one keep
+            // their relative order, so the creature still flies.
+            hammer.setAttachedTo(secondBears.getId());
+            hammer.setTimestamp(gd.nextTimestamp());
+
+            assertThat(hasKeyword(secondBears, Keyword.FLYING)).isTrue();
+            assertThat(power(secondBears)).isEqualTo(12);
         }
 
         @Test

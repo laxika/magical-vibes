@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.b.BrassSquire;
+import com.github.laxika.magicalvibes.cards.c.ColossusHammer;
 import com.github.laxika.magicalvibes.cards.d.DepartTheRealm;
 import com.github.laxika.magicalvibes.cards.f.FacelessHaven;
 import com.github.laxika.magicalvibes.cards.f.FearlessPup;
@@ -22,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({RuneOfFlight.class, FearlessPup.class, GoldveinPick.class, DepartTheRealm.class, FacelessHaven.class,
-        MerfolkTrickster.class, TheBlackstaffOfWaterdeep.class, BrassSquire.class})
+        MerfolkTrickster.class, TheBlackstaffOfWaterdeep.class, BrassSquire.class, ColossusHammer.class})
 class RuneOfFlightTest extends BaseCardTest {
 
     @Test
@@ -43,6 +44,29 @@ class RuneOfFlightTest extends BaseCardTest {
                 .anyMatch(p -> p.getCard().getName().equals("Rune of Flight")
                         && creature.getId().equals(p.getAttachedTo()));
         harness.assertInHand(player1, "Fearless Pup");
+    }
+
+    @Test
+    @DisplayName("Rune on Colossus Hammer keeps the equipped creature flying after the Hammer is re-equipped (CR 613.7a)")
+    void grantedFlyingKeepsItsOrderAfterColossusHammerReattaches() {
+        Permanent firstCreature = harness.addToBattlefieldAndReturn(player1, new FearlessPup());
+        Permanent secondCreature = harness.addToBattlefieldAndReturn(player1, new FearlessPup());
+        Permanent hammer = harness.addToBattlefieldAndReturn(player1, new ColossusHammer());
+        hammer.setAttachedTo(firstCreature.getId());
+        Permanent rune = harness.addToBattlefieldAndReturn(player1, new RuneOfFlight());
+        rune.setAttachedTo(hammer.getId());
+        assertThat(gqs.hasKeyword(gd, firstCreature, Keyword.FLYING)).isTrue();
+
+        harness.addMana(player1, ManaColor.COLORLESS, 8);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(hammer), null,
+                secondCreature.getId());
+        harness.passBothPriorities();
+
+        assertThat(hammer.getAttachedTo()).isEqualTo(secondCreature.getId());
+        assertThat(hammer.getTimestamp()).isGreaterThan(rune.getTimestamp());
+        assertThat(gqs.getEffectivePower(gd, secondCreature)).isEqualTo(secondCreature.getCard().getPower() + 10);
+        assertThat(gqs.hasKeyword(gd, secondCreature, Keyword.FLYING)).isTrue();
+        assertThat(gqs.hasKeyword(gd, firstCreature, Keyword.FLYING)).isFalse();
     }
 
     @Test
