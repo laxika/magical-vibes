@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.PendingConnive;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
-import com.github.laxika.magicalvibes.model.PendingValkiHandExileChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
@@ -1791,13 +1790,8 @@ public class CardChoiceHandlerService {
         } else if (exileMode) {
             // Exile chosen cards
             UUID sourcePermanentId = revealedHandChoice.sourcePermanentId();
-            PendingValkiHandExileChoice valkiChoice = gameData.pollPendingInteraction(
-                    PendingValkiHandExileChoice.class);
-            if (valkiChoice != null) {
-                sourcePermanentId = valkiChoice.sourcePermanentId();
-            }
             for (Card exiled : chosenCards) {
-                if (valkiChoice != null || revealedHandChoice.imprintOnSource()) {
+                if (revealedHandChoice.imprintOnSource()) {
                     exileService.exileCard(gameData, targetPlayerId, exiled, sourcePermanentId);
                 } else {
                     exileService.exileCard(gameData, targetPlayerId, exiled);

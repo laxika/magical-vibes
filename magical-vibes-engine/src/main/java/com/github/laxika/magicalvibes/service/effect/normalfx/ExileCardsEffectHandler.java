@@ -110,6 +110,11 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
                 .map(SubjectResolutionService.LocatedCard::card)
                 .toList());
         UUID sourcePermanentId = e.trackWithSource() ? entry.getSourcePermanentId() : null;
+        // CR 610.3b: an "until it leaves" exile whose source already left moves nothing.
+        if (e.untilSourceLeaves() && (sourcePermanentId == null
+                || gameQueryService.findPermanentById(gameData, sourcePermanentId) == null)) {
+            return;
+        }
         for (SubjectResolutionService.LocatedCard located : cards) {
             Card card = located.card();
             Zone from = located.zone();
@@ -135,6 +140,12 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
                 exileService.exileCard(gameData, located.ownerId(), card, sourcePermanentId);
             } else {
                 exileService.exileCard(gameData, located.ownerId(), card);
+            }
+            if (e.untilSourceLeaves() && from != Zone.LIBRARY) {
+                // CR 610.3: it returns to the zone it was exiled from when the source leaves.
+                gameData.addExileReturnOnPermanentLeave(sourcePermanentId, from == Zone.HAND
+                        ? new PendingExileReturn(card, located.ownerId(), false, true)
+                        : PendingExileReturn.toGraveyard(card, located.ownerId()));
             }
             imprint(gameData, entry, e, card);
             recordExiled(entry, List.of(card), located.ownerId(), known);
@@ -223,7 +234,7 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
         }
 
         // CR 610.3b: the source already left the battlefield, so the cards don't move.
-        if (e.returnExiledCardsToGraveyardOnSourceLeave() && sourcePermanentId == null) {
+        if (e.untilSourceLeaves() && sourcePermanentId == null) {
             return;
         }
 
@@ -252,7 +263,7 @@ public class ExileCardsEffectHandler implements NormalEffectHandlerBean {
                 exileService.exileCard(gameData, playerId, card);
             } else {
                 exileService.exileCard(gameData, playerId, card, sourcePermanentId);
-                if (e.returnExiledCardsToGraveyardOnSourceLeave()) {
+                if (e.untilSourceLeaves()) {
                     gameData.addExileReturnOnPermanentLeave(sourcePermanentId,
                             PendingExileReturn.toGraveyard(card, playerId));
                 }

@@ -21,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -73,6 +74,7 @@ public class ExileCardsFromTopUntilEffectHandler implements NormalEffectHandlerB
             Card hit = null;
             int matched = 0;
             int exiledCount = 0;
+            List<Card> exiled = new ArrayList<>();
             int exiledManaValue = 0;
             while (!library.isEmpty()) {
                 Card top = library.removeFirst();
@@ -85,6 +87,7 @@ public class ExileCardsFromTopUntilEffectHandler implements NormalEffectHandlerB
                 });
                 entry.addToStep(StepKind.EXILE, StepOutcome.ofObjects(List.of(top.getId()), List.of(playerId)));
                 exiledCount++;
+                exiled.add(top);
                 if (until.until() == null) {
                     exiledManaValue = SaturatingMath.add(exiledManaValue, gameData.manaValueOf(top));
                     if (exiledManaValue >= until.totalManaValue()) {
@@ -97,14 +100,20 @@ public class ExileCardsFromTopUntilEffectHandler implements NormalEffectHandlerB
                     break;
                 }
             }
+            // Exiled face up, so every player may examine each card (CR 406.3): the log names them all.
+            GameLog.Builder line = GameLog.builder().text(playerName + " exiles ");
+            for (int i = 0; i < exiled.size(); i++) {
+                if (i > 0) {
+                    line.text(", ");
+                }
+                line.card(exiled.get(i));
+            }
             if (hit == null) {
-                gameLogService.append(gameData, GameLog.text(playerName + " exiles " + exiledCount
-                        + " card(s) from the top of their library, but none stops it."));
+                gameLogService.append(gameData, line.text(" from the top of their library, but none stops it.").build());
                 continue;
             }
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(playerName + " exiles " + exiledCount + " card(s) from the top of their library until ")
-                    .card(hit).text(".").build());
+            gameLogService.append(gameData, line.text(" from the top of their library until ").card(hit).text(".")
+                    .build());
             log.info("Game {} - {} exiles {} card(s) until {}", gameData.id, playerName, exiledCount, hit.getName());
         }
     }

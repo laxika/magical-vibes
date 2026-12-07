@@ -489,21 +489,9 @@ public class LibraryChoiceHandlerService
                 return;
             }
 
-            if (destination == LibrarySearchDestination.CAST_ONE_AND_PUT_OTHER_INTO_HAND) {
-                handleCastOneAndPutOtherIntoHandChoice(
-                        gameData, player, cardIndex, searchCards, sourceCards);
-                return;
-            }
-
             if (destination == LibrarySearchDestination.CAST_ONE_AND_PUT_REST_INTO_HAND) {
                 handleCastOneAndPutRestIntoHandChoice(
                         gameData, player, cardIndex, searchCards, sourceCards, deckOwnerId);
-                return;
-            }
-
-            if (destination == LibrarySearchDestination.PUT_ONE_INTO_HAND_REST_TO_BOTTOM_RANDOM) {
-                handlePutOneIntoHandRestToBottomRandom(
-                        gameData, cardIndex, searchCards, sourceCards, deck, deckOwnerId);
                 return;
             }
 
@@ -2030,8 +2018,6 @@ public class LibraryChoiceHandlerService
                 case SPHINX_AMBASSADOR -> throw new IllegalStateException("SPHINX_AMBASSADOR should be handled earlier");
                 case CAST_WITHOUT_PAYING -> throw new IllegalStateException("CAST_WITHOUT_PAYING should be handled earlier");
                 case DISCOVER -> throw new IllegalStateException("DISCOVER should be handled earlier");
-                case CAST_ONE_AND_PUT_OTHER_INTO_HAND -> throw new IllegalStateException(
-                        "CAST_ONE_AND_PUT_OTHER_INTO_HAND should be handled earlier");
                 case CAST_ONE_AND_PUT_REST_INTO_HAND -> throw new IllegalStateException(
                         "CAST_ONE_AND_PUT_REST_INTO_HAND should be handled earlier");
                 case HOLD_OUT -> throw new IllegalStateException("HOLD_OUT should be handled earlier");
@@ -2039,8 +2025,6 @@ public class LibraryChoiceHandlerService
                         "HOLD_OUT_THEN_* should be handled earlier");
                 case BATTLEFIELD_ONE_AND_PUT_REST_INTO_HAND -> throw new IllegalStateException(
                         "BATTLEFIELD_ONE_AND_PUT_REST_INTO_HAND should be handled earlier");
-                case PUT_ONE_INTO_HAND_REST_TO_BOTTOM_RANDOM -> throw new IllegalStateException(
-                        "PUT_ONE_INTO_HAND_REST_TO_BOTTOM_RANDOM should be handled earlier");
                 case EXILE_AND_MAY_CAST_WITHOUT_PAYING -> throw new IllegalStateException(
                         "EXILE_AND_MAY_CAST_WITHOUT_PAYING should be handled earlier");
                 case EXILE_FACE_DOWN_AND_MAY_CAST_OR_PUT_INTO_HAND -> throw new IllegalStateException(
@@ -4844,74 +4828,6 @@ public class LibraryChoiceHandlerService
                 Integer.MAX_VALUE, IfNotCast.HAND, player.getId());
     }
 
-    /**
-     * Invasion of Alara's "you may cast one of those two cards without paying its mana cost. Put one of them into your
-     * hand": {@code cardIndex} is the card to cast, or -1 to cast none, after which the caster chooses the hand card.
-     */
-    private void handleCastOneAndPutOtherIntoHandChoice(GameData gameData, Player player, int cardIndex,
-                                                         List<Card> searchCards, List<Card> sourceCards) {
-        if (cardIndex == -1) {
-            beginPutOneIntoHandChoice(gameData, searchCards, sourceCards, player.getId());
-            return;
-        }
-
-        Card chosenCard = searchCards.get(cardIndex);
-        String refusal = freeCastRefusal(gameData, player.getId(), chosenCard);
-        if (refusal != null) {
-            gameLogService.append(gameData, GameLog.cardThen(chosenCard, refusal + "."));
-            beginPutOneIntoHandChoice(gameData, searchCards, sourceCards, player.getId());
-            return;
-        }
-        // The chosen card is cast from exile and nothing moves until its cost increases are paid, after its mode and
-        // targets (CR 601.2b, 601.2c, 601.2g; moveCastOneCards), so a cast that isn't paid for leaves the caster the
-        // choice of the card for the hand (Invasion of Alara's ruling).
-        castCardWithoutPaying(gameData, player, chosenCard, null, false, false, Zone.EXILE, Integer.MAX_VALUE,
-                Set.of(), new PayFreeCastCostIncreaseEffect.CastOneOtherToHand(player.getId(), searchCards,
-                        sourceCards, cardIndex));
-    }
-
-    /**
-     * The chosen card of a {@link PayFreeCastCostIncreaseEffect.CastOneOtherToHand} cast is being cast, its cost
-     * increases paid: it leaves exile, the other card goes to the caster's hand and the rest of the exiled cards to the
-     * bottom of their library in a random order.
-     */
-    public void moveCastOneCards(GameData gameData, PayFreeCastCostIncreaseEffect.CastOneOtherToHand cast) {
-        Card chosenCard = cast.chosenCard();
-        Card handCard = cast.searchCards().stream()
-                .filter(card -> !card.getId().equals(chosenCard.getId()))
-                .findFirst().orElse(null);
-        List<Card> rest = new ArrayList<>(cast.sourceCards());
-        rest.removeIf(card -> card.getId().equals(chosenCard.getId())
-                || handCard != null && card.getId().equals(handCard.getId()));
-        gameData.removeFromExile(chosenCard.getId());
-        if (handCard != null) {
-            gameData.removeFromExile(handCard.getId());
-            gameData.addCardToHand(cast.playerId(), handCard);
-        }
-        putExiledCardsOnBottom(gameData, gameData.playerDecks.get(cast.playerId()), rest);
-        if (handCard != null) {
-            gameLogService.append(gameData, GameLog.cardThen(handCard,
-                    " is put into " + gameData.playerIdToName.get(cast.playerId()) + "'s hand."));
-        }
-    }
-
-    /**
-     * Answers the cost-increase question of a {@link PayFreeCastCostIncreaseEffect.CastOneOtherToHand} cast asked
-     * before the cast moved any card: paid, the chosen card is cast (from the pool); otherwise the caster chooses the
-     * card for the hand.
-     */
-    public void resumeCastOneAfterCostIncreaseDecision(GameData gameData, Player player,
-                                                       PayFreeCastCostIncreaseEffect.CastOneOtherToHand cast,
-                                                       boolean paid) {
-        List<Card> searchCards = new ArrayList<>(cast.searchCards());
-        List<Card> sourceCards = new ArrayList<>(cast.sourceCards());
-        if (paid) {
-            handleCastOneAndPutOtherIntoHandChoice(gameData, player, cast.cardIndex(), searchCards, sourceCards);
-            return;
-        }
-        beginPutOneIntoHandChoice(gameData, searchCards, sourceCards, player.getId());
-    }
-
     private void handleCastOneAndPutRestIntoHandChoice(GameData gameData, Player player, int cardIndex,
                                                         List<Card> searchCards, List<Card> sourceCards,
                                                         UUID handOwnerId) {
@@ -4946,38 +4862,6 @@ public class LibraryChoiceHandlerService
                 gameData.addCardToHand(handOwnerId, card);
             }
         }
-    }
-
-    private void handlePutOneIntoHandRestToBottomRandom(GameData gameData, int cardIndex,
-                                                         List<Card> searchCards, List<Card> sourceCards,
-                                                         List<Card> deck, UUID deckOwnerId) {
-        if (cardIndex < 0 || cardIndex >= searchCards.size()) {
-            throw new IllegalStateException("A card must be chosen for the hand");
-        }
-        Card chosenCard = searchCards.get(cardIndex);
-        sourceCards.removeIf(card -> card.getId().equals(chosenCard.getId())
-                || searchCards.stream().anyMatch(qualifyingCard ->
-                !qualifyingCard.getId().equals(chosenCard.getId())
-                        && card.getId().equals(qualifyingCard.getId())));
-        gameData.removeFromExile(chosenCard.getId());
-        gameData.addCardToHand(deckOwnerId, chosenCard);
-        putExiledCardsOnBottom(gameData, deck, sourceCards);
-        finishSearchAndResume(gameData);
-    }
-
-    private void beginPutOneIntoHandChoice(GameData gameData, List<Card> searchCards,
-                                            List<Card> sourceCards, UUID playerId) {
-        String prompt = "Choose one of these cards to put into your hand.";
-        beginLibrarySearch(gameData, new PendingInteraction.LibrarySearch(
-                LibrarySearchParams.builder(playerId, new ArrayList<>(searchCards))
-                        .reveals(true)
-                        .canFailToFind(false)
-                        .sourceCards(sourceCards)
-                        .reorderRemainingToBottom(true)
-                        .shuffleAfterSelection(false)
-                        .prompt(prompt)
-                        .destination(LibrarySearchDestination.PUT_ONE_INTO_HAND_REST_TO_BOTTOM_RANDOM)
-                        .build(), prompt, false));
     }
 
     private void putExiledCardsOnBottom(GameData gameData, List<Card> deck, List<Card> cards) {
@@ -5477,11 +5361,7 @@ public class LibraryChoiceHandlerService
                         .castAs(chosenCard, faces));
     }
 
-    /**
-     * As above, for the cast flow {@code origin}: a {@link PayFreeCastCostIncreaseEffect.LibraryCast}, or Invasion of
-     * Alara's {@link PayFreeCastCostIncreaseEffect.CastOneOtherToHand}, which is answered as declined when the cost
-     * increases aren't paid.
-     */
+    /** As above, for the cast flow {@code origin}, a {@link PayFreeCastCostIncreaseEffect.LibraryCast}. */
     private void castCardWithoutPaying(GameData gameData, Player player, Card chosenCard,
                                        Integer discoverValue, boolean grantHaste,
                                        boolean sacrificeAtEndStep, Zone sourceZone, int spellManaValueLimit,
@@ -5642,7 +5522,7 @@ public class LibraryChoiceHandlerService
 
     /**
      * A free cast whose cost increases can't be paid isn't made: a search cast's card goes where it said a card it
-     * doesn't cast goes; Invasion of Alara's caster chooses the card for the hand.
+     * doesn't cast goes.
      */
     private void abandonUnpaidFreeCast(GameData gameData, Player player, Card card,
                                        PayFreeCastCostIncreaseEffect.PausedCast origin) {
@@ -5650,12 +5530,6 @@ public class LibraryChoiceHandlerService
             case PayFreeCastCostIncreaseEffect.LibraryCast library -> abandonForUnpaidCostIncrease(gameData, player,
                     library.physicalCard() != null ? library.physicalCard() : card, library.discoverValue(),
                     library.ifNotCast(), library.ownerId());
-            case PayFreeCastCostIncreaseEffect.CastOneOtherToHand castOne -> {
-                gameLogService.append(gameData, GameLog.cardThen(castOne.chosenCard(),
-                        " can't be cast: its cost increase can't be paid."));
-                beginPutOneIntoHandChoice(gameData, new ArrayList<>(castOne.searchCards()),
-                        new ArrayList<>(castOne.sourceCards()), castOne.playerId());
-            }
             default -> throw new IllegalStateException("Not a library free cast: " + origin);
         }
     }

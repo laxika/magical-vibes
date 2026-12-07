@@ -51,13 +51,19 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  *                         exiles a card from their hand face down"); who may look at them is what the source permanent
  *                         they are exiled with says (CR 406.3)
  * @param randomTarget     whether the one target card is chosen at random ({@link #chosenAtRandom()})
+ * @param untilSourceLeaves whether the cards are exiled "until [the source] leaves the battlefield" (CR 610.3): each
+ *                         returns to the zone it was exiled from (its owner's graveyard or hand) when the source permanent
+ *                         leaves, and none move when the source has already left as the step applies (CR 610.3b). Only
+ *                         the cards the source tracks: {@link #ownAllMatchingUntilSourceLeaves(CardPredicate)} and
+ *                         {@link #cardsUntilSourceLeaves(CardSubject)} (a hand or graveyard card; a library card has no
+ *                         return)
  */
 public record ExileCardsEffect(
         int count, GraveyardExileScope scope, CardPredicate filter,
         boolean exactTargetCount, boolean trackWithSource, boolean fromBattlefieldThisTurn,
         CardPredicate eventValueFilter, boolean grantPlayPermissionUntilEndOfTurn,
         boolean allowZeroTargets, boolean putKickCounters,
-        boolean returnExiledCardsToGraveyardOnSourceLeave,
+        boolean untilSourceLeaves,
         boolean defendingPlayerOnly, boolean imprint, CardSubject cards, String abilityLink, boolean faceDown,
         boolean randomTarget)
         implements GraveyardCardChoosingEffect {
@@ -67,12 +73,12 @@ public record ExileCardsEffect(
                             boolean trackWithSource, boolean fromBattlefieldThisTurn,
                             CardPredicate eventValueFilter, boolean grantPlayPermissionUntilEndOfTurn,
                             boolean allowZeroTargets, boolean putKickCounters,
-                            boolean returnExiledCardsToGraveyardOnSourceLeave,
+                            boolean untilSourceLeaves,
                             boolean defendingPlayerOnly, boolean imprint, CardSubject cards,
                             String abilityLink, boolean faceDown) {
         this(count, scope, filter, exactTargetCount, trackWithSource, fromBattlefieldThisTurn, eventValueFilter,
                 grantPlayPermissionUntilEndOfTurn, allowZeroTargets, putKickCounters,
-                returnExiledCardsToGraveyardOnSourceLeave, defendingPlayerOnly, imprint, cards, abilityLink, faceDown,
+                untilSourceLeaves, defendingPlayerOnly, imprint, cards, abilityLink, faceDown,
                 false);
     }
 
@@ -81,12 +87,12 @@ public record ExileCardsEffect(
                                      boolean trackWithSource, boolean fromBattlefieldThisTurn,
                                      CardPredicate eventValueFilter, boolean grantPlayPermissionUntilEndOfTurn,
                                      boolean allowZeroTargets, boolean putKickCounters,
-                                     boolean returnExiledCardsToGraveyardOnSourceLeave,
+                                     boolean untilSourceLeaves,
                                      boolean defendingPlayerOnly, boolean imprint, CardSubject cards,
                                      String abilityLink) {
         this(count, scope, filter, exactTargetCount, trackWithSource, fromBattlefieldThisTurn, eventValueFilter,
                 grantPlayPermissionUntilEndOfTurn, allowZeroTargets, putKickCounters,
-                returnExiledCardsToGraveyardOnSourceLeave, defendingPlayerOnly, imprint, cards, abilityLink, false);
+                untilSourceLeaves, defendingPlayerOnly, imprint, cards, abilityLink, false);
     }
 
     public ExileCardsEffect(int count, GraveyardExileScope scope, CardPredicate filter,
@@ -94,11 +100,11 @@ public record ExileCardsEffect(
                                      boolean trackWithSource, boolean fromBattlefieldThisTurn,
                                      CardPredicate eventValueFilter, boolean grantPlayPermissionUntilEndOfTurn,
                                      boolean allowZeroTargets, boolean putKickCounters,
-                                     boolean returnExiledCardsToGraveyardOnSourceLeave,
+                                     boolean untilSourceLeaves,
                                      boolean defendingPlayerOnly, boolean imprint, CardSubject cards) {
         this(count, scope, filter, exactTargetCount, trackWithSource, fromBattlefieldThisTurn, eventValueFilter,
                 grantPlayPermissionUntilEndOfTurn, allowZeroTargets, putKickCounters,
-                returnExiledCardsToGraveyardOnSourceLeave, defendingPlayerOnly, imprint, cards, null);
+                untilSourceLeaves, defendingPlayerOnly, imprint, cards, null);
     }
 
     public ExileCardsEffect {
@@ -112,6 +118,10 @@ public record ExileCardsEffect(
                 && scope != GraveyardExileScope.TARGET_CARDS_OPPONENT_GRAVEYARD
                 && scope != GraveyardExileScope.TARGET_CARDS_CONTROLLER_GRAVEYARD))) {
             throw new IllegalArgumentException("Only one target card is chosen at random: " + scope);
+        }
+        if (untilSourceLeaves && (!trackWithSource || (scope != GraveyardExileScope.OWN_ALL_MATCHING
+                && scope != GraveyardExileScope.CARDS))) {
+            throw new IllegalArgumentException("Only cards tracked with the source return when it leaves: " + scope);
         }
         if (faceDown && scope != GraveyardExileScope.CARDS) {
             throw new IllegalArgumentException("Only the CARDS scope exiles face down: " + scope);
@@ -129,11 +139,11 @@ public record ExileCardsEffect(
                                      boolean trackWithSource, boolean fromBattlefieldThisTurn,
                                      CardPredicate eventValueFilter, boolean grantPlayPermissionUntilEndOfTurn,
                                      boolean allowZeroTargets, boolean putKickCounters,
-                                     boolean returnExiledCardsToGraveyardOnSourceLeave,
+                                     boolean untilSourceLeaves,
                                      boolean defendingPlayerOnly, boolean imprint) {
         this(count, scope, filter, exactTargetCount, trackWithSource, fromBattlefieldThisTurn, eventValueFilter,
                 grantPlayPermissionUntilEndOfTurn, allowZeroTargets, putKickCounters,
-                returnExiledCardsToGraveyardOnSourceLeave, defendingPlayerOnly, imprint, null);
+                untilSourceLeaves, defendingPlayerOnly, imprint, null);
     }
 
     public ExileCardsEffect(int count, GraveyardExileScope scope, CardPredicate filter,
@@ -141,11 +151,11 @@ public record ExileCardsEffect(
                                      boolean trackWithSource, boolean fromBattlefieldThisTurn,
                                      CardPredicate eventValueFilter, boolean grantPlayPermissionUntilEndOfTurn,
                                      boolean allowZeroTargets, boolean putKickCounters,
-                                     boolean returnExiledCardsToGraveyardOnSourceLeave,
+                                     boolean untilSourceLeaves,
                                      boolean defendingPlayerOnly) {
         this(count, scope, filter, exactTargetCount, trackWithSource, fromBattlefieldThisTurn, eventValueFilter,
                 grantPlayPermissionUntilEndOfTurn, allowZeroTargets, putKickCounters,
-                returnExiledCardsToGraveyardOnSourceLeave, defendingPlayerOnly, false);
+                untilSourceLeaves, defendingPlayerOnly, false);
     }
 
     public ExileCardsEffect(int count, GraveyardExileScope scope, CardPredicate filter,
@@ -153,10 +163,10 @@ public record ExileCardsEffect(
                                      boolean trackWithSource, boolean fromBattlefieldThisTurn,
                                      CardPredicate eventValueFilter, boolean grantPlayPermissionUntilEndOfTurn,
                                      boolean allowZeroTargets, boolean putKickCounters,
-                                     boolean returnExiledCardsToGraveyardOnSourceLeave) {
+                                     boolean untilSourceLeaves) {
         this(count, scope, filter, exactTargetCount, trackWithSource,
                 fromBattlefieldThisTurn, eventValueFilter, grantPlayPermissionUntilEndOfTurn,
-                allowZeroTargets, putKickCounters, returnExiledCardsToGraveyardOnSourceLeave, false);
+                allowZeroTargets, putKickCounters, untilSourceLeaves, false);
     }
 
     /** Exiles a targeted card from the defending player's graveyard when attacking. */
@@ -315,13 +325,24 @@ public record ExileCardsEffect(
     }
 
     /**
+     * {@link #cardsWithSource(CardSubject)} "until [this permanent] leaves the battlefield" (CR 610.3): each card returns
+     * to its owner's hand or graveyard, the zone it was exiled from, when the source leaves; none move when it already
+     * left (CR 610.3b). "For each opponent, exile a creature card they revealed this way until Valki leaves the
+     * battlefield" is this over {@code Subjects.cardsThisWay(StepKind.CHOOSE)} after a {@code fromEachOwner()} choice.
+     */
+    public static ExileCardsEffect cardsUntilSourceLeaves(CardSubject cards) {
+        return new ExileCardsEffect(0, GraveyardExileScope.CARDS, null, false, true, false, null, false,
+                false, false, true, false, false, cards);
+    }
+
+    /**
      * This {@link #cards(CardSubject)} exile, face down ("exiles a card from their hand face down"): only the players
      * the source permanent the cards are exiled with lets look at them may (CR 406.3).
      */
     public ExileCardsEffect exiledFaceDown() {
         return new ExileCardsEffect(count, scope, filter, exactTargetCount, trackWithSource,
                 fromBattlefieldThisTurn, eventValueFilter, grantPlayPermissionUntilEndOfTurn, allowZeroTargets,
-                putKickCounters, returnExiledCardsToGraveyardOnSourceLeave, defendingPlayerOnly, imprint, cards,
+                putKickCounters, untilSourceLeaves, defendingPlayerOnly, imprint, cards,
                 abilityLink, true, randomTarget);
     }
 
@@ -333,7 +354,7 @@ public record ExileCardsEffect(
     public ExileCardsEffect chosenAtRandom() {
         return new ExileCardsEffect(count, scope, filter, exactTargetCount, trackWithSource,
                 fromBattlefieldThisTurn, eventValueFilter, grantPlayPermissionUntilEndOfTurn, allowZeroTargets,
-                putKickCounters, returnExiledCardsToGraveyardOnSourceLeave, defendingPlayerOnly, imprint, cards,
+                putKickCounters, untilSourceLeaves, defendingPlayerOnly, imprint, cards,
                 abilityLink, faceDown, true);
     }
 
@@ -382,7 +403,7 @@ public record ExileCardsEffect(
     public ExileCardsEffect imprintingOnSource() {
         return new ExileCardsEffect(count, scope, filter, exactTargetCount, true, fromBattlefieldThisTurn,
                 eventValueFilter, grantPlayPermissionUntilEndOfTurn, allowZeroTargets, putKickCounters,
-                returnExiledCardsToGraveyardOnSourceLeave, defendingPlayerOnly, true, cards, abilityLink, faceDown,
+                untilSourceLeaves, defendingPlayerOnly, true, cards, abilityLink, faceDown,
                 randomTarget);
     }
 
@@ -393,7 +414,7 @@ public record ExileCardsEffect(
     public ExileCardsEffect notImprinting() {
         return new ExileCardsEffect(count, scope, filter, exactTargetCount, trackWithSource,
                 fromBattlefieldThisTurn, eventValueFilter, grantPlayPermissionUntilEndOfTurn, allowZeroTargets,
-                putKickCounters, returnExiledCardsToGraveyardOnSourceLeave, defendingPlayerOnly, false, cards,
+                putKickCounters, untilSourceLeaves, defendingPlayerOnly, false, cards,
                 abilityLink, faceDown, randomTarget);
     }
 
@@ -404,7 +425,7 @@ public record ExileCardsEffect(
     public ExileCardsEffect withAbilityLink(String link) {
         return new ExileCardsEffect(count, scope, filter, exactTargetCount, trackWithSource,
                 fromBattlefieldThisTurn, eventValueFilter, grantPlayPermissionUntilEndOfTurn, allowZeroTargets,
-                putKickCounters, returnExiledCardsToGraveyardOnSourceLeave, defendingPlayerOnly, imprint, cards, link,
+                putKickCounters, untilSourceLeaves, defendingPlayerOnly, imprint, cards, link,
                 faceDown, randomTarget);
     }
 

@@ -2126,7 +2126,8 @@ Steps add notes here for later steps, under their number.
     `askBeforeLifeLossesThatFollowAChange` before queuing any prompt, losing any life or drawing. Its decline
     (`EachOpponentMaySacrificeMatchingPermanentOrLoseLifeAndControllerDrawsChoiceHandler`) runs the loss through
     `answerAskingDeathReplacementsFirst` too and closes the window after the loss, before the draw. (Fandaniel's
-    record, handled the same way, is now `UnlessPaysEffect.eachUnless`, refactors entry 16 C15.)
+    record, handled the same way, is now `UnlessPaysEffect.eachUnless`, refactors entry 16 C15; Braids's record and
+    both its handlers followed in entry 16 C120.)
 - **Left**:
   - Life loss elsewhere: 82 files still call `applyLifeLoss` / `applySetLifeTotal` / `applyLifePayment` without being
     marked (same grep as in the eleventh part; the two Fandaniel / Braids may handlers above stay listed although their

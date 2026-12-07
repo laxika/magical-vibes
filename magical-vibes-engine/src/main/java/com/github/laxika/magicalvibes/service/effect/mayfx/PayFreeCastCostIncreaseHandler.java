@@ -118,8 +118,6 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
                     .resumeGraveyardCastAfterCostIncreaseDecision(gameData, player, graveyard, paid);
             case PayFreeCastCostIncreaseEffect.GraveyardPlay graveyard -> mayCastHandlerService
                     .resumeGraveyardCastAfterCostIncreaseDecision(gameData, player, graveyard, paid);
-            case PayFreeCastCostIncreaseEffect.CastOneOtherToHand castOne -> libraryChoiceHandlerService
-                    .resumeCastOneAfterCostIncreaseDecision(gameData, player, castOne, paid);
         }
     }
 

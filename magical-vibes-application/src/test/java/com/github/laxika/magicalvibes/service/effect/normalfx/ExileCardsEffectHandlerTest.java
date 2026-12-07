@@ -371,6 +371,51 @@ class ExileCardsEffectHandlerTest {
         }
 
         @Test
+        @DisplayName("An until-the-source-leaves exile tracks the card with the source and returns it to its owner's hand")
+        void untilSourceLeavesReturnsHandCardToHand() {
+            subjectNamesHandCard();
+            UUID sourcePermanentId = UUID.randomUUID();
+            when(gameQueryService.findPermanentById(gd, sourcePermanentId))
+                    .thenReturn(new com.github.laxika.magicalvibes.model.Permanent(createCard("Valki, God of Lies")));
+            ExileCardsEffect effect = ExileCardsEffect.cardsUntilSourceLeaves(Subjects.cardsThisWay(StepKind.CHOOSE));
+            StackEntry entry = TestStackDoor.triggered(createCard("Valki, God of Lies"),
+                    player1Id, "Valki, God of Lies", List.of(effect), 0, sourcePermanentId);
+
+            handler.resolve(gd, entry, effect);
+
+            verify(exileService).exileCard(gd, player2Id, handCard, sourcePermanentId);
+            assertThat(gd.exileReturnOnPermanentLeave.get(sourcePermanentId)).singleElement().satisfies(pending -> {
+                assertThat(pending.card()).isSameAs(handCard);
+                assertThat(pending.controllerId()).isEqualTo(player2Id);
+                assertThat(pending.returnToHand()).isTrue();
+            });
+        }
+
+        @Test
+        @DisplayName("An until-the-source-leaves exile moves nothing once the source has left")
+        void untilSourceLeavesMovesNothingAfterSourceLeft() {
+            subjectNamesHandCard();
+            UUID sourcePermanentId = UUID.randomUUID();
+            ExileCardsEffect effect = ExileCardsEffect.cardsUntilSourceLeaves(Subjects.cardsThisWay(StepKind.CHOOSE));
+            StackEntry entry = TestStackDoor.triggered(createCard("Valki, God of Lies"),
+                    player1Id, "Valki, God of Lies", List.of(effect), 0, sourcePermanentId);
+
+            handler.resolve(gd, entry, effect);
+
+            assertThat(gd.playerHands.get(player2Id)).containsExactly(handCard);
+            verify(exileService, never()).exileCard(any(), any(), any(), any());
+            assertThat(gd.exileReturnOnPermanentLeave).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Only cards tracked with the source can return when it leaves")
+        void untilSourceLeavesNeedsTrackedCards() {
+            assertThatThrownBy(() -> new ExileCardsEffect(0, GraveyardExileScope.CARDS, null, false, false, false,
+                    null, false, false, false, true, false, false, Subjects.cardsThisWay(StepKind.CHOOSE)))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
         @DisplayName("Only the CARDS scope exiles face down")
         void faceDownNeedsCardsScope() {
             assertThatThrownBy(() -> ExileCardsEffect.fromOwnGraveyard(1, null).exiledFaceDown())

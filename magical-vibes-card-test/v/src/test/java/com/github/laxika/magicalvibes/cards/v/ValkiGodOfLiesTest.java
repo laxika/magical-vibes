@@ -45,11 +45,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ValkiGodOfLiesTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Enters, reveals the opponent's hand and exiles the chosen creature card until Valki leaves")
     void entersAndExilesAnOpponentCreatureUntilValkiLeaves() {
         GrizzlyBears creature = new GrizzlyBears();
+        MaskedVandal otherCreature = new MaskedVandal();
         Forest nonCreature = new Forest();
         harness.setHand(player1, List.of(new ValkiGodOfLies()));
-        harness.setHand(player2, List.of(creature, nonCreature));
+        harness.setHand(player2, List.of(creature, otherCreature, nonCreature));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -57,20 +59,39 @@ class ValkiGodOfLiesTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.RevealedHandChoice.class);
-        harness.handleCardChosen(player1, 0);
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        harness.handleMultipleCardsChosen(player1, List.of(creature.getId()));
 
         Permanent valki = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(gd.getCardsExiledByPermanent(valki.getId())).containsExactly(creature);
-        assertThat(gd.playerHands.get(player2.getId())).containsExactly(nonCreature);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(otherCreature, nonCreature);
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToHand(gd, valki));
 
-        assertThat(gd.playerHands.get(player2.getId())).containsExactly(nonCreature, creature);
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(otherCreature, nonCreature, creature);
         assertThat(gd.getCardsExiledByPermanent(valki.getId())).isEmpty();
     }
 
     @Test
+    @DisplayName("Exiles nothing when the opponent revealed no creature card")
+    void exilesNothingWithoutACreatureCard() {
+        Forest nonCreature = new Forest();
+        harness.setHand(player1, List.of(new ValkiGodOfLies()));
+        harness.setHand(player2, List.of(nonCreature));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        Permanent valki = gd.playerBattlefields.get(player1.getId()).getFirst();
+        assertThat(gd.getCardsExiledByPermanent(valki.getId())).isEmpty();
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(nonCreature);
+    }
+
+    @Test
+    @DisplayName("Becomes a copy of an exiled creature card with mana value X")
     void becomesACopyOfAQualifyingExiledCreature() {
         Permanent valki = harness.addToBattlefieldAndReturn(player1, new ValkiGodOfLies());
         GrizzlyBears exiledCreature = new GrizzlyBears();
@@ -97,7 +118,6 @@ class ValkiGodOfLiesTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
         Permanent valki = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(gd.getCardsExiledByPermanent(valki.getId())).containsExactly(welderCard);
 
@@ -363,6 +383,7 @@ class ValkiGodOfLiesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Tibalt creates the play-permission emblem and tracks each card it exiles from libraries")
     void TibaltCreatesThePlayPermissionEmblemAndTracksEachLibraryCard() {
         harness.setHand(player1, List.of(new ValkiGodOfLies()));
         Forest playerOneTop = new Forest();
@@ -401,6 +422,7 @@ class ValkiGodOfLiesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Tibalt's emblem exists as soon as the spell resolves")
     void tibaltEmblemExistsAsSoonAsTheSpellResolves() {
         harness.setHand(player1, List.of(new ValkiGodOfLies()));
         harness.addMana(player1, ManaColor.COLORLESS, 5);
@@ -415,6 +437,7 @@ class ValkiGodOfLiesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A card Tibalt's -3 exiled can be cast after Tibalt leaves")
     void tibaltMinusThreeAllowsCastingTheExiledCreatureAfterTibaltLeaves() {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new MaskedVandal());
         castTibaltFromHand();
@@ -433,6 +456,7 @@ class ValkiGodOfLiesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cards Tibalt's -8 exiled from both graveyards can be cast after he dies")
     void tibaltUltimateAllowsCastingCardsFromBothGraveyardsAfterHeDies() {
         castTibaltFromHand();
         Permanent tibalt = gd.playerBattlefields.get(player1.getId()).getFirst();
@@ -490,6 +514,7 @@ class ValkiGodOfLiesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Choosing between qualifying cards copies one without moving either out of exile")
     void choosingBetweenQualifyingCardsCopiesWithoutMovingEitherOutOfExile() {
         Permanent valki = harness.addToBattlefieldAndReturn(player1, new ValkiGodOfLies());
         MaskedVandal first = new MaskedVandal();
@@ -510,6 +535,7 @@ class ValkiGodOfLiesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Activating with the wrong mana value copies nothing")
     void activatingWithTheWrongManaValueDoesNotCopyTheExiledCreature() {
         Permanent valki = harness.addToBattlefieldAndReturn(player1, new ValkiGodOfLies());
         MaskedVandal creature = new MaskedVandal();
@@ -524,6 +550,7 @@ class ValkiGodOfLiesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The exiled creature returns to its owner's hand when Valki leaves even as a copy of it")
     void exiledCreatureReturnsEvenAfterValkiBecomesItsCopy() {
         MaskedVandal creature = new MaskedVandal();
         harness.setHand(player1, List.of(new ValkiGodOfLies()));
@@ -533,7 +560,6 @@ class ValkiGodOfLiesTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
         Permanent valki = gd.playerBattlefields.get(player1.getId()).getFirst();
 
         harness.activateAbility(player1, 0, 0, 2, null);
@@ -546,6 +572,7 @@ class ValkiGodOfLiesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Leaving before its enter ability resolves still reveals the hand but exiles nothing")
     void leavingBeforeTheEnterTriggerResolvesStillRevealsTheOpponentsHand() throws Exception {
         MaskedVandal creature = new MaskedVandal();
         harness.setHand(player1, List.of(new ValkiGodOfLies()));
@@ -585,7 +612,6 @@ class ValkiGodOfLiesTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handleCardChosen(player1, 0);
         Permanent valki = gd.playerBattlefields.get(player1.getId()).getFirst();
         assertThat(gd.getCardsExiledByPermanent(valki.getId())).containsExactly(creature);
         return valki;

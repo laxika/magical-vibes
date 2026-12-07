@@ -30,7 +30,7 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
 
     /** The cast flow the payment paused. */
     public sealed interface PausedCast permits ExileCast, QueueCast, HandCast, LibraryCast, RevealedCast, SplitCast,
-            LibraryTopCast, GraveyardCardCast, GraveyardPlay, CastOneOtherToHand, AfterTargets,
+            LibraryTopCast, GraveyardCardCast, GraveyardPlay, AfterTargets,
             AfterModes, QueueEntryCast {
     }
 
@@ -231,31 +231,6 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
         public GraveyardPlay {
             Objects.requireNonNull(ability, "ability");
             Objects.requireNonNull(graveyardOwnerId, "graveyardOwnerId");
-        }
-    }
-
-    /**
-     * "You may cast one of them without paying its mana cost. Put the other into your hand" (Invasion of Alara): the
-     * chosen card is cast from exile, and nothing moves until its cost increases are paid, after its mode and targets
-     * (CR 601.2b, 601.2c, 601.2g). Paid, the chosen card leaves exile as it is cast and the other goes to the hand;
-     * otherwise the caster chooses the card for the hand and the uncast one stays in exile (the card's ruling).
-     *
-     * @param playerId    the caster, whose hand and library the cards go to
-     * @param searchCards the cards that may be cast or put into the hand
-     * @param sourceCards every card the effect exiled
-     * @param cardIndex   the index in {@code searchCards} of the card being cast
-     */
-    public record CastOneOtherToHand(UUID playerId, List<Card> searchCards, List<Card> sourceCards, int cardIndex)
-            implements PausedCast {
-        public CastOneOtherToHand {
-            Objects.requireNonNull(playerId, "playerId");
-            searchCards = List.copyOf(searchCards);
-            sourceCards = List.copyOf(sourceCards);
-        }
-
-        /** The card being cast. */
-        public Card chosenCard() {
-            return searchCards.get(cardIndex);
         }
     }
 

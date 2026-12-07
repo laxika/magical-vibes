@@ -320,7 +320,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   ...).by(p)` + `ExileCardsEffect.cards(cardsThisWay(CHOOSE))` (the hand is hidden, so only the chooser sees it, CR 402.3);
   "reveals ... You choose one of them and exile it" puts `RevealCardsFromHandEffect` + `ChooseCardEffect.oneOf(revealedThisWay(), ...)`
   before it, "if it's an instant or sorcery card, exile it" is `.cards(revealedThisWay(filter))`. The CARDS exile takes a hand card and
-  counts it as exiled from a hand; its riders are steps or forms: `cardsWithSource` ("exiled with this"), `.exiledFaceDown()` (who may
+  counts it as exiled from a hand; its riders are steps or forms: `cardsWithSource` ("exiled with this"), `cardsUntilSourceLeaves`
+  ("exile ... until [this] leaves the battlefield": each card returns to its owner's hand or graveyard when the source leaves, nothing
+  moves if it already left, CR 610.3, 610.3b; Valki, entry 16 C120), `.exiledFaceDown()` (who may
   look is what the source says, CR 406.3), `AllowPlayCardsFromExileEffect.whileExiled` / `whileYouControlSource` (`withAnyManaType`,
   `withoutPayingManaCost`, `mayOnlyCast`) over `cardsThisWay(EXILE)`, a return as `RegisterDelayedStepTriggerEffect.aboutExiled(...,
   PutCardsIntoHandEffect(cardsThisWay(EXILE))).onlyIfAnyStillExiled()` ("if you haven't cast it": a cast card has left exile, CR 400.7),

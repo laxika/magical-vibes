@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.GameLogEntry;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anySet;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -262,6 +263,34 @@ class FlickerEffectHandlerTest {
             verify(battlefieldEntryService).putPermanentOntoBattlefield(
                     eq(gd), eq(player1Id), returnedCaptor.capture(), anySet(), anyList());
             assertThat(returnedCaptor.getValue().isTapped()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Returns a copy-on-entry permanent flickered together with the source through the entry batch")
+        void returnsCopyOnEntryOfAGroupThroughTheEntryBatch() {
+            Card sourceCard = createCreatureCard("Fortune");
+            Permanent source = new Permanent(sourceCard);
+            Card cloneCard = createCreatureCard("Clone");
+            cloneCard.addStaticEffect(new CopyPermanentOnEnterEffect(new PermanentIsCreaturePredicate(), "creature"));
+            Permanent clone = new Permanent(cloneCard);
+            gd.playerBattlefields.get(player1Id).addAll(List.of(source, clone));
+            FlickerEffect effect = FlickerEffect.flickerTarget().withSubject(Subjects.allOf(Subjects.source(),
+                    Subjects.thisWay(com.github.laxika.magicalvibes.model.StepKind.CHOOSE)));
+            StackEntry entry = TestStackDoor.triggered(sourceCard, player1Id, sourceCard.getName(),
+                    List.of(effect), null, source.getId());
+            entry.addToStep(com.github.laxika.magicalvibes.model.StepKind.CHOOSE,
+                    com.github.laxika.magicalvibes.model.StepOutcome.ofObjects(List.of(clone.getId()),
+                            List.of(player1Id)));
+
+            when(gameQueryService.findPermanentById(gd, source.getId())).thenReturn(source);
+            when(gameQueryService.findPermanentById(gd, clone.getId())).thenReturn(clone);
+            when(gameQueryService.findPermanentController(gd, source.getId())).thenReturn(player1Id);
+            when(gameQueryService.findPermanentController(gd, clone.getId())).thenReturn(player1Id);
+
+            handler.resolve(gd, entry, effect);
+
+            verify(battlefieldEntryBatchSupport).begin(eq(gd), anyList());
+            verify(cloneService, never()).prepareCloneReplacementEffect(any(), any(), any(), any(), anyInt());
         }
 
         @Test

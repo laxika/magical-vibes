@@ -29,6 +29,7 @@ public sealed interface PermanentPredicate permits
         PermanentEnteredOrCastFromZonePredicate,
         PermanentPowerLessThanTargetPredicate,
         PermanentSharesCreatureTypeWithPermanentsPredicate,
+        PermanentSharesCardTypeWithPermanentsPredicate,
         PermanentReturnedWhenSourceLeftPredicate,
         PermanentWasCastPredicate,
         PermanentCastForWarpCostPredicate,

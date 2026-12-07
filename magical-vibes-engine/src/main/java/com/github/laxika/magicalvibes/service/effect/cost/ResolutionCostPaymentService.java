@@ -2120,12 +2120,16 @@ public class ResolutionCostPaymentService {
         }
         FilterContext context = filterContext(gameData, entry);
         UUID sourceId = entry == null ? null : entry.getSourcePermanentId();
+        // "A permanent that shares a card type with it": the subjects a filter names are read as the cost is paid.
+        com.github.laxika.magicalvibes.model.filter.PermanentPredicate bound =
+                entry == null || subjectResolutionService == null ? filter
+                        : subjectResolutionService.bindPermanentSubjects(gameData, entry, null, filter);
         return battlefield.stream()
                 .filter(permanent -> !excludeSource || sourceId == null || !permanent.getId().equals(sourceId))
-                .filter(permanent -> filter == null || (context == null
-                        ? predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, filter)
-                        : predicateEvaluationService.matchesPermanentPredicate(permanent, filter, context)))
-                .filter(permanent -> !gameQueryService.cantBeChosenToSacrifice(gameData, permanent, filter))
+                .filter(permanent -> bound == null || (context == null
+                        ? predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, bound)
+                        : predicateEvaluationService.matchesPermanentPredicate(permanent, bound, context)))
+                .filter(permanent -> !gameQueryService.cantBeChosenToSacrifice(gameData, permanent, bound))
                 .filter(permanent -> !gameQueryService.isCreatureTokenProtectedFromTriggeredAbility(gameData,
                         permanent, entry))
                 .map(Permanent::getId)

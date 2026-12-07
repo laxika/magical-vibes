@@ -9,7 +9,8 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.EachOpponentRevealsHandAndExilesCreatureCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -30,7 +31,10 @@ public class ValkiGodOfLies extends Card {
         setModalDoubleFaced(true);
 
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new EachOpponentRevealsHandAndExilesCreatureCardEffect());
+                RevealCardsFromHandEffect.hand(Subjects.eachOpponent()),
+                ChooseCardEffect.exactly(Subjects.revealedThisWay(new CardTypePredicate(CardType.CREATURE)), 1,
+                        "a creature card to exile until Valki leaves the battlefield").fromEachOwner(),
+                ExileCardsEffect.cardsUntilSourceLeaves(Subjects.cardsThisWay(StepKind.CHOOSE)));
         addActivatedAbility(new ActivatedAbility(
                 false, "{X}", List.of(SequenceEffect.of(
                         ChooseCardEffect.oneOf(Subjects.exiledWithSourceUnlinked(new CardAllOfPredicate(List.of(

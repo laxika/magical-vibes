@@ -462,7 +462,9 @@ public class SubjectResolutionService {
      * {@code filter} with each {@link PermanentSharesCreatureTypeWithPermanentsPredicate} bound to the creature types the
      * permanents its subject names have as the effect applies ({@link #creatureTypes}, CR 608.2h): it becomes "has any of
      * those creature types", which matches nothing when they have none ("destroy all creatures that share a creature
-     * type with the sacrificed creature", Endemic Plague). A filter without the predicate is returned as it is.
+     * type with the sacrificed creature", Endemic Plague); each
+     * {@link com.github.laxika.magicalvibes.model.filter.PermanentSharesCardTypeWithPermanentsPredicate} likewise to their
+     * card types ({@link #cardTypes}). A filter without the predicates is returned as it is.
      */
     public PermanentPredicate bindPermanentSubjects(GameData gameData, StackEntry entry, CardEffect effect,
                                                     PermanentPredicate filter) {
@@ -472,6 +474,11 @@ public class SubjectResolutionService {
             case PermanentSharesCreatureTypeWithPermanentsPredicate shares -> new PermanentAnyOfPredicate(
                     creatureTypes(gameData, entry, effect, shares.permanents()).stream()
                             .<PermanentPredicate>map(PermanentHasSubtypePredicate::new).toList());
+            case com.github.laxika.magicalvibes.model.filter.PermanentSharesCardTypeWithPermanentsPredicate shares ->
+                    new PermanentAnyOfPredicate(cardTypes(gameData, entry, effect, shares.permanents()).stream()
+                            .<PermanentPredicate>map(
+                                    com.github.laxika.magicalvibes.model.filter.PermanentHasCardTypePredicate::new)
+                            .toList());
             case PermanentAllOfPredicate all -> new PermanentAllOfPredicate(all.predicates().stream()
                     .map(part -> bindPermanentSubjects(gameData, entry, effect, part)).toList());
             case PermanentAnyOfPredicate any -> new PermanentAnyOfPredicate(any.predicates().stream()

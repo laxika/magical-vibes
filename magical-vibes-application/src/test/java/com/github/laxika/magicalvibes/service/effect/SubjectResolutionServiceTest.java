@@ -401,6 +401,24 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Binds a shared-card-type permanent filter to the named permanent's card types")
+        void bindsSharedCardTypePermanentFilter() {
+            Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+            Permanent giant = addCreatureReady(player1, new HillGiant());
+            Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+            StackEntry entry = entry(player1, bears.getId(), null);
+            PredicateEvaluationService predicates =
+                    GameTestEngineContext.get().getBean(PredicateEvaluationService.class);
+
+            PermanentPredicate bound = subjects.bindPermanentSubjects(gd, entry, EFFECT,
+                    new com.github.laxika.magicalvibes.model.filter.PermanentSharesCardTypeWithPermanentsPredicate(
+                            Subjects.target()));
+
+            assertThat(predicates.matchesPermanentPredicate(gd, giant, bound)).isTrue();
+            assertThat(predicates.matchesPermanentPredicate(gd, forest, bound)).isFalse();
+        }
+
+        @Test
         @DisplayName("Binds a shared-card-type filter over the triggering cards to a discarded card's last-known types once it left its graveyard")
         void bindsSharedCardTypeFilterToTriggeringCardsThatLeft() {
             // The discarded creature card was exiled instead of reaching the graveyard (Rest in Peace).

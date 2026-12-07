@@ -450,7 +450,7 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
         }
     }
 
-    public void flickerPermanentsUnderOwnersControl(
+    private void flickerPermanentsUnderOwnersControl(
             GameData gameData, StackEntry entry, List<UUID> permanentIds) {
         List<FlickeredPermanent> exiled = new ArrayList<>();
         FlickerEffect effect = FlickerEffect.flickerTarget();
@@ -600,8 +600,13 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
                         || flickered.card().getAdditionalTypes().stream().anyMatch(CardType::isPermanentType))
                         && gameData.findExiledCard(flickered.card().getId()) != null)
                 .toList();
-        if ((effect.equals(FlickerEffect.flickerTarget())
-                || effect.equals(FlickerEffect.flickerTargetUnderYourControl()))
+        // A plain flicker of a target, or of several permanents named together (Fortune's "exile it and up to one
+        // creature that saddled it"), returns an Aura or a copy-on-enter card through the entry batch.
+        boolean plainBatch = effect.equals(FlickerEffect.flickerTarget())
+                || effect.equals(FlickerEffect.flickerTargetUnderYourControl())
+                || effect.subject() instanceof PermanentSubject.AllOf
+                && effect.withSubject(Subjects.target()).equals(FlickerEffect.flickerTarget());
+        if (plainBatch
                 && returning.stream().anyMatch(flickered -> flickered.card().isAura()
                 || flickered.card().getStaticEffects()
                 .stream().anyMatch(com.github.laxika.magicalvibes.model.effect.CopyPermanentOnEnterEffect.class::isInstance))) {

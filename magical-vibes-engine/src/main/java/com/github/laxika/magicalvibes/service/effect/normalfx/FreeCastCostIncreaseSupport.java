@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
-import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import java.util.List;
@@ -61,9 +60,6 @@ public class FreeCastCostIncreaseSupport {
     @Autowired
     @Lazy
     private PermanentRemovalService permanentRemovalService;
-    @Autowired
-    @Lazy
-    private LibraryChoiceHandlerService libraryChoiceHandlerService;
 
     public FreeCastCostIncreaseSupport(CastingCostService castingCostService,
                                        PotentialManaService potentialManaService) {
@@ -138,16 +134,11 @@ public class FreeCastCostIncreaseSupport {
      * Moves a card whose payment was made out of the zone its flow left it in, as casting it does (CR 601.2a): its
      * hand, graveyard or library, or exile for a searched card; a face being cast (a modal double-faced card's back
      * face, an Adventure) moves the card it is a face of. An exile cast's target choice moves the card itself, and a
-     * searched or revealed card is already out of every zone. Invasion of Alara's cast also puts the other card into
-     * the hand and the rest on the bottom of the library, which waited for the cast.
+     * searched or revealed card is already out of every zone.
      */
     public void leaveZone(GameData gameData, UUID cardId, Zone zone, PayFreeCastCostIncreaseEffect.PausedCast origin) {
         if (origin instanceof PayFreeCastCostIncreaseEffect.ExileCast
                 || origin instanceof PayFreeCastCostIncreaseEffect.QueueCast) {
-            return;
-        }
-        if (origin instanceof PayFreeCastCostIncreaseEffect.CastOneOtherToHand castOne) {
-            libraryChoiceHandlerService.moveCastOneCards(gameData, castOne);
             return;
         }
         UUID physicalId = origin instanceof PayFreeCastCostIncreaseEffect.LibraryCast library

@@ -77,6 +77,7 @@ class FortuneLoyalSteedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Fortune may decline the saddler and is flickered alone")
     void mayDeclineToExileSaddler() {
         Permanent fortune = addCreatureReady(player1, new FortuneLoyalSteed());
         Permanent helper = addCreatureReady(player1, new TrainedArynx());
@@ -96,6 +97,7 @@ class FortuneLoyalSteedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Attacking while not saddled schedules no flicker")
     void attackingWithoutSaddleDoesNotFlicker() {
         Permanent fortune = addCreatureReady(player1, new FortuneLoyalSteed());
         Permanent helper = addCreatureReady(player1, new TrainedArynx());
@@ -113,6 +115,7 @@ class FortuneLoyalSteedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A token saddler exiled this way does not return")
     void exiledTokenSaddlerDoesNotReturn() {
         Permanent fortune = addCreatureReady(player1, new FortuneLoyalSteed());
         TrainedArynx token = new TrainedArynx();
@@ -132,6 +135,7 @@ class FortuneLoyalSteedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A stolen saddler returns under its owner's control")
     void stolenSaddlerReturnsToItsOwner() {
         addCreatureReady(player1, new FortuneLoyalSteed());
         TrainedArynx stolenHelper = new TrainedArynx();
@@ -153,6 +157,26 @@ class FortuneLoyalSteedTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player2.getId()).getFirst().isTapped()).isFalse();
     }
 
+    @Test
+    @DisplayName("Only a creature that saddled Fortune this turn is offered")
+    void offersOnlyTheSaddler() {
+        addCreatureReady(player1, new FortuneLoyalSteed());
+        Permanent helper = addCreatureReady(player1, new TrainedArynx());
+
+        harness.activateAbility(player1, 0, null, null);
+        resolveAllTriggers();
+        Permanent bystander = addCreatureReady(player1, new TrainedArynx());
+        declareAttackers(List.of(0));
+        resolveAllTriggers();
+        advanceToEndOfCombatChoice();
+
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.validIds()).containsExactly(helper.getId()).doesNotContain(bystander.getId());
+        assertThat(choice.maxCount()).isEqualTo(1);
+    }
+
     private void advanceToEndOfCombatChoice() {
         resolveCombat();
         for (int i = 0; i < 8 && !gd.interaction.isAwaitingInput(); i++) {
@@ -161,6 +185,7 @@ class FortuneLoyalSteedTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The saddler can still be flickered after Fortune died in combat")
     void saddlerCanStillFlickerAfterFortuneDiesInCombat() {
         Permanent fortune = addCreatureReady(player1, new FortuneLoyalSteed());
         Permanent helper = addCreatureReady(player1, new TrainedArynx());

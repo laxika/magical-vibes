@@ -46,7 +46,9 @@ import java.util.Set;
  * {@code controlledBy(you(), ...)}), {@code returnedThisResolution()}, the host-with-Auras shape
  * {@code allOf(attached(), attachmentsOf(attached(), Aura))} (see {@link #exilesHostWithAuras()}) and
  * {@code exiledThisResolution()} (returns the card an earlier {@link ReturnTiming#NONE} flicker of the same
- * resolution exiled). A {@code null} subject is {@code target()}.
+ * resolution exiled), and an immediate flicker's {@code allOf(source(), thisWay(CHOOSE))} ("exile it and up to one
+ * creature that saddled it this turn, then return those cards": every permanent leaves before any returns; Fortune,
+ * Loyal Steed). A {@code null} subject is {@code target()}.
  */
 public record FlickerEffect(
         PermanentSubject subject,

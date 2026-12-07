@@ -2813,6 +2813,8 @@ public class PredicateEvaluationService {
             // (SubjectResolutionService.bindPermanentSubjects).
             case com.github.laxika.magicalvibes.model.filter.PermanentSharesCreatureTypeWithPermanentsPredicate ignored ->
                     false;
+            case com.github.laxika.magicalvibes.model.filter.PermanentSharesCardTypeWithPermanentsPredicate ignored ->
+                    false;
             case PermanentIsSpecificPermanentPredicate specific ->
                     specific.permanentId() != null && specific.permanentId().equals(permanent.getId());
             case PermanentControlledBySourceControllerPredicate ignored -> {

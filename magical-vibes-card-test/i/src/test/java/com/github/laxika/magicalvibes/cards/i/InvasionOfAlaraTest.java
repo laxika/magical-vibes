@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -29,24 +28,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 class InvasionOfAlaraTest extends BaseCardTest {
 
     @Test
-    @DisplayName("Exiles until it finds two qualifying cards and offers one for a free cast")
+    @DisplayName("Exiles until it finds two qualifying cards, casts the chosen one free and puts the other into hand")
     void findsTwoQualifyingCardsAndCastsOne() {
         CounselOfTheSoratami castCard = new CounselOfTheSoratami();
-        GrizzlyBears handCard = new GrizzlyBears();
-        HillGiant secondQualifyingCard = new HillGiant();
+        GrizzlyBears untouched = new GrizzlyBears();
+        HillGiant handCard = new HillGiant();
         Plains land = new Plains();
-        setLibrary(List.of(land, secondQualifyingCard, castCard, handCard));
+        setLibrary(List.of(land, handCard, castCard, untouched));
         castInvasion();
 
-        PendingInteraction.LibrarySearch search =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().cards()).containsExactly(secondQualifyingCard, castCard);
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(handCard);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(untouched);
+        assertCastOffer("Hill Giant");
+        harness.handleMayAbilityChosen(player1, false);
+        assertCastOffer("Counsel of the Soratami");
+        harness.handleMayAbilityChosen(player1, true);
 
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(1));
-
-        assertThat(gd.playerHands.get(player1.getId())).contains(secondQualifyingCard);
-        assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(land, handCard);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(handCard);
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(untouched, land);
+        assertThat(gd.exiledCards).isEmpty();
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == castCard
                 && entry.getEntryType() == StackEntryType.SORCERY_SPELL);
     }
@@ -59,11 +58,8 @@ class InvasionOfAlaraTest extends BaseCardTest {
         setLibrary(List.of(land, onlyQualifyingCard));
         castInvasion();
 
-        PendingInteraction.LibrarySearch search =
-                gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().cards()).containsExactly(onlyQualifyingCard);
-
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+        assertCastOffer("Counsel of the Soratami");
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -73,20 +69,21 @@ class InvasionOfAlaraTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("The free-cast choice may be declined, then one qualifying card goes to hand")
+    @DisplayName("When neither card is cast, one chosen qualifying card goes to hand and the other stays exiled")
     void declineFreeCastPutsOneQualifyingCardIntoHand() {
         CounselOfTheSoratami first = new CounselOfTheSoratami();
         GrizzlyBears second = new GrizzlyBears();
         setLibrary(List.of(first, second));
         castInvasion();
 
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(-1));
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(1));
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMayAbilityChosen(player1, false);
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        harness.handleMultipleCardsChosen(player1, List.of(second.getId()));
 
-        assertThat(gd.playerHands.get(player1.getId())).contains(second);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(second);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.exiledCards).extracting(entry -> entry.card()).contains(first);
+        assertThat(gd.exiledCards).extracting(entry -> entry.card()).containsExactly(first);
         assertThat(gd.interaction.activeInteraction()).isNull();
     }
 
@@ -100,14 +97,15 @@ class InvasionOfAlaraTest extends BaseCardTest {
         harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
         harness.addToBattlefield(player1, new Plains());
 
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(bears);
         harness.handleMayAbilityChosen(player1, false);
+        declineRemainingCastOffers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(1));
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(bears);
         assertThat(gd.exiledCards).extracting(entry -> entry.card()).contains(counsel);
@@ -128,7 +126,8 @@ class InvasionOfAlaraTest extends BaseCardTest {
         Permanent bloodPet = harness.addToBattlefieldAndReturn(player1, new BloodPet());
         Permanent plains = harness.addToBattlefieldAndReturn(player1, new Plains());
 
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+        assertCastOffer("Shock");
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, bloodPet.getId());
@@ -158,17 +157,32 @@ class InvasionOfAlaraTest extends BaseCardTest {
         harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
         harness.addToBattlefield(player1, new Plains());
 
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+        harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.handleMayAbilityChosen(player1, false);
+        declineRemainingCastOffers();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(1));
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
         assertThat(gd.playerHands.get(player1.getId())).contains(bears);
         assertThat(gd.exiledCards).extracting(entry -> entry.card()).contains(shock);
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == shock);
         harness.assertLife(player2, 20);
+    }
+
+    private void assertCastOffer(String cardName) {
+        PendingInteraction.MayAbilityChoice offer =
+                gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
+        assertThat(offer).isNotNull();
+        assertThat(offer.description()).contains("Cast " + cardName);
+    }
+
+    private void declineRemainingCastOffers() {
+        while (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice offer
+                && offer.description().contains("Cast ")) {
+            harness.handleMayAbilityChosen(player1, false);
+        }
     }
 
     private void castInvasion() {
@@ -211,9 +225,8 @@ class InvasionOfAlaraTest extends BaseCardTest {
         setLibrary(List.of(expensive, first, second, untouched));
         castInvasion();
 
-        var search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().cards()).containsExactly(first, second);
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+        assertCastOffer("Grizzly Bears");
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(second);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(untouched, expensive);
@@ -230,8 +243,7 @@ class InvasionOfAlaraTest extends BaseCardTest {
         setLibrary(List.of(land, card));
         castInvasion();
 
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(-1));
-        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+        harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(card);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(land);

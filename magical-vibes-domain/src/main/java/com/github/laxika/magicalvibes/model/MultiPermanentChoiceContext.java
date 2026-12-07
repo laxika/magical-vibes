@@ -330,10 +330,6 @@ public sealed interface MultiPermanentChoiceContext {
             implements MultiPermanentChoiceContext {
     }
 
-    /** Choose up to one creature that saddled the source this turn, then flicker the source and it. */
-    record ExileSelfAndSaddledCreature(StackEntry resolvingEntry) implements MultiPermanentChoiceContext {
-    }
-
     /** Choose a saddler, create its tapped and attacking token copy, and repeat as needed. */
     record CreateTokenCopiesOfSaddledCreature(StackEntry resolvingEntry, int remainingIterations)
             implements MultiPermanentChoiceContext {

@@ -26,7 +26,6 @@ import com.github.laxika.magicalvibes.model.PendingReturnExiledWithSourceCard;
 import com.github.laxika.magicalvibes.model.PendingSphinxAmbassadorChoice;
 import com.github.laxika.magicalvibes.model.PendingTruthOrTaleCardChoice;
 import com.github.laxika.magicalvibes.model.PendingWhimsOfTheFates;
-import com.github.laxika.magicalvibes.model.PendingValkiHandExileChoice;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
 import com.github.laxika.magicalvibes.service.event.InteractionPromptProjectionRegistry;
@@ -95,7 +94,6 @@ class PendingInteractionContractTest {
             PendingPsychoticEpisodeChoice.class,
             PendingTruthOrTaleCardChoice.class,
             PendingWhimsOfTheFates.class,
-            PendingValkiHandExileChoice.class,
             PendingInteraction.RippleFreeCastGroup.class,
             PendingInteraction.LandManaDrainContinuation.class,
             com.github.laxika.magicalvibes.model.PendingLibraryRevealRemainder.class);
