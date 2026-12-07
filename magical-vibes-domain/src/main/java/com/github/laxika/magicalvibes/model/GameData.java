@@ -10957,13 +10957,6 @@ public class GameData {
                 this.graveyardTargetOperation.resolutionTimeExileThenEffectChoiceMade;
         copy.graveyardTargetOperation.resolutionTimeExileThenEffectChosenCardId =
                 this.graveyardTargetOperation.resolutionTimeExileThenEffectChosenCardId;
-        copy.graveyardTargetOperation.resolutionTimeExileAnyNumberWithFourCardTypesResume =
-                this.graveyardTargetOperation.resolutionTimeExileAnyNumberWithFourCardTypesResume;
-        copy.graveyardTargetOperation.resolutionTimeExileAnyNumberWithFourCardTypesChoiceMade =
-                this.graveyardTargetOperation.resolutionTimeExileAnyNumberWithFourCardTypesChoiceMade;
-        copy.graveyardTargetOperation.resolutionTimeExileAnyNumberWithFourCardTypesChosenCardIds =
-                this.graveyardTargetOperation.resolutionTimeExileAnyNumberWithFourCardTypesChosenCardIds == null
-                        ? null : new ArrayList<>(this.graveyardTargetOperation.resolutionTimeExileAnyNumberWithFourCardTypesChosenCardIds);
         copy.graveyardTargetOperation.resolutionTimeDragonApproachResume =
                 this.graveyardTargetOperation.resolutionTimeDragonApproachResume;
         copy.graveyardTargetOperation.resolutionTimePutOnBottomThenExileTopCardsResume =

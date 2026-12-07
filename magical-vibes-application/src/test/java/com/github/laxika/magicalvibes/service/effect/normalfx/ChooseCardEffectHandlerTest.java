@@ -435,4 +435,69 @@ class ChooseCardEffectHandlerTest {
                     .isInstanceOf(IllegalArgumentException.class);
         }
     }
+
+    @Nested
+    @DisplayName("A choice with a fewest number of card types among the chosen cards")
+    class CardTypesAmongThem {
+
+        private final ChooseCardEffect choose = ChooseCardEffect.upTo(Subjects.cardsInYourGraveyard(null),
+                Integer.MAX_VALUE, "cards").withCardTypesAmongThemAtLeast(2);
+
+        private Card typed(String name, CardType type) {
+            Card card = card(name);
+            card.setType(type);
+            return card;
+        }
+
+        private void candidates(List<Card> cards) {
+            when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class), eq(choose.cards())))
+                    .thenReturn(cards.stream().map(c -> new LocatedCard(c, Zone.GRAVEYARD, otherId)).toList());
+            when(subjectResolutionService.player(gd, entry, choose, choose.chooser())).thenReturn(otherId);
+            when(amountEvaluationService.evaluate(eq(gd), eq(choose.count()), any())).thenReturn(Integer.MAX_VALUE);
+        }
+
+        @Test
+        @DisplayName("An answer with too few card types among them is asked again; one with enough is recorded")
+        void asksAgainAfterAnAnswerWithTooFewCardTypes() {
+            Card land = typed("Land", CardType.LAND);
+            Card otherLand = typed("Other Land", CardType.LAND);
+            Card creature = typed("Creature", CardType.CREATURE);
+            candidates(List.of(land, otherLand, creature));
+
+            handler.resolve(gd, entry, choose);
+            gd.graveyardTargetOperation.chooseCardAnswer = List.of(land.getId(), otherLand.getId());
+            handler.resolve(gd, entry, choose);
+
+            verify(playerInputService, org.mockito.Mockito.times(2)).beginMultiGraveyardChoice(gd, otherId,
+                    List.of(land, otherLand, creature), 3, 0, "Choose up to 3: cards.");
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds()).isEmpty();
+
+            gd.graveyardTargetOperation.chooseCardAnswer = List.of(land.getId(), creature.getId());
+            handler.resolve(gd, entry, choose);
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(land.getId(), creature.getId());
+        }
+
+        @Test
+        @DisplayName("Asks nothing when all the cards offered have too few card types among them")
+        void asksNothingWhenNoChoiceCouldHaveEnoughTypes() {
+            Card land = typed("Land", CardType.LAND);
+            Card otherLand = typed("Other Land", CardType.LAND);
+            candidates(List.of(land, otherLand));
+
+            handler.resolve(gd, entry, choose);
+
+            verify(playerInputService, never()).beginMultiGraveyardChoice(any(), any(), any(), anyInt(), anyInt(),
+                    anyString());
+        }
+
+        @Test
+        @DisplayName("Only one player's single choice of up to a number of cards has a card types minimum")
+        void onlyAnUpToChoiceHasACardTypesMinimum() {
+            assertThatThrownBy(() -> ChooseCardEffect.oneOf(Subjects.cardsInYourGraveyard(null), "a card")
+                    .withCardTypesAmongThemAtLeast(4))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
 }

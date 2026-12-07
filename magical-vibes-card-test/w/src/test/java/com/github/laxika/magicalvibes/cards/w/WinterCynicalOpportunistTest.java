@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -24,6 +25,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class WinterCynicalOpportunistTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Attacking mills three cards")
     void attacksAndMillsThreeCards() {
         Card forest = new Forest();
         Card shock = new Shock();
@@ -38,6 +40,7 @@ class WinterCynicalOpportunistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiles cards with four card types among them, then puts a chosen permanent card onto the battlefield with a finality counter")
     void exilesFourCardTypesThenReturnsAChosenPermanentWithFinality() {
         Card forest = new Forest();
         Card shock = new Shock();
@@ -53,8 +56,8 @@ class WinterCynicalOpportunistTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1,
                 List.of(forest.getId(), shock.getId(), ritual.getId(), bears.getId()));
 
-        PendingInteraction.LibraryRevealChoice permanentChoice =
-                gd.interaction.activeInteraction(PendingInteraction.LibraryRevealChoice.class);
+        PendingInteraction.MultiGraveyardChoice permanentChoice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(permanentChoice).isNotNull();
         assertThat(permanentChoice.validCardIds()).containsExactlyInAnyOrder(forest.getId(), bears.getId());
         assertThat(permanentChoice.minCount()).isEqualTo(1);
@@ -70,7 +73,35 @@ class WinterCynicalOpportunistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A selection with fewer than four card types among them is asked again, and nothing is exiled")
     void rejectsASelectionWithFewerThanFourCardTypes() {
+        Card forest = new Forest();
+        Card shock = new Shock();
+        Card ritual = new Regrowth();
+        Card bears = new GrizzlyBears();
+        harness.addToBattlefield(player1, new WinterCynicalOpportunist());
+        harness.setGraveyard(player1, List.of(forest, shock, ritual, bears));
+
+        beginEndStepAbility();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1,
+                List.of(forest.getId(), shock.getId(), ritual.getId()));
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(forest, shock, ritual, bears);
+        assertThat(gd.findExiledCard(forest.getId())).isNull();
+
+        harness.handleMultipleCardsChosen(player1,
+                List.of(forest.getId(), shock.getId(), ritual.getId(), bears.getId()));
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
+
+        assertThat(findPermanent(player1, "Grizzly Bears").getCounterCount(CounterType.FINALITY)).isEqualTo(1);
+        assertThat(gd.findExiledCard(shock.getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("With fewer than four card types in the graveyard, nothing can be chosen and nothing is exiled")
+    void asksNothingWhenTheGraveyardHasFewerThanFourCardTypes() {
         Card forest = new Forest();
         Card shock = new Shock();
         Card ritual = new Regrowth();
@@ -79,15 +110,33 @@ class WinterCynicalOpportunistTest extends BaseCardTest {
 
         beginEndStepAbility();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMultipleCardsChosen(player1,
-                List.of(forest.getId(), shock.getId(), ritual.getId()));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(forest, shock, ritual);
-        assertThat(gd.findExiledCard(forest.getId())).isNull();
+        harness.assertNotOnBattlefield(player1, "Forest");
     }
 
     @Test
+    @DisplayName("Choosing no cards exiles nothing and puts nothing onto the battlefield")
+    void choosingNoCardsDoesNothing() {
+        Card forest = new Forest();
+        Card shock = new Shock();
+        Card ritual = new Regrowth();
+        Card bears = new GrizzlyBears();
+        harness.addToBattlefield(player1, new WinterCynicalOpportunist());
+        harness.setGraveyard(player1, List.of(forest, shock, ritual, bears));
+
+        beginEndStepAbility();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of());
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(forest, shock, ritual, bears);
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Mills every card left when the library has fewer than three")
     void millsAllRemainingCardsWhenLibraryHasFewerThanThree() {
         Card forest = new Forest();
         harness.setLibrary(player1, List.of(forest));
@@ -101,6 +150,7 @@ class WinterCynicalOpportunistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining exiles nothing")
     void mayDeclineWithoutExilingAnyCards() {
         Card forest = new Forest();
         Card shock = new Shock();
@@ -118,6 +168,7 @@ class WinterCynicalOpportunistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can put a land card onto the battlefield with a finality counter")
     void canReturnLandWithFinalityCounter() {
         Card forest = new Forest();
         Card shock = new Shock();
@@ -138,6 +189,7 @@ class WinterCynicalOpportunistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The returned creature's finality counter exiles it instead of putting it into a graveyard")
     void finalityExilesReturnedCreatureInsteadOfPuttingItInGraveyard() {
         Card forest = new Forest();
         Card shock = new Shock();
@@ -165,6 +217,7 @@ class WinterCynicalOpportunistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't trigger at an opponent's end step")
     void doesNotTriggerAtOpponentsEndStep() {
         harness.addToBattlefield(player1, new WinterCynicalOpportunist());
         harness.forceActivePlayer(player2);
@@ -178,6 +231,7 @@ class WinterCynicalOpportunistTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can exile and return Winter itself if it died in response to its trigger")
     void canExileAndReturnWinterIfItDiesInResponseToItsTrigger() {
         Card winter = new WinterCynicalOpportunist();
         Card forest = new Forest();

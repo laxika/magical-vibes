@@ -8,12 +8,11 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import com.github.laxika.magicalvibes.service.effect.normalfx.PutOpponentOwnedExiledCardIntoGraveyardAndGainLifeEffectHandler;
+import com.github.laxika.magicalvibes.service.effect.normalfx.PutOpponentOwnedExiledCardIntoGraveyardEffectHandler;
 import java.util.List;
 import java.util.UUID;
 
@@ -25,7 +24,6 @@ public class OpponentOwnedExiledCardToGraveyardChoiceInteractionHandler
     private final GameLogService gameLogService;
     private final GraveyardService graveyardService;
     private final InputCompletionService inputCompletionService;
-    private final LifeSupport lifeSupport;
 
     @Override
     public Class<PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice> handledType() {
@@ -82,10 +80,6 @@ public class OpponentOwnedExiledCardToGraveyardChoiceInteractionHandler
             if (gameData.pendingEffectResolutionEntry != null) {
                 gameData.pendingEffectResolutionEntry.setEventValue(1);
             }
-            if (interaction.lifeGain() > 0) {
-                lifeSupport.applyGainLife(gameData, interaction.playerId(), interaction.lifeGain(), null,
-                        interaction.sourceCard(), interaction.sourceEntryType(), interaction.playerId());
-            }
             gameLogService.append(gameData, GameLog.textCardText(
                     gameData.playerIdToName.get(interaction.playerId()) + " puts ", chosen.card(),
                     " from exile into their graveyard."));
@@ -98,7 +92,7 @@ public class OpponentOwnedExiledCardToGraveyardChoiceInteractionHandler
         List<ExiledCardEntry> pile;
         synchronized (gameData.exiledCards) {
             pile = gameData.exiledCards.stream()
-                    .filter(exiled -> PutOpponentOwnedExiledCardIntoGraveyardAndGainLifeEffectHandler
+                    .filter(exiled -> PutOpponentOwnedExiledCardIntoGraveyardEffectHandler
                             .sameFaceDownPile(representative, exiled))
                     .toList();
         }

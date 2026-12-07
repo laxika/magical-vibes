@@ -15,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RuinProcessorTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Puts a card an opponent owns from exile into its owner's graveyard and gains 5 life")
     void putsAnOpponentOwnedExiledCardIntoItsOwnersGraveyardAndGainsLife() {
         CoralhelmGuide exiledCard = new CoralhelmGuide();
         harness.setExile(player2, List.of(exiledCard));
@@ -34,6 +35,7 @@ class RuinProcessorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining puts no card into a graveyard and gains no life")
     void mayDeclineAndDoesNotGainLife() {
         CoralhelmGuide exiledCard = new CoralhelmGuide();
         harness.setExile(player2, List.of(exiledCard));
@@ -48,6 +50,7 @@ class RuinProcessorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Offers no card its controller owns")
     void doesNotPromptForCardsOwnedByTheController() {
         harness.setExile(player1, List.of(new CoralhelmGuide()));
         castRuinProcessor();
@@ -59,6 +62,7 @@ class RuinProcessorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Gains no life when no card is in exile")
     void doesNotGainLifeWhenExileIsEmpty() {
         castRuinProcessor();
 
@@ -69,6 +73,7 @@ class RuinProcessorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Entering without being cast neither processes nor gains life")
     void enteringWithoutBeingCastDoesNotProcessOrGainLife() {
         CoralhelmGuide exiledCard = new CoralhelmGuide();
         harness.setExile(player2, List.of(exiledCard));
@@ -83,6 +88,7 @@ class RuinProcessorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Puts only the chosen card into its owner's graveyard")
     void processesOnlyTheChosenCardWhenSeveralAreExiled() {
         CoralhelmGuide chosenCard = new CoralhelmGuide();
         CoralhelmGuide otherCard = new CoralhelmGuide();
@@ -101,6 +107,7 @@ class RuinProcessorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can put a face-down exiled card an opponent owns into its owner's graveyard")
     void canProcessASingleOpponentOwnedFaceDownExiledCard() {
         CoralhelmGuide exiledCard = new CoralhelmGuide();
         harness.inMutationScope(() -> gd.addToExile(player2.getId(), exiledCard, null, true));
@@ -128,6 +135,25 @@ class RuinProcessorTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice.class);
         assertThat(harness.getConn1().getMessagesContaining("Coralhelm Guide")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Cards exiled face down together are offered as one pile, and a card of it moves at random")
+    void offersAFaceDownPileAsOnePick() {
+        CoralhelmGuide first = new CoralhelmGuide();
+        CoralhelmGuide second = new CoralhelmGuide();
+        harness.inMutationScope(() -> {
+            gd.addToExile(player2.getId(), first, null, true);
+            gd.addToExile(player2.getId(), second, null, true);
+        });
+        castRuinProcessor();
+
+        var choice = (PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice) gd.interaction.activeInteraction();
+        assertThat(choice.validCardIds()).containsExactly(first.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(first.getId()));
+
+        assertThat(gd.playerGraveyards.get(player2.getId())).hasSize(1).containsAnyOf(first, second);
+        harness.assertLife(player1, 25);
     }
 
     private void castRuinProcessor() {

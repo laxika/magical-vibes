@@ -490,7 +490,10 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `eachChooses(players)`: each of those players, in APNAP order, makes the choice among their own cards of the subject (hand,
   graveyard), all of it one CHOOSE step, so the next verb acts on all at once, CR 101.4; entry 16 C13; `eachChoosesADifferentOne(players)`:
   each among all the cards of a public or revealed zone, a card an earlier chooser chose no longer offered, `.startingWith(FirstChooser.
-  NEXT_OPPONENT)` for "starting with the next opponent in turn order", Manifold Insights, Rejoin the Fight, entry 16 C47) records CHOOSE over cards;
+  NEXT_OPPONENT)` for "starting with the next opponent in turn order", Manifold Insights, Rejoin the Fight, entry 16 C47;
+  `.withCardTypesAmongThemAtLeast(n)`: "any number of cards from your graveyard with four or more card types among them", an
+  `upTo` answer short of n card types is asked again and nothing is asked when all the cards offered have fewer, Winter, entry 16
+  C121) records CHOOSE over cards;
   "target player [verb]s a card from their graveyard" is `cardsInGraveyards(targetPlayer(), filter)` (it declares the target) with
   `.by(targetPlayerDeclaredElsewhere())`, "that player may ..." `upTo` 1, and "if they don't" `NotCondition(HappenedThisWay.exiled())`
   after the verb (Gravestorm, Web of Inertia; entry 16 C25);

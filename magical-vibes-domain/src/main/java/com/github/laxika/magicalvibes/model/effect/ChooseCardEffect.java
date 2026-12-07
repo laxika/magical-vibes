@@ -60,10 +60,15 @@ import java.util.Objects;
  * @param revealed    "you may reveal a creature card from among them": the chosen cards, in a library or a hand only
  *                    their chooser saw, are revealed to every player (CR 701.20a) as they are chosen, and the step
  *                    also records them as {@code StepKind.REVEAL} ({@link #revealing}). Only of one player's choice
+ * @param minCardTypes "any number of cards from your graveyard with four or more card types among them": the fewest
+ *                    card types the chosen cards, as a whole, must have among them, a card of several types counting
+ *                    each of them ({@link #withCardTypesAmongThemAtLeast}); 0 for none. Choosing none is still a
+ *                    choice of none. Only of one player's single choice of up to a number of cards
  */
 public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
                                boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
-                               boolean fromEach, Choosers choosers, DynamicAmount maxTotalPower, boolean revealed)
+                               boolean fromEach, Choosers choosers, DynamicAmount maxTotalPower, boolean revealed,
+                               int minCardTypes)
         implements CardEffect {
 
     /**
@@ -147,6 +152,22 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
             throw new IllegalArgumentException("A reveal is of one player's choice among cards only they saw: "
                     + cards);
         }
+        if (minCardTypes < 0) {
+            throw new IllegalArgumentException("The fewest card types among the chosen cards cannot be negative: "
+                    + minCardTypes);
+        }
+        if (minCardTypes > 0 && (chooser == null || !upTo || !each.isEmpty() || fromEach || choosers != null)) {
+            throw new IllegalArgumentException("A card types among them minimum is of one player's single choice of "
+                    + "up to a number of cards");
+        }
+    }
+
+    /** A choice with no card types among them minimum. */
+    public ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
+                            boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
+                            boolean fromEach, Choosers choosers, DynamicAmount maxTotalPower, boolean revealed) {
+        this(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach, choosers, maxTotalPower,
+                revealed, 0);
     }
 
     /** A choice that reveals nothing. */
@@ -171,7 +192,17 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect withTotalPowerAtMost(DynamicAmount max) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, Objects.requireNonNull(max, "max"), revealed);
+                choosers, Objects.requireNonNull(max, "max"), revealed, minCardTypes);
+    }
+
+    /**
+     * "Exile any number of cards from your graveyard with four or more card types among them": this choice, a
+     * nonempty answer held to having at least {@code min} card types among the chosen cards (an answer with fewer is
+     * asked again); with fewer among all the cards offered, nothing but none can be chosen, so nothing is asked.
+     */
+    public ChooseCardEffect withCardTypesAmongThemAtLeast(int min) {
+        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
+                choosers, maxTotalPower, revealed, min);
     }
 
     /** One player's choice, or one from each owner's cards ({@link #fromEachOwner}). */
@@ -241,7 +272,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
     /** This choice, not offering a card again once it is chosen for one of the qualities. */
     public ChooseCardEffect offeringEachOnce() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, true, fromEach, choosers,
-                maxTotalPower, revealed);
+                maxTotalPower, revealed, minCardTypes);
     }
 
     /** The controller's choice. */
@@ -258,7 +289,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
     /** "Its controller may put ... from their hand": this choice made by the player {@code player} names. */
     public ChooseCardEffect by(PlayerSubject player) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, player, offeredOnce, fromEach,
-                choosers, maxTotalPower, revealed);
+                choosers, maxTotalPower, revealed, minCardTypes);
     }
 
     /**
@@ -267,7 +298,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect revealing() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, maxTotalPower, true);
+                choosers, maxTotalPower, true, minCardTypes);
     }
 
     /** The player whose cards are chosen among, where that is a target. */

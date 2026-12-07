@@ -119,8 +119,7 @@ class SpecializedInteractionAiStrategiesTest {
     void singleExileProcessingChoosesOneCard() throws Exception {
         UUID first = UUID.randomUUID();
         var interaction = new PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice(
-                aiPlayerId, List.of(first, UUID.randomUUID()), 1, new Card(),
-                com.github.laxika.magicalvibes.model.StackEntryType.TRIGGERED_ABILITY);
+                aiPlayerId, List.of(first, UUID.randomUUID()));
         AiInteractionStrategies.forInteraction(interaction).answer(interaction, context);
         assertThat(capturedAnswer()).isEqualTo(new InteractionAnswer.CardsChosen(List.of(first)));
     }

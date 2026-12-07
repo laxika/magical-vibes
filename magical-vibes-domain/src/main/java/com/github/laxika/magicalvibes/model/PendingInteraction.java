@@ -5192,10 +5192,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     record OpponentOwnedExiledCardToGraveyardChoice(UUID playerId,
-                                                     java.util.List<UUID> validCardIds,
-                                                     int lifeGain,
-                                                     Card sourceCard,
-                                                     StackEntryType sourceEntryType)
+                                                     java.util.List<UUID> validCardIds)
             implements PendingInteraction {
 
         public OpponentOwnedExiledCardToGraveyardChoice {

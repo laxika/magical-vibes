@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PutOpponentOwnedExiledCardIntoGraveyardAndGainLifeEffectHandler;
+import com.github.laxika.magicalvibes.service.effect.normalfx.PutOpponentOwnedExiledCardIntoGraveyardEffectHandler;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import lombok.RequiredArgsConstructor;
@@ -109,7 +109,7 @@ public class TwoOpponentOwnedExiledCardsToGraveyardChoiceInteractionHandler
                 continue;
             }
             List<ExiledCardEntry> pile = gameData.exiledCards.stream()
-                    .filter(exiled -> PutOpponentOwnedExiledCardIntoGraveyardAndGainLifeEffectHandler
+                    .filter(exiled -> PutOpponentOwnedExiledCardIntoGraveyardEffectHandler
                             .sameFaceDownPile(pick, exiled))
                     .filter(exiled -> result.stream().noneMatch(taken -> taken.card().getId().equals(exiled.card().getId())))
                     .toList();

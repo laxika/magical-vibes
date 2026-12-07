@@ -56,7 +56,7 @@ public class PutTwoOpponentOwnedExiledCardsIntoGraveyardEffectHandler
                 if (!exiled.faceDown()) {
                     validCardIds.add(exiled.card().getId());
                 } else if (faceDownOffered.stream()
-                        .filter(offered -> PutOpponentOwnedExiledCardIntoGraveyardAndGainLifeEffectHandler
+                        .filter(offered -> PutOpponentOwnedExiledCardIntoGraveyardEffectHandler
                                 .sameFaceDownPile(offered, exiled))
                         .count() < 2) {
                     faceDownOffered.add(exiled);

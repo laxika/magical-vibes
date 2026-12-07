@@ -81,12 +81,17 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
         int choice = 0;
         if (state.chooseCardAnswer != null) {
             picked.addAll(state.chooseCardPicked);
-            picked.addAll(state.chooseCardAnswer);
-            if (amongAll) {
-                logChoice(gameData, choices.get(state.chooseCardIndex).chooserId(), candidates,
-                        state.chooseCardAnswer);
+            if (tooFewCardTypes(choose, candidates, state.chooseCardAnswer)) {
+                // An answer short of the card types among them the choice needs is no choice: it is asked again.
+                choice = state.chooseCardIndex;
+            } else {
+                picked.addAll(state.chooseCardAnswer);
+                if (amongAll) {
+                    logChoice(gameData, choices.get(state.chooseCardIndex).chooserId(), candidates,
+                            state.chooseCardAnswer);
+                }
+                choice = state.chooseCardIndex + 1;
             }
-            choice = state.chooseCardIndex + 1;
             state.chooseCardAnswer = null;
             state.chooseCardPicked = List.of();
             state.chooseCardIndex = 0;
@@ -107,7 +112,9 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
             int wanted = each != null ? 1 : amountEvaluationService.evaluate(gameData, choose.count(),
                     AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot()));
             int most = Math.min(wanted, offered.size());
-            if (most <= 0) {
+            if (most <= 0 || tooFewCardTypes(choose, offered, offered.stream()
+                    .map(located -> located.card().getId()).toList())) {
+                // Not even all the cards offered have the card types among them the choice needs: none is chosen.
                 continue;
             }
             if (!choose.upTo() && !choose.alwaysAsked() && offered.size() == most) {
@@ -144,6 +151,20 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
         }
         record(gameData, entry, choose, candidates.stream()
                 .filter(located -> picked.contains(located.card().getId())).toList(), chooserId, hidden);
+    }
+
+    /**
+     * Whether a nonempty answer {@code chosenIds} has fewer card types among its cards than
+     * {@link ChooseCardEffect#minCardTypes} ("with four or more card types among them").
+     */
+    private static boolean tooFewCardTypes(ChooseCardEffect choose, List<LocatedCard> candidates,
+                                           List<UUID> chosenIds) {
+        if (choose.minCardTypes() == 0 || chosenIds.isEmpty()) {
+            return false;
+        }
+        List<Card> chosen = candidates.stream().map(LocatedCard::card)
+                .filter(card -> chosenIds.contains(card.getId())).toList();
+        return AmountEvaluationService.countCardTypesAmongCards(chosen) < choose.minCardTypes();
     }
 
     /**

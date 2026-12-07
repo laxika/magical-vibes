@@ -2506,7 +2506,7 @@ public class AmountEvaluationService {
     }
 
     /** Distinct card types among {@code cards}; a multi-type card contributes each of its types. */
-    private int countCardTypesAmongCards(List<Card> cards) {
+    public static int countCardTypesAmongCards(List<Card> cards) {
         Set<CardType> found = EnumSet.noneOf(CardType.class);
         for (Card card : cards) {
             for (CardType cardType : CardType.values()) {
