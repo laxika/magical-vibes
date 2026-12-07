@@ -1,8 +1,13 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.cards.b.BlessingOfLeeches;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.v.VampireNighthawk;
+import com.github.laxika.magicalvibes.cards.w.WildGrowth;
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -30,7 +35,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** The damage a triggered ability has the permanent its trigger event was about deal (CR 608.2h). */
-@CardUsed({GrizzlyBears.class, HillGiant.class, VampireNighthawk.class})
+@CardUsed({GrizzlyBears.class, HillGiant.class, VampireNighthawk.class, BlessingOfLeeches.class, WildGrowth.class,
+        Forest.class})
 class DealDamageEffectTest extends BaseCardTest {
 
     @BeforeEach
@@ -108,6 +114,34 @@ class DealDamageEffectTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Grizzly Bears");
         // Vampire Nighthawk's lifelink (2), then the step's 7 damage.
         assertThat(gd.getLife(player1.getId())).isEqualTo(29);
+    }
+
+    @Test
+    @DisplayName("Each Aura of a set deals the damage, as its own source, to the creature it's attached to only")
+    void eachAuraDealsDamageToTheCreatureItsAttachedTo() {
+        Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+        Permanent onGiant = harness.addToBattlefieldAndReturn(player1, new BlessingOfLeeches());
+        onGiant.setAttachedTo(giant.getId());
+        Permanent onForest = harness.addToBattlefieldAndReturn(player2, new WildGrowth());
+        onForest.setAttachedTo(forest.getId());
+
+        resolveDealtBy(giant, null, DealDamageEffect.eachToAttachedCreature(
+                        Subjects.controlledBy(Subjects.eachPlayer(), new PermanentHasSubtypePredicate(CardSubtype.AURA)),
+                        new Fixed(2)),
+                new GainLifeEffect(new AmountThisWay(StepKind.DEAL_DAMAGE)));
+
+        assertThat(giant.getMarkedDamageBySource()).containsOnlyKeys(onGiant.getId()).containsEntry(onGiant.getId(), 2);
+        assertThat(forest.getMarkedDamage()).isZero();
+        assertThat(gd.getLife(player1.getId())).isEqualTo(22);
+        assertThat(gd.getLife(player2.getId())).isEqualTo(20);
+    }
+
+    @Test
+    @DisplayName("A set dealing damage to what it's attached to names no target")
+    void eachToAttachedCreatureRefusesATarget() {
+        assertThatThrownBy(() -> DealDamageEffect.eachToAttachedCreature(Subjects.target(), new Fixed(2)))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

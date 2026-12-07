@@ -54,7 +54,7 @@ import java.util.Objects;
  * <p>Damage another permanent deals ("target creature you control deals damage equal to its power to …", "each Wolf
  * you control deals …", "enchanted creature deals 1 damage to its owner") is the rider {@link #dealtBy} on any of
  * these forms, with the bite factories {@link #bite()}, {@link #toTargetOfGroup}, {@link #toTargetPermanentOfGroup},
- * {@link #targetCreatureToItself}, {@link #eachToItself} and {@link #toEachOther}; the permanent the trigger event was
+ * {@link #targetCreatureToItself}, {@link #eachToItself}, {@link #eachToAttachedCreature} and {@link #toEachOther}; the permanent the trigger event was
  * about is {@link #byTriggeringPermanent}.
  *
  * <p>A set over every player's permanents ({@code controlledBy(eachPlayer(), …)}) is a board sweep for the AI
@@ -319,9 +319,10 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
                 || subject instanceof PermanentSubject.Source
                 || subject instanceof PermanentSubject.Triggering
                 || subject instanceof PermanentSubject.TargetDeclaredElsewhere
-                || subject.equals(dealers))) {
+                || subject.equals(dealers)
+                || subject instanceof PermanentSubject.AttachedTo attachedTo && attachedTo.attachments().equals(dealers))) {
             throw new IllegalArgumentException("Another permanent deals creature damage to a target, the source, the "
-                    + "triggering permanent or itself: " + subject);
+                    + "triggering permanent, itself or what it's attached to: " + subject);
         }
         if ((players instanceof PlayerSubject.ControllerOf controllerOf && !controllerOf.permanent().equals(dealers))
                 || (players instanceof PlayerSubject.OwnerOf ownerOf && !ownerOf.permanent().equals(dealers))) {
@@ -569,6 +570,32 @@ public record DealDamageEffect(DynamicAmount damage, Recipient recipient, Perman
     public boolean dealtToItself() {
         return dealers != null && !dealers.declaresTarget() && recipient == Recipient.CREATURE
                 && subject.equals(dealers);
+    }
+
+    /**
+     * "Each [permanent of the set] deals damage to the creature it's attached to" ("each Aura attached to a creature
+     * deals 2 damage to the creature it's attached to"): the set is found once as the effect is applied (CR 608.2h),
+     * each of its permanents deals the damage as its own source (CR 120.1) to the creature it is attached to as the
+     * effect applies, nothing for one attached to a player, a noncreature or nothing; every dealer's damage dealt at
+     * once.
+     */
+    public static DealDamageEffect eachToAttachedCreature(PermanentSubject set, DynamicAmount damage) {
+        if (set.declaresTarget()) {
+            throw new IllegalArgumentException("A set dealing damage to what it's attached to names no target: " + set);
+        }
+        return new DealDamageEffect(damage, Recipient.CREATURE,
+                Subjects.attachedTo(set, new PermanentIsCreaturePredicate()), null, PlayerRelation.ANY, -1,
+                DamageSource.ABILITY_SOURCE, false, null, false, false, false, ExileIfItWouldDie.NONE, false, null,
+                false, set, ExcessRedirect.NONE, ExcessRead.TARGET);
+    }
+
+    /**
+     * Whether each dealer deals the damage to the permanent it's attached to ({@link #eachToAttachedCreature}): the
+     * subject is the hosts of the dealers themselves.
+     */
+    public boolean dealtToItsHost() {
+        return dealers != null && recipient == Recipient.CREATURE
+                && subject instanceof PermanentSubject.AttachedTo attachedTo && attachedTo.attachments().equals(dealers);
     }
 
     /**

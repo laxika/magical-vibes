@@ -25,6 +25,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentBecomesTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantColorEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantNonAbilityEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.NonbasicLandsBecomeTypeEffect;
@@ -292,5 +293,17 @@ class TextChangeTransformerTest {
                 .isEqualTo(new ControlsPermanentCount(2, new PermanentHasSubtypePredicate(CardSubtype.ISLAND)));
         assertThat(TextChangeTransformer.transformTriggeredAbility(
                 upkeepAbility, List.of(BLACK_TO_BLUE), List.of())).isSameAs(upkeepAbility);
+    }
+
+    @Test
+    @DisplayName("A land type replacement in an exile-all keeps the exile linked to the source")
+    void landTypeReplacementKeepsExileAllSourceLink() {
+        ExileTargetPermanentEffect exile = ExileTargetPermanentEffect.all(
+                new PermanentHasSubtypePredicate(CardSubtype.MOUNTAIN)).withSource();
+
+        CardEffect result = TextChangeTransformer.transform(exile, List.of(MOUNTAIN_TO_ISLAND));
+
+        assertThat(result).isEqualTo(ExileTargetPermanentEffect.all(
+                new PermanentHasSubtypePredicate(CardSubtype.ISLAND)).withSource());
     }
 }

@@ -58,7 +58,7 @@ class NaturalBalanceTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A player with six or more lands sacrifices down to five, choosing which to lose")
+    @DisplayName("A player with six or more lands chooses five lands to keep and sacrifices the rest")
     void sacrificesDownToFiveLands() {
         addForests(player1, 7);
         addForests(player2, 5);
@@ -69,9 +69,9 @@ class NaturalBalanceTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(2);
+        assertThat(choice.maxCount()).isEqualTo(5);
 
-        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 2));
+        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 5));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(landCount(player1)).isEqualTo(5);
@@ -79,7 +79,7 @@ class NaturalBalanceTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("All players choose excess lands before those lands are sacrificed")
+    @DisplayName("All players choose the lands they keep before any land is sacrificed")
     void multiplePlayersChooseBeforeSacrifices() {
         addForests(player1, 6);
         addForests(player2, 7);
@@ -90,18 +90,18 @@ class NaturalBalanceTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(player1Choice).isNotNull();
         assertThat(player1Choice.playerId()).isEqualTo(player1.getId());
-        assertThat(player1Choice.maxCount()).isEqualTo(1);
+        assertThat(player1Choice.maxCount()).isEqualTo(5);
 
-        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 1));
+        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 5));
 
         assertThat(landCount(player1)).isEqualTo(6);
         PendingInteraction.MultiPermanentChoice player2Choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(player2Choice).isNotNull();
         assertThat(player2Choice.playerId()).isEqualTo(player2.getId());
-        assertThat(player2Choice.maxCount()).isEqualTo(2);
+        assertThat(player2Choice.maxCount()).isEqualTo(5);
 
-        harness.handleMultiplePermanentsChosen(player2, landIds(player2, 2));
+        harness.handleMultiplePermanentsChosen(player2, landIds(player2, 5));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(landCount(player1)).isEqualTo(5);
@@ -194,14 +194,14 @@ class NaturalBalanceTest extends BaseCardTest {
 
         castNaturalBalance();
 
-        // player1 controls seven lands, so they choose two lands to sacrifice first.
+        // player1 controls seven lands, so they first choose the five they keep.
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.maxCount()).isEqualTo(2);
+        assertThat(choice.maxCount()).isEqualTo(5);
 
-        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 2));
+        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 5));
         harness.handleMayAbilityChosen(player2, true);
 
         // Only then does player2 search for up to four basic lands.
@@ -228,6 +228,8 @@ class NaturalBalanceTest extends BaseCardTest {
         harness.addToBattlefield(player2, new SigardaHostOfHerons());
 
         castNaturalBalance();
+        // The choice of five is still made; only the sacrifice of the rest is stopped.
+        harness.handleMultiplePermanentsChosen(player2, landIds(player2, 5));
 
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(landCount(player2)).isEqualTo(6);
@@ -280,10 +282,10 @@ class NaturalBalanceTest extends BaseCardTest {
         PendingInteraction.MultiPermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.maxCount()).isEqualTo(1);
+        assertThat(choice.maxCount()).isEqualTo(5);
         assertThat(choice.validIds()).hasSize(6);
 
-        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 1));
+        harness.handleMultiplePermanentsChosen(player1, landIds(player1, 5));
 
         assertThat(landCount(player1)).isEqualTo(5);
         assertThat(countPermanents(player1, "Feral Shadow")).isEqualTo(1);

@@ -282,7 +282,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   an all-player set (`BoardWipeEffect`). Run Damage R: the rider `dealtBy(PermanentSubject dealers)` (each dealer deals its own
   damage through `entryDealtByPermanent`, amount per dealer, recipients found once; a target dealer nothing once gone, CR 608.2b, unless an earlier step of the resolution removed it: then as it last existed, CR 608.2h, `ResolutionResults.removedThisResolution`; Goblin Tinkerer), factories
   `bite([g, g'[, n]])`, `toTargetOfGroup`, `toTargetPermanentOfGroup`, `targetCreatureToItself(n)`, `toEachOther(dealer, set, amount)`;
-  entry 16 P11: `eachToItself(set, amount)` (each dealer of a non-target set to itself only, at once), a target dealer to the
+  entry 16 P11: `eachToItself(set, amount)` (each dealer of a non-target set to itself only, at once; entry 16 C124
+  `eachToAttachedCreature(set, amount)`: each to the creature it is attached to), a target dealer to the
   triggering permanent (`to(triggering(), n).dealtBy(target())`), and "each deals damage equal to its toughness to the other" as
   `SequenceEffect.simultaneous` of two group bites with `SourceToughness` (one damage event). Run X: the
   rider `excessToControllerInstead()` / `excessToControllerInsteadIfDealerHasTrample()` (one target creature; excess worked out before the
@@ -329,6 +330,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   look is what the source says, CR 406.3), `AllowPlayCardsFromExileEffect.whileExiled` / `whileYouControlSource` (`withAnyManaType`,
   `withoutPayingManaCost`, `mayOnlyCast`) over `cardsThisWay(EXILE)`, a return as `RegisterDelayedStepTriggerEffect.aboutExiled(...,
   PutCardsIntoHandEffect(cardsThisWay(EXILE))).onlyIfAnyStillExiled()` ("if you haven't cast it": a cast card has left exile, CR 400.7),
+  a return every upkeep "for as long as any of those cards remain exiled" as that trigger's `.forAsLongAsAnyRemainExiled()` (CR 603.7b),
   and a leaves-the-battlefield return as that trigger with `PutCardsIntoHandEffect(exiledWithSource())`.
   `ChooseCardTypeAtResolutionEffect.oneOf(types)` offers only those card types ("choose creature or land").
 - `PutCardsOntoBattlefieldEffect` (run R2): "return this card / it to the battlefield" over `sourceObjectCard()` (a copy returns its

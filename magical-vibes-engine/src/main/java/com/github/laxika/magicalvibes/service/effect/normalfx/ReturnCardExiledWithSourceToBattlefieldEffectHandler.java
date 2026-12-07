@@ -64,7 +64,7 @@ public class ReturnCardExiledWithSourceToBattlefieldEffectHandler implements Nor
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         ReturnCardExiledWithSourceToBattlefieldEffect returnEffect =
                 (ReturnCardExiledWithSourceToBattlefieldEffect) effect;
-        UUID controllerId = returnEffect.activePlayerReturns() ? gameData.activePlayerId : entry.getControllerId();
+        UUID controllerId = entry.getControllerId();
         UUID sourcePermanentId = entry.getSourcePermanentId();
         if (sourcePermanentId == null) {
             return;

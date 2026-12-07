@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.b.BileUrchin;
 import com.github.laxika.magicalvibes.cards.b.BlessingOfLeeches;
 import com.github.laxika.magicalvibes.cards.c.ClashOfRealities;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GnarledMass;
+import com.github.laxika.magicalvibes.cards.w.WildGrowth;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -18,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({AuraBarbs.class, BileUrchin.class, BlessingOfLeeches.class,
-        ClashOfRealities.class, GnarledMass.class})
+        ClashOfRealities.class, GnarledMass.class, WildGrowth.class, Forest.class})
 class AuraBarbsTest extends BaseCardTest {
 
     private void castAuraBarbs() {
@@ -91,6 +93,21 @@ class AuraBarbsTest extends BaseCardTest {
         GameData gd = harness.getGameData();
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
         harness.assertNotOnBattlefield(player2, "Gnarled Mass");
+    }
+
+    @Test
+    @DisplayName("An Aura attached to a land damages only its controller, not the land")
+    void auraOnALandDamagesOnlyItsController() {
+        harness.setLife(player2, 20);
+        Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+        Permanent aura = harness.addToBattlefieldAndReturn(player2, new WildGrowth());
+        aura.setAttachedTo(forest.getId());
+
+        castAuraBarbs();
+
+        harness.assertLife(player2, 18);
+        assertThat(forest.getMarkedDamage()).isZero();
+        harness.assertOnBattlefield(player2, "Forest");
     }
 
     @Test

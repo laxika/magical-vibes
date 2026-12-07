@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -25,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DivinePurgeTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Exiles artifacts and creatures with mana value 3 or less, not larger ones")
     void exilesSmallArtifactsAndCreaturesButNotLargerCreatures() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent memnite = harness.addToBattlefieldAndReturn(player2, new Memnite());
@@ -40,6 +42,7 @@ class DivinePurgeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Its owner may cast an exiled card, which costs {2} more and enters tapped")
     void exiledPermanentCostsTwoMoreAndEntersTapped() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castPurge();
@@ -65,6 +68,7 @@ class DivinePurgeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiles small noncreature artifacts and leaves larger artifacts and enchantments")
     void exilesNoncreatureArtifactsButLeavesLargeArtifactsAndEnchantments() {
         harness.addToBattlefield(player1, new HowlingMine());
         harness.addToBattlefield(player2, new RodOfRuin());
@@ -80,6 +84,7 @@ class DivinePurgeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An artifact creature gains the cost increase only once")
     void artifactCreatureReceivesOnlyOneCostIncrease() {
         Permanent memnite = harness.addToBattlefieldAndReturn(player1, new Memnite());
         castPurge();
@@ -93,6 +98,7 @@ class DivinePurgeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A second Purge adds another {2} to what a returned card costs")
     void repeatedPurgesAccumulateCostIncreasesWithoutChangingManaValue() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castPurge();
@@ -124,6 +130,7 @@ class DivinePurgeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiles a creature with mana value exactly 3")
     void exilesCreaturesAtManaValueThree() {
         Permanent zombies = harness.addToBattlefieldAndReturn(player2, new ScatheZombies());
 
@@ -134,6 +141,7 @@ class DivinePurgeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The perpetual changes stay with the card after it returns to hand")
     void perpetualPenaltiesPersistWhenReturnedToHand() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         castPurge();
@@ -160,6 +168,19 @@ class DivinePurgeTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player2.getId())).singleElement()
                 .satisfies(permanent -> assertThat(permanent.isTapped()).isTrue());
+    }
+
+    @Test
+    @DisplayName("Only an exiled card's owner may play it, not the caster")
+    void onlyTheOwnerMayPlayAnExiledCard() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        castPurge();
+
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        assertThatThrownBy(() -> harness.castFromExile(player1, bears.getOriginalCard().getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.findExiledCard(bears.getOriginalCard().getId())).isNotNull();
     }
 
     private void castPurge() {

@@ -133,6 +133,17 @@ public class RegisterDelayedStepTriggerEffectHandler implements NormalEffectHand
         if (register.afterThisTurn()) {
             referents = referents.afterTurn(gameData.turnNumber);
         }
+        if (register.whileAnyStillExiled()) {
+            // "For as long as any of those cards remain exiled": every such step, until none is in that exile.
+            Map<UUID, Long> stays = bound.movedCards().stream()
+                    .filter(moved -> moved.zone() == Zone.EXILE)
+                    .collect(Collectors.toMap(MovedCard::cardId, MovedCard::entryVersion, (first, second) -> first));
+            register(gameData, entry, TemporaryGlobalTriggeredAbility.atEveryStep(
+                    entry.getControllerId(), entry.getCard(),
+                    new TriggeredAbility(register.step(), options, effects.toArray(CardEffect[]::new)),
+                    entry.getSourcePermanentId(), null, referents, new CardsStillInZone(Zone.EXILE, stays)));
+            return;
+        }
         register(gameData, entry, TemporaryGlobalTriggeredAbility.atNextStep(
                 entry.getControllerId(), entry.getCard(),
                 new TriggeredAbility(register.step(), options, effects.toArray(CardEffect[]::new)),

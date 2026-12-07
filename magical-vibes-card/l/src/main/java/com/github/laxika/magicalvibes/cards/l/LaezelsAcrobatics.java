@@ -10,8 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.FlickerEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileAllPermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnAllCardsExiledWithSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTiming;
 import com.github.laxika.magicalvibes.model.effect.RollD20Effect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -44,12 +43,12 @@ public class LaezelsAcrobatics extends Card {
                 false,
                 false);
 
-        addSpellEffect(new ExileAllPermanentsEffect(nontokenCreaturesYouControl, true));
+        addSpellEffect(ExileTargetPermanentEffect.all(nontokenCreaturesYouControl));
         addSpellEffect(new RollD20Effect(
                 RegisterDelayedStepTriggerEffect.aboutExiled(Triggers.endStep(ActivePlayer.ANY),
                         new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.EXILE))),
                 SequenceEffect.of(
-                        new ReturnAllCardsExiledWithSourceEffect(false),
+                        new PutCardsOntoBattlefieldEffect(Subjects.cardsThisWay(StepKind.EXILE)),
                         reExileReturnedAtNextEndStep)));
     }
 }

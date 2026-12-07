@@ -6582,13 +6582,18 @@ public class TargetLegalityService {
             }
             case PlayerControlsCreaturesSharingCreatureTypePredicate sharing ->
                     gameQueryService.controlsCreaturesSharingCreatureType(gameData, targetPlayerId, sharing.minimum());
-            case PlayerControlsPermanentPredicate controls ->
-                    targetPlayerId != null
-                            && gameData.playerBattlefields.getOrDefault(targetPlayerId, List.of()).stream()
-                            .anyMatch(permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                                    permanent, controls.filter(), FilterContext.of(gameData)
-                                            .withSourceControllerId(controllerId)
-                                            .withSourcePermanentId(sourcePermanentId)));
+            case PlayerControlsPermanentPredicate controls -> {
+                if (targetPlayerId == null) {
+                    yield false;
+                }
+                long count = gameData.playerBattlefields.getOrDefault(targetPlayerId, List.of()).stream()
+                        .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
+                                permanent, controls.filter(), FilterContext.of(gameData)
+                                        .withSourceControllerId(controllerId)
+                                        .withSourcePermanentId(sourcePermanentId)))
+                        .count();
+                yield count >= controls.min() && count <= controls.max();
+            }
             case PlayerAttackedBySourceThisTurnPredicate ignored ->
                     sourcePermanentId != null && targetPlayerId != null
                             && gameData.playersAttackedThisTurn.getOrDefault(sourcePermanentId, Set.of())

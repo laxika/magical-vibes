@@ -26,8 +26,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class EffectCountRatchetTest {
 
-    private static final int RECORD_BASELINE = 2196;
-    private static final int HANDLER_BASELINE = 1612;
+    private static final int RECORD_BASELINE = 2193;
+    private static final int HANDLER_BASELINE = 1609;
 
     private static final String EFFECT_PKG =
             "magical-vibes-domain/src/main/java/com/github/laxika/magicalvibes/model/effect";

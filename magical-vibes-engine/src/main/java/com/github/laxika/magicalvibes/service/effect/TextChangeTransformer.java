@@ -35,7 +35,6 @@ import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.ExileAllPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentBecomesTypeEffect;
@@ -392,13 +391,6 @@ public final class TextChangeTransformer {
             return null;
         }
         return switch (effect) {
-            case ExileAllPermanentsEffect exile -> {
-                PermanentPredicate filter = apply(exile.filter(), substitution);
-                yield filter == exile.filter() ? exile : new ExileAllPermanentsEffect(filter,
-                        exile.trackWithSource(), exile.returnOneAtEachUpkeep(), exile.ownerMayPlayWhileExiled(),
-                        exile.perpetualCastCostIncrease(), exile.perpetualEnterTapped(),
-                        exile.controllerMayPlayWhileExiled(), exile.controllerMaySpendAnyManaType());
-            }
             // "Destroy all Islands", "exile all Swamps": the set's words.
             case DestroyTargetPermanentEffect destroy when destroy.subject().isSet() -> {
                 PermanentSubject subject = apply(destroy.subject(), substitution);
@@ -412,7 +404,7 @@ public final class TextChangeTransformer {
                 PermanentSubject subject = apply(exile.subject(), substitution);
                 yield subject == exile.subject() ? exile
                         : new ExileTargetPermanentEffect(exile.tokenForController(), exile.targetFilter(), subject,
-                        exile.outsideGame());
+                        exile.outsideGame(), exile.sourceLink(), exile.exiledFaceDown());
             }
             case DestroyAllPermanentsEffect destroy -> {
                 PermanentPredicate filter = apply(destroy.filter(), substitution);

@@ -42,6 +42,7 @@ class LaezelsAcrobaticsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("On 1-9, the exiled creatures return at the beginning of the next end step")
     void lowRollReturnsNontokenCreaturesAtNextEndStep() {
         setRoll(1);
         harness.addToBattlefield(player1, new GrizzlyBears());
@@ -61,6 +62,7 @@ class LaezelsAcrobaticsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("On 10-20, the creatures return at once, are exiled again and return at the next end step")
     void highRollReturnsCreaturesThenExilesThemAgainBeforeNextEndStep() {
         setRoll(10);
         harness.addToBattlefield(player1, new ElvishVisionary());
@@ -88,6 +90,7 @@ class LaezelsAcrobaticsTest extends BaseCardTest {
 
     @ParameterizedTest
     @ValueSource(ints = {1, 9, 10, 20})
+    @DisplayName("The creatures are already exiled when the die is rolled")
     void creaturesAreAlreadyExiledWhenTheDieIsRolled(int result) {
         harness.addToBattlefield(player1, new GrizzlyBears());
         boolean[] rolled = {false};
@@ -110,6 +113,7 @@ class LaezelsAcrobaticsTest extends BaseCardTest {
 
     @ParameterizedTest
     @ValueSource(ints = {9, 20})
+    @DisplayName("Creature tokens are not exiled")
     void creatureTokensRemainOnTheBattlefield(int result) {
         setRoll(result);
         GrizzlyBears tokenCard = new GrizzlyBears();
@@ -130,6 +134,7 @@ class LaezelsAcrobaticsTest extends BaseCardTest {
 
     @ParameterizedTest
     @ValueSource(ints = {1, 20})
+    @DisplayName("A borrowed creature returns under its owner's control after either roll")
     void borrowedCreaturesReturnToTheirOwnerAfterBothRollOutcomes(int result) {
         setRoll(result);
         var creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());

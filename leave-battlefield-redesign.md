@@ -463,7 +463,7 @@ Steps add notes here for later steps, under their number.
   pile of `completePileSeparationStep2`, and the Scapeshift and "sacrifice any number and record count"
   multi-choice completions.
 - Still on `performSimultaneousRemovals` (now package-private, snapshots only): exile/bounce callers, which
-  are not deaths (`ExileAllPermanentsEffectHandler`, the convoke exile, `ExileEachTargetPermanentThenReveal…`,
+  are not deaths (the convoke exile, `ExileEachTargetPermanentThenReveal…`,
   `ReturnTargetAndAttachedMatchingToHandEffectHandler`, Warp World); sacrifice costs (step 12:
   `SpellCastingService` ×2, `ActivatedAbilityExecutionService`, `AbilityActivationService`,
   `SequencePermanentSacrificeCostHandler`); and `tryDestroyPermanent` (step 6).

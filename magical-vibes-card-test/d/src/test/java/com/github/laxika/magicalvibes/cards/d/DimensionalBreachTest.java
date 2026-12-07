@@ -30,13 +30,12 @@ class DimensionalBreachTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
-        assertThat(gd.getCardsExiledByPermanent(breach.getId())).hasSize(2);
+        assertThat(exiledPermanentCards()).containsExactlyInAnyOrder(creature, land);
 
         advanceToSecondTurnUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.getCardsExiledByPermanent(breach.getId()))
-                .containsExactly(land);
+        assertThat(exiledPermanentCards()).containsExactly(land);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .extracting(permanent -> permanent.getCard())
                 .containsExactly(creature);
@@ -45,8 +44,7 @@ class DimensionalBreachTest extends BaseCardTest {
         advanceToSecondTurnUpkeep(player2);
         harness.passBothPriorities();
 
-        assertThat(gd.getCardsExiledByPermanent(breach.getId()))
-                .isEmpty();
+        assertThat(exiledPermanentCards()).isEmpty();
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .extracting(permanent -> permanent.getCard())
                 .containsExactly(land);
@@ -94,14 +92,12 @@ class DimensionalBreachTest extends BaseCardTest {
         advanceToSecondTurnUpkeep(player1);
         harness.passBothPriorities();
 
-        PendingInteraction.LibraryRevealChoice choice = gd.interaction
-                .activeInteraction(PendingInteraction.LibraryRevealChoice.class);
+        PendingInteraction.MultiGraveyardChoice choice = gd.interaction
+                .activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.allCards())
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.cards())
                 .containsExactlyInAnyOrder(ownedByPlayer1ControlledByPlayer2, ownedByPlayer1ControlledByPlayer1);
-        assertThat(choice.validCardIds())
-                .containsExactlyInAnyOrder(ownedByPlayer1ControlledByPlayer2.getId(),
-                        ownedByPlayer1ControlledByPlayer1.getId());
 
         harness.handleMultipleCardsChosen(player1, List.of(ownedByPlayer1ControlledByPlayer2.getId()));
 
@@ -109,8 +105,8 @@ class DimensionalBreachTest extends BaseCardTest {
                 .extracting(permanent -> permanent.getCard())
                 .containsExactly(ownedByPlayer1ControlledByPlayer2);
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
-        assertThat(gd.getCardsExiledByPermanent(breach.getId()))
-                .containsExactly(ownedByPlayer1ControlledByPlayer1, ownedByPlayer2ControlledByPlayer1);
+        assertThat(exiledPermanentCards())
+                .containsExactlyInAnyOrder(ownedByPlayer1ControlledByPlayer1, ownedByPlayer2ControlledByPlayer1);
 
         advanceToSecondTurnUpkeep(player2);
         harness.passBothPriorities();
@@ -213,6 +209,13 @@ class DimensionalBreachTest extends BaseCardTest {
 
         harness.inMutationScope(() -> gd.removeFromExile(land.getId()));
         assertThat(gd.temporaryGlobalTriggeredAbilities).isEmpty();
+    }
+
+    /** The permanents' cards in either player's exile. */
+    private List<Card> exiledPermanentCards() {
+        List<Card> exiled = new java.util.ArrayList<>(gd.getPlayerExiledCards(player1.getId()));
+        exiled.addAll(gd.getPlayerExiledCards(player2.getId()));
+        return exiled;
     }
 
     private void advanceToSecondTurnUpkeep(Player activePlayer) {

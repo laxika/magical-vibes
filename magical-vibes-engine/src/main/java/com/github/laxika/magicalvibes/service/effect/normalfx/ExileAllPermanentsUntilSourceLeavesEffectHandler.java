@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
 /**
  * Exiles every permanent matching the effect's filter until the source leaves the battlefield,
  * then returns each exiled card (tapped iff requested). Combines the mass-exile scan of
- * {@link ExileAllPermanentsEffectHandler} with the O-ring return linkage. Used by Realm Razer.
+ * {@code ExileTargetPermanentEffect.all} with the O-ring return linkage. Used by Realm Razer.
  */
 @Slf4j
 @Component

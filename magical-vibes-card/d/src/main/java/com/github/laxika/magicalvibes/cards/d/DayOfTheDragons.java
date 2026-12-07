@@ -5,11 +5,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
-import com.github.laxika.magicalvibes.model.amount.EventValue;
+import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileAllPermanentsEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnAllCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -36,8 +37,8 @@ public class DayOfTheDragons extends Card {
                 new PermanentControlledBySourceControllerPredicate(),
                 new PermanentIsCreaturePredicate()));
         addTrigger(Triggers.enters(ObjectRelation.THIS), SequenceEffect.of(
-                new ExileAllPermanentsEffect(creaturesYouControl, true),
-                new CreateTokenEffect(new EventValue(), "Dragon", 5, 5, CardColor.RED,
+                ExileTargetPermanentEffect.all(creaturesYouControl).withSource(),
+                new CreateTokenEffect(new AmountThisWay(StepKind.EXILE), "Dragon", 5, 5, CardColor.RED,
                         List.of(CardSubtype.DRAGON), Set.of(Keyword.FLYING), Set.of())));
 
         PermanentPredicate dragonsYouControl = new PermanentAllOfPredicate(List.of(

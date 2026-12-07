@@ -21,20 +21,8 @@ public record ReturnCardExiledWithSourceToBattlefieldEffect(
         boolean enterTapped, boolean enterAttacking,
         boolean returnAtRandom, boolean targeted, int additionalPlusOnePlusOneCounters,
         boolean onlyCardsOwnedByController, boolean grantHaste,
-        EnterWithCountersEffect battlefieldEntryReplacement, boolean activePlayerReturns,
-        String abilityLink)
+        EnterWithCountersEffect battlefieldEntryReplacement, String abilityLink)
         implements CardEffect {
-
-    public ReturnCardExiledWithSourceToBattlefieldEffect(
-            CardPredicate filter, boolean requiresManaValueEqualsX, CardSubtype grantedSubtype,
-            boolean enterTapped, boolean enterAttacking,
-            boolean returnAtRandom, boolean targeted, int additionalPlusOnePlusOneCounters,
-            boolean onlyCardsOwnedByController, boolean grantHaste,
-            EnterWithCountersEffect battlefieldEntryReplacement, boolean activePlayerReturns) {
-        this(filter, requiresManaValueEqualsX, grantedSubtype, enterTapped, enterAttacking,
-                returnAtRandom, targeted, additionalPlusOnePlusOneCounters,
-                onlyCardsOwnedByController, grantHaste, battlefieldEntryReplacement, activePlayerReturns, null);
-    }
 
     /**
      * The same effect restricted to cards exiled by the linked exile ability named {@code link}, as an
@@ -44,7 +32,7 @@ public record ReturnCardExiledWithSourceToBattlefieldEffect(
         return new ReturnCardExiledWithSourceToBattlefieldEffect(
                 filter, requiresManaValueEqualsX, grantedSubtype, enterTapped, enterAttacking,
                 returnAtRandom, targeted, additionalPlusOnePlusOneCounters,
-                onlyCardsOwnedByController, grantHaste, battlefieldEntryReplacement, activePlayerReturns, link);
+                onlyCardsOwnedByController, grantHaste, battlefieldEntryReplacement, link);
     }
 
     public ReturnCardExiledWithSourceToBattlefieldEffect(
@@ -55,7 +43,7 @@ public record ReturnCardExiledWithSourceToBattlefieldEffect(
             EnterWithCountersEffect battlefieldEntryReplacement) {
         this(filter, requiresManaValueEqualsX, grantedSubtype, enterTapped, enterAttacking,
                 returnAtRandom, targeted, additionalPlusOnePlusOneCounters,
-                onlyCardsOwnedByController, grantHaste, battlefieldEntryReplacement, false);
+                onlyCardsOwnedByController, grantHaste, battlefieldEntryReplacement, null);
     }
 
     public ReturnCardExiledWithSourceToBattlefieldEffect(
@@ -115,16 +103,6 @@ public record ReturnCardExiledWithSourceToBattlefieldEffect(
         return new ReturnCardExiledWithSourceToBattlefieldEffect(
                 new CardTypePredicate(CardType.CREATURE), false, null,
                 enterTapped, false, false, true, additionalPlusOnePlusOneCounters, false, false, null);
-    }
-
-    /**
-     * Returns one source-tracked card owned by the active player, who chooses it and returns it, while the
-     * ability stays controlled by whoever created it (Dimensional Breach: CR 603.7d keeps the spell's
-     * controller in charge of the delayed trigger, and "that player returns" names the upkeep's player).
-     */
-    public static ReturnCardExiledWithSourceToBattlefieldEffect ownedByActivePlayer() {
-        return new ReturnCardExiledWithSourceToBattlefieldEffect(
-                null, false, null, false, false, false, false, 0, true, false, null, true);
     }
 
     @Override

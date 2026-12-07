@@ -56,16 +56,25 @@ import java.util.Objects;
  *                         stay that subject names it in, so the ability doesn't affect that card once it has left that
  *                         graveyard (CR 603.7c, 400.7); not created when the subject names none, unless it does more
  *                         ({@code alsoIfNothingHappened}); {@code null} for none
+ * @param whileAnyStillExiled whether it has the stated duration "for as long as any of those cards remain exiled"
+ *                         ({@link #forAsLongAsAnyRemainExiled}): it triggers every time its step begins, not only the
+ *                         next time, and ends, without triggering, once none of the cards it is about is still in
+ *                         that exile (CR 603.7b, 400.7)
  */
 public record RegisterDelayedStepTriggerEffect(StepKind about, StepTrigger step, List<CardEffect> effects,
                                                PlayerSubject player, boolean afterThisTurn,
                                                boolean ifAnyStillExiled, boolean alsoIfNothingHappened,
                                                PermanentSubject permanent, StepTrigger orStep, boolean thisTurn,
-                                               CardSubject card)
+                                               CardSubject card, boolean whileAnyStillExiled)
         implements CardEffect {
 
     public RegisterDelayedStepTriggerEffect {
         Objects.requireNonNull(step, "step");
+        if (whileAnyStillExiled && (about != StepKind.EXILE || player != null || afterThisTurn || ifAnyStillExiled
+                || alsoIfNothingHappened || permanent != null || orStep != null || thisTurn || card != null)) {
+            throw new IllegalArgumentException("Only an ability about exiled cards, of no player, lasts for as long "
+                    + "as any of them remain exiled");
+        }
         effects = List.copyOf(effects);
         if (about == null && ifAnyStillExiled || about == null && card == null && !alsoIfNothingHappened) {
             throw new IllegalArgumentException("An ability about no step is always created and has no cards to check");
@@ -103,6 +112,14 @@ public record RegisterDelayedStepTriggerEffect(StepKind about, StepTrigger step,
         if (ifAnyStillExiled && about != StepKind.EXILE && about != StepKind.SEEK) {
             throw new IllegalArgumentException("Only exiled or sought cards can still be where they went: " + about);
         }
+    }
+
+    public RegisterDelayedStepTriggerEffect(StepKind about, StepTrigger step, List<CardEffect> effects,
+                                            PlayerSubject player, boolean afterThisTurn, boolean ifAnyStillExiled,
+                                            boolean alsoIfNothingHappened, PermanentSubject permanent,
+                                            StepTrigger orStep, boolean thisTurn, CardSubject card) {
+        this(about, step, effects, player, afterThisTurn, ifAnyStillExiled, alsoIfNothingHappened, permanent, orStep,
+                thisTurn, card, false);
     }
 
     /** At the next {@code step}, {@code effects}, about no earlier step ("at the beginning of the next end step, …"). */
@@ -225,13 +242,13 @@ public record RegisterDelayedStepTriggerEffect(StepKind about, StepTrigger step,
     /** This ability, waiting for a turn after this one ("at the beginning of your next turn's end step"). */
     public RegisterDelayedStepTriggerEffect waitingForALaterTurn() {
         return new RegisterDelayedStepTriggerEffect(about, step, effects, player, true, ifAnyStillExiled,
-                alsoIfNothingHappened, permanent, orStep, thisTurn, card);
+                alsoIfNothingHappened, permanent, orStep, thisTurn, card, whileAnyStillExiled);
     }
 
     /** This ability, about {@code thatPlayer} as well, waiting for a turn after this one. */
     public RegisterDelayedStepTriggerEffect ofThatPlayersNextTurn(PlayerSubject thatPlayer) {
         return new RegisterDelayedStepTriggerEffect(about, step, effects, Objects.requireNonNull(thatPlayer, "player"),
-                true, ifAnyStillExiled, alsoIfNothingHappened, permanent, orStep, thisTurn, card);
+                true, ifAnyStillExiled, alsoIfNothingHappened, permanent, orStep, thisTurn, card, whileAnyStillExiled);
     }
 
     /**
@@ -245,13 +262,13 @@ public record RegisterDelayedStepTriggerEffect(StepKind about, StepTrigger step,
      */
     public RegisterDelayedStepTriggerEffect ofThatPlayer(PlayerSubject thatPlayer) {
         return new RegisterDelayedStepTriggerEffect(about, step, effects, Objects.requireNonNull(thatPlayer, "player"),
-                afterThisTurn, ifAnyStillExiled, alsoIfNothingHappened, permanent, orStep, thisTurn, card);
+                afterThisTurn, ifAnyStillExiled, alsoIfNothingHappened, permanent, orStep, thisTurn, card, whileAnyStillExiled);
     }
 
     /** This ability with "if any of those cards remain exiled". */
     public RegisterDelayedStepTriggerEffect onlyIfAnyStillExiled() {
         return new RegisterDelayedStepTriggerEffect(about, step, effects, player, afterThisTurn, true,
-                alsoIfNothingHappened, permanent, orStep, thisTurn, card);
+                alsoIfNothingHappened, permanent, orStep, thisTurn, card, whileAnyStillExiled);
     }
 
     /** This ability with "if that card is in your hand", of one about sought cards. */
@@ -260,7 +277,7 @@ public record RegisterDelayedStepTriggerEffect(StepKind about, StepTrigger step,
             throw new IllegalArgumentException("Only sought cards went to a hand: " + about);
         }
         return new RegisterDelayedStepTriggerEffect(about, step, effects, player, afterThisTurn, true,
-                alsoIfNothingHappened, permanent, orStep, thisTurn, card);
+                alsoIfNothingHappened, permanent, orStep, thisTurn, card, whileAnyStillExiled);
     }
 
     /**
@@ -285,9 +302,22 @@ public record RegisterDelayedStepTriggerEffect(StepKind about, StepTrigger step,
         return permanent instanceof PermanentSubject.Target target && target.group() != null ? target.group() : -1;
     }
 
+    /**
+     * This ability about exiled cards with the stated duration "for as long as any of those cards remain exiled"
+     * ("exile all permanents. For as long as any of those cards remain exiled, at the beginning of each player's
+     * upkeep, that player returns one of the exiled cards they own to the battlefield"): it triggers at the beginning
+     * of every such step while one of those cards is still in that exile, and ends once none is (CR 603.7b). Its effects
+     * name the cards still exiled as {@code Subjects.cardsThisWay(StepKind.EXILE)} and the active player as
+     * {@code Subjects.activePlayer()}.
+     */
+    public RegisterDelayedStepTriggerEffect forAsLongAsAnyRemainExiled() {
+        return new RegisterDelayedStepTriggerEffect(about, step, effects, player, afterThisTurn, ifAnyStillExiled,
+                alsoIfNothingHappened, permanent, orStep, thisTurn, card, true);
+    }
+
     /** This ability, which does more than act on those objects ("..., then draw a card"). */
     public RegisterDelayedStepTriggerEffect evenIfNothingHappened() {
         return new RegisterDelayedStepTriggerEffect(about, step, effects, player, afterThisTurn, ifAnyStillExiled,
-                true, permanent, orStep, thisTurn, card);
+                true, permanent, orStep, thisTurn, card, whileAnyStillExiled);
     }
 }
