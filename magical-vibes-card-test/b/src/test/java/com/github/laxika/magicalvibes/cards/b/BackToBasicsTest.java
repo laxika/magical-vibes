@@ -28,7 +28,7 @@ class BackToBasicsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
-        harness.handleListChoice(player1, "UNTAP_LAND");
+        harness.handleListChoice(player1, "Untap all tapped lands that player controls");
 
         assertThat(nonbasicLand.isTapped()).isFalse();
     }

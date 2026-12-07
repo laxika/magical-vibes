@@ -230,7 +230,7 @@ class VorinclexVoiceOfHungerTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Turnabout()));
         harness.addMana(player2, ManaColor.BLUE, 4);
         harness.castAndResolveInstant(player2, 0, player2.getId());
-        harness.handleListChoice(player2, "UNTAP_LAND");
+        harness.handleListChoice(player2, "Untap all tapped lands that player controls");
         assertThat(forest.isTapped()).isFalse();
 
         harness.tapPermanent(player2, 0);
@@ -268,9 +268,9 @@ class VorinclexVoiceOfHungerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 8);
 
         harness.castAndResolveInstant(player1, 0, player1.getId());
-        harness.handleListChoice(player1, "TAP_LAND");
+        harness.handleListChoice(player1, "Tap all untapped lands that player controls");
         harness.castAndResolveInstant(player1, 0, player2.getId());
-        harness.handleListChoice(player1, "TAP_LAND");
+        harness.handleListChoice(player1, "Tap all untapped lands that player controls");
 
         assertThat(ownForest.isTapped()).isTrue();
         assertThat(opponentForest.isTapped()).isTrue();

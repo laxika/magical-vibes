@@ -84,10 +84,13 @@ class ChorusOfTheTidesTest extends BaseCardTest {
         PendingInteraction.Scry scry = gd.interaction.activeInteraction(PendingInteraction.Scry.class);
         assertThat(scry).isNotNull();
         assertThat(scry.cards()).containsExactly(top);
-        assertThat(gd.stack).hasSize(1);
+        // The heroic trigger stays on the stack above Giant Growth until it finishes resolving (CR 608.2n).
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName())
+                .containsExactly("Giant Growth", "Chorus of the Tides");
         gs.handleInteractionAnswer(gd, player1,
                 new InteractionAnswer.ScryOrder(List.of(), List.of(0)));
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(next, top);
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Giant Growth");
         harness.passBothPriorities();
         assertThat(gd.stack).isEmpty();
     }

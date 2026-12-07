@@ -252,7 +252,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         plains.setSummoningSick(false);
         Card spell = new ArmoredPegasus();
         harness.setHand(player1, List.of(spell));
-        HardAiDecisionEngine ai = createHardAi(player1);
+        HardAiDecisionEngine ai = createHardAi(player1, 100);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
@@ -272,7 +272,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         harness.addToBattlefield(player1, new GrizzlyBears());
         Card gated = creatureGatedAdventureCard();
         harness.setHand(player1, List.of(gated));
-        HardAiDecisionEngine ai = createHardAi(player1);
+        HardAiDecisionEngine ai = createHardAi(player1, 100);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
@@ -306,7 +306,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         Permanent ownBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         givePlayerIslands(player1, 3);
-        HardAiDecisionEngine ai = createHardAi(player1);
+        HardAiDecisionEngine ai = createHardAi(player1, 100);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
@@ -3977,7 +3977,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         angel.tap();
         SheerDrop sheerDrop = new SheerDrop();
         harness.setHand(player2, List.of(sheerDrop));
-        HardAiDecisionEngine ai = createHardAi(player2);
+        HardAiDecisionEngine ai = createHardAi(player2, 100);
         giveAiPriority(player2);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -3999,7 +3999,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         PlanarOutburst outburst = new PlanarOutburst();
         harness.setHand(player2, List.of(outburst));
-        HardAiDecisionEngine ai = createHardAi(player2);
+        HardAiDecisionEngine ai = createHardAi(player2, 100);
         giveAiPriority(player2);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);

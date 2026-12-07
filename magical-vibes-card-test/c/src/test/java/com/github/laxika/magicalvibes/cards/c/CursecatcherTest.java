@@ -197,7 +197,9 @@ class CursecatcherTest extends BaseCardTest {
                 .isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         assertThat(harness.getGameData().interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)
                 .playerId()).isEqualTo(player2.getId());
-        assertThat(harness.getGameData().stack).hasSize(1);
+        // Cursecatcher's ability stays on the stack above Shock until it finishes resolving (CR 608.2n).
+        assertThat(harness.getGameData().stack).extracting(entry -> entry.getCard().getName())
+                .containsExactly("Shock", "Cursecatcher");
         assertThat(harness.getGameData().stack.getFirst().getCard().getId()).isEqualTo(shock.getId());
         harness.assertLife(player1, 20);
     }
