@@ -909,6 +909,54 @@ class GameActionAvailabilityServiceTest {
         }
 
         @Test
+        @DisplayName("Another player's permanent lists only the abilities any player may activate")
+        void otherPlayersPermanentListsOnlyAnyPlayerAbilities() {
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
+
+            Card card = new Card();
+            card.setName("Glittering Lion");
+            card.setType(CardType.CREATURE);
+            card.addActivatedAbility(new com.github.laxika.magicalvibes.model.ActivatedAbility(
+                    false, "{3}", List.of(), "{3}: Phase out. Any player may activate this ability.")
+                    .withActivatableByAnyPlayer());
+            card.addActivatedAbility(new com.github.laxika.magicalvibes.model.ActivatedAbility(
+                    false, "{1}", List.of(), "{1}: controller-only ability"));
+            Permanent lion = new Permanent(card);
+            gd.playerBattlefields.get(player2Id).add(lion);
+            gd.playerManaPools.get(player1Id).add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS, 3);
+
+            assertThat(svc.getPotentialPayableAbilityIndices(gd, player1Id))
+                    .containsExactly(java.util.Map.entry(lion.getId(), List.of(0)));
+        }
+
+        @Test
+        @DisplayName("An ability only its owner may activate is listed on another player's permanent only for its owner")
+        void ownerOnlyAbilityListedOnlyForOwner() {
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
+            gd.playerManaPools.get(player1Id).add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS, 1);
+
+            Permanent keptByOwner = ownerOnlyRelic(player2Id);
+            gd.playerBattlefields.get(player2Id).add(keptByOwner);
+            assertThat(svc.getPotentialPayableAbilityIndices(gd, player1Id)).isEmpty();
+
+            gd.playerBattlefields.get(player2Id).remove(keptByOwner);
+            Permanent stolen = ownerOnlyRelic(player1Id);
+            gd.playerBattlefields.get(player2Id).add(stolen);
+            assertThat(svc.getPotentialPayableAbilityIndices(gd, player1Id))
+                    .containsExactly(java.util.Map.entry(stolen.getId(), List.of(0)));
+        }
+
+        private Permanent ownerOnlyRelic(UUID ownerId) {
+            Card card = new Card();
+            card.setName("Relic");
+            card.setType(CardType.ARTIFACT);
+            card.setOwnerId(ownerId);
+            card.addActivatedAbility(new com.github.laxika.magicalvibes.model.ActivatedAbility(
+                    false, "{1}", List.of(), "{1}: owner-only ability").withActivatableOnlyByOwner());
+            return new Permanent(card);
+        }
+
+        @Test
         @DisplayName("Empty for a player who does not hold priority")
         void emptyWithoutPriority() {
             when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player2Id);

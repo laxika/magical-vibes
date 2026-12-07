@@ -9,31 +9,6 @@ Remove an entry once the feature has landed and its tests pass.
 
 ---
 
-## 69. The frontend can't activate an "any player may activate" ability on another player's permanent
-
-**Status:** open (backend done 2026-10-30) · **Found:** 2026-10-28, F-card test batch
-
-**What the rules require.** Flailing Soldier and similar permanents (Oona's Prowler and others flagged
-`ActivatedAbility.isActivatableByAnyPlayer()`) let any player activate the ability. The backend now accepts an
-optional `sourcePermanentId` on `ActivateAbilityRequest` (resolved through `GameService.activateAbility`'s
-source-ID overload), so the index ambiguity is gone server-side; the harness uses `activateAbilityOfPermanent`.
-The Angular app still only offers activations on the player's own battlefield (`targeting-choice.service.ts`
-reads `myBattlefieldFn()`), and the permanent view doesn't expose `activatableByAnyPlayer`.
-
-**Why it's large.** The permanent view needs the flag, opponent permanents need click handling and an
-ability menu, and the request has to carry `sourcePermanentId`.
-
-**Prompt to start it:**
-
-```
-In magical-vibes, let the Angular frontend activate "any player may activate" abilities (ActivatedAbility
-.isActivatableByAnyPlayer()) on permanents the player doesn't control: expose the flag in the permanent view,
-offer those abilities when clicking an opponent's permanent, and send ActivateAbilityRequest.sourcePermanentId.
-Read agent-docs/ARCHITECTURE.md first (view immutability, networking).
-```
-
----
-
 ## 70. Snowfall's "may add" mana needs an optional choice inside a triggered mana ability
 
 **Status:** open · **Found:** 2026-10-30, O/P mixed card-test batch

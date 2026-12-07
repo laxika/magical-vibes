@@ -1439,7 +1439,7 @@ export class GameComponent implements OnInit, OnDestroy {
     if (mine) {
       this.onMyBattlefieldCardClick(ip.originalIndex, event);
     } else {
-      this.onOpponentBattlefieldCardClick(ip.originalIndex);
+      this.onOpponentBattlefieldCardClick(ip.originalIndex, event);
     }
   }
 
@@ -1546,7 +1546,7 @@ export class GameComponent implements OnInit, OnDestroy {
     }
   }
 
-  onOpponentBattlefieldCardClick(index: number): void {
+  onOpponentBattlefieldCardClick(index: number, event?: MouseEvent): void {
     const perm = this.opponentBattlefield[index];
     if (this.clickResolver.tryResolveClick(perm, this.attackingCreatureFilter)) return;
     if (this.declaringBlockers()) {
@@ -1555,8 +1555,16 @@ export class GameComponent implements OnInit, OnDestroy {
       } else {
         this.assignBlock(index);
       }
-    } else if (this.declaringAttackers() && this.isAttackerSelectionSide(false)) {
-      this.toggleAttacker(index);
+    } else if (this.declaringAttackers()) {
+      if (this.isAttackerSelectionSide(false)) {
+        this.toggleAttacker(index);
+      }
+    } else {
+      // "Any player may activate this ability" (Flailing Soldier, Oona's Prowler)
+      this.choice.targeting.activateOpponentPermanentAbility(index);
+      if (this.choice.targeting.choosingAbility) {
+        event?.stopPropagation();
+      }
     }
   }
 

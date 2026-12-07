@@ -156,6 +156,8 @@ export interface ActivatedAbilityView {
   modalChoicesRequired?: number;
   modalChoicesMax?: number;
   modalOptions?: ModalOptionView[] | null;
+  /** "Any player may activate this ability": offered on permanents the player doesn't control. */
+  activatableByAnyPlayer?: boolean;
 }
 
 export interface Card {

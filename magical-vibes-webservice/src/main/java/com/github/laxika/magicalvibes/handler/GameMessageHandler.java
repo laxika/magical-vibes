@@ -953,6 +953,25 @@ public class GameMessageHandler implements MessageHandler {
                             gameData, card, player.getId(),
                             request.alreadySelectedIds() != null ? request.alreadySelectedIds() : java.util.List.of(),
                             request.xValue(), request.kicked());
+                } else if (request.sourcePermanentId() != null && request.abilityIndex() != null) {
+                    // Activated ability of a permanent named by ID, possibly another player's
+                    com.github.laxika.magicalvibes.model.Permanent permanent = gameService.findReachableAbilitySource(
+                            gameData, player, request.sourcePermanentId(), request.abilityIndex());
+                    java.util.List<com.github.laxika.magicalvibes.model.ActivatedAbility> abilities = gameService.getEffectiveActivatedAbilities(gameData, permanent);
+                    if (request.abilityIndex() < 0 || request.abilityIndex() >= abilities.size()) {
+                        handleError(connection, "Invalid ability index");
+                        return;
+                    }
+                    int sourceIndex = gameData.playerBattlefields.values().stream()
+                            .mapToInt(battlefield -> battlefield.indexOf(permanent))
+                            .filter(index -> index >= 0)
+                            .findFirst()
+                            .orElse(-1);
+                    response = validTargetService.computeValidTargetsForAbility(
+                            gameData, permanent.getCard(), abilities.get(request.abilityIndex()), player.getId(),
+                            sourceIndex,
+                            request.alreadySelectedIds() != null ? request.alreadySelectedIds() : java.util.List.of(),
+                            request.xValue());
                 } else if (request.permanentIndex() != null && request.abilityIndex() != null) {
                     // Activated ability
                     java.util.List<com.github.laxika.magicalvibes.model.Permanent> battlefield = gameData.playerBattlefields.get(player.getId());

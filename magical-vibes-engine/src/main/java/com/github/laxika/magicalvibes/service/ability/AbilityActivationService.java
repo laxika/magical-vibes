@@ -1201,14 +1201,25 @@ public class AbilityActivationService {
      * player cannot be shadowed by the activator's own permanent at the same battlefield index.
      */
     public void activateAbility(GameData gameData, Player player, Permanent source, Integer abilityIndex, Integer xValue, UUID targetId, Zone targetZone, List<UUID> targetIds, Map<UUID, Integer> damageAssignments) {
-        if (!player.getId().equals(gameQueryService.findPermanentController(gameData, source.getId()))) {
-            List<ActivatedAbility> abilities = getEffectiveActivatedAbilities(gameData, source);
-            int idx = abilityIndex != null ? abilityIndex : 0;
-            if (idx < 0 || idx >= abilities.size() || !abilities.get(idx).isActivatableByAnyPlayer()) {
-                throw new IllegalStateException("You cannot activate that ability");
-            }
-        }
+        requireReachableAbility(gameData, player.getId(), source, abilityIndex);
         activateAbilityInternal(gameData, player, -1, abilityIndex, xValue, targetId, targetZone, null, null, targetIds, damageAssignments, source, null);
+    }
+
+    /**
+     * Throws unless {@code playerId} can reach the ability at {@code abilityIndex} of {@code source}: every ability
+     * of a source the player controls, and on any other permanent only one flagged
+     * {@link ActivatedAbility#isActivatableByAnyPlayer()}. Narrower restrictions on who may activate it (owner only,
+     * opponents only) are checked by the activation itself.
+     */
+    public void requireReachableAbility(GameData gameData, UUID playerId, Permanent source, Integer abilityIndex) {
+        if (playerId.equals(gameQueryService.findPermanentController(gameData, source.getId()))) {
+            return;
+        }
+        List<ActivatedAbility> abilities = getEffectiveActivatedAbilities(gameData, source);
+        int idx = abilityIndex != null ? abilityIndex : 0;
+        if (idx < 0 || idx >= abilities.size() || !abilities.get(idx).isActivatableByAnyPlayer()) {
+            throw new IllegalStateException("You cannot activate that ability");
+        }
     }
 
     /** Activates an activated ability belonging to one of the activating player's emblems. */

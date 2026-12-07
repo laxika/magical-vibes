@@ -2675,6 +2675,23 @@ public class GameService {
         }
     }
 
+    /**
+     * The battlefield permanent {@code player} names by ID as the source of the ability at {@code abilityIndex}:
+     * one they control, or another player's whose ability there any player may activate. Read-only; throws when
+     * there is no such permanent or the player can't reach that ability.
+     */
+    public Permanent findReachableAbilitySource(GameData gameData, Player player, UUID permanentId,
+                                                Integer abilityIndex) {
+        synchronized (gameData) {
+            Permanent source = gameQueryService.findPermanentById(gameData, permanentId);
+            if (source == null) {
+                throw new IllegalStateException("Invalid permanent");
+            }
+            abilityActivationService.requireReachableAbility(gameData, player.getId(), source, abilityIndex);
+            return source;
+        }
+    }
+
     /** The graveyard activated abilities a card in the given owner's graveyard currently offers. */
     public List<ActivatedAbility> getEffectiveGraveyardAbilities(GameData gameData, Card card, UUID ownerId) {
         synchronized (gameData) {

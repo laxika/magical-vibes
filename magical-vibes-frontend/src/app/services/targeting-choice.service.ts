@@ -44,7 +44,9 @@ export class TargetingChoiceService {
     // Ability picker
     this.choosingAbility = false;
     this.abilityChoicePermanentIndex = -1;
+    this.abilityChoiceSourceId = null;
     this.abilityChoices = [];
+    this.abilitySourceId = null;
     // X cost
     this.choosingXValue = false;
     this.xValueCardIndex = -1;
@@ -272,7 +274,16 @@ export class TargetingChoiceService {
   // --- Ability picker state ---
   choosingAbility = false;
   abilityChoicePermanentIndex = -1;
+  /** ID of the other player's permanent the picker is open on, or null when it is open on one of
+      the player's own (then abilityChoicePermanentIndex indexes their battlefield). */
+  abilityChoiceSourceId: string | null = null;
   abilityChoices: { ability: ActivatedAbilityView; index: number; usable: boolean }[] = [];
+
+  /** ID of the other player's permanent whose "any player may activate" ability the activation in
+      progress (mode, X, or target choice) belongs to, or null when its source is one of the player's
+      own permanents. Set as such an activation starts; every message it sends names its source by
+      this ID, since its permanentIndex indexes the opponent's battlefield, not the player's. */
+  private abilitySourceId: string | null = null;
 
   // --- X cost prompt state ---
   choosingXValue = false;
@@ -666,6 +677,9 @@ export class TargetingChoiceService {
     };
     if (graveyardCardIndex != null) {
       msg.graveyardCardIndex = graveyardCardIndex;
+    }
+    if (permanentIndex != null && this.abilitySourceId) {
+      msg.sourcePermanentId = this.abilitySourceId;
     }
     if (xValue != null) {
       msg.xValue = xValue;
@@ -2015,7 +2029,10 @@ export class TargetingChoiceService {
 
   /** Sends an ACTIVATE_ABILITY message, or holds it back in payment mode when its mana
       cost isn't covered by the current pool (mirroring sendPlayCardMessage for casts). */
-  private sendActivateAbilityMessage(msg: any): void {
+  private sendActivateAbilityMessage(msg: any, sourceId: string | null = this.abilitySourceId): void {
+    if (sourceId) {
+      msg = { ...msg, sourcePermanentId: sourceId };
+    }
     // Read the intent before the call below can start a payment of its own, so a mana ability
     // activated to pay for something is tagged with what it is paying for — not with itself.
     const intent = this.paymentIntent();
@@ -2029,7 +2046,9 @@ export class TargetingChoiceService {
     // Never stack a second payment on one already in progress — while paying, clicks are
     // restricted to strictly affordable mana production, so this is just a safety net.
     if (this.payingForCast || this.payingForAbility) return false;
-    const perm = this.myBattlefieldFn()[msg.permanentIndex];
+    const perm = msg.sourcePermanentId
+      ? this.opponentBattlefieldFn().find(p => p.id === msg.sourcePermanentId)
+      : this.myBattlefieldFn()[msg.permanentIndex];
     const ability = perm?.card.activatedAbilities?.[msg.abilityIndex];
     // Loyalty and tap/sacrifice-only costs have no mana component to pay for.
     if (!perm || !ability?.manaCost) return false;
@@ -2153,7 +2172,10 @@ export class TargetingChoiceService {
       }
       return;
     }
-    const index = this.myBattlefieldFn().findIndex(p => p.id === this.pendingActivationPermanentId);
+    // A source named by ID is looked up on the opponent's battlefield; the server goes by the ID.
+    const sourceBattlefield = this.pendingActivationMessage?.sourcePermanentId
+      ? this.opponentBattlefieldFn() : this.myBattlefieldFn();
+    const index = sourceBattlefield.findIndex(p => p.id === this.pendingActivationPermanentId);
     if (!g || index < 0 || this.priorityMovedOn) {
       this.clearAbilityPayment();
       return;
@@ -2249,7 +2271,7 @@ export class TargetingChoiceService {
     }
 
     if (this.targetingForAbility) {
-      const perm = this.myBattlefieldFn()[this.xValueCardIndex];
+      const perm = this.abilitySource(this.xValueCardIndex);
       const ability = perm?.card.activatedAbilities[this.targetingAbilityIndex];
       if (ability?.needsTarget) {
         // Store X value and request valid targets from backend
@@ -3455,30 +3477,66 @@ export class TargetingChoiceService {
     if (g && this.canTapPermanent(index)) {
       const perm = this.myBattlefieldFn()[index];
       if (!perm) return;
-
-      const abilities = perm.card.activatedAbilities;
-
-      // While paying for a held-back cast/activation only mana production is actionable —
-      // starting another non-mana activation would clobber the held message.
-      const paying = this.payingForCast || this.payingForAbility;
-
-      // Filter to usable abilities
-      const usable = abilities.filter(a => this.abilityUsableNow(perm, a, paying));
-      if (usable.length === 0) {
-        return;
-      }
-
-      if (usable.length === 1) {
-        // Single usable ability — activate directly
-        const abilityIndex = abilities.indexOf(usable[0]);
-        this.activateAbilityAtIndex(index, abilityIndex, perm);
-      } else {
-        // Multiple options — show picker
-        this.choosingAbility = true;
-        this.abilityChoicePermanentIndex = index;
-        this.abilityChoices = abilities.map((a, i) => ({ ability: a, index: i, usable: this.abilityUsableNow(perm, a, paying) }));
-      }
+      this.offerAbilities(index, perm, () => true);
     }
+  }
+
+  /** Clicking another player's permanent: offers its abilities that any player may activate. */
+  activateOpponentPermanentAbility(index: number): void {
+    if (!this.canActivateOpponentPermanent(index)) return;
+    const perm = this.opponentBattlefieldFn()[index];
+    if (!perm) return;
+    this.offerAbilities(index, perm, a => !!a.activatableByAnyPlayer);
+  }
+
+  /** Whether another player's permanent has an ability the player may activate right now. */
+  canActivateOpponentPermanent(index: number): boolean {
+    const perm = this.opponentBattlefieldFn()[index];
+    return perm != null && this.canActivateAbilityOf(perm, a => !!a.activatableByAnyPlayer);
+  }
+
+  /** Activates the one usable ability of {@code perm} that {@code offered} admits, or opens the
+      picker when there are several. {@code index} is the permanent's index on its controller's
+      battlefield as the client shows it. */
+  private offerAbilities(index: number, perm: Permanent, offered: (a: ActivatedAbilityView) => boolean): void {
+    const abilities = perm.card.activatedAbilities;
+
+    // While paying for a held-back cast/activation only mana production is actionable —
+    // starting another non-mana activation would clobber the held message.
+    const paying = this.payingForCast || this.payingForAbility;
+
+    // Filter to usable abilities
+    const usable = abilities.filter(a => offered(a) && this.abilityUsableNow(perm, a, paying));
+    if (usable.length === 0) {
+      return;
+    }
+
+    if (usable.length === 1) {
+      // Single usable ability — activate directly
+      const abilityIndex = abilities.indexOf(usable[0]);
+      this.activateAbilityAtIndex(index, abilityIndex, perm);
+    } else {
+      // Multiple options — show picker
+      this.choosingAbility = true;
+      this.abilityChoicePermanentIndex = index;
+      this.abilityChoiceSourceId = this.isOwnPermanent(perm) ? null : perm.id;
+      this.abilityChoices = abilities
+        .map((a, i) => ({ ability: a, index: i, usable: this.abilityUsableNow(perm, a, paying) }))
+        .filter(choice => offered(choice.ability));
+    }
+  }
+
+  private isOwnPermanent(perm: Permanent): boolean {
+    return this.myBattlefieldFn().some(p => p.id === perm.id);
+  }
+
+  /** The source of the activation in progress: the other player's permanent it names by ID, or
+      the player's own permanent at {@code permanentIndex}. */
+  private abilitySource(permanentIndex: number): Permanent | undefined {
+    if (this.abilitySourceId) {
+      return this.opponentBattlefieldFn().find(p => p.id === this.abilitySourceId);
+    }
+    return this.myBattlefieldFn()[permanentIndex];
   }
 
   /** Whether the ability is a legal click right now: any usable ability normally, but only
@@ -3600,6 +3658,12 @@ export class TargetingChoiceService {
 
   activateAbilityAtIndex(permanentIndex: number, abilityIndex: number, perm: Permanent): void {
     const ability = perm.card.activatedAbilities[abilityIndex];
+    const sourceId = this.isOwnPermanent(perm) ? null : perm.id;
+    // Every branch that returns below waits for a choice (mode, X, target) and owns the activation
+    // source from here on. Only the immediate send at the end leaves it alone: a mana ability
+    // tapped in the middle of another activation's choice must not redirect that activation.
+    const previousSourceId = this.abilitySourceId;
+    this.abilitySourceId = sourceId;
 
     if ((ability.modalChoicesRequired ?? 0) > 0 && (ability.modalOptions?.length ?? 0) > 0) {
       this.choosingMode = true;
@@ -3705,20 +3769,24 @@ export class TargetingChoiceService {
     }
 
     // No target or X needed — send immediately (or enter payment mode if unaffordable)
+    this.abilitySourceId = previousSourceId;
     this.sendActivateAbilityMessage({
       type: MessageType.ACTIVATE_ABILITY,
       permanentIndex,
       abilityIndex
-    });
+    }, sourceId);
   }
 
   chooseAbility(choice: { ability: ActivatedAbilityView; index: number; usable: boolean }): void {
     if (!choice.usable) return;
-    const perm = this.myBattlefieldFn()[this.abilityChoicePermanentIndex];
+    const perm = this.abilityChoiceSourceId
+      ? this.opponentBattlefieldFn().find(p => p.id === this.abilityChoiceSourceId)
+      : this.myBattlefieldFn()[this.abilityChoicePermanentIndex];
     if (!perm) return;
     this.activateAbilityAtIndex(this.abilityChoicePermanentIndex, choice.index, perm);
     this.choosingAbility = false;
     this.abilityChoicePermanentIndex = -1;
+    this.abilityChoiceSourceId = null;
     this.abilityChoices = [];
   }
 
@@ -3727,12 +3795,18 @@ export class TargetingChoiceService {
     this.pendingHandOwnerId = null;
     this.choosingAbility = false;
     this.abilityChoicePermanentIndex = -1;
+    this.abilityChoiceSourceId = null;
     this.abilityChoices = [];
   }
 
   canTapPermanent(index: number): boolean {
     const perm = this.myBattlefieldFn()[index];
-    if (perm == null || !this.hasPriority) return false;
+    return perm != null && this.canActivateAbilityOf(perm, () => true);
+  }
+
+  /** Whether {@code perm} has an ability {@code offered} admits that the player can use now. */
+  private canActivateAbilityOf(perm: Permanent, offered: (a: ActivatedAbilityView) => boolean): boolean {
+    if (!this.hasPriority) return false;
     // Mid-targeting: the player must lock in a target before they can tap mana.
     if (this.selectingCastTarget) return false;
     // The held activation's own {T} cost: tapping the source for mana would break the
@@ -3742,6 +3816,6 @@ export class TargetingChoiceService {
     const abilities = perm.card.activatedAbilities;
     // Check if any activated ability can be used right now, mana abilities included
     const paying = this.payingForCast || this.payingForAbility;
-    return abilities.some(a => this.abilityUsableNow(perm, a, paying));
+    return abilities.some(a => offered(a) && this.abilityUsableNow(perm, a, paying));
   }
 }

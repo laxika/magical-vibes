@@ -261,3 +261,19 @@ resolves. With two players the one opponent is the chooser and every opponent's 
 "controlled by the chooser" target restriction checked at activation and on resolution. Test: in a three-player game,
 Preacher's controller chooses the second opponent, who is offered only their own creatures; if control of the chosen
 creature passes to the other opponent before resolution, Preacher's ability does nothing.
+
+## 19. "Any player may activate" abilities are offered only on the one opponent's battlefield
+
+**Found:** 2026-12-07, missing-features-to-do.md entry 69 (frontend activation of `isActivatableByAnyPlayer()`
+abilities)
+
+**Problem.** The client offers an "any player may activate this ability" ability (Flailing Soldier, Oona's Prowler)
+on another player's permanent through `TargetingChoiceService.activateOpponentPermanentAbility`, which reads the single
+`opponentBattlefieldFn()` the game component supplies; a held payment and an in-progress choice look the named source up
+on that battlefield too. The server takes any battlefield (`ActivateAbilityRequest.sourcePermanentId`,
+`ValidTargetsRequest.sourcePermanentId`, and `GameActionAvailabilityService.getPotentialPayableAbilityIndices` lists
+every other player's permanents). With two players the one opponent's battlefield is every other battlefield, so this
+is right.
+
+**Needs.** A battlefield per opponent in the client, and the activation source looked up by ID across all of them.
+Test: in a three-player game, the second opponent's Flailing Soldier is offered, activates, and its held payment fires.

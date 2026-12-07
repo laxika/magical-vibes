@@ -87,6 +87,21 @@ class CardViewFactoryTest {
     }
 
     @Test
+    @DisplayName("Only an ability any player may activate is marked as offered to players who don't control it")
+    void anyPlayerAbilityIsMarkedActivatableByAnyPlayer() {
+        Card card = card("Oona's Prowler", CardType.CREATURE);
+        card.addActivatedAbility(new ActivatedAbility(false, null, List.of(new DrawCardEffect(1)),
+                "Discard a card: Draw a card. Any player may activate this ability.").withActivatableByAnyPlayer());
+        card.addActivatedAbility(new ActivatedAbility(false, "{1}", List.of(new DrawCardEffect(1)),
+                "{1}: Draw a card."));
+
+        CardView view = factory.create(card);
+
+        assertThat(view.activatedAbilities()).extracting(ActivatedAbilityView::activatableByAnyPlayer)
+                .containsExactly(true, false);
+    }
+
+    @Test
     @DisplayName("An ability whose target is chosen at random asks the activating player for no target")
     void randomTargetAbilityAsksForNoTarget() {
         Card card = card("Goblin Test Pilot", CardType.CREATURE);

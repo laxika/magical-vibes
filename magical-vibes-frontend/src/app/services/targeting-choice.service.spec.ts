@@ -598,3 +598,125 @@ describe('TargetingChoiceService delayed trigger payment', () => {
     expect(sent).toEqual([]);
   });
 });
+
+describe('TargetingChoiceService "any player may activate" abilities on another player\'s permanent', () => {
+  const anyPlayer = (overrides: Partial<ActivatedAbilityView> = {}) =>
+    abilityView({ activatableByAnyPlayer: true, ...overrides });
+
+  function makeService(
+    mine: Permanent[],
+    theirs: Permanent[],
+    game: WritableSignal<Game | null>,
+    sent: any[],
+    potentialPayableAbilities: Record<string, number[]> = {},
+  ): TargetingChoiceService {
+    const ws = { currentUser: { userId: ME }, send: (m: any) => sent.push(m) } as unknown as WebsocketService;
+    const service = new TargetingChoiceService(ws);
+    service.init(game, () => mine, () => theirs, () => 0, () => false, () => 0,
+      () => potentialPayableAbilities);
+    return service;
+  }
+
+  it('activates the ability naming the other player\'s permanent by ID', () => {
+    const soldier = abilitySource('soldier', [anyPlayer({ manaCost: '{W}' })]);
+    const sent: any[] = [];
+    const service = makeService([abilitySource('mine', [abilityView({ manaCost: null })])],
+      [land('their-forest'), soldier], signal(gameWithPool({ W: 1 })), sent);
+
+    expect(service.canActivateOpponentPermanent(1)).toBe(true);
+    service.activateOpponentPermanentAbility(1);
+
+    expect(sent).toEqual([{ type: MessageType.ACTIVATE_ABILITY, permanentIndex: 1, abilityIndex: 0,
+      sourcePermanentId: 'soldier' }]);
+  });
+
+  it('offers nothing on another player\'s permanent whose abilities only its controller may activate', () => {
+    const sent: any[] = [];
+    const service = makeService([], [abilitySource('theirs', [abilityView({ manaCost: null })])],
+      signal(gameWithPool({})), sent);
+
+    expect(service.canActivateOpponentPermanent(0)).toBe(false);
+    service.activateOpponentPermanentAbility(0);
+
+    expect(sent).toEqual([]);
+  });
+
+  it('lists only the abilities any player may activate in the picker, keeping their indices', () => {
+    const soldier = abilitySource('soldier', [
+      abilityView({ manaCost: null, description: 'controller only' }),
+      anyPlayer({ manaCost: null, description: 'boost' }),
+      anyPlayer({ manaCost: null, description: 'shrink' }),
+    ]);
+    const sent: any[] = [];
+    const service = makeService([], [soldier], signal(gameWithPool({})), sent);
+
+    service.activateOpponentPermanentAbility(0);
+
+    expect(service.choosingAbility).toBe(true);
+    expect(service.abilityChoiceSourceId).toBe('soldier');
+    expect(service.abilityChoices.map(c => c.index)).toEqual([1, 2]);
+
+    service.chooseAbility(service.abilityChoices[1]);
+
+    expect(sent).toEqual([{ type: MessageType.ACTIVATE_ABILITY, permanentIndex: 0, abilityIndex: 2,
+      sourcePermanentId: 'soldier' }]);
+    expect(service.abilityChoiceSourceId).toBeNull();
+  });
+
+  it('names the source by ID when asking for targets and when activating with the chosen one', () => {
+    const prowler = abilitySource('prowler', [anyPlayer({ manaCost: null, needsTarget: true })]);
+    const sent: any[] = [];
+    const service = makeService([abilitySource('mine', [])], [prowler], signal(gameWithPool({})), sent);
+
+    service.activateOpponentPermanentAbility(0);
+
+    expect(sent.length).toBe(1);
+    expect(sent[0].type).toBe(MessageType.VALID_TARGETS_REQUEST);
+    expect(sent[0].sourcePermanentId).toBe('prowler');
+
+    service.handleValidTargetsResponse({ validPermanentIds: ['mine'], validPlayerIds: [], minTargets: 1,
+      maxTargets: 1, prompt: 'Choose a target' } as unknown as ValidTargetsResponse);
+    service.selectTarget('mine');
+
+    expect(sent[1]).toEqual({ type: MessageType.ACTIVATE_ABILITY, permanentIndex: 0, abilityIndex: 0,
+      targetId: 'mine', sourcePermanentId: 'prowler' });
+  });
+
+  it('keeps an X choice on the other player\'s permanent when a land is tapped for mana meanwhile', () => {
+    const source = abilitySource('theirs', [anyPlayer({ manaCost: '{X}' })]);
+    const sent: any[] = [];
+    const service = makeService([land('forest')], [source], signal(gameWithPool({ G: 1 })), sent);
+
+    service.activateOpponentPermanentAbility(0);
+    expect(service.choosingXValue).toBe(true);
+
+    service.tapPermanent(0);
+    expect(sent[0].sourcePermanentId).toBeUndefined();
+
+    service.xValueInput = 1;
+    service.confirmXValue();
+
+    expect(sent[1]).toEqual({ type: MessageType.ACTIVATE_ABILITY, permanentIndex: 0, abilityIndex: 0,
+      xValue: 1, sourcePermanentId: 'theirs' });
+  });
+
+  it('holds an unaffordable activation and fires it with its source ID once paid', () => {
+    const soldier = abilitySource('soldier', [anyPlayer({ manaCost: '{W}' })]);
+    const game = signal<Game | null>(gameWithPool({}));
+    const sent: any[] = [];
+    const service = makeService([land('plains')], [soldier], game, sent, { soldier: [0] });
+
+    service.activateOpponentPermanentAbility(0);
+
+    expect(service.payingForAbility).toBe(true);
+    expect(service.pendingActivationPermanentId).toBe('soldier');
+    expect(sent).toEqual([]);
+
+    game.set(gameWithPool({ W: 1 }));
+    service.onGameStateUpdate();
+
+    expect(sent).toEqual([{ type: MessageType.ACTIVATE_ABILITY, permanentIndex: 0, abilityIndex: 0,
+      sourcePermanentId: 'soldier' }]);
+    expect(service.payingForAbility).toBe(false);
+  });
+});

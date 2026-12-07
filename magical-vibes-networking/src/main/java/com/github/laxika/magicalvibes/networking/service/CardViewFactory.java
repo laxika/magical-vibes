@@ -550,6 +550,7 @@ public class CardViewFactory {
                 ability.getMinimumXValue(),
                 modalEffect != null ? modalEffect.choicesRequired() : 0,
                 modalEffect != null ? modalEffect.choicesMax() : 0,
-                modalOptions);
+                modalOptions,
+                ability.isActivatableByAnyPlayer());
     }
 }

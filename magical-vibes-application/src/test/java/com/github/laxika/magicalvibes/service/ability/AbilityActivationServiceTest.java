@@ -86,6 +86,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -1769,6 +1770,70 @@ class AbilityActivationServiceTest {
     // =========================================================================
     // canActivateAbility (pure legality query)
     // =========================================================================
+
+    @Nested
+    @DisplayName("requireReachableAbility")
+    class RequireReachableAbility {
+
+        private Permanent permanentWithAbilities(UUID controllerId, ActivatedAbility... abilities) {
+            Card card = createCreatureCard("Flailing Soldier", 2, 2);
+            for (ActivatedAbility ability : abilities) {
+                card.addActivatedAbility(ability);
+            }
+            Permanent permanent = addReadyPermanent(controllerId, card);
+            lenient().when(gameQueryService.findPermanentController(gameData, permanent.getId()))
+                    .thenReturn(controllerId);
+            lenient().when(gameQueryService.computeStaticBonus(gameData, permanent)).thenReturn(EMPTY_BONUS);
+            return permanent;
+        }
+
+        @Test
+        @DisplayName("Every ability of a permanent the player controls is reachable")
+        void controllerReachesEveryAbility() {
+            Permanent permanent = permanentWithAbilities(player1Id,
+                    new ActivatedAbility(false, "{1}", List.of(), "{1}: controller-only ability"));
+
+            assertThatCode(() -> service.requireReachableAbility(gameData, player1Id, permanent, 0))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("Another player reaches an ability any player may activate")
+        void otherPlayerReachesAnyPlayerAbility() {
+            Permanent permanent = permanentWithAbilities(player1Id,
+                    new ActivatedAbility(false, "{1}", List.of(), "{1}: controller-only ability"),
+                    new ActivatedAbility(false, "{W}", List.of(), "{W}: Any player may activate this ability.")
+                            .withActivatableByAnyPlayer());
+
+            assertThatCode(() -> service.requireReachableAbility(gameData, player2Id, permanent, 1))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("Another player can't reach an ability only its controller may activate")
+        void otherPlayerCantReachControllerOnlyAbility() {
+            Permanent permanent = permanentWithAbilities(player1Id,
+                    new ActivatedAbility(false, "{1}", List.of(), "{1}: controller-only ability"),
+                    new ActivatedAbility(false, "{W}", List.of(), "{W}: Any player may activate this ability.")
+                            .withActivatableByAnyPlayer());
+
+            assertThatThrownBy(() -> service.requireReachableAbility(gameData, player2Id, permanent, 0))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("You cannot activate that ability");
+        }
+
+        @Test
+        @DisplayName("Another player can't name an ability index the permanent doesn't have")
+        void otherPlayerCantReachMissingAbility() {
+            Permanent permanent = permanentWithAbilities(player1Id,
+                    new ActivatedAbility(false, "{W}", List.of(), "{W}: Any player may activate this ability.")
+                            .withActivatableByAnyPlayer());
+
+            assertThatThrownBy(() -> service.requireReachableAbility(gameData, player2Id, permanent, 1))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("You cannot activate that ability");
+        }
+    }
 
     @Nested
     @DisplayName("canActivateAbility")

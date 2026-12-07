@@ -203,7 +203,9 @@ public class GameActionAvailabilityService {
      * priced at 0 like the card list does. For a {T}-cost ability the source's own mana production
      * is excluded, since it can't be tapped both for mana and for the ability's tap cost. The full
      * pool and those without a source share one {@link PotentialManaService.SourceChecks}: nothing
-     * changes between the builds, so each source is judged once rather than once per pool.
+     * changes between the builds, so each source is judged once rather than once per pool. Other
+     * players' permanents are listed with only the abilities the player may activate on them
+     * ("any player may activate this ability"), keyed by permanent ID like the player's own.
      */
     public Map<UUID, List<Integer>> getPotentialPayableAbilityIndices(GameData gameData, UUID playerId) {
         // Same gating as getPotentialPlayableCardIndices — skip the virtual-pool build for the
@@ -212,8 +214,17 @@ public class GameActionAvailabilityService {
                 || !playerId.equals(gameQueryService.getPriorityPlayerId(gameData))) {
             return Map.of();
         }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null || battlefield.isEmpty()) {
+        List<Permanent> candidates = new ArrayList<>();
+        for (Map.Entry<UUID, List<Permanent>> entry : gameData.playerBattlefields.entrySet()) {
+            boolean own = entry.getKey().equals(playerId);
+            for (Permanent perm : entry.getValue()) {
+                if (own || perm.getCard().getActivatedAbilities(Zone.BATTLEFIELD).stream()
+                        .anyMatch(ActivatedAbility::isActivatableByAnyPlayer)) {
+                    candidates.add(perm);
+                }
+            }
+        }
+        if (candidates.isEmpty()) {
             return Map.of();
         }
         PotentialManaService.SourceChecks sourceChecks = new PotentialManaService.SourceChecks();
@@ -224,16 +235,21 @@ public class GameActionAvailabilityService {
             fullPool.setAllManaSpendableAsAnyColor(true);
         }
         Map<UUID, List<Integer>> result = new HashMap<>();
-        for (Permanent perm : battlefield) {
+        List<Permanent> ownBattlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
+        for (Permanent perm : candidates) {
             if (perm.isFaceDown()) {
                 continue;
             }
+            boolean own = ownBattlefield.contains(perm);
             List<ActivatedAbility> abilities = perm.getCard().getActivatedAbilities(Zone.BATTLEFIELD);
             List<Integer> payable = new ArrayList<>();
             VirtualManaPool poolWithoutSource = null;
             VirtualManaPool specialActionPool = null;
             for (int i = 0; i < abilities.size(); i++) {
                 ActivatedAbility ability = abilities.get(i);
+                if (!own && !isReachableByNonController(gameData, playerId, perm, ability)) {
+                    continue;
+                }
                 if (castingPermissionService.isSplitSecondActive(gameData)
                         && !com.github.laxika.magicalvibes.service.ability.AbilityActivationService.isManaAbility(ability)) {
                     continue;
@@ -309,6 +325,27 @@ public class GameActionAvailabilityService {
             }
         }
         return result;
+    }
+
+    /**
+     * Whether {@code playerId}, who doesn't control {@code source}, may activate {@code ability}: one any player may
+     * activate, unless it is further limited to the source's owner or to the player who granted it. The limit to
+     * the enchanted permanent's controller is applied with the ability's cost.
+     */
+    private boolean isReachableByNonController(GameData gameData, UUID playerId, Permanent source,
+                                               ActivatedAbility ability) {
+        if (!ability.isActivatableByAnyPlayer()) {
+            return false;
+        }
+        if (ability.isActivatableOnlyByGrantingPlayer() && !playerId.equals(ability.getGrantingPlayerId())) {
+            return false;
+        }
+        if (!ability.isActivatableOnlyByOwner()) {
+            return true;
+        }
+        UUID ownerId = source.getCard().getOwnerId() != null
+                ? source.getCard().getOwnerId() : gameData.stolenCreatures.get(source.getId());
+        return playerId.equals(ownerId);
     }
 
     private String effectiveAbilityManaCost(GameData gameData, UUID playerId, Permanent source,
