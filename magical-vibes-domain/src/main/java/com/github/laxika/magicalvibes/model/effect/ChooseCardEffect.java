@@ -57,10 +57,13 @@ import java.util.Objects;
  *                    the chosen cards' powers, as they are in the graveyard, may add up to, worked out as the step
  *                    resolves ({@link #withTotalPowerAtMost}); {@code null} for no cap. Only of one player's single
  *                    choice among graveyard cards
+ * @param revealed    "you may reveal a creature card from among them": the chosen cards, in a library or a hand only
+ *                    their chooser saw, are revealed to every player (CR 701.20a) as they are chosen, and the step
+ *                    also records them as {@code StepKind.REVEAL} ({@link #revealing}). Only of one player's choice
  */
 public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
                                boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
-                               boolean fromEach, Choosers choosers, DynamicAmount maxTotalPower)
+                               boolean fromEach, Choosers choosers, DynamicAmount maxTotalPower, boolean revealed)
         implements CardEffect {
 
     /**
@@ -140,6 +143,18 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
         if (maxTotalPower != null && (chooser == null || !each.isEmpty() || fromEach || choosers != null)) {
             throw new IllegalArgumentException("A total power cap is of one player's single choice");
         }
+        if (revealed && (chooser == null || choosers != null || !cards.inHiddenZone())) {
+            throw new IllegalArgumentException("A reveal is of one player's choice among cards only they saw: "
+                    + cards);
+        }
+    }
+
+    /** A choice that reveals nothing. */
+    public ChooseCardEffect(CardSubject cards, String label, boolean alwaysAsked, DynamicAmount count,
+                            boolean upTo, List<Each> each, PlayerSubject chooser, boolean offeredOnce,
+                            boolean fromEach, Choosers choosers, DynamicAmount maxTotalPower) {
+        this(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach, choosers, maxTotalPower,
+                false);
     }
 
     /** A choice with no total power cap. */
@@ -156,7 +171,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
      */
     public ChooseCardEffect withTotalPowerAtMost(DynamicAmount max) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
-                choosers, Objects.requireNonNull(max, "max"));
+                choosers, Objects.requireNonNull(max, "max"), revealed);
     }
 
     /** One player's choice, or one from each owner's cards ({@link #fromEachOwner}). */
@@ -226,7 +241,7 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
     /** This choice, not offering a card again once it is chosen for one of the qualities. */
     public ChooseCardEffect offeringEachOnce() {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, true, fromEach, choosers,
-                maxTotalPower);
+                maxTotalPower, revealed);
     }
 
     /** The controller's choice. */
@@ -243,7 +258,16 @@ public record ChooseCardEffect(CardSubject cards, String label, boolean alwaysAs
     /** "Its controller may put ... from their hand": this choice made by the player {@code player} names. */
     public ChooseCardEffect by(PlayerSubject player) {
         return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, player, offeredOnce, fromEach,
-                choosers, maxTotalPower);
+                choosers, maxTotalPower, revealed);
+    }
+
+    /**
+     * "You may reveal a creature card from among them", "reveal a card from among them": this choice, the chosen
+     * cards revealed to every player as they are chosen.
+     */
+    public ChooseCardEffect revealing() {
+        return new ChooseCardEffect(cards, label, alwaysAsked, count, upTo, each, chooser, offeredOnce, fromEach,
+                choosers, maxTotalPower, true);
     }
 
     /** The player whose cards are chosen among, where that is a target. */

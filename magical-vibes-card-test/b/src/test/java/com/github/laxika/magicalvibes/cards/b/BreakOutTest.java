@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.n.NervousGardener;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.TopiaryPanther;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -13,6 +14,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -21,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class BreakOutTest extends BaseCardTest {
 
     @Test
+    @DisplayName("A revealed creature with mana value 2 or less may enter with haste")
     void putsASelectedLowManaValueCreatureOntoTheBattlefieldWithHaste() {
         Card creature = new NervousGardener();
         List<Card> library = libraryWith(creature);
@@ -41,6 +44,19 @@ class BreakOutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The chosen creature card is revealed")
+    void theChosenCreatureIsRevealed() {
+        Card creature = new TopiaryPanther();
+        castBreakOut(libraryWith(creature));
+
+        chooseCard(creature);
+
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .anyMatch(line -> line.contains("reveals Topiary Panther"));
+    }
+
+    @Test
+    @DisplayName("Declining the battlefield puts the revealed creature into hand")
     void decliningTheBattlefieldChoicePutsTheCreatureIntoHand() {
         Card creature = new NervousGardener();
         List<Card> library = libraryWith(creature);
@@ -59,6 +75,7 @@ class BreakOutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A revealed creature with mana value above 2 goes into hand without a battlefield choice")
     void putsASelectedHighManaValueCreatureIntoHand() {
         Card creature = new TopiaryPanther();
         List<Card> library = libraryWith(creature);
@@ -77,11 +94,12 @@ class BreakOutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Revealing no creature puts every looked-at card back into the library")
     void decliningTheCreatureRevealReturnsAllLookedAtCardsToTheLibrary() {
         List<Card> library = libraryWith(new NervousGardener());
         castBreakOut(library);
 
-        harness.handleCardChosen(player1, -1);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId()))
@@ -90,6 +108,7 @@ class BreakOutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The revealed creature stays out of hand while the battlefield choice is pending")
     void keepsTheRevealedCreatureOutOfHandUntilTheBattlefieldChoiceIsDeclined() {
         Card creature = new NervousGardener();
         castBreakOut(libraryWith(creature));
@@ -101,6 +120,7 @@ class BreakOutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only the top six are looked at and the rest go under the untouched library")
     void onlyLooksAtSixCardsAndBottomsTheRestAfterTheUntouchedLibrary() {
         Card creature = new NervousGardener();
         Card seventh = new TopiaryPanther();
@@ -111,9 +131,9 @@ class BreakOutTest extends BaseCardTest {
         library.add(eighth);
         castBreakOut(library);
 
-        PendingInteraction.LibrarySearch search = gd.interaction
-                .activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.params().cards()).containsExactly(creature);
+        PendingInteraction.MultiGraveyardChoice choice = gd.interaction
+                .activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(creature.getId());
         chooseCard(creature);
         harness.handleMayAbilityChosen(player1, true);
 
@@ -124,6 +144,7 @@ class BreakOutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Resolves with fewer than six cards in the library")
     void resolvesWithFewerThanSixCards() {
         Card creature = new NervousGardener();
         castBreakOut(List.of(creature));
@@ -137,6 +158,7 @@ class BreakOutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Resolves without a choice when no creature card is among them")
     void resolvesWithoutAChoiceWhenNoCreatureIsFound() {
         List<Card> library = List.of(new Shock(), new Shock(), new Shock());
         castBreakOut(library);
@@ -148,6 +170,7 @@ class BreakOutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Resolves with an empty library")
     void resolvesWithAnEmptyLibrary() {
         castBreakOut(List.of());
 
@@ -157,6 +180,7 @@ class BreakOutTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The granted haste ends with the turn")
     void grantedHasteExpiresAfterTheTurn() {
         Card creature = new NervousGardener();
         castBreakOut(libraryWith(creature));
@@ -183,9 +207,7 @@ class BreakOutTest extends BaseCardTest {
     }
 
     private void chooseCard(Card card) {
-        PendingInteraction.LibrarySearch search = gd.interaction
-                .activeInteraction(PendingInteraction.LibrarySearch.class);
-        harness.handleCardChosen(player1, search.params().cards().indexOf(card));
+        harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
     }
 
     private Permanent findPermanentByCardId(UUID cardId) {

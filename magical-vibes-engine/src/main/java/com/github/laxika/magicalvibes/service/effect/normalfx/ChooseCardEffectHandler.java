@@ -15,6 +15,8 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.event.GameEventFact;
+import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -48,6 +50,7 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
     private final AmountEvaluationService amountEvaluationService;
     private final PlayerInputService playerInputService;
     private final GameLogService gameLogService;
+    private final CardRevealService cardRevealService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -244,6 +247,11 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
         entry.recordStep(StepKind.CHOOSE, cardIds.isEmpty() ? StepOutcome.NONE
                 : StepOutcome.ofObjects(cardIds, ownerIds, moved)
                         .withChoices(choicesByOthers(entry, choose, chosen, chooserId)));
+        if (choose.revealed() && !chosen.isEmpty()) {
+            entry.recordStep(StepKind.REVEAL, StepOutcome.ofObjects(cardIds, ownerIds, moved));
+            reveal(gameData, chooserId, chosen);
+            return;
+        }
         if (hidden) {
             logHiddenChoice(gameData, choose, chosen);
             return;
@@ -274,6 +282,25 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
                         ? GameLog.text(playerName + " chooses a face-down card in exile.")
                         : GameLog.textCardText(playerName + " chooses ", card.card(), "."));
             }
+        }
+    }
+
+    /**
+     * "Reveal a creature card from among them": the chosen cards, of a hand or library only their chooser saw, are
+     * shown to every player (CR 701.20a), one line naming them.
+     */
+    private void reveal(GameData gameData, UUID chooserId, List<LocatedCard> chosen) {
+        GameLog.Builder line = GameLog.builder().text(gameData.playerIdToName.get(chooserId) + " reveals ");
+        for (int i = 0; i < chosen.size(); i++) {
+            if (i > 0) {
+                line.text(", ");
+            }
+            line.card(chosen.get(i).card());
+        }
+        gameLogService.append(gameData, line.text(".").build());
+        for (LocatedCard card : chosen) {
+            cardRevealService.revealToAllPlayers(gameData, card.ownerId(), card.zone() == Zone.HAND
+                    ? GameEventFact.RevealZone.HAND : GameEventFact.RevealZone.LIBRARY, List.of(card.card()));
         }
     }
 

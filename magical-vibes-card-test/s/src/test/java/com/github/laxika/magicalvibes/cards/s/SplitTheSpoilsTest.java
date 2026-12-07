@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.PendingPileSeparation;
+import com.github.laxika.magicalvibes.model.PendingPileStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -49,7 +49,7 @@ class SplitTheSpoilsTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
-        assertThat(gd.hasPendingInteraction(PendingPileSeparation.class)).isTrue();
+        assertThat(gd.hasPendingInteraction(PendingPileStep.class)).isTrue();
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).playerId())
                 .isEqualTo(player1.getId());
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
@@ -57,7 +57,7 @@ class SplitTheSpoilsTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(bears);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(elves);
-        assertThat(gd.hasPendingInteraction(PendingPileSeparation.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PendingPileStep.class)).isFalse();
     }
 
     @Test
@@ -78,6 +78,7 @@ class SplitTheSpoilsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can be cast with no targets while permanent cards are in the graveyard")
     void canChooseZeroTargetsWithEligibleCards() {
         Card bears = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(bears));
@@ -88,10 +89,11 @@ class SplitTheSpoilsTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(bears);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.hasPendingInteraction(PendingPileSeparation.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PendingPileStep.class)).isFalse();
     }
 
     @Test
+    @DisplayName("Can be cast with no permanent cards in the graveyard")
     void canCastWithNoPermanentCardsInGraveyard() {
         Card instant = new Shock();
         harness.setGraveyard(player1, List.of(instant));
@@ -100,10 +102,11 @@ class SplitTheSpoilsTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(instant);
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.hasPendingInteraction(PendingPileSeparation.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PendingPileStep.class)).isFalse();
     }
 
     @Test
+    @DisplayName("The opponent may choose the empty pile, putting every card back into the graveyard")
     void opponentCanChooseEmptyPile() {
         Card bears = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(bears));
@@ -115,10 +118,11 @@ class SplitTheSpoilsTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(bears);
-        assertThat(gd.hasPendingInteraction(PendingPileSeparation.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PendingPileStep.class)).isFalse();
     }
 
     @Test
+    @DisplayName("The opponent may choose the pile holding every card")
     void opponentCanChooseAllCardsWithOtherPileEmpty() {
         Card bears = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(bears));
@@ -133,6 +137,7 @@ class SplitTheSpoilsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Resolves for the remaining target when another leaves the graveyard")
     void resolvesForRemainingTargetWhenAnotherLeavesGraveyard() {
         Card bears = new GrizzlyBears();
         Card elves = new LlanowarElves();
@@ -153,6 +158,7 @@ class SplitTheSpoilsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Separates no piles when every target left the graveyard")
     void doesNotSeparatePilesWhenAllTargetsLeaveGraveyard() {
         Card bears = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(bears));
@@ -164,10 +170,11 @@ class SplitTheSpoilsTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.hasPendingInteraction(PendingPileSeparation.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PendingPileStep.class)).isFalse();
     }
 
     @Test
+    @DisplayName("The unchosen pile goes from exile to the graveyard, not milled, so Sidisi does not trigger")
     void returningUnchosenCreatureFromExileDoesNotTriggerSidisi() {
         harness.addToBattlefield(player1, new SidisiBroodTyrant());
         Card bears = new GrizzlyBears();
@@ -183,7 +190,9 @@ class SplitTheSpoilsTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         assertThat(countPermanents(player1, "Zombie")).isZero();
     }
+
     @Test
+    @DisplayName("Targets at most five permanent cards, lands included")
     void targetsAtMostFivePermanentCardsIncludingLands() {
         Card land = new Forest();
         Card first = new GrizzlyBears();
@@ -209,6 +218,7 @@ class SplitTheSpoilsTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(unselected);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(land, first, second, third, fourth);
     }
+
     private void cast() {
         harness.setHand(player1, List.of(new SplitTheSpoils()));
         harness.addMana(player1, ManaColor.GREEN, 1);

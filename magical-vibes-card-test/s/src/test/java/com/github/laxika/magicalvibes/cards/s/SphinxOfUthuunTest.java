@@ -184,7 +184,7 @@ class SphinxOfUthuunTest extends BaseCardTest {
             harness.passPriority(player3);
         }
 
-        assertThat(gd.stack).isEmpty();
+        assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
     }

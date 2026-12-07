@@ -26,15 +26,15 @@ import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
  * @param count                       how many are returned ("return two Forests you control to their owner's hand"),
  *                                    all of them by the one instruction; more than one as an activation cost or a
  *                                    resolution ransom, not as a spell's additional cost
- * @param tracksReturnedPermanentCard whether the returned permanent's card, with its land types as it last existed on
- *                                    the battlefield, is kept on the ability's source for the ability's effect to read
- *                                    (Wonderscape Sage's "unless that land had a nonbasic land type"); a single
+ * @param tracksReturnedPermanent     whether the returned permanent is kept on the ability's stack entry, so
+ *                                    {@code Subjects.paidAsCost()} names it as it last existed on the battlefield
+ *                                    (CR 608.2h: "unless that land had a nonbasic land type"); a single
  *                                    activation-cost return only
  * @param anyNumber                   whether any number of matching permanents the payer controls are returned instead
  *                                    of {@code count} (which is then 1); a spell's additional cost only
  */
 public record ReturnPermanentToHandCost(PermanentPredicate filter, String description, boolean anyController,
-                                        int count, boolean tracksReturnedPermanentCard, boolean anyNumber)
+                                        int count, boolean tracksReturnedPermanent, boolean anyNumber)
         implements CostEffect {
 
     private static final PermanentPredicate PERMANENT_FILTER = new PermanentTruePredicate();
@@ -43,17 +43,17 @@ public record ReturnPermanentToHandCost(PermanentPredicate filter, String descri
         if (count < 1) {
             throw new IllegalArgumentException("count must be positive");
         }
-        if (tracksReturnedPermanentCard && (count > 1 || anyController)) {
-            throw new IllegalArgumentException("Tracking the returned card is for one permanent the payer controls");
+        if (tracksReturnedPermanent && (count > 1 || anyController)) {
+            throw new IllegalArgumentException("Tracking the returned permanent is for one permanent the payer controls");
         }
-        if (anyNumber && (count != 1 || anyController || tracksReturnedPermanentCard)) {
+        if (anyNumber && (count != 1 || anyController || tracksReturnedPermanent)) {
             throw new IllegalArgumentException("Any number is of the payer's own permanents, with no count or tracking");
         }
     }
 
     public ReturnPermanentToHandCost(PermanentPredicate filter, String description, boolean anyController,
-                                     int count, boolean tracksReturnedPermanentCard) {
-        this(filter, description, anyController, count, tracksReturnedPermanentCard, false);
+                                     int count, boolean tracksReturnedPermanent) {
+        this(filter, description, anyController, count, tracksReturnedPermanent, false);
     }
 
     public ReturnPermanentToHandCost(PermanentPredicate filter, String description, boolean anyController) {
@@ -95,9 +95,14 @@ public record ReturnPermanentToHandCost(PermanentPredicate filter, String descri
         return new ReturnPermanentToHandCost(filter, description, true);
     }
 
-    /** This cost, keeping the returned permanent's card on the ability's source (see the record component). */
-    public ReturnPermanentToHandCost withReturnedCardTracked() {
+    /** This cost, keeping the returned permanent on the ability's stack entry (see the record component). */
+    public ReturnPermanentToHandCost withReturnedPermanentTracked() {
         return new ReturnPermanentToHandCost(filter, description, anyController, count, true, anyNumber);
+    }
+
+    @Override
+    public boolean tracksChosenPermanents() {
+        return tracksReturnedPermanent;
     }
 
     /** True when this returns several permanents (a count above one or any number), chosen and paid as a group. */

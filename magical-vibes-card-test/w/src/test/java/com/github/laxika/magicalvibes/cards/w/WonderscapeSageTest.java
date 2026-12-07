@@ -55,6 +55,7 @@ class WonderscapeSageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A nonbasic land with no land type still requires the discard")
     void nonbasicLandWithoutLandTypesStillRequiresDiscard() {
         addCreatureReady(player1, new WonderscapeSage());
         harness.addToBattlefield(player1, new CommandTower());
@@ -73,6 +74,7 @@ class WonderscapeSageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A tapped land can be returned, and the cost is paid before drawing")
     void tappedLandCanBeReturnedAndPaidBeforeDrawing() {
         Permanent sage = addCreatureReady(player1, new WonderscapeSage());
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Island());
@@ -96,6 +98,7 @@ class WonderscapeSageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The land chosen for the cost decides whether to discard")
     void chosenLandDeterminesWhetherDiscardIsRequired() {
         addCreatureReady(player1, new WonderscapeSage());
         harness.addToBattlefield(player1, new Island());
@@ -115,6 +118,7 @@ class WonderscapeSageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A basic land with every land type as it last existed skips the discard")
     void basicLandWithEverythingCounterUsesTypesFromBattlefield() {
         addCreatureReady(player1, new WonderscapeSage());
         harness.addToBattlefield(player1, new OmoQueenOfVesuva());
@@ -132,6 +136,7 @@ class WonderscapeSageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The cost can't return an opponent's land")
     void cannotPayReturnCostWithOpponentsLand() {
         addCreatureReady(player1, new WonderscapeSage());
         harness.addToBattlefield(player2, new Island());

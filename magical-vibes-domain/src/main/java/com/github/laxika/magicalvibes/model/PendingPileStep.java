@@ -11,7 +11,7 @@ import java.util.UUID;
  * The step records its result once the last group's pile is chosen.
  *
  * @param effect       the resolving step
- * @param separatorId  who separates: the effect's controller
+ * @param separatorId  who separates: the effect's controller, or the player its separator names
  * @param group        the objects being separated now and who chooses between their piles
  * @param laterGroups  the groups separated after this one
  * @param chosenBefore the piles chosen for the earlier groups

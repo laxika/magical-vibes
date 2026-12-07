@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.s.ShieldSphere;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
@@ -52,6 +53,16 @@ class PhyrexianPortalTest extends BaseCardTest {
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.validCardIds()).hasSize(10);
+    }
+
+    @Test
+    @DisplayName("The opponent only looks at the top ten cards: no line names them")
+    void opponentLooksWithoutRevealing() {
+        activateAndReachSeparation(tenCardLibrary());
+
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .anyMatch(line -> line.contains("looks at the top 10 cards of"))
+                .noneMatch(line -> line.contains("Shield Sphere"));
     }
 
     @Test

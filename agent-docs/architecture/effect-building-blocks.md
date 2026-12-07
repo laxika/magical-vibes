@@ -309,6 +309,13 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `new AmountThisWay(StepKind.REVEAL)`; "target player reveals X cards from their hand. You choose one of them. That player discards that
   card" is `ChooseCardEffect.exactly(cardsInHands(p, null), X, ...).by(p)` + the reveal + `ChooseCardEffect.oneOf(revealedThisWay(), ...)`
   + `DiscardCardsEffect(cardsThisWay(CHOOSE))`. Only a mana ability keeps `RevealAnyNumberOfCardsFromHandEffect` (no stack, no steps).
+- Reveals of a choice among looked-at cards (entry 16 C117): "look at the top six cards ... you may reveal a creature card from among
+  them" is `lookingAt(6, you())` + `ChooseCardEffect.upTo(cardsThisWay(LOOK, creature), 1, ...).revealing()`: the chosen cards are
+  revealed to every player and recorded as `REVEAL` too, and stay where they are for the following steps (Break Out).
+- Piles of exiled cards (entry 16 C117): `SeparateIntoPilesEffect.cards` takes cards in a graveyard or in exile, so "exile up to five
+  target cards ... An opponent separates those cards into two piles" is `ExileCardsEffect.cards(targetGraveyardCards(...))` +
+  `ChoosePlayerEffect.opponent()` + `.cards(cardsThisWay(EXILE), you(), label).separatedBy(playersThisWay(CHOOSE))`, then the verbs over
+  `cardsThisWay(CHOOSE)` and `except(cardsThisWay(EXILE), cardsThisWay(CHOOSE))` (Boneyard Parley, Split the Spoils).
 - Hand exiles (entry 16 C65): "target player exiles N cards from their hand" is `ChooseCardEffect.exactly(cardsInHands(p, null), N,
   ...).by(p)` + `ExileCardsEffect.cards(cardsThisWay(CHOOSE))` (the hand is hidden, so only the chooser sees it, CR 402.3);
   "reveals ... You choose one of them and exile it" puts `RevealCardsFromHandEffect` + `ChooseCardEffect.oneOf(revealedThisWay(), ...)`

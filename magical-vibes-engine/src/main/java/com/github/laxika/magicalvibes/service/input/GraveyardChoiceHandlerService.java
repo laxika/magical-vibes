@@ -1292,7 +1292,7 @@ public class GraveyardChoiceHandlerService {
             return;
         }
 
-        // Card pile separation (Boneyard Parley, Brilliant Ultimatum, Unesh, Curator of Destinies):
+        // Card pile separation (Brilliant Ultimatum, Unesh, Curator of Destinies):
         // the separating player assigns cards to piles
         PendingTruthOrTaleCardChoice truthOrTaleChoice =
                 gameData.peekPendingInteraction(PendingTruthOrTaleCardChoice.class);
@@ -1331,7 +1331,7 @@ public class GraveyardChoiceHandlerService {
                 }
                 inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
             } else {
-                // BATTLEFIELD (Boneyard Parley) and HAND (Unesh) both share step 1; step 2 branches.
+                // HAND (Unesh) and the other card-pile dispositions share step 1; step 2 branches.
                 graveyardReturnSupport.completeCardPileSeparationStep1(gameData, cardIds);
             }
             return;

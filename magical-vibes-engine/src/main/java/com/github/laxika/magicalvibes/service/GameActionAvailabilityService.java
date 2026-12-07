@@ -763,7 +763,6 @@ public class GameActionAvailabilityService {
                         && effect.hasOptionalTarget()
                         || effect instanceof ReturnCardFromGraveyardEffect returnEffect
                         && returnEffect.upTo()
-                        || effect instanceof ExileTargetGraveyardCardsAndSeparateIntoPilesEffect
                         || effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect returnEffect
                         && (returnEffect.xScaled() || returnEffect.minTargets() == 0)
                         || effect instanceof DealDividedDamageEffect dividedDamage

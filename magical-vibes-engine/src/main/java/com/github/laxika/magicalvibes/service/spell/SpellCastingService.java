@@ -106,7 +106,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.ExileTargetGraveyardCardsAndSeparateIntoPilesEffect;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
@@ -5295,7 +5294,6 @@ public class SpellCastingService {
                         && !(e instanceof ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect)
                         && !(e instanceof ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect)
                         && !(e instanceof TargetedGraveyardCardsEffect)
-                        && !(e instanceof ExileTargetGraveyardCardsAndSeparateIntoPilesEffect)
                         && !(e instanceof ExileCardsEffect exile && exile.allowZeroTargets()))
                 .anyMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
         Set<GraveyardSearchScope> graveyardScopes = graveyardTargetingSource.stream()
@@ -6598,12 +6596,6 @@ public class SpellCastingService {
             deferSpellCastCostTriggers(gameData, stackBeforeCastingCosts);
             if (preservePrintedModeManaCost) card.setManaCost(printedManaCost);
 
-            // Check for "up to N target cards from all graveyards" pile separation spells (e.g. Boneyard Parley)
-            ExileTargetGraveyardCardsAndSeparateIntoPilesEffect pileSeparationEffect =
-                    (ExileTargetGraveyardCardsAndSeparateIntoPilesEffect) filteredSpellEffects.stream()
-                            .filter(ExileTargetGraveyardCardsAndSeparateIntoPilesEffect.class::isInstance)
-                            .findFirst().orElse(null);
-
             // "Up to N target cards in graveyards" named by the spell's steps (Turn the Earth, Deliver Unto Evil)
             CardSubject.TargetGraveyardCards targetGraveyardCards =
                     EffectResolution.targetGraveyardCards(filteredSpellEffects);
@@ -6677,28 +6669,6 @@ public class SpellCastingService {
                 gameData.stack.add(new StackEntry(
                         entryType, card, playerId, card.getName(),
                         filteredSpellEffects, 0, targetId,
-                        null, Map.of(), null, List.of(), List.of()
-                ));
-            } else if (pileSeparationEffect != null) {
-                // Target up to N matching cards from the effect's declared graveyard scope
-                long matchingCount = 0;
-                for (UUID pid : pileSeparationEffect.graveyardScope()
-                        .graveyardOwners(gameData.orderedPlayerIds, playerId)) {
-                    matchingCount += gameData.playerGraveyards.getOrDefault(pid, List.of()).stream()
-                            .filter(c -> !gameQueryService.isLandCardTargetRestricted(gameData, c, playerId))
-                            .filter(c -> predicateEvaluationService.matchesCardPredicate(c, pileSeparationEffect.filter(), card.getId(), gameData))
-                            .count();
-                }
-                if (matchingCount > 0) {
-                    graveyardTargetingService.handleUpToNGraveyardSpellTargeting(gameData, playerId, card,
-                            entryType, pileSeparationEffect.filter(), pileSeparationEffect.maxTargets(),
-                            filteredSpellEffects, pileSeparationEffect.graveyardScope());
-                    return; // finishSpellCast handled in handleMultipleCardsChosen
-                }
-                // No matching cards in any graveyard — put spell on stack with 0 targets
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, 0, null,
                         null, Map.of(), null, List.of(), List.of()
                 ));
             } else if (targetGraveyardCards != null && !targetGraveyardCards.ofTargetPlayer()) {

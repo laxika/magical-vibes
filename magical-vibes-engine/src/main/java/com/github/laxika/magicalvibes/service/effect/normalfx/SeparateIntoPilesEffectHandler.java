@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MovedCard;
@@ -29,12 +30,13 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Resolves {@link SeparateIntoPilesEffect}: for each group its controller separates the objects into two piles (a
- * multi-permanent or multi-graveyard choice of Pile 1, the rest forming Pile 2; either may be empty, CR 700.3d), then
- * the group's chooser picks one (Yes = Pile 1). Nothing moves (CR 700.3c). The step pauses at its end on these
- * choices, carried by {@link PendingPileStep}, and records {@link StepKind#CHOOSE} once the last pile is chosen: the
- * chosen piles' permanents and their controllers, or cards, their owners and the stay each was chosen in. The log and
- * prompts name a face-down permanent only as its public description (CR 708.2).
+ * Resolves {@link SeparateIntoPilesEffect}: for each group its separator (the effect's controller, or the player the
+ * effect's separator names) separates the objects into two piles (a multi-permanent or multi-graveyard choice of Pile
+ * 1, the rest forming Pile 2; either may be empty, CR 700.3d), then the group's chooser picks one (Yes = Pile 1).
+ * Nothing moves (CR 700.3c). The step pauses at its end on these choices, carried by {@link PendingPileStep}, and
+ * records {@link StepKind#CHOOSE} once the last pile is chosen: the chosen piles' permanents and their controllers, or
+ * cards, their owners and the stay (in a graveyard or in exile) each was chosen in. The log and prompts name a
+ * face-down permanent only as its public description (CR 708.2).
  */
 @Component
 @RequiredArgsConstructor
@@ -55,6 +57,8 @@ public class SeparateIntoPilesEffectHandler implements NormalEffectHandlerBean {
         var separate = (SeparateIntoPilesEffect) effect;
         UUID cardChooserId = separate.cards() == null ? null
                 : subjectResolutionService.player(gameData, entry, effect, separate.chooser());
+        UUID separatorId = separate.separator() == null ? entry.getControllerId()
+                : subjectResolutionService.player(gameData, entry, effect, separate.separator());
         entry.recordStep(StepKind.CHOOSE, StepOutcome.NONE);
         List<PendingPileStep.Group> groups = new ArrayList<>();
         if (separate.permanents() != null) {
@@ -81,11 +85,11 @@ public class SeparateIntoPilesEffectHandler implements NormalEffectHandlerBean {
                 groups.add(new PendingPileStep.Group(cardChooserId, cardIds));
             }
         }
-        if (groups.isEmpty()) {
+        if (groups.isEmpty() || separatorId == null) {
             return;
         }
         gameData.recordPileGroupingOrGuess(entry);
-        askSeparation(gameData, entry, new PendingPileStep(separate, entry.getControllerId(), groups.getFirst(),
+        askSeparation(gameData, entry, new PendingPileStep(separate, separatorId, groups.getFirst(),
                 groups.subList(1, groups.size()), List.of(), List.of(), List.of()));
     }
 
@@ -148,7 +152,7 @@ public class SeparateIntoPilesEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         List<Card> cards = ids.stream()
-                .map(id -> gameQueryService.findCardInGraveyardById(gameData, id))
+                .map(id -> separatedCard(gameData, id))
                 .filter(card -> card != null)
                 .toList();
         playerInputService.beginMultiGraveyardChoice(gameData, state.separatorId(), cards, cards.size(), prompt);
@@ -165,12 +169,16 @@ public class SeparateIntoPilesEffectHandler implements NormalEffectHandlerBean {
                     continue;
                 }
                 playerId = gameQueryService.findPermanentController(gameData, id);
-            } else {
-                if (gameQueryService.findCardInGraveyardById(gameData, id) == null) {
-                    continue;
-                }
+            } else if (gameQueryService.findCardInGraveyardById(gameData, id) != null) {
                 playerId = gameQueryService.findGraveyardOwnerById(gameData, id);
                 moved.add(gameData.boundToStay(new MovedCard(id, id, Zone.GRAVEYARD, playerId)));
+            } else {
+                ExiledCardEntry exiled = gameData.findExiledCard(id);
+                if (exiled == null) {
+                    continue;
+                }
+                playerId = exiled.ownerId();
+                moved.add(gameData.boundToStay(new MovedCard(id, id, Zone.EXILE, playerId)));
             }
             objectIds.add(id);
             if (playerId != null && !playerIds.contains(playerId)) {
@@ -181,6 +189,16 @@ public class SeparateIntoPilesEffectHandler implements NormalEffectHandlerBean {
             entry.recordStep(StepKind.CHOOSE, moved.isEmpty() ? StepOutcome.ofObjects(objectIds, playerIds)
                     : StepOutcome.ofObjects(objectIds, playerIds, moved));
         }
+    }
+
+    /** The separated card {@code id} in a graveyard or in exile; {@code null} once it has left both. */
+    private Card separatedCard(GameData gameData, UUID id) {
+        Card card = gameQueryService.findCardInGraveyardById(gameData, id);
+        if (card != null) {
+            return card;
+        }
+        ExiledCardEntry exiled = gameData.findExiledCard(id);
+        return exiled == null ? null : exiled.card();
     }
 
     private void logNothingToSeparate(GameData gameData, UUID playerId, SeparateIntoPilesEffect separate) {
@@ -203,7 +221,7 @@ public class SeparateIntoPilesEffectHandler implements NormalEffectHandlerBean {
                 Permanent permanent = gameQueryService.findPermanentById(gameData, id);
                 log.text(permanent == null ? "a permanent" : FaceDownVisibility.publicName(gameData, permanent));
             } else {
-                Card card = gameQueryService.findCardInGraveyardById(gameData, id);
+                Card card = separatedCard(gameData, id);
                 if (card == null) {
                     log.text("a card");
                 } else {
@@ -225,7 +243,7 @@ public class SeparateIntoPilesEffectHandler implements NormalEffectHandlerBean {
                     names.add(FaceDownVisibility.publicName(gameData, permanent));
                 }
             } else {
-                Card card = gameQueryService.findCardInGraveyardById(gameData, id);
+                Card card = separatedCard(gameData, id);
                 if (card != null) {
                     names.add(card.getName());
                 }

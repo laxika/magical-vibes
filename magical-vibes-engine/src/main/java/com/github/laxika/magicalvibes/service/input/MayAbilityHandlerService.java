@@ -163,7 +163,7 @@ public class MayAbilityHandlerService {
             return;
         }
 
-        // Pile separation: Make an Example's permanent piles vs card piles (Boneyard Parley, Brilliant Ultimatum,
+        // Pile separation: Make an Example's permanent piles vs card piles (Brilliant Ultimatum,
         // Unesh, Curator of Destinies)
         PendingPileSeparation pileSeparation = gameData.peekPendingInteraction(PendingPileSeparation.class);
         if (pileSeparation != null) {
@@ -173,7 +173,7 @@ public class MayAbilityHandlerService {
             } else if (pileSeparation.disposition() == CardPileDisposition.PLAY_FROM_EXILE) {
                 brilliantUltimatumSupport.completePileSeparationStep2(gameData, accepted);
             } else {
-                // BATTLEFIELD (Boneyard Parley) and HAND (Unesh) both flow through step 2, which branches on disposition.
+                // HAND (Unesh) and the other card-pile dispositions flow through step 2, which branches on disposition.
                 graveyardReturnSupport.completeCardPileSeparationStep2(gameData, accepted);
             }
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);

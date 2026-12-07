@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
@@ -53,6 +54,7 @@ class ChooseCardEffectHandlerTest {
     @Mock private AmountEvaluationService amountEvaluationService;
     @Mock private PlayerInputService playerInputService;
     @Mock private GameLogService gameLogService;
+    @Mock private CardRevealService cardRevealService;
 
     private ChooseCardEffectHandler handler;
     private GameData gd;
@@ -63,7 +65,8 @@ class ChooseCardEffectHandlerTest {
     @BeforeEach
     void setUp() {
         handler = new ChooseCardEffectHandler(subjectResolutionService, predicateEvaluationService,
-                conditionEvaluationService, amountEvaluationService, playerInputService, gameLogService);
+                conditionEvaluationService, amountEvaluationService, playerInputService, gameLogService,
+                cardRevealService);
         activeId = UUID.randomUUID();
         otherId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", activeId, "Player1");
@@ -112,6 +115,56 @@ class ChooseCardEffectHandlerTest {
 
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
                     .containsExactly(instant.getId());
+        }
+    }
+
+    @Nested
+    @DisplayName("A choice that reveals the chosen card")
+    class Revealing {
+
+        private final ChooseCardEffect revealOne = ChooseCardEffect.upTo(Subjects.cardsThisWay(StepKind.LOOK), 1,
+                "a card to reveal").revealing();
+
+        @Test
+        @DisplayName("Reveals the chosen library card to every player and records it as revealed")
+        void revealsTheChosenCard() {
+            Card looked = card("Looked");
+            when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class),
+                    eq(revealOne.cards()))).thenReturn(List.of(new LocatedCard(looked, Zone.LIBRARY, otherId)));
+            when(subjectResolutionService.player(gd, entry, revealOne, revealOne.chooser())).thenReturn(otherId);
+            gd.graveyardTargetOperation.chooseCardAnswer = List.of(looked.getId());
+
+            handler.resolve(gd, entry, revealOne);
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(looked.getId());
+            assertThat(entry.getResolutionResults().outcome(StepKind.REVEAL).objectIds())
+                    .containsExactly(looked.getId());
+            verify(cardRevealService).revealToAllPlayers(gd, otherId,
+                    com.github.laxika.magicalvibes.model.event.GameEventFact.RevealZone.LIBRARY, List.of(looked));
+        }
+
+        @Test
+        @DisplayName("Choosing none reveals nothing")
+        void choosingNoneRevealsNothing() {
+            Card looked = card("Looked");
+            when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class),
+                    eq(revealOne.cards()))).thenReturn(List.of(new LocatedCard(looked, Zone.LIBRARY, otherId)));
+            when(subjectResolutionService.player(gd, entry, revealOne, revealOne.chooser())).thenReturn(otherId);
+            gd.graveyardTargetOperation.chooseCardAnswer = List.of();
+
+            handler.resolve(gd, entry, revealOne);
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.REVEAL).objectIds()).isEmpty();
+            verify(cardRevealService, never()).revealToAllPlayers(any(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("Only a choice among cards their chooser alone saw is revealed")
+        void onlyHiddenCardsAreRevealed() {
+            assertThatThrownBy(() -> ChooseCardEffect.upTo(Subjects.cardsThisWay(StepKind.MILL), 1, "a card")
+                    .revealing())
+                    .isInstanceOf(IllegalArgumentException.class);
         }
     }
 

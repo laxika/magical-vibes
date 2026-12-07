@@ -3355,15 +3355,14 @@ public class GraveyardReturnSupport {
         }
 
         // Re-queue with the piles filled — step 2 (the pile-choice may prompt) polls it. Preserve the
-        // disposition so BATTLEFIELD (Boneyard Parley), HAND (Unesh), and Fortune's Favor's
-        // face-down/face-up variant all survive the re-queue.
+        // disposition so HAND (Unesh) and Fortune's Favor's face-down/face-up variant both survive the re-queue.
         gameData.queueInteraction(new PendingPileSeparation(state.controllerId(), state.targetPlayerId(),
                 state.allPermanentIds(), state.cards(), state.cardOwners(), pile1, pile2, state.disposition(),
                 state.controllerChoosesPile()));
 
         // Phyrexian Portal's piles are both face down. For the shared one-face-down flow,
         // Fortune's Favor uses a face-down Pile 1 while Curator of Destinies uses a face-down Pile 2.
-        boolean bothPilesFaceDown = state.disposition() == CardPileDisposition.SEARCH_ONE_TO_HAND;
+        boolean bothPilesFaceDown = state.disposition().bothPilesFaceDown();
         boolean onePileFaceDown = state.disposition() == CardPileDisposition.HAND_WITH_FACE_DOWN_PILE
                 || state.disposition() == CardPileDisposition.HAND_AND_EXILE_WITH_FACE_DOWN_PILE
                 || state.disposition() == CardPileDisposition.HAND_AND_BOTTOM_WITH_FACE_DOWN_PILE;
@@ -3407,7 +3406,7 @@ public class GraveyardReturnSupport {
                     HAND_AND_BOTTOM, HAND_AND_BOTTOM_WITH_FACE_DOWN_PILE -> "put into your hand";
             case ONE_FROM_CHOSEN_HAND_AND_BOTTOM -> "put one card into your hand";
             case SEARCH_ONE_TO_HAND -> "search (the other pile is exiled)";
-            default -> "put onto the battlefield";
+            default -> "keep";
         };
         String prompt = onePileFaceDown
                 ? "Choose a pile to " + destText + ". Yes = "
@@ -3521,7 +3520,6 @@ public class GraveyardReturnSupport {
         }
 
         if (state.disposition() == CardPileDisposition.HAND
-                || state.disposition() == CardPileDisposition.HAND_FROM_EXILE
                 || state.disposition() == CardPileDisposition.HAND_AND_THOPTER
                 || state.disposition() == CardPileDisposition.HAND_WITH_FACE_DOWN_PILE) {
             // Fact-or-Fiction (Unesh): chosen pile → controller's hand; other pile → controller's graveyard.
@@ -3545,18 +3543,8 @@ public class GraveyardReturnSupport {
                     .map(cardId -> allCards.stream().filter(card -> card.getId().equals(cardId))
                             .findFirst().orElse(null))
                     .filter(Objects::nonNull).toList();
-            List<Card> enteredGraveyard;
-            if (state.disposition() == CardPileDisposition.HAND_FROM_EXILE) {
-                enteredGraveyard = new ArrayList<>();
-                for (Card card : graveyardPile) {
-                    if (graveyardService.addCardToGraveyard(gameData, controllerId, card, Zone.EXILE)) {
-                        enteredGraveyard.add(card);
-                    }
-                }
-            } else {
-                enteredGraveyard = graveyardService.addCardsFromLibraryToGraveyard(
-                        gameData, controllerId, graveyardPile);
-            }
+            List<Card> enteredGraveyard = graveyardService.addCardsFromLibraryToGraveyard(
+                    gameData, controllerId, graveyardPile);
             int cardsPutIntoGraveyard = enteredGraveyard.size();
             for (Card card : enteredGraveyard) {
                 gameLogService.append(gameData, GameLog.textCardText(controllerName + " puts ", card,
@@ -3574,35 +3562,7 @@ public class GraveyardReturnSupport {
                     chosenPileCardIds, otherPileCardIds, cardOwners);
             return;
         }
-
-        Set<CardType> enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
-        List<Permanent> simultaneouslyEntered = new ArrayList<>();
-        List<ReturnedPermanent> enteredPermanents = new ArrayList<>();
-        for (UUID cardId : chosenPileCardIds) {
-            Card card = allCards.stream().filter(c -> c.getId().equals(cardId)).findFirst().orElse(null);
-            if (card != null) {
-                Permanent permanent = new Permanent(card);
-                permanent.setEnteredFromExile(true);
-                        battlefieldEntryService.putPermanentOntoBattlefield(
-                        gameData, controllerId, permanent, enterTappedTypes, simultaneouslyEntered);
-                simultaneouslyEntered.add(permanent);
-                enteredPermanents.add(new ReturnedPermanent(controllerId, permanent, card));
-                gameLogService.append(gameData, GameLog.textCardText(
-                        controllerName + " puts ", card, " onto the battlefield."));
-            }
-        }
-        askEnteredAsEntersChoicesInTurn(gameData, enteredPermanents);
-
-        // Other pile → owners' graveyards
-        for (UUID cardId : otherPileCardIds) {
-            Card card = allCards.stream().filter(c -> c.getId().equals(cardId)).findFirst().orElse(null);
-            if (card != null) {
-                UUID ownerId = cardOwners.get(cardId);
-                gameData.playerGraveyards.get(ownerId).add(card);
-                String ownerName = gameData.playerIdToName.get(ownerId);
-                gameLogService.append(gameData, GameLog.cardThen(card, " returns to " + ownerName + "'s graveyard."));
-            }
-        }
+        throw new IllegalStateException("No pile choice completes disposition " + state.disposition());
     }
 
     /**

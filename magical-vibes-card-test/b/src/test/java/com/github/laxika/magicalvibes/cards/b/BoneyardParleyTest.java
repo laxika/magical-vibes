@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.PendingPileSeparation;
+import com.github.laxika.magicalvibes.model.PendingPileStep;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
@@ -23,8 +23,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({BoneyardParley.class, GrizzlyBears.class, LlanowarElves.class, LeoninScimitar.class, SoulWarden.class})
 class BoneyardParleyTest extends BaseCardTest {
-
-    // ===== Casting and targeting =====
 
     @Test
     @DisplayName("Casting with creature cards in graveyards prompts for target selection from all graveyards")
@@ -92,8 +90,6 @@ class BoneyardParleyTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).maxCount()).isEqualTo(5);
     }
 
-    // ===== Full resolution flow =====
-
     @Test
     @DisplayName("Full flow: opponent separates into piles, controller chooses pile for battlefield")
     void fullFlowControllerChoosesPile1() {
@@ -124,7 +120,7 @@ class BoneyardParleyTest extends BaseCardTest {
         harness.assertNotInGraveyard(player2, "Grizzly Bears");
 
         // Opponent (player2) should be prompted to separate into piles
-        assertThat(gd.hasPendingInteraction(PendingPileSeparation.class)).isTrue();
+        assertThat(gd.hasPendingInteraction(PendingPileStep.class)).isTrue();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
 
         // Step 4: Opponent puts bears1 in Pile 1, rest in Pile 2
@@ -147,7 +143,27 @@ class BoneyardParleyTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Llanowar Elves");
 
         // Pending state should be cleaned up
-        assertThat(gd.hasPendingInteraction(PendingPileSeparation.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PendingPileStep.class)).isFalse();
+    }
+
+    @Test
+    @DisplayName("The targets are in exile while the opponent separates them")
+    void targetsAreInExileWhileSeparated() {
+        Card bears = new GrizzlyBears();
+        Card elves = new LlanowarElves();
+        harness.setGraveyard(player1, List.of(bears));
+        harness.setGraveyard(player2, List.of(elves));
+        harness.setHand(player1, List.of(new BoneyardParley()));
+        harness.addMana(player1, ManaColor.BLACK, 7);
+
+        harness.castSorcery(player1, 0, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), elves.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        assertThat(gd.findExiledCard(bears.getId())).isNotNull();
+        assertThat(gd.findExiledCard(elves.getId())).isNotNull();
     }
 
     @Test
@@ -176,7 +192,7 @@ class BoneyardParleyTest extends BaseCardTest {
         // Bears should be back in owner's graveyard
         harness.assertInGraveyard(player1, "Grizzly Bears");
 
-        assertThat(gd.hasPendingInteraction(PendingPileSeparation.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PendingPileStep.class)).isFalse();
     }
 
     @Test
@@ -329,6 +345,7 @@ class BoneyardParleyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creatures of the chosen pile enter together and see each other enter")
     void creaturesInChosenPileSeeEachOtherEnterSimultaneously() {
         Card first = new SoulWarden();
         Card second = new SoulWarden();
@@ -349,6 +366,7 @@ class BoneyardParleyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Choosing no targets leaves the creature cards in their graveyards")
     void choosingZeroTargetsLeavesCreatureCardsInGraveyards() {
         Card creature = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(creature));
@@ -361,10 +379,11 @@ class BoneyardParleyTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertInGraveyard(player1, "Boneyard Parley");
         assertThat(gd.interaction.activeInteraction()).isNull();
-        assertThat(gd.hasPendingInteraction(PendingPileSeparation.class)).isFalse();
+        assertThat(gd.hasPendingInteraction(PendingPileStep.class)).isFalse();
     }
 
     @Test
+    @DisplayName("Choosing the empty pile puts every exiled card into its owner's graveyard")
     void choosingEmptyPileReturnsAllCardsToTheirOwnersGraveyards() {
         Card mine = new GrizzlyBears();
         Card opponents = new LlanowarElves();
@@ -386,6 +405,7 @@ class BoneyardParleyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A target that left its graveyard is not exiled or separated")
     void targetThatLeavesGraveyardIsExcludedFromPiles() {
         Card remaining = new GrizzlyBears();
         Card removed = new LlanowarElves();

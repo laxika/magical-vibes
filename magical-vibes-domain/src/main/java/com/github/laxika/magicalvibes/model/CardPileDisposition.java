@@ -5,17 +5,10 @@ package com.github.laxika.magicalvibes.model;
  * disposed of once the controller has picked a pile.
  */
 public enum CardPileDisposition {
-    /** Boneyard Parley: chosen pile → battlefield under the controller; other pile → owners' graveyards. */
-    BATTLEFIELD,
     /** Brilliant Ultimatum: chosen pile is offered to be played/cast for free from exile; the rest stay exiled. */
     PLAY_FROM_EXILE,
     /** Fact-or-Fiction style (Unesh, Criosphinx Sovereign): chosen pile → controller's hand; other pile → controller's graveyard. */
     HAND,
-    /**
-     * Split the Spoils: the cards were exiled from the controller's graveyard; the chosen pile goes
-     * to their hand and the other pile goes from exile to their graveyard (not from their library).
-     */
-    HAND_FROM_EXILE,
     /** Intrude on the Mind: chosen pile → controller's hand; other pile → graveyard, then create a Thopter with counters. */
     HAND_AND_THOPTER,
     /** Curator of Destinies and Fortune's Favor: one pile is face down; the chosen pile goes to hand and the other to the graveyard. */
@@ -47,5 +40,13 @@ public enum CardPileDisposition {
     /** Make an Example: the spell controller chooses the pile each opponent sacrifices. */
     MAKE_AN_EXAMPLE,
     /** Abstract Performance: the chosen pile goes to the controller's graveyard; the other is offered for one free spell cast and then the rest go to hand. */
-    GRAVEYARD_AND_FREE_CAST_ONE_REST_TO_HAND
+    GRAVEYARD_AND_FREE_CAST_ONE_REST_TO_HAND;
+
+    /**
+     * Whether both piles are face down while the pile is chosen: the separating player only looks at the cards,
+     * and the chooser sees each pile's card count only ({@link #SEARCH_ONE_TO_HAND}).
+     */
+    public boolean bothPilesFaceDown() {
+        return this == SEARCH_ONE_TO_HAND;
+    }
 }

@@ -30,6 +30,8 @@ import org.springframework.stereotype.Component;
  * separation flow ({@link PendingPileSeparation} with {@link CardPileDisposition#HAND}); the
  * pile separator and chooser depend on the effect variant, while the chosen pile goes to hand
  * and the other to the graveyard. (Unesh, Criosphinx Sovereign; Steam Augury; Fortune's Favor.)
+ * A disposition whose piles are both face down ({@link CardPileDisposition#bothPilesFaceDown()}) has the
+ * separating player only look at the cards (Phyrexian Portal).
  */
 @Slf4j
 @Component
@@ -73,7 +75,11 @@ public class RevealTopCardsAndSeparateEffectHandler implements NormalEffectHandl
             return;
         }
 
-        if (e.faceDownPile()) {
+        boolean bothPilesFaceDown = e.disposition().bothPilesFaceDown();
+        if (bothPilesFaceDown && e.targetedSeparator() && entry.getTargetId() != null) {
+            gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(entry.getTargetId())
+                    + " looks at the top " + revealedCards.size() + " cards of " + playerName + "'s library."));
+        } else if (e.faceDownPile() || bothPilesFaceDown) {
             gameLogService.append(gameData, GameLog.text(playerName + " looks at the top "
                     + revealedCards.size() + " cards of their library."));
         } else {
@@ -120,7 +126,10 @@ public class RevealTopCardsAndSeparateEffectHandler implements NormalEffectHandl
 
         UUID separatorId = e.controllerSeparates() ? controllerId : opponentId;
         String prompt;
-        if (e.faceDownPile()) {
+        if (bothPilesFaceDown) {
+            prompt = "Look at the top " + revealedCards.size() + " cards of " + playerName + "'s library and "
+                    + "separate them into two face-down piles. Select cards for Pile 1 (unselected cards form Pile 2).";
+        } else if (e.faceDownPile()) {
             prompt = e.controllerSeparates()
                     ? "Look at the cards and select cards for the face-up pile (unselected cards form the face-down pile)."
                     : "Separate the cards into a face-down pile and a face-up pile. Select cards for the face-down pile (unselected form the face-up pile).";

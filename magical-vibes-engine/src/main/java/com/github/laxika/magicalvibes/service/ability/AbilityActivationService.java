@@ -5790,15 +5790,6 @@ public class AbilityActivationService {
         }
     }
 
-    private void recordReturnedPermanentCard(GameData gameData, CardEffect costEffect, Permanent source,
-                                             Permanent returned) {
-        if (costEffect instanceof CostEffect cost && cost.tracksReturnedPermanentCard() && returned != null) {
-            Card snapshot = returned.getCard().createRuntimeCopy();
-            snapshot.setSubtypes(new ArrayList<>(gameQueryService.effectiveLandTypes(gameData, returned)));
-            source.setChosenCard(snapshot);
-        }
-    }
-
     private Card trackedExiledCardSnapshot(List<CardEffect> abilityEffects, Permanent source) {
         boolean tracksExiledCard = abilityEffects.stream()
                 .filter(CostEffect.class::isInstance)
@@ -5896,7 +5887,6 @@ public class AbilityActivationService {
                             validateDividedDamageAssignments(gameData, player.getId(), source, ability,
                                     abilityEffects, costDerivedXValue, damageAssignments, false);
                         }
-                        recordReturnedPermanentCard(gameData, handler.costEffect(), source, chosen);
                         recordSacrificedLandCard(gameData, handler.costEffect(), source, abilityIndex, chosen);
                         recordTrackedExiledCard(handler.costEffect(), source, chosen);
                         int stackSizeBeforePayment = gameData.stack.size();
@@ -6125,7 +6115,6 @@ public class AbilityActivationService {
             validateDividedDamageAssignments(gameData, playerId, sourcePermanent, ability, activationEffects,
                     costDerivedXValue, context.damageAssignments(), false);
         }
-        recordReturnedPermanentCard(gameData, context.costEffect(), sourcePermanent, chosen);
         recordSacrificedLandCard(gameData, context.costEffect(), sourcePermanent, effectiveIndex, chosen);
         recordTrackedExiledCard(context.costEffect(), sourcePermanent, chosen);
 
@@ -6153,7 +6142,6 @@ public class AbilityActivationService {
                 for (UUID id : validIds) {
                     Permanent autoPay = gameQueryService.findPermanentById(gameData, id);
                     if (autoPay != null) {
-                        recordReturnedPermanentCard(gameData, context.costEffect(), sourcePermanent, autoPay);
                         recordTrackedExiledCard(context.costEffect(), sourcePermanent, autoPay);
                         int stackSizeBeforeAutoPayment = gameData.stack.size();
                         handler.validateAndPay(gameData, player, autoPay);

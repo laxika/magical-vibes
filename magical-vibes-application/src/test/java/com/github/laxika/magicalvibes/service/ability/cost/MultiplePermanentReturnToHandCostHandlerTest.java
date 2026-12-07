@@ -143,12 +143,12 @@ class MultiplePermanentReturnToHandCostHandlerTest {
     }
 
     @Test
-    @DisplayName("Tracking the returned card is only for a single return the payer controls")
+    @DisplayName("Tracking the returned permanent is only for a single return the payer controls")
     void trackingIsSingleOnly() {
-        assertThat(ReturnPermanentToHandCost.youControl(filter, "land you control").withReturnedCardTracked()
-                .tracksReturnedPermanentCard()).isTrue();
+        assertThat(ReturnPermanentToHandCost.youControl(filter, "land you control").withReturnedPermanentTracked()
+                .tracksChosenPermanents()).isTrue();
         assertThatThrownBy(() -> ReturnPermanentToHandCost.youControl(2, filter, "lands you control")
-                .withReturnedCardTracked())
+                .withReturnedPermanentTracked())
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

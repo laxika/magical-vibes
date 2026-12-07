@@ -449,6 +449,12 @@ SYNTH("Synth"),
         return LAND_TYPES;
     }
 
+    /** The land types other than the basic ones ("a nonbasic land type", CR 205.3i), such as Desert, Gate and Urza's. */
+    public static Set<CardSubtype> nonbasicLandTypes() {
+        return LAND_TYPES.stream().filter(type -> !BASIC_LAND_TYPES.contains(type))
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
     /**
      * The land types listed in CR 205.3i, i.e. {@link #landTypes()} without the playtest-only
      * ones. What "every land type" grants (Omo, Queen of Vesuva).
