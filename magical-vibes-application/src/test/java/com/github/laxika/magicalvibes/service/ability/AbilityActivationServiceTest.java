@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.model.effect.MotivateEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
@@ -746,6 +747,24 @@ class AbilityActivationServiceTest {
     @Nested
     @DisplayName("activateAbility — timing restrictions")
     class ActivateAbilityTimingRestrictions {
+
+        @Test
+        @DisplayName("A special action paid only with mana can't be taken outside its sorcery timing and pays nothing")
+        void manaOnlySpecialActionKeepsSorceryTiming() {
+            Permanent perm = addReadyPermanent(player1Id, createCardWithManaOnlySpecialAction(
+                    ActivationTimingRestriction.SORCERY_SPEED));
+            gameData.playerManaPools.get(player1Id).add(ManaColor.COLORLESS);
+            gameData.activePlayerId = player1Id;
+            gameData.currentStep = TurnStep.BEGINNING_OF_COMBAT;
+            when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
+
+            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("sorcery speed");
+
+            assertThat(gameData.playerManaPools.get(player1Id).getTotal()).isEqualTo(1);
+            verify(activatedAbilityExecutionService, never()).performSpecialAction(any(), any(), any(), any());
+        }
 
         @Test
         @DisplayName("SORCERY_SPEED: cannot activate on opponent's turn")
@@ -1639,6 +1658,30 @@ class AbilityActivationServiceTest {
     class ActivateAbilityLimits {
 
         @Test
+        @DisplayName("A special action paid only with mana counts toward its per-turn activation limit")
+        void manaOnlySpecialActionCountsTowardItsLimit() {
+            Card card = new Card();
+            card.setName("Test Special Action Artifact");
+            card.setType(CardType.ARTIFACT);
+            card.setManaCost("{0}");
+            card.addActivatedAbility(new ActivatedAbility(
+                    false, "{1}", List.of(new MotivateEffect()), "Limited special action"
+            ).withMaxActivationsPerTurn(1));
+            Permanent perm = addReadyPermanent(player1Id, card);
+            gameData.playerManaPools.get(player1Id).add(ManaColor.COLORLESS);
+            gameData.playerManaPools.get(player1Id).add(ManaColor.COLORLESS);
+            when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
+
+            service.activateAbility(gameData, player1, 0, null, null, null, null);
+
+            verify(activatedAbilityExecutionService).performSpecialAction(eq(gameData), eq(player1), eq(perm), any());
+            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("only once each turn");
+            assertThat(gameData.playerManaPools.get(player1Id).getTotal()).isEqualTo(1);
+        }
+
+        @Test
         @DisplayName("Activation limit per turn blocks excess activations")
         void activationLimitBlocksExcess() {
             Card card = createArtifactWithLimitedAbility(1);
@@ -2310,6 +2353,17 @@ class AbilityActivationServiceTest {
         card.addActivatedAbility(new ActivatedAbility(
                 false, null, List.of(new RemoveCounterFromSourceCost(), PutCountersEffect.onSelf(CounterType.CHARGE)),
                 "Remove counter, add charge counter"
+        ));
+        return card;
+    }
+
+    private Card createCardWithManaOnlySpecialAction(ActivationTimingRestriction restriction) {
+        Card card = new Card();
+        card.setName("Test Special Action Artifact");
+        card.setType(CardType.ARTIFACT);
+        card.setManaCost("{0}");
+        card.addActivatedAbility(new ActivatedAbility(
+                false, "{1}", List.of(new MotivateEffect()), "Test special action", restriction
         ));
         return card;
     }

@@ -7,26 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 4. A special action with only a mana cost skips its timing and activation-limit checks
-
-**Found:** 2026-12-05, review of `AbilityActivationService`
-
-**Problem.** In `AbilityActivationService.activateAbilityInternalImpl`, a special action whose effects include no
-`CostEffect` takes a fast path. It checks only the mana, pays it, calls
-`ActivatedAbilityExecutionService.performSpecialAction` and returns. It never reaches `validateActivationLegality`,
-whose special-action branch is the only place that calls `validateTimingRestrictions` and
-`validateActivationLimitPerTurn` for special actions (and checks owner-only activation). Nothing upstream fills the
-gap: `GameService` only checks priority. `canActivateAbility` does run the validator, so the client probably won't
-offer the action at the wrong time, but the server accepts it if asked directly. Lazier Goblin (`MB1` 56) is affected
-today: its Motivate is `ActivationTimingRestriction.SORCERY_SPEED` ("Motivate only as a sorcery") but can be paid in
-the beginning of combat step, on the opponent's turn, or with spells on the stack. Special actions that carry a
-`CostEffect` (Damping Engine, Lost in Thought, Volrath's Curse) take the normal path and are validated.
-
-**Needs.** Run the special-action legality checks (timing, activation limit, owner-only) before the fast path pays
-anything, for example by calling `validateActivationLegality` first or pulling its special-action branch into a
-helper both paths use. Add a Lazier Goblin test that Motivate is refused outside a main phase with an empty stack, and
-leaves the mana pool untouched.
-
 ## 5. A defeated Siege's transformed cast skips the exile-cast checks, cost increases and EXILE origin
 
 **Found:** 2026-12-05, review of `BattleDefeatSupport`

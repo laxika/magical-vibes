@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.ControlMagic;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -15,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({LazierGoblin.class, GrizzlyBears.class, ControlMagic.class})
+@CardUsed({LazierGoblin.class, GrizzlyBears.class, ControlMagic.class, LightningBolt.class})
 class LazierGoblinTest extends BaseCardTest {
 
     @Test
@@ -75,6 +76,58 @@ class LazierGoblinTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(goblin.isMotivated()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("Motivate can't be paid outside a main phase and leaves the mana pool untouched")
+    void motivateRefusedDuringCombat() {
+        Permanent goblin = addCreatureReady(player1, new LazierGoblin());
+        addMotivateMana();
+        harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+
+        assertMotivateRefused(goblin);
+    }
+
+    @Test
+    @DisplayName("Motivate can't be paid on an opponent's turn and leaves the mana pool untouched")
+    void motivateRefusedOnOpponentsTurn() {
+        Permanent goblin = addCreatureReady(player1, new LazierGoblin());
+        addMotivateMana();
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.passPriority(player2);
+
+        assertMotivateRefused(goblin);
+    }
+
+    @Test
+    @DisplayName("Motivate can't be paid while a spell is on the stack and leaves the mana pool untouched")
+    void motivateRefusedWithSpellOnStack() {
+        Permanent goblin = addCreatureReady(player1, new LazierGoblin());
+        harness.setHand(player1, List.of(new LightningBolt()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castInstant(player1, 0, player2.getId());
+        assertThat(gd.stack).hasSize(1);
+        addMotivateMana();
+
+        assertMotivateRefused(goblin);
+    }
+
+    private void addMotivateMana() {
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.addMana(player1, ManaColor.RED, 1);
+    }
+
+    private void assertMotivateRefused(Permanent goblin) {
+        int goblinIndex = gd.playerBattlefields.get(player1.getId()).indexOf(goblin);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, goblinIndex, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("sorcery speed");
+
+        assertThat(goblin.isMotivated()).isFalse();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(4);
     }
 
     @Test

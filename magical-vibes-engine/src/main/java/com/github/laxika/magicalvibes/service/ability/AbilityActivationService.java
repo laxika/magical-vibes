@@ -4066,10 +4066,15 @@ public class AbilityActivationService {
             ManaPool specialActionPool = activationPool != null ? activationPool : new ManaPool();
             specialActionPool.setBlueSpendableAsAnyColorForActivatedAbilities(false);
             specialActionPool.setAllManaSpendableAsAnyColorForActivatedAbilities(false);
+            // Its timing ("Motivate only as a sorcery"), activation limit and who may take it are checked before
+            // anything is paid, as for a special action with other costs.
+            validateActivationLegality(gameData, playerId, permanent, ability, effectiveIndex, effectiveXValue,
+                    specialActionPool, 0);
             if (!cost.canPayForSpecialAction(specialActionPool)) {
                 throw new IllegalStateException("Not enough mana to pay for this special action");
             }
             cost.payForSpecialAction(specialActionPool);
+            recordAbilityActivationUse(gameData, permanent, effectiveIndex, ability, effectiveXValue);
             activatedAbilityExecutionService.performSpecialAction(gameData, player, permanent, ability);
             return;
         }
