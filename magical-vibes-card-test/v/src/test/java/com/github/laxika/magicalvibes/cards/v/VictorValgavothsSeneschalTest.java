@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -23,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class VictorValgavothsSeneschalTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Eerie surveils, then makes each opponent discard, then reanimates on its first three resolutions")
     void eerieProgressesThroughSurveilDiscardAndReanimation() {
         addVictor();
         Card topCard = testCard("Top card", CardType.INSTANT);
@@ -55,6 +57,7 @@ class VictorValgavothsSeneschalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Fully unlocking a Room triggers eerie")
     void fullyUnlockingARoomTriggersEerie() {
         addVictor();
         harness.setHand(player1, List.of(new DazzlingTheaterPropRoom()));
@@ -62,6 +65,11 @@ class VictorValgavothsSeneschalTest extends BaseCardTest {
         harness.castModalSorcery(player1, 0, 0, List.of());
         harness.passBothPriorities();
         harness.passBothPriorities();
+        // The Room entering is the first eerie resolution: it surveils 2 and stays on the stack until answered
+        // (CR 608.2n).
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.Scry.class)).isNotNull();
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.ScryOrder(List.of(0, 1), List.of()));
+        assertThat(gd.stack).isEmpty();
 
         Card discarded = testCard("Discarded card", CardType.INSTANT);
         harness.setHand(player2, new ArrayList<>(List.of(discarded)));
@@ -75,6 +83,7 @@ class VictorValgavothsSeneschalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Queued triggers count resolutions, and a reanimated enchantment triggers without a fourth reward")
     void queuedTriggersCountResolutionsAndReanimatedEnchantmentTriggersWithoutAFourthReward() {
         addVictor();
         Card top = new DazzlingTheaterPropRoom();
@@ -119,6 +128,7 @@ class VictorValgavothsSeneschalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's enchantment entering doesn't trigger eerie")
     void opponentEnchantmentDoesNotTriggerEerie() {
         addVictor();
 
@@ -129,6 +139,7 @@ class VictorValgavothsSeneschalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The third resolution with no creature card in any graveyard finishes normally")
     void thirdResolutionWithNoCreatureInAnyGraveyardFinishesNormally() {
         addVictor();
         harness.setLibrary(player1, List.of());
@@ -148,6 +159,7 @@ class VictorValgavothsSeneschalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The first resolution on a later turn surveils again")
     void firstResolutionOnNextTurnSurveilsAgain() {
         addVictor();
         harness.setLibrary(player1, List.of(new ClammyProwler(), new DazzlingTheaterPropRoom()));
@@ -168,6 +180,7 @@ class VictorValgavothsSeneschalTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Surveil can put a creature card into the graveyard for the third resolution")
     void surveilCanPutACreatureIntoGraveyardForTheThirdResolution() {
         addVictor();
         Card retained = new DazzlingTheaterPropRoom();

@@ -109,7 +109,7 @@ class NomadMythmakerTest extends BaseCardTest {
     @Test
     @DisplayName("Resolving ability removes Aura from graveyard and prompts creature choice")
     void resolvingAbilityPromptsCreatureChoice() {
-        addMythmakerReady(player1);
+        Permanent mythmakerPerm = addMythmakerReady(player1);
         Card holyStrength = new HolyStrength();
         addToGraveyard(player2, holyStrength);
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
@@ -119,7 +119,11 @@ class NomadMythmakerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         GameData gd = harness.getGameData();
-        assertThat(gd.stack).isEmpty();
+        // The ability stays on the stack until it finishes resolving, after the creature is chosen (CR 608.2n).
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getEntryType()).isEqualTo(StackEntryType.ACTIVATED_ABILITY);
+            assertThat(entry.getCard()).isSameAs(mythmakerPerm.getCard());
+        });
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId()).isEqualTo(player1.getId());
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds()).contains(creature.getId());
