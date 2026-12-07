@@ -1,14 +1,19 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.b.BrassSquire;
 import com.github.laxika.magicalvibes.cards.d.DepartTheRealm;
 import com.github.laxika.magicalvibes.cards.f.FacelessHaven;
 import com.github.laxika.magicalvibes.cards.f.FearlessPup;
 import com.github.laxika.magicalvibes.cards.g.GoldveinPick;
+import com.github.laxika.magicalvibes.cards.m.MerfolkTrickster;
+import com.github.laxika.magicalvibes.cards.t.TheBlackstaffOfWaterdeep;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -16,7 +21,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({RuneOfFlight.class, FearlessPup.class, GoldveinPick.class, DepartTheRealm.class, FacelessHaven.class})
+@CardUsed({RuneOfFlight.class, FearlessPup.class, GoldveinPick.class, DepartTheRealm.class, FacelessHaven.class,
+        MerfolkTrickster.class, TheBlackstaffOfWaterdeep.class, BrassSquire.class})
 class RuneOfFlightTest extends BaseCardTest {
 
     @Test
@@ -154,5 +160,58 @@ class RuneOfFlightTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Rune of Flight");
         harness.assertNotInHand(player1, "Goldvein Pick");
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("An Equipment that later loses all abilities stops granting the Rune's flying")
+    void equipmentAbilityRemovalSuppressesGrantedFlying() {
+        Permanent staff = harness.addToBattlefieldAndReturn(player1, new TheBlackstaffOfWaterdeep());
+        Permanent equipment = harness.addToBattlefieldAndReturn(player1, new GoldveinPick());
+        Permanent squire = harness.addToBattlefieldAndReturn(player1, new BrassSquire());
+        squire.setSummoningSick(false);
+        Permanent rune = harness.addToBattlefieldAndReturn(player1, new RuneOfFlight());
+        rune.setAttachedTo(equipment.getId());
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, 0, null, equipment.getId());
+        harness.passBothPriorities();
+        assertThat(gqs.isCreature(gd, equipment)).isTrue();
+
+        harness.setHand(player2, List.of(new MerfolkTrickster()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.castCreature(player2, 0, 0, equipment.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        staff.untap();
+        harness.inMutationScope(() -> GameTestEngineContext.get()
+                .getBean(CreatureControlService.class).onSourceUntapped(gd, staff));
+        harness.runStateBasedActions();
+        assertThat(gqs.isCreature(gd, equipment)).isFalse();
+        harness.activateAbilityWithMultiTargets(player1, 2, 0,
+                List.of(equipment.getId(), squire.getId()));
+        harness.passBothPriorities();
+
+        assertThat(equipment.getAttachedTo()).isEqualTo(squire.getId());
+        assertThat(gqs.hasKeyword(gd, squire, Keyword.FLYING)).isFalse();
+    }
+
+    @Test
+    @DisplayName("An equipped creature that later loses all abilities loses the flying the Equipment grants")
+    void equippedCreatureAbilityLossRemovesFlying() {
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new FearlessPup());
+        Permanent equipment = harness.addToBattlefieldAndReturn(player1, new GoldveinPick());
+        equipment.setAttachedTo(creature.getId());
+        harness.addToBattlefieldAndReturn(player1, new RuneOfFlight()).setAttachedTo(equipment.getId());
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isTrue();
+
+        harness.setHand(player2, List.of(new MerfolkTrickster()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.castCreature(player2, 0, 0, creature.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, creature, Keyword.FLYING)).isFalse();
     }
 }

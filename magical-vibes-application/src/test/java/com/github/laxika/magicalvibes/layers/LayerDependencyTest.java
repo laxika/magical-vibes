@@ -14,12 +14,14 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasAnySubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -277,5 +279,80 @@ class LayerDependencyTest extends BaseCardTest {
         // the later lose-all and grants nothing; the Shields' grants are independent of it.
         assertThat(gqs.hasKeyword(gd, bears, Keyword.FLYING)).isFalse();
         assertThat(gqs.hasKeyword(gd, bears, Keyword.VIGILANCE)).isTrue();
+    }
+
+    /** An Equipment with no abilities of its own. */
+    private static Card plainEquipment() {
+        Card card = artifact("Test Gear", "{1}");
+        card.setSubtypes(List.of(CardSubtype.EQUIPMENT));
+        return card;
+    }
+
+    /** Rune-style Aura: "As long as enchanted permanent is an Equipment, it has 'Equipped creature gets +1/+1 and has trample.'" */
+    private static Card equipmentAbilityGrantingAura() {
+        Card card = new Card();
+        card.setName("Test Rune");
+        card.setType(CardType.ENCHANTMENT);
+        card.setSubtypes(List.of(CardSubtype.AURA));
+        card.addStaticEffect(new GrantEffectEffect(
+                new StaticBoostEffect(1, 1, Set.of(Keyword.TRAMPLE), Subjects.attachedCreature()),
+                Subjects.attached(), new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT)));
+        return card;
+    }
+
+    @Test
+    @DisplayName("An ability an Aura grants an Equipment boosts and grants trample to the equipped creature")
+    void grantedEquipmentAbilityAppliesToEquippedCreature() {
+        Permanent bears = addPermanent(player1, new GrizzlyBears());
+        Permanent gear = addPermanent(player1, plainEquipment());
+        gear.setAttachedTo(bears.getId());
+        addPermanent(player1, equipmentAbilityGrantingAura()).setAttachedTo(gear.getId());
+
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.TRAMPLE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A later lose-all on the Equipment removes the granted ability's boost and its trample (existence dependency)")
+    void laterLoseAllOnEquipmentRemovesGrantedAbilityEntirely() {
+        Permanent bears = addPermanent(player1, new GrizzlyBears());
+        Permanent gear = addPermanent(player1, plainEquipment());
+        gear.setAttachedTo(bears.getId());
+        addPermanent(player1, equipmentAbilityGrantingAura()).setAttachedTo(gear.getId());
+
+        addLoseAllFloatingEffect(player2, gear);
+
+        // The Equipment gained the ability, then lost it (CR 613.7). The ability's own layer-6
+        // trample grant exists only while the Equipment has it, so it waits for the removal
+        // (CR 613.8a) and grants nothing, just as its 7c boost does.
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.TRAMPLE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("An Equipment that lost all abilities before the Aura's grant still gains the ability")
+    void earlierLoseAllOnEquipmentKeepsLaterGrantedAbility() {
+        Permanent bears = addPermanent(player1, new GrizzlyBears());
+        Permanent gear = addPermanent(player1, plainEquipment());
+        gear.setAttachedTo(bears.getId());
+        addLoseAllFloatingEffect(player2, gear);
+        addPermanent(player1, equipmentAbilityGrantingAura()).setAttachedTo(gear.getId());
+
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.TRAMPLE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A later lose-all on the equipped creature removes the granted trample but not the boost")
+    void laterLoseAllOnEquippedCreatureRemovesOnlyTrample() {
+        Permanent bears = addPermanent(player1, new GrizzlyBears());
+        Permanent gear = addPermanent(player1, plainEquipment());
+        gear.setAttachedTo(bears.getId());
+        addPermanent(player1, equipmentAbilityGrantingAura()).setAttachedTo(gear.getId());
+
+        addLoseAllFloatingEffect(player2, bears);
+
+        assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(3);
+        assertThat(gqs.hasKeyword(gd, bears, Keyword.TRAMPLE)).isFalse();
     }
 }

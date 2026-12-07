@@ -3185,7 +3185,8 @@ public class LayerSystemService {
                              Map<UUID, PermanentSlot> slotsById, LayeredBoardState board) {
         List<EffectInstance> instances = collectInstances(gameData, slots, slotsById, Layer.L6_ABILITIES);
         applyInstances(gameData, withoutStaticGrantsLostToLaterAbilityLoss(gameData, instances, slots, slotsById, board),
-                slots, slotsById, board, this::applyL6Instance);
+                slots, slotsById, board, (pass, instance, passSlots, passSlotsById, passBoard) ->
+                        applyL6Instance(pass, instance, passSlots, passSlotsById, passBoard, instances));
         applyLoyaltyAbilitySharing(slots, board);
     }
 
@@ -3206,11 +3207,8 @@ public class LayerSystemService {
                     || grant.source() == null) {
                 continue;
             }
-            UUID sourceId = grant.source().permanent().getId();
-            boolean lost = instances.stream().anyMatch(later -> later.timestamp() > grant.timestamp()
-                    && abilityLossTargets(gameData, later, slots, slotsById, board).stream()
-                    .anyMatch(target -> target.permanent().getId().equals(sourceId)));
-            if (lost) {
+            if (lostToLaterAbilityLoss(gameData, instances, grant.timestamp(), grant.source().permanent().getId(),
+                    slots, slotsById, board)) {
                 if (result == null) {
                     result = new ArrayList<>(instances);
                 }
@@ -3218,6 +3216,18 @@ public class LayerSystemService {
             }
         }
         return result == null ? instances : result;
+    }
+
+    /**
+     * Whether an ability {@code holderId} gained at {@code timestamp} is removed again by one of the layer's
+     * "loses all abilities" instances with a later timestamp: the ability was gained, then lost (CR 613.7).
+     */
+    private boolean lostToLaterAbilityLoss(GameData gameData, List<EffectInstance> layerInstances, long timestamp,
+                                           UUID holderId, List<PermanentSlot> slots,
+                                           Map<UUID, PermanentSlot> slotsById, LayeredBoardState board) {
+        return layerInstances.stream().anyMatch(later -> later.timestamp() > timestamp
+                && abilityLossTargets(gameData, later, slots, slotsById, board).stream()
+                .anyMatch(target -> target.permanent().getId().equals(holderId)));
     }
 
     /**
@@ -3323,8 +3333,13 @@ public class LayerSystemService {
         }
     }
 
+    /**
+     * Applies one layer-6 instance. {@code layerInstances} is every instance of the layer, which decides whether a
+     * static ability the instance grants another permanent is removed again later in the layer.
+     */
     private void applyL6Instance(GameData gameData, EffectInstance instance, List<PermanentSlot> slots,
-                                 Map<UUID, PermanentSlot> slotsById, LayeredBoardState board) {
+                                 Map<UUID, PermanentSlot> slotsById, LayeredBoardState board,
+                                 List<EffectInstance> layerInstances) {
         Map<UUID, CharacteristicState> states = board.states();
         if (instance.floating() != null) {
             if (instance.effect() instanceof GrantStaticEffectToSourceEffect grant) {
@@ -3527,13 +3542,19 @@ public class LayerSystemService {
                     }
                     board.recordGrantedEffect(target.permanent().getId(),
                             provenanceSourceName(instance), effect);
+                    // The granted ability's own layer-6 part (an Equipment's "equipped creature has trample")
+                    // exists only while its new holder has the ability: it depends on a later "loses all
+                    // abilities" on the holder, waits for it and then applies nothing (CR 613.8a), as the
+                    // ability's 7c boost does once the removal cleared it from the holder's state.
                     LayerClassifier.LayerClassification classification = classifyOrNull(effect);
                     if (effect instanceof com.github.laxika.magicalvibes.model.effect.StaticBoostEffect
                             && classification != null && classification.layers().contains(Layer.L6_ABILITIES)
-                            && staticEffectRegistry.getHandler(effect) != null) {
+                            && staticEffectRegistry.getHandler(effect) != null
+                            && !lostToLaterAbilityLoss(gameData, layerInstances, instance.timestamp(),
+                            target.permanent().getId(), slots, slotsById, board)) {
                         EffectInstance grantedInstance = new EffectInstance(target, effect, effect, null,
                                 classification.characteristicDefining(), instance.timestamp(), target.position());
-                        applyL6Instance(gameData, grantedInstance, slots, slotsById, board);
+                        applyL6Instance(gameData, grantedInstance, slots, slotsById, board, layerInstances);
                     }
                 });
                 touched = true;

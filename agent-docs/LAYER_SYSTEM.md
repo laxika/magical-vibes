@@ -683,6 +683,13 @@ Reasoning behind the non-obvious mappings:
 - **Ability grants are L6 regardless of the granted ability's content**:
   `GrantEffectEffect`, `GrantActivatedAbilityEffect`, `GrantEquipByManaValueEffect` add an
   ability to the object; what that ability later does is the ability's business.
+  A granted `StaticBoostEffect` (Gemcutter Buccaneer's Treasures, the KHM Runes' "Equipment has 'Equipped
+  creature gets +1/+1 and has trample'") applies its own layer-6 keywords inside the grant's application, at the
+  grant's timestamp; `applyL6Instance` skips that part when a layer-6 "loses all abilities" with a later timestamp
+  hits the new holder (`lostToLaterAbilityLoss`): the ability's effect depends on the removal (CR 613.8a), so neither
+  its keywords nor its 7c boost apply. Open: the ability's own timestamp is the grant's, not CR 613.7a's later of the
+  holder's and the grant's (a Rune of Flight on a re-attached Colossus Hammer: the Hammer's "loses flying" should come
+  first).
 - **Devotion modifiers use a special board-wide query value**: `IncreaseDevotionEffect` is
   classified with the static-effect registry so its self handler is collected after text changes,
   then its controller modifier is stored on `LayeredBoardState` before other characteristic

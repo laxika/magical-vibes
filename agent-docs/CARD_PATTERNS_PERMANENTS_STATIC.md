@@ -32,7 +32,7 @@ All paths relative to `cards/`.
 
 | Aura lets enchanted creature block landwalk creatures | `s/StreetSavvy.java` | `target(TargetFilters.creature())` + STATIC `StaticBoostEffect(0, 2, Subjects.attachedCreature())` + STATIC `CanBlockCreaturesWithShadowEffect.ignoringLandwalk()` |
 
-| Aura that grants a keyword to an enchanted Equipment's equipped creature | `r/RuneOfSustenance.java` | target(`TargetFilters.permanent()`) + Triggers.enters(ObjectRelation.THIS) DrawCardEffect(1) + STATIC GrantKeywordEffect(LIFELINK, Subjects.attached(), PermanentIsCreaturePredicate) + STATIC GrantKeywordToEquippedCreatureOfEnchantedEquipmentEffect(LIFELINK) |
+| Aura that grants a keyword to an enchanted Equipment's equipped creature | `r/RuneOfSustenance.java` | target(`TargetFilters.permanent()`) + Triggers.enters(ObjectRelation.THIS) DrawCardEffect(1) + STATIC GrantKeywordEffect(LIFELINK, Subjects.attached(), PermanentIsCreaturePredicate) + STATIC GrantEffectEffect(StaticBoostEffect(0, 0, {LIFELINK}, Subjects.attachedCreature()), Subjects.attached(), PermanentHasSubtypePredicate(EQUIPMENT)) — the Equipment gains the ability (Rune of Might: StaticBoostEffect(1, 1, {TRAMPLE}, …)); a later "loses all abilities" on the Equipment removes both its boost and its keyword |
 
 | Pattern | Reference | Notes |
 |---------|-----------|-------|

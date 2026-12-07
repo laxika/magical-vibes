@@ -274,7 +274,8 @@ class PithingNeedleTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(scout.isTapped()).isTrue();
         harness.passBothPriorities();
-        assertThat(gd.stack).isEmpty();
+        // The ability resolves and waits on its "you may put a land card" choice (CR 608.2n).
+        assertThat(gd.stack).hasSize(1);
     }
 
     private Permanent addReadyPithingNeedle(Player player, String chosenName) {
