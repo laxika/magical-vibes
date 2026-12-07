@@ -25,7 +25,10 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -49,6 +52,7 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     private final GameQueryService gameQueryService;
+    private final PredicateEvaluationService predicateEvaluationService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -74,22 +78,33 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
         Permanent source = entry.getSourcePermanentId() == null ? null
                 : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         Integer totalManaValue = cast.totalManaValue() == null ? null
-                : Math.max(0, amountEvaluationService.evaluate(gameData, cast.totalManaValue(),
-                        AmountContext.forStackEntry(entry, source)));
+                : amountEvaluationService.evaluate(gameData, cast.totalManaValue(),
+                        AmountContext.forStackEntry(entry, source));
+        Integer eachManaValue = cast.eachManaValue() == null ? null
+                : amountEvaluationService.evaluate(gameData, cast.eachManaValue(),
+                        AmountContext.forStackEntry(entry, source));
+        if ((totalManaValue != null && totalManaValue < 0) || (eachManaValue != null && eachManaValue < 0)) {
+            // "Mana value less than the number of artifacts you control" with none: no spell's mana value fits.
+            return;
+        }
+        Predicate<Card> spellFits = face -> isSpell(face) && (cast.spellFilter() == null
+                || predicateEvaluationService.matchesCardPredicate(face, cast.spellFilter(), entry.getCard().getId(),
+                        gameData));
         if (!inGraveyards.isEmpty()) {
             if (totalManaValue != null && cast.maxCount() > 1) {
                 throw new IllegalStateException("Graveyard cards are cast one at a time, with no total mana value"
                         + " limit over several spells");
             }
-            offerOneAtATime(gameData, entry, cast, inGraveyards, inExile, totalManaValue);
+            offerOneAtATime(gameData, entry, cast, inGraveyards.stream().filter(spellFits).toList(), inExile,
+                    min(totalManaValue, eachManaValue), spellFits);
             return;
         }
-        // "A spell with mana value X or less" (one spell): a face whose own mana value is over X is never offered, and
-        // an adventurer card whose Adventure alone fits is cast as it (CR 716.3a; Ryan Sinclair).
-        Integer oneSpellLimit = cast.maxCount() == 1 ? totalManaValue : null;
+        // "A spell with mana value X or less" (one spell, or each spell): a face whose own mana value is over X is
+        // never offered, and an adventurer card whose Adventure alone fits is cast as it (CR 716.3a; Ryan Sinclair).
+        Integer oneSpellLimit = min(cast.maxCount() == 1 ? totalManaValue : null, eachManaValue);
         Set<UUID> offered = new LinkedHashSet<>();
         for (Card card : inExile) {
-            if (exileFreeCastQueueSupport.offerFaces(gameData, card, face -> isSpell(face)
+            if (exileFreeCastQueueSupport.offerFaces(gameData, card, face -> spellFits.test(face)
                     && (oneSpellLimit == null || gameData.smallestSpellManaValueOf(face) <= oneSpellLimit))) {
                 offered.add(card.getId());
             }
@@ -100,7 +115,15 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
         int maxCount = Math.min(cast.maxCount(), offered.size());
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ImprovisationCapstoneCastChoice(
                 entry.getControllerId(), List.copyOf(offered), maxCount, prompt(cast, maxCount, totalManaValue),
-                false, totalManaValue));
+                false, totalManaValue, false, eachManaValue));
+    }
+
+    /** The smaller of two limits, either of which may be {@code null} for none. */
+    private static Integer min(Integer first, Integer second) {
+        if (first == null) {
+            return second;
+        }
+        return second == null ? first : Math.min(first, second);
     }
 
     /**
@@ -112,17 +135,20 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
      * (CR 608.2g). The rounds are bounded by this round's offers, so a cast that fails can't repeat forever.
      */
     private void offerOneAtATime(GameData gameData, StackEntry entry, CastCardsWithoutPayingManaCostEffect cast,
-                                 List<Card> inGraveyards, List<Card> inExile, Integer manaValueLimit) {
+                                 List<Card> inGraveyards, List<Card> inExile, Integer manaValueLimit,
+                                 Predicate<Card> spellFits) {
         List<Card> graveyardOffers = inGraveyards.stream()
                 .filter(card -> manaValueLimit == null || gameData.smallestSpellManaValueOf(card) <= manaValueLimit)
                 .toList();
         List<Card> exileOffers = inExile.stream()
-                .filter(card -> castableFromExileWithin(gameData, card, manaValueLimit))
+                .filter(card -> castableFromExileWithin(gameData, card, manaValueLimit, spellFits))
                 .toList();
         int remaining = Math.min(cast.maxCount(), graveyardOffers.size() + exileOffers.size()) - 1;
         UUID choiceGroupId = UUID.randomUUID();
+        // The next round keeps each spell's limit as this round evaluated it (CR 608.2h).
         CardEffect nextRound = remaining <= 0 ? null
-                : new CastCardsWithoutPayingManaCostEffect(cast.cards(), remaining, null);
+                : new CastCardsWithoutPayingManaCostEffect(cast.cards(), remaining, null, cast.spellFilter(),
+                        cast.eachManaValue() == null ? null : new Fixed(manaValueLimit));
         CastCardEffect graveyardOffer = new CastCardEffect(new CardTruePredicate(),
                 GraveyardSearchScope.ALL_GRAVEYARDS, new CardAnyOfPredicate(List.of()), false, true, null)
                 .inChoiceGroup(choiceGroupId)
@@ -145,11 +171,13 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
         }
     }
 
-    /** A face-up exiled spell card, or adventurer card, with a face castable within {@code limit}. */
-    private static boolean castableFromExileWithin(GameData gameData, Card card, Integer limit) {
+    /** A face-up exiled spell card, or adventurer card, with a face that fits castable within {@code limit}. */
+    private static boolean castableFromExileWithin(GameData gameData, Card card, Integer limit,
+                                                   Predicate<Card> spellFits) {
         Card adventure = card.getCastingOption(AdventureCast.class).isPresent() ? card.getBackFaceCard() : null;
-        boolean cardFits = isSpell(card) && (limit == null || gameData.smallestSpellManaValueOf(card) <= limit);
-        boolean adventureFits = adventure != null && isSpell(adventure)
+        boolean cardFits = spellFits.test(card)
+                && (limit == null || gameData.smallestSpellManaValueOf(card) <= limit);
+        boolean adventureFits = adventure != null && spellFits.test(adventure)
                 && (limit == null || gameData.manaValueOf(adventure) <= limit);
         return cardFits || adventureFits;
     }

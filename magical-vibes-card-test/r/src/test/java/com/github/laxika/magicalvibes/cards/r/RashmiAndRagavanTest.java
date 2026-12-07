@@ -40,7 +40,7 @@ class RashmiAndRagavanTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(topCard);
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class)).isNotNull();
     }
 
     @Test
@@ -56,7 +56,7 @@ class RashmiAndRagavanTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1, List.of(topCard.getId()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Llanowar Elves");
@@ -97,6 +97,7 @@ class RashmiAndRagavanTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the free cast leaves the card castable for mana this turn")
     void decliningFreeCastAllowsPaidCastLaterThisTurn() {
         setupRashmiAndRagavan();
         harness.addToBattlefield(player1, new Ornithopter());
@@ -108,7 +109,7 @@ class RashmiAndRagavanTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castFromExile(player1, topCard.getId());
@@ -120,6 +121,7 @@ class RashmiAndRagavanTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A spell whose mana value equals the artifact count is not offered free but can be cast for mana")
     void equalManaValueIsNotFreeButCanBeCastForMana() {
         setupRashmiAndRagavan();
         Card topCard = new LlanowarElves();
@@ -131,7 +133,7 @@ class RashmiAndRagavanTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class)).isNull();
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(topCard);
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
         harness.passBothPriorities();
@@ -142,6 +144,7 @@ class RashmiAndRagavanTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty library still creates a Treasure")
     void emptyLibraryStillCreatesTreasure() {
         setupRashmiAndRagavan();
         harness.setLibrary(player2, List.of());
@@ -154,10 +157,11 @@ class RashmiAndRagavanTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class)).isNull();
     }
 
     @Test
+    @DisplayName("An exiled land card cannot be played")
     void exiledLandCannotBePlayed() {
         setupRashmiAndRagavan();
         Card topCard = new Forest();
@@ -177,6 +181,7 @@ class RashmiAndRagavanTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The second spell of the turn does not trigger again")
     void secondSpellDoesNotTriggerAgain() {
         setupRashmiAndRagavan();
         harness.setLibrary(player2, List.of(new Forest(), new Forest()));
@@ -197,6 +202,7 @@ class RashmiAndRagavanTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An Adventure under the limit is offered though the creature face is over it")
     void adventureIsEligibleEvenWhenCreatureManaValueIsTooHigh() {
         setupRashmiAndRagavan();
         harness.addToBattlefield(player1, new Ornithopter());
@@ -211,9 +217,29 @@ class RashmiAndRagavanTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Treasure")).hasSize(1);
         assertThat(gd.getPlayerExiledCards(player2.getId())).containsExactly(topCard);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class)).isNotNull();
     }
+
     @Test
+    @DisplayName("An Adventure under the limit is cast as the Adventure")
+    void adventureUnderLimitIsCastAsAdventure() {
+        setupRashmiAndRagavan();
+        harness.addToBattlefield(player1, new Ornithopter());
+        Card topCard = new LovestruckBeast();
+        harness.setLibrary(player2, List.of(topCard, new Forest()));
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        harness.castCreature(player1, 0);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(topCard.getId()));
+
+        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Heart's Desire");
+    }
+
+    @Test
+    @DisplayName("A paid creature cast from exile follows sorcery timing")
     void paidCreatureCastMustWaitForOriginalSpellToResolve() {
         setupRashmiAndRagavan();
         Card topCard = new LlanowarElves();
@@ -234,6 +260,7 @@ class RashmiAndRagavanTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Entering after the first spell of the turn does not make the second spell trigger")
     void enteringAfterFirstSpellDoesNotMakeSecondSpellTrigger() {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.forceActivePlayer(player1);
@@ -253,6 +280,7 @@ class RashmiAndRagavanTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
         assertThat(findPermanents(player1, "Treasure")).isEmpty();
     }
+
     private void setupRashmiAndRagavan() {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.forceActivePlayer(player1);

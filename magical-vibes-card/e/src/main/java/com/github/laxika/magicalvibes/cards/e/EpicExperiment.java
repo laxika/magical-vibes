@@ -2,7 +2,13 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.EpicExperimentEffect;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.amount.XValue;
+import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 
 @CardRegistration(set = "RTR", collectorNumber = "159")
 @CardRegistration(set = "TSR", collectorNumber = "376")
@@ -13,9 +19,10 @@ import com.github.laxika.magicalvibes.model.effect.EpicExperimentEffect;
 public class EpicExperiment extends Card {
 
     public EpicExperiment() {
-        // Exile the top X cards of your library. You may cast instant and sorcery spells with mana
-        // value X or less from among them without paying their mana costs. Then put all cards
-        // exiled this way that weren't cast into your graveyard.
-        addSpellEffect(new EpicExperimentEffect());
+        addSpellEffect(ExileTopCardOfOwnLibraryEffect.of(Subjects.you(), new XValue()));
+        addSpellEffect(CastCardsWithoutPayingManaCostEffect.anyNumber(Subjects.cardsThisWay(StepKind.EXILE))
+                .ofSpellsMatching(CardPredicateUtils.instantOrSorcery())
+                .eachWithManaValueAtMost(new XValue()));
+        addSpellEffect(new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.cardsThisWay(StepKind.EXILE)));
     }
 }

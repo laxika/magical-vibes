@@ -66,6 +66,7 @@ public class ImprovisationCapstoneCastChoiceInteractionHandler
             }
             gameData.pendingFreeCastManaValueBudget = interaction.maxTotalManaValue();
         }
+        gameData.pendingFreeCastSpellManaValueCap = interaction.maxSpellManaValue();
         if (interaction.payManaCost()) {
             gameData.interaction.clearAwaitingInput();
             if (cardIds.isEmpty()) {

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.h.ThayanEvokers;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -42,6 +43,16 @@ class DarigaazShivanChampionTest extends BaseCardTest {
                     assertThat(entry.faceDown()).isTrue();
                     assertThat(gd.exiledCardsWithCounter(CounterType.EGG)).containsEntry(entry.card().getId(), 3);
                 });
+    }
+
+    @Test
+    @DisplayName("The log doesn't name the card conjured face down")
+    void logHidesFaceDownConjuredCard() {
+        Card card = conjureCard();
+
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .anyMatch(line -> line.contains("conjures a card into exile face down"))
+                .noneMatch(line -> line.contains(card.getName()));
     }
 
     @Test

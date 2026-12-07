@@ -803,11 +803,19 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     /**
      * Improvisation Capstone: choose any number of exiled spells to cast without paying their mana costs.
      * When {@code payManaCost} is set, the chosen spells are cast paying their normal mana costs instead.
+     * {@code maxSpellManaValue} is the most each spell's mana value may be, as the face or half cast ("spells with mana
+     * value X or less", CR 709.3a); {@code null} for no limit.
      */
     record ImprovisationCapstoneCastChoice(UUID playerId, java.util.List<UUID> validCardIds, int maxCount,
                                            String prompt, boolean castAsCopies, Integer maxTotalManaValue,
-                                           boolean payManaCost)
+                                           boolean payManaCost, Integer maxSpellManaValue)
             implements PendingInteraction {
+
+        public ImprovisationCapstoneCastChoice(UUID playerId, java.util.List<UUID> validCardIds, int maxCount,
+                                               String prompt, boolean castAsCopies, Integer maxTotalManaValue,
+                                               boolean payManaCost) {
+            this(playerId, validCardIds, maxCount, prompt, castAsCopies, maxTotalManaValue, payManaCost, null);
+        }
 
         public ImprovisationCapstoneCastChoice(UUID playerId, java.util.List<UUID> validCardIds,
                                                int maxCount) {
@@ -841,6 +849,9 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                     + "their mana costs." : prompt;
             if (maxTotalManaValue != null && maxTotalManaValue < 0) {
                 throw new IllegalArgumentException("maxTotalManaValue cannot be negative");
+            }
+            if (maxSpellManaValue != null && maxSpellManaValue < 0) {
+                throw new IllegalArgumentException("maxSpellManaValue cannot be negative");
             }
         }
 

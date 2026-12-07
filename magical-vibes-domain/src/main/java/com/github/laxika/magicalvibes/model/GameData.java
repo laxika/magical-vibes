@@ -2071,6 +2071,13 @@ public class GameData {
      */
     public Integer pendingFreeCastManaValueBudget;
 
+    /**
+     * The most each spell in {@link #pendingFreeCastQueue} may have as its mana value ("cast instant and sorcery
+     * spells with mana value X or less", Epic Experiment), judged by the face or half cast (CR 709.3a, 716.3a), or
+     * null when it is not limited.
+     */
+    public Integer pendingFreeCastSpellManaValueCap;
+
     /** Spellweaver Volute copy state waiting for the copied spell to be cast and the Aura reattached. */
     public PendingSpellweaverVoluteReattachment pendingSpellweaverVoluteReattachment;
 
@@ -11276,6 +11283,7 @@ public class GameData {
         copy.pendingFreeCastEitherFaceIds.addAll(this.pendingFreeCastEitherFaceIds);
         copy.pendingFreeCastFrontFaceIds.addAll(this.pendingFreeCastFrontFaceIds);
         copy.pendingFreeCastManaValueBudget = this.pendingFreeCastManaValueBudget;
+        copy.pendingFreeCastSpellManaValueCap = this.pendingFreeCastSpellManaValueCap;
         copy.pendingExileFreeCastRemainderToGraveyard.addAll(this.pendingExileFreeCastRemainderToGraveyard);
         copy.pendingExileFreeCastRemainderToLibraryBottom.addAll(this.pendingExileFreeCastRemainderToLibraryBottom);
         copy.pendingExileFreeCastRemainderToHand.addAll(this.pendingExileFreeCastRemainderToHand);

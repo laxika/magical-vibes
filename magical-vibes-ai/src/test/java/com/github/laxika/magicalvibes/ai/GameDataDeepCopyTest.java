@@ -390,6 +390,16 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps the free-cast queue's per-spell mana value cap")
+    void deepCopyKeepsFreeCastSpellManaValueCap() {
+        gd.pendingFreeCastSpellManaValueCap = 3;
+
+        GameData copy = gd.simulationCopy();
+
+        assertThat(copy.pendingFreeCastSpellManaValueCap).isEqualTo(3);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps delayed abilities with no stated duration in an independent list")
     void deepCopyKeepsUntilTriggeredDelayedAbilitiesIndependently() {
         Card source = new GrizzlyBears();

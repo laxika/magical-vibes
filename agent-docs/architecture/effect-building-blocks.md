@@ -626,7 +626,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - Casting now: `CastCardsWithoutPayingManaCostEffect` (`anyNumber`, `upTo`, `withTotalManaValueAtMost`; one ordered choice, CR 608.2g;
   with graveyard cards among those named, one spell at a time over graveyard and exile in one choice group, a total limit only on
   `upTo(1)`: "a spell with mana value X or less from among them", the split half judged as cast, CR 709.3a; a face over X never
-  offered, an Adventure alone fitting cast as it, CR 716.3a: Ryan Sinclair),
+  offered, an Adventure alone fitting cast as it, CR 716.3a: Ryan Sinclair; `ofSpellsMatching` and `eachWithManaValueAtMost`
+  limit each spell by the face or half cast: Epic Experiment),
   `CastCardEffect.of(CardSubject[, filter])` (`.ifCast`; `.copyingEach(n)`: each spell cast from a graveyard this way copied
   once every cast is made, Finale of Promise; `.offeringEach()`: each named card its own "may", Diluvian Primordial;
   "cast target instant or sorcery card from a graveyard" is `.of(targetCard(instantOrSorcery(), scope))`, entry 16 C63; free, a card in exile too, or one still revealed in a library, cast from

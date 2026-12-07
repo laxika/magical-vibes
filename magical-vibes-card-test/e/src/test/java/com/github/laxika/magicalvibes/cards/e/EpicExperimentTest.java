@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
+import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GoblinRally;
@@ -9,6 +12,7 @@ import com.github.laxika.magicalvibes.cards.i.IzzetStaticaster;
 import com.github.laxika.magicalvibes.cards.l.LaunchParty;
 import com.github.laxika.magicalvibes.cards.r.RuleOfLaw;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.w.WearTear;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -202,6 +206,40 @@ class EpicExperimentTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(exiled, forest);
         assertThat(gd.exiledCards).isEmpty();
+    }
+
+    @Test
+    @CardUsed(BonecrusherGiant.class)
+    @DisplayName("A creature card whose instant Adventure has mana value X or less is cast as the Adventure")
+    void castsInstantAdventureOfCreatureCard() {
+        BonecrusherGiant adventurer = new BonecrusherGiant();
+        harness.addToBattlefield(player2, new GrizzlyBears());
+
+        cast(2, List.of(adventurer));
+
+        PendingInteraction.ImprovisationCapstoneCastChoice interaction =
+                gd.interaction.activeInteraction(PendingInteraction.ImprovisationCapstoneCastChoice.class);
+        assertThat(interaction.validCardIds()).containsExactly(adventurer.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(adventurer.getId()));
+        harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Grizzly Bears"));
+
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Stomp");
+    }
+
+    @Test
+    @CardUsed({WearTear.class, AngelicChorus.class, FountainOfYouth.class})
+    @DisplayName("A split card is cast only as a half with mana value X or less")
+    void castsOnlySplitHalfWithinX() {
+        WearTear wearTear = new WearTear();
+        harness.addToBattlefield(player2, new AngelicChorus());
+        harness.addToBattlefield(player2, new FountainOfYouth());
+
+        cast(1, List.of(wearTear));
+        harness.handleMultipleCardsChosen(player1, List.of(wearTear.getId()));
+
+        // Tear's mana value is 1, Wear's 2 and the fused spell's 3 (CR 709.3a).
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Tear — Destroy target enchantment");
     }
 
     private void cast(int xValue, List<Card> library) {

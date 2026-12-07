@@ -6,9 +6,10 @@ import java.util.Objects;
 
 /**
  * Where {@link ConjureCardsEffect} puts the cards it conjures ("into your hand", "into your graveyard", "into exile",
- * "into the top five cards of your library at random", "into your library seventh from the top"), a zone of the player
- * who gets them ({@link ConjureCardsEffect#owners()}), or "onto the battlefield [tapped]": every card of one step
- * enters as one batch, under its owner's control, with the entry choices the batch asks (CR 603.6a, 303.4f).
+ * "into exile face down", "into the top five cards of your library at random", "into your library seventh from the
+ * top"), a zone of the player who gets them ({@link ConjureCardsEffect#owners()}), or "onto the battlefield
+ * [tapped]": every card of one step enters as one batch, under its owner's control, with the entry choices the batch
+ * asks (CR 603.6a, 303.4f).
  *
  * @param zone             {@link Zone#HAND}, {@link Zone#LIBRARY}, {@link Zone#GRAVEYARD}, {@link Zone#EXILE} or
  *                         {@link Zone#BATTLEFIELD}
@@ -19,9 +20,11 @@ import java.util.Objects;
  * @param exiledWithSource for exile: the cards are exiled with the source permanent, for its linked "cards exiled with
  *                         this" ability (CR 607.2a); {@code false} for every other zone
  * @param tapped           for the battlefield: the cards enter tapped; {@code false} for every other zone
+ * @param faceDown         for exile: the cards are exiled face down, so no player may look at them (CR 406.3) and the
+ *                         log names none; {@code false} for every other zone
  */
 public record ConjureDestination(Zone zone, int libraryTopCards, boolean libraryAtRandom, boolean exiledWithSource,
-                                 boolean tapped) {
+                                 boolean tapped, boolean faceDown) {
 
     public ConjureDestination {
         Objects.requireNonNull(zone, "zone");
@@ -43,20 +46,23 @@ public record ConjureDestination(Zone zone, int libraryTopCards, boolean library
         if (tapped && zone != Zone.BATTLEFIELD) {
             throw new IllegalArgumentException("Only cards conjured onto the battlefield enter tapped");
         }
+        if (faceDown && zone != Zone.EXILE) {
+            throw new IllegalArgumentException("Only cards conjured into exile are face down");
+        }
     }
 
     public ConjureDestination(Zone zone, int libraryTopCards, boolean libraryAtRandom, boolean exiledWithSource) {
-        this(zone, libraryTopCards, libraryAtRandom, exiledWithSource, false);
+        this(zone, libraryTopCards, libraryAtRandom, exiledWithSource, false, false);
     }
 
     /** "Onto the battlefield." */
     public static ConjureDestination ontoBattlefield() {
-        return new ConjureDestination(Zone.BATTLEFIELD, 0, false, false, false);
+        return new ConjureDestination(Zone.BATTLEFIELD, 0, false, false, false, false);
     }
 
     /** "Onto the battlefield tapped." */
     public static ConjureDestination ontoBattlefieldTapped() {
-        return new ConjureDestination(Zone.BATTLEFIELD, 0, false, false, true);
+        return new ConjureDestination(Zone.BATTLEFIELD, 0, false, false, true, false);
     }
 
     /** "Into your hand." */
@@ -72,6 +78,11 @@ public record ConjureDestination(Zone zone, int libraryTopCards, boolean library
     /** "Into exile." */
     public static ConjureDestination intoExile() {
         return new ConjureDestination(Zone.EXILE, 0, false, false);
+    }
+
+    /** "Into exile face down": no player may look at the cards (CR 406.3). */
+    public static ConjureDestination intoExileFaceDown() {
+        return new ConjureDestination(Zone.EXILE, 0, false, false, false, true);
     }
 
     /** "Into exile", read later as "cards exiled with this [permanent]". */

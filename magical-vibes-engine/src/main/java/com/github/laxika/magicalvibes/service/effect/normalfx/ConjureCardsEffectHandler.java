@@ -257,7 +257,10 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
             case HAND -> cards.forEach(card -> gameData.addCardToHand(ownerId, card));
             case GRAVEYARD -> cards.forEach(card -> graveyardService.addCardToGraveyard(gameData, ownerId, card));
             case EXILE -> cards.forEach(card -> {
-                if (destination.exiledWithSource() && entry.getSourcePermanentId() != null) {
+                if (destination.faceDown()) {
+                    exileService.exileCardFaceDown(gameData, ownerId, card,
+                            destination.exiledWithSource() ? entry.getSourcePermanentId() : null);
+                } else if (destination.exiledWithSource() && entry.getSourcePermanentId() != null) {
                     exileService.exileCard(gameData, ownerId, card, entry.getSourcePermanentId());
                 } else {
                     exileService.exileCard(gameData, ownerId, card);
@@ -321,9 +324,10 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
             case GRAVEYARD -> " into " + whose + " graveyard.";
             case LIBRARY -> " into " + whose + " library.";
             case BATTLEFIELD -> " onto the battlefield.";
-            default -> " into exile.";
+            default -> destination.faceDown() ? " into exile face down." : " into exile.";
         };
-        boolean publicZone = destination.zone() != Zone.LIBRARY && destination.zone() != Zone.HAND;
+        boolean publicZone = destination.zone() != Zone.LIBRARY && destination.zone() != Zone.HAND
+                && !destination.faceDown();
         int size = group.cards().size();
         Card shown = group.original() != null ? group.original() : group.cards().getFirst();
         if (!publicZone && !group.named()) {

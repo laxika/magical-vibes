@@ -1485,7 +1485,8 @@ public class ExileFreeCastQueueSupport {
     /**
      * The mana value the spell being cast may have under a shared total limit: what is left after
      * the earlier casts, keeping enough for the cheapest half of every spell still queued
-     * (CR 709.3a). Unlimited when the casts share no limit.
+     * (CR 709.3a), and no more than the per-spell cap ({@link GameData#pendingFreeCastSpellManaValueCap}).
+     * Unlimited when the casts share no limit and have no cap.
      */
     private static int availableManaValue(GameData gameData) {
         return manaValueAvailableFor(gameData, null);
@@ -1496,8 +1497,10 @@ public class ExileFreeCastQueueSupport {
      * after keeping enough for every other queued spell's cheapest face or half.
      */
     private static int manaValueAvailableFor(GameData gameData, UUID cardId) {
+        int cap = gameData.pendingFreeCastSpellManaValueCap == null
+                ? Integer.MAX_VALUE : gameData.pendingFreeCastSpellManaValueCap;
         if (gameData.pendingFreeCastManaValueBudget == null) {
-            return Integer.MAX_VALUE;
+            return cap;
         }
         int reserved = gameData.pendingFreeCastQueue.stream()
                 .filter(id -> !id.equals(cardId))
@@ -1505,7 +1508,7 @@ public class ExileFreeCastQueueSupport {
                 .filter(Objects::nonNull)
                 .mapToInt(exiled -> smallestFreeCastManaValue(gameData, exiled.card()))
                 .sum();
-        return gameData.pendingFreeCastManaValueBudget - reserved;
+        return Math.min(cap, gameData.pendingFreeCastManaValueBudget - reserved);
     }
 
     private static void spendManaValueBudget(GameData gameData, int manaValue) {
@@ -1543,6 +1546,7 @@ public class ExileFreeCastQueueSupport {
     private void finishFreeCastProcess(GameData gameData) {
         applyPendingFreeCastLifeLosses(gameData);
         gameData.pendingFreeCastManaValueBudget = null;
+        gameData.pendingFreeCastSpellManaValueCap = null;
         gameData.pendingFreeCastLandPlayIds.clear();
         gameData.pendingFreeCastAdventureIds.clear();
         gameData.pendingFreeCastEitherFaceIds.clear();
