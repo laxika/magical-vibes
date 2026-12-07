@@ -581,6 +581,23 @@ class CombatBlockServiceTest extends BaseCardTest {
         }
 
         @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.g.GaeasProtector.class, GrizzlyBears.class,
+                PalaceGuard.class})
+        @DisplayName("CR 509.1c: a creature that can block any number of creatures still must block among 31 attackers")
+        void anyNumberBlockerFacingManyAttackersMustObeyTheRequirement() {
+            Permanent protector = attacking(player1, new com.github.laxika.magicalvibes.cards.g.GaeasProtector());
+            for (int i = 0; i < 30; i++) {
+                attacking(player1, new GrizzlyBears());
+            }
+            Permanent guard = addCreatureReady(player2, new PalaceGuard());
+            enterDeclareBlockers();
+
+            assertThat(service().obeysRestrictionsAndRequirements(gd, List.of())).isFalse();
+            assertThat(service().obeysRestrictionsAndRequirements(gd,
+                    List.of(new BlockerAssignment(defenderIndex(guard), attackerIndex(protector))))).isTrue();
+        }
+
+        @Test
         @CardUsed({GrizzlyBears.class, HillGiant.class})
         @DisplayName("An accepted declaration is returned unchanged")
         void acceptedDeclarationIsKept() {

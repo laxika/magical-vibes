@@ -1276,7 +1276,7 @@ public class CombatBlockService {
         private final List<Integer> blockable;
         private final int toBeat;
         private final List<Integer> blockers = new ArrayList<>();
-        private final List<List<List<Integer>>> options = new ArrayList<>();
+        private final List<AttackerGroups> options = new ArrayList<>();
         private final int[] remaining;
         private final int attackerSideRequirements;
         private final int maximumBlockers;
@@ -1330,7 +1330,7 @@ public class CombatBlockService {
                 int maxBlocks = Math.min(getMaxBlocksForCreature(gameData, blocker, defenderBattlefield),
                         blockableAttackers.size());
                 blockers.add(blockerIdx);
-                options.add(attackerGroups(blockableAttackers, maxBlocks));
+                options.add(new AttackerGroups(blockableAttackers, maxBlocks));
                 potentials.add((mustBlockIfAble(gameData, blocker) ? 1 : 0) + pairCounts.stream()
                         .sorted(Comparator.reverseOrder()).limit(maxBlocks).mapToInt(Integer::intValue).sum());
             }
@@ -1342,23 +1342,59 @@ public class CombatBlockService {
                     controllerIdOf(gameData, defenderBattlefield), staticEffectConditionResolver);
         }
 
-        /** Every group of at most {@code maxBlocks} of {@code attackers}, the largest first. */
-        private static List<List<Integer>> attackerGroups(List<Integer> attackers, int maxBlocks) {
-            List<List<Integer>> groups = new ArrayList<>();
-            int count = attackers.size();
-            for (int mask = 1; mask < (1 << count); mask++) {
-                if (Integer.bitCount(mask) <= maxBlocks) {
-                    List<Integer> group = new ArrayList<>();
-                    for (int bit = 0; bit < count; bit++) {
-                        if ((mask & (1 << bit)) != 0) {
-                            group.add(attackers.get(bit));
-                        }
+        /**
+         * Every group of at most {@code maxBlocks} of {@code attackers}, the largest first, each size in colexicographic
+         * order. Groups are built one at a time as the search asks for them, so a creature that can block any number
+         * of creatures doesn't cost every subset of the attackers up front.
+         */
+        private record AttackerGroups(List<Integer> attackers, int maxBlocks) implements Iterable<List<Integer>> {
+
+            @Override
+            public Iterator<List<Integer>> iterator() {
+                return new Iterator<>() {
+                    private int[] picked = firstOfSize(Math.min(maxBlocks, attackers.size()));
+
+                    @Override
+                    public boolean hasNext() {
+                        return picked.length > 0;
                     }
-                    groups.add(group);
-                }
+
+                    @Override
+                    public List<Integer> next() {
+                        if (!hasNext()) {
+                            throw new NoSuchElementException();
+                        }
+                        List<Integer> group = new ArrayList<>(picked.length);
+                        for (int position : picked) {
+                            group.add(attackers.get(position));
+                        }
+                        advance();
+                        return group;
+                    }
+
+                    private void advance() {
+                        for (int i = 0; i < picked.length; i++) {
+                            int limit = i + 1 < picked.length ? picked[i + 1] : attackers.size();
+                            if (picked[i] + 1 < limit) {
+                                picked[i]++;
+                                for (int j = 0; j < i; j++) {
+                                    picked[j] = j;
+                                }
+                                return;
+                            }
+                        }
+                        picked = firstOfSize(picked.length - 1);
+                    }
+                };
             }
-            groups.sort(Comparator.comparingInt(List<Integer>::size).reversed());
-            return groups;
+
+            private static int[] firstOfSize(int size) {
+                int[] first = new int[size];
+                for (int i = 0; i < size; i++) {
+                    first[i] = i;
+                }
+                return first;
+            }
         }
 
         private boolean findsMore() {
