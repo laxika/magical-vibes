@@ -1700,6 +1700,16 @@ public class PermanentChoiceBattlefieldHandlerService {
                 if (auraGraveyardReturn.exileIfLeavesBattlefield()) {
                     auraPerm.setExileIfLeavesBattlefield(true);
                 }
+                // What the returned permanent gains ("It gains 'If this permanent would leave the battlefield,
+                // exile it instead …'", Spirit-Sister's Call), as for any other returned permanent.
+                if (auraGraveyardReturn.battlefieldEffectGrants() != null) {
+                    Duration grantDuration = auraGraveyardReturn.battlefieldEffectGrantDuration() == null
+                            ? Duration.PERMANENT : auraGraveyardReturn.battlefieldEffectGrantDuration();
+                    for (CardEffect grant : auraGraveyardReturn.battlefieldEffectGrants()) {
+                        gameData.addEffectOnPermanent(auraCard.getName(), null, auraControllerId, grant,
+                                auraPerm.getId(), grantDuration);
+                    }
+                }
                 if (auraGraveyardReturn.exileAtEndStep()) {
                     DelayedPermanentActions.scheduleForResolution(gameData, auraControllerId, auraPerm,
                             new DelayedPermanentAction(auraPerm.getId(), DelayedPermanentActionKind.EXILE_AT_END_STEP),

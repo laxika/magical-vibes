@@ -333,8 +333,6 @@ public class StackEntry {
      * into-library dispositions still win.
      */
     @Setter private boolean exileInsteadOfGraveyard;
-    /** Whether a permanent cast through a graveyard permission is exiled if it would leave. */
-    @Setter private boolean exilePermanentIfLeavesBattlefield;
     /** Source permanent to record when an ExileSpellEffect tracks the spell in exile. */
     @Setter private UUID exileWithSourcePermanentId;
     /**
@@ -1568,7 +1566,6 @@ public class StackEntry {
         this.exileAndReturnToHandAtNextEndStep = source.exileAndReturnToHandAtNextEndStep;
         this.exileAndReturnSourceCard = source.exileAndReturnSourceCard;
         this.exileInsteadOfGraveyard = source.exileInsteadOfGraveyard;
-        this.exilePermanentIfLeavesBattlefield = source.exilePermanentIfLeavesBattlefield;
         this.exileWithSourcePermanentId = source.exileWithSourcePermanentId;
         this.competingExileSourcePermanentIds.addAll(source.competingExileSourcePermanentIds);
         this.putOnBottomOfOwnersLibraryInsteadOfGraveyard =
@@ -2336,7 +2333,6 @@ public class StackEntry {
         this.exileAndReturnToHandAtNextEndStep = false;
         this.exileAndReturnSourceCard = null;
         this.exileInsteadOfGraveyard = false;
-        this.exilePermanentIfLeavesBattlefield = false;
         this.putOnBottomOfOwnersLibraryInsteadOfGraveyard = false;
     }
 

@@ -454,11 +454,11 @@ class AuraAttachmentServiceTest {
         void auraWithExileReplacementIsExiled() {
             Permanent host = createCreature("White Knight");
             Permanent aura = createOwnedAura("Unholy Strength", player2Id);
-            aura.setExileIfLeavesBattlefield(true);
             aura.setAttachedTo(host.getId());
             gd.playerBattlefields.get(player1Id).add(host);
             gd.playerBattlefields.get(player1Id).add(aura);
 
+            when(permanentRemovalService.exileIfLeavesBattlefieldApplies(gd, aura)).thenReturn(true);
             when(gameQueryService.findPermanentById(gd, host.getId())).thenReturn(host);
             when(gameQueryService.hasProtectionFromSource(gd, host, aura)).thenReturn(true);
 

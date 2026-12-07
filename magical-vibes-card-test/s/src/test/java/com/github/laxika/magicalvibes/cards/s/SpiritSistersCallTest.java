@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.b.Boomerang;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HolyStrength;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.t.TamiyosCompleation;
 import com.github.laxika.magicalvibes.model.Card;
@@ -17,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({SpiritSistersCall.class, GrizzlyBears.class, LightningBolt.class, TamiyosCompleation.class})
+@CardUsed({SpiritSistersCall.class, GrizzlyBears.class, LightningBolt.class, TamiyosCompleation.class,
+        HolyStrength.class, Boomerang.class})
 class SpiritSistersCallTest extends BaseCardTest {
 
     @Test
@@ -37,8 +40,8 @@ class SpiritSistersCallTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(call.getCard().getId()));
-        Permanent returned = findPermanent(player1, "Grizzly Bears");
-        assertThat(returned.isExileIfLeavesBattlefield()).isTrue();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard().getId().equals(chosen.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(sacrifice);
     }
 
@@ -145,6 +148,35 @@ class SpiritSistersCallTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(chosen);
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A returned Aura is exiled when it would leave the battlefield")
+    void returnedAuraIsExiledIfItLeavesBattlefield() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new SpiritSistersCall());
+        Card chosen = new HolyStrength();
+        harness.setGraveyard(player1, List.of(chosen));
+
+        moveToEndStep();
+        harness.handleMultipleCardsChosen(player1, List.of(chosen.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        if (gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class) != null) {
+            harness.handlePermanentChosen(player1, bears.getId());
+        }
+
+        Permanent aura = findPermanent(player1, "Holy Strength");
+        assertThat(aura.getAttachedTo()).isEqualTo(bears.getId());
+        harness.setHand(player2, List.of(new Boomerang()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.castInstant(player2, 0, aura.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Holy Strength");
+        harness.assertNotInHand(player1, "Holy Strength");
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .anyMatch(card -> card.getId().equals(chosen.getId()));
     }
 
     @Test

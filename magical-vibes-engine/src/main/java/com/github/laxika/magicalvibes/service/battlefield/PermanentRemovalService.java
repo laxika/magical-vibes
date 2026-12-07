@@ -52,7 +52,7 @@ import com.github.laxika.magicalvibes.model.effect.DyingCreatureReturnToHandRepl
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileCreaturesDamagedByControlledSourceInsteadOfDyingEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCreaturesDamagedBySourceInsteadOfDyingEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantExileIfLeavesBattlefieldUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCreaturesInsteadOfDyingWithLifeLossEffect;
@@ -2148,11 +2148,7 @@ public class PermanentRemovalService {
                 && !target.isFaceDown()
                 && target.getOriginalCard() != null
                 && gameData.perpetualExileInsteadOfDyingCardIds.contains(target.getOriginalCard().getId());
-        return (target.isExileIfLeavesBattlefield() && !gameQueryService.hasLostAllAbilities(gameData, target))
-                || gameData.floatingEffectsOnPermanent(target.getId(),
-                                GrantExileIfLeavesBattlefieldUntilEndOfTurnEffect.class).stream()
-                        .anyMatch(grant -> gameQueryService.grantedAbilitySurvivesRemoval(
-                                gameData, target, grant.timestamp()))
+        return exileIfLeavesBattlefieldApplies(gameData, target)
                 || (checkExileInsteadOfDie && target.isExileIfDying()
                         && gameQueryService.grantedAbilitySurvivesRemoval(
                                 gameData, target, target.getExileIfDyingTimestamp()))
@@ -2160,6 +2156,20 @@ public class PermanentRemovalService {
                 || (checkExileInsteadOfDie && target.getCounterCount(CounterType.FINALITY) > 0)
                 || permanentGraveyardReplacement
                 || perpetualGraveyardReplacement;
+    }
+
+    /**
+     * Whether "if this would leave the battlefield, exile it instead of putting it anywhere else" applies to
+     * {@code target}: the replacement a resolving spell or ability created ({@link Permanent#isExileIfLeavesBattlefield},
+     * Whip of Erebos, unearth), which isn't an ability of the permanent and so survives it losing its abilities, or
+     * the permanent's own {@link ExileIfLeavesBattlefieldEffect} ability as the layer system leaves it: a printed one
+     * (Personal Decoy) is gone while it has lost its abilities, a gained one (Geth, Thane of Contracts) only to a
+     * removal newer than the grant (CR 613.1f, 613.7). Changes nothing.
+     */
+    public boolean exileIfLeavesBattlefieldApplies(GameData gameData, Permanent target) {
+        return target.isExileIfLeavesBattlefield()
+                || !gameQueryService.currentStaticEffectsOfType(gameData, target, ExileIfLeavesBattlefieldEffect.class)
+                        .isEmpty();
     }
 
     private record RemovedPermanentInfo(UUID controllerId, UUID ownerId, boolean hadPrintedAbilities, Card lastKnownCard) {}

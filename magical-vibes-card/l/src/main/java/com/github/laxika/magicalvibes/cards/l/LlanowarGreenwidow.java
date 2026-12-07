@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.amount.BasicLandTypesAmongControlledLands;
+import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceActivationCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
@@ -29,7 +30,7 @@ public class LlanowarGreenwidow extends Card {
                                 .filter(new CardIsSelfPredicate())
                                 .returnAll(true)
                                 .enterTapped(true)
-                                .exileIfLeavesBattlefield(true)
+                                .battlefieldEffectGrants(List.of(ExileIfLeavesBattlefieldEffect.grantedToReturned()))
                                 .build()
                 ),
                 "{7}{G}: Return this card from your graveyard to the battlefield tapped. It gains \"If "

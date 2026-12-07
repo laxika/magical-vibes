@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.h.Humble;
+import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({GethThaneOfContracts.class, GrizzlyBears.class, LightningBolt.class, Humble.class})
+@CardUsed({GethThaneOfContracts.class, GrizzlyBears.class, LightningBolt.class, Humble.class, Humility.class})
 class GethThaneOfContractsTest extends BaseCardTest {
 
     @Test
@@ -40,8 +41,8 @@ class GethThaneOfContractsTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Returns a target creature from your graveyard with the exile replacement")
-    void returnsTargetCreatureWithExileReplacement() {
+    @DisplayName("Returns a target creature from your graveyard to the battlefield")
+    void returnsTargetCreatureToBattlefield() {
         Permanent geth = addReadyGeth();
         Card creature = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(creature));
@@ -52,7 +53,6 @@ class GethThaneOfContractsTest extends BaseCardTest {
         Permanent reanimated = findPermanent(player1, "Grizzly Bears");
         assertThat(reanimated.getCard().getId()).isEqualTo(creature.getId());
         harness.assertNotInGraveyard(player1, "Grizzly Bears");
-        assertThat(reanimated.isExileIfLeavesBattlefield()).isTrue();
     }
 
     @Test
@@ -110,6 +110,43 @@ class GethThaneOfContractsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A loss of all abilities older than the grant leaves the exile replacement (Humility already out)")
+    void olderAbilityLossKeepsGrantedExileReplacement() {
+        Permanent geth = addReadyGeth();
+        Card creature = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(creature));
+        addGethMana();
+        harness.activateAbility(player1, battlefieldIndex(geth), 0, null, creature.getId(), Zone.GRAVEYARD);
+        harness.enterBattlefieldAndReturn(player2, new Humility());
+        harness.passBothPriorities();
+
+        boltReanimatedBears();
+
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        harness.assertNotInGraveyard(player1, "Grizzly Bears");
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .anyMatch(card -> card.getId().equals(creature.getId()));
+    }
+
+    @Test
+    @DisplayName("A loss of all abilities newer than the grant removes the exile replacement (Humility arrives later)")
+    void newerAbilityLossRemovesGrantedExileReplacement() {
+        Permanent geth = addReadyGeth();
+        Card creature = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(creature));
+        addGethMana();
+        activateGeth(geth, creature);
+        harness.enterBattlefieldAndReturn(player2, new Humility());
+
+        boltReanimatedBears();
+
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .noneMatch(card -> card.getId().equals(creature.getId()));
+    }
+
+    @Test
     @DisplayName("Cannot activate outside a main phase")
     void cannotActivateDuringCombat() {
         Permanent geth = addReadyGeth();
@@ -135,6 +172,13 @@ class GethThaneOfContractsTest extends BaseCardTest {
         assertThatThrownBy(() -> activateGeth(geth, creature))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    private void boltReanimatedBears() {
+        Permanent reanimated = findPermanent(player1, "Grizzly Bears");
+        harness.setHand(player1, List.of(new LightningBolt()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, reanimated.getId());
     }
 
     private Permanent addReadyGeth() {

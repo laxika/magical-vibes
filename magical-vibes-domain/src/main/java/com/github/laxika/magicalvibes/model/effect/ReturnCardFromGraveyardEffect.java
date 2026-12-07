@@ -212,7 +212,13 @@ import lombok.Builder;
  * @param exileIfLeavesBattlefield {@code true} to set the permanent's exile-if-leaves-battlefield
  *                             replacement (e.g. Dreams of the Dead — "If the creature would leave the
  *                             battlefield, exile it instead of putting it anywhere else"; also Unearth's
- *                             CR 702.100 rider, where it pairs with {@link #exileAtEndStep})
+ *                             CR 702.84a rider, where it pairs with {@link #exileAtEndStep}). The replacement
+ *                             comes from this effect, not from an ability of the permanent, so it survives the
+ *                             permanent losing its abilities. When the permanent instead <em>gains</em> the
+ *                             ability ("It gains 'If this creature would leave the battlefield, exile it
+ *                             instead …'", Geth, Thane of Contracts), grant
+ *                             {@code ExileIfLeavesBattlefieldEffect.grantedToReturned()} through
+ *                             {@link #battlefieldEffectGrants}
  * @param exileIfDying         {@code true} to set the permanent's "if this creature would die, exile it
  *                             instead" replacement (e.g. Can't Stay Away); unlike
  *                             {@link #exileIfLeavesBattlefield}, this does not replace moves to hand or

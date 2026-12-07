@@ -405,7 +405,6 @@ public class StackResolutionService {
         if (entry.getSourceZone() == Zone.GRAVEYARD) {
             perm.setCastFromGraveyardOwnerId(entry.getOwnerId());
         }
-        perm.setExileIfLeavesBattlefield(entry.isExilePermanentIfLeavesBattlefield());
         // What its permission and the payment for it granted the spell: the permanent enters with them alongside its
         // other entry counters, as one event.
         entry.getEnteringCounters().forEach(perm::enterWithCounters);

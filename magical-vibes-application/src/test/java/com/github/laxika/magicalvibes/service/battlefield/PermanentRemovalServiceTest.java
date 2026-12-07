@@ -41,6 +41,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffect;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -1092,6 +1093,41 @@ class PermanentRemovalServiceTest {
 
             assertThat(matchedBatchSizes).containsExactly(1);
             assertThat(gd.rulesEvents.isBatchOpen()).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("exileIfLeavesBattlefieldApplies")
+    class ExileIfLeavesBattlefieldApplies {
+
+        @Test
+        @DisplayName("A resolving effect's exile replacement applies even after the permanent lost all its abilities")
+        void resolvingEffectReplacementSurvivesAbilityLoss() {
+            Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
+            bears.setExileIfLeavesBattlefield(true);
+            lenient().when(gameQueryService.hasLostAllAbilities(gd, bears)).thenReturn(true);
+
+            assertThat(prs.exileIfLeavesBattlefieldApplies(gd, bears)).isTrue();
+        }
+
+        @Test
+        @DisplayName("The permanent's own exile ability applies while the layer system leaves it on the permanent")
+        void ownAbilityApplies() {
+            Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
+            when(gameQueryService.currentStaticEffectsOfType(gd, bears, ExileIfLeavesBattlefieldEffect.class))
+                    .thenReturn(List.of(new ExileIfLeavesBattlefieldEffect()));
+
+            assertThat(prs.exileIfLeavesBattlefieldApplies(gd, bears)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Without the replacement or the ability nothing is exiled")
+        void neitherApplies() {
+            Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
+            when(gameQueryService.currentStaticEffectsOfType(gd, bears, ExileIfLeavesBattlefieldEffect.class))
+                    .thenReturn(List.of());
+
+            assertThat(prs.exileIfLeavesBattlefieldApplies(gd, bears)).isFalse();
         }
     }
 }

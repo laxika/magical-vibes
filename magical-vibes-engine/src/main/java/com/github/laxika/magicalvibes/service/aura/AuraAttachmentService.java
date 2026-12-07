@@ -173,13 +173,16 @@ public class AuraAttachmentService {
         boolean hadOilCounter = aura.getCounterCount(CounterType.OIL) > 0;
         snapshotDepartingSource(gameData, aura, enchantingNothing);
         UUID ownerId = auraOwner(gameData, aura, controllerId);
+        // "If this would leave the battlefield, exile it instead" (Storm Herald's Auras) is a replacement effect
+        // (CR 614.1a), judged while the Aura is still on the battlefield: it goes to its owner's exile and never
+        // reaches a graveyard.
+        boolean exiledInstead = permanentRemovalServiceProvider.getObject()
+                .exileIfLeavesBattlefieldApplies(gameData, aura);
         emitSweptDeparture(gameData, aura, controllerId, ownerId, enchantingNothing);
         it.remove();
         durationClock.sourceLeft(gameData, aura.getId());
         durationClock.affectedLeft(gameData, aura.getId());
-        if (aura.isExileIfLeavesBattlefield()) {
-            // Storm Herald's "If those Auras would leave the battlefield, exile them instead" is a replacement
-            // effect (CR 614.1a): the Aura goes to its owner's exile and never reaches a graveyard.
+        if (exiledInstead) {
             gameData.addToExile(ownerId, aura.getOriginalCard());
             gameLogService.append(gameData, GameLog.cardThen(aura.getCard(),
                     " is exiled instead of being put into the graveyard."));

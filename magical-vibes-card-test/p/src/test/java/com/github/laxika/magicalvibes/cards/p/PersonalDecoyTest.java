@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.Boomerang;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.ImprisonedInTheMoon;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.StoneRain;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({PersonalDecoy.class, GrizzlyBears.class, Shock.class, Boomerang.class, ImprisonedInTheMoon.class})
+@CardUsed({PersonalDecoy.class, GrizzlyBears.class, Shock.class, Boomerang.class, ImprisonedInTheMoon.class, StoneRain.class})
 class PersonalDecoyTest extends BaseCardTest {
 
     @Test
@@ -92,6 +93,7 @@ class PersonalDecoyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Personal Decoy itself can still be attacked")
     void planeswalkerCanStillBeAttacked() {
         Permanent decoy = harness.enterBattlefieldAndReturn(player2, new PersonalDecoy());
         Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
@@ -101,6 +103,7 @@ class PersonalDecoyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Personal Decoy is exiled instead of being returned to its owner's hand")
     void bounceExilesInsteadOfReturningToHand() {
         Permanent decoy = harness.enterBattlefieldAndReturn(player1, new PersonalDecoy());
         harness.forceActivePlayer(player2);
@@ -119,6 +122,7 @@ class PersonalDecoyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Personal Decoy that has lost its abilities is returned to hand instead of exiled")
     void losingAbilitiesDisablesExileReplacement() {
         Permanent decoy = harness.enterBattlefieldAndReturn(player1, new PersonalDecoy());
         harness.forceActivePlayer(player2);
@@ -139,6 +143,29 @@ class PersonalDecoyTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Personal Decoy that has lost its abilities is destroyed into the graveyard instead of exiled")
+    void losingAbilitiesLetsDestroyedDecoyGoToGraveyard() {
+        Permanent decoy = harness.enterBattlefieldAndReturn(player1, new PersonalDecoy());
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player2, List.of(new ImprisonedInTheMoon(), new StoneRain()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+        harness.addMana(player2, ManaColor.RED, 3);
+
+        harness.castEnchantment(player2, 0, decoy.getId());
+        harness.passBothPriorities();
+
+        harness.castSorcery(player2, 0, decoy.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player1, "Personal Decoy");
+        harness.assertInGraveyard(player1, "Personal Decoy");
+        assertThat(gd.exiledCards).extracting(entry -> entry.card().getId())
+                .doesNotContain(decoy.getCard().getId());
+    }
+
+    @Test
+    @DisplayName("Paying the last four loyalty exiles Personal Decoy and still draws a card")
     void payingLastFourLoyaltyExilesDecoyAndStillDraws() {
         harness.setLife(player1, 4);
         Permanent decoy = harness.enterBattlefieldAndReturn(player1, new PersonalDecoy());

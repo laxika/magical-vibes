@@ -7,40 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 3. "Exile it if it would leave the battlefield" is switched off when the permanent loses all its abilities
-
-**Found:** 2026-12-05, follow-up to the fix of the Aura legality sweep's exile replacement
-
-**Problem.** Two removal paths skip the replacement whenever `gameQueryService.hasLostAllAbilities` is true:
-`PermanentRemovalService.exileReplacementAppliesInScope`, which every ordinary destroy, sacrifice or bounce goes
-through, and (until the Aura sweeps were unified) the orphan path in `AuraAttachmentService.removeOrphanedAuras`.
-`AuraAttachmentService.removeSweptAura`, which both Aura sweeps now share, reads the flag with no guard at all. The guard came in with the
-lost-ability sweep in `3e294217f70` and was copied into the orphan path in `a7ec4a948e2`. One flag,
-`Permanent.exileIfLeavesBattlefield`, is set from three kinds of source, and the guard is right for only one of them:
-
-- **Replacement created by the resolving spell or ability, not an ability of the permanent.** The guard is wrong here.
-  This covers unearth (CR 702.84a: Sedris and Mishra's granted unearth, Salvation Colossus), Whip of Erebos, Gruesome
-  Encore, Isareth the Awakener, Kheru Lich Lord, Moira and Teshar, Dreams of the Dead and Storm Herald. The official
-  rulings for Whip of Erebos and Sedris say "neither of the 'exile' abilities is granted to that creature. If that
-  creature loses all its abilities, … if it would leave the battlefield, it is still exiled instead." Today a Whip of
-  Erebos creature that gets hit by Imprisoned in the Moon and is then destroyed goes to the graveyard instead of exile.
-- **Ability granted by quoted text ("It gains 'If this creature would leave the battlefield, exile it instead…'").**
-  This covers Geth, Thane of Contracts, Llanowar Greenwidow, Realmbreaker, the Invasion Tree and Spirit-Sister's Call.
-  The ability is applied in layer 6 in timestamp order (CR 613.1f, 613.7). A "loses all abilities" effect with an
-  earlier timestamp (Humility already on the battlefield) doesn't remove it; one with a later timestamp does. The flag
-  has no timestamp, so the guard drops the ability in both cases. Elemental Expressionist's until-end-of-turn grant
-  goes through `GrantExileIfLeavesBattlefieldUntilEndOfTurnEffect` with `grantedAbilitySurvivesRemoval` and is
-  already right.
-- **Printed ability.** This is Personal Decoy (`MB1` 96, through `ExileIfLeavesBattlefieldEffect`). The guard is right
-  here: losing all abilities turns the replacement off.
-
-**Needs.** Record which kind of source set the flag, and the grant's timestamp for the "it gains" kind. Then: never
-check lost abilities for replacements from a resolving effect; use `grantedAbilitySurvivesRemoval` with the grant
-timestamp for granted abilities; keep `hasLostAllAbilities` for printed ones. Apply this in
-`PermanentRemovalService` and in `AuraAttachmentService.removeSweptAura`. Add tests: Whip of Erebos plus a lose-all-abilities effect, then destroy, is
-exiled; Geth with Humility already out is exiled; Geth with Humility arriving later goes to the graveyard; Personal
-Decoy that has lost its abilities goes to the graveyard.
-
 ## 4. A special action with only a mana cost skips its timing and activation-limit checks
 
 **Found:** 2026-12-05, review of `AbilityActivationService`

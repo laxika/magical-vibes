@@ -26,7 +26,10 @@ public interface GraveyardPlayPermission extends CardEffect {
     }
 
     /** True if cards must have entered a graveyard from a library during the current turn. */
-    /** Whether a permanent entering through this permission is exiled if it would leave. */
+    /**
+     * Whether a permanent entering through this permission gains "If this permanent would leave the battlefield,
+     * exile it instead of putting it anywhere else" (The Eighth Doctor).
+     */
     default boolean exileIfLeavesBattlefield() {
         return false;
     }

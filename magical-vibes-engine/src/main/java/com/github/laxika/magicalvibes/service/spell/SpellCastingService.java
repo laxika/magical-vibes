@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardGrantFreePlayUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.AdventureCast;
@@ -11245,7 +11246,7 @@ public class SpellCastingService {
                 }
                 if (castHalf.getType().isPermanentType() && castHalf.getType() != CardType.LAND
                         && permission.exileIfLeavesBattlefield()) {
-                    stackEntry.setExilePermanentIfLeavesBattlefield(true);
+                    stackEntry.addPersistentAbilityOnEntry(ExileIfLeavesBattlefieldEffect.ability());
                 }
             }
             stackEntry.setEntersTapped(stackEntry.isEntersTapped()
@@ -11814,7 +11815,9 @@ public class SpellCastingService {
         permanent.setEnteredFromGraveyardOwnerId(graveyardOwnerId);
         if (graveyardLandPermission.isPresent()
                 && graveyardLandPermission.get().permission().exileIfLeavesBattlefield()) {
-            permanent.setExileIfLeavesBattlefield(true);
+            gameData.grantAbilityToPermanent(landFace.getName(),
+                    graveyardLandPermission.get().sourcePermanentId(), playerId, ExileIfLeavesBattlefieldEffect.ability(),
+                    permanent.getId(), com.github.laxika.magicalvibes.model.effect.Duration.PERMANENT);
         }
         if (graveyardLandPermission.isPresent()
                 && graveyardLandPermission.get().permission().entryTriggeredAbilityGrant() != null) {

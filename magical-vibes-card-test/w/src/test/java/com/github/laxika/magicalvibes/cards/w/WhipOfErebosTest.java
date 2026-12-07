@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.Humble;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.v.VoyagesEnd;
 import com.github.laxika.magicalvibes.model.Card;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({WhipOfErebos.class, GrizzlyBears.class, LightningBolt.class, VoyagesEnd.class})
+@CardUsed({WhipOfErebos.class, GrizzlyBears.class, LightningBolt.class, VoyagesEnd.class, Humble.class})
 class WhipOfErebosTest extends BaseCardTest {
 
     @Test
@@ -74,6 +75,25 @@ class WhipOfErebosTest extends BaseCardTest {
 
         harness.setHand(player1, List.of(new LightningBolt()));
         harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, reanimated.getId());
+
+        harness.assertNotOnBattlefield(player1, "Grizzly Bears");
+        harness.assertNotInGraveyard(player1, "Grizzly Bears");
+        assertThat(gd.exiledCards).anyMatch(e -> e.card().getId().equals(reanimated.getCard().getId()));
+    }
+
+    @Test
+    @DisplayName("Reanimated creature that lost all its abilities is still exiled instead of going to the graveyard")
+    void exileReplacementSurvivesAbilityLoss() {
+        reanimateCreature();
+        Permanent reanimated = findPermanent(player1, "Grizzly Bears");
+        harness.setHand(player1, List.of(new Humble(), new LightningBolt()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.castAndResolveInstant(player1, 0, reanimated.getId());
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+
         harness.castAndResolveInstant(player1, 0, reanimated.getId());
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");

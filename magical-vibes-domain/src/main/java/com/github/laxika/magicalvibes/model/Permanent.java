@@ -359,7 +359,12 @@ public class Permanent {
      * may block attackers attacking this battle; everyone else (including the controller) may attack it.
      */
     @Setter private UUID protectorPlayerId;
-    /** If true, this permanent is exiled instead of going to any other zone when it leaves the battlefield (CR 614.6). */
+    /**
+     * If true, this permanent is exiled instead of going to any other zone when it leaves the battlefield: a
+     * replacement effect created by the resolving spell or ability that put it there (Whip of Erebos, unearth, Storm
+     * Herald). It isn't an ability of the permanent, so losing all abilities doesn't end it. The same replacement as
+     * an ability the permanent has, printed or gained, is {@code ExileIfLeavesBattlefieldEffect}.
+     */
     @Setter private boolean exileIfLeavesBattlefield;
     /** If true, this permanent is exiled instead of being put into a graveyard from the battlefield. */
     @Setter private boolean exileIfDying;

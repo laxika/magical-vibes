@@ -23,6 +23,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardTypeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffect;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
@@ -510,7 +511,9 @@ public class BattlefieldEntryBatchSupport {
                     permanent.getId(), Duration.PERMANENT);
         }
         if (as.exiledIfItLeaves()) {
-            permanent.setExileIfLeavesBattlefield(true);
+            // "It gains 'If this permanent would leave the battlefield, exile it instead …'" (Realmbreaker).
+            gameData.grantAbilityToPermanent(candidate.card().getName(), permanent.getId(), controllerId,
+                    ExileIfLeavesBattlefieldEffect.ability(), permanent.getId(), Duration.PERMANENT);
         }
         if (as.tappedIf() != null && entersAs(gameData, permanent, controllerId, as.tappedIf())) {
             permanent.tap();

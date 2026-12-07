@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -15,6 +16,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentSharesCardTypeWithTa
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
+import java.util.List;
+
 @CardRegistration(set = "NEO", collectorNumber = "237")
 @CardRegistration(set = "DSC", collectorNumber = "232")
 public class SpiritSistersCall extends Card {
@@ -27,7 +30,8 @@ public class SpiritSistersCall extends Card {
                                 .destination(GraveyardChoiceDestination.BATTLEFIELD)
                                 .filter(new CardIsPermanentPredicate())
                                 .targetGraveyard(true)
-                                .exileIfLeavesBattlefield(true)
+                                .chooseAuraAttachment(true)
+                                .battlefieldEffectGrants(List.of(ExileIfLeavesBattlefieldEffect.grantedToReturned()))
                                 .build())),
                 "Sacrifice a permanent that shares a card type with the chosen card?"));
     }
