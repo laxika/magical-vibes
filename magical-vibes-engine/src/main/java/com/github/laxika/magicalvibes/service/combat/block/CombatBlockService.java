@@ -1265,7 +1265,10 @@ public class CombatBlockService {
      * A branch-and-bound search over declarations of blockers for {@link #validateBlockRequirements}: each creature
      * that can block in turn blocks some attackers it can block without a cost or doesn't block, a branch is cut once it
      * can't obey more requirements than the declaration being checked or once more creatures block than may, and a
-     * complete declaration counts only when it disobeys no restriction (CR 509.1c).
+     * complete declaration counts only when it disobeys no restriction (CR 509.1c). A creature whose blocks obey no
+     * requirement tries not blocking first, so it blocks only when a restriction needs it to. The requirements a
+     * partial declaration obeys are counted as blocks are added and taken back, as
+     * {@link #obeyedBlockRequirements} counts them.
      */
     private final class BlockRequirementSearch {
 
@@ -1277,10 +1280,18 @@ public class CombatBlockService {
         private final int toBeat;
         private final List<Integer> blockers = new ArrayList<>();
         private final List<AttackerGroups> options = new ArrayList<>();
+        private final List<Boolean> mustBlock = new ArrayList<>();
+        private final List<Map<Integer, Integer>> pairCounts = new ArrayList<>();
+        private final List<Map<Integer, boolean[]>> matchedRequirements = new ArrayList<>();
+        private final List<Boolean> notBlockingFirst = new ArrayList<>();
+        private final boolean[] mustBeBlocked;
+        private final int[] blockersOn;
+        private final int[][] matchingBlockersOn;
         private final int[] remaining;
         private final int attackerSideRequirements;
         private final int maximumBlockers;
         private final List<BlockerAssignment> assignments = new ArrayList<>();
+        private int obeyed;
         private int distinctBlockers;
         private boolean found;
         private List<BlockerAssignment> declaration = List.of();
@@ -1295,15 +1306,23 @@ public class CombatBlockService {
             this.defenderBattlefield = defenderBattlefield;
             this.blockable = blockable;
             this.toBeat = toBeat;
+            this.mustBeBlocked = new boolean[attackerBattlefield.size()];
+            this.blockersOn = new int[attackerBattlefield.size()];
+            this.matchingBlockersOn = new int[attackerBattlefield.size()][];
             List<Integer> attackers = new ArrayList<>();
+            List<List<MustBeBlockedIfAbleEffect>> matchingRequirements = new ArrayList<>();
             int attackerSide = 0;
             for (int attackerIdx = 0; attackerIdx < attackerBattlefield.size(); attackerIdx++) {
                 Permanent attacker = attackerBattlefield.get(attackerIdx);
+                List<MustBeBlockedIfAbleEffect> requirements = List.of();
                 if (attacker.isAttacking()) {
                     attackers.add(attackerIdx);
-                    attackerSide += (mustBeBlockedIfAble(gameData, attacker) ? 1 : 0)
-                            + gameQueryService.mustBeBlockedByMatchingCreatureRequirements(gameData, attacker).size();
+                    mustBeBlocked[attackerIdx] = mustBeBlockedIfAble(gameData, attacker);
+                    requirements = gameQueryService.mustBeBlockedByMatchingCreatureRequirements(gameData, attacker);
+                    attackerSide += (mustBeBlocked[attackerIdx] ? 1 : 0) + requirements.size();
                 }
+                matchingRequirements.add(requirements);
+                matchingBlockersOn[attackerIdx] = new int[requirements.size()];
             }
             this.attackerSideRequirements = attackerSide;
             List<Integer> potentials = new ArrayList<>();
@@ -1314,14 +1333,25 @@ public class CombatBlockService {
                     continue;
                 }
                 List<Integer> blockableAttackers = new ArrayList<>();
-                List<Integer> pairCounts = new ArrayList<>();
+                Map<Integer, Integer> counts = new HashMap<>();
+                Map<Integer, boolean[]> matched = new HashMap<>();
+                boolean obeysAttackerSide = false;
                 for (int attackerIdx : attackers) {
                     Permanent attacker = attackerBattlefield.get(attackerIdx);
                     if (blockLegalityService.canBlockAttacker(blockContext, blocker, attacker)
                             && gameQueryService.getBlockManaTax(gameData, blocker, attacker) == 0
                             && gameQueryService.getGlobalBlockLifeTax(gameData, blocker, attacker) == 0) {
                         blockableAttackers.add(attackerIdx);
-                        pairCounts.add(pairRequirementCount(gameData, blocker, attacker));
+                        counts.put(attackerIdx, pairRequirementCount(gameData, blocker, attacker));
+                        List<MustBeBlockedIfAbleEffect> requirements = matchingRequirements.get(attackerIdx);
+                        boolean[] matches = new boolean[requirements.size()];
+                        for (int r = 0; r < requirements.size(); r++) {
+                            matches[r] = predicateEvaluationService.matchesPermanentPredicate(
+                                    gameData, blocker, requirements.get(r).blockerFilter());
+                            obeysAttackerSide |= matches[r];
+                        }
+                        matched.put(attackerIdx, matches);
+                        obeysAttackerSide |= mustBeBlocked[attackerIdx];
                     }
                 }
                 if (blockableAttackers.isEmpty()) {
@@ -1329,10 +1359,16 @@ public class CombatBlockService {
                 }
                 int maxBlocks = Math.min(getMaxBlocksForCreature(gameData, blocker, defenderBattlefield),
                         blockableAttackers.size());
+                boolean blockerMustBlock = mustBlockIfAble(gameData, blocker);
+                int potential = (blockerMustBlock ? 1 : 0) + counts.values().stream()
+                        .sorted(Comparator.reverseOrder()).limit(maxBlocks).mapToInt(Integer::intValue).sum();
                 blockers.add(blockerIdx);
                 options.add(new AttackerGroups(blockableAttackers, maxBlocks));
-                potentials.add((mustBlockIfAble(gameData, blocker) ? 1 : 0) + pairCounts.stream()
-                        .sorted(Comparator.reverseOrder()).limit(maxBlocks).mapToInt(Integer::intValue).sum());
+                mustBlock.add(blockerMustBlock);
+                pairCounts.add(counts);
+                matchedRequirements.add(matched);
+                notBlockingFirst.add(potential == 0 && !obeysAttackerSide);
+                potentials.add(potential);
             }
             this.remaining = new int[blockers.size() + 1];
             for (int i = blockers.size() - 1; i >= 0; i--) {
@@ -1399,6 +1435,10 @@ public class CombatBlockService {
 
         private boolean findsMore() {
             visit(0);
+            if (visited > REQUIREMENT_SEARCH_BUDGET) {
+                log.warn("Game {} - block requirement search gave up after {} declarations without finding one"
+                        + " obeying more than {}", gameData.id, REQUIREMENT_SEARCH_BUDGET, toBeat);
+            }
             return found;
         }
 
@@ -1407,7 +1447,6 @@ public class CombatBlockService {
             if (found || visited > REQUIREMENT_SEARCH_BUDGET) {
                 return;
             }
-            int obeyed = obeyedBlockRequirements(gameData, attackerBattlefield, defenderBattlefield, assignments);
             if (obeyed + remaining[position] + attackerSideRequirements <= toBeat) {
                 return;
             }
@@ -1418,20 +1457,67 @@ public class CombatBlockService {
                 }
                 return;
             }
-            int blockerIdx = blockers.get(position);
+            boolean notBlockingFirst = this.notBlockingFirst.get(position);
+            if (notBlockingFirst) {
+                visit(position + 1);
+            }
             if (distinctBlockers < maximumBlockers) {
                 distinctBlockers++;
                 for (List<Integer> group : options.get(position)) {
-                    group.forEach(attackerIdx -> assignments.add(new BlockerAssignment(blockerIdx, attackerIdx)));
+                    block(position, group);
                     visit(position + 1);
-                    group.forEach(ignored -> assignments.removeLast());
+                    unblock(position, group);
                     if (found) {
-                        return;
+                        break;
                     }
                 }
                 distinctBlockers--;
             }
-            visit(position + 1);
+            if (!notBlockingFirst && !found) {
+                visit(position + 1);
+            }
+        }
+
+        /** Declares the blocker at {@code position} blocking {@code group}, counting the requirements that obeys. */
+        private void block(int position, List<Integer> group) {
+            int blockerIdx = blockers.get(position);
+            if (mustBlock.get(position)) {
+                obeyed++;
+            }
+            for (int attackerIdx : group) {
+                assignments.add(new BlockerAssignment(blockerIdx, attackerIdx));
+                obeyed += pairCounts.get(position).get(attackerIdx);
+                if (blockersOn[attackerIdx]++ == 0 && mustBeBlocked[attackerIdx]) {
+                    obeyed++;
+                }
+                boolean[] matches = matchedRequirements.get(position).get(attackerIdx);
+                for (int r = 0; r < matches.length; r++) {
+                    if (matches[r] && matchingBlockersOn[attackerIdx][r]++ == 0) {
+                        obeyed++;
+                    }
+                }
+            }
+        }
+
+        /** Takes back {@link #block}. */
+        private void unblock(int position, List<Integer> group) {
+            if (mustBlock.get(position)) {
+                obeyed--;
+            }
+            for (int i = group.size() - 1; i >= 0; i--) {
+                int attackerIdx = group.get(i);
+                assignments.removeLast();
+                obeyed -= pairCounts.get(position).get(attackerIdx);
+                if (--blockersOn[attackerIdx] == 0 && mustBeBlocked[attackerIdx]) {
+                    obeyed--;
+                }
+                boolean[] matches = matchedRequirements.get(position).get(attackerIdx);
+                for (int r = 0; r < matches.length; r++) {
+                    if (matches[r] && --matchingBlockersOn[attackerIdx][r] == 0) {
+                        obeyed--;
+                    }
+                }
+            }
         }
 
         private boolean allowed() {

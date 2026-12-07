@@ -598,6 +598,22 @@ class CombatBlockServiceTest extends BaseCardTest {
         }
 
         @Test
+        @CardUsed({com.github.laxika.magicalvibes.cards.g.GaeasProtector.class,
+                com.github.laxika.magicalvibes.cards.w.WindDrake.class, GrizzlyBears.class,
+                com.github.laxika.magicalvibes.cards.c.CloudSprite.class})
+        @DisplayName("CR 509.1c: a repaired declaration leaves out a creature whose block obeys no requirement")
+        void repairLeavesOutBlocksThatObeyNoRequirement() {
+            Permanent protector = attacking(player1, new com.github.laxika.magicalvibes.cards.g.GaeasProtector());
+            attacking(player1, new com.github.laxika.magicalvibes.cards.w.WindDrake());
+            Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+            addCreatureReady(player2, new com.github.laxika.magicalvibes.cards.c.CloudSprite());
+            enterDeclareBlockers();
+
+            assertThat(service().requirementObeyingDeclaration(gd, List.of()))
+                    .containsExactly(new BlockerAssignment(defenderIndex(bears), attackerIndex(protector)));
+        }
+
+        @Test
         @CardUsed({GrizzlyBears.class, HillGiant.class})
         @DisplayName("An accepted declaration is returned unchanged")
         void acceptedDeclarationIsKept() {

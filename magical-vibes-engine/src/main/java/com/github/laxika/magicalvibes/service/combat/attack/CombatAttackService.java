@@ -1438,17 +1438,40 @@ public class CombatAttackService {
                     targets.stream().map(Map.Entry::getValue).toList()));
         }
         options.sort(Comparator.comparingInt(AttackOptions::maximum).reversed());
-        int[] remaining = new int[options.size() + 1];
-        for (int i = options.size() - 1; i >= 0; i--) {
-            remaining[i] = remaining[i + 1] + options.get(i).maximum();
+        if (!zeroRequirementAttackersMatter(gameData, playerId, battlefield, options)) {
+            options.removeIf(creature -> creature.maximum() == 0);
         }
-        if (remaining[0] == 0) {
+        if (options.isEmpty() || options.getFirst().maximum() == 0) {
             return none;
         }
+        Map<UUID, Integer> attackerCaps = new HashMap<>();
+        for (AttackOptions creature : options) {
+            for (UUID targetId : creature.targets()) {
+                attackerCaps.computeIfAbsent(targetId, target -> getMaximumAttackers(gameData, target));
+            }
+        }
         AttackRequirementSearch search = new AttackRequirementSearch(gameData, playerId, battlefield, options,
-                remaining, enough);
+                attackerCaps, enough);
         search.visit(0, 0);
+        if (search.visited > REQUIREMENT_SEARCH_BUDGET) {
+            log.warn("Game {} - attack requirement search gave up after {} declarations; settling for {} obeyed",
+                    gameData.id, REQUIREMENT_SEARCH_BUDGET, search.best.obeyed());
+        }
         return search.best;
+    }
+
+    /**
+     * Whether a creature no attack requirement can make attack may still be needed in a declaration obeying the most
+     * requirements: as the other attacker a creature that obeys a requirement needs beside it ("can't attack alone",
+     * "unless a creature with greater power also attacks"), or to make the attacker count one a command-zone
+     * restriction allows. Otherwise it stays home in some best declaration: leaving it home obeys as many requirements
+     * and can only ease how many creatures may attack.
+     */
+    private boolean zeroRequirementAttackersMatter(GameData gameData, UUID playerId, List<Permanent> battlefield,
+                                                   List<AttackOptions> options) {
+        return CombatHelper.hasCommandZoneAttackCountRestriction(gameData, playerId)
+                || options.stream().anyMatch(creature -> creature.maximum() > 0
+                && hasCantAttackOrBlockAlone(gameData, battlefield.get(creature.index())));
     }
 
     /**
@@ -1463,8 +1486,10 @@ public class CombatAttackService {
 
     /**
      * A branch-and-bound search over declarations of attackers for {@link #searchAttackRequirements}: each creature in
-     * turn attacks one of its targets or stays home, a branch is cut once it can't beat the best declaration found, and
-     * once a restriction on how many creatures attack is already broken.
+     * turn attacks one of its targets or stays home (a creature no requirement makes attack stays home first), a branch
+     * is cut once a restriction on how many creatures attack is already broken, and once it can't beat the best
+     * declaration found even if the creatures left obeyed their most requirements each — only as many of them as the
+     * limits on how many creatures may attack each target leave room for.
      */
     private final class AttackRequirementSearch {
 
@@ -1472,31 +1497,55 @@ public class CombatAttackService {
         private final UUID playerId;
         private final List<Permanent> battlefield;
         private final List<AttackOptions> options;
-        private final int[] remaining;
+        private final int[] bestFirstSums;
+        private final Map<UUID, Integer> attackerCaps;
+        private final boolean capped;
         private final int enough;
         private final List<Integer> attackers = new ArrayList<>();
         private final Map<Integer, UUID> targets = new HashMap<>();
+        private final Map<UUID, Integer> attackersOn = new HashMap<>();
         private RequirementDeclaration best = new RequirementDeclaration(Map.of(), 0);
         private int visited;
 
         private AttackRequirementSearch(GameData gameData, UUID playerId, List<Permanent> battlefield,
-                                        List<AttackOptions> options, int[] remaining, int enough) {
+                                        List<AttackOptions> options, Map<UUID, Integer> attackerCaps, int enough) {
             this.gameData = gameData;
             this.playerId = playerId;
             this.battlefield = battlefield;
             this.options = options;
-            this.remaining = remaining;
+            this.attackerCaps = attackerCaps;
+            this.capped = attackerCaps.values().stream().noneMatch(cap -> cap == Integer.MAX_VALUE);
             this.enough = enough;
+            this.bestFirstSums = new int[options.size() + 1];
+            for (int i = 0; i < options.size(); i++) {
+                bestFirstSums[i + 1] = bestFirstSums[i] + options.get(i).maximum();
+            }
         }
 
         private boolean done() {
             return best.obeyed() > enough || visited > REQUIREMENT_SEARCH_BUDGET;
         }
 
+        /**
+         * The most requirements the creatures from {@code position} on can still obey: their best counts, the largest
+         * first (the options are sorted so), for no more of them than can still attack.
+         */
+        private int obeyableFrom(int position) {
+            int end = options.size();
+            if (capped) {
+                long room = 0;
+                for (Map.Entry<UUID, Integer> cap : attackerCaps.entrySet()) {
+                    room += Math.max(0, cap.getValue() - attackersOn.getOrDefault(cap.getKey(), 0));
+                }
+                end = (int) Math.min(end, position + room);
+            }
+            return bestFirstSums[end] - bestFirstSums[position];
+        }
+
         private void visit(int position, int obeyed) {
             visited++;
             int toBeat = enough == Integer.MAX_VALUE ? best.obeyed() : Math.max(best.obeyed(), enough);
-            if (obeyed + remaining[position] <= toBeat || done()) {
+            if (obeyed + obeyableFrom(position) <= toBeat || done()) {
                 return;
             }
             if (position == options.size()) {
@@ -1506,16 +1555,23 @@ public class CombatAttackService {
                 return;
             }
             AttackOptions creature = options.get(position);
+            boolean homeFirst = creature.maximum() == 0;
+            if (homeFirst) {
+                visit(position + 1, obeyed);
+            }
             for (int i = 0; i < creature.targets().size() && !done(); i++) {
+                UUID targetId = creature.targets().get(i);
                 attackers.add(creature.index());
-                targets.put(creature.index(), creature.targets().get(i));
+                targets.put(creature.index(), targetId);
+                attackersOn.merge(targetId, 1, Integer::sum);
                 if (attackerCountAllowed(gameData, playerId, battlefield, attackers, targets)) {
                     visit(position + 1, obeyed + creature.requirementCounts().get(i));
                 }
+                attackersOn.merge(targetId, -1, Integer::sum);
                 attackers.removeLast();
                 targets.remove(creature.index());
             }
-            if (!done()) {
+            if (!homeFirst && !done()) {
                 visit(position + 1, obeyed);
             }
         }

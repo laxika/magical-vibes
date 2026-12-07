@@ -321,6 +321,70 @@ class CombatAttackServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("CR 508.1d: a forced creature that can't attack alone is flagged when unforced creatures can join it")
+        @CardUsed({OrcishConscripts.class, GrizzlyBears.class})
+        void forcedRestrictedCreatureIsFlaggedWhenUnforcedCreaturesCanJoinIt() {
+            Permanent conscripts = addCreatureReady(player1, new OrcishConscripts());
+            gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("test", null, null,
+                    new MustAttackIfAbleEffect(), conscripts.getId(), Duration.UNTIL_END_OF_TURN));
+            addCreatureReady(player1, new GrizzlyBears());
+            addCreatureReady(player1, new GrizzlyBears());
+
+            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
+            assertThat(service().getMustAttackIndices(gd, player1.getId(), attackable))
+                    .containsExactly(index(conscripts));
+
+            enterDeclareAttackers();
+
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of()))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Creature at index " + index(conscripts) + " must attack this combat");
+        }
+
+        @Test
+        @DisplayName("CR 508.1d: an unforced creature must join a forced one when attacking alone would be an odd number")
+        @CardUsed({com.github.laxika.magicalvibes.cards.r.RuleWithAnEvenHand.class, BerserkersOfBloodRidge.class,
+                GrizzlyBears.class})
+        void evenAttackerCountRestrictionNeedsAnUnforcedCompanion() {
+            gd.playerCommandZones.get(player1.getId()).add(new com.github.laxika.magicalvibes.cards.r.RuleWithAnEvenHand());
+            Permanent berserkers = addCreatureReady(player1, new BerserkersOfBloodRidge());
+            Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+
+            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
+            assertThat(service().getMustAttackIndices(gd, player1.getId(), attackable))
+                    .containsExactly(index(berserkers));
+
+            enterDeclareAttackers();
+
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of()))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("must attack this combat");
+            assertThatCode(() -> declare(List.of(index(berserkers), index(bears)))).doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("CR 508.1d: under Crawlspace only two of many forced creatures are flagged, and two must attack")
+        @CardUsed({Crawlspace.class, BerserkersOfBloodRidge.class})
+        void attackerCapAmongManyForcedCreatures() {
+            harness.addToBattlefield(player2, new Crawlspace());
+            List<Permanent> berserkers = new java.util.ArrayList<>();
+            for (int i = 0; i < 40; i++) {
+                berserkers.add(addCreatureReady(player1, new BerserkersOfBloodRidge()));
+            }
+
+            List<Integer> attackable = service().getAttackableCreatureIndices(gd, player1.getId());
+            assertThat(service().getMustAttackIndices(gd, player1.getId(), attackable)).hasSize(2);
+
+            enterDeclareAttackers();
+
+            assertThatThrownBy(() -> gs.declareAttackers(gd, player1, List.of(index(berserkers.getFirst()))))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("must attack this combat");
+            assertThatCode(() -> declare(List.of(index(berserkers.get(7)), index(berserkers.get(31)))))
+                    .doesNotThrowAnyException();
+        }
+
+        @Test
         @CardUsed({BerserkersOfBloodRidge.class, WindbornMuse.class})
         @DisplayName("CR 508.1d: an attack tax suspends every requirement, since the cost is optional")
         void anAttackTaxSuspendsEveryRequirement() {

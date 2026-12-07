@@ -210,6 +210,25 @@ public final class CombatHelper {
         }
     }
 
+    /**
+     * Whether a face-up card in the attacking player's command zone restricts how many creatures may attack (a
+     * restriction {@link #validateCommandZoneAttackCount} enforces, which need not only cap the count: "can't attack
+     * with an odd number of creatures" may need one more attacker).
+     */
+    public static boolean hasCommandZoneAttackCountRestriction(GameData gameData, UUID attackingPlayerId) {
+        for (Card card : gameData.playerCommandZones.getOrDefault(attackingPlayerId, List.of())) {
+            if (gameData.faceDownCommandZoneCards.contains(card.getId())) {
+                continue;
+            }
+            for (CardEffect effect : card.getStaticEffects(Zone.COMMAND)) {
+                if (effect instanceof CombatAttackCountRestrictionEffect) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public static void validateMaximumAttackers(GameData gameData, List<Integer> attackerIndices,
                                                 Map<Integer, UUID> attackTargets) {
         validateMaximumAttackers(gameData, attackerIndices, attackTargets, null);
