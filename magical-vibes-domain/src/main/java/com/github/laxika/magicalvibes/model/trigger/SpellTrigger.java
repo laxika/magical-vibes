@@ -160,7 +160,10 @@ public record SpellTrigger(SpellEvent event, PlayerRelation player, SpellFilter 
         return filtered(filter -> filter.withExpend(threshold));
     }
 
-    /** This trigger for a spell cast from {@code zone} only: "whenever you cast a spell from your graveyard". */
+    /**
+     * This trigger for a spell cast from {@code zone} only: "whenever you cast a spell from your graveyard". A hand is
+     * the caster's own ("from your hand", "from their hand"), so a spell cast from another player's hand doesn't match.
+     */
     public SpellTrigger castFrom(Zone zone) {
         return filtered(filter -> filter.withCastFrom(zone));
     }

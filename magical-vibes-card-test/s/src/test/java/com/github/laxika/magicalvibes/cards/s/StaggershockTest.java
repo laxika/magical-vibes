@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.cards.n.NestInvader;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -12,8 +13,30 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Staggershock.class, NestInvader.class})
+@CardUsed({Staggershock.class, NestInvader.class, SenTriplets.class})
 class StaggershockTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Cast from an opponent's hand under Sen Triplets, it goes to its owner's graveyard instead of rebounding")
+    void castFromOpponentsHandDoesNotRebound() {
+        harness.addToBattlefield(player1, new SenTriplets());
+        Staggershock card = new Staggershock();
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(card));
+        harness.setLife(player2, 20);
+        advanceToUpkeep(player1);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        gs.playFromHandOf(gd, player1, player2.getId(), () -> harness.castInstant(player1, 0, player2.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
+        assertThat(gd.findExiledCard(card.getId())).isNull();
+        harness.assertInGraveyard(player2, "Staggershock");
+        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+    }
 
     @Test
     void dealsTwoDamageAndExilesForRebound() {

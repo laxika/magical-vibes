@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LumithreadField;
 import com.github.laxika.magicalvibes.cards.r.RuleOfLaw;
+import com.github.laxika.magicalvibes.cards.d.DarkRitual;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -19,8 +20,27 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({SwindlersScheme.class, GrizzlyBears.class, CounselOfTheSoratami.class,
-        Cancel.class, LumithreadField.class, RuleOfLaw.class})
+        Cancel.class, LumithreadField.class, RuleOfLaw.class, SenTriplets.class, DarkRitual.class})
 class SwindlersSchemeTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Does not trigger on an opponent's spell cast from its controller's own hand under Sen Triplets")
+    void spellCastFromItsControllersHandBySenTripletsDoesNotTrigger() {
+        harness.addToBattlefield(player2, new SwindlersScheme());
+        harness.addToBattlefield(player1, new SenTriplets());
+        harness.setLibrary(player2, List.of(new DarkRitual()));
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(new DarkRitual()));
+        advanceToUpkeep(player1);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        gs.playFromHandOf(gd, player1, player2.getId(), () -> harness.castInstant(player1, 0));
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
+    }
 
     @Test
     @DisplayName("A matching revealed creature counters the spell and may be cast by its opponent")

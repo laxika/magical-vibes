@@ -1628,7 +1628,7 @@ public class StackResolutionService {
     }
 
     private boolean exileWithRebound(GameData gameData, StackEntry entry) {
-        if (entry.getSourceZone() != Zone.HAND || entry.isCastFaceDown() || entry.isCopy()) {
+        if (!entry.wasCastFrom(Zone.HAND) || entry.isCastFaceDown() || entry.isCopy()) {
             return false;
         }
         Card card = entry.getCard();
@@ -1986,7 +1986,7 @@ public class StackResolutionService {
     }
 
     private boolean hasReboundOnResolution(GameData gameData, StackEntry entry) {
-        return entry.getSourceZone() == Zone.HAND
+        return entry.wasCastFrom(Zone.HAND)
                 && (entry.getCard().getKeywords().contains(Keyword.REBOUND)
                 || entry.getGrantedKeywordsOnEntry().contains(Keyword.REBOUND)
                 || gameQueryService.hasSpellCastingAbilityGrant(

@@ -7173,17 +7173,25 @@ public class GameData {
         }
     }
 
+    /**
+     * Records that {@code card} was cast from a hand this turn, its caster's or another player's (Sen Triplets): the
+     * card left its owner's hand. "From your hand" reads the caster's casts from {@link Zone#HAND} instead.
+     */
     public void recordSpellCastFromHand(Card card) {
         if (card != null) spellsCastFromHandThisTurn.add(card.getId());
     }
 
+    /** Records that the player cast a spell from anywhere other than their hand, another player's hand included. */
     public void recordSpellCastFromOutsideHand(UUID playerId) {
         if (playerId != null) {
             spellsCastFromOutsideHandThisTurn.merge(playerId, 1, Integer::sum);
         }
     }
 
-    /** Records the source zone of a spell cast for zone-restricted spell-cast triggers. */
+    /**
+     * Records the source zone of a spell cast for zone-restricted spell-cast triggers, "from your [zone]": a spell cast
+     * from another player's hand isn't recorded as cast from its caster's hand.
+     */
     public void recordSpellCastFromZone(UUID playerId, Zone sourceZone) {
         if (playerId == null || sourceZone == null) return;
         spellCastCountsByZoneThisTurn

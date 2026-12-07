@@ -1623,6 +1623,56 @@ class SpellTriggersTest {
     }
 
     @Nested
+    @DisplayName("a spell cast from another player's hand")
+    class CastFromAnotherPlayersHand {
+
+        private SpellEvent.Cast castFromAnotherPlayersHand(Card spellCard) {
+            return new SpellEvent.Cast(spellCard, player1Id, Zone.HAND, null, false, false, 0, 0, 0, 0, null, true);
+        }
+
+        @Test
+        @DisplayName("isn't cast from its caster's hand")
+        void doesNotMatchFromYourHand() {
+            Permanent perm = createPermanent("Hand watcher");
+            var effect = castAbility(Triggers.youCastSpell().castFrom(Zone.HAND), BoostEffect.self(1, 1));
+            everySpellMatches();
+
+            boolean result = sut.collectCastAbility(match(perm, player1Id, effect.effects().getFirst()),
+                    effect, castFromAnotherPlayersHand(createInstant("Borrowed spell")), true);
+
+            assertThat(result).isFalse();
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("is cast from anywhere other than its caster's hand")
+        void matchesFromAnywhereOtherThanYourHand() {
+            Permanent perm = createPermanent("Elsewhere watcher");
+            var effect = castAbility(Triggers.youCastSpell().notCastFrom(Zone.HAND), BoostEffect.self(1, 1));
+            everySpellMatches();
+
+            boolean result = sut.collectCastAbility(match(perm, player1Id, effect.effects().getFirst()),
+                    effect, castFromAnotherPlayersHand(createInstant("Borrowed spell")), true);
+
+            assertThat(result).isTrue();
+            assertThat(gd.stack).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("a spell cast from its caster's own hand still matches \"from your hand\"")
+        void ownHandCastMatchesFromYourHand() {
+            Permanent perm = createPermanent("Hand watcher");
+            var effect = castAbility(Triggers.youCastSpell().castFrom(Zone.HAND), BoostEffect.self(1, 1));
+            everySpellMatches();
+
+            boolean result = sut.collectCastAbility(match(perm, player1Id, effect.effects().getFirst()),
+                    effect, new SpellEvent.Cast(createInstant("Own spell"), player1Id, Zone.HAND, null), true);
+
+            assertThat(result).isTrue();
+        }
+    }
+
+    @Nested
     @DisplayName("ON_CONTROLLER_CASTS_SPELL — a spell cast from your graveyard")
     class ControllerCastFromGraveyard {
 

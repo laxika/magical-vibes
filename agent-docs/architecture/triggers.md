@@ -398,7 +398,8 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
 - Cast filter: one check for every cast reader (`SpellTriggers.castFilterMatches`; the graveyard, hand and command-zone
   readers reject `grantedToTheSpell` and `eachKick`). `withFilter`, `withStackEntryFilter`, `duringYourTurn`, `nthThisTurn`,
   `firstThisGame` (the caster's first spell of the game, `SpellEvent.Cast.firstSpellOfGame`; a copy trigger rejects it), `.castFrom` / `.notCastFrom`
-  (counts then count that zone's spells), `.kicked()` / `.eachKick()` (kick count as event value),
+  (counts then count that zone's spells; a hand is the caster's own, `SpellEvent.Cast.wasCastFrom`, so a spell cast from
+  another player's hand under Sen Triplets is "from anywhere other than your hand" and isn't counted among hand casts), `.kicked()` / `.eachKick()` (kick count as event value),
   `.countingEveryPlayersSpells()`, `paidWithTreasureMana`. A cast ability's event condition is checked only at the cast
   (CR 603.2).
 - `SpellEvents.cast` (CR 601.2i) records the cast for the turn, moves what the payment leaves (conspire and casualty

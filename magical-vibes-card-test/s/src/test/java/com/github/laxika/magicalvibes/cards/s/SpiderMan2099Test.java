@@ -20,8 +20,30 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SpiderMan2099.class, ThinkTwice.class, YawgmothsWill.class, Forest.class})
+@CardUsed({SpiderMan2099.class, ThinkTwice.class, YawgmothsWill.class, Forest.class, SenTriplets.class})
 class SpiderMan2099Test extends BaseCardTest {
+
+    @Test
+    @DisplayName("Playing a land from an opponent's hand under Sen Triplets enables the end-step trigger")
+    void triggersAfterPlayingLandFromOpponentsHand() {
+        harness.addToBattlefield(player1, new SpiderMan2099());
+        harness.addToBattlefield(player1, new SenTriplets());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(new Forest()));
+        harness.setLife(player2, 20);
+        advanceToUpkeep(player1);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        gs.playFromHandOf(gd, player1, player2.getId(), () -> harness.playLand(player1, 0));
+        advanceToEndStep();
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
+    }
 
     @Test
     @DisplayName("Cannot be cast during the controller's first three turns")

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.s.SenTriplets;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.b.BurnTheImpure;
 import com.github.laxika.magicalvibes.cards.v.Vivisection;
@@ -33,8 +34,27 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({KnowledgePool.class, CounselOfTheSoratami.class, Forest.class, GrizzlyBears.class,
-        Mountain.class, Shock.class, BurnTheImpure.class, Vivisection.class, Cancel.class, SteelSabotage.class})
+        Mountain.class, Shock.class, BurnTheImpure.class, Vivisection.class, Cancel.class, SteelSabotage.class,
+        SenTriplets.class})
 class KnowledgePoolTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("A spell cast from another player's hand under Sen Triplets isn't cast from its caster's hand")
+    void spellCastFromAnotherPlayersHandDoesNotTrigger() {
+        harness.addToBattlefield(player1, new KnowledgePool());
+        harness.addToBattlefield(player1, new SenTriplets());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(new Shock()));
+        advanceToUpkeep(player1);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        gs.playFromHandOf(gd, player1, player2.getId(), () -> harness.castInstant(player1, 0, player2.getId()));
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);
+    }
 
     @Test
     @DisplayName("ETB exiles top 3 cards from each player's library")

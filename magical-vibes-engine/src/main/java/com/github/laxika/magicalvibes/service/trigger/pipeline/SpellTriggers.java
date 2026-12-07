@@ -1277,8 +1277,8 @@ public class SpellTriggers {
                 && (gameData.currentStep == null || !gameData.currentStep.isCombatPhase())) {
             return false;
         }
-        if (filter.castFrom() != null && cast.castZone() != filter.castFrom()
-                || filter.notCastFrom() != null && cast.castZone() == filter.notCastFrom()) {
+        if (filter.castFrom() != null && !cast.wasCastFrom(filter.castFrom())
+                || filter.notCastFrom() != null && cast.wasCastFrom(filter.notCastFrom())) {
             return false;
         }
 

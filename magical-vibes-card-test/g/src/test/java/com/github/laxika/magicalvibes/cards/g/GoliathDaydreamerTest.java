@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
 import com.github.laxika.magicalvibes.cards.b.BogslithersEmbrace;
 import com.github.laxika.magicalvibes.cards.v.VirulentSwipe;
+import com.github.laxika.magicalvibes.cards.s.SenTriplets;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -16,8 +17,31 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({GoliathDaydreamer.class, DarkRitual.class})
+@CardUsed({GoliathDaydreamer.class, DarkRitual.class, SenTriplets.class})
 class GoliathDaydreamerTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("An instant cast from an opponent's hand isn't cast from your hand and stays out of exile")
+    void instantCastFromOpponentsHandIsNotExiled() {
+        harness.addToBattlefield(player1, new GoliathDaydreamer());
+        harness.addToBattlefield(player1, new SenTriplets());
+        DarkRitual ritual = new DarkRitual();
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(ritual));
+        advanceToUpkeep(player1);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        gs.playFromHandOf(gd, player1, player2.getId(), () -> harness.castInstant(player1, 0));
+
+        assertThat(gd.stack).hasSize(1);
+        resolveAllTriggers();
+
+        assertThat(gd.findExiledCard(ritual.getId())).isNull();
+        assertThat(gd.playerGraveyards.get(player2.getId()))
+                .anyMatch(card -> card.getId().equals(ritual.getId()));
+    }
 
     @Test
     @DisplayName("Exiles a hand-cast instant with a dream counter after it resolves")

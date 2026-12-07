@@ -4100,11 +4100,11 @@ public class GameQueryService {
     public boolean hasControllerCastAnotherSpellThisTurn(
             GameData gameData, UUID controllerId, Card excludeSpell, CardPredicate filter,
             boolean fromHandOnly) {
-        for (Card spell : gameData.getSpellsCastThisTurn(controllerId)) {
+        // "From your hand": the casts from another player's hand (Sen Triplets) aren't among the caster's hand casts.
+        List<Card> spells = fromHandOnly ? gameData.getSpellsCastThisTurn(controllerId, Zone.HAND)
+                : gameData.getSpellsCastThisTurn(controllerId);
+        for (Card spell : spells) {
             if (spell == excludeSpell) {
-                continue;
-            }
-            if (fromHandOnly && !gameData.wasSpellCastFromHandThisTurn(spell.getId())) {
                 continue;
             }
             // A spell's mana value on the stack includes the X it was cast with (CR 202.3e).

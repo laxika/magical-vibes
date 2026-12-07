@@ -43,10 +43,13 @@ public sealed interface SpellEvent extends RulesEvent {
      * @param exiledCopyScopeId       for a card cast from exile, the copy effect whose ability exiled it with
      *                                {@code exiledSourcePermanentId} ({@code ExiledCardEntry.copyScopeId}), so only that
      *                                copy effect's "a card exiled with this" abilities trigger (CR 607.1, 707.7)
+     * @param fromAnotherPlayersHand  whether it was cast from a hand that isn't its caster's (Sen Triplets): a card in
+     *                                a hand is in its owner's (CR 400.3), so that hand is another player's
      */
     record Cast(Card spellCard, UUID castingPlayerId, Zone castZone, UUID exiledSourcePermanentId,
                 boolean castFaceDown, boolean firstSpellOfGame, int conspireCopies, int casualtyCopies,
-                int instantOrSorceryManaCopies, int spellOrAbilityManaCopies, UUID exiledCopyScopeId)
+                int instantOrSorceryManaCopies, int spellOrAbilityManaCopies, UUID exiledCopyScopeId,
+                boolean fromAnotherPlayersHand)
             implements SpellEvent {
 
         public Cast {
@@ -54,17 +57,26 @@ public sealed interface SpellEvent extends RulesEvent {
             Objects.requireNonNull(castingPlayerId, "castingPlayerId");
         }
 
-        /** A spell cast from no copy effect's exile. */
+        /** A spell cast from no copy effect's exile and not from another player's hand. */
         public Cast(Card spellCard, UUID castingPlayerId, Zone castZone, UUID exiledSourcePermanentId,
                     boolean castFaceDown, boolean firstSpellOfGame, int conspireCopies, int casualtyCopies,
                     int instantOrSorceryManaCopies, int spellOrAbilityManaCopies) {
             this(spellCard, castingPlayerId, castZone, exiledSourcePermanentId, castFaceDown, firstSpellOfGame,
-                    conspireCopies, casualtyCopies, instantOrSorceryManaCopies, spellOrAbilityManaCopies, null);
+                    conspireCopies, casualtyCopies, instantOrSorceryManaCopies, spellOrAbilityManaCopies, null, false);
         }
 
         /** A spell cast face up, of no first spell of the game, with no copy cost paid and no copying mana spent. */
         public Cast(Card spellCard, UUID castingPlayerId, Zone castZone, UUID exiledSourcePermanentId) {
             this(spellCard, castingPlayerId, castZone, exiledSourcePermanentId, false, false, 0, 0, 0, 0);
+        }
+
+        /**
+         * Whether it was cast from {@code zone} as "from your [zone]" and "from their [zone]" read it, a hand being its
+         * caster's own: a spell cast from another player's hand wasn't cast from its caster's hand, and was cast from
+         * "anywhere other than your hand".
+         */
+        public boolean wasCastFrom(Zone zone) {
+            return castZone == zone && !(zone == Zone.HAND && fromAnotherPlayersHand);
         }
 
         @Override

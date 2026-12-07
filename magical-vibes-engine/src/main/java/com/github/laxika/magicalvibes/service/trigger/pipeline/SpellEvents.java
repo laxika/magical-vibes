@@ -129,6 +129,10 @@ public class SpellEvents {
             // there (CR 707.12).
             castZone = copyCreatedIn;
         }
+        // A card in a hand is in its owner's (CR 400.3): one cast from another player's hand (Sen Triplets) wasn't cast
+        // from its caster's hand.
+        boolean fromAnotherPlayersHand = castZone == Zone.HAND && gameData.foreignHandOwnerId != null
+                && castingPlayerId.equals(gameData.foreignHandPlayPlayerId);
         StackEntry spellEntry = null;
         for (StackEntry spell : gameData.stack) {
             if (copyCreatedIn != null && spell.isCopy() && spell.getCard() != null
@@ -146,16 +150,18 @@ public class SpellEvents {
                 spell.setManaSpentToCast(gameData.getSpellCastManaSpent(spellCard.getId()));
                 spell.setCreatureManaSpentToCast(gameData.getSpellCastCreatureManaSpent(spellCard.getId()));
                 spell.setManaSpentByColorToCast(gameData.spellCastManaSpentByColor.get(spellCard.getId()));
-                if (castZone == Zone.HAND && gameData.foreignHandOwnerId != null
-                        && castingPlayerId.equals(gameData.foreignHandPlayPlayerId)) {
-                    // Cast from another player's hand (Sen Triplets): known as the cast triggers are matched, so a
-                    // "from your hand" filter doesn't see it as cast from its caster's hand.
+                if (fromAnotherPlayersHand) {
+                    // Known as the cast triggers are matched, so a "from your hand" filter doesn't see it as cast
+                    // from its caster's hand.
                     spell.setOwnerIdOverride(gameData.foreignHandOwnerId);
                 }
                 spellEntry = spell;
             }
         }
-        gameData.recordSpellCastFromZone(castingPlayerId, castZone, spellCard);
+        if (!fromAnotherPlayersHand) {
+            // The turn's casts by zone are its caster's "from your [zone]" casts.
+            gameData.recordSpellCastFromZone(castingPlayerId, castZone, spellCard);
+        }
         gameData.recordSpellColorsWhenCast(spellCard.getId(), castFaceDown ? Set.of()
                 : gameQueryService.getEffectiveCardColors(gameData, spellCard));
         if (castZone == Zone.EXILE && !spellCard.isToken()) {
@@ -163,7 +169,8 @@ public class SpellEvents {
         }
         if (castZone == Zone.HAND) {
             gameData.recordSpellCastFromHand(spellCard);
-        } else {
+        }
+        if (castZone != Zone.HAND || fromAnotherPlayersHand) {
             gameData.recordSpellCastFromOutsideHand(castingPlayerId);
             gameData.playersWhoPlayedOrCastFromOutsideHandThisTurn.add(castingPlayerId);
         }
@@ -190,7 +197,8 @@ public class SpellEvents {
                 exiledFrom == null ? null : exiledFrom.sourcePermanentId(),
                 castFaceDown, firstSpellOfGame, onStack && conspireCopies != null ? conspireCopies : 0,
                 onStack && casualtyCopies != null ? casualtyCopies : 0, onStack ? instantOrSorceryManaCopies : 0,
-                onStack ? spellOrAbilityManaCopies : 0, exiledFrom == null ? null : exiledFrom.copyScopeId());
+                onStack ? spellOrAbilityManaCopies : 0, exiledFrom == null ? null : exiledFrom.copyScopeId(),
+                fromAnotherPlayersHand);
         gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(castEvent));
 
         gameData.clearSpellCastManaSpent(spellCard.getId());

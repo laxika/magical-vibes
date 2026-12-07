@@ -352,7 +352,8 @@ public final class ActionEvents {
     /** As {@link #landPlayed(GameData, UUID, Card)}, from {@code playZone}; {@code exiledFrom} its exile entry, if any. */
     public static void landPlayed(GameData gameData, UUID playingPlayerId, Card landCard,
                                                  Zone playZone, ExiledCardEntry exiledFrom) {
-        if (playZone != Zone.HAND) {
+        // A land played from another player's hand (Sen Triplets) was played from somewhere other than its player's.
+        if (playZone != Zone.HAND || gameData.isForeignHandPlay(playingPlayerId)) {
             gameData.playersWhoPlayedOrCastFromOutsideHandThisTurn.add(playingPlayerId);
         }
         SpellEvent.LandPlayed event = new SpellEvent.LandPlayed(playingPlayerId, landCard, playZone,

@@ -36,34 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 77. "Cast from your hand" triggers match a spell cast from another player's hand
-
-**Status:** open · **Found:** 2026-11-19, Triggering-class audit
-
-**Failing tests:**
-- None yet. Add one: under Sen Triplets, its controller casts an instant from an opponent's hand while controlling
-  Goliath Daydreamer; Goliath must not trigger.
-
-**What the rules require.** Goliath Daydreamer ("from your hand"), Lilah, Undefeated Slickshot and Gandalf of the Secret
-Fire trigger only for spells cast from their controller's own hand; Swindler's Scheme ("from their hand") only for the
-caster's own hand. `StackEntryCastFromZonePredicate` compares only `StackEntry.getSourceZone()`
-(`PredicateEvaluationService.matchesStackEntryPredicate`, `TargetLegalityService`), and a Sen Triplets cast through
-`SpellCastingService.playFromHandOf` records `Zone.HAND` (`GameData.castingSourceZone`), so the spell matches.
-
-**Why it's large.** Not large: record that the spell came from another player's hand (or compare the card's owner with
-the caster, CR 400.3 puts a card only in its owner's hand) and teach the predicate.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 77: make StackEntryCastFromZonePredicate(HAND) (or a variant) match only spells cast
-from the caster's own hand, so a Sen Triplets cast from an opponent's hand doesn't fire Goliath Daydreamer, Lilah,
-Gandalf of the Secret Fire or Swindler's Scheme. Verify every CR number with get_rule. Add tests with Sen Triplets.
-Don't commit until I say so.
-```
-
----
-
 ## 79. A card's id survives zone changes, so an opponent can recognize a card cast face down
 
 **Status:** open · **Found:** 2026-11-22, face-down stack leak fix (`b6fa735b07`), by reading the code
@@ -986,6 +958,40 @@ graveyard replacements (StackResolutionService.resolvingSpellReplacementOptions)
 GraveyardExileReplacementEffects GraveyardService finds for a card leaving the stack, in one CR 616.1 choice. Read
 AGENTS.md and agent-docs/ARCHITECTURE.md first. Verify every CR number with get_rule. Add tests with Rest in Peace
 against rebound and against Rod of Absorption. Run only touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 111. "If you cast it from your hand" on a permanent counts a spell cast from another player's hand
+
+**Status:** open · **Found:** 2026-12-07, fixing entry 77 (spell-cast triggers from another player's hand)
+
+**Failing tests:**
+- None yet. Add one: under Sen Triplets, its controller casts Phage the Untouchable from an opponent's hand; as Phage
+  enters, its controller loses the game.
+
+**What the rules require.** A card in a hand is in its owner's (CR 400.3), so a spell cast from another player's hand
+(Sen Triplets) wasn't cast from its caster's hand. Phage the Untouchable ("if you didn't cast it from your hand, you
+lose the game") and every other "if you cast it from your hand" reader of a permanent must see it as cast from
+elsewhere. Spell-cast triggers, the turn's "from your hand" records and rebound already do (`SpellEvent.Cast.wasCastFrom`,
+`StackEntry.wasCastFrom`). But `StackResolutionService` copies the entry's `sourceZone` (`HAND`) onto the permanent
+(`Permanent.setCastFromZone`), and its readers compare that zone only: `CastFromZone` in `ConditionEvaluationService`,
+`PermanentCastFromZonePredicate`, and the `getCastFromZone() == Zone.HAND` checks in the tribute, riot, unleash,
+as-enters and `PreEntryChoiceSupport` paths.
+
+**Why it's large.** Not large, but wide: about 20 readers. Record on the permanent that it was cast from another
+player's hand (from `StackEntry.ownerIdOverride` with `sourceZone == HAND`, as `StackEntry.wasCastFrom` does), and give
+`Permanent` a `wasCastFrom(Zone)` for the readers to use. Check each reader's Oracle wording first: "from a hand" or
+"from its owner's hand" wordings, if any, must keep matching.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 111: make a permanent whose spell was cast from another player's hand (Sen
+Triplets) count as not cast from its controller's hand, so Phage the Untouchable's controller loses the game and
+"if you cast it from your hand" abilities don't apply. Record it on Permanent alongside castFromZone and route the
+getCastFromZone() == HAND readers through it. Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Verify every CR
+number with get_rule. Add tests with Sen Triplets. Run only touched test classes by FQCN. Don't commit.
 ```
 
 ---

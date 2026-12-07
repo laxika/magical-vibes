@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.t.TrainedArynx;
 import com.github.laxika.magicalvibes.cards.s.ShootTheSheriff;
 import com.github.laxika.magicalvibes.cards.t.TakeUpTheShield;
+import com.github.laxika.magicalvibes.cards.s.SenTriplets;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -18,8 +20,27 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({PrairieDog.class, TrainedArynx.class,
-        ShootTheSheriff.class, TakeUpTheShield.class})
+        ShootTheSheriff.class, TakeUpTheShield.class, SenTriplets.class, Shock.class})
 class PrairieDogTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("A spell cast from an opponent's hand under Sen Triplets isn't cast from your hand")
+    void spellCastFromOpponentsHandStillPutsCounter() {
+        Permanent dog = addPrairieDog();
+        harness.addToBattlefield(player1, new SenTriplets());
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(new Shock()));
+        advanceToUpkeep(player1);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        gs.playFromHandOf(gd, player1, player2.getId(), () -> harness.castInstant(player1, 0, player2.getId()));
+        harness.passBothPriorities();
+        advanceToEndStep(player1);
+
+        assertThat(dog.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
 
     @Test
     @DisplayName("Puts a +1/+1 counter on itself at the end step when no spell was cast from hand")
