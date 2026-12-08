@@ -53,8 +53,10 @@ class FaceDownControllerPromptTest extends BaseCardTest {
 
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.options()).containsExactlyInAnyOrder(
+        assertThat(harness.optionLabels(player1)).containsExactlyInAnyOrder(
                 "Redirect the damage to Exalted Angel", "Redirect the damage to Ainok Survivalist");
+        assertThat(choice.options()).containsExactly(
+                "Redirect the damage to " + MASKED + " (1)", "Redirect the damage to " + MASKED + " (2)");
         assertThat(harness.getConn1().getMessagesContaining("Redirect the damage to Ainok Survivalist")).isNotEmpty();
 
         harness.handleListChoice(player1, "Redirect the damage to Ainok Survivalist");

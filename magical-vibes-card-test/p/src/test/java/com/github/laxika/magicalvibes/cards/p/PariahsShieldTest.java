@@ -155,7 +155,7 @@ class PariahsShieldTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
-        harness.handleListChoice(player2, "Watchwolf (2): deal the damage to it instead");
+        harness.handleListChoice(player2, "Watchwolf: deal the damage to it instead (2)");
 
         harness.assertLife(player2, 20);
         assertThat(first.getMarkedDamage()).isZero();

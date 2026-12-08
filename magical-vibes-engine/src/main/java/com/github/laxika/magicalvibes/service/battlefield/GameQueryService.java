@@ -2672,10 +2672,11 @@ public class GameQueryService {
      *
      * @param key          stable for as long as the replacement applies: the source and the index of the
      *                     static ability, or the floating effect's id
-     * @param sourceName   the source's public name, for prompt labels
+     * @param sourceName   the source in prompt labels, a face-down permanent named only to the players who may look
+     *                     at it (CR 708.5); {@code null} for a floating effect with no source name
      * @param controllerId the player the effect's "you" means
      */
-    public record LandManaColorReplacement(String key, String sourceName, UUID controllerId,
+    public record LandManaColorReplacement(String key, GameText sourceName, UUID controllerId,
                                            ReplaceLandManaWithColorEffect effect) {}
 
     /**
@@ -2704,7 +2705,7 @@ public class GameQueryService {
                             && replacement.duration() == null
                             && landManaReplacementApplies(gameData, replacement, playerId, land, tapperId, false)) {
                         replacements.add(new LandManaColorReplacement(source.getId() + ":" + i,
-                                FaceDownVisibility.publicName(source), playerId, replacement));
+                                GameText.of(FaceDownVisibility.ref(gameData, source)), playerId, replacement));
                     }
                 }
             }
@@ -2721,7 +2722,7 @@ public class GameQueryService {
                 if (landManaReplacementApplies(gameData, replacement, floating.controllerId(), land, tapperId,
                         onLand)) {
                     replacements.add(new LandManaColorReplacement(floating.id().toString(),
-                            floating.sourceCardName(), floating.controllerId(), replacement));
+                            namedOrNull(floating.sourceCardName()), floating.controllerId(), replacement));
                 }
             }
         }
@@ -12835,7 +12836,7 @@ public class GameQueryService {
                             AmountContext.forStaticEffect(permanent, controllerId));
                     if (amount != 0) {
                         bonuses.add(new DamageBonus(permanent.getId() + "/" + i,
-                                FaceDownVisibility.publicName(gameData, permanent), amount));
+                                GameText.of(FaceDownVisibility.ref(gameData, permanent)), amount));
                     }
                 }
             }
@@ -12854,7 +12855,7 @@ public class GameQueryService {
                 int amount = amountEvaluationService.evaluate(gameData, bonus.amount(),
                         AmountContext.forStaticEffect(null, you));
                 if (amount != 0) {
-                    bonuses.add(new DamageBonus(String.valueOf(floating.id()), floating.sourceCardName(), amount));
+                    bonuses.add(new DamageBonus(String.valueOf(floating.id()), namedOrNull(floating.sourceCardName()), amount));
                 }
             }
         }
@@ -12992,10 +12993,11 @@ public class GameQueryService {
      * One token-count replacement that applies to a token creation event.
      *
      * @param key    identifies the effect instance for CR 614.5 bookkeeping
-     * @param label  text shown to the player ordering the effects
+     * @param label  text shown to the player ordering the effects, a face-down source named only to the players who
+     *               may look at it (CR 708.5)
      * @param effect the replacement itself
      */
-    public record TokenCreationReplacement(String key, String label, TokenCreationReplacementEffect effect) {}
+    public record TokenCreationReplacement(String key, GameText label, TokenCreationReplacementEffect effect) {}
 
     /**
      * The token-count replacements that apply to a creation of tokens with the given profile by
@@ -13021,7 +13023,8 @@ public class GameQueryService {
                         && (!(replacement instanceof MultiplyTokenCreationEffect multiply)
                             || !multiply.creatureTokensOnly() || creatureToken)) {
                     replacements.add(new TokenCreationReplacement("TokenCreation:" + p.getId() + ":" + i,
-                            FaceDownVisibility.publicName(gameData, p) + ": " + describeTokenCreationReplacement(replacement), replacement));
+                            GameText.builder().ref(FaceDownVisibility.ref(gameData, p))
+                                    .text(": " + describeTokenCreationReplacement(replacement)).build(), replacement));
                 }
             }
         });
@@ -13035,7 +13038,8 @@ public class GameQueryService {
                             && (!(replacement instanceof MultiplyTokenCreationEffect multiply)
                             || !multiply.creatureTokensOnly() || creatureToken)) {
                         replacements.add(new TokenCreationReplacement("TokenCreationPlanar:" + planar.getCard().getId() + ":" + i,
-                                planar.getCard().getName() + ": " + describeTokenCreationReplacement(replacement), replacement));
+                                GameText.plain(planar.getCard().getName() + ": "
+                                        + describeTokenCreationReplacement(replacement)), replacement));
                     }
                 }
             }
@@ -13049,7 +13053,8 @@ public class GameQueryService {
                     && (!(replacement instanceof MultiplyTokenCreationEffect multiply)
                         || !multiply.creatureTokensOnly() || creatureToken)) {
                 replacements.add(new TokenCreationReplacement("TokenCreationTurn:" + i,
-                        "Until end of turn: " + describeTokenCreationReplacement(replacement), replacement));
+                        GameText.plain("Until end of turn: " + describeTokenCreationReplacement(replacement)),
+                        replacement));
             }
         }
         return replacements;
@@ -13304,7 +13309,7 @@ public class GameQueryService {
                         || !unfilteredOnly
                         && predicateEvaluationService.matchesStackEntryPredicate(
                         entry, acde.stackFilter(), null, gameData, liveSource))) {
-                    bonuses.add(new DamageBonus(instance, FaceDownVisibility.publicName(gameData, p), acde.amount()));
+                    bonuses.add(new DamageBonus(instance, GameText.of(FaceDownVisibility.ref(gameData, p)), acde.amount()));
                 }
             });
         });
@@ -13625,7 +13630,7 @@ public class GameQueryService {
                 : gameData.floatingEffectsOnPlayer(controllerId, BoostControllerDamageThisTurnEffect.class)) {
             BoostControllerDamageThisTurnEffect boost = (BoostControllerDamageThisTurnEffect) floating.effect();
             if (boost.color() != null && boost.fixedBonus() != 0 && sourceColors.contains(boost.color())) {
-                bonuses.add(new DamageBonus(String.valueOf(floating.id()), floating.sourceCardName(), boost.fixedBonus()));
+                bonuses.add(new DamageBonus(String.valueOf(floating.id()), namedOrNull(floating.sourceCardName()), boost.fixedBonus()));
             }
         }
         return bonuses;
@@ -13642,7 +13647,7 @@ public class GameQueryService {
             BoostControllerDamageThisTurnEffect boost = (BoostControllerDamageThisTurnEffect) floating.effect();
             int amount = boost.fixedBonus();
             if (boost.color() == null && !boost.noncombatOnly() && amount != 0) {
-                bonuses.add(new DamageBonus(String.valueOf(floating.id()), floating.sourceCardName(), amount));
+                bonuses.add(new DamageBonus(String.valueOf(floating.id()), namedOrNull(floating.sourceCardName()), amount));
             }
         }
         return bonuses;
@@ -13659,7 +13664,7 @@ public class GameQueryService {
             BoostControllerDamageThisTurnEffect boost = (BoostControllerDamageThisTurnEffect) floating.effect();
             int amount = boost.fixedBonus();
             if (boost.noncombatOnly() && amount != 0) {
-                bonuses.add(new DamageBonus(String.valueOf(floating.id()), floating.sourceCardName(), amount));
+                bonuses.add(new DamageBonus(String.valueOf(floating.id()), namedOrNull(floating.sourceCardName()), amount));
             }
         }
         return bonuses;
@@ -13677,16 +13682,18 @@ public class GameQueryService {
     /**
      * One "deals that much damage plus N" effect: {@code instance} identifies the effect (a static
      * ability of a permanent, a floating effect, or one grant of a turn-scoped or perpetual bonus),
-     * {@code sourceName} names where it comes from and {@code amount} is N.
+     * {@code sourceName} names where it comes from in the prompt that orders it, a face-down permanent only to the
+     * players who may look at it (CR 708.5), or is {@code null}, and {@code amount} is N.
      */
-    public record DamageBonus(String instance, String sourceName, int amount) {}
+    public record DamageBonus(String instance, GameText sourceName, int amount) {}
 
     /**
      * One damage-multiplying effect: {@code instance} identifies it (a static ability of a permanent or a floating
-     * effect), {@code sourceName} names where it comes from and {@code factor} is what it multiplies the damage by.
-     * Each is a replacement effect of its own, ordered by the affected player (CR 616.1).
+     * effect), {@code sourceName} names where it comes from in the prompt that orders it, a face-down permanent only
+     * to the players who may look at it (CR 708.5), or is {@code null}, and {@code factor} is what it multiplies the
+     * damage by. Each is a replacement effect of its own, ordered by the affected player (CR 616.1).
      */
-    public record DamageMultiplier(String instance, String sourceName, int factor) {}
+    public record DamageMultiplier(String instance, GameText sourceName, int factor) {}
 
     /** What {@code multipliers} multiply damage by together. */
     public static int product(List<DamageMultiplier> multipliers) {
@@ -13699,11 +13706,18 @@ public class GameQueryService {
 
     private static DamageMultiplier staticMultiplier(GameData gameData, Permanent permanent, String instance,
                                                      int factor) {
-        return new DamageMultiplier(instance, FaceDownVisibility.publicName(gameData, permanent), factor);
+        return new DamageMultiplier(instance, GameText.of(FaceDownVisibility.ref(gameData, permanent)), factor);
     }
 
     private static DamageMultiplier floatingMultiplier(FloatingContinuousEffect floating, int factor) {
-        return new DamageMultiplier(String.valueOf(floating.id()), floating.sourceCardName(), factor);
+        return new DamageMultiplier(String.valueOf(floating.id()), namedOrNull(floating.sourceCardName()), factor);
+    }
+
+    /**
+     * A source name every player reads, such as a floating effect's source card's, as text; {@code null} for none.
+     */
+    private static GameText namedOrNull(String sourceName) {
+        return sourceName == null ? null : GameText.plain(sourceName);
     }
 
     private static int totalBonus(List<DamageBonus> bonuses) {
@@ -13723,7 +13737,7 @@ public class GameQueryService {
         for (int i = 0; i < grants.size(); i++) {
             DamageBonusGrant grant = grants.get(i);
             if (grant.amount() != 0 && (sourceColors == null || sourceColors.contains(grant.color()))) {
-                bonuses.add(new DamageBonus(family + "/" + i, grant.sourceName(), grant.amount()));
+                bonuses.add(new DamageBonus(family + "/" + i, namedOrNull(grant.sourceName()), grant.amount()));
             }
         }
         return bonuses;

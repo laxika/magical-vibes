@@ -10,8 +10,8 @@ import com.github.laxika.magicalvibes.model.effect.NefariousLichDamageReplacemen
 import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToControllerAndExileFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToControllerAndMillEffect;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.DamagePreventionService;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.combat.CombatDamageService;
@@ -74,7 +74,7 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
                 effect("NoncombatPreventionLifeGain", PREVENTION,
                         ctx -> !ctx.combat() && prevention.applyControllerNoncombatDamagePrevention(
                                 ctx.gameData(), ctx.playerId(), ctx.amount()) > 0,
-                        ctx -> "Prevent the noncombat damage and gain that much life (Purity)",
+                        ctx -> GameText.plain("Prevent the noncombat damage and gain that much life (Purity)"),
                         ctx -> {
                             int prevented = prevention.applyControllerNoncombatDamagePrevention(
                                     ctx.gameData(), ctx.playerId(), ctx.amount());
@@ -87,7 +87,7 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
                         ctx -> gameQueryService.isDamagePreventable(ctx.gameData(), ctx.combat())
                                 && prevention.hasControllerOpponentDamageMillReplacement(
                                 ctx.gameData(), ctx.sourceControllerId(), ctx.playerId(), ctx.amount()),
-                        ctx -> "Mill instead of being dealt the damage",
+                        ctx -> GameText.plain("Mill instead of being dealt the damage"),
                         ctx -> {
                             gameLogService.append(ctx.gameData(), GameLog.cardThen(ctx.source(),
                                     "'s " + ctx.amount() + " damage to " + ctx.playerName()
@@ -100,7 +100,7 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
                         ctx -> !gameQueryService.isDamagePreventable(ctx.gameData(), ctx.combat())
                                 && !prevention.controllerOpponentDamageMillSources(
                                         ctx.gameData(), ctx.sourceControllerId(), ctx.playerId()).isEmpty(),
-                        ctx -> "Mill that many cards instead of preventing the damage",
+                        ctx -> GameText.plain("Mill that many cards instead of preventing the damage"),
                         ctx -> {
                             // Each source's replacement mills on its own and the damage, which can't be
                             // prevented, is still dealt, so the order they apply in changes nothing.
@@ -118,7 +118,7 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
                         ctx -> ctx.combat() && ctx.sourcePermanent() != null
                                 && combatDamageService.getObject().hasCombatDamageMillReplacement(
                                 ctx.gameData(), ctx.sourcePermanent()),
-                        ctx -> ctx.sourceName() + ": mill that many cards instead",
+                        ctx -> named("", ctx.sourceName(), ": mill that many cards instead"),
                         ctx -> {
                             combatDamageService.getObject().replaceCombatDamageWithMill(
                                     ctx.gameData(), ctx.sourcePermanent(), ctx.playerId(), ctx.amount());
@@ -126,13 +126,13 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
                         }),
                 effect("SokraticDialogue", PREVENTION,
                         ctx -> ctx.combat() && prevention.hasSokraticDialogue(ctx.gameData(), ctx.sourcePermanent()),
-                        ctx -> "Prevent the combat damage; each of you draws half that many cards",
+                        ctx -> GameText.plain("Prevent the combat damage; each of you draws half that many cards"),
                         ctx -> prevention.applySokraticDialogue(ctx.gameData(), ctx.sourcePermanent(), ctx.amount(),
                                 ctx.sourceControllerId(), ctx.playerId()) ? prevented(ctx) : ctx.event()),
                 effect("SpellDamageToOpponentPrevention", PREVENTION,
                         ctx -> !ctx.combat() && prevention.findSpellDamageToOpponentPrevention(
                                 ctx.gameData(), ctx.entry(), ctx.playerId(), ctx.amount()) != null,
-                        ctx -> "Prevent the spell's damage and create tokens (Hostility)",
+                        ctx -> GameText.plain("Prevent the spell's damage and create tokens (Hostility)"),
                         ctx -> {
                             var hostility = prevention.findSpellDamageToOpponentPrevention(
                                     ctx.gameData(), ctx.entry(), ctx.playerId(), ctx.amount());
@@ -144,7 +144,7 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
                         }),
                 effect("PreventAndMill", REPLACEMENT,
                         ctx -> controlsEffect(ctx, PreventAllDamageToControllerAndMillEffect.class),
-                        ctx -> "Angel of Suffering: mill twice that many cards instead",
+                        ctx -> GameText.plain("Angel of Suffering: mill twice that many cards instead"),
                         ctx -> {
                             int prevented = damageSupport.getObject().applyAngelOfSufferingReplacement(
                                     ctx.gameData(), ctx.playerId(), ctx.amount(), ctx.amount());
@@ -172,7 +172,7 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
                         ctx -> gameQueryService.isDamagePreventable(ctx.gameData(), ctx.combat())
                                 && activeOnBattlefield(ctx, ctx.gameData().playerBattlefields.getOrDefault(
                                 ctx.playerId(), List.of()), PreventAllDamageToControllerAndExileFromGraveyardEffect.class),
-                        ctx -> "Immortal Coil: prevent the damage and exile that many cards from your graveyard",
+                        ctx -> GameText.plain("Immortal Coil: prevent the damage and exile that many cards from your graveyard"),
                         ctx -> {
                             int prevented = damageSupport.getObject().applyImmortalCoilPrevention(
                                     ctx.gameData(), ctx.playerId(), ctx.amount(), ctx.combat());
@@ -182,12 +182,12 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
                 perPermanent("CounterReplacement",
                         ctx -> damageSupport.getObject().damageToControllerCounterReplacementSources(
                                 ctx.gameData(), ctx.playerId()),
-                        permanent -> FaceDownVisibility.publicName(permanent) + ": put counters on it instead",
+                        ": put counters on it instead",
                         (ctx, permanent) -> damageSupport.getObject().applyDamageToControllerCounterReplacement(
                                 ctx.gameData(), ctx.playerId(), permanent, ctx.amount())).whole(),
                 perPermanent("SoulEcho",
                         ctx -> soulEchoes(ctx.gameData(), ctx.playerId()),
-                        permanent -> FaceDownVisibility.publicName(permanent) + ": remove echo counters instead",
+                        ": remove echo counters instead",
                         (ctx, permanent) -> damageSupport.getObject().applySoulEchoCounterRemoval(
                                 ctx.gameData(), ctx.playerId(), permanent, ctx.amount())).whole(),
                 wholeEventReplacement("SoulEchoGone", "Soul Echo: remove echo counters instead",
@@ -220,7 +220,7 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
     private Rule<PlayerDamageContext> partialPrevention(String family, ToIntFunction<PlayerDamageContext> prevented) {
         return pure(family, PREVENTION,
                 ctx -> prevented.applyAsInt(ctx) > 0,
-                ctx -> "Prevent " + prevented.applyAsInt(ctx) + " of the damage",
+                ctx -> GameText.plain("Prevent " + prevented.applyAsInt(ctx) + " of the damage"),
                 ctx -> ctx.event().withAmount(ctx.amount() - prevented.applyAsInt(ctx)),
                 (ctx, result) -> {
                     gameLogService.append(ctx.gameData(), GameLog.textCardText(
@@ -233,7 +233,7 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
     private Rule<PlayerDamageContext> wholeEventReplacement(String family, String label,
                                        Predicate<PlayerDamageContext> applies,
                                        ToIntFunction<PlayerDamageContext> replace, String logSuffix) {
-        return effect(family, REPLACEMENT, applies, ctx -> label, ctx -> {
+        return effect(family, REPLACEMENT, applies, ctx -> GameText.plain(label), ctx -> {
             int replaced = replace.applyAsInt(ctx);
             gameLogService.append(ctx.gameData(), GameLog.cardThen(ctx.source(),
                     "'s " + replaced + " damage to " + ctx.playerName() + logSuffix));
@@ -249,8 +249,8 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
         return new Rule<PlayerDamageContext>("PreventAndPutCounterOnSelf", PREVENTION, false,
                 ctx -> preventionReplacementSupport.damageToControllerCounterOnSelfSources(ctx.gameData(), ctx.playerId())
                         .stream().map(permanent -> permanent.getId().toString()).toList(),
-                (ctx, instance) -> ctx.nameShownToChooser(permanent(ctx, instance))
-                        + ": prevent the damage and put a counter on it",
+                (ctx, instance) -> named("", ctx.ref(permanent(ctx, instance)),
+                        ": prevent the damage and put a counter on it"),
                 (ctx, instance) -> ctx.event(),
                 (ctx, instance) -> new ApplyResult.Applied<>(ctx.event().withAmount(ctx.amount()
                         - preventionReplacementSupport.preventDamageToControllerAndPutCounterOnSelf(
@@ -258,13 +258,16 @@ class PlayerDamageFinalReplacements extends PlayerDamageCandidateSource {
                         gameQueryService.isDamagePreventable(ctx.gameData(), ctx.combat())))));
     }
 
-    /** One option per permanent carrying the effect; applying it returns how much damage it took. */
+    /**
+     * One option per permanent carrying the effect, labelled "Permanent{@code labelSuffix}"; applying it returns how
+     * much damage it took.
+     */
     private Rule<PlayerDamageContext> perPermanent(String family, Function<PlayerDamageContext, List<Permanent>> sources,
-                              Function<Permanent, String> label,
+                              String labelSuffix,
                               BiFunction<PlayerDamageContext, Permanent, Integer> replace) {
         return new Rule<PlayerDamageContext>(family, REPLACEMENT, false,
                 ctx -> sources.apply(ctx).stream().map(permanent -> permanent.getId().toString()).toList(),
-                (ctx, instance) -> label.apply(permanent(ctx, instance)),
+                (ctx, instance) -> named("", ctx.ref(permanent(ctx, instance)), labelSuffix),
                 (ctx, instance) -> ctx.event(),
                 (ctx, instance) -> new ApplyResult.Applied<>(ctx.event().withAmount(
                         ctx.amount() - replace.apply(ctx, permanent(ctx, instance)))));

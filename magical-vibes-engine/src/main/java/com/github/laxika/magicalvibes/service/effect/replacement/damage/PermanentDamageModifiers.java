@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceSpellDamageEffect;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -49,7 +50,7 @@ class PermanentDamageModifiers extends PermanentDamageCandidateSource {
                 multiplierRule("RecipientMultiplier", this::recipientMultipliers),
                 pure("DamageReplacement", REPLACEMENT,
                         ctx -> replacedDamage(ctx) != ctx.amount(),
-                        ctx -> "Change the damage to " + replacedDamage(ctx),
+                        ctx -> GameText.plain("Change the damage to " + replacedDamage(ctx)),
                         ctx -> ctx.event().withAmount(replacedDamage(ctx)),
                         PermanentDamageCandidateSource::noLog));
     }
@@ -125,7 +126,8 @@ class PermanentDamageModifiers extends PermanentDamageCandidateSource {
         for (int i = 0; i < statics.size(); i++) {
             if (statics.get(i) instanceof ReduceSpellDamageEffect reduce && reduce.amount() > 0) {
                 reductions.put(permanent.getId() + "#" + i, new NumericInstance(
-                        FaceDownVisibility.publicName(gameData, permanent) + ": subtract " + reduce.amount() + " from the damage",
+                        named("", FaceDownVisibility.ref(gameData, permanent),
+                                ": subtract " + reduce.amount() + " from the damage"),
                         reduce.amount()));
             }
         }

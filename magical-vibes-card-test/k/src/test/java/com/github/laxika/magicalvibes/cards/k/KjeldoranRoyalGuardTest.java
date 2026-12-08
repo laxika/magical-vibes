@@ -414,10 +414,10 @@ class KjeldoranRoyalGuardTest extends BaseCardTest {
         assertThat(choice.context()).isInstanceOf(ChoiceContext.ReplacementEffectOrder.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.options()).containsExactlyInAnyOrder(
-                "Kjeldoran Royal Guard (1): deal the damage to it instead (Grizzly Bears)",
-                "Kjeldoran Royal Guard (2): deal the damage to it instead (Grizzly Bears)");
+                "Kjeldoran Royal Guard: deal the damage to it instead (Grizzly Bears) (1)",
+                "Kjeldoran Royal Guard: deal the damage to it instead (Grizzly Bears) (2)");
 
-        harness.handleListChoice(player2, "Kjeldoran Royal Guard (2): deal the damage to it instead (Grizzly Bears)");
+        harness.handleListChoice(player2, "Kjeldoran Royal Guard: deal the damage to it instead (Grizzly Bears) (2)");
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
         assertThat(firstGuard.getMarkedDamage()).isZero();

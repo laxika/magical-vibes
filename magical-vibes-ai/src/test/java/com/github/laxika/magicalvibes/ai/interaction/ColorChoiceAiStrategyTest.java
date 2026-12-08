@@ -27,6 +27,8 @@ import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.LandManaEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOptionPreview;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import org.junit.jupiter.api.BeforeEach;
@@ -77,14 +79,14 @@ class ColorChoiceAiStrategyTest {
     }
 
     @Test
-    @DisplayName("Replacement order applies next the effect that can lead to the least damage")
+    @DisplayName("Replacement order applies next the effect that can lead to the least damage, answered by its key")
     void replacementOrderPicksLeastDamage() {
         DamageEvent event = DamageEvent.toPlayer(null, aiPlayerId, 2, false);
         String answer = answerReplacementOrder(event, List.of(
-                new ReplacementOptionPreview("Multiply damage to recipient by 2", 3, 6),
-                new ReplacementOptionPreview("Prevent 1 damage", 2, 2)));
+                new ReplacementOptionPreview("RecipientMultiplier:1", 3, 6),
+                new ReplacementOptionPreview("PreventOne", 2, 2)));
 
-        assertThat(answer).isEqualTo("Prevent 1 damage");
+        assertThat(answer).isEqualTo("PreventOne");
     }
 
     @Test
@@ -93,20 +95,26 @@ class ColorChoiceAiStrategyTest {
         LandManaEvent event = new LandManaEvent(aiPlayerId, UUID.randomUUID(), Set.of(ManaColor.GREEN), 2,
                 new ChoiceContext.ManaColorChoice(aiPlayerId, false, 0), Set.of(), false);
         String answer = answerReplacementOrder(event, List.of(
-                new ReplacementOptionPreview("Damping Sphere: produces {C} instead", 1, 2),
-                new ReplacementOptionPreview("Mana Reflection: produces 2 times as much", 1, 4)));
+                new ReplacementOptionPreview("LandExcessManaColorless:1", 1, 2),
+                new ReplacementOptionPreview("ManaProductionMultiplier:2", 1, 4)));
 
-        assertThat(answer).isEqualTo("Mana Reflection: produces 2 times as much");
+        assertThat(answer).isEqualTo("ManaProductionMultiplier:2");
     }
 
+    /**
+     * Offers one option per preview, keyed by the preview's key and labelled differently, so an answer that names an
+     * option by its label rather than its key is caught.
+     */
     private String answerReplacementOrder(com.github.laxika.magicalvibes.model.replacement.ReplacementEvent event,
                                           List<ReplacementOptionPreview> previews) {
-        List<String> labels = previews.stream().map(ReplacementOptionPreview::label).toList();
-        List<ReplacementOption> options = labels.stream()
-                .map(label -> new ReplacementOption(label, label, ReplacementOption.Kind.REPLACEMENT, true))
+        List<ReplacementOption> options = previews.stream()
+                .map(preview -> new ReplacementOption(preview.key(), "Label of " + preview.key(),
+                        ReplacementOption.Kind.REPLACEMENT, true))
                 .toList();
         PendingInteraction.ColorChoice interaction = new PendingInteraction.ColorChoice(aiPlayerId, null, null,
-                new ChoiceContext.ReplacementEffectOrder(event, options, previews), labels, "Choose");
+                new ChoiceContext.ReplacementEffectOrder(event, options, previews),
+                options.stream().map(option -> new ChoiceOption(option.key(), option.label())).toList(),
+                GameText.plain("Choose"));
 
         strategy.answer(interaction, new AiInteractionContext(
                 gameData, gameData.id, aiPlayerId, gameQueryService, gameActions));

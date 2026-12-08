@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 
 import java.util.Set;
@@ -35,10 +36,17 @@ public record PermanentDamageContext(GameData gameData, DamageEvent event, Perma
         return event.entry();
     }
 
+    /**
+     * The permanent dealing the damage while it is on the battlefield; otherwise its card as
+     * {@link FaceDownVisibility#ref(GameData, com.github.laxika.magicalvibes.model.Card)} names it: a face-down spell
+     * as the stack shows it, and a card that left the battlefield by name, since it was revealed (CR 708.9).
+     */
     @Override
-    public String sourceName() {
-        return damageSource != null ? nameShownToChooser(damageSource)
-                : FaceDownVisibility.publicName(gameData, sourceCard);
+    public GameText.ObjectRef sourceName() {
+        if (damageSource != null) {
+            return ref(damageSource);
+        }
+        return FaceDownVisibility.ref(gameData, sourceCard);
     }
 
     /** The damage is dealt by the spell or ability itself rather than by a fighting or biting permanent. */

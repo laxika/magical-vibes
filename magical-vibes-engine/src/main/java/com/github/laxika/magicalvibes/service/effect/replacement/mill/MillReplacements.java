@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.ControllerOpponentMillBonusEf
 import com.github.laxika.magicalvibes.model.effect.ControllerOpponentMillMultiplyingEffect;
 import com.github.laxika.magicalvibes.model.replacement.MillEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.replacement.ReplacementCandidateSource;
@@ -31,7 +32,7 @@ public class MillReplacements implements ReplacementCandidateSource<MillEvent> {
         this.gameQueryService = gameQueryService;
     }
 
-    private record MillReplacement(String key, String label, CardEffect effect) {}
+    private record MillReplacement(String key, GameText label, CardEffect effect) {}
 
     @Override
     public Class<MillEvent> eventType() {
@@ -77,14 +78,14 @@ public class MillReplacements implements ReplacementCandidateSource<MillEvent> {
             for (int i = 0; i < effects.size(); i++) {
                 CardEffect effect = effects.get(i);
                 String key = "Mill:" + permanent.getId() + ":" + i;
-                String name = FaceDownVisibility.publicName(gameData, permanent);
+                GameText.ObjectRef name = FaceDownVisibility.ref(gameData, permanent);
                 if (effect instanceof ControllerOpponentMillBonusEffect bonus) {
-                    replacements.add(new MillReplacement(key,
-                            name + ": mill " + bonus.amount() + " more", effect));
+                    replacements.add(new MillReplacement(key, GameText.builder().ref(name)
+                            .text(": mill " + bonus.amount() + " more").build(), effect));
                 } else if (effect instanceof ControllerOpponentMillMultiplyingEffect multiplier) {
-                    replacements.add(new MillReplacement(key,
-                            name + ": mill " + (multiplier.millMultiplier() == 2 ? "twice"
-                                    : multiplier.millMultiplier() + " times") + " that many", effect));
+                    replacements.add(new MillReplacement(key, GameText.builder().ref(name)
+                            .text(": mill " + (multiplier.millMultiplier() == 2 ? "twice"
+                                    : multiplier.millMultiplier() + " times") + " that many").build(), effect));
                 }
             }
         });

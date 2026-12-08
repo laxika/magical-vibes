@@ -308,10 +308,11 @@ public class DamagePreventionService {
      * One static prevention that applies to a damage event.
      *
      * @param instance   the effect's key among the applicable ones: its permanent (or face-up plane) and its place there
-     * @param sourceName the name every player may read of the permanent or plane with the effect (CR 708.5)
+     * @param sourceName the permanent or plane with the effect, as the option that orders it names it: a face-down
+     *                   permanent only to the players who may look at it (CR 708.5)
      * @param amount     how much of the source's damage it prevents, or {@code null} for all of it
      */
-    public record StaticPrevention(String instance, String sourceName, Integer amount) {
+    public record StaticPrevention(String instance, GameText sourceName, Integer amount) {
 
         /** Whether it prevents all of the damage. */
         public boolean preventsAll() {
@@ -409,8 +410,8 @@ public class DamagePreventionService {
                 return;
             }
         }
-        String sourceName = holder.permanent() != null
-                ? FaceDownVisibility.publicName(gameData, holder.permanent()) : holder.card().getName();
+        GameText sourceName = GameText.of(holder.permanent() != null
+                ? FaceDownVisibility.ref(gameData, holder.permanent()) : GameText.ObjectRef.visible(holder.card()));
         found.add(new StaticPrevention(holder.id() + "#" + place, sourceName, amount));
     }
 

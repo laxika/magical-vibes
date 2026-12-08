@@ -1387,11 +1387,11 @@ public class DamageSupport {
         };
     }
 
-    /** Applies the effect its player chose from {@code order}, then continues that damage. */
-    public void answerReplacementOrder(GameData gameData, ChoiceContext.ReplacementEffectOrder order, String label) {
+    /** Applies the effect its player chose from {@code order}, by its key, then continues that damage. */
+    public void answerReplacementOrder(GameData gameData, ChoiceContext.ReplacementEffectOrder order, String key) {
         DamageEvent event = (DamageEvent) order.event();
         continueDamage(gameData, event, true,
-                current -> replacementOrderService.<DamageEvent>answer(gameData, order, label));
+                current -> replacementOrderService.<DamageEvent>answer(gameData, order, key));
         if (event.combat()) {
             combatDamageService.getObject().continueCombatDamageAfterDecision(gameData);
         }

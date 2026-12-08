@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ReplaceColoredManaWithWhiteUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.replacement.LandManaEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.springframework.stereotype.Component;
 
@@ -31,8 +32,8 @@ class TurnScopedLandManaReplacements extends LandManaCandidateSource {
         List<ReplacementOption> options = new ArrayList<>();
         if (gameData.hasFloatingEffectOnPlayer(event.playerId(), ReplaceColoredManaWithWhiteUntilEndOfTurnEffect.class)
                 && event.colors().stream().anyMatch(ManaColor.COLORS::contains)) {
-            options.add(option(COLORED_TO_WHITE + event.playerId(), "Your colored mana becomes "
-                    + manaText(ManaColor.WHITE) + " this turn"));
+            options.add(option(COLORED_TO_WHITE + event.playerId(), GameText.plain("Your colored mana becomes "
+                    + manaText(ManaColor.WHITE) + " this turn")));
         }
         return options;
     }

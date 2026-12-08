@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.effect.RedirectAllCreatureDamageToCo
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.DamagePreventionService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -50,9 +51,9 @@ class PermanentDamageRedirects extends PermanentDamageCandidateSource {
                                         ctx.sourceControllerId(), ctx.targetControllerId(), ctx.target().getId(),
                                         ctx.combat(), prevention.spellDealingDamage(ctx.entry()))
                                 : List.of(),
-                        (ctx, instance) -> ctx.sourceName() + "'s damage is dealt to "
-                                + destinationName(ctx, prevention.sourceKeyedRedirectDestination(ctx.gameData(),
-                                        instance, ctx.sourceControllerId(), ctx.combat())) + " instead",
+                        (ctx, instance) -> GameText.builder().ref(ctx.sourceName()).text("'s damage is dealt to ")
+                                .append(destinationName(ctx, prevention.sourceKeyedRedirectDestination(ctx.gameData(),
+                                        instance, ctx.sourceControllerId(), ctx.combat()))).text(" instead").build(),
                         (ctx, instance) -> ctx.event(),
                         (ctx, instance) -> new ApplyResult.Applied<>(redirected(ctx,
                                 prevention.applySourceKeyedRedirect(ctx.gameData(), instance, ctx.damageSourceKey(),
@@ -71,8 +72,8 @@ class PermanentDamageRedirects extends PermanentDamageCandidateSource {
                                         ctx.targetControllerId(), ctx.target().getId(), null, ctx.combat())
                                 .stream().map(String::valueOf).toList()
                                 : List.of(),
-                        (ctx, instance) -> "Redirect the damage to "
-                                + turnRedirectDestinationName(ctx, instance),
+                        (ctx, instance) -> GameText.builder().text("Redirect the damage to ")
+                                .append(turnRedirectDestinationName(ctx, instance)).build(),
                         (ctx, instance) -> ctx.event(),
                         (ctx, instance) -> new ApplyResult.Applied<>(redirected(ctx,
                                 prevention.applyTurnDamageRedirectToCreatureShield(ctx.gameData(),
@@ -83,14 +84,14 @@ class PermanentDamageRedirects extends PermanentDamageCandidateSource {
                                 ctx.targetControllerId(), ctx.target().getId()).stream()
                                 .map(permanent -> permanent.getId().toString()).toList()
                                 : List.of(),
-                        (ctx, instance) -> ctx.nameShownToChooser(absorber(ctx, instance)) + ": deal the damage to it instead",
+                        (ctx, instance) -> named("", ctx.ref(absorber(ctx, instance)), ": deal the damage to it instead"),
                         (ctx, instance) -> ctx.event(),
                         (ctx, instance) -> new ApplyResult.Applied<>(redirected(ctx,
                                 prevention.applyStaticPermanentDamageRedirectToSelf(ctx.gameData(),
                                         ctx.targetControllerId(), ctx.amount(), absorber(ctx, instance))))),
                 new Rule<PermanentDamageContext>("AllCreatureDamageRedirectChoice", REDIRECT, false,
                         ctx -> redirectable(ctx) && !allCreatureRedirectControllers(ctx).isEmpty() ? ONCE : List.of(),
-                        (ctx, instance) -> "Let a player have the damage dealt to them instead",
+                        (ctx, instance) -> GameText.plain("Let a player have the damage dealt to them instead"),
                         (ctx, instance) -> ctx.event(),
                         (ctx, instance) -> {
                             if (ctx.combat()) {
@@ -121,7 +122,7 @@ class PermanentDamageRedirects extends PermanentDamageCandidateSource {
                                 ? prevention.creatureRedirectShieldInstances(ctx.gameData(), ctx.target().getId(),
                                 ctx.damageSourceKey(), ctx.combat())
                                 : List.of(),
-                        (ctx, instance) -> "Redirect the damage dealt to it",
+                        (ctx, instance) -> GameText.plain("Redirect the damage dealt to it"),
                         (ctx, instance) -> ctx.event(),
                         (ctx, instance) -> new ApplyResult.Applied<>(redirected(ctx,
                                 prevention.applyCreatureRedirectShieldInstance(ctx.gameData(), instance,
@@ -135,7 +136,7 @@ class PermanentDamageRedirects extends PermanentDamageCandidateSource {
 
     private Rule<PermanentDamageContext> redirect(String family, String label, Predicate<PermanentDamageContext> applies,
                                                   Function<PermanentDamageContext, Integer> remaining) {
-        return effect(family, REDIRECT, ctx -> redirectable(ctx) && applies.test(ctx), ctx -> label,
+        return effect(family, REDIRECT, ctx -> redirectable(ctx) && applies.test(ctx), ctx -> GameText.plain(label),
                 ctx -> redirected(ctx, remaining.apply(ctx)));
     }
 
@@ -168,26 +169,26 @@ class PermanentDamageRedirects extends PermanentDamageCandidateSource {
         return ctx.event().appliedKeys().stream().anyMatch(key -> key.startsWith("TurnRedirectToCreature"));
     }
 
-    private String turnRedirectDestinationName(PermanentDamageContext ctx, String shieldIndex) {
+    private GameText turnRedirectDestinationName(PermanentDamageContext ctx, String shieldIndex) {
         UUID destinationId = ctx.gameData().shields(TurnDamageRedirectToCreatureShield.class)
                 .get(Integer.parseInt(shieldIndex)).redirectTargetCreatureId();
         Permanent destination = gameQueryService.findPermanentById(ctx.gameData(), destinationId);
-        return destination == null ? "a creature" : ctx.nameShownToChooser(destination);
+        return destination == null ? GameText.plain("a creature") : GameText.of(ctx.ref(destination));
     }
 
     private Permanent absorber(PermanentDamageContext ctx, String instance) {
         return gameQueryService.findPermanentById(ctx.gameData(), UUID.fromString(instance));
     }
 
-    private String destinationName(PermanentDamageContext ctx, UUID destinationId) {
+    private GameText destinationName(PermanentDamageContext ctx, UUID destinationId) {
         if (destinationId == null) {
-            return "another player";
+            return GameText.plain("another player");
         }
         if (ctx.gameData().playerIds.contains(destinationId)) {
-            return ctx.gameData().playerIdToName.get(destinationId);
+            return GameText.plain(ctx.gameData().playerIdToName.get(destinationId));
         }
         Permanent destination = gameQueryService.findPermanentById(ctx.gameData(), destinationId);
-        return destination == null ? "a creature" : ctx.nameShownToChooser(destination);
+        return destination == null ? GameText.plain("a creature") : GameText.of(ctx.ref(destination));
     }
 
     private DamageEvent redirected(PermanentDamageContext ctx, int remaining) {

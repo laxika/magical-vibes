@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.GlobalDamageMultiplyingEffect
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.DamagePortion;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
@@ -70,19 +71,18 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
         GameData gameData();
 
         /**
-         * The damage source's name as the event's chooser, the only player who reads an option label, may read it:
-         * no card for a face-down source another player controls (CR 708.5), {@link Permanent#displayName} for a
-         * nameless one.
+         * The damage source in an option label: named to each player who may look at it and masked for everyone else
+         * (CR 708.5, 708.6), {@link Permanent#displayName} for a nameless one.
          */
-        String sourceName();
+        GameText.ObjectRef sourceName();
 
         /**
-         * {@code permanent}'s name in an option label, as the event's chooser may read it: a face-down permanent they
-         * control is named so they can tell it from their others (CR 708.6). The label is also the option's answer
-         * key, so it is rendered here, for the chooser, rather than kept as {@code GameText}.
+         * {@code permanent} in an option label: a face-down permanent is named only to the players who may look at it,
+         * so its controller can tell it from their others (CR 708.6). The label is rendered for whoever the prompt is
+         * sent to; the option is answered by its key.
          */
-        default String nameShownToChooser(Permanent permanent) {
-            return FaceDownVisibility.ref(gameData(), permanent).renderFor(event().chooserId());
+        default GameText.ObjectRef ref(Permanent permanent) {
+            return FaceDownVisibility.ref(gameData(), permanent);
         }
     }
 
@@ -103,12 +103,12 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
      */
     protected record Rule<C>(String family, ReplacementOption.Kind kind, boolean pure, Scope scope,
                              Function<C, List<String>> instances,
-                             BiFunction<C, String, String> label,
+                             BiFunction<C, String, GameText> label,
                              BiFunction<C, String, DamageEvent> transform,
                              BiFunction<C, String, ApplyResult<DamageEvent>> apply) {
 
         protected Rule(String family, ReplacementOption.Kind kind, boolean pure,
-                       Function<C, List<String>> instances, BiFunction<C, String, String> label,
+                       Function<C, List<String>> instances, BiFunction<C, String, GameText> label,
                        BiFunction<C, String, DamageEvent> transform,
                        BiFunction<C, String, ApplyResult<DamageEvent>> apply) {
             this(family, kind, pure, Scope.PER_SOURCE, instances, label, transform, apply);
@@ -132,7 +132,7 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
 
     /** A rule that only changes the damage: its preview is its effect, followed by {@code log}. */
     protected static <C extends DamageContext> Rule<C> pureRule(String family, ReplacementOption.Kind kind,
-                                                                Predicate<C> applies, Function<C, String> label,
+                                                                Predicate<C> applies, Function<C, GameText> label,
                                                                 Function<C, DamageEvent> transform,
                                                                 BiFunction<C, DamageEvent, Void> log) {
         return new Rule<>(family, kind, true,
@@ -148,7 +148,7 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
 
     /** A rule with effects beyond the damage itself (a consumed shield, a rider, a prompt). */
     protected static <C extends DamageContext> Rule<C> effectRule(String family, ReplacementOption.Kind kind,
-                                                                  Predicate<C> applies, Function<C, String> label,
+                                                                  Predicate<C> applies, Function<C, GameText> label,
                                                                   Function<C, DamageEvent> apply) {
         return new Rule<>(family, kind, false,
                 ctx -> applies.test(ctx) ? ONCE : List.of(),
@@ -167,8 +167,11 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
                 ctx -> bonuses.apply(ctx).stream().map(GameQueryService.DamageBonus::instance).toList(),
                 (ctx, instance) -> {
                     GameQueryService.DamageBonus bonus = bonus(bonuses.apply(ctx), instance);
-                    return "Deal " + bonus.amount() + " more damage"
-                            + (bonus.sourceName() == null ? "" : " (" + bonus.sourceName() + ")");
+                    GameText.Builder label = GameText.builder().text("Deal " + bonus.amount() + " more damage");
+                    if (bonus.sourceName() != null) {
+                        label.text(" (").append(bonus.sourceName()).text(")");
+                    }
+                    return label.build();
                 },
                 (ctx, instance) -> ctx.event().withAmount(ctx.amount() + bonus(bonuses.apply(ctx), instance).amount()),
                 (ctx, instance) -> new ApplyResult.Applied<>(
@@ -186,8 +189,11 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
                         .map(GameQueryService.DamageMultiplier::instance).toList(),
                 (ctx, instance) -> {
                     GameQueryService.DamageMultiplier multiplier = multiplier(multipliers.apply(ctx), instance);
-                    return (multiplier.sourceName() == null ? "" : multiplier.sourceName() + ": ")
-                            + "multiply damage by " + multiplier.factor();
+                    GameText.Builder label = GameText.builder();
+                    if (multiplier.sourceName() != null) {
+                        label.append(multiplier.sourceName()).text(": ");
+                    }
+                    return label.text("multiply damage by " + multiplier.factor()).build();
                 },
                 (ctx, instance) -> ctx.event().withAmount(
                         SaturatingMath.multiply(ctx.amount(), multiplier(multipliers.apply(ctx), instance).factor())),
@@ -207,7 +213,7 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
     }
 
     /** One effect instance: its option label and the number it multiplies or subtracts by. */
-    protected record NumericInstance(String label, int value) {}
+    protected record NumericInstance(GameText label, int value) {}
 
     /**
      * Furnace of Rath-style multipliers ({@link GlobalDamageMultiplyingEffect}), one option per
@@ -248,10 +254,16 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
                 int factor = MaroGoneNutsSupport.apply(gameData, global, global.damageMultiplierFactor());
                 if (factor > 1) {
                     multipliers.put(sourceKey + "#" + i,
-                            new NumericInstance(card.getName() + ": multiply damage by " + factor, factor));
+                            new NumericInstance(GameText.builder().ref(GameText.ObjectRef.visible(card))
+                                    .text(": multiply damage by " + factor).build(), factor));
                 }
             }
         }
+    }
+
+    /** A label that names {@code object} between fixed text: "{@code before}object{@code after}". */
+    protected static GameText named(String before, GameText.ObjectRef object, String after) {
+        return GameText.builder().text(before).ref(object).text(after).build();
     }
 
     protected static DamageEvent prevented(DamageContext ctx) {
@@ -318,9 +330,10 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
                 if (view.appliedKeys().contains(rule.key(instance) + suffix)) {
                     continue;
                 }
-                String label = rule.label().apply(ctx, instance);
-                options.add(new ReplacementOption(rule.key(instance) + suffix,
-                        suffix.isEmpty() ? label : label + " (" + sourceName(gameData, view) + ")", rule.kind(), rule.pure()));
+                GameText label = rule.label().apply(ctx, instance);
+                options.add(new ReplacementOption(rule.key(instance) + suffix, suffix.isEmpty() ? label
+                        : GameText.builder().append(label).text(" (").append(sourceName(gameData, view)).text(")").build(),
+                        rule.kind(), rule.pure()));
             }
             return null;
         });
@@ -429,17 +442,20 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
                 event.redirected());
     }
 
-    /** The name of the source of {@code view}, one portion of combat damage, as the event's chooser may read it. */
-    private static String sourceName(GameData gameData, DamageEvent view) {
+    /**
+     * The source of {@code view}, one portion of combat damage: a face-down creature is named only to the players who
+     * may look at it (CR 708.5, 708.6).
+     */
+    private static GameText sourceName(GameData gameData, DamageEvent view) {
         StackEntry entry = view.entry();
         if (entry.getCard() == null) {
-            return "a source";
+            return GameText.plain("a source");
         }
         Permanent source = entry.getSourcePermanentSnapshot();
         if (source == null || !source.isFaceDown()) {
-            return Permanent.displayName(entry.getCard());
+            return GameText.of(GameText.ObjectRef.visible(entry.getCard()));
         }
-        return FaceDownVisibility.ref(gameData, source).renderFor(view.chooserId());
+        return GameText.of(FaceDownVisibility.ref(gameData, source));
     }
 
     private static <T> T withUnpreventable(GameData gameData, DamageEvent view, Supplier<T> body) {

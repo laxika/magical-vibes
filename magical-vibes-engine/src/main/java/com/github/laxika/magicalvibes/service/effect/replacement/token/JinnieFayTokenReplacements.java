@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.JinnieFayTokenReplacementEffect;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -56,8 +57,8 @@ public class JinnieFayTokenReplacements implements ReplacementCandidateSource<To
     public List<ReplacementOption> applicable(GameData gameData, TokenCreationEvent event) {
         return instances(gameData, event).stream()
                 .map(instance -> new ReplacementOption(instance.key(),
-                        FaceDownVisibility.publicName(gameData, instance.source())
-                                + ": you may instead create that many Cat or Dog tokens",
+                        GameText.builder().ref(FaceDownVisibility.ref(gameData, instance.source()))
+                                .text(": you may instead create that many Cat or Dog tokens").build(),
                         ReplacementOption.Kind.REPLACEMENT, false))
                 .toList();
     }

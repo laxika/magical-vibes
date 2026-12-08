@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.AddTokenCreationEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -40,7 +41,7 @@ public class TokenAdditionReplacements implements ReplacementCandidateSource<Tok
 
     private static final String KEY_PREFIX = "TokenAddition:";
 
-    private record Instance(String key, String label, AddTokenCreationEffect addition) {}
+    private record Instance(String key, GameText label, AddTokenCreationEffect addition) {}
 
     @Override
     public Class<TokenCreationEvent> eventType() {
@@ -131,7 +132,8 @@ public class TokenAdditionReplacements implements ReplacementCandidateSource<Tok
                         && !gameData.removesOwnStaticAbility(permanent.getId(), AddTokenCreationEffect.class)
                         && applies(addition, event)) {
                     instances.add(new Instance(KEY_PREFIX + permanent.getId() + ":" + i,
-                            FaceDownVisibility.publicName(gameData, permanent) + ": " + describe(addition),
+                            GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
+                                    .text(": " + describe(addition)).build(),
                             addition));
                 }
             }

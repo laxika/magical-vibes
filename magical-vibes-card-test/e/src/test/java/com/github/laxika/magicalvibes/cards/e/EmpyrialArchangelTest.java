@@ -109,7 +109,7 @@ class EmpyrialArchangelTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
         assertThat(first.getMarkedDamage()).isZero();
         assertThat(second.getMarkedDamage()).isZero();
-        harness.handleListChoice(player2, "Empyrial Archangel (2): deal the damage to it instead");
+        harness.handleListChoice(player2, "Empyrial Archangel: deal the damage to it instead (2)");
 
         harness.assertLife(player2, 20);
         assertThat(first.getMarkedDamage()).isZero();

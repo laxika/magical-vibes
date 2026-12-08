@@ -22,7 +22,7 @@ Owner: `ReplacementOrderService` (`run`).
 Why: the affected player picks the order when it matters.
 
 ### A new replacement is a rule in a candidate bean
-Add it to a `ReplacementCandidateSource` bean under `service/effect/replacement/`, never as a step or a pre-check in a damage or creation path (protection, source and spell shields, "prevent all damage by creatures" are pool rules too); `applicable` and a pure option's `transform` must not touch the game (they run in one query scope), and a rider, consumed shield or prompt makes an option non-`pure`. Dealing the damage (`DamageSupport.finishPlayerDamage` / `finishPermanentDamage`) is not a replacement.
+Add it to a `ReplacementCandidateSource` bean under `service/effect/replacement/`, never as a step or a pre-check in a damage or creation path (protection, source and spell shields, "prevent all damage by creatures" are pool rules too); `applicable` and a pure option's `transform` must not touch the game (they run in one query scope), and a rider, consumed shield or prompt makes an option non-`pure`. An option's `key` is unique among the options of one event and is what the answer and the AI's preview (`ReplacementOptionPreview.key`) match; its label is `GameText` naming each object with `FaceDownVisibility.ref` (a damage rule uses `DamageContext.sourceName()` / `ref(permanent)`), never a rendered name, and labels that read the same are numbered per reader by `ChoiceOption.labelsFor`. Dealing the damage (`DamageSupport.finishPlayerDamage` / `finishPermanentDamage`) is not a replacement.
 Owner: `ReplacementCandidateSource`; `DamageCandidateSource` for damage.
 Why: an effect applied outside the pool is applied in a fixed order, or twice.
 

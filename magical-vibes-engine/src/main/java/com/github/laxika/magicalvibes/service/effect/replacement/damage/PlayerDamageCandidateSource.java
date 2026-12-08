@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.rules.DamageDealtEvent;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -30,7 +31,7 @@ abstract class PlayerDamageCandidateSource extends DamageCandidateSource<PlayerD
 
     protected static Rule<PlayerDamageContext> pure(String family, ReplacementOption.Kind kind,
                                                     Predicate<PlayerDamageContext> applies,
-                                                    Function<PlayerDamageContext, String> label,
+                                                    Function<PlayerDamageContext, GameText> label,
                                                     Function<PlayerDamageContext, DamageEvent> transform,
                                                     BiFunction<PlayerDamageContext, DamageEvent, Void> log) {
         return pureRule(family, kind, applies, label, transform, log);
@@ -38,7 +39,7 @@ abstract class PlayerDamageCandidateSource extends DamageCandidateSource<PlayerD
 
     protected static Rule<PlayerDamageContext> effect(String family, ReplacementOption.Kind kind,
                                                       Predicate<PlayerDamageContext> applies,
-                                                      Function<PlayerDamageContext, String> label,
+                                                      Function<PlayerDamageContext, GameText> label,
                                                       Function<PlayerDamageContext, DamageEvent> apply) {
         return effectRule(family, kind, applies, label, apply);
     }

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.replacement.LandManaEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.replacement.ReplacementCandidateSource;
 
@@ -41,8 +42,17 @@ abstract class LandManaCandidateSource implements ReplacementCandidateSource<Lan
 
     protected abstract List<ReplacementOption> applicable(GameData gameData, LandManaEvent event, Permanent land);
 
-    protected static ReplacementOption option(String key, String label) {
+    protected static ReplacementOption option(String key, GameText label) {
         return new ReplacementOption(key, label, ReplacementOption.Kind.REPLACEMENT, true);
+    }
+
+    /**
+     * "Source{@code text}", or just the capitalized text for a source with no name: a face-down source is named only
+     * to the players who may look at it (CR 708.5, 708.6).
+     */
+    protected static GameText sourced(GameText source, String text) {
+        return source == null ? GameText.plain(Character.toUpperCase(text.charAt(0)) + text.substring(1))
+                : GameText.builder().append(source).text(": " + text).build();
     }
 
     /** A produced mana type as a prompt label shows it, e.g. "{U}". */

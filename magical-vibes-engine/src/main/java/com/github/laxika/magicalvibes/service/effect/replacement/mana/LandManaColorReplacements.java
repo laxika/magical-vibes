@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ReplaceLandManaWithColorEffect;
 import com.github.laxika.magicalvibes.model.replacement.LandManaEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService.LandManaColorReplacement;
 import org.springframework.stereotype.Component;
@@ -34,7 +35,7 @@ class LandManaColorReplacements extends LandManaCandidateSource {
     protected List<ReplacementOption> applicable(GameData gameData, LandManaEvent event, Permanent land) {
         List<ReplacementOption> options = new ArrayList<>();
         for (LandManaColorReplacement replacement : applying(gameData, event, land)) {
-            options.add(option(KEY + replacement.key(), replacement.sourceName() + ": " + label(replacement.effect())));
+            options.add(option(KEY + replacement.key(), sourced(replacement.sourceName(), label(replacement.effect()))));
         }
         return options;
     }

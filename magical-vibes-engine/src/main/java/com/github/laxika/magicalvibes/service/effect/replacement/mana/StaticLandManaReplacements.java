@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.ReplaceLandExcessManaWithColo
 import com.github.laxika.magicalvibes.model.effect.TwistBasicLandManaColorsEffect;
 import com.github.laxika.magicalvibes.model.replacement.LandManaEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.MaroGoneNutsSupport;
@@ -55,8 +56,9 @@ class StaticLandManaReplacements extends LandManaCandidateSource {
             return family + source.getId() + ":" + index;
         }
 
-        String name() {
-            return FaceDownVisibility.publicName(source);
+        /** The source, named only to the players who may look at it (CR 708.5). */
+        GameText name(GameData gameData) {
+            return GameText.of(FaceDownVisibility.ref(gameData, source));
         }
     }
 
@@ -68,16 +70,16 @@ class StaticLandManaReplacements extends LandManaCandidateSource {
             CardEffect effect = sourced.effect();
             if (effect instanceof TwistBasicLandManaColorsEffect twist
                     && landTypes.stream().anyMatch(twist.landColorMapping()::containsKey)) {
-                options.add(option(sourced.key(TWIST), sourced.name() + ": produces "
+                options.add(option(sourced.key(TWIST), sourced(sourced.name(gameData), "produces "
                         + String.join(" or ", twistedColors(twist, landTypes).stream()
-                                .map(LandManaCandidateSource::manaText).toList())));
+                                .map(LandManaCandidateSource::manaText).toList()))));
             } else if (effect instanceof ReplaceLandExcessManaWithColorlessEffect && event.amount() >= 2) {
-                options.add(option(sourced.key(DAMPING), sourced.name() + ": produces {C} instead"));
+                options.add(option(sourced.key(DAMPING), sourced(sourced.name(gameData), "produces {C} instead")));
             } else if (effect instanceof ManaReflectionEffect reflection
                     && sourced.controllerId().equals(event.playerId())
                     && predicateEvaluationService.matchesPermanentPredicate(gameData, land, reflection.permanentFilter())) {
-                options.add(option(sourced.key(MULTIPLIER), sourced.name() + ": produces "
-                        + MaroGoneNutsSupport.apply(gameData, reflection, reflection.multiplier()) + " times as much"));
+                options.add(option(sourced.key(MULTIPLIER), sourced(sourced.name(gameData), "produces "
+                        + MaroGoneNutsSupport.apply(gameData, reflection, reflection.multiplier()) + " times as much")));
             }
         }
         return options;

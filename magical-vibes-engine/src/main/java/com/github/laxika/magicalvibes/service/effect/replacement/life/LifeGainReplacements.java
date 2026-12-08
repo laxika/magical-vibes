@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.NefariousLichLifeGainReplacem
 import com.github.laxika.magicalvibes.model.effect.OpponentLifeGainBecomesLifeLossEffect;
 import com.github.laxika.magicalvibes.model.replacement.LifeGainEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.MaroGoneNutsSupport;
@@ -65,7 +66,7 @@ public class LifeGainReplacements implements ReplacementCandidateSource<LifeGain
             for (int i = 0; i < statics.size(); i++) {
                 if (statics.get(i) instanceof NefariousLichLifeGainReplacementEffect) {
                     options.add(new ReplacementOption(LICH_KEY + source.getId() + ":" + i,
-                            FaceDownVisibility.publicName(gameData, source) + ": draw that many cards instead",
+                            sourced(gameData, source, ": draw that many cards instead"),
                             ReplacementOption.Kind.REPLACEMENT, true));
                 }
             }
@@ -77,7 +78,7 @@ public class LifeGainReplacements implements ReplacementCandidateSource<LifeGain
                 for (int i = 0; i < statics.size(); i++) {
                     if (statics.get(i) instanceof OpponentLifeGainBecomesLifeLossEffect) {
                         options.add(new ReplacementOption(LOSS_KEY + source.getId() + ":" + i,
-                                FaceDownVisibility.publicName(gameData, source) + ": lose that much life instead",
+                                sourced(gameData, source, ": lose that much life instead"),
                                 ReplacementOption.Kind.REPLACEMENT, true));
                     }
                 }
@@ -94,10 +95,17 @@ public class LifeGainReplacements implements ReplacementCandidateSource<LifeGain
                     : "multiply the life gained by "
                     + MaroGoneNutsSupport.apply(gameData, sourced.effect(), sourced.effect().lifeGainMultiplier());
             options.add(new ReplacementOption(sourced.key(),
-                    FaceDownVisibility.publicName(gameData, sourced.source()) + ": " + text,
+                    sourced(gameData, sourced.source(), ": " + text),
                     ReplacementOption.Kind.REPLACEMENT, true));
         }
         return options;
+    }
+
+    /**
+     * "Source{@code text}": a face-down source is named only to the players who may look at it (CR 708.5, 708.6).
+     */
+    private static GameText sourced(GameData gameData, Permanent source, String text) {
+        return GameText.builder().ref(FaceDownVisibility.ref(gameData, source)).text(text).build();
     }
 
     @Override

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.replacement.damage;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.CreatureDamageStep;
 import com.github.laxika.magicalvibes.service.DamagePreventionService;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -71,19 +72,19 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
                 ctx -> preventionSource(ctx) != null
                         && gameQueryService.isPreventedFromDealingDamage(
                         ctx.gameData(), preventionSource(ctx), ctx.combat(), false),
-                ctx -> "Prevent all damage " + ctx.nameShownToChooser(preventionSource(ctx)) + " would deal",
+                ctx -> named("Prevent all damage ", ctx.ref(preventionSource(ctx)), " would deal"),
                 PermanentDamageCandidateSource::prevented,
                 (ctx, result) -> logSourcePrevented(ctx)));
         all.add(pure("SourceDamagePrevented", PREVENTION,
                 ctx -> !ctx.combat() && (preventionSource(ctx) != null
                         ? gameQueryService.isDamageFromPermanentSourcePrevented(ctx.gameData(), preventionSource(ctx))
                         : gameQueryService.isDamageFromStackEntryPrevented(ctx.gameData(), ctx.entry())),
-                ctx -> "Prevent the damage from this source",
+                ctx -> GameText.plain("Prevent the damage from this source"),
                 PermanentDamageCandidateSource::prevented,
                 (ctx, result) -> logSourcePrevented(ctx)));
         all.add(effect("DamageByCreaturePrevented", PREVENTION,
                 this::damageByCreaturePrevented,
-                ctx -> "Prevent damage dealt by creatures",
+                ctx -> GameText.plain("Prevent damage dealt by creatures"),
                 ctx -> {
                     prevention.applyAllByCreaturesPreventionLifeGain(ctx.gameData(), ctx.amount(), ctx.targetControllerId());
                     gameLogService.append(ctx.gameData(), GameLog.textCardText("Damage dealt by ",
@@ -98,7 +99,7 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
                         ctx.gameData(), preventionSource(ctx), ctx.combat(), false)
                         && gameQueryService.isTargetSpellShieldPlainPermanentSourcePrevention(
                         ctx.gameData(), ctx.entry())),
-                ctx -> "Prevent the targeted spell's damage",
+                ctx -> GameText.plain("Prevent the targeted spell's damage"),
                 ctx -> {
                     damageSupport.getObject().gainLifeForTargetSpellDamage(ctx.gameData(), ctx.entry(), ctx.amount());
                     logSpellPrevented(ctx);
@@ -112,7 +113,7 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
         all.add(preventAll("Protection", "Prevent the damage (protection)", this::protectionPrevents).whole());
         all.add(effect("Dralnu", ReplacementOption.Kind.REPLACEMENT,
                 ctx -> damageSupport.getObject().hasDralnuDamageReplacement(ctx.gameData(), ctx.target()),
-                ctx -> "Dralnu: sacrifice that many permanents instead",
+                ctx -> GameText.plain("Dralnu: sacrifice that many permanents instead"),
                 ctx -> {
                     if (ctx.combat()) {
                         combatDamageService.getObject().queueDralnuReplacement(ctx.gameData(), ctx.target(), ctx.amount());
@@ -123,8 +124,8 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
                 }).whole());
         all.add(pure("OpponentSourceReduction", PREVENTION,
                 ctx -> !ctx.targetProtectedFromPrevention() && opponentSourceReduction(ctx) < ctx.amount(),
-                ctx -> "Prevent " + (ctx.amount() - opponentSourceReduction(ctx))
-                        + " damage from an opponent's source",
+                ctx -> GameText.plain("Prevent " + (ctx.amount() - opponentSourceReduction(ctx))
+                        + " damage from an opponent's source"),
                 ctx -> ctx.event().withAmount(opponentSourceReduction(ctx)),
                 (ctx, result) -> {
                     gameLogService.append(ctx.gameData(), GameLog.textCardText((ctx.amount() - result.amount()) + " of ",
@@ -136,16 +137,16 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
                         && gameQueryService.isDamagePreventable(ctx.gameData(), ctx.combat())
                         && prevention.hasTargetSourcePreventionShield(
                         ctx.gameData(), ctx.target().getId(), ctx.damageSourceKey()),
-                ctx -> "Prevent damage from " + ctx.sourceName() + " ("
+                ctx -> named("Prevent damage from ", ctx.sourceName(), " ("
                         + prevention.targetSourcePreventionShieldName(
-                        ctx.gameData(), ctx.target().getId(), ctx.damageSourceKey()) + ")",
+                        ctx.gameData(), ctx.target().getId(), ctx.damageSourceKey()) + ")"),
                 ctx -> ctx.event().withAmount(prevention.applyTargetSourcePreventionShield(
                         ctx.gameData(), ctx.target().getId(), ctx.damageSourceKey(), ctx.amount(), ctx.combat()))));
         all.add(effect("ChosenSourceNextDamageShield", PREVENTION,
                 ctx -> !ctx.targetProtectedFromPrevention() && prevention.hasChosenSourceNextDamageToAnyTargetShield(
                         ctx.gameData(), ctx.damageSourceKey(), ctx.target().getId(), ctx.combat(),
                         ctx.combat() ? null : ctx.entry()),
-                ctx -> "Use the shield against " + ctx.sourceName() + " (Sanctum Guardian)",
+                ctx -> named("Use the shield against ", ctx.sourceName(), " (Sanctum Guardian)"),
                 ctx -> {
                     int remaining = ctx.combat()
                             ? prevention.applyChosenSourceNextDamageToAnyTargetShield(ctx.gameData(),
@@ -158,19 +159,19 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
         all.add(effect("ControllerCreaturesNextSourceShield", PREVENTION,
                 ctx -> !ctx.targetProtectedFromPrevention() && prevention.hasControllerCreaturesNextSourceDamageShield(
                         ctx.gameData(), ctx.targetControllerId(), ctx.damageSourceKey(), ctx.combat()),
-                ctx -> "Prevent the next damage from " + ctx.sourceName() + " to your creature (Shadowbane)",
+                ctx -> named("Prevent the next damage from ", ctx.sourceName(), " to your creature (Shadowbane)"),
                 ctx -> ctx.event().withAmount(prevention.applyControllerCreaturesNextSourceDamageShield(
                         ctx.gameData(), ctx.targetControllerId(), ctx.damageSourceKey(), ctx.amount(), ctx.combat()))));
         all.add(effect("ChannelHarm", PREVENTION,
                 ctx -> !ctx.targetProtectedFromPrevention() && prevention.hasChannelHarmShield(
                         ctx.gameData(), ctx.targetControllerId(), ctx.sourceControllerId()),
-                ctx -> "Channel Harm: prevent the damage",
+                ctx -> GameText.plain("Channel Harm: prevent the damage"),
                 ctx -> ctx.event().withAmount(prevention.applyChannelHarmPreventionToPermanent(
                         ctx.gameData(), ctx.target(), ctx.sourceControllerId(), ctx.amount()))));
         all.add(effect("PreventAndSourceControllerDraws", PREVENTION,
                 ctx -> !ctx.targetProtectedFromPrevention()
                         && prevention.hasSwansSourceControllerDraw(ctx.gameData(), ctx.target(), ctx.combat()),
-                ctx -> "Prevent the damage; the source's controller draws that many cards",
+                ctx -> GameText.plain("Prevent the damage; the source's controller draws that many cards"),
                 ctx -> {
                     prevention.applySwansSourceControllerDraw(ctx.gameData(), ctx.target(), ctx.amount(),
                             ctx.sourceControllerId(), ctx.combat());
@@ -180,7 +181,7 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
         all.add(effect("PreventCombatDamageAndExile", PREVENTION,
                 ctx -> ctx.combat()
                         && prevention.hasPreventCombatDamageToSelfAndExile(ctx.gameData(), ctx.target()),
-                ctx -> ctx.nameShownToChooser(ctx.target()) + ": prevent the combat damage and exile that many cards",
+                ctx -> named("", ctx.ref(ctx.target()), ": prevent the combat damage and exile that many cards"),
                 ctx -> {
                     if (!prevention.applyPreventCombatDamageToSelfAndExile(ctx.gameData(), ctx.target(), ctx.amount())
                             || ctx.targetProtectedFromPrevention()) {
@@ -195,8 +196,8 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
                 ctx -> ctx.targetProtectedFromPrevention() ? List.of() : staticPreventions(ctx).stream()
                         .filter(found -> !found.preventsAll())
                         .map(DamagePreventionService.StaticPrevention::instance).toList(),
-                (ctx, instance) -> "Prevent " + partialAmount(ctx, instance) + " of the damage ("
-                        + partialPrevention(ctx, instance).sourceName() + ")",
+                (ctx, instance) -> GameText.builder().text("Prevent " + partialAmount(ctx, instance) + " of the damage (")
+                        .append(partialPrevention(ctx, instance).sourceName()).text(")").build(),
                 (ctx, instance) -> ctx.event().withAmount(Math.max(0, ctx.amount() - partialAmount(ctx, instance))),
                 (ctx, instance) -> {
                     int prevented = Math.min(ctx.amount(), partialAmount(ctx, instance));
@@ -208,7 +209,7 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
                 ctx -> ctx.combat() && ctx.damageSource() != null
                         && gameQueryService.shufflesTargetIntoOwnersLibraryAfterCombatDamagePrevention(
                         ctx.gameData(), ctx.damageSource(), ctx.target()),
-                ctx -> "Prevent the damage and shuffle " + ctx.nameShownToChooser(ctx.target()) + " into its owner's library",
+                ctx -> named("Prevent the damage and shuffle ", ctx.ref(ctx.target()), " into its owner's library"),
                 ctx -> {
                     combatDamageService.getObject().queueShuffleAfterCombatDamage(ctx.gameData(), ctx.target());
                     boolean preventable = !ctx.targetProtectedFromPrevention()
@@ -239,7 +240,7 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
                 ctx -> !ctx.targetProtectedFromPrevention() && gameQueryService.isPlaneswalker(ctx.gameData(), ctx.target())
                         && prevention.hasComeuppanceShield(
                         ctx.gameData(), ctx.targetControllerId(), ctx.sourceControllerId(), ctx.combat()),
-                ctx -> "Comeuppance: prevent the damage",
+                ctx -> GameText.plain("Comeuppance: prevent the damage"),
                 ctx -> {
                     int remaining = prevention.applyComeuppancePrevention(ctx.gameData(), ctx.targetControllerId(),
                             ctx.amount(), ctx.sourceCard(), ctx.damageSource(), ctx.sourceControllerId(), ctx.combat());
@@ -259,7 +260,7 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
                 ctx -> !ctx.targetProtectedFromPrevention() && gameQueryService.isPlaneswalker(ctx.gameData(), ctx.target())
                         && prevention.applyAllButOneDamageToPermanentPrevention(
                         ctx.gameData(), ctx.target(), ctx.amount(), ctx.combat()) > 0,
-                ctx -> "Prevent all but 1 of the damage to your planeswalker",
+                ctx -> GameText.plain("Prevent all but 1 of the damage to your planeswalker"),
                 ctx -> ctx.event().withAmount(ctx.amount() - prevention.applyAllButOneDamageToPermanentPrevention(
                         ctx.gameData(), ctx.target(), ctx.amount(), ctx.combat())),
                 PermanentDamageCandidateSource::noLog));
@@ -283,7 +284,7 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
 
     private DamagePreventionService.StaticPrevention partialPrevention(PermanentDamageContext ctx, String instance) {
         return staticPreventions(ctx).stream().filter(found -> found.instance().equals(instance)).findFirst()
-                .orElse(new DamagePreventionService.StaticPrevention(instance, "", 0));
+                .orElse(new DamagePreventionService.StaticPrevention(instance, GameText.empty(), 0));
     }
 
     private int partialAmount(PermanentDamageContext ctx, String instance) {
@@ -295,7 +296,7 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
     private Rule<PermanentDamageContext> stepRule(CreatureDamageStep step) {
         Rule<PermanentDamageContext> rule = new Rule<>(step.family(), step.kind(), step.pure(),
                 ctx -> step.applies().test(ctx.gameData(), stepContext(ctx), ctx.amount()) ? ONCE : List.of(),
-                (ctx, instance) -> step.label(),
+                (ctx, instance) -> GameText.plain(step.label()),
                 (ctx, instance) -> ctx.event().withAmount(
                         step.apply().apply(ctx.gameData(), stepContext(ctx), ctx.amount())),
                 (ctx, instance) -> {
@@ -323,7 +324,7 @@ class PermanentDamagePreventions extends PermanentDamageCandidateSource {
     private Rule<PermanentDamageContext> preventAll(String family, String label,
                                                     Predicate<PermanentDamageContext> applies) {
         return pure(family, PREVENTION, ctx -> !ctx.targetProtectedFromPrevention() && applies.test(ctx),
-                ctx -> label, PermanentDamageCandidateSource::prevented, this::logPrevented);
+                ctx -> GameText.plain(label), PermanentDamageCandidateSource::prevented, this::logPrevented);
     }
 
     /**

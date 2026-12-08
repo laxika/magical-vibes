@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOptionPreview;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -268,8 +269,11 @@ class EmbermawHellionTest extends BaseCardTest {
         ChoiceContext.ReplacementEffectOrder order = (ChoiceContext.ReplacementEffectOrder) choice.context();
         // Hellion first: (2 + 1) * 2 = 6. Furnace first: 2 * 2 + 1 = 5.
         assertThat(order.previews()).extracting(ReplacementOptionPreview::fewest).containsExactlyInAnyOrder(6, 5);
+        String furnaceKey = order.options().stream()
+                .filter(option -> option.label().renderPublic().startsWith("Furnace of Rath"))
+                .map(ReplacementOption::key).findFirst().orElseThrow();
         assertThat(order.previews())
-                .filteredOn(preview -> preview.label().startsWith("Furnace of Rath"))
+                .filteredOn(preview -> preview.key().equals(furnaceKey))
                 .singleElement().extracting(ReplacementOptionPreview::most).isEqualTo(5);
     }
 

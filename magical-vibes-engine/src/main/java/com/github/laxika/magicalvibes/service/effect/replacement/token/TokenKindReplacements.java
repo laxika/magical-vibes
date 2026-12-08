@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.AddTokenCreationEffect;
 import com.github.laxika.magicalvibes.model.effect.ReplaceTokenSubtypeCreationEffect;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TokenCreationReplacementSupport;
@@ -54,7 +55,7 @@ public class TokenKindReplacements implements ReplacementCandidateSource<TokenCr
      * One replacement instance: {@code replaces} tests a token's blueprint (or a copy's kind) and whether it is a
      * creature token.
      */
-    private record Instance(String key, String label, BiPredicate<CreateTokenEffect, Boolean> replaces,
+    private record Instance(String key, GameText label, BiPredicate<CreateTokenEffect, Boolean> replaces,
                             UnaryOperator<CreateTokenEffect> replacement) {}
 
     @Override
@@ -127,12 +128,12 @@ public class TokenKindReplacements implements ReplacementCandidateSource<TokenCr
                     continue;
                 }
                 String key = KEY_PREFIX + permanent.getId() + ":" + i;
-                String name = FaceDownVisibility.publicName(gameData, permanent);
+                GameText.ObjectRef name = FaceDownVisibility.ref(gameData, permanent);
                 Instance instance = effect instanceof ReplaceTokenSubtypeCreationEffect kind
                         && permanent.getClassLevel() >= kind.minimumSourceLevel()
                         ? new Instance(key,
-                        name + ": create " + kind.replacementToken().tokenName() + " tokens instead of "
-                                + describe(kind.replaces()) + " tokens",
+                        GameText.builder().ref(name).text(": create " + kind.replacementToken().tokenName()
+                                + " tokens instead of " + describe(kind.replaces()) + " tokens").build(),
                         (blueprint, creature) -> kind.replaces().matches(blueprint, creature),
                         blueprint -> TokenCreationReplacementSupport.subtypeReplacementToken(kind, blueprint))
                         : null;

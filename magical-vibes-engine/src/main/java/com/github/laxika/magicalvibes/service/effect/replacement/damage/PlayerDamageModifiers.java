@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceSpellDamageEffect;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -51,12 +52,12 @@ class PlayerDamageModifiers extends PlayerDamageCandidateSource {
         all.add(spellDamageReductionRule());
         all.add(pure("DamageReplacement", REPLACEMENT,
                 ctx -> replacedDamage(ctx) != ctx.amount(),
-                ctx -> "Change the damage to " + replacedDamage(ctx),
+                ctx -> GameText.plain("Change the damage to " + replacedDamage(ctx)),
                 ctx -> ctx.event().withAmount(replacedDamage(ctx)),
                 PlayerDamageCandidateSource::noLog));
         all.add(pure("OjerAxonil", REPLACEMENT,
                 ctx -> ojerDamage(ctx) != ctx.amount(),
-                ctx -> "Ojer Axonil: deal " + ojerDamage(ctx) + " damage instead",
+                ctx -> GameText.plain("Ojer Axonil: deal " + ojerDamage(ctx) + " damage instead"),
                 ctx -> ctx.event().withAmount(ojerDamage(ctx)),
                 PlayerDamageCandidateSource::noLog));
         this.rules = List.copyOf(all);
@@ -104,7 +105,8 @@ class PlayerDamageModifiers extends PlayerDamageCandidateSource {
             for (int i = 0; i < statics.size(); i++) {
                 if (statics.get(i) instanceof ReduceSpellDamageEffect reduce && reduce.amount() > 0) {
                     reductions.put(permanent.getId() + "#" + i, new NumericInstance(
-                            FaceDownVisibility.publicName(gameData, permanent) + ": subtract " + reduce.amount() + " from the damage",
+                            named("", FaceDownVisibility.ref(gameData, permanent),
+                                    ": subtract " + reduce.amount() + " from the damage"),
                             reduce.amount()));
                 }
             }

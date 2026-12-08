@@ -7,16 +7,16 @@ import com.github.laxika.magicalvibes.model.replacement.ReplacementEvent;
 import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOptionPreview;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -31,6 +31,11 @@ import java.util.UUID;
  * {@linkplain ReplacementOption#pure() pure} and every possible order — including effects that
  * only become applicable along the way (CR 616.2) — ends in the same event. Those effects are then
  * applied in collection order, because no choice could change anything.
+ *
+ * <p>Each prompt option is a {@link ChoiceOption} keyed by its effect's {@link ReplacementOption#key() key} and read as
+ * its {@link GameText} label, rendered for whoever the prompt is sent to: a face-down source is named to the players
+ * who may look at it and masked for everyone else (CR 708.5, 708.6), and labels that read the same to one player are
+ * numbered apart for that player ({@link ChoiceOption#labelsFor}). The answer is the chosen key.
  *
  * <p>Collecting the applicable effects and previewing pure ones change nothing, so each runs inside one
  * {@linkplain GameQueryService#withQueryScope query scope}: every candidate source scans the battlefield
@@ -94,16 +99,19 @@ public class ReplacementOrderService {
         }
     }
 
-    /** Applies the effect the chooser picked from {@code order}, then continues the event. */
+    /**
+     * Applies the effect the chooser picked from {@code order}, then continues the event. The pick is the chosen
+     * option's {@link ReplacementOption#key() key}, never its label: a label reads differently to different players.
+     */
     @SuppressWarnings("unchecked")
     public <E extends ReplacementEvent> Outcome<E> answer(GameData gameData,
                                                           ChoiceContext.ReplacementEffectOrder order,
-                                                          String label) {
+                                                          String key) {
         E event = (E) order.event();
         Candidate<E> chosen = applicable(gameData, event).stream()
-                .filter(candidate -> candidate.option().label().equals(label))
+                .filter(candidate -> candidate.option().key().equals(key))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Invalid replacement effect: " + label));
+                .orElseThrow(() -> new IllegalArgumentException("Invalid replacement effect: " + key));
         return switch (applyCandidate(gameData, event, chosen)) {
             case ReplacementCandidateSource.ApplyResult.Applied<E> applied -> run(gameData, applied.event());
             case ReplacementCandidateSource.ApplyResult.Suspended<E> suspended ->
@@ -181,25 +189,7 @@ public class ReplacementOrderService {
         if (candidates.stream().anyMatch(c -> c.option().kind() == ReplacementOption.Kind.SELF_REPLACEMENT)) {
             candidates.removeIf(c -> c.option().kind() != ReplacementOption.Kind.SELF_REPLACEMENT);
         }
-        return withUniqueLabels(candidates);
-    }
-
-    private static <E extends ReplacementEvent> List<Candidate<E>> withUniqueLabels(List<Candidate<E>> candidates) {
-        Map<String, Integer> totals = new HashMap<>();
-        candidates.forEach(c -> totals.merge(c.option().label(), 1, Integer::sum));
-        Map<String, Integer> seen = new HashMap<>();
-        List<Candidate<E>> unique = new ArrayList<>(candidates.size());
-        for (Candidate<E> candidate : candidates) {
-            ReplacementOption option = candidate.option();
-            if (totals.get(option.label()) == 1) {
-                unique.add(candidate);
-                continue;
-            }
-            int index = seen.merge(option.label(), 1, Integer::sum);
-            unique.add(new Candidate<>(candidate.source(), new ReplacementOption(option.key(),
-                    option.label() + " (" + index + ")", option.kind(), option.pure())));
-        }
-        return unique;
+        return candidates;
     }
 
     @SuppressWarnings("unchecked")
@@ -248,13 +238,14 @@ public class ReplacementOrderService {
         List<ReplacementOptionPreview> previews = new ArrayList<>();
         for (Candidate<E> candidate : candidates) {
             Set<E> outcomes = possibleOutcomes(gameData, preview(gameData, event, candidate));
-            previews.add(new ReplacementOptionPreview(candidate.option().label(),
+            previews.add(new ReplacementOptionPreview(candidate.option().key(),
                     outcomes.stream().mapToInt(ReplacementEvent::amount).min().orElse(event.amount()),
                     outcomes.stream().mapToInt(ReplacementEvent::amount).max().orElse(event.amount())));
         }
         PendingInteraction.ColorChoice choice = new PendingInteraction.ColorChoice(
                 chooser(gameData, event), null, null, new ChoiceContext.ReplacementEffectOrder(event, options, previews),
-                options.stream().map(ReplacementOption::label).toList(), PROMPT);
+                options.stream().map(option -> new ChoiceOption(option.key(), option.label())).toList(),
+                GameText.plain(PROMPT));
         if (gameData.interaction.isAwaitingInput()) {
             gameData.queueInteraction(choice);
         } else {
