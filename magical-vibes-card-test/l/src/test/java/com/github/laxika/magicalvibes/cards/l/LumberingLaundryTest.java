@@ -29,8 +29,6 @@ class LumberingLaundryTest extends BaseCardTest {
 
         assertThat(harness.getConn1().getMessagesContaining("\"name\":\"Granite Witness\""))
                 .isNotEmpty();
-        assertThat(harness.getConn2().getMessagesContaining("\"name\":\"Granite Witness\""))
-                .isEmpty();
     }
 
     @Test
@@ -126,8 +124,6 @@ class LumberingLaundryTest extends BaseCardTest {
         assertThat(harness.getConn1().getMessagesContaining("\"name\":\"Granite Witness\""))
                 .isNotEmpty();
         assertThat(opposingCreature.isFaceDown()).isTrue();
-        assertThat(harness.getConn2().getMessagesContaining("\"name\":\"Granite Witness\""))
-                .isEmpty();
     }
 
     @Test

@@ -103,9 +103,14 @@ Owner: `GameLogService` (no per-player entries); the logging handler.
 Why: a log line is the only place other players would learn the card.
 
 ### A player's prompt names the face-down objects that player may look at (CR 708.5, 708.6)
-Text only one player reads (their prompt, option labels, error) names a face-down spell or permanent they control, or control the controller of, through `FaceDownVisibility.nameShownTo(gameData, entry or permanent, viewerId)`; the log, events, views and any text several players read keep `publicName`/`sourceName`. A permanent is seen by its current controller, not its owner.
+Text only one player reads (their prompt, option labels, error) names a face-down spell or permanent they control, or control the controller of, through `FaceDownVisibility.nameShownTo(gameData, entry or permanent, viewerId)`; the log, events, a permanent view's `card` and any text several players read keep `publicName`/`sourceName`. A permanent is seen by its current controller, not its owner.
 Owner: `FaceDownVisibility.maySee`; applied by `InteractionPromptProjectionRegistry` (combat damage assignment) and `DamageContext.nameShownToChooser` (replacement-order labels, which answers match, so both sides use the event's chooser).
 Why: a player must be able to tell their own face-down objects apart.
+
+### A player's board carries the cards of the face-down permanents that player may look at (CR 708.5, 708.6)
+`PermanentView.card` of a face-down permanent is its face-down view for everybody. Only in the copy sent to a player who may look at it does `hiddenCard` carry its card, under the permanent's id. That player is its controller or the controller of that controller (`FaceDownVisibility.maySee`), or a player a look-at-opposing-face-down-creatures effect lets look. The client shows `hiddenCard` only in the hover and long-press preview. Id-only permanent prompts need nothing more, because the client draws their choices from this board.
+Owner: `GameViewProjectionFactory.collectFaceDownPermanentReveals`, for both the game state and the reconnect snapshot (`getJoinGame`).
+Why: two face-down 2/2s look the same, so without the card their controller can't tell them apart.
 
 ### A face-down spell is judged by its face-down characteristics (CR 708.2, 708.4)
 Anything judging a spell on the stack by color, type, subtype, name, mana value, power or text reads `CastingPermissionService.spellAsEffectsSeeIt(entry)`; both stack-entry predicate matchers do, and `getSpellManaValue()` is 0.

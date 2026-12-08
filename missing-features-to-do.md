@@ -36,45 +36,38 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 81. A player can't tell their own face-down permanents apart on the board or in id-only prompts
+## 81. Text prompts name a player's own face-down permanent the way everyone sees it
 
 **Status:** open · **Found:** 2026-11-23, face-down prompt fix (`7f0153443c`), by reading the code
 
 **Failing tests:**
-- None yet. Add: a player controls two face-down permanents of different cards; the board state sent to that player
-  tells them apart (the card, or at least a stable per-player label), the state sent to the opponent doesn't, and a
-  "choose a permanent you control" prompt offering both lets that player tell which is which.
+- None yet. Add: a player controls two face-down permanents of different cards, and a text prompt only that player reads
+  (an option label or an error naming one of them) names each by its card, while the same text for anyone else doesn't.
 
 **What the rules require.** CR 708.5: a player may look at a face-down permanent they control, and no player may look
 at one another player controls. CR 708.6: a player who controls several face-down spells or permanents must be able to
 tell them apart at all times. CR 724.4: the controller of a controlled player also sees that player's face-down
-permanents. `7f0153443c` fixed the prompts that carry text (`FaceDownVisibility.nameShownTo(gameData, permanent,
-viewerId)`): damage replacement-order labels, combat damage assignment and the Illicit Auction bid. But
-`PermanentViewFactory` masks a face-down permanent the same way for every player (`createFaceDownCardView`), and the
-usual permanent prompts (`permanentPick`, `multiPermanentPick`) send only ids, which the client draws from that masked
-board. So two of a player's own face-down creatures look identical to them on the board and in those prompts.
+permanents. The board and the id-only permanent prompts are done: each player's `PermanentView` carries `hiddenCard`
+for the face-down permanents they may look at, and the client shows it on hover (casting-stack.md, "A player's board
+carries the cards of the face-down permanents that player may look at"). `7f0153443c` moved a few text prompts to
+`FaceDownVisibility.nameShownTo(gameData, permanent, viewerId)`: damage replacement-order labels, combat damage
+assignment and the Illicit Auction bid. Many other prompt texts and option labels still name a face-down permanent with
+`publicName`, and the targeting error messages in `TargetLegalityService` have no known recipient, so a player reading
+one sees "a face-down creature" for their own permanent.
 
-**Why it's large.** The board view has to differ per player: the controller (and whoever controls that player) gets the
-card's view alongside the face-down one, and everyone else keeps the masked view. That touches how game state is built
-and broadcast (one shared view today, or per player?), reconnects and spectators, and the client, which has to show a
-face-down permanent its controller may peek at (a face-down frame plus the card on hover) and use it in permanent
-choices. It must not send an id that links a hidden card to an earlier sighting (casting-stack.md, "A face-down card's
-identity never leaves for other players"). About 90 text prompts in some 60 handlers still name a face-down permanent
-with `publicName`, and about 94 targeting error messages in `TargetLegalityService` have no known recipient; those can
-move to `nameShownTo` in the same pass.
+**Why it's large.** The text is spread over dozens of handlers. Each call site needs a viewer: the prompt's recipient
+where there is one, and for `TargetLegalityService` a recipient threaded through from the request. Text that several
+players read must keep `publicName`.
 
 **Prompt to start it:**
 
 ```
-Do missing-features-to-do.md entry 81: let a player tell their own face-down permanents apart on the board and in
-permanent prompts, without showing them to anyone else. First read agent-docs/ARCHITECTURE.md, the face-down sections of
-agent-docs/architecture/casting-stack.md, FaceDownVisibility (maySee, nameShownTo), PermanentViewFactory,
-FaceDownControllerPromptTest and FaceDownStackIdentityTest, and verify CR 708.5, 708.6 and 724.4 with get_rule. Then
-trace how board state reaches each player (built once or per viewer, reconnects, spectators) and how the client renders
-a permanentPick/multiPermanentPick choice, and propose a design: a per-viewer permanent view that adds the card for its
-controller, how the client shows it, and how it keeps ids from linking a hidden card to an earlier sighting. Show me the
-design and wait for my approval before changing the protocol or the frontend. Start with failing tests. Don't commit
-until I say so.
+Do missing-features-to-do.md entry 81: make every text only one player reads name a face-down permanent that player may
+look at by its card. First read agent-docs/ARCHITECTURE.md, the face-down sections of
+agent-docs/architecture/casting-stack.md, FaceDownVisibility (maySee, nameShownTo, publicName) and
+FaceDownControllerPromptTest, and verify CR 708.5, 708.6 and 724.4 with get_rule. Then list the publicName call sites
+whose text goes to a single player (prompts, option labels, TargetLegalityService errors), show me the list and how
+each gets its viewer, and wait for my approval. Start with failing tests. Don't commit until I say so.
 ```
 
 ---

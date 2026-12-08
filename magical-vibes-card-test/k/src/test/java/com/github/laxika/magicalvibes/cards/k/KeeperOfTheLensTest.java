@@ -25,8 +25,6 @@ class KeeperOfTheLensTest extends BaseCardTest {
 
         assertThat(harness.getConn1().getMessagesContaining("\"name\":\"Aven Sunstriker\""))
                 .isNotEmpty();
-        assertThat(harness.getConn2().getMessagesContaining("\"name\":\"Aven Sunstriker\""))
-                .isEmpty();
     }
 
     @Test

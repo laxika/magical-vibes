@@ -4,6 +4,9 @@
      while a finger long-presses any card; dismissed with the release. -->
 @if (cardPreview.previewCard(); as previewedCard) {
   <div class="phone-card-preview-overlay">
+    @if (cardPreview.previewHiddenFace()) {
+      <div class="hidden-face-tag">Face down · you may look at it</div>
+    }
     <app-card-display
       [card]="previewedCard"
       [permanent]="cardPreview.previewPermanent()"

@@ -46,14 +46,18 @@ public record PermanentView(
         /** The face-down exiled cards themselves — populated only in the copy of the view sent
          *  to a player allowed to see them (see {@link #withFaceDownRevealed}); empty for everyone
          *  else, who only get {@link #faceDownExiledCount} card backs. */
-        List<CardView> faceDownExiledCards
+        List<CardView> faceDownExiledCards,
+        /** The card of a face-down permanent, under the permanent's id, in the copy of the view sent to a player
+         *  who may look at it; null for everyone else and for a face-up permanent. {@link #card} stays the
+         *  face-down view, which is what the permanent is (CR 708.2, 708.5). */
+        CardView hiddenCard
 ) {
     public PermanentView withGrantedAbilities(List<GrantedAbilityView> abilities) {
         return new PermanentView(id, card, tapped, attacking, blocking, blockingTargets, summoningSick,
                 powerModifier, toughnessModifier, grantedKeywords, abilities, removedKeywords, effectivePower,
                 effectiveToughness, attachedTo, chosenColor, chosenName, regenerationShield,
                 animatedCreature, counters, attackTargetId, markedDamage, transformed, prepared,
-                modifierLines, exiledWithCards, faceDownExiledCount, faceDownExiledCards);
+                modifierLines, exiledWithCards, faceDownExiledCount, faceDownExiledCards, hiddenCard);
     }
 
     /** A permitted player's copy of this view: visible face-down cards replace part of the
@@ -67,15 +71,24 @@ public record PermanentView(
                 powerModifier, toughnessModifier, grantedKeywords, grantedAbilities, removedKeywords, effectivePower,
                 effectiveToughness, attachedTo, chosenColor, chosenName, regenerationShield,
                 animatedCreature, counters, attackTargetId, markedDamage, transformed, prepared,
-                modifierLines, exiledWithCards, remainingHiddenCount, cards);
+                modifierLines, exiledWithCards, remainingHiddenCount, cards, hiddenCard);
     }
 
-    /** A permitted player's copy of a face-down permanent with its underlying card face visible. */
+    /** This view with {@code card} as the permanent's card. */
     public PermanentView withCard(CardView card) {
         return new PermanentView(id, card, tapped, attacking, blocking, blockingTargets, summoningSick,
                 powerModifier, toughnessModifier, grantedKeywords, grantedAbilities, removedKeywords, effectivePower,
                 effectiveToughness, attachedTo, chosenColor, chosenName, regenerationShield,
                 animatedCreature, counters, attackTargetId, markedDamage, transformed, prepared,
-                modifierLines, exiledWithCards, faceDownExiledCount, faceDownExiledCards);
+                modifierLines, exiledWithCards, faceDownExiledCount, faceDownExiledCards, hiddenCard);
+    }
+
+    /** The copy of a face-down permanent's view for a player who may look at it: {@code hiddenCard} is its card. */
+    public PermanentView withHiddenCard(CardView hiddenCard) {
+        return new PermanentView(id, card, tapped, attacking, blocking, blockingTargets, summoningSick,
+                powerModifier, toughnessModifier, grantedKeywords, grantedAbilities, removedKeywords, effectivePower,
+                effectiveToughness, attachedTo, chosenColor, chosenName, regenerationShield,
+                animatedCreature, counters, attackTargetId, markedDamage, transformed, prepared,
+                modifierLines, exiledWithCards, faceDownExiledCount, faceDownExiledCards, hiddenCard);
     }
 }

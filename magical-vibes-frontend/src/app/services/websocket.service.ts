@@ -347,6 +347,9 @@ export interface Permanent {
   /** The face-down exiled cards themselves — only present in the controller's copy of the
    * view; opponents receive faceDownExiledCount card backs instead. */
   faceDownExiledCards?: Card[];
+  /** The card of a face-down permanent, sent only to a player who may look at it (its controller, or a
+   * player an effect lets look). `card` stays the face-down 2/2 everyone sees; the hover preview shows this. */
+  hiddenCard?: Card | null;
 }
 
 export interface StackEntry {

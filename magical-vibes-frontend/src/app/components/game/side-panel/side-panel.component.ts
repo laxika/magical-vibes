@@ -2,6 +2,7 @@ import { Component, Input, Output, EventEmitter, signal, inject, HostListener, V
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Card, DelayedTriggerPayment, GameLogEntry, Permanent, StackEntry } from '../../../services/websocket.service';
 import { GameChoiceService } from '../../../services/game-choice.service';
+import { PreviewTarget, previewTarget } from '../../../services/card-preview.service';
 import { manaSymbolHtml } from '../../../utils/mana-symbols';
 import { CardDisplayComponent } from '../card-display/card-display.component';
 import { CueAnchorDirective } from '../cue-overlay/cue-anchor.directive';
@@ -262,11 +263,20 @@ export class SidePanelComponent implements OnChanges, OnDestroy, AfterViewChecke
   }
 
   effectivePreviewCard(): Card | null {
-    return this.previewOverride() ?? this.hoveredCard;
+    return this.previewOverride() ?? this.hoveredTarget()?.card ?? null;
   }
 
   effectivePreviewPermanent(): Permanent | null {
-    return this.previewOverride() ? null : this.hoveredPermanent;
+    return this.previewOverride() ? null : this.hoveredTarget()?.permanent ?? null;
+  }
+
+  /** Whether the preview shows the card a face-down permanent hides from everyone but the viewer. */
+  previewShowsHiddenFace(): boolean {
+    return !this.previewOverride() && (this.hoveredTarget()?.hiddenFace ?? false);
+  }
+
+  private hoveredTarget(): PreviewTarget | null {
+    return this.hoveredCard ? previewTarget(this.hoveredCard, this.hoveredPermanent) : null;
   }
 
   onLogCardHover(card: Card): void {

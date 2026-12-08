@@ -416,28 +416,33 @@ public class GameViewProjectionFactory {
         return result;
     }
 
-    /** Face-down battlefield creatures revealed to a player by a static or turn-scoped permission. */
+    /**
+     * The face-down permanents {@code viewerId} may look at, keyed by permanent id: those they control and those of a
+     * player they control (CR 708.5, 724.4), and opposing face-down creatures an effect lets them look at. Each card
+     * is shown under its permanent's id, never its own, so it can't be linked to an earlier sighting of the card.
+     */
     Map<UUID, CardView> collectFaceDownPermanentReveals(GameData data, UUID viewerId) {
-        if (!gameQueryService.mayLookAtOpposingFaceDownCreatures(data, viewerId)) {
-            return Map.of();
-        }
-
+        boolean mayLookAtOpposingCreatures = gameQueryService.mayLookAtOpposingFaceDownCreatures(data, viewerId);
         Map<UUID, CardView> reveals = new HashMap<>();
         for (UUID pid : data.orderedPlayerIds) {
             List<Permanent> battlefield = data.playerBattlefields.get(pid);
             if (battlefield == null) continue;
             for (Permanent permanent : battlefield) {
-                if (!permanent.isFaceDown()
-                        || !gameQueryService.isCreature(data, permanent)
-                        || viewerId.equals(gameQueryService.findPermanentController(data, permanent.getId()))) {
+                if (!permanent.isFaceDown()) {
                     continue;
                 }
-                reveals.put(permanent.getId(), inGameCardView(data, permanent.getCard()));
+                if (FaceDownVisibility.maySee(data, permanent, viewerId)
+                        || mayLookAtOpposingCreatures && gameQueryService.isCreature(data, permanent)) {
+                    reveals.put(permanent.getId(), inGameCardView(data, permanent.getCard()).toBuilder()
+                            .id(permanent.getId())
+                            .build());
+                }
             }
         }
         return reveals;
     }
 
+    /** {@code battlefields} with each face-down permanent in {@code reveals} carrying its card beside its face-down view. */
     List<List<PermanentView>> applyFaceDownPermanentReveals(
             List<List<PermanentView>> battlefields, Map<UUID, CardView> reveals) {
         if (reveals.isEmpty()) {
@@ -446,7 +451,7 @@ public class GameViewProjectionFactory {
         return battlefields.stream()
                 .map(side -> side.stream()
                         .map(view -> reveals.containsKey(view.id())
-                                ? view.withCard(reveals.get(view.id()))
+                                ? view.withHiddenCard(reveals.get(view.id()))
                                 : view)
                         .toList())
                 .toList();
@@ -1336,6 +1341,13 @@ public class GameViewProjectionFactory {
         List<TurnStep> autoStopSteps = playerId != null && data.playerAutoStopSteps.containsKey(playerId)
                 ? new ArrayList<>(data.playerAutoStopSteps.get(playerId))
                 : List.of(TurnStep.PRECOMBAT_MAIN, TurnStep.POSTCOMBAT_MAIN);
+        Map<UUID, CardView> permanentReveals = playerId == null
+                ? Map.of() : collectFaceDownPermanentReveals(data, playerId);
+        List<List<PermanentView>> battlefields = playerId == null
+                ? getBattlefields(data)
+                : applyFaceDownPermanentReveals(
+                        applyFaceDownReveals(getBattlefields(data), collectFaceDownReveals(data), playerId),
+                        permanentReveals);
         return new JoinGame(
                 data.id,
                 data.gameName,
@@ -1351,15 +1363,14 @@ public class GameViewProjectionFactory {
                 mulliganCount,
                 getDeckSizes(data),
                 getHandSizes(data),
-                getBattlefields(data),
+                battlefields,
                 manaPool,
                 autoStopSteps,
                 getLifeTotals(data),
                 getPoisonCounters(data),
                 getEnergyCounters(data),
                 getRadCounters(data),
-                getStackViewsFor(data, getStackViews(data), playerId, playerId == null
-                        ? Set.of() : collectFaceDownPermanentReveals(data, playerId).keySet()),
+                getStackViewsFor(data, getStackViews(data), playerId, permanentReveals.keySet()),
                 getGraveyardViews(data, playerId),
                 getSpeeds(data),
                 data.dayNight,

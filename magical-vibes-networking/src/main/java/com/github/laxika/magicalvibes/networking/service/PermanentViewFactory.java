@@ -176,7 +176,8 @@ public class PermanentViewFactory {
                 modifierLines,
                 faceUpExiledWithCards.stream().map(cardViewFactory::create).toList(),
                 faceDownExiledCount,
-                List.of()
+                List.of(),
+                null
         );
     }
 

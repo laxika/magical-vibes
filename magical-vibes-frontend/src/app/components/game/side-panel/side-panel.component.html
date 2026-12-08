@@ -2,6 +2,9 @@
   <div class="card-preview-panel">
     @if (effectivePreviewCard()) {
       <app-card-display [card]="effectivePreviewCard()!" [permanent]="effectivePreviewPermanent()" [preview]="true" class="preview-card" />
+      @if (previewShowsHiddenFace()) {
+        <div class="hidden-face-tag">Face down · you may look at it</div>
+      }
     } @else {
       <div class="card-preview-empty"></div>
     }

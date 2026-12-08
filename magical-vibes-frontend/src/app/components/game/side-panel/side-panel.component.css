@@ -32,6 +32,24 @@
   transform-origin: top center;
 }
 
+/* Over the top of the art window, the one part of the previewed card that carries no rules. */
+.hidden-face-tag {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  pointer-events: none;
+  white-space: nowrap;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--color-gold);
+  color: var(--color-darkest-wood);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
 .card-preview-empty {
   width: 264px;
   height: 370px;
