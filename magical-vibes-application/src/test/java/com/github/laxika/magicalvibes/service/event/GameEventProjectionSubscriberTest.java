@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.CombatAttackTarget;
 import com.github.laxika.magicalvibes.model.CombatDamageTarget;
@@ -25,10 +26,8 @@ import com.github.laxika.magicalvibes.networking.message.CombatDamageAssignmentN
 import com.github.laxika.magicalvibes.networking.message.MulliganResolvedMessage;
 import com.github.laxika.magicalvibes.networking.message.RevealHandMessage;
 import com.github.laxika.magicalvibes.networking.message.SelectCardsToBottomMessage;
-import com.github.laxika.magicalvibes.networking.model.GameLogEntryView;
 import com.github.laxika.magicalvibes.networking.model.VisualCueView;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
-import com.github.laxika.magicalvibes.networking.service.GameLogViewFactory;
 import com.github.laxika.magicalvibes.service.GameMessageTransport;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameRegistry;
@@ -62,7 +61,6 @@ class GameEventProjectionSubscriberTest {
     private RecordingSessionManager sessions;
     private GameViewProjectionFactory gameViewProjectionFactory;
     private PrivateInformationProjectionFactory privateInformationProjectionFactory;
-    private GameLogViewFactory gameLogViewFactory;
     private InteractionPromptProjectionRegistry interactionPromptProjectionRegistry;
     private GameMessageTransport transport;
     private GameEventProjectionSubscriber subscriber;
@@ -87,7 +85,6 @@ class GameEventProjectionSubscriberTest {
         transport = new GameMessageTransport(sessions);
         gameViewProjectionFactory = mock(GameViewProjectionFactory.class);
         privateInformationProjectionFactory = mock(PrivateInformationProjectionFactory.class);
-        gameLogViewFactory = mock(GameLogViewFactory.class);
         interactionPromptProjectionRegistry =
                 new InteractionPromptProjectionRegistry(mock(CardViewFactory.class));
         subscriber = new GameEventProjectionSubscriber(
@@ -95,7 +92,6 @@ class GameEventProjectionSubscriberTest {
                 gameViewProjectionFactory,
                 privateInformationProjectionFactory,
                 interactionPromptProjectionRegistry,
-                gameLogViewFactory,
                 transport);
     }
 
@@ -436,8 +432,7 @@ class GameEventProjectionSubscriberTest {
     void decisionBarrierPreservesBothStateMessagesWithoutDuplicatingLogEntries() {
         gameData.interaction.beginInteraction(
                 new PendingInteraction.AttackerDeclaration(player2Id));
-        GameLogEntryView logEntry = mock(GameLogEntryView.class);
-        when(gameLogViewFactory.createAll(any())).thenReturn(List.of(logEntry));
+        GameLogEntry logEntry = GameLogEntry.text("One new log entry.");
 
         GameStateMessage withLogs = stateMessage(player2Id, List.of(1));
         GameStateMessage withoutLogs = stateMessage(player2Id, List.of(2));

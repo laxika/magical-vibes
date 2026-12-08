@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.networking.SessionManager;
 import com.github.laxika.magicalvibes.networking.message.RevealHandMessage;
 import com.github.laxika.magicalvibes.networking.message.RevealLibraryTopMessage;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
-import com.github.laxika.magicalvibes.networking.service.GameLogViewFactory;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameMessageTransport;
@@ -72,7 +71,6 @@ class CardRevealEventVisibilityTest {
                 mock(GameViewProjectionFactory.class),
                 new PrivateInformationProjectionFactory(new CardViewFactory()),
                 new InteractionPromptProjectionRegistry(new CardViewFactory()),
-                mock(GameLogViewFactory.class),
                 new GameMessageTransport(sessions));
         batches = new ArrayList<>();
         coordinator = new GameMutationCoordinator(

@@ -94,7 +94,7 @@ Why: a spell cast during the resolution (cascade into Stifle) can target the res
 
 ### A face-down card's identity never leaves for other players (CR 708.2, 708.5)
 `getCard()` of a spell or permanent stays the real card: text for a player never uses its `getName()` but asks `FaceDownVisibility` (`publicName` for a permanent, `sourceName` for an ability's source, `nameShownTo`, `descriptionShownTo`), and a copy is made by `CopySupport.createCopyCard(StackEntry)`. Nothing a player is sent carries the card's id while it is hidden from them: a face-down spell goes by its stack id, a face-down permanent by the permanent's id (views and cues), and a card exiled face down by its `ExiledCardEntry.hiddenId` (prompts; answers mapped back in `GameService.handleInteractionAnswer`).
-Owner: `FaceDownVisibility`; applied by `GameViewProjectionFactory` (stack views) and `GameLogService.append` (card segments; `appendRevealing` for a reveal).
+Owner: `FaceDownVisibility`; applied by `GameViewProjectionFactory` (stack views) and `GameLogService.append` (fixes who may read each card segment as the line is written; `appendRevealing` for a reveal), rendered per player by `GameLogViewFactory`.
 Why: the card's name, its printing, or an id seen while it was public tells an opponent what it is (CR 400.7).
 
 ### The log names no card of a hand or library the text doesn't make public (CR 400.2, 406.3)
@@ -103,7 +103,7 @@ Owner: `GameLogService` (no per-player entries); the logging handler.
 Why: a log line is the only place other players would learn the card.
 
 ### A player's prompt names the face-down objects that player may look at (CR 708.5, 708.6)
-Text only one player reads (their prompt, option labels, error) names a face-down spell or permanent they control, or control the controller of: build it as `GameText` with a `FaceDownVisibility.ref(...)` reference (who may look is fixed as it is built) and render it for the reader at the edge (`InteractionPromptProjectionRegistry.project(..., recipientId)`, `GameActionException` in `GameMessageHandler`); older sites still use `nameShownTo`. The log, events, a permanent view's `card` and any text several players read keep `publicName`/`sourceName`. A permanent is seen by its current controller, not its owner.
+Text only one player reads (their prompt, option labels, error) names a face-down spell or permanent they control, or control the controller of: build it as `GameText` with a `FaceDownVisibility.ref(...)` reference (who may look is fixed as it is built) and render it for the reader at the edge (`InteractionPromptProjectionRegistry.project(..., recipientId)`, `GameActionException` in `GameMessageHandler`); older sites still use `nameShownTo`. A log card segment is such a reference too (`GameLogSegment.CardSegment`). Events, a permanent view's `card` and any other text several players read keep `publicName`/`sourceName`. A permanent is seen by its current controller, not its owner.
 Owner: `FaceDownVisibility` (the only maker of references), `GameText`; replacement-order labels, which answers match, render for the event's chooser (`DamageContext.nameShownToChooser`).
 Why: a player must be able to tell their own face-down objects apart.
 

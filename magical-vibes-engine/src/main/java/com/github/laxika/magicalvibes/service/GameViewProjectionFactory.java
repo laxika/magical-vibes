@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.FlashforwardCast;
 import com.github.laxika.magicalvibes.model.ForetellCast;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -42,7 +43,6 @@ import com.github.laxika.magicalvibes.networking.message.JoinGame;
 import com.github.laxika.magicalvibes.networking.model.AlternativeCostView;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.model.DelayedTriggerPaymentView;
-import com.github.laxika.magicalvibes.networking.model.GameLogEntryView;
 import com.github.laxika.magicalvibes.networking.model.MessageType;
 import com.github.laxika.magicalvibes.networking.model.PermanentView;
 import com.github.laxika.magicalvibes.networking.model.StackEntryView;
@@ -87,9 +87,14 @@ public class GameViewProjectionFactory {
     private final GameActionAvailabilityService actionAvailabilityService;
     private final SecretMissionService secretMissionService;
 
+    /**
+     * The game state message of each of {@code recipientIds}, each with {@code newLogEntries} rendered for that
+     * recipient ({@link GameLogViewFactory#createAll}), so a log line names a face-down card only to a player who
+     * could look at it when it was written.
+     */
     public Map<UUID, GameStateMessage> createGameStateMessages(
             GameData gameData,
-            List<GameLogEntryView> newLogEntries,
+            List<GameLogEntry> newLogEntries,
             Collection<UUID> recipientIds) {
         return gameQueryService.withQueryScope(gameData,
                 () -> createGameStateMessagesWithinQueryScope(
@@ -98,7 +103,7 @@ public class GameViewProjectionFactory {
 
     private Map<UUID, GameStateMessage> createGameStateMessagesWithinQueryScope(
             GameData gameData,
-            List<GameLogEntryView> newLogEntries,
+            List<GameLogEntry> newLogEntries,
             Collection<UUID> recipientIds) {
         List<List<PermanentView>> battlefields = getBattlefields(gameData);
         Map<UUID, FaceDownReveal> faceDownReveals = collectFaceDownReveals(gameData);
@@ -192,7 +197,8 @@ public class GameViewProjectionFactory {
                     radCounters,
                     hand, opponentHand, mulliganCount, manaPool, autoStopSteps, playableCardIndices,
                     playableForetellIndices,
-                    playableGraveyardLandIndices, playableExileCards, newLogEntries, searchTaxCost,
+                    playableGraveyardLandIndices, playableExileCards,
+                    gameLogViewFactory.createAll(newLogEntries, playerId), searchTaxCost,
                     gameData.mindControlledPlayerId(), revealedLibraryTopCards, playableFlashbackIndices,
                     playableLibraryTopCards, potentialPlayableCardIndices, potentialManaTotal,
                     potentialPayableAbilityIndices, speeds, gameData.dayNight,
@@ -1354,7 +1360,7 @@ public class GameViewProjectionFactory {
                 data.status,
                 new ArrayList<>(data.playerNames),
                 new ArrayList<>(data.orderedPlayerIds),
-                gameLogViewFactory.createAll(data.gameLog),
+                gameLogViewFactory.createAll(data.gameLog, playerId),
                 data.currentStep,
                 data.activePlayerId,
                 data.turnNumber,

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.event;
 
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventBatch;
@@ -9,9 +10,7 @@ import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.networking.message.GameOverMessage;
 import com.github.laxika.magicalvibes.networking.message.GameStateMessage;
 import com.github.laxika.magicalvibes.networking.message.MulliganResolvedMessage;
-import com.github.laxika.magicalvibes.networking.model.GameLogEntryView;
 import com.github.laxika.magicalvibes.networking.model.VisualCueView;
-import com.github.laxika.magicalvibes.networking.service.GameLogViewFactory;
 import com.github.laxika.magicalvibes.service.GameMessageTransport;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameViewProjectionFactory;
@@ -50,7 +49,6 @@ public class GameEventProjectionSubscriber implements GameEventSubscriber {
     private final GameViewProjectionFactory gameViewProjectionFactory;
     private final PrivateInformationProjectionFactory privateInformationProjectionFactory;
     private final InteractionPromptProjectionRegistry interactionPromptProjectionRegistry;
-    private final GameLogViewFactory gameLogViewFactory;
     private final GameMessageTransport transport;
 
     @Override
@@ -67,7 +65,7 @@ public class GameEventProjectionSubscriber implements GameEventSubscriber {
             throw new IllegalStateException("Game event projection must run outside the game monitor");
         }
 
-        List<GameLogEntryView> newLogEntries = appendedLogEntries(gameData, batch);
+        List<GameLogEntry> newLogEntries = appendedLogEntries(gameData, batch);
         Map<UUID, List<VisualCueView>> visualCues = visualCuesByRecipient(gameData, batch);
         Set<UUID> logRecipients = new LinkedHashSet<>();
         boolean switched = batch.events().stream().anyMatch(event -> event.fact() instanceof GameEventFact.ActiveGameChanged);
@@ -120,7 +118,7 @@ public class GameEventProjectionSubscriber implements GameEventSubscriber {
 
     private void projectState(
             GameData gameData,
-            List<GameLogEntryView> logEntries,
+            List<GameLogEntry> logEntries,
             Map<UUID, List<VisualCueView>> visualCues,
             Set<UUID> recipients,
             Set<UUID> logRecipients) {
@@ -223,7 +221,8 @@ public class GameEventProjectionSubscriber implements GameEventSubscriber {
         };
     }
 
-    private List<GameLogEntryView> appendedLogEntries(
+    /** The log lines the batch appended; each recipient's state message renders them for that recipient. */
+    private List<GameLogEntry> appendedLogEntries(
             GameData gameData, GameEventBatch batch) {
         List<Integer> indices = batch.events().stream()
                 .map(GameEventEnvelope::fact)
@@ -234,7 +233,7 @@ public class GameEventProjectionSubscriber implements GameEventSubscriber {
         if (indices.isEmpty()) {
             return List.of();
         }
-        return gameLogViewFactory.createAll(indices.stream()
+        return indices.stream()
                 .map(index -> {
                     if (index >= gameData.gameLog.size()) {
                         throw new IllegalStateException(
@@ -242,7 +241,7 @@ public class GameEventProjectionSubscriber implements GameEventSubscriber {
                     }
                     return gameData.gameLog.get(index);
                 })
-                .toList());
+                .toList();
     }
 
     private Map<UUID, List<VisualCueView>> visualCuesByRecipient(

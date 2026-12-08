@@ -184,6 +184,20 @@ class FaceDownVisibilityTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("The card of a card exiled face down is referred to as that exiled card")
+        void cardExiledFaceDown() {
+            Card raven = new AuguryRaven();
+            harness.setHand(player1, List.of(raven));
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+            harness.foretell(player1, 0);
+
+            GameText.ObjectRef ref = FaceDownVisibility.ref(gd, raven);
+
+            assertThat(ref).isEqualTo(FaceDownVisibility.exiledRef(gd, raven.getId()));
+            assertThat(ref.mayLook()).containsExactly(player1.getId());
+        }
+
+        @Test
         @DisplayName("A card that is no face-down object is named to every player")
         void otherCardIsNamedToEveryone() {
             Card bears = new GrizzlyBears();

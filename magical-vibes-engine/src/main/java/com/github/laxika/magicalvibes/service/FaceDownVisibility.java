@@ -270,9 +270,10 @@ public final class FaceDownVisibility {
     }
 
     /**
-     * A reference to {@code card}, which may be a spell or a permanent: as {@link #ref(GameData, StackEntry)} while it
-     * is a face-down spell, as {@link #ref(GameData, Permanent)} while it is a face-down permanent, else a card every
-     * player may look at. A spell decides over a permanent, as in {@link #publicName(GameData, Card)}.
+     * A reference to {@code card}, which may be a spell, a permanent or an exiled card: as
+     * {@link #ref(GameData, StackEntry)} while it is a face-down spell, as {@link #ref(GameData, Permanent)} while it
+     * is a face-down permanent, as {@link #exiledRef} while it is exiled face down, else a card every player may look
+     * at. A spell decides over a permanent, as in {@link #publicName(GameData, Card)}.
      */
     public static GameText.ObjectRef ref(GameData gameData, Card card) {
         for (StackEntry entry : gameData.stack) {
@@ -281,7 +282,11 @@ public final class FaceDownVisibility {
             }
         }
         Permanent permanent = findFaceDownPermanent(gameData, card.getId());
-        return permanent == null ? GameText.ObjectRef.visible(card) : ref(gameData, permanent);
+        if (permanent != null) {
+            return ref(gameData, permanent);
+        }
+        return gameData.isExiledFaceDown(card.getId())
+                ? exiledRef(gameData, card.getId()) : GameText.ObjectRef.visible(card);
     }
 
     /**
@@ -392,29 +397,26 @@ public final class FaceDownVisibility {
     }
 
     /**
-     * {@code logEntry} as the log, which every player reads, keeps it: with no card of a face-down spell on the stack
-     * or of a face-down permanent, and a card with no name described ({@link Permanent#displayName}). A card carries its printing, so even a nameless copy of its face-down
-     * characteristics would identify it.
+     * {@code logEntry} as the log keeps it, with who may read each card fixed as it is written: a card segment every
+     * player may look at so far is narrowed to {@link #ref(GameData, Card)}, so a face-down spell, permanent or card
+     * in exile is named only to the players who may look at it now (CR 708.5, 406.3), and keeps that after it is
+     * revealed (CR 708.9); a segment already narrowed is kept. A plain label built for a hidden name that begins the
+     * line is capitalized. The line is rendered per player by {@link GameLogEntry#renderFor}.
      */
-    static GameLogEntry redact(GameData gameData, GameLogEntry logEntry) {
+    static GameLogEntry withVisibility(GameData gameData, GameLogEntry logEntry) {
         List<GameLogSegment> segments = new ArrayList<>(logEntry.segments());
         boolean changed = false;
         if (!segments.isEmpty() && segments.getFirst() instanceof GameLogSegment.Text text
                 && text.value().startsWith("a face-down ")) {
-            // A label that text built for a hidden name begins the sentence.
             segments.set(0, GameLogSegment.text(capitalized(text.value())));
             changed = true;
         }
         for (int i = 0; i < segments.size(); i++) {
-            if (segments.get(i) instanceof GameLogSegment.CardSegment segment) {
-                String hidden = faceDownLabel(gameData, segment.card().getId());
-                if (hidden == null && !Objects.equals(segment.card().getName(), Permanent.displayName(segment.card()))) {
-                    hidden = Permanent.displayName(segment.card());
-                }
-                if (hidden != null) {
-                    boolean startsSentence = i == 0
-                            || segments.get(i - 1) instanceof GameLogSegment.Text text && text.value().endsWith(". ");
-                    segments.set(i, GameLogSegment.text(startsSentence ? capitalized(hidden) : hidden));
+            if (segments.get(i) instanceof GameLogSegment.CardSegment segment
+                    && segment.ref().mayLook().equals(GameText.ALL)) {
+                GameText.ObjectRef ref = ref(gameData, segment.card());
+                if (!ref.equals(segment.ref())) {
+                    segments.set(i, new GameLogSegment.CardSegment(ref));
                     changed = true;
                 }
             }

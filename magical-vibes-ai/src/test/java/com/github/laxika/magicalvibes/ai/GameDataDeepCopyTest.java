@@ -40,6 +40,9 @@ import com.github.laxika.magicalvibes.model.DepartureSnapshot;
 import com.github.laxika.magicalvibes.model.DepartureStage;
 import com.github.laxika.magicalvibes.model.EachPlayerRummageState;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
+import com.github.laxika.magicalvibes.model.GameLogSegment;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.rules.DamageDealtEvent;
 import com.github.laxika.magicalvibes.model.effect.EmpowerNextCreatureSpellThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -384,6 +387,26 @@ class GameDataDeepCopyTest {
         assertThat(copy.entryBatchAsEntersOpen).isTrue();
         assertThat(copy.entryBatchAsEntersOuterCollecting).isTrue();
         assertThat(gd.pendingEntryBatchAsEntersIds).containsExactly(waiting);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps the log's lines, with who may read each card, in an independent list")
+    void deepCopyKeepsLogLinesWithTheirVisibility() {
+        Card hidden = new GrizzlyBears();
+        GameLogEntry line = new GameLogEntry(List.of(
+                new GameLogSegment.CardSegment(new GameText.ObjectRef(
+                        hidden, Permanent.FACE_DOWN_PERMANENT, Set.of(player1.getId()))),
+                new GameLogSegment.Text(" is destroyed.")));
+        gd.gameLog.add(line);
+
+        GameData copy = gd.simulationCopy();
+        copy.gameLog.clear();
+
+        assertThat(gd.gameLog).endsWith(line);
+        GameLogEntry copied = gd.simulationCopy().gameLog.getLast();
+        assertThat(copied).isEqualTo(line);
+        assertThat(copied.renderFor(player1.getId())).isEqualTo("Grizzly Bears is destroyed.");
+        assertThat(copied.renderFor(player2.getId())).isEqualTo("A face-down permanent is destroyed.");
     }
 
     @Test
