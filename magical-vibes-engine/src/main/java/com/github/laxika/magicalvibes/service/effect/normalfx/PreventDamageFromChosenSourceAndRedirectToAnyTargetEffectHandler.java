@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.SourceDamageRedirectShield;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -55,12 +56,12 @@ public class PreventDamageFromChosenSourceAndRedirectToAnyTargetEffectHandler im
                     e.protectedPermanents()));
             Permanent permanent = gameQueryService.findPermanentById(gameData, sourceId);
             Card sourceCard = permanent == null ? damageSourceChoiceSupport.sourceCard(gameData, sourceId) : null;
-            String sourceName = permanent != null ? FaceDownVisibility.publicName(gameData, permanent)
-                    : sourceCard != null ? FaceDownVisibility.publicName(gameData, sourceCard) : "the chosen source";
-            gameLogService.append(gameData, GameLog.text("The next " + amount + " damage " + sourceName
-                    + " would deal to " + playerName + " or " + (e.protectedPermanents() == null ? "permanents"
-                    : "creatures") + " " + playerName
-                    + " controls is dealt to another target instead."));
+            GameText sourceName = permanent != null ? GameText.of(FaceDownVisibility.ref(gameData, permanent))
+                    : sourceCard != null ? GameText.of(FaceDownVisibility.ref(gameData, sourceCard))
+                    : GameText.plain("the chosen source");
+            gameLogService.append(gameData, GameLog.builder().text("The next " + amount + " damage ").text(sourceName)
+                    .text(" would deal to " + playerName + " or " + (e.protectedPermanents() == null ? "permanents"
+                    : "creatures") + " " + playerName + " controls is dealt to another target instead.").build());
         }
     }
 }

@@ -255,7 +255,7 @@ public class AttackTriggers {
                 continue;
             }
             put(gameData, new TriggeredAbilityRequest(ability, attacker.getCard(), attacker, playerId,
-                    FaceDownVisibility.publicName(gameData, attacker) + "'s enlist trigger", context, entry -> {
+                    FaceDownVisibility.ref(gameData, attacker).renderPublic() + "'s enlist trigger", context, entry -> {
                         entry.setNonTargeting(true);
                         entry.setSourcePermanentSnapshot(new Permanent(attacker));
                         entry.setTriggeringPermanentId(enlisted.getId());
@@ -392,7 +392,7 @@ public class AttackTriggers {
                 Permanent source = grantedToCreature ? attacker : attached;
                 TriggeredAbilityRequest request = new TriggeredAbilityRequest(ability, card, source,
                         grantedToCreature ? creatureControllerId : auraControllerId,
-                        FaceDownVisibility.publicName(gameData, card) + "'s triggered ability", context,
+                        FaceDownVisibility.ref(gameData, card).renderPublic() + "'s triggered ability", context,
                         entry -> recordAttachedEvent(gameData, entry, attacker, creatureControllerId, null, source));
                 put(gameData, grantedToCreature ? request.causedBySourceAttacking() : request.causedByAttack(), card,
                         "'s ability triggers.");
@@ -603,7 +603,8 @@ public class AttackTriggers {
                         continue;
                     }
                     put(gameData, new TriggeredAbilityRequest(ability, permanent.getCard(), permanent, playerId,
-                            FaceDownVisibility.publicName(gameData, permanent) + "'s attack trigger", context, entry -> {
+                            FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s attack trigger", context,
+                            entry -> {
                                 entry.setEventValue(count);
                                 entry.setAttackedTargetId(attackedId);
                                 entry.setNonTargeting(true);
@@ -685,7 +686,7 @@ public class AttackTriggers {
                                              TriggeredAbility ability, ConditionContext context) {
         UUID attackedTargetId = attacker.getAttackTarget();
         TriggeredAbilityRequest request = new TriggeredAbilityRequest(ability, source.getCard(), source, playerId,
-                FaceDownVisibility.publicName(gameData, source) + "'s attack trigger", context, entry -> {
+                FaceDownVisibility.ref(gameData, source).renderPublic() + "'s attack trigger", context, entry -> {
                     entry.setSourcePermanentSnapshot(new Permanent(source));
                     entry.setAttackedTargetId(attackedTargetId);
                     entry.setDefendingPlayerId(gameQueryService.defendingPlayerOfAttackTarget(gameData,
@@ -960,7 +961,8 @@ public class AttackTriggers {
                         continue;
                     }
                     put(gameData, new TriggeredAbilityRequest(ability, permanent.getCard(), permanent,
-                            attackedPlayerId, FaceDownVisibility.publicName(gameData, permanent) + "'s trigger", context, entry -> {
+                            attackedPlayerId, FaceDownVisibility.ref(gameData, permanent).renderPublic()
+                            + "'s trigger", context, entry -> {
                                 entry.setNonTargeting(true);
                                 entry.setActivePlayerId(attack.playerId());
                                 entry.setSourcePermanentSnapshot(new Permanent(permanent));
@@ -1005,7 +1007,8 @@ public class AttackTriggers {
                         continue;
                     }
                     put(gameData, new TriggeredAbilityRequest(ability, permanent.getCard(), permanent,
-                            attackedPlayerId, FaceDownVisibility.publicName(gameData, permanent) + "'s trigger", context, entry -> {
+                            attackedPlayerId, FaceDownVisibility.ref(gameData, permanent).renderPublic()
+                            + "'s trigger", context, entry -> {
                                 entry.setTargetId(playerId);
                                 entry.setNonTargeting(true);
                             }).causedByAttack(), permanent.getCard(), "'s ability triggers.");
@@ -1139,7 +1142,7 @@ public class AttackTriggers {
                     continue;
                 }
                 put(gameData, new TriggeredAbilityRequest(ability, source.getCard(), source, controllerId,
-                        FaceDownVisibility.publicName(gameData, source) + "'s trigger", context, entry -> {
+                        FaceDownVisibility.ref(gameData, source).renderPublic() + "'s trigger", context, entry -> {
                             entry.setXValue(attack.count());
                             entry.setTargetId(playerId);
                             entry.setTriggeringPermanentControllerId(playerId);
@@ -1215,7 +1218,8 @@ public class AttackTriggers {
                     continue;
                 }
                 put(gameData, new TriggeredAbilityRequest(ability, watcher.getCard(), watcher, controllerId,
-                        FaceDownVisibility.publicName(gameData, watcher) + "'s triggered ability", context, entry -> {
+                        FaceDownVisibility.ref(gameData, watcher).renderPublic() + "'s triggered ability", context,
+                        entry -> {
                             entry.setNonTargeting(true);
                             entry.setSourcePermanentSnapshot(new Permanent(watcher));
                             entry.setTriggeringPermanentId(attacker.getId());

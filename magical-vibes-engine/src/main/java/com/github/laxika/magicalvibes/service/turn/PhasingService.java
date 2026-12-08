@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.PermanentsCantPhaseInEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.rules.PermanentChange;
 import com.github.laxika.magicalvibes.model.rules.PermanentChangeEvent;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
@@ -109,13 +110,13 @@ public class PhasingService {
         movePhasedOut(gameData, phasingOut);
 
         if (!phasingOut.isEmpty()) {
-            String names = names(phasingOut);
-            gameLogService.append(gameData, GameLog.text(names + " phases out."));
+            GameText names = names(gameData, phasingOut);
+            gameLogService.append(gameData, GameLog.builder().text(names).text(" phases out.").build());
             log.info("Game {} - {} phases out (Time and Tide)", gameData.id, names);
         }
         if (!phasingIn.isEmpty()) {
-            String names = names(phasingIn.keySet());
-            gameLogService.append(gameData, GameLog.text(names + " phases in."));
+            GameText names = names(gameData, phasingIn.keySet());
+            gameLogService.append(gameData, GameLog.builder().text(names).text(" phases in.").build());
             log.info("Game {} - {} phases in (Time and Tide)", gameData.id, names);
         }
     }
@@ -149,8 +150,8 @@ public class PhasingService {
 
         movePhasedOut(gameData, phasingOut);
 
-        String names = names(phasingOut);
-        gameLogService.append(gameData, GameLog.text(names + " phases out."));
+        GameText names = names(gameData, phasingOut);
+        gameLogService.append(gameData, GameLog.builder().text(names).text(" phases out.").build());
         log.info("Game {} - {} phases out", gameData.id, names);
     }
 
@@ -202,8 +203,8 @@ public class PhasingService {
             }
         });
         if (!phasingIn.isEmpty()) {
-            String names = names(phasingIn.keySet());
-            gameLogService.append(gameData, GameLog.text(names + " phases in."));
+            GameText names = names(gameData, phasingIn.keySet());
+            gameLogService.append(gameData, GameLog.builder().text(names).text(" phases in.").build());
             log.info("Game {} - {} phases in as its hold ends", gameData.id, names);
         }
     }
@@ -225,7 +226,8 @@ public class PhasingService {
 
         phaseOut(gameData, List.of(target));
         if (findPhasedOutPermanent(gameData, target.getId()) != null) {
-            hold(gameData, FaceDownVisibility.publicName(gameData, source), source.getId(), gameData.findControllerOf(source), target,
+            hold(gameData, FaceDownVisibility.ref(gameData, source).renderPublic(), source.getId(),
+                    gameData.findControllerOf(source), target,
                     new PhasedOutHeldEffect(true, tapsOnPhaseIn), Duration.UNTIL_SOURCE_LEAVES);
         }
     }
@@ -261,7 +263,8 @@ public class PhasingService {
                 || findPhasedOutPermanent(gameData, target.getId()) == null) {
             return;
         }
-        hold(gameData, FaceDownVisibility.publicName(gameData, source), source.getId(), sourceControllerId, target,
+        hold(gameData, FaceDownVisibility.ref(gameData, source).renderPublic(), source.getId(), sourceControllerId,
+                target,
                 new PhasedOutHeldEffect(false, false), Duration.WHILE_SOURCE_CONTROLLED);
     }
 
@@ -285,7 +288,8 @@ public class PhasingService {
                 .computeIfAbsent(source.getId(), ignored -> ConcurrentHashMap.newKeySet())
                 .add(target.getId());
         if (source.isTapped()) {
-            hold(gameData, FaceDownVisibility.publicName(gameData, source), source.getId(), gameData.findControllerOf(source), target,
+            hold(gameData, FaceDownVisibility.ref(gameData, source).renderPublic(), source.getId(),
+                    gameData.findControllerOf(source), target,
                     new PhasedOutHeldEffect(false, false), Duration.WHILE_SOURCE_REMAINS_TAPPED);
         }
     }
@@ -303,8 +307,8 @@ public class PhasingService {
         clearSourceLeavePhaseOuts(gameData, phasingIn.keySet());
 
         if (!phasingIn.isEmpty()) {
-            String names = names(phasingIn.keySet());
-            gameLogService.append(gameData, GameLog.text(names + " phases in."));
+            GameText names = names(gameData, phasingIn.keySet());
+            gameLogService.append(gameData, GameLog.builder().text(names).text(" phases in.").build());
             log.info("Game {} - {} phases in from a linked source", gameData.id, names);
         }
     }
@@ -638,19 +642,20 @@ public class PhasingService {
                             Set<Permanent> phasedIn, Set<Permanent> phasedOut) {
         String playerName = gameData.playerIdToName.get(activePlayerId);
         if (!phasedOut.isEmpty()) {
-            String names = names(phasedOut);
-            gameLogService.append(gameData, GameLog.text(names + " phases out."));
+            GameText names = names(gameData, phasedOut);
+            gameLogService.append(gameData, GameLog.builder().text(names).text(" phases out.").build());
             log.info("Game {} - {} phases out during {}'s untap step", gameData.id, names, playerName);
         }
         if (!phasedIn.isEmpty()) {
-            String names = names(phasedIn);
-            gameLogService.append(gameData, GameLog.text(names + " phases in."));
+            GameText names = names(gameData, phasedIn);
+            gameLogService.append(gameData, GameLog.builder().text(names).text(" phases in.").build());
             log.info("Game {} - {} phases in during {}'s untap step", gameData.id, names, playerName);
         }
     }
 
-    private String names(Set<Permanent> permanents) {
-        return permanents.stream().map(permanent -> FaceDownVisibility.publicName(permanent)).reduce(
-                (left, right) -> left + ", " + right).orElse("");
+    /** {@code permanents} by name, a face-down one named only to the players who may look at it (CR 708.5). */
+    private static GameText names(GameData gameData, Set<Permanent> permanents) {
+        return GameText.join(permanents.stream().map(permanent -> FaceDownVisibility.ref(gameData, permanent)).toList(),
+                ", ", "");
     }
 }

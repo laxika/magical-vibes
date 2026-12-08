@@ -74,8 +74,9 @@ public class ConjureCardsAttachedToOpposingCreaturesEffectHandler implements Nor
                 continue;
             }
             entry.getCreatedPermanentIds().add(auraPermanent.getId());
-            gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), " conjures " + aura.getName()
-                    + " onto the battlefield attached to " + FaceDownVisibility.publicName(gameData, creature) + "."));
+            gameLogService.append(gameData, GameLog.builder().card(entry.getCard())
+                    .text(" conjures " + aura.getName() + " onto the battlefield attached to ")
+                    .ref(FaceDownVisibility.ref(gameData, creature)).text(".").build());
             battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, controllerId, aura, null, false);
         }
         ActionEvents.conjured(gameData, controllerId, conjured);

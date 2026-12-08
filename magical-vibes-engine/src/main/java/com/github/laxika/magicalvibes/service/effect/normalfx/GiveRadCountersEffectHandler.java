@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GiveRadCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -52,11 +53,12 @@ public class GiveRadCountersEffectHandler implements NormalEffectHandlerBean {
         if (amount <= 0) {
             return;
         }
-        String sourceName = entry.getCard() == null ? "rad counters" : FaceDownVisibility.sourceName(gameData, entry);
+        GameText source = entry.getCard() == null ? GameText.plain("rad counters")
+                : GameText.of(FaceDownVisibility.ref(gameData, entry));
         UUID placingPlayerId = entry.getControllerId();
         for (UUID playerId : players) {
             int placed = gameQueryService.replaceRadCounters(gameData, playerId, amount, placingPlayerId);
-            lifeSupport.applyRadCounters(gameData, playerId, placed, sourceName, placingPlayerId);
+            lifeSupport.applyRadCounters(gameData, playerId, placed, source, placingPlayerId);
         }
     }
 }

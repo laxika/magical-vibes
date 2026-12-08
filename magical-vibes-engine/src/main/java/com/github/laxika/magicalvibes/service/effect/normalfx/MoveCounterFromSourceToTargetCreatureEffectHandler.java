@@ -115,6 +115,6 @@ public class MoveCounterFromSourceToTargetCreatureEffectHandler implements Norma
             }
         }
         permanentCounterSupport.askNextCounterMove(gameData, entry, entry.getControllerId(), slots, 0, List.of(),
-                FaceDownVisibility.sourceName(gameData, entry));
+                FaceDownVisibility.ref(gameData, entry).renderPublic());
     }
 }

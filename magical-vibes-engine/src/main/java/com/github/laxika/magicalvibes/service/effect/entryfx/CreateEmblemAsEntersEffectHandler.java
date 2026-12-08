@@ -26,6 +26,7 @@ public class CreateEmblemAsEntersEffectHandler implements EntryReplacementHandle
     @Override
     public void apply(GameData gameData, UUID controllerId, Permanent enteringPermanent, CardEffect effect) {
         createEmblemEffectHandler.createEmblem(gameData, controllerId,
-                FaceDownVisibility.publicName(gameData, enteringPermanent), ((CreateEmblemAsEntersEffect) effect).emblem());
+                FaceDownVisibility.ref(gameData, enteringPermanent).renderPublic(),
+                ((CreateEmblemAsEntersEffect) effect).emblem());
     }
 }

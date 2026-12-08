@@ -242,8 +242,8 @@ public class BendOrBreakEffectHandler implements NormalEffectHandlerBean, Contin
                 continue;
             }
             tapUntapSupport.tapPermanent(gameData, permanent);
-            gameLogService.append(gameData, GameLog.text(FaceDownVisibility.publicName(gameData, permanent) + " is tapped by "
-                    + sourceName + "."));
+            gameLogService.append(gameData, GameLog.builder().ref(FaceDownVisibility.ref(gameData, permanent))
+                    .text(" is tapped by " + sourceName + ".").build());
         }
         gameOutcomeService.checkWinCondition(gameData);
     }

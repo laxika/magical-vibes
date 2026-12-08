@@ -91,7 +91,7 @@ public class RemoveUpToCountersFromAllPermanentsEffectHandler implements NormalE
         }
         int requiredTotal = remove.exactly() ? Math.min(totalLimit, available) : 0;
         askNext(gameData, entry, entry.getControllerId(), slots, 0, List.of(),
-                FaceDownVisibility.sourceName(gameData, entry), totalLimit, requiredTotal);
+                FaceDownVisibility.ref(gameData, entry).renderPublic(), totalLimit, requiredTotal);
     }
 
     /** Refuses an answer to the removal slot {@code ctx} asked that is outside what the question offered. */

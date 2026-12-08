@@ -57,7 +57,7 @@ public class AttachSourceAuraToRandomOpponentEffectHandler implements NormalEffe
         durationClock.sourceUnattached(gameData, aura.getId());
         aura.setAttachedTo(chosenPlayerId);
         aura.setTimestamp(gameData.nextTimestamp());
-        gameLogService.append(gameData, GameLog.text(FaceDownVisibility.publicName(gameData, aura) + " is now attached to "
-                + gameData.playerIdToName.get(chosenPlayerId) + "."));
+        gameLogService.append(gameData, GameLog.builder().ref(FaceDownVisibility.ref(gameData, aura))
+                .text(" is now attached to " + gameData.playerIdToName.get(chosenPlayerId) + ".").build());
     }
 }

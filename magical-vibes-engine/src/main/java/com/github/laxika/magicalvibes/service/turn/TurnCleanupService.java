@@ -121,7 +121,7 @@ public class TurnCleanupService {
             UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
             var entry = TriggeredAbilityStackService.madeAbility(
                     permanent.getCard(), controllerId,
-                    FaceDownVisibility.publicName(gameData, permanent) + "'s cleanup trigger",
+                    FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s cleanup trigger",
                     List.of(new SacrificePermanentsEffect(1,
                             new PermanentIsSpecificPermanentPredicate(permanent.getId()),
                             Subjects.eachPlayer())));

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.EachPlayerShufflesZonesIntoLi
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.ShuffleTargetPermanentIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -71,7 +72,7 @@ public class ShuffleTargetPermanentIntoLibraryEffectHandler implements NormalEff
             for (Permanent permanent : permanents) {
                 UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
                 UUID ownerId = gameData.defaultControllerOf(permanent.getId());
-                String name = FaceDownVisibility.publicName(gameData, permanent);
+                GameText name = GameText.of(FaceDownVisibility.ref(gameData, permanent));
                 if (!permanentRemovalService.removePermanentToLibraryUnshuffled(gameData, permanent)) {
                     continue;
                 }
@@ -81,7 +82,8 @@ public class ShuffleTargetPermanentIntoLibraryEffectHandler implements NormalEff
                     thenControllerId = controllerId;
                     thenOwnerId = ownerId;
                 }
-                gameLogService.append(gameData, GameLog.text(name + " is shuffled into its owner's library."));
+                gameLogService.append(gameData, GameLog.builder().text(name)
+                        .text(" is shuffled into its owner's library.").build());
                 log.info("Game {} - {} shuffled into owner's library", gameData.id, name);
             }
         } finally {

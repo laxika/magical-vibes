@@ -222,7 +222,11 @@ public class SeparateIntoPilesEffectHandler implements NormalEffectHandlerBean {
             first = false;
             if (state.effect().permanents() != null) {
                 Permanent permanent = gameQueryService.findPermanentById(gameData, id);
-                log.text(permanent == null ? "a permanent" : FaceDownVisibility.publicName(gameData, permanent));
+                if (permanent == null) {
+                    log.text("a permanent");
+                } else {
+                    log.ref(FaceDownVisibility.ref(gameData, permanent));
+                }
             } else {
                 Card card = separatedCard(gameData, id);
                 if (card == null) {

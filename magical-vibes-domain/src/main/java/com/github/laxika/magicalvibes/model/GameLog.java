@@ -162,6 +162,11 @@ public final class GameLog {
             return this;
         }
 
+        /** Appends {@code ref} as {@link #text(GameText)} appends a reference. */
+        public Builder ref(GameText.ObjectRef ref) {
+            return text(GameText.of(ref));
+        }
+
         /**
          * Appends {@code text}: its fixed parts as text and each reference to a named card as a card segment that
          * keeps who may look at it, so the line names a face-down object only to those players (CR 708.5); any other

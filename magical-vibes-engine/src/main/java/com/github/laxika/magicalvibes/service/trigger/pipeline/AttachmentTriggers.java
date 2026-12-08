@@ -234,7 +234,8 @@ public class AttachmentTriggers {
         } else {
             // The attachment's record, never put on the stack: the Equipment and the creature it became attached to.
             StackEntry attachment = StackEntry.carrier(equipment.getCard(), controllerId,
-                    FaceDownVisibility.publicName(gameData, equipment) + "'s ability", new ArrayList<>(List.of(effect)),
+                    FaceDownVisibility.ref(gameData, equipment).renderPublic() + "'s ability",
+                    new ArrayList<>(List.of(effect)),
                     null, equipment.getId());
             attachment.setTriggeringPermanentId(equipped.getId());
             effectResolutionService.resolveNestedInCurrentResolution(gameData, attachment);

@@ -110,8 +110,8 @@ public class EachControlledLandOfChosenNonbasicTypeBecomesCopyOfTargetCreatureUn
 
         gameLogService.append(gameData, GameLog.builder()
                 .card(entry.getCard())
-                .text(" makes " + copies.size() + " land(s) a hasty copy of "
-                        + FaceDownVisibility.publicName(gameData, targetCard) + " until end of turn.")
+                .text(" makes " + copies.size() + " land(s) a hasty copy of ")
+                .ref(FaceDownVisibility.ref(gameData, targetCard)).text(" until end of turn.")
                 .build());
     }
 }

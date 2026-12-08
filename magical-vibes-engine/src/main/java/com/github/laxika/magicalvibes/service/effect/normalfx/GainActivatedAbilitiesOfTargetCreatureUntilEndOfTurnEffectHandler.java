@@ -52,7 +52,8 @@ public class GainActivatedAbilitiesOfTargetCreatureUntilEndOfTurnEffectHandler i
                 gameData.grantAbilityToPermanent(entry, ability, source.getId(), Duration.UNTIL_END_OF_TURN));
 
         gameLogService.append(gameData, GameLog.builder().card(source.getCard())
-                .text(" gains the activated abilities of " + FaceDownVisibility.publicName(gameData, target) + " until end of turn.")
+                .text(" gains the activated abilities of ").ref(FaceDownVisibility.ref(gameData, target))
+                .text(" until end of turn.")
                 .build());
     }
 }

@@ -348,7 +348,8 @@ public class ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler implements
         int toughness = animation.toughness() == null ? permanent.getBaseToughness()
                 : amountEvaluationService.evaluate(gameData, animation.toughness(), context);
         animationSupport.animatePermanently(gameData, permanent, animation, power, toughness,
-                FaceDownVisibility.sourceName(gameData, entry), entry.getSourcePermanentId(), entry.getControllerId());
+                FaceDownVisibility.ref(gameData, entry).renderPublic(), entry.getSourcePermanentId(),
+                entry.getControllerId());
     }
 
     private void resolveRandomTwoAndPutRestOnBottom(

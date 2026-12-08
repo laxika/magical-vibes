@@ -65,7 +65,7 @@ public class QueueReflexiveAbilityEffectHandler implements NormalEffectHandlerBe
             UUID pickedPermanentId = picks.getFirst();
             entry.recordPicks(picks.subList(1, picks.size()));
             record = ReflexiveAbilitySupport.record(gameData, entry, List.of(queueEffect.effect()),
-                    FaceDownVisibility.sourceName(gameData, entry) + "'s reflexive ability", pickedPermanentId);
+                    FaceDownVisibility.ref(gameData, entry).renderPublic() + "'s reflexive ability", pickedPermanentId);
             Permanent reflexiveSource = gameQueryService.findPermanentById(gameData, pickedPermanentId);
             record.setSourcePermanentSnapshot(reflexiveSource == null ? null : new Permanent(reflexiveSource));
         } else if (queueEffect.actingPermanent() != null) {
@@ -77,7 +77,7 @@ public class QueueReflexiveAbilityEffectHandler implements NormalEffectHandlerBe
                 return;
             }
             record = ReflexiveAbilitySupport.record(gameData, entry, List.of(queueEffect.effect()),
-                    FaceDownVisibility.sourceName(gameData, entry) + "'s reflexive ability", acting.getId());
+                    FaceDownVisibility.ref(gameData, entry).renderPublic() + "'s reflexive ability", acting.getId());
             record.setSourcePermanentSnapshot(new Permanent(acting));
         } else {
             record = ReflexiveAbilitySupport.record(gameData, entry, List.of(queueEffect.effect()));

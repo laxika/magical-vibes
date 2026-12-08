@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeArtifactThenDealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -36,7 +37,6 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 /**
  * Announces the targets and division of divided triggered abilities that trigger sources put onto
@@ -179,11 +179,17 @@ public class StackedDividedDamageTriggerService {
 
     private void announce(GameData gameData, StackEntry entry, Map<UUID, Integer> assignments) {
         entry.announceDamageAssignments(assignments);
-        String division = assignments.entrySet().stream()
-                .map(assignment -> assignment.getValue() + " to " + targetName(gameData, assignment.getKey()))
-                .collect(Collectors.joining(", "));
-        gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), assignments.isEmpty()
-                ? "'s ability chooses no targets." : "'s ability divides its amount: " + division + "."));
+        GameText.Builder divided = GameText.builder();
+        String separator = "";
+        for (Map.Entry<UUID, Integer> assignment : assignments.entrySet()) {
+            divided.text(separator + assignment.getValue() + " to ").append(targetName(gameData, assignment.getKey()));
+            separator = ", ";
+        }
+        GameText division = divided.build();
+        gameLogService.append(gameData, assignments.isEmpty()
+                ? GameLog.cardThen(entry.getCard(), "'s ability chooses no targets.")
+                : GameLog.builder().card(entry.getCard()).text("'s ability divides its amount: ").text(division)
+                        .text(".").build());
         log.info("Game {} - {} divided-damage trigger announced {}", gameData.id, entry.getCard().getName(), division);
         ActionEvents.crimeCommitted(gameData, entry);
         targetTriggers.checkTargetChoiceTriggers(gameData, entry);
@@ -277,9 +283,10 @@ public class StackedDividedDamageTriggerService {
         return source != null ? source : entry.getSourcePermanentSnapshot();
     }
 
-    private String targetName(GameData gameData, UUID targetId) {
+    private GameText targetName(GameData gameData, UUID targetId) {
         Permanent permanent = gameQueryService.findPermanentById(gameData, targetId);
-        return permanent != null ? FaceDownVisibility.publicName(gameData, permanent) : gameData.playerIdToName.get(targetId);
+        return permanent != null ? GameText.of(FaceDownVisibility.ref(gameData, permanent))
+                : GameText.plain(gameData.playerIdToName.get(targetId));
     }
 
     private static StackEntry findEntry(GameData gameData, UUID stackEntryId) {

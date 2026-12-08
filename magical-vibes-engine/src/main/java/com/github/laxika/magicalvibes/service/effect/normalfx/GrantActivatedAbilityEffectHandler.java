@@ -107,7 +107,7 @@ public class GrantActivatedAbilityEffectHandler implements NormalEffectHandlerBe
                 || Duration.UNTIL_YOUR_NEXT_TURN.equals(duration)) {
             gameData.addFloatingEffect(new FloatingContinuousEffect(
                     UUID.randomUUID(),
-                    FaceDownVisibility.sourceName(gameData, entry),
+                    FaceDownVisibility.ref(gameData, entry).renderPublic(),
                     entry.getSourcePermanentId(),
                     entry.getControllerId(),
                     new GrantActivatedAbilityEffect(

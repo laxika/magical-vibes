@@ -124,7 +124,8 @@ public class TargetOpponentChoosesCardFromGraveyardEffectHandler implements Norm
         battlefieldEntryService.putPermanentOntoBattlefield(gameData, controllerId, permanent, enterTappedTypes);
         for (CardEffect grantedEffect : battlefieldEffectGrants) {
             gameData.addFloatingEffect(new FloatingContinuousEffect(
-                    UUID.randomUUID(), FaceDownVisibility.sourceName(gameData, entry), entry.getSourcePermanentId(), controllerId,
+                    UUID.randomUUID(), FaceDownVisibility.ref(gameData, entry).renderPublic(),
+                    entry.getSourcePermanentId(), controllerId,
                     grantedEffect, permanent.getId(), null, null, Duration.PERMANENT, 0));
         }
         graveyardReturnSupport.trackStolenCreature(gameData, permanent.getId(), controllerId, graveyardOwnerId);

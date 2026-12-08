@@ -78,7 +78,7 @@ public class MakeCreatureUnblockableEffectHandler implements NormalEffectHandler
                 .toList();
         if (opponentControlled.isEmpty()) return;
         gameData.addFloatingEffect(new FloatingContinuousEffect(
-                UUID.randomUUID(), FaceDownVisibility.sourceName(gameData, entry), null, abilityControllerId,
+                UUID.randomUUID(), FaceDownVisibility.ref(gameData, entry).renderPublic(), null, abilityControllerId,
                 new GrantNonAbilityEffectEffect(new CantBeBlockedByCreaturesMatchingPredicateEffect(
                         new PermanentAnyOfPredicate(opponentControlled)), Subjects.target()),
                 target.getId(), null, null, duration, 0));
@@ -87,7 +87,8 @@ public class MakeCreatureUnblockableEffectHandler implements NormalEffectHandler
     }
 
     private void makeUnblockable(GameData gameData, StackEntry entry, Permanent target, Duration duration) {
-        makeUnblockable(gameData, target, entry.getCard() == null ? null : FaceDownVisibility.sourceName(gameData, entry),
+        makeUnblockable(gameData, target,
+                entry.getCard() == null ? null : FaceDownVisibility.ref(gameData, entry).renderPublic(),
                 entry.getSourcePermanentId(), entry.getControllerId(), duration);
     }
 

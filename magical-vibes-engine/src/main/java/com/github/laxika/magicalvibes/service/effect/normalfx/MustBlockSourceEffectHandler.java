@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -55,16 +56,16 @@ public class MustBlockSourceEffectHandler implements NormalEffectHandlerBean {
 
         Permanent source = gameQueryService.findPermanentById(gameData, sourceId);
         // A triggering permanent that has left is named by the event, not by the ability's source.
-        String sourceName = source != null ? FaceDownVisibility.publicName(gameData, source)
-                : e.blocked() instanceof PermanentSubject.Triggering ? "that creature"
-                : FaceDownVisibility.sourceName(gameData, entry);
+        GameText sourceName = source != null ? GameText.of(FaceDownVisibility.ref(gameData, source))
+                : e.blocked() instanceof PermanentSubject.Triggering ? GameText.plain("that creature")
+                : GameText.of(FaceDownVisibility.ref(gameData, entry));
 
         String duration = e.untilEndOfCombat() ? "this combat" : "this turn";
         for (Permanent blocker : blockers) {
             gameData.addEffectOnPermanent(entry, new MustBlockSourceEffect(sourceId, null, e.untilEndOfCombat()),
                     blocker.getId(), e.untilEndOfCombat() ? Duration.UNTIL_END_OF_COMBAT : Duration.UNTIL_END_OF_TURN);
             gameLogService.append(gameData, GameLog.builder().card(blocker.getCard())
-                    .text(" must block " + sourceName + " " + duration + " if able.").build());
+                    .text(" must block ").text(sourceName).text(" " + duration + " if able.").build());
             log.info("Game {} - {} must block {} {} if able", gameData.id, blocker.getCard().getName(), sourceName,
                     duration);
         }

@@ -620,7 +620,8 @@ public class AbilityActivationService {
         }
         for (int amount : amounts) {
             if (amount > 0) {
-                lifeSupport.applyLifePayment(gameData, playerId, amount, FaceDownVisibility.publicName(gameData, permanent));
+                lifeSupport.applyLifePayment(gameData, playerId, amount,
+                        GameText.of(FaceDownVisibility.ref(gameData, permanent)));
             }
         }
     }

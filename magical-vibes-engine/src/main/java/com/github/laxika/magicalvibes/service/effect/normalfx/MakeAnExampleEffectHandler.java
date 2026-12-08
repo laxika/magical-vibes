@@ -79,9 +79,10 @@ public class MakeAnExampleEffectHandler implements NormalEffectHandlerBean {
                 .filter(id -> !pile1Ids.contains(id))
                 .toList();
         String separatingPlayer = gameData.playerIdToName.get(state.controllerId());
-        gameLogService.append(gameData, GameLog.text(separatingPlayer
-                + " separates creatures into two piles. Pile 1: " + buildPileDescription(gameData, pile1)
-                + ". Pile 2: " + buildPileDescription(gameData, pile2) + "."));
+        gameLogService.append(gameData, GameLog.builder()
+                .text(separatingPlayer + " separates creatures into two piles. Pile 1: ")
+                .text(pileText(gameData, pile1))
+                .text(". Pile 2: ").text(pileText(gameData, pile2)).text(".").build());
 
         PendingMakeAnExample progress = pollProgress(gameData);
         gameData.queueInteraction(progress.withSeparation(
@@ -216,8 +217,8 @@ public class MakeAnExampleEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * The creatures of a pile for the controller's pile question, each as a reference, so a face-down one is named
-     * only to a player who may look at it (CR 708.5); the log line keeps {@link #buildPileDescription}.
+     * The creatures of a pile for the controller's pile question and the log, each as a reference, so a face-down one
+     * is named only to a player who may look at it (CR 708.5).
      */
     private GameText pileText(GameData gameData, List<UUID> permanentIds) {
         List<GameText.ObjectRef> refs = new ArrayList<>();
@@ -228,20 +229,5 @@ public class MakeAnExampleEffectHandler implements NormalEffectHandlerBean {
             }
         }
         return GameText.join(refs, ", ", "empty");
-    }
-
-    /** The creatures of a pile as every player reads them, for the log. */
-    private String buildPileDescription(GameData gameData, List<UUID> permanentIds) {
-        if (permanentIds.isEmpty()) {
-            return "empty";
-        }
-        List<String> names = new ArrayList<>();
-        for (UUID permanentId : permanentIds) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-            if (permanent != null) {
-                names.add(FaceDownVisibility.publicName(gameData, permanent));
-            }
-        }
-        return names.isEmpty() ? "empty" : String.join(", ", names);
     }
 }

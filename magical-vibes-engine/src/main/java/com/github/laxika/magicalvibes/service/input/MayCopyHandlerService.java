@@ -394,7 +394,7 @@ public class MayCopyHandlerService {
         }
 
         String spellName = targetSpellEntry != null
-                ? FaceDownVisibility.nameShownTo(gameData, targetSpellEntry, null) : "spell";
+                ? FaceDownVisibility.ref(gameData, targetSpellEntry).renderPublic() : "spell";
 
         if (!accepted) {
             String logEntry = player.getUsername() + " declines to change targets for " + spellName + ".";

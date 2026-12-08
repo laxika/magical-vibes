@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.aura;
 
 import com.github.laxika.magicalvibes.model.LinkedChoice;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
@@ -59,7 +60,7 @@ import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalServic
 public class AuraAttachmentService {
 
     /** Why an Aura that is also a creature is put into its owner's graveyard (CR 303.4d). */
-    private static final String AURA_IS_A_CREATURE = "it is a creature";
+    private static final GameText AURA_IS_A_CREATURE = GameText.plain("it is a creature");
 
     private final GameQueryService gameQueryService;
     private final DurationClock durationClock;
@@ -139,9 +140,9 @@ public class AuraAttachmentService {
                         // fell off (Spellweaver Volute's triggered ability finds no enchanted card).
                         // An Aura whose enchanted object already left in an earlier pass was enchanting nothing
                         // when it last existed on the battlefield (CR 608.2h, CR 400.7).
-                        String reason = p.isAttached()
+                        GameText reason = GameText.plain(p.isAttached()
                                 ? "enchanted permanent left the battlefield"
-                                : "Aura is not attached";
+                                : "Aura is not attached");
                         OrphanedAuraRemoval removal =
                                 removeSweptAura(gameData, it, p, playerId, attachmentIsMissing, reason);
                         if (removal != null) {
@@ -169,7 +170,7 @@ public class AuraAttachmentService {
      *         graveyard
      */
     private OrphanedAuraRemoval removeSweptAura(GameData gameData, Iterator<Permanent> it, Permanent aura,
-                                                UUID controllerId, boolean enchantingNothing, String reason) {
+                                                UUID controllerId, boolean enchantingNothing, GameText reason) {
         boolean hadOilCounter = aura.getCounterCount(CounterType.OIL) > 0;
         snapshotDepartingSource(gameData, aura, enchantingNothing);
         UUID ownerId = auraOwner(gameData, aura, controllerId);
@@ -193,7 +194,8 @@ public class AuraAttachmentService {
         if (wentToGraveyard && hadOilCounter) {
             gameData.recordPermanentWithOilCounterPutIntoGraveyard();
         }
-        gameLogService.append(gameData, GameLog.cardThen(aura.getCard(), " is put into the graveyard (" + reason + ")."));
+        gameLogService.append(gameData, GameLog.builder().card(aura.getCard()).text(" is put into the graveyard (")
+                .text(reason).text(").").build());
         log.info("Game {} - {} put into the graveyard ({})", gameData.id, aura.getCard().getName(), reason);
         if (!wentToGraveyard) {
             return null;
@@ -229,7 +231,7 @@ public class AuraAttachmentService {
      * {@code reason} (why the attachment is illegal) for the legality sweep.
      */
     private record AttachmentFinding(Permanent permanent, AttachmentAction action, boolean attachmentIsMissing,
-                                     String reason) {}
+                                     GameText reason) {}
 
     /**
      * Advances {@code it} to the next permanent {@link #removeOrphanedAuras} acts on and says what it does, or
@@ -413,7 +415,7 @@ public class AuraAttachmentService {
                 while ((finding = gameQueryService.withQueryScope(gameData,
                         () -> nextIllegalAttachment(gameData, it, playerId, leftForDepartureBatch))) != null) {
                     Permanent p = finding.permanent();
-                    String reason = finding.reason();
+                    GameText reason = finding.reason();
                     if (reason == null) {
                         // CR 704.5p — neither Aura, Equipment, nor Fortification may stay attached
                         unattachTriggerSupport.triggerDestroyOnUnattachIfNeeded(gameData, p, p.getAttachedTo());
@@ -430,7 +432,9 @@ public class AuraAttachmentService {
                         durationClock.sourceUnattached(gameData, p.getId());
                         anyUnattached = true;
 
-                        gameLogService.append(gameData, GameLog.builder().card(p.getCard()).text(" becomes unattached (" + reason + ").").build());
+                        gameLogService.append(gameData, GameLog.builder().card(p.getCard())
+                                .text(" becomes unattached (")
+                                .text(reason).text(").").build());
                         log.info("Game {} - {} unattached ({})", gameData.id, p.getCard().getName(), reason);
                     } else if (finding.action() == AttachmentAction.BECOME_CREATURE) {
                         p.setCard(p.getOriginalCard());
@@ -477,7 +481,7 @@ public class AuraAttachmentService {
             if (!isAura && !isEquipment && !isFortification) {
                 return new AttachmentFinding(p, AttachmentAction.UNATTACH, false, null);
             }
-            String reason = illegalAttachmentReason(gameData, p, controllerId, isAura, isFortification);
+            GameText reason = illegalAttachmentReason(gameData, p, controllerId, isAura, isFortification);
             if (reason == null) continue;
             if (isEquipment || isFortification) {
                 return new AttachmentFinding(p, AttachmentAction.UNATTACH, false, reason);
@@ -557,8 +561,8 @@ public class AuraAttachmentService {
      * one, to satisfy its {@code attachRestriction} ("can be attached only to a legendary
      * creature").
      */
-    private String illegalAttachmentReason(GameData gameData, Permanent attachment, UUID controllerId,
-                                           boolean isAura, boolean isFortification) {
+    private GameText illegalAttachmentReason(GameData gameData, Permanent attachment, UUID controllerId,
+                                             boolean isAura, boolean isFortification) {
         // CR 303.4d: an Aura that's also a creature can't enchant anything, whatever it is attached to.
         if (isAura && gameQueryService.isCreature(gameData, attachment)) {
             return AURA_IS_A_CREATURE;
@@ -569,7 +573,7 @@ public class AuraAttachmentService {
             if (isAura && filter instanceof PlayerPredicateTargetFilter playerFilter
                     && !targetLegalityService.matchesPlayerPredicate(
                     gameData, controllerId, attachedTo, playerFilter.predicate())) {
-                return "it can no longer enchant that player";
+                return GameText.plain("it can no longer enchant that player");
             }
             // CR 702.16c: an Aura enchanting a player with protection from one of its qualities is illegal.
             if (isAura) {
@@ -577,23 +581,23 @@ public class AuraAttachmentService {
                         new GameQueryService.ProtectionSource(attachment.getCard(), attachment, controllerId,
                                 gameQueryService.getEffectiveColors(gameData, attachment)));
                 if (protection != null) {
-                    return "enchanted player has protection from " + protection;
+                    return GameText.plain("enchanted player has protection from " + protection);
                 }
             }
             if (isFortification) {
-                return "it can only fortify a land";
+                return GameText.plain("it can only fortify a land");
             }
             return null;
         }
         if (gameQueryService.findCardInGraveyardById(gameData, attachedTo) != null) {
             if (isFortification) {
-                return "it can only fortify a land";
+                return GameText.plain("it can only fortify a land");
             }
             return null;
         }
         if (isCardInHand(gameData, attachedTo)) {
             if (isFortification) {
-                return "it can only fortify a land";
+                return GameText.plain("it can only fortify a land");
             }
             return null;
         }
@@ -608,36 +612,36 @@ public class AuraAttachmentService {
                 && (!(isAura && grantsSelfExemptProtection(attachment))
                 || gameQueryService.hasProtectionFromAuraIgnoringOwnGrant(gameData, host, attachment))) {
             String relation = isAura ? "enchanted" : isFortification ? "fortified" : "equipped";
-            return relation + " permanent has protection from it";
+            return GameText.plain(relation + " permanent has protection from it");
         }
 
         if (isFortification) {
             // CR 301.6 — a Fortification that's also a creature (not a land) can't fortify a land
             if (gameQueryService.isCreature(gameData, attachment) && !gameQueryService.isLand(gameData, attachment)) {
-                return "it is a creature";
+                return GameText.plain("it is a creature");
             }
             if (!gameQueryService.isLand(gameData, host)) {
-                return "fortified permanent is no longer a land";
+                return GameText.plain("fortified permanent is no longer a land");
             }
             return null;
         }
 
         if (!isAura) {
             if (gameQueryService.cantBeEquipped(gameData, host)) {
-                return "equipped permanent can't be equipped";
+                return GameText.plain("equipped permanent can't be equipped");
             }
             // CR 301.5c allows creature Equipment with reconfigure to equip a creature.
             if (gameQueryService.isCreature(gameData, attachment)
                     && !gameQueryService.hasReconfigure(gameData, attachment)) {
-                return "it is a creature";
+                return GameText.plain("it is a creature");
             }
             if (!gameQueryService.isCreature(gameData, host)) {
-                return "equipped permanent is no longer a creature";
+                return GameText.plain("equipped permanent is no longer a creature");
             }
             PermanentPredicate attachRestriction = attachment.getCard().getAttachRestriction();
             if (attachRestriction != null
                     && !predicateEvaluationService.matchesPermanentPredicate(gameData, host, attachRestriction)) {
-                return "it can be attached only to a legal permanent";
+                return GameText.plain("it can be attached only to a legal permanent");
             }
             return null;
         }
@@ -645,12 +649,12 @@ public class AuraAttachmentService {
         // An Aura that lost all abilities has lost its enchant ability, so it can't legally enchant
         // anything (Immovable Rod ruling, 2021-07-23): it is put into its owner's graveyard.
         if (gameQueryService.hasLostAllAbilities(gameData, attachment)) {
-            return "it lost its enchant ability";
+            return GameText.plain("it lost its enchant ability");
         }
         // The card's declared target filter is its enchant restriction (e.g. "Enchant creature");
         // player-shaped filters never apply to a permanent host.
         if (gameQueryService.cantBeEnchantedByOtherAurasRemovingExisting(gameData, host, attachment.getCard().getId())) {
-            return "enchanted permanent can't be enchanted by other Auras";
+            return GameText.plain("enchanted permanent can't be enchanted by other Auras");
         }
         TargetFilter filter = attachment.getCard().getDeclaredTargetFilter();
         if (filter instanceof PermanentPredicateTargetFilter
@@ -658,7 +662,8 @@ public class AuraAttachmentService {
                 || filter instanceof OwnedPermanentPredicateTargetFilter) {
             FilterContext context = new FilterContext(gameData, attachment.getCard().getId(), controllerId, null, null);
             if (predicateEvaluationService.checkTargetFilter(filter, host, context).isPresent()) {
-                return "it can no longer enchant " + FaceDownVisibility.publicName(gameData, host);
+                return GameText.builder().text("it can no longer enchant ").ref(FaceDownVisibility.ref(gameData, host))
+                        .build();
             }
         }
         return null;

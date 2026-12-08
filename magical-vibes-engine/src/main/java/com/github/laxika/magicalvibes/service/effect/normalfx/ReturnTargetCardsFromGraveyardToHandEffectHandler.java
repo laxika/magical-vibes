@@ -73,7 +73,7 @@ public class ReturnTargetCardsFromGraveyardToHandEffectHandler implements Normal
                 UnlessPaysEffect unless = new UnlessPaysEffect(Subjects.eachPlayer(), PayManaCost.x(),
                         e.withoutAnyPlayerPaysX(), null)
                         .withPrompt("Pay {" + entry.getXValue() + "} to prevent "
-                                + FaceDownVisibility.sourceName(gameData, entry) + "'s effect?");
+                                + FaceDownVisibility.ref(gameData, entry).renderPublic() + "'s effect?");
                 entry.replaceEffectToResolve(effectIndex, unless);
                 switch (unlessPaysEffectHandler.nextStep(gameData, entry, unless, effectIndex)) {
                     case ASK -> unlessPaysEffectHandler.resolve(gameData, entry, unless);

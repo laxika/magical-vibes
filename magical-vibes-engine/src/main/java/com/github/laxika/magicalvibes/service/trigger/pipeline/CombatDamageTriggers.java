@@ -361,7 +361,8 @@ public class CombatDamageTriggers {
                 // records whatever the effects are: the player as its triggering player, attacked target and
                 // non-targeting target, the damage as its event value, the creature as the damage's source.
                 boolean put = triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability,
-                        creature.getCard(), creature, attackerId, FaceDownVisibility.publicName(gameData, creature) + "'s triggered ability",
+                        creature.getCard(), creature, attackerId,
+                        FaceDownVisibility.ref(gameData, creature).renderPublic() + "'s triggered ability",
                         damageContext, record -> {
                             record.setTargetId(defenderId);
                             record.setNonTargeting(true);
@@ -461,7 +462,8 @@ public class CombatDamageTriggers {
                 }
                 boolean triggered = triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability,
                         watcher.getCard(), watcher, watcherControllerId,
-                        FaceDownVisibility.publicName(gameData, watcher) + "'s triggered ability", context, entry -> {
+                        FaceDownVisibility.ref(gameData, watcher).renderPublic() + "'s triggered ability", context,
+                        entry -> {
                             entry.setTargetId(defenderId);
                             entry.setEventValue(damageDealt);
                             entry.setNonTargeting(true);
@@ -521,7 +523,8 @@ public class CombatDamageTriggers {
                 // "that player" is the player dealt damage, and "it", "that creature" and "its controller" the
                 // creature that dealt it, its triggering permanent, whatever the effects are.
                 boolean triggered = triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability,
-                        perm.getCard(), perm, ownerId, FaceDownVisibility.publicName(gameData, perm) + "'s triggered ability",
+                        perm.getCard(), perm, ownerId,
+                        FaceDownVisibility.ref(gameData, perm).renderPublic() + "'s triggered ability",
                         attachedContext, entry -> {
                             entry.setTargetId(defenderId);
                             entry.setSourcePermanentSnapshot(new Permanent(perm));
@@ -566,7 +569,8 @@ public class CombatDamageTriggers {
                     continue;
                 }
                 boolean triggered = triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability,
-                        perm.getCard(), perm, ownerId, FaceDownVisibility.publicName(gameData, perm) + "'s triggered ability", context,
+                        perm.getCard(), perm, ownerId,
+                        FaceDownVisibility.ref(gameData, perm).renderPublic() + "'s triggered ability", context,
                         entry -> {
                             entry.setTargetId(defenderId);
                             entry.setTriggeringPlayerId(defenderId);
@@ -810,7 +814,8 @@ public class CombatDamageTriggers {
                 continue;
             }
             boolean triggered = triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability,
-                    perm.getCard(), perm, attackerId, FaceDownVisibility.publicName(gameData, perm) + "'s triggered ability", context,
+                    perm.getCard(), perm, attackerId,
+                    FaceDownVisibility.ref(gameData, perm).renderPublic() + "'s triggered ability", context,
                     record).withCause(new DamageTriggers.SourceDealsCombatDamage(
                     creature.getCard(), attackerId, creature.getId(), damageDealt, damageDealt).cause()));
             if (triggered) {
@@ -953,7 +958,8 @@ public class CombatDamageTriggers {
                     }
                     boolean triggered = triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(
                             ability, source.getCard(), source, controllerId,
-                            FaceDownVisibility.publicName(gameData, source) + "'s triggered ability", context, record -> {
+                            FaceDownVisibility.ref(gameData, source).renderPublic() + "'s triggered ability", context,
+                            record -> {
                                 record.setTargetId(damagedCreatureId);
                                 record.setSourcePermanentSnapshot(new Permanent(source));
                                 record.setTriggeringPermanentId(damagedCreatureId);
@@ -1005,7 +1011,8 @@ public class CombatDamageTriggers {
                     continue;
                 }
                 boolean triggered = triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability,
-                        source.getCard(), source, controllerId, FaceDownVisibility.publicName(gameData, source) + "'s triggered ability",
+                        source.getCard(), source, controllerId,
+                        FaceDownVisibility.ref(gameData, source).renderPublic() + "'s triggered ability",
                         context, TriggeredAbilityRequest.TriggerRecord.NONE));
                 if (triggered) {
                     gameLogService.append(gameData, GameLog.abilityTriggers(source.getCard()));

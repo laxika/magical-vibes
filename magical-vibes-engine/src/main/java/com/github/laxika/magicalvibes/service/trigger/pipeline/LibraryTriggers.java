@@ -829,7 +829,7 @@ public class LibraryTriggers {
                 }
                 Permanent snapshot = new Permanent(perm);
                 stackService.put(gameData, new TriggeredAbilityRequest(ability, perm.getCard(), perm, controllerId,
-                        FaceDownVisibility.publicName(gameData, perm) + "'s ability", context, entry -> {
+                        FaceDownVisibility.ref(gameData, perm).renderPublic() + "'s ability", context, entry -> {
                             entry.setTargetId(shufflingPlayerId);
                             entry.setNonTargeting(true);
                             entry.setSourcePermanentSnapshot(snapshot);

@@ -34,7 +34,7 @@ public class ApplyRuleToPermanentEffectHandler implements NormalEffectHandlerBea
         var apply = (ApplyRuleToPermanentEffect) effect;
         for (Permanent permanent : subjectResolutionService.permanents(gameData, entry, effect, apply.subject())) {
             gameData.addFloatingEffect(FloatingContinuousEffect.onPermanent(
-                    entry.getCard() == null ? null : FaceDownVisibility.sourceName(gameData, entry),
+                    entry.getCard() == null ? null : FaceDownVisibility.ref(gameData, entry).renderPublic(),
                     entry.getSourcePermanentId(), entry.getControllerId(),
                     new GrantNonAbilityEffectEffect(apply.rule(), Subjects.target()), permanent.getId(),
                     apply.duration()));

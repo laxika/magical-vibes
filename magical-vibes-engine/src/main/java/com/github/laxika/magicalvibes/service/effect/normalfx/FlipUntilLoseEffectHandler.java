@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.FlipUntilLoseEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -137,13 +138,14 @@ public class FlipUntilLoseEffectHandler implements NormalEffectHandlerBean, Choo
             UUID forId = forIds.get(index);
             CoinFlipService.CoinFlipResult result = results.get(index);
             String flipperName = gameData.playerIdToName.get(flipperId);
-            String forWhat = flipsFor.eachFlips() ? "" : " for " + forName(gameData, flipsFor, forId);
-            gameLogService.append(gameData, GameLog.text(flipEffect.contested()
-                    ? flipperName + (result.heads() ? " wins" : " loses") + " the coin flip for " + sourceName
-                            + forWhat + coinFlipService.replacementDetails(result) + "."
-                    : flipperName + "'s coin flip for " + sourceName + " comes up "
-                            + (result.heads() ? "heads" : "tails") + forWhat
-                            + coinFlipService.replacementDetails(result) + "."));
+            GameText forWhat = flipsFor.eachFlips() ? GameText.empty()
+                    : GameText.builder().text(" for ").append(forName(gameData, flipsFor, forId)).build();
+            gameLogService.append(gameData, (flipEffect.contested()
+                    ? GameLog.builder().text(flipperName + (result.heads() ? " wins" : " loses")
+                            + " the coin flip for " + sourceName).text(forWhat)
+                    : GameLog.builder().text(flipperName + "'s coin flip for " + sourceName + " comes up "
+                            + (result.heads() ? "heads" : "tails")).text(forWhat))
+                    .text(coinFlipService.replacementDetails(result) + ".").build());
             fireFlipEvent(gameData, flipperId, flipEffect, result);
             flips.add(new StepOutcome.Flip(flipperId, forId, result.heads()));
             if (result.heads()) {
@@ -153,12 +155,13 @@ public class FlipUntilLoseEffectHandler implements NormalEffectHandlerBean, Choo
         entry.recordStep(StepKind.FLIP, StepOutcome.ofFlips(heads, flipperIds, flips));
     }
 
-    private String forName(GameData gameData, FlipUntilLoseEffect.FlipsFor flipsFor, UUID forId) {
+    private GameText forName(GameData gameData, FlipUntilLoseEffect.FlipsFor flipsFor, UUID forId) {
         if (flipsFor.players() != null) {
-            return gameData.playerIdToName.get(forId);
+            return GameText.plain(gameData.playerIdToName.get(forId));
         }
         Permanent permanent = gameQueryService.findPermanentById(gameData, forId);
-        return permanent == null ? "a permanent" : FaceDownVisibility.publicName(gameData, permanent);
+        return permanent == null ? GameText.plain("a permanent")
+                : GameText.of(FaceDownVisibility.ref(gameData, permanent));
     }
 
     private void logContestedFlip(GameData gameData, StackEntry entry, CoinFlipService.CoinFlipResult result) {

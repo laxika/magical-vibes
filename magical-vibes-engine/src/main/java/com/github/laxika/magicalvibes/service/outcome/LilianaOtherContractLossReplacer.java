@@ -48,9 +48,9 @@ public class LilianaOtherContractLossReplacer implements LossReplacer {
         }
 
         String playerName = gameData.playerIdToName.get(losingPlayerId);
-        gameLogService.append(gameData, GameLog.text(
-                playerName + " would lose the game — " + FaceDownVisibility.publicName(gameData, contract.getOriginalCard())
-                        + " returns transformed instead."));
+        gameLogService.append(gameData, GameLog.builder().text(playerName + " would lose the game — ")
+                .ref(FaceDownVisibility.ref(gameData, contract.getOriginalCard())).text(" returns transformed instead.")
+                .build());
         log.info("Game {} - {} loss ({}) replaced by {}",
                 gameData.id, playerName, reason, contract.getOriginalCard().getName());
         return true;

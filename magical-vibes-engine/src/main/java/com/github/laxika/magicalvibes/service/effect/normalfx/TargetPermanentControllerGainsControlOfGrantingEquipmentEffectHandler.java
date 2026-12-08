@@ -48,6 +48,6 @@ public class TargetPermanentControllerGainsControlOfGrantingEquipmentEffectHandl
 
         creatureControlService.applyControlEffect(gameData, newControllerId, equipment,
                 new GainControlOfTargetEffect(e.duration()),
-                Duration.PERMANENT, null, FaceDownVisibility.sourceName(gameData, entry));
+                Duration.PERMANENT, null, FaceDownVisibility.ref(gameData, entry).renderPublic());
     }
 }

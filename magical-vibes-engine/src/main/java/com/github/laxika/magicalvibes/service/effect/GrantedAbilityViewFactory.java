@@ -103,7 +103,7 @@ public class GrantedAbilityViewFactory {
         if (chosenProtection != null && remainingProtection.remove(chosenProtection)) {
             result.add(new GrantedAbilityView(
                     formatProtectionColors(Set.of(chosenProtection)),
-                    FaceDownVisibility.publicName(gameData, permanent)));
+                    FaceDownVisibility.ref(gameData, permanent).renderPublic()));
         }
         if (!remainingProtection.isEmpty()) {
             result.add(new GrantedAbilityView(formatProtectionColors(remainingProtection), null));

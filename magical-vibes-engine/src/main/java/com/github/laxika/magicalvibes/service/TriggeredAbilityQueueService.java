@@ -1708,8 +1708,8 @@ public class TriggeredAbilityQueueService {
             entry.setTargetId(null);
             entry.setNonTargeting(true);
         });
-        gameLogService.append(gameData, GameLog.text(FaceDownVisibility.publicName(gameData, pending.sourceCard())
-                + "'s ability triggers targeting no cards."));
+        gameLogService.append(gameData, GameLog.builder().ref(FaceDownVisibility.ref(gameData, pending.sourceCard()))
+                .text("'s ability triggers targeting no cards.").build());
     }
 
     private ReturnCardFromGraveyardEffect targetedReturnEffect(CardEffect effect) {

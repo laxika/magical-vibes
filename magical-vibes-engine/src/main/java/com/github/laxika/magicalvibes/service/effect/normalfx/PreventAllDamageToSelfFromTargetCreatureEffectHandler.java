@@ -37,10 +37,10 @@ public class PreventAllDamageToSelfFromTargetCreatureEffectHandler implements No
         Permanent target = gameQueryService.findPermanentById(gameData, targetId);
         if (source == null || target == null) return;
 
-        gameData.addShield(FaceDownVisibility.sourceName(gameData, entry), null, entry.getControllerId(), null,
+        gameData.addShield(FaceDownVisibility.ref(gameData, entry).renderPublic(), null, entry.getControllerId(), null,
                 TargetSourceDamagePreventionShield.allDamage(sourceId, targetId), Duration.UNTIL_END_OF_TURN);
-        gameLogService.append(gameData, GameLog.text(
-                "All damage that would be dealt to " + FaceDownVisibility.publicName(gameData, source) + " by "
-                        + FaceDownVisibility.publicName(gameData, target) + " this turn is prevented."));
+        gameLogService.append(gameData, GameLog.builder().text("All damage that would be dealt to ")
+                .ref(FaceDownVisibility.ref(gameData, source)).text(" by ")
+                .ref(FaceDownVisibility.ref(gameData, target)).text(" this turn is prevented.").build());
     }
 }

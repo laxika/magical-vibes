@@ -419,7 +419,8 @@ public class GraveyardChoiceHandlerService {
                                 || card.hasKeyword(com.github.laxika.magicalvibes.model.Keyword.CHANGELING))) {
                         Permanent sourcePerm = gameQueryService.findPermanentById(gameData, grantSourceHasteSourcePermanentId);
                         if (sourcePerm != null) {
-                            gameData.addEffectOnPermanent(FaceDownVisibility.publicName(gameData, sourcePerm), null, playerId, new GrantKeywordEffect(com.github.laxika.magicalvibes.model.Keyword.HASTE, Subjects.target()), sourcePerm.getId(), Duration.UNTIL_END_OF_TURN);
+                            gameData.addEffectOnPermanent(FaceDownVisibility.ref(gameData, sourcePerm).renderPublic(),
+                                    null, playerId, new GrantKeywordEffect(com.github.laxika.magicalvibes.model.Keyword.HASTE, Subjects.target()), sourcePerm.getId(), Duration.UNTIL_END_OF_TURN);
                             gameLogService.append(gameData, GameLog.cardThen(sourcePerm.getCard(), " gains haste until end of turn."));
                         }
                     }
@@ -1514,10 +1515,9 @@ public class GraveyardChoiceHandlerService {
                     entry.setSourceGraveyardEntryVersion(gameData.graveyardEntryVersion(pendingCard.getId()));
                 }
             });
-            String description = FaceDownVisibility.publicName(gameData, pendingCard) + "'s ability";
-            gameLogService.append(gameData, GameLog.text(cardIds.isEmpty()
-                    ? description + " triggers targeting no cards."
-                    : description + " triggers targeting " + String.join(", ", targetNames) + "."));
+            gameLogService.append(gameData, GameLog.builder().ref(FaceDownVisibility.ref(gameData, pendingCard))
+                    .text(cardIds.isEmpty() ? "'s ability triggers targeting no cards."
+                            : "'s ability triggers targeting " + String.join(", ", targetNames) + ".").build());
             log.info("Game {} - {} triggered ability pushed onto stack with {} graveyard targets", gameData.id,
                     pendingCard.getName(), cardIds.size());
         }

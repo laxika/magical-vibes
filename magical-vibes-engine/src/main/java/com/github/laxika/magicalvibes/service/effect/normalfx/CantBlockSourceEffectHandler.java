@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CantBlockSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -37,12 +38,14 @@ public class CantBlockSourceEffectHandler implements NormalEffectHandlerBean {
         }
 
         Permanent source = gameQueryService.findPermanentById(gameData, e.sourcePermanentId());
-        String sourceName = source != null ? FaceDownVisibility.publicName(gameData, source) : FaceDownVisibility.sourceName(gameData, entry);
+        GameText sourceName = source != null ? GameText.of(FaceDownVisibility.ref(gameData, source))
+                : GameText.of(FaceDownVisibility.ref(gameData, entry));
 
         gameData.addEffectOnPermanent(entry, e, target.getId(), Duration.UNTIL_END_OF_TURN);
 
         
-        gameLogService.append(gameData, GameLog.builder().card(target.getCard()).text(" can't block " + sourceName + " this turn.").build());
+        gameLogService.append(gameData, GameLog.builder().card(target.getCard()).text(" can't block ").text(sourceName)
+                .text(" this turn.").build());
 
         log.info("Game {} - {} can't block {} this turn", gameData.id, target.getCard().getName(), sourceName);
     }

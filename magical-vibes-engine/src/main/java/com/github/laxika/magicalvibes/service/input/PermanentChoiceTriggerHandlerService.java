@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.effect.ExchangeControlOfTargetPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.OptionalTargetEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
@@ -164,8 +165,8 @@ public class PermanentChoiceTriggerHandlerService {
         }
 
         pendingEntry.setTargetId(permanentId);
-        gameLogService.append(gameData, GameLog.text(
-                choice.sourceCard().getName() + " chooses " + getTargetDisplayName(gameData, permanentId) + "."));
+        gameLogService.append(gameData, GameLog.builder().text(choice.sourceCard().getName() + " chooses ")
+                .text(getTargetDisplayName(gameData, permanentId)).text(".").build());
         effectResolutionService.resolveEffectsFrom(
                 gameData, pendingEntry, gameData.pendingEffectResolutionIndex);
         if (!gameData.interaction.isAwaitingInput()) {
@@ -246,7 +247,7 @@ public class PermanentChoiceTriggerHandlerService {
             }
         });
         gameLogService.append(gameData, GameLog.builder().card(att.sourceCard())
-                .text("'s ability targets " + getTargetDisplayName(gameData, chosenId) + ".").build());
+                .text("'s ability targets ").text(getTargetDisplayName(gameData, chosenId)).text(".").build());
     }
 
     /** What follows an attack trigger's target choice: the next queued target choice, then the may abilities. */
@@ -373,9 +374,9 @@ public class PermanentChoiceTriggerHandlerService {
             if (declined) {
                 gameLogService.append(gameData, GameLog.cardThen(ett.sourceCard(), "'s ability targets nothing."));
             } else {
-                String targetName = getTargetDisplayName(gameData, permanentId);
+                GameText targetName = getTargetDisplayName(gameData, permanentId);
                 gameLogService.append(gameData, GameLog.builder().card(ett.sourceCard())
-                        .text("'s ability targets " + targetName + ".").build());
+                        .text("'s ability targets ").text(targetName).text(".").build());
             }
         } else {
             gameLogService.append(gameData, GameLog.cardThen(ett.sourceCard(), "'s ability has no valid target."));
@@ -454,10 +455,13 @@ public class PermanentChoiceTriggerHandlerService {
 
         Permanent ownTarget = gameQueryService.findPermanentById(gameData, pmot.ownTargetId());
         Permanent opponentTarget = gameQueryService.findPermanentById(gameData, permanentId);
-        String ownName = ownTarget != null ? FaceDownVisibility.publicName(gameData, ownTarget) : pmot.ownTargetId().toString();
-        String oppName = opponentTarget != null ? FaceDownVisibility.publicName(gameData, opponentTarget) : permanentId.toString();
+        GameText ownName = ownTarget != null ? GameText.of(FaceDownVisibility.ref(gameData, ownTarget))
+                : GameText.plain(pmot.ownTargetId().toString());
+        GameText oppName = opponentTarget != null ? GameText.of(FaceDownVisibility.ref(gameData, opponentTarget))
+                : GameText.plain(permanentId.toString());
         
-        gameLogService.append(gameData, GameLog.builder().card(pmot.sourceCard()).text("'s ability targets " + ownName + " and " + oppName + ".").build());
+        gameLogService.append(gameData, GameLog.builder().card(pmot.sourceCard()).text("'s ability targets ")
+                .text(ownName).text(" and ").text(oppName).text(".").build());
         log.info("Game {} - {} upkeep trigger targets {} and {}",
                 gameData.id, pmot.sourceCard().getName(), ownName, oppName);
 
@@ -480,12 +484,13 @@ public class PermanentChoiceTriggerHandlerService {
 
     public void handleETBSpellTargetTrigger(GameData gameData, UUID cardId, PermanentChoiceContext.ETBSpellTargetTrigger etbStt) {
         Permanent targetPermanent = gameQueryService.findPermanentById(gameData, cardId);
-        String targetName = targetPermanent == null ? "" : FaceDownVisibility.publicName(gameData, targetPermanent);
+        GameText targetName = targetPermanent == null ? GameText.empty()
+                : GameText.of(FaceDownVisibility.ref(gameData, targetPermanent));
         Zone targetZone = targetPermanent == null ? Zone.STACK : null;
         if (targetPermanent == null) {
             for (StackEntry se : gameData.stack) {
                 if (se.isIdentifiedBy(cardId)) {
-                    targetName = FaceDownVisibility.nameShownTo(gameData, se, null);
+                    targetName = GameText.of(FaceDownVisibility.ref(gameData, se));
                     break;
                 }
             }
@@ -498,7 +503,8 @@ public class PermanentChoiceTriggerHandlerService {
             entry.setTargetId(cardId);
             entry.setTargetZone(targetZone);
         });
-        gameLogService.append(gameData, GameLog.builder().card(etbStt.sourceCard()).text("'s ETB ability targets " + targetName + ".").build());
+        gameLogService.append(gameData, GameLog.builder().card(etbStt.sourceCard()).text("'s ETB ability targets ")
+                .text(targetName).text(".").build());
         log.info("Game {} - {} ETB spell-target trigger targets {}", gameData.id, etbStt.sourceCard().getName(), targetName);
 
         if (gameData.hasPendingInteraction(PermanentChoiceContext.ETBSpellTargetTrigger.class)) {
@@ -556,9 +562,10 @@ public class PermanentChoiceTriggerHandlerService {
             updatedChosen.add(chosenId);
             nextGroupIdx = groupIdx;
             nextChosenInGroup = chosenInGroup + 1;
-            String targetName = getTargetDisplayName(gameData, chosenId);
+            GameText targetName = getTargetDisplayName(gameData, chosenId);
             
-            gameLogService.append(gameData, GameLog.builder().card(etbMtt.sourceCard()).text("'s ETB ability — target " + (groupIdx + 1) + ": " + targetName + ".").build());
+            gameLogService.append(gameData, GameLog.builder().card(etbMtt.sourceCard())
+                    .text("'s ETB ability — target " + (groupIdx + 1) + ": ").text(targetName).text(".").build());
             log.info("Game {} - {} ETB multi-target trigger chose {} (group {} slot {})",
                     gameData.id, etbMtt.sourceCard().getName(), targetName, groupIdx, chosenInGroup);
         }
@@ -630,8 +637,8 @@ public class PermanentChoiceTriggerHandlerService {
         if (permanent != null && permanent.getCard().isAura() && permanent.getCard().isEnchantPlayer()) {
             permanent.setAttachedTo(chosenId);
             permanent.setTimestamp(gameData.nextTimestamp());
-            gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(),
-                    " attaches to " + getTargetDisplayName(gameData, chosenId) + "."));
+            gameLogService.append(gameData, GameLog.builder().card(permanent.getCard()).text(" attaches to ")
+                    .text(getTargetDisplayName(gameData, chosenId)).text(".").build());
         }
 
         if (gameData.hasPendingInteraction(PermanentChoiceContext.DayNightTransformAttachment.class)) {
@@ -673,9 +680,9 @@ public class PermanentChoiceTriggerHandlerService {
                     entry.setTargetFilter(chapterFilter);
                 }
             });
-            String targetName = getTargetDisplayName(gameData, chosenId);
-            gameLogService.append(gameData, GameLog.builder().card(sct.sourceCard()).text("'s chapter "
-                    + sct.chapterName() + " targets " + targetName + ".").build());
+            GameText targetName = getTargetDisplayName(gameData, chosenId);
+            gameLogService.append(gameData, GameLog.builder().card(sct.sourceCard())
+                    .text("'s chapter " + sct.chapterName() + " targets ").text(targetName).text(".").build());
             log.info("Game {} - {} chapter {} targets {}", gameData.id, sct.sourceCard().getName(), sct.chapterName(),
                     targetName);
         }
@@ -748,29 +755,33 @@ public class PermanentChoiceTriggerHandlerService {
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
-    private String getTargetDisplayName(GameData gameData, UUID targetId) {
+    /**
+     * The target {@code targetId} as the log names it: a face-down one, or a card exiled face down, only to the players
+     * who may look at it (CR 708.5, 406.3).
+     */
+    private GameText getTargetDisplayName(GameData gameData, UUID targetId) {
         String playerName = gameData.playerIdToName.get(targetId);
-        if (playerName != null) return playerName;
+        if (playerName != null) return GameText.plain(playerName);
 
         for (StackEntry se : gameData.stack) {
-            if (se.isIdentifiedBy(targetId)) return FaceDownVisibility.descriptionShownTo(gameData, se, null);
+            if (se.isIdentifiedBy(targetId)) return GameText.of(FaceDownVisibility.descriptionRef(gameData, se));
         }
 
         for (UUID pid : gameData.orderedPlayerIds) {
             List<Permanent> battlefield = gameData.playerBattlefields.get(pid);
             if (battlefield == null) continue;
             for (Permanent p : battlefield) {
-                if (p.getId().equals(targetId)) return FaceDownVisibility.publicName(gameData, p);
+                if (p.getId().equals(targetId)) return GameText.of(FaceDownVisibility.ref(gameData, p));
             }
         }
 
         Card graveyardCard = gameQueryService.findCardInGraveyardById(gameData, targetId);
-        if (graveyardCard != null) return graveyardCard.getName();
+        if (graveyardCard != null) return GameText.plain(graveyardCard.getName());
 
         Card exiledCard = gameQueryService.findCardInExileById(gameData, targetId);
-        if (exiledCard != null) return exiledCard.getName();
+        if (exiledCard != null) return GameText.of(FaceDownVisibility.exiledRef(gameData, exiledCard.getId()));
 
-        return targetId.toString();
+        return GameText.plain(targetId.toString());
     }
 
 }

@@ -424,7 +424,7 @@ public class CounterTriggers {
             Card card = target.getCard();
             abilities.putJudged(gameData, ability, card, target, controllerId,
                     ConditionContext.forPermanent(target, controllerId), entry -> {
-                    }, null, FaceDownVisibility.publicName(gameData, card) + "'s triggered ability",
+                    }, null, FaceDownVisibility.ref(gameData, card).renderPublic() + "'s triggered ability",
                     GameLog.cardThen(card, "'s triggered ability triggers."));
         }
     }
@@ -1059,7 +1059,8 @@ public class CounterTriggers {
         for (TriggeredAbility ability : abilities.abilities(gameData, source, TRAINS)) {
             abilities.put(gameData, ability, card, source, controllerId,
                     ConditionContext.forPermanent(source, controllerId), TriggerRecord.NONE, null,
-                    FaceDownVisibility.publicName(gameData, card) + "'s training ability", GameLog.abilityTriggers(card));
+                    FaceDownVisibility.ref(gameData, card).renderPublic() + "'s training ability",
+                    GameLog.abilityTriggers(card));
         }
     }
 
@@ -1162,7 +1163,8 @@ public class CounterTriggers {
                                         TriggerRecord record) {
         Card card = source.getCard();
         return abilities.put(gameData, ability, card, source, controllerId, context, record, limitCreatureId,
-                FaceDownVisibility.publicName(gameData, card) + "'s triggered ability", GameLog.cardThen(card, "'s triggered ability triggers."));
+                FaceDownVisibility.ref(gameData, card).renderPublic() + "'s triggered ability",
+                GameLog.cardThen(card, "'s triggered ability triggers."));
     }
 
     /**

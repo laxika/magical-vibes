@@ -723,7 +723,7 @@ class ResolutionCostPaymentServiceTest {
             assertThat(service.canPay(gd, payerId, new PayManaCost("{W/P}"), null)).isTrue();
             assertThat(service.pay(gd, payer, new PayManaCost("{W/P}"), payment(null)))
                     .isEqualTo(ResolutionCostPaymentService.Outcome.PAID);
-            verify(lifeSupport).applyLifePayment(eq(gd), eq(payerId), eq(2), any());
+            verify(lifeSupport).applyLifePayment(eq(gd), eq(payerId), eq(2), org.mockito.ArgumentMatchers.anyString());
         }
     }
 
@@ -932,7 +932,7 @@ class ResolutionCostPaymentServiceTest {
                 new ResolutionCostPaymentService.Payment(new GrizzlyBears(), payerId, null, entry)))
                 .isEqualTo(ResolutionCostPaymentService.Outcome.PAID);
 
-        verify(lifeSupport).applyLifePayment(eq(gd), eq(payerId), eq(3), any());
+        verify(lifeSupport).applyLifePayment(eq(gd), eq(payerId), eq(3), org.mockito.ArgumentMatchers.anyString());
         assertThat(entry.getResolutionResults().outcome(com.github.laxika.magicalvibes.model.StepKind.PAY_LIFE)
                 .amount()).isEqualTo(3);
     }

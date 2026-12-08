@@ -142,8 +142,8 @@ public class TurnFaceUpCopyService {
                 applyTurnFaceUpReplacements(gameData, controllerId, source,
                         gameData.permanentsTurnedFaceUpThisTurn.contains(source.getId()));
                 gameLogService.append(gameData,
-                        GameLog.textCardText(FaceDownVisibility.publicName(gameData, source) + " becomes a copy of ",
-                                target.getCard(), "."));
+                        GameLog.builder().ref(FaceDownVisibility.ref(gameData, source)).text(" becomes a copy of ")
+                        .card(target.getCard()).text(".").build());
             }
         }
 

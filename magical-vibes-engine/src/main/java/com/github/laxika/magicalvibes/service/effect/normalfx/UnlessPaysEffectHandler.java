@@ -783,7 +783,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             }
             case DamageFromSourceCost damage -> {
                 int amount = amountEvaluationService.evaluate(gameData, damage.amount(), amountContext(gameData, entry));
-                String dealer = FaceDownVisibility.sourceName(gameData, entry);
+                String dealer = FaceDownVisibility.ref(gameData, entry).renderPublic();
                 yield new Ransom(new DamageFromSourceCost(new Fixed(amount)),
                         "Have " + dealer + " deal " + amount + " damage to you",
                         "has " + dealer + " deal " + amount + " damage to them",
@@ -794,7 +794,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                 yield new Ransom(cost, "Pay " + text, "pays " + text, "pay " + text);
             }
             case SacrificeSelfCost ignored -> {
-                String source = FaceDownVisibility.sourceName(gameData, entry);
+                String source = FaceDownVisibility.ref(gameData, entry).renderPublic();
                 yield new Ransom(cost, "Sacrifice " + source, "sacrifices " + source, "sacrifice " + source);
             }
             case ExileCardsFromGraveyardCost exile -> {
@@ -843,7 +843,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             }
             case RemoveCounterFromSourceCost counters -> {
                 String what = counters(counters.count(), counters.counterType()) + " from "
-                        + FaceDownVisibility.sourceName(gameData, entry);
+                        + FaceDownVisibility.ref(gameData, entry).renderPublic();
                 yield new Ransom(cost, "Remove " + what, "removes " + what, "remove " + what);
             }
             case RemoveCounterFromControlledPermanentCost counters -> {
@@ -878,7 +878,7 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
             }
             case PutCounterOnSourceCost counter -> {
                 String what = counters(counter.count(), counter.counterType()) + " on "
-                        + FaceDownVisibility.sourceName(gameData, entry);
+                        + FaceDownVisibility.ref(gameData, entry).renderPublic();
                 yield new Ransom(cost, "Put " + what, "puts " + what, "put " + what);
             }
             case PutCardFromHandOnTopOfLibraryCost ignored -> new Ransom(cost,

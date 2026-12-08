@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.SetCombatRequirementThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -82,8 +83,8 @@ public class SetCombatRequirementThisTurnEffectHandler implements NormalEffectHa
                         return;
                     }
                     stamp(gameData, entry, target, new MustAttackIfAbleEffect(planeswalker.getId()), effect.duration());
-                    gameLogService.append(gameData, GameLog.cardThen(target.getCard(), " attacks "
-                            + FaceDownVisibility.publicName(gameData, planeswalker) + when + " if able."));
+                    gameLogService.append(gameData, GameLog.builder().card(target.getCard()).text(" attacks ")
+                            .ref(FaceDownVisibility.ref(gameData, planeswalker)).text(when + " if able.").build());
                     log.info("Game {} - {} must attack {}{}", gameData.id, target.getCard().getName(),
                             planeswalker.getCard().getName(), when);
                     return;
@@ -114,8 +115,9 @@ public class SetCombatRequirementThisTurnEffectHandler implements NormalEffectHa
             case MUST_BLOCK -> {
                 stamp(gameData, entry, target, requirement);
 
-                String logEntry = FaceDownVisibility.publicName(gameData, target) + " blocks this turn if able.";
-                gameLogService.append(gameData, GameLog.text(logEntry));
+                GameText logEntry = GameText.builder().ref(FaceDownVisibility.ref(gameData, target))
+                        .text(" blocks this turn if able.").build();
+                gameLogService.append(gameData, GameLog.builder().text(logEntry).build());
 
                 log.info("Game {} - {} must block this turn if able", gameData.id, target.getCard().getName());
             }

@@ -57,8 +57,8 @@ public class GrantProtectionFromPlayerEffectHandler implements NormalEffectHandl
         for (Permanent permanent : subjectResolutionService.permanents(gameData, entry, effect, grant.permanents())) {
             gameData.addEffectOnPermanent(entry, new GrantEffectEffect(protection, Subjects.target()),
                     permanent.getId(), grant.duration());
-            gameLogService.append(gameData, GameLog.text(FaceDownVisibility.publicName(gameData, permanent)
-                    + " gains protection from " + fromName + until));
+            gameLogService.append(gameData, GameLog.builder().ref(FaceDownVisibility.ref(gameData, permanent))
+                    .text(" gains protection from " + fromName + until).build());
         }
     }
 }

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReplaceControllerLossWithExileAndLifeTotalEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -72,14 +73,14 @@ public class ExileSourceAndSetLifeTotalLossReplacer implements LossReplacer {
             return true;
         }
         String playerName = gameData.playerIdToName.get(losingPlayerId);
-        String sourceName = FaceDownVisibility.publicName(gameData, source);
+        GameText sourceName = GameText.of(FaceDownVisibility.ref(gameData, source));
         if (!permanentRemovalService.removePermanentToExile(gameData, source)) {
             return false;
         }
         permanentRemovalService.removeOrphanedAuras(gameData);
 
-        gameLogService.append(gameData, GameLog.text(
-                playerName + " would lose the game — " + sourceName + " is exiled instead."));
+        gameLogService.append(gameData, GameLog.builder().text(playerName + " would lose the game — ").text(sourceName)
+                .text(" is exiled instead.").build());
         lifeSupport.applySetLifeTotal(gameData, losingPlayerId, lifeTotal);
         gameLogService.append(gameData, GameLog.text(
                 playerName + "'s life total becomes " + gameData.getLife(losingPlayerId) + "."));

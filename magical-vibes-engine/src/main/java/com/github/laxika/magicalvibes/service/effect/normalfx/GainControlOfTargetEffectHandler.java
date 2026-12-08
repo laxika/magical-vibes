@@ -137,7 +137,7 @@ public class GainControlOfTargetEffectHandler implements NormalEffectHandlerBean
         if (grants.isEmpty()) {
             return List.of();
         }
-        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+        String sourceName = FaceDownVisibility.ref(gameData, entry).renderPublic();
         List<Permanent> applied = e.gainer() instanceof PlayerSubject.ItsChooser
                 ? creatureControlService.applyControlEffects(gameData, grants, e, duration, sourcePermanentId,
                         sourceName)
@@ -174,7 +174,8 @@ public class GainControlOfTargetEffectHandler implements NormalEffectHandlerBean
         for (Permanent target : apply(gameData, entry, e, gain, live(gameData, targetIds), null)) {
             if (e.grantedSubtype() != null) {
                 gameData.addFloatingEffect(new FloatingContinuousEffect(
-                        UUID.randomUUID(), FaceDownVisibility.sourceName(gameData, entry), entry.getSourcePermanentId(),
+                        UUID.randomUUID(), FaceDownVisibility.ref(gameData, entry).renderPublic(),
+                        entry.getSourcePermanentId(),
                         entry.getControllerId(), new GrantSubtypeEffect(e.grantedSubtype(), Subjects.target()),
                         target.getId(), null, null, Duration.PERMANENT, 0));
 
@@ -219,15 +220,16 @@ public class GainControlOfTargetEffectHandler implements NormalEffectHandlerBean
             if (sourceController == null || !sourceController.equals(entry.getControllerId())
                     || sourceSnapshot != null
                     && source.getControlChangeSequence() != sourceSnapshot.getControlChangeSequence()) {
-                gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
-                        "'s ability has no effect (controller no longer controls " + FaceDownVisibility.publicName(gameData, source) + ")."));
+                gameLogService.append(gameData, GameLog.builder().card(entry.getCard())
+                        .text("'s ability has no effect (controller no longer controls ")
+                        .ref(FaceDownVisibility.ref(gameData, source)).text(").").build());
                 return;
             }
         }
         if (requireSourceTapped && (!source.isTapped() || sourceSnapshot != null
                 && source.getUntapSequence() != sourceSnapshot.getUntapSequence())) {
-            gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
-                    "'s ability has no effect (" + FaceDownVisibility.publicName(gameData, source) + " is no longer tapped)."));
+            gameLogService.append(gameData, GameLog.builder().card(entry.getCard()).text("'s ability has no effect (")
+                    .ref(FaceDownVisibility.ref(gameData, source)).text(" is no longer tapped).").build());
             return;
         }
 

@@ -85,7 +85,8 @@ public class SwapExclusiveBlockersBetweenTwoBlockedAttackersEffectHandler implem
         attackerB.setBlockedWithoutBlockers(findBlockers(gameData, attackerB.getId()).isEmpty());
 
         String msg = entry.getCard().getName() + " switches blockers between "
-                + FaceDownVisibility.publicName(gameData, attackerA) + " and " + FaceDownVisibility.publicName(gameData, attackerB) + ".";
+                + FaceDownVisibility.ref(gameData, attackerA).renderPublic() + " and "
+                + FaceDownVisibility.ref(gameData, attackerB).renderPublic() + ".";
         gameLogService.append(gameData, GameLog.builder()
                 .card(entry.getCard())
                 .text(" switches blockers between ")

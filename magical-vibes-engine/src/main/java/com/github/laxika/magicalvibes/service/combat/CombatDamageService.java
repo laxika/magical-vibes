@@ -1025,7 +1025,8 @@ public class CombatDamageService {
                 parts.add(entry.getValue() + " to player");
             } else if (entry.getKey().equals(overflowTargetId) && !gameData.playerIds.contains(overflowTargetId)) {
                 Permanent pw = gameQueryService.findPermanentById(gameData, overflowTargetId);
-                parts.add(entry.getValue() + " to " + (pw != null ? FaceDownVisibility.publicName(gameData, pw) : "planeswalker"));
+                parts.add(entry.getValue() + " to "
+                        + (pw != null ? FaceDownVisibility.ref(gameData, pw).renderPublic() : "planeswalker"));
             } else {
                 Permanent target = null;
                 for (Permanent p : defBf) {
@@ -1034,7 +1035,8 @@ public class CombatDamageService {
                         break;
                     }
                 }
-                parts.add(entry.getValue() + " to " + (target != null ? FaceDownVisibility.publicName(gameData, target) : entry.getKey()));
+                parts.add(entry.getValue() + " to "
+                        + (target != null ? FaceDownVisibility.ref(gameData, target).renderPublic() : entry.getKey()));
             }
         }
         log.info("Game {} - Combat damage assigned for [{}]: {} -> {}", gameData.id, attackerIndex,
@@ -1147,7 +1149,8 @@ public class CombatDamageService {
                     break;
                 }
             }
-            parts.add(entry.getValue() + " to " + (target != null ? FaceDownVisibility.publicName(gameData, target) : entry.getKey()));
+            parts.add(entry.getValue() + " to "
+                    + (target != null ? FaceDownVisibility.ref(gameData, target).renderPublic() : entry.getKey()));
         }
         log.info("Game {} - Blocker damage divided for [{}]: {} -> {}", gameData.id, blockerIndex,
                 blk.getCard().getName(), String.join(", ", parts));
@@ -2091,7 +2094,7 @@ public class CombatDamageService {
         UUID sourceId = portion.sourceId();
         if (portion.counterDamage()) {
             lifeSupport.applyPoisonCounters(gameData, targetId, damage,
-                    FaceDownVisibility.publicName(gameData, portion.sourceSnapshot()), sourceControllerId);
+                    GameText.of(FaceDownVisibility.ref(gameData, portion.sourceSnapshot())), sourceControllerId);
         } else if (gameQueryService.canPlayerLoseLife(gameData, targetId)) {
             int lifeLoss = SaturatingMath.multiply(damage, gameQueryService.opponentLifeLossMultiplier(gameData, targetId));
             gameData.playerLifeTotals.put(targetId, gameQueryService.lifeAfterDamage(gameData, targetId, lifeLoss));
@@ -3236,7 +3239,7 @@ public class CombatDamageService {
 
         List<String> blockerDescriptions = new ArrayList<>();
         for (int i : livingBlockers) {
-            blockerDescriptions.add(FaceDownVisibility.publicName(gameData, defBf.get(i))
+            blockerDescriptions.add(FaceDownVisibility.ref(gameData, defBf.get(i)).renderPublic()
                     + " " + gameQueryService.getEffectiveToughness(gameData, defBf.get(i)) + " toughness");
         }
         log.info("Game {} - Requesting combat damage assignment for [{}]: {} (damage={}, trample={}, deathtouch={}, blockers={})",

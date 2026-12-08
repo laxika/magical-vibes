@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.trigger;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
@@ -223,11 +224,11 @@ public class StackedModalTriggerService {
             if (targetSpell != null) {
                 entry.setTargetZone(Zone.STACK);
             }
-            String targetName = target != null ? FaceDownVisibility.publicName(gameData, target)
-                    : targetSpell != null ? FaceDownVisibility.nameShownTo(gameData, targetSpell, null)
-                    : gameData.playerIdToName.get(targetId);
-            gameLogService.append(gameData, GameLog.cardThen(ctx.sourceCard(),
-                    "'s ability targets " + targetName + "."));
+            GameText targetName = target != null ? GameText.of(FaceDownVisibility.ref(gameData, target))
+                    : targetSpell != null ? GameText.of(FaceDownVisibility.ref(gameData, targetSpell))
+                    : GameText.plain(gameData.playerIdToName.get(targetId));
+            gameLogService.append(gameData, GameLog.builder().card(ctx.sourceCard()).text("'s ability targets ")
+                    .text(targetName).text(".").build());
         }
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.PlayerSourceNextDamageShield;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventNextDamageFromSelfToYouEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import java.util.UUID;
@@ -40,10 +41,9 @@ public class PreventNextDamageFromSelfToYouEffectHandler implements NormalEffect
         gameData.addShield(new PlayerSourceNextDamageShield(playerId, sourceId));
 
         String playerName = gameData.playerIdToName.get(playerId);
-        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
-        gameLogService.append(gameData, GameLog.text(
-                "The next time " + sourceName + " would deal damage to " + playerName
-                        + " this turn, it is prevented."));
+        GameText sourceName = GameText.of(FaceDownVisibility.ref(gameData, entry));
+        gameLogService.append(gameData, GameLog.builder().text("The next time ").text(sourceName)
+                .text(" would deal damage to " + playerName + " this turn, it is prevented.").build());
         log.info("Game {} - {} shielded from next damage by {}", gameData.id, playerName, sourceName);
     }
 }

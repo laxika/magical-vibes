@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.EachOtherPermanentMatchingPredicateBecomesCopyOfTargetPermanentUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -87,7 +88,7 @@ public class EachOtherPermanentMatchingPredicateBecomesCopyOfTargetPermanentUnti
             }
         });
 
-        String targetName = FaceDownVisibility.publicName(gameData, targetCard);
+        GameText targetName = GameText.of(FaceDownVisibility.ref(gameData, targetCard));
         for (Permanent permanent : permanentsToCopy) {
             Card preCopyCard = PermanentCopierService.preCopyCard(gameData, permanent);
             permanentCopierService.applyCloneCopy(permanent, targetCard, null, null, Set.of());
@@ -103,8 +104,8 @@ public class EachOtherPermanentMatchingPredicateBecomesCopyOfTargetPermanentUnti
 
         gameLogService.append(gameData, GameLog.builder()
                 .card(entry.getCard())
-                .text(" makes " + permanentsToCopy.size() + " other permanent(s) a copy of "
-                        + targetName + (Duration.UNTIL_NEXT_END_STEP.equals(copyEffect.duration())
+                .text(" makes " + permanentsToCopy.size() + " other permanent(s) a copy of ").text(targetName)
+                .text((Duration.UNTIL_NEXT_END_STEP.equals(copyEffect.duration())
                         ? " until the next end step." : " until end of turn."))
                 .build());
         log.info("Game {} - {} copies onto {} permanents", gameData.id, targetName, permanentsToCopy.size());

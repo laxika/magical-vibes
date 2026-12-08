@@ -755,7 +755,7 @@ public class CombatBlockService {
         for (int instance = 0; instance < gameQueryService.flankingInstances(gameData, attacker); instance++) {
             boolean triggered = triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(
                     FLANKING_ABILITY, attacker.getCard(), attacker, activeId,
-                    FaceDownVisibility.publicName(gameData, attacker) + "'s flanking trigger",
+                    FaceDownVisibility.ref(gameData, attacker).renderPublic() + "'s flanking trigger",
                     ConditionContext.forPermanent(attacker, activeId), entry -> {
                         entry.setTargetId(blocker.getId());
                         entry.setNonTargeting(true);

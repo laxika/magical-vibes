@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfTargetArtifactUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -63,8 +64,8 @@ public class BecomeCopyOfTargetArtifactUntilEndOfTurnEffectHandler implements No
                 : List.of();
 
         Card preCopyCard = PermanentCopierService.preCopyCard(gameData, source);
-        String originalName = FaceDownVisibility.publicName(gameData, source);
-        String targetName = FaceDownVisibility.publicName(gameData, target);
+        GameText originalName = GameText.of(FaceDownVisibility.ref(gameData, source));
+        GameText targetName = GameText.of(FaceDownVisibility.ref(gameData, target));
         permanentCopierService.applyCloneCopy(source, target.getCard(), null, null, Set.of(),
                 retainedAbilities);
         // The second ability's copy doesn't wear off (CR 611.2a); it is newer than the first ability's copies this
@@ -72,12 +73,14 @@ public class BecomeCopyOfTargetArtifactUntilEndOfTurnEffectHandler implements No
         PermanentCopierService.beginCopy(gameData, entry.getCard().getName(), sourceId, entry.getControllerId(),
                 source, preCopyCard, copyEffect.retainsAbility() ? Duration.PERMANENT : Duration.UNTIL_END_OF_TURN);
         if (copyEffect.retainsAbility()) {
-            gameLogService.append(gameData, GameLog.text(originalName + " becomes a copy of " + targetName + "."));
+            gameLogService.append(gameData, GameLog.builder().text(originalName).text(" becomes a copy of ")
+                    .text(targetName).text(".").build());
             return;
         }
 
         gameLogService.append(gameData,
-                GameLog.text(originalName + " becomes a copy of " + targetName + " until end of turn."));
+                GameLog.builder().text(originalName).text(" becomes a copy of ").text(targetName)
+                .text(" until end of turn.").build());
         log.info("Game {} - {} becomes a copy of {} until end of turn", gameData.id, originalName, targetName);
     }
 }

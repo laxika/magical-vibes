@@ -53,7 +53,7 @@ public class LoseAllLandTypesEffectHandler implements NormalEffectHandlerBean {
                 continue;
             }
             gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
-                    FaceDownVisibility.sourceName(gameData, entry), entry.getSourcePermanentId(),
+                    FaceDownVisibility.ref(gameData, entry).renderPublic(), entry.getSourcePermanentId(),
                     entry.getControllerId(), floated, permanent.getId(), null, null, lose.duration(), 0));
 
             if (permanent.isAttached() && lose.subtypes() != null && lose.subtypes().contains(CardSubtype.EQUIPMENT)

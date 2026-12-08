@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AssignNoCombatDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -46,11 +47,11 @@ public class AssignNoCombatDamageEffectHandler implements NormalEffectHandlerBea
             PreventionSupport.assignNoCombatDamage(gameData, entry.getCard().getName(),
                     entry.getSourcePermanentId(), entry.getControllerId(), attackerId, duration);
             Permanent attacker = gameQueryService.findPermanentById(gameData, attackerId);
-            String attackerName = attacker != null
-                    ? FaceDownVisibility.publicName(gameData, attacker) : "the attacking creature";
+            GameText attackerName = attacker != null ? GameText.of(FaceDownVisibility.ref(gameData, attacker))
+                    : GameText.plain("the attacking creature");
             String span = thisCombatOnly ? "combat" : "turn";
             gameLogService.append(gameData,
-                    GameLog.text(attackerName + " assigns no combat damage this " + span + "."));
+                    GameLog.builder().text(attackerName).text(" assigns no combat damage this " + span + ".").build());
             log.info("Game {} - {} assigns no combat damage this {}", gameData.id, attackerName, span);
         }
     }

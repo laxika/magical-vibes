@@ -5221,7 +5221,7 @@ public class GameQueryService {
     public List<GrantedEffectAttribution> attachedRestrictionAttributions(GameData gameData, Permanent permanent) {
         return attachedPermanentRestrictions(gameData, permanent).stream()
                 .map(attached -> new GrantedEffectAttribution(
-                        FaceDownVisibility.publicName(gameData, attached.source()), attached.restriction()))
+                        FaceDownVisibility.ref(gameData, attached.source()).renderPublic(), attached.restriction()))
                 .toList();
     }
 
@@ -7800,11 +7800,12 @@ public class GameQueryService {
                 }
             }
             if (beforeSource != null) {
-                ModifierLine line = beforeSource.diff(FaceDownVisibility.publicName(gameData, source), accumulator, false);
+                ModifierLine line = beforeSource.diff(FaceDownVisibility.ref(gameData, source).renderPublic(),
+                        accumulator, false);
                 if (!line.isEmpty()) {
                     explain.add(line);
                 }
-                recordGrantedEffectDiff(beforeSource, FaceDownVisibility.publicName(gameData, source),
+                recordGrantedEffectDiff(beforeSource, FaceDownVisibility.ref(gameData, source).renderPublic(),
                         accumulator, explainEffects);
             }
             if (sourceState != null) {
@@ -8044,11 +8045,12 @@ public class GameQueryService {
         }
         if (beforeSelf != null) {
             // The 7a CDA base line â€” emitted before the board's 7b lines fold over it.
-            ModifierLine line = beforeSelf.diff(FaceDownVisibility.publicName(gameData, target), accumulator, true);
+            ModifierLine line = beforeSelf.diff(FaceDownVisibility.ref(gameData, target).renderPublic(), accumulator,
+                    true);
             if (!line.isEmpty()) {
                 explain.add(line);
             }
-            recordGrantedEffectDiff(beforeSelf, FaceDownVisibility.publicName(gameData, target),
+            recordGrantedEffectDiff(beforeSelf, FaceDownVisibility.ref(gameData, target).renderPublic(),
                     accumulator, explainEffects);
         }
 

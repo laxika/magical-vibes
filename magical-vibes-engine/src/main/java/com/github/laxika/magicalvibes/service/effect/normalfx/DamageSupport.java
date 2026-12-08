@@ -974,7 +974,8 @@ public class DamageSupport {
      */
     public StackEntry entryDealtByPermanent(GameData gameData, StackEntry entry, Permanent dealer, UUID controllerId) {
         StackEntry damageEntry = StackEntry.carrier(dealer.getCard(), controllerId,
-                FaceDownVisibility.publicName(gameData, dealer) + "'s ability", List.of(), null, dealer.getId());
+                FaceDownVisibility.ref(gameData, dealer).renderPublic() + "'s ability", List.of(), null,
+                dealer.getId());
         damageEntry.setDamageSourceCard(dealer.getCard());
         damageEntry.setDamageSourceControllerId(controllerId);
         damageEntry.setSourcePermanentSnapshot(new Permanent(dealer));
@@ -2015,7 +2016,8 @@ public class DamageSupport {
                 : gameQueryService.findPermanentById(gameData, redirect.damageSourceId());
         if (source == null) return null;
         StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source.getCard(),
-                gameQueryService.findPermanentController(gameData, source.getId()), FaceDownVisibility.publicName(gameData, source),
+                gameQueryService.findPermanentController(gameData, source.getId()),
+                FaceDownVisibility.ref(gameData, source).renderPublic(),
                 List.of(), targetId, source.getId());
         boolean unpreventable = gameData.damageCantBePreventedThisTurn() || gameData.unpreventableDamageInProgress;
         return permanentId == null

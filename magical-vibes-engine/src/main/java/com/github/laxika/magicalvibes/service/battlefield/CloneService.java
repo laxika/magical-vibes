@@ -644,7 +644,8 @@ public class CloneService {
         }
 
         if (grantHasteUntilEndOfTurn && copiedCard != null) {
-            gameData.addEffectOnPermanent(FaceDownVisibility.publicName(gameData, perm), null, controllerId, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), perm.getId(), Duration.UNTIL_END_OF_TURN);
+            gameData.addEffectOnPermanent(FaceDownVisibility.ref(gameData, perm).renderPublic(), null, controllerId,
+                    new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), perm.getId(), Duration.UNTIL_END_OF_TURN);
         }
 
         gameData.cloneOperation.entryRequest = entryRequest;
@@ -772,7 +773,7 @@ public class CloneService {
     private static StackEntry exileCopiedCardAbility(GameData gameData, Permanent perm, UUID controllerId,
                                                      Card copiedCard) {
         StackEntry ability = TriggeredAbilityStackService.madeAbility(perm.getCard(), controllerId,
-                FaceDownVisibility.publicName(perm) + "'s reflexive ability",
+                FaceDownVisibility.ref(gameData, perm).renderPublic() + "'s reflexive ability",
                 List.of(ExileCardsEffect.cards(Subjects.triggeringCards())), 0, perm.getId());
         ability.setTriggeringCard(copiedCard.getId(), gameData.graveyardEntryVersion(copiedCard.getId()));
         return ability;

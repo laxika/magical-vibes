@@ -41,7 +41,8 @@ public class CreateEmblemEffectHandler implements NormalEffectHandlerBean {
         CreateEmblemEffect emblemEffect = (CreateEmblemEffect) effect;
 
         for (UUID recipientId : subjectResolutionService.players(gameData, entry, effect, emblemEffect.player())) {
-            createEmblem(gameData, recipientId, entry.getCard() != null ? FaceDownVisibility.sourceName(gameData, entry) : "",
+            createEmblem(gameData, recipientId,
+                    entry.getCard() != null ? FaceDownVisibility.ref(gameData, entry).renderPublic() : "",
                     emblemEffect);
         }
     }

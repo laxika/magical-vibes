@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventNextDamageByTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -60,14 +61,15 @@ public class PreventNextDamageByTargetCreatureEffectHandler implements NormalEff
             }
             gameData.addWaitingDamageSource(sourceId, sourceCard);
             Permanent permanent = gameQueryService.findPermanentById(gameData, sourceId);
-            String sourceName = permanent != null ? FaceDownVisibility.publicName(gameData, permanent)
-                    : FaceDownVisibility.publicName(gameData, sourceCard);
+            GameText sourceName = permanent != null ? GameText.of(FaceDownVisibility.ref(gameData, permanent))
+                    : GameText.of(FaceDownVisibility.ref(gameData, sourceCard));
             String damage = e.combatOnly() ? "combat damage" : "damage";
-            gameLogService.append(gameData, GameLog.text("The next time " + sourceName + " would deal " + damage
-                    + " this turn, " + (e.doubling() ? "it deals double that damage instead."
+            gameLogService.append(gameData, GameLog.builder().text("The next time ").text(sourceName)
+                    .text(" would deal " + damage + " this turn, "
+                    + (e.doubling() ? "it deals double that damage instead."
                     : "that damage is prevented." + (e.gainLife()
                     ? " " + gameData.playerIdToName.get(controllerId) + " gains life equal to the damage prevented."
-                    : ""))));
+                    : ""))).build());
         }
     }
 }

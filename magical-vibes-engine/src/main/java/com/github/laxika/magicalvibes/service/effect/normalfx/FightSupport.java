@@ -97,7 +97,7 @@ public class FightSupport {
     private void dealMutualDamage(GameData gameData, StackEntry entry, Permanent source,
                                    Permanent recipient, int baseDamage) {
         StackEntry damageEntry = StackEntry.carrier(source.getCard(), gameQueryService.findPermanentController(gameData, source.getId()),
-                FaceDownVisibility.publicName(gameData, source) + " deals fight damage", java.util.List.of(),
+                FaceDownVisibility.ref(gameData, source).renderPublic() + " deals fight damage", java.util.List.of(),
                 recipient.getId(), source.getId());
         damageEntry.setNonTargeting(true);
         damageEntry.setSourcePermanentSnapshot(new Permanent(source));

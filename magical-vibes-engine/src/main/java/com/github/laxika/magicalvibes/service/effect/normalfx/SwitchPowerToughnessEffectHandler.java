@@ -57,7 +57,8 @@ public class SwitchPowerToughnessEffectHandler implements NormalEffectHandlerBea
             }
 
             gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
-                    FaceDownVisibility.sourceName(gameData, entry), entry.getSourcePermanentId(), entry.getControllerId(),
+                    FaceDownVisibility.ref(gameData, entry).renderPublic(), entry.getSourcePermanentId(),
+                    entry.getControllerId(),
                     switchEffect, target.getId(), null, null,
                     switchEffect.indefinite() ? Duration.PERMANENT : Duration.UNTIL_END_OF_TURN, 0));
 

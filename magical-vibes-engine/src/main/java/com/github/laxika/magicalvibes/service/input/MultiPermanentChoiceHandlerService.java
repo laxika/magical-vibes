@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChoosePermanentsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TapPermanentsEffectHandler;
@@ -1113,14 +1114,14 @@ public class MultiPermanentChoiceHandlerService {
             spell.setTargetFilter(ctx.targetFilter());
             permanentIds.forEach(id -> spell.getTargetControllersAtCast().put(id, ctx.targetControllerId()));
             String playerName = gameData.playerIdToName.get(playerId);
-            String targets = permanentIds.stream()
+            GameText targets = GameText.join(permanentIds.stream()
                     .map(id -> gameQueryService.findPermanentById(gameData, id))
                     .filter(java.util.Objects::nonNull)
-                    .map(permanent -> FaceDownVisibility.publicName(gameData, permanent))
-                    .collect(java.util.stream.Collectors.joining(", "));
-            gameLogService.append(gameData, GameLog.text(permanentIds.isEmpty()
-                    ? playerName + " chooses no targets."
-                    : playerName + " targets " + targets + "."));
+                    .map(permanent -> FaceDownVisibility.ref(gameData, permanent))
+                    .toList(), ", ", "");
+            gameLogService.append(gameData, permanentIds.isEmpty()
+                    ? GameLog.text(playerName + " chooses no targets.")
+                    : GameLog.builder().text(playerName + " targets ").text(targets).text(".").build());
             if (!permanentIds.isEmpty()) {
                 ActionEvents.crimeCommitted(gameData, spell);
                 targetTriggers.checkTargetChoiceTriggers(gameData, spell);
@@ -1906,7 +1907,9 @@ public class MultiPermanentChoiceHandlerService {
             // Boost source permanent +X/+0 (only if still on battlefield)
             Permanent sourcePermanent = gameQueryService.findPermanentById(gameData, sourcePermanentId);
             if (sourcePermanent != null) {
-                gameData.addPowerToughnessBoost(sourcePermanent, count, 0);
+                gameData.addPowerToughnessBoost(
+                        FaceDownVisibility.ref(gameData, sourcePermanent).renderPublic(),
+                        sourcePermanent, count, 0);
                 gameLogService.append(gameData,
                         GameLog.cardThen(sourcePermanent.getCard(), " gets +" + count + "/+0 until end of turn."));
                 log.info("Game {} - {} gets +{}/+0", gameData.id, sourcePermanent.getCard().getName(), count);
@@ -1954,7 +1957,8 @@ public class MultiPermanentChoiceHandlerService {
             if (source != null) {
                 int powerBoost = context.powerPerPermanent() * tappedCount;
                 int toughnessBoost = context.toughnessPerPermanent() * tappedCount;
-                gameData.addPowerToughnessBoost(source, powerBoost, toughnessBoost);
+                gameData.addPowerToughnessBoost(FaceDownVisibility.ref(gameData, source).renderPublic(), source,
+                        powerBoost, toughnessBoost);
                 gameLogService.append(gameData, GameLog.cardThen(source.getCard(),
                         " gets +" + powerBoost + "/+" + toughnessBoost + " until end of turn."));
                 log.info("Game {} - {} gets +{}/+{}", gameData.id, source.getCard().getName(),
@@ -1982,7 +1986,8 @@ public class MultiPermanentChoiceHandlerService {
             if (tappedCount == context.requiredCount()) {
                 Permanent source = gameQueryService.findPermanentById(gameData, context.sourcePermanentId());
                 makeCreatureUnblockableEffectHandler.makeUnblockableThisTurn(gameData, source,
-                        source == null ? null : FaceDownVisibility.publicName(gameData, source), context.sourcePermanentId(), playerId);
+                        source == null ? null : FaceDownVisibility.ref(gameData, source).renderPublic(),
+                        context.sourcePermanentId(), playerId);
             }
         }
 

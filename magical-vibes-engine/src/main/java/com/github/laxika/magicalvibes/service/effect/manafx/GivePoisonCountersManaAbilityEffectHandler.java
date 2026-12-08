@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GivePoisonCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -41,6 +42,6 @@ public class GivePoisonCountersManaAbilityEffectHandler implements ManaAbilityEf
         int amount = amountEvaluationService.evaluate(gameData, poison.amount(),
                 AmountContext.forManaAbility(permanent, playerId));
         lifeSupport.applyPoisonCounters(gameData, playerId, amount,
-                FaceDownVisibility.publicName(gameData, permanent), playerId);
+                GameText.of(FaceDownVisibility.ref(gameData, permanent)), playerId);
     }
 }

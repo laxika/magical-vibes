@@ -50,6 +50,13 @@ class GameTextTest {
         }
 
         @Test
+        @DisplayName("A reference rendered on its own for every player reads as its public label")
+        void referenceRendersPublicly() {
+            assertThat(hiddenAngel.renderPublic()).isEqualTo("a face-down permanent");
+            assertThat(GameText.ObjectRef.visible(angel).renderPublic()).isEqualTo("Exalted Angel");
+        }
+
+        @Test
         @DisplayName("A reference with its own label, such as a stack entry's description, reads as that label")
         void ownLabelIsReadByPlayerWhoMayLook() {
             GameText description = GameText.of(new GameText.ObjectRef(angel, "Exalted Angel's ability",

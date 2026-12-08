@@ -1146,12 +1146,12 @@ public class AttackLegalityService {
                 if (p.getCard().hasType(CardType.PLANESWALKER)) {
                     if (!isAttackTargetRestricted(gameData, p)) {
                         targets.add(new CombatAttackTarget(
-                                p.getId(), FaceDownVisibility.publicName(gameData, p), false));
+                                p.getId(), FaceDownVisibility.ref(gameData, p).renderPublic(), false));
                     }
                 } else if (p.getCard().hasType(CardType.BATTLE)
                         && !activePlayerId.equals(p.getProtectorPlayerId())) {
                     targets.add(new CombatAttackTarget(
-                            p.getId(), FaceDownVisibility.publicName(gameData, p), false));
+                            p.getId(), FaceDownVisibility.ref(gameData, p).renderPublic(), false));
                 }
             }
         }
@@ -1162,7 +1162,7 @@ public class AttackLegalityService {
                 if (p.getCard().hasType(CardType.BATTLE)
                         && !activePlayerId.equals(p.getProtectorPlayerId())) {
                     targets.add(new CombatAttackTarget(
-                            p.getId(), FaceDownVisibility.publicName(gameData, p), false));
+                            p.getId(), FaceDownVisibility.ref(gameData, p).renderPublic(), false));
                 }
             }
         }

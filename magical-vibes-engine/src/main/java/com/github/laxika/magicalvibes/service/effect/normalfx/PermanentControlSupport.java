@@ -235,7 +235,8 @@ public class PermanentControlSupport {
 
             Set<Keyword> blueprintGrantedKeywords = tokenBlueprint.grantedKeywordsUntilEndOfTurn();
             if (blueprintGrantedKeywords != null && !blueprintGrantedKeywords.isEmpty()) {
-                gameData.addEffectOnPermanent(FaceDownVisibility.publicName(gameData, tokenPermanent), null, controllerId,
+                gameData.addEffectOnPermanent(FaceDownVisibility.ref(gameData, tokenPermanent).renderPublic(), null,
+                        controllerId,
                         new GrantKeywordEffect(Set.copyOf(blueprintGrantedKeywords), Subjects.target()),
                         tokenPermanent.getId(), Duration.UNTIL_END_OF_TURN);
             }

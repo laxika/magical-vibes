@@ -130,9 +130,10 @@ public class RagingRiverEffectHandler implements NormalEffectHandlerBean {
                 Duration.UNTIL_END_OF_COMBAT));
 
         Permanent attacker = gameQueryService.findPermanentById(gameData, attackerId);
-        String attackerName = attacker == null ? "attacker" : FaceDownVisibility.publicName(gameData, attacker);
-        gameLogService.append(gameData, GameLog.text(attackerName + " is assigned to the "
-                + (choosePile1 ? "left" : "right") + " pile for blocking."));
+        GameText attackerName = attacker == null ? GameText.plain("attacker")
+                : GameText.of(FaceDownVisibility.ref(gameData, attacker));
+        gameLogService.append(gameData, GameLog.builder().text(attackerName)
+                .text(" is assigned to the " + (choosePile1 ? "left" : "right") + " pile for blocking.").build());
 
         int nextAttackerIndex = state.nextAttackerIndex() + 1;
         if (nextAttackerIndex < state.attackerIds().size()) {

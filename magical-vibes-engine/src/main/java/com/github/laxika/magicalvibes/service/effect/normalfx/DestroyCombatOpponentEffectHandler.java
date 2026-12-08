@@ -32,6 +32,7 @@ public class DestroyCombatOpponentEffectHandler implements NormalEffectHandlerBe
         }
 
         destructionSupport.tryDestroyAndLog(
-                gameData, target, FaceDownVisibility.sourceName(gameData, entry), destroyEffect.cannotBeRegenerated());
+                gameData, target, FaceDownVisibility.ref(gameData, entry).renderPublic(),
+                destroyEffect.cannotBeRegenerated());
     }
 }

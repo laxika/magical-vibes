@@ -111,8 +111,8 @@ public class AttachSourceEquipmentToTargetCreatureEffectHandler implements Norma
                 gameLogService.append(gameData,
                         GameLog.cardTextCard(attachment.getCard(), " is now attached to ", host.getCard(), "."));
             } else {
-                gameLogService.append(gameData, GameLog.text(FaceDownVisibility.publicName(gameData, attachment)
-                        + " is now attached to " + gameData.playerIdToName.get(playerHostId) + "."));
+                gameLogService.append(gameData, GameLog.builder().ref(FaceDownVisibility.ref(gameData, attachment))
+                        .text(" is now attached to " + gameData.playerIdToName.get(playerHostId) + ".").build());
             }
             log.info("Game {} - {} attached to {} via {}", gameData.id, attachment.getCard().getName(), hostId,
                     entry.getCard().getName());

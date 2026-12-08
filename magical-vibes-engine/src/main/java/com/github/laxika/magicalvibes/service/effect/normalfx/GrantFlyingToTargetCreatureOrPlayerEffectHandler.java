@@ -64,7 +64,7 @@ public class GrantFlyingToTargetCreatureOrPlayerEffectHandler implements NormalE
                         Subjects.target()),
                 target.getId(), null, null,
                 Duration.UNTIL_END_OF_TURN, 0));
-        gameLogService.append(gameData, GameLog.text(FaceDownVisibility.publicName(gameData, target)
-                + " gains flying until end of turn."));
+        gameLogService.append(gameData, GameLog.builder().ref(FaceDownVisibility.ref(gameData, target))
+                .text(" gains flying until end of turn.").build());
     }
 }

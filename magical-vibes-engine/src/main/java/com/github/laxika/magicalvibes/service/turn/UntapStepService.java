@@ -717,9 +717,10 @@ public class UntapStepService {
                     continue;
                 }
                 tapUntapSupport.untapPermanent(gameData, permanent);
-                String logLine = gameData.playerIdToName.get(controllerId) + " untaps " + FaceDownVisibility.publicName(gameData, permanent)
-                        + " during another player's untap step.";
-                gameLogService.append(gameData, GameLog.text(logLine));
+                gameLogService.append(gameData, GameLog.builder()
+                        .text(gameData.playerIdToName.get(controllerId) + " untaps ")
+                        .ref(FaceDownVisibility.ref(gameData, permanent))
+                        .text(" during another player's untap step.").build());
                 log.info("Game {} - {} untaps {} during another player's untap step",
                         gameData.id, controllerId, permanent.getCard().getName());
             }

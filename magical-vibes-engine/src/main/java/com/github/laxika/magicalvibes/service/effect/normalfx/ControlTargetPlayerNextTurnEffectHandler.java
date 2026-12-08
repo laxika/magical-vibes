@@ -35,7 +35,8 @@ public class ControlTargetPlayerNextTurnEffectHandler implements NormalEffectHan
         }
 
         UUID controllerId = entry.getControllerId();
-        gameData.controlPlayer(FaceDownVisibility.sourceName(gameData, entry), entry.getSourcePermanentId(), controllerId, targetPlayerId,
+        gameData.controlPlayer(FaceDownVisibility.ref(gameData, entry).renderPublic(), entry.getSourcePermanentId(),
+                controllerId, targetPlayerId,
                 Duration.THROUGH_AFFECTED_PLAYERS_NEXT_TURN, e.grantExtraTurnAfter());
 
         String controllerName = gameData.playerIdToName.get(controllerId);

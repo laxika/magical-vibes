@@ -473,7 +473,8 @@ public class CreatureControlService {
                             && aura.getId().equals(fe.sourcePermanentId()));
             if (!present && controllingPlayerId != null) {
                 gameData.putFloatingEffect(new FloatingContinuousEffect(
-                        UUID.randomUUID(), FaceDownVisibility.publicName(gameData, aura), aura.getId(), controllingPlayerId,
+                        UUID.randomUUID(), FaceDownVisibility.ref(gameData, aura).renderPublic(), aura.getId(),
+                        controllingPlayerId,
                         controlEffect, enchanted.getId(), null, null,
                         Duration.WHILE_ATTACHED, aura.getTimestamp()));
             }

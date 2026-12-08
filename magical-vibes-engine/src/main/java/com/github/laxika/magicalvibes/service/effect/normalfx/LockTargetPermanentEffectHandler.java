@@ -108,7 +108,7 @@ public class LockTargetPermanentEffectHandler implements NormalEffectHandlerBean
         }
 
         gameData.addFloatingEffect(new FloatingContinuousEffect(
-                UUID.randomUUID(), FaceDownVisibility.sourceName(gameData, entry), entry.getSourcePermanentId(),
+                UUID.randomUUID(), FaceDownVisibility.ref(gameData, entry).renderPublic(), entry.getSourcePermanentId(),
                 entry.getControllerId(), lock, target.getId(), null, null, lock.duration(), 0));
 
         gameLogService.append(gameData, GameLog.cardThen(target.getCard(), " " + describe(lock) + "."));

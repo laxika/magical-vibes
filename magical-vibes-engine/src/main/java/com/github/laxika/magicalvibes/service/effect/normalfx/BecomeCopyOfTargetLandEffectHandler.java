@@ -55,7 +55,7 @@ public class BecomeCopyOfTargetLandEffectHandler implements NormalEffectHandlerB
             }
         }
 
-        String originalName = FaceDownVisibility.publicName(gameData, source);
+        String originalName = FaceDownVisibility.ref(gameData, source).renderPublic();
         permanentCopierService.applyCloneCopy(source, target, null, null);
 
         Card copiedCard = source.getCard();

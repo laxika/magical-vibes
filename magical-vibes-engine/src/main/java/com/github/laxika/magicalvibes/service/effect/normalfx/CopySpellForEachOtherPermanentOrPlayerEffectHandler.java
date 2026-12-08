@@ -99,8 +99,9 @@ public class CopySpellForEachOtherPermanentOrPlayerEffectHandler implements Norm
                 if (spellCard != null) {
                     gameLogService.append(gameData, GameLog.textCardText("A copy of ", spellCard, " is created."));
                 } else {
-                    gameLogService.append(gameData, GameLog.text("A copy of "
-                        + FaceDownVisibility.descriptionShownTo(gameData, targetEntry, null) + " is created."));
+                    gameLogService.append(gameData, GameLog.builder().text("A copy of ")
+                            .ref(FaceDownVisibility.descriptionRef(gameData, targetEntry)).text(" is created.")
+                            .build());
                 }
             }
         });

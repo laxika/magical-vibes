@@ -1174,7 +1174,8 @@ public class PermanentRemovalService {
         }
         for (Card card : cards) {
             if (hand.stream().anyMatch(handCard -> handCard.getId().equals(card.getId()))) {
-                gameData.addFloatingEffect(FloatingContinuousEffect.onCard(FaceDownVisibility.publicName(gameData, source), source.getId(),
+                gameData.addFloatingEffect(FloatingContinuousEffect.onCard(
+                        FaceDownVisibility.ref(gameData, source).renderPublic(), source.getId(),
                         ownerId, new CardRevealedInHandEffect(), card.getId(), Zone.HAND, Duration.UNTIL_YOUR_NEXT_TURN));
             }
         }
@@ -1188,7 +1189,8 @@ public class PermanentRemovalService {
         }
         for (Card card : cards) {
             if (hand.stream().anyMatch(handCard -> handCard.getId().equals(card.getId()))) {
-                gameData.addFloatingEffect(FloatingContinuousEffect.onCard(FaceDownVisibility.publicName(gameData, source), source.getId(),
+                gameData.addFloatingEffect(FloatingContinuousEffect.onCard(
+                        FaceDownVisibility.ref(gameData, source).renderPublic(), source.getId(),
                         ownerId, new CardCantBePlayedFromHandEffect(), card.getId(), Zone.HAND, Duration.UNTIL_YOUR_NEXT_TURN));
             }
         }
@@ -2575,7 +2577,7 @@ public class PermanentRemovalService {
                 // The effect of the static ability continues with the timestamp it had on the battlefield
                 // (CR 613.7a), so abilities granted after it entered are not removed by it.
                 .ifPresent(effect -> gameData.putFloatingEffect(new FloatingContinuousEffect(
-                        UUID.randomUUID(), FaceDownVisibility.publicName(gameData, target), null, controllerId,
+                        UUID.randomUUID(), FaceDownVisibility.ref(gameData, target).renderPublic(), null, controllerId,
                         effect, null, null, new PermanentIsArtifactPredicate(),
                         Duration.UNTIL_END_OF_TURN, target.getTimestamp())));
         UUID ownerId = resolvePermanentOwner(gameData, target, controllerId);
@@ -3308,7 +3310,7 @@ public class PermanentRemovalService {
         Card dyingCard = dyingPermanent.getOriginalCard();
         long graveyardStay = gameData.graveyardEntryVersion(dyingCard.getId());
         TriggeredAbilityRequest request = new TriggeredAbilityRequest(ability, dyingCard, dyingPermanent,
-                controllerId, FaceDownVisibility.publicName(gameData, dyingCard) + "'s " + keyword + " ability",
+                controllerId, FaceDownVisibility.ref(gameData, dyingCard).renderPublic() + "'s " + keyword + " ability",
                 ConditionContext.forPermanent(dyingPermanent, controllerId), entry -> {
                     entry.setNonTargeting(true);
                     entry.setTriggeringCard(dyingCard.getId(), graveyardStay);
@@ -3480,7 +3482,8 @@ public class PermanentRemovalService {
             // one that leaves it before the ability resolves is a new object it doesn't return (CR 400.7).
             StackEntry made = TriggeredAbilityStackService.madeAbility(
                     removedPermanent.getCard(), controllerId,
-                    FaceDownVisibility.publicName(gameData, removedPermanent) + "'s leaves-the-battlefield ability",
+                    FaceDownVisibility.ref(gameData, removedPermanent).renderPublic()
+                    + "'s leaves-the-battlefield ability",
                     leavesTriggerReturnEffects(pendingReturns));
             ResolutionResults exiled = PendingExileReturns.exiledNow(gameData, pendingReturns.stream()
                     .flatMap(pending -> java.util.stream.Stream.concat(java.util.stream.Stream.of(pending.card()),

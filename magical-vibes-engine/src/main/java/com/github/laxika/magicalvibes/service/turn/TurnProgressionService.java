@@ -768,7 +768,8 @@ public class TurnProgressionService {
         if (accepted) {
             Permanent timeVault = gameQueryService.findPermanentById(gameData, sourcePermanentId);
             gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(
-                    timeVault == null ? "Time Vault" : FaceDownVisibility.publicName(gameData, timeVault), sourcePermanentId, controllerId,
+                    timeVault == null ? "Time Vault" : FaceDownVisibility.ref(gameData, timeVault).renderPublic(),
+                    sourcePermanentId, controllerId,
                     new SkipNextEffect(SkipKind.TURN), controllerId, Duration.PERMANENT));
             advanceTurn(gameData, false, false);
         } else {

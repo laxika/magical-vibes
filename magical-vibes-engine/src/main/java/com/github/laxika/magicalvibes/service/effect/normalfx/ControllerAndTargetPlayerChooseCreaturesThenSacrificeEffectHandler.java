@@ -100,10 +100,11 @@ public class ControllerAndTargetPlayerChooseCreaturesThenSacrificeEffectHandler
         if (controllerChoice == null || targetChoice == null) {
             return;
         }
-        gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(entry.getControllerId())
-                + " chose " + FaceDownVisibility.publicName(gameData, controllerChoice) + " and "
-                + gameData.playerIdToName.get(entry.getTargetId()) + " chose "
-                + FaceDownVisibility.publicName(gameData, targetChoice) + "."));
+        gameLogService.append(gameData, GameLog.builder()
+                .text(gameData.playerIdToName.get(entry.getControllerId()) + " chose ")
+                .ref(FaceDownVisibility.ref(gameData, controllerChoice))
+                .text(" and " + gameData.playerIdToName.get(entry.getTargetId()) + " chose ")
+                .ref(FaceDownVisibility.ref(gameData, targetChoice)).text(".").build());
     }
 
     private void completeAfterChoices(GameData gameData, List<UUID> permanentIds) {

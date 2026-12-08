@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ReplaceControllerLossWithGameResetEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.DrawService;
@@ -78,9 +79,9 @@ public class GameResetLossReplacer implements LossReplacer {
         }
 
         String playerName = gameData.playerIdToName.get(losingPlayerId);
-        String mirrorName = FaceDownVisibility.publicName(gameData, mirror);
-        gameLogService.append(gameData, GameLog.text(
-                playerName + " would lose the game — " + mirrorName + " resets the game instead."));
+        GameText mirrorName = GameText.of(FaceDownVisibility.ref(gameData, mirror));
+        gameLogService.append(gameData, GameLog.builder().text(playerName + " would lose the game — ").text(mirrorName)
+                .text(" resets the game instead.").build());
         log.info("Game {} - {} loss ({}) replaced by {}", gameData.id, playerName, reason, mirrorName);
 
         List<Card> library = gameData.playerDecks.computeIfAbsent(

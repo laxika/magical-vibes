@@ -750,7 +750,8 @@ public class ActivatedAbilityExecutionService {
                     int amount = amountEvaluationService.evaluateCost(
                             gameData, payLifeCost.amount(), playerId, permanent, costXValue);
                     if (amount > 0) {
-                        lifeSupport.applyLifePayment(gameData, playerId, amount, FaceDownVisibility.publicName(gameData, permanent));
+                        lifeSupport.applyLifePayment(gameData, playerId, amount,
+                                GameText.of(FaceDownVisibility.ref(gameData, permanent)));
                     }
                 });
 
@@ -901,7 +902,8 @@ public class ActivatedAbilityExecutionService {
         for (CardEffect effect : abilityEffects) {
             if (effect instanceof SkipNextUntapEffect skip
                     && skip.subject() instanceof PermanentSubject.Source && skip.activationCost()) {
-                gameData.skipNextUntapSteps(FaceDownVisibility.publicName(gameData, permanent), permanent.getId(), playerId,
+                gameData.skipNextUntapSteps(FaceDownVisibility.ref(gameData, permanent).renderPublic(),
+                        permanent.getId(), playerId,
                         permanent.getId(), skip.untapSteps(), playerId);
                 ActionEvents.exerted(gameData, playerId, permanent.getId());
             }
@@ -1192,7 +1194,7 @@ public class ActivatedAbilityExecutionService {
                 StackEntryType.ACTIVATED_ABILITY,
                 permanent.getCard(),
                 playerId,
-                FaceDownVisibility.publicName(gameData, permanent) + "'s ability",
+                FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability",
                 snapshotEffects,
                 effectiveXValue,
                 effectiveTargetId,
@@ -1484,7 +1486,7 @@ public class ActivatedAbilityExecutionService {
                 // the ability runs through the ordinary effect loop, which parks and resumes around them
                 // while the ability itself still never uses the stack (CR 605.3b).
                 StackEntry resolving = new StackEntry(StackEntryType.ACTIVATED_ABILITY, permanent.getCard(),
-                        playerId, FaceDownVisibility.publicName(gameData, permanent) + "'s ability",
+                        playerId, FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability",
                         new ArrayList<>(effectsToResolve.subList(effectIndex, effectsToResolve.size())),
                         xValue, permanent.getId());
                 resolving.setActivePlayerId(gameData.activePlayerId);
@@ -1595,7 +1597,8 @@ public class ActivatedAbilityExecutionService {
                 PermanentChoiceContext.ManaAbilityAddToChosenPlayer context =
                         new PermanentChoiceContext.ManaAbilityAddToChosenPlayer(
                                 chosen.color(), chosen.amount() * manaMultiplier, isCreatureSource,
-                                FaceDownVisibility.publicName(gameData, permanent), chosen.anyColor(), playerId);
+                                FaceDownVisibility.ref(gameData, permanent).renderPublic(), chosen.anyColor(),
+                                playerId);
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.PermanentChoice(
                         playerId, List.of(), validPlayerIds, context, "Choose a player to add mana."));
                 log.info("Game {} - Awaiting {} to choose a player to receive mana", gameData.id, player.getUsername());
@@ -1624,7 +1627,8 @@ public class ActivatedAbilityExecutionService {
             } else if (effect instanceof EmpowerNextCreatureSpellThisTurnEffect empower) {
                 // Mana abilities resolve inline rather than through the normal effect-handler path, so a mana
                 // ability that also registers a next-spell rider registers it here.
-                gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(FaceDownVisibility.publicName(gameData, permanent),
+                gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(
+                        FaceDownVisibility.ref(gameData, permanent).renderPublic(),
                         permanent.getId(), playerId, empower, playerId, Duration.UNTIL_MATCHING_SPELL_CAST));
                 String spell = GrantFlashToNextMatchingSpellEffectHandler.spellDescription(empower.spellFilter());
                 gameLogService.append(gameData, GameLog.builder()
@@ -1813,7 +1817,8 @@ public class ActivatedAbilityExecutionService {
                 int amount = amountEvaluationService.evaluate(gameData, gain.amount(),
                         new AmountContext(playerId, permanent, null, xValue, 0));
                 for (UUID recipientId : nonTargetedLifeRecipients(gameData, playerId, gain.player())) {
-                    lifeSupport.applyGainLife(gameData, recipientId, amount, FaceDownVisibility.publicName(gameData, permanent),
+                    lifeSupport.applyGainLife(gameData, recipientId, amount,
+                            GameText.of(FaceDownVisibility.ref(gameData, permanent)),
                             permanent.getCard(), StackEntryType.ACTIVATED_ABILITY, playerId);
                 }
             } else if (effect instanceof LoseLifeEffect loss && isNonTargetedLifeLoss(loss)) {
@@ -1823,13 +1828,15 @@ public class ActivatedAbilityExecutionService {
                 int amount = amountEvaluationService.evaluate(gameData, loss.amount(),
                         new AmountContext(playerId, permanent, null, xValue, 0));
                 for (UUID victimId : nonTargetedLifeRecipients(gameData, playerId, loss.player())) {
-                    lifeSupport.applyLifeLoss(gameData, victimId, amount, FaceDownVisibility.publicName(gameData, permanent));
+                    lifeSupport.applyLifeLoss(gameData, victimId, amount,
+                            GameText.of(FaceDownVisibility.ref(gameData, permanent)));
                 }
             } else if (effect instanceof DealDamageEffect dmg && dmg.players() instanceof PlayerSubject.You) {
                 int damage = amountEvaluationService.evaluate(gameData, dmg.damage(),
                         new AmountContext(playerId, permanent, null, 0, 0));
                 StackEntry damageEntry = new StackEntry(StackEntryType.ACTIVATED_ABILITY,
-                        permanent.getCard(), playerId, FaceDownVisibility.publicName(gameData, permanent) + "'s ability", List.of(dmg),
+                        permanent.getCard(), playerId,
+                        FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability", List.of(dmg),
                         playerId, permanent.getId());
                 damageSupport.dealDamageToPlayer(gameData, damageEntry, playerId,
                         damage);
@@ -1881,7 +1888,8 @@ public class ActivatedAbilityExecutionService {
                 // "{T}, Exert this creature: Add …" (Oasis Ritualist). Exert is modeled as
                 // SkipNextUntapEffect(source()); on a mana ability it must apply inline here because
                 // mana abilities never hit the stack / NormalEffectHandlerBean path.
-                gameData.skipNextUntapSteps(FaceDownVisibility.publicName(gameData, permanent), permanent.getId(), player.getId(),
+                gameData.skipNextUntapSteps(FaceDownVisibility.ref(gameData, permanent).renderPublic(),
+                        permanent.getId(), player.getId(),
                         permanent.getId(), skip.untapSteps(), skip.controllerStepOnly() ? player.getId() : null);
                 gameLogService.append(gameData, GameLog.cardThen(
                         permanent.getCard(), " won't untap during its controller's next untap step."));
@@ -2247,7 +2255,7 @@ public class ActivatedAbilityExecutionService {
                 StackEntryType.ACTIVATED_ABILITY,
                 permanent.getCard(),
                 playerId,
-                FaceDownVisibility.publicName(gameData, permanent) + "'s ability",
+                FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability",
                 snapshotEffects,
                 effectiveXValue,
                 effectiveTargetId,

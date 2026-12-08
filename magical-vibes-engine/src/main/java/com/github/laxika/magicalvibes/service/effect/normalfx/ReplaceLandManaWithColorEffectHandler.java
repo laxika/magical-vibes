@@ -41,7 +41,7 @@ public class ReplaceLandManaWithColorEffectHandler implements NormalEffectHandle
         if (replacement.duration() == null) {
             return;
         }
-        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+        String sourceName = FaceDownVisibility.ref(gameData, entry).renderPublic();
         if (replacement.subject() == null) {
             gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(sourceName, entry.getSourcePermanentId(),
                     entry.getControllerId(), replacement, null, replacement.duration()));

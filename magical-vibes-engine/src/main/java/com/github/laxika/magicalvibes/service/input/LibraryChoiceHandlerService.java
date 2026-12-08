@@ -630,7 +630,8 @@ public class LibraryChoiceHandlerService
                     }
                     if (returnToHandAtEndStep) {
                         if (librarySearch.returnToHandAtControllerEndStepId() != null) {
-                            gameData.grantAbilityToPermanent(FaceDownVisibility.publicName(gameData, perm), librarySearch.sourcePermanentId(),
+                            gameData.grantAbilityToPermanent(FaceDownVisibility.ref(gameData, perm).renderPublic(),
+                                    librarySearch.sourcePermanentId(),
                                     playerId, new TriggeredAbility(Triggers.endStep(ActivePlayer.YOU),
                                             com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect.self()),
                                     perm.getId(), com.github.laxika.magicalvibes.model.effect.Duration.PERMANENT);

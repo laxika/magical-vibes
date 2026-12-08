@@ -97,8 +97,8 @@ public class RemoveAllMireCountersFromChosenLandEffectHandler implements NormalE
         if (mireCounters > 0) {
             permanentCounterSupport.removeCounterFromPermanent(
                     gameData, target, CounterType.MIRE, mireCounters);
-            gameLogService.append(gameData, GameLog.text(
-                    "All mire counters are removed from " + FaceDownVisibility.publicName(gameData, target) + "."));
+            gameLogService.append(gameData, GameLog.builder().text("All mire counters are removed from ")
+                    .ref(FaceDownVisibility.ref(gameData, target)).text(".").build());
             gameData.markCyclopeanTombLandRemoved(context.delayedActionId(), target.getId());
         }
 

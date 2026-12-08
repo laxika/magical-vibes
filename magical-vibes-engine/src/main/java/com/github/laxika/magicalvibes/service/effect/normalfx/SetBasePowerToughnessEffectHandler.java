@@ -134,7 +134,8 @@ public class SetBasePowerToughnessEffectHandler implements NormalEffectHandlerBe
         // A one-shot base-P/T setter is a floating layer-7b effect on the permanent with its own timestamp
         // (CR 613.4b, 613.7b): of all applicable 7b setters the latest timestamp wins in the layered pass.
         gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
-                FaceDownVisibility.sourceName(gameData, entry), entry.getSourcePermanentId(), entry.getControllerId(),
+                FaceDownVisibility.ref(gameData, entry).renderPublic(), entry.getSourcePermanentId(),
+                entry.getControllerId(),
                 e, target.getId(), null, null, e.duration(), 0));
     }
 

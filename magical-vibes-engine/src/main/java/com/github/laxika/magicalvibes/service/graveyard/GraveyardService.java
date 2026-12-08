@@ -1228,7 +1228,9 @@ public class GraveyardService {
     private boolean performSacrificeAuraAndGrantIndestructibleReplacement(
             GameData gameData, Permanent protectedPermanent, Permanent aura) {
         UUID controllerId = gameQueryService.findPermanentController(gameData, aura.getId());
-        gameData.addEffectOnPermanent(FaceDownVisibility.publicName(gameData, aura), aura.getId(), controllerId, new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.target()), protectedPermanent.getId(), Duration.UNTIL_END_OF_TURN);
+        gameData.addEffectOnPermanent(FaceDownVisibility.ref(gameData, aura).renderPublic(), aura.getId(),
+                controllerId, new GrantKeywordEffect(Keyword.INDESTRUCTIBLE, Subjects.target()),
+                protectedPermanent.getId(), Duration.UNTIL_END_OF_TURN);
         boolean[] removed = {false};
         departAuraForReplacement(gameData, new DepartureIntent(aura.getId(), DepartureCause.OTHER),
                 DepartureService.Hooks.afterEach((intent, permanent, snapshot, left) -> removed[0] = left));
@@ -1284,7 +1286,7 @@ public class GraveyardService {
         // "When it regenerates this way, that player may draw a card": a delayed triggered ability (CR 603.7).
         StackEntry trigger = TriggeredAbilityStackService.madeAbility(perm.getCard(),
                 riderControllerId(gameData, perm, used),
-                FaceDownVisibility.publicName(gameData, perm) + "'s regeneration ability",
+                FaceDownVisibility.ref(gameData, perm).renderPublic() + "'s regeneration ability",
                 List.of(new MayEffect(new DrawCardEffect(1, Subjects.targetPlayerDeclaredElsewhere()), "Draw a card?",
                         null, MayChoicePlayer.TARGET_PLAYER)),
                 opponentId, perm.getId());
@@ -1304,7 +1306,7 @@ public class GraveyardService {
         // "When it regenerates this way, put a counter on it": a delayed triggered ability (CR 603.7).
         StackEntry trigger = TriggeredAbilityStackService.madeAbility(perm.getCard(),
                 riderControllerId(gameData, perm, used),
-                FaceDownVisibility.publicName(gameData, perm) + "'s regeneration ability",
+                FaceDownVisibility.ref(gameData, perm).renderPublic() + "'s regeneration ability",
                 List.of(com.github.laxika.magicalvibes.model.effect.PutCountersEffect.onSelf(modifier > 0
                         ? com.github.laxika.magicalvibes.model.CounterType.PLUS_ONE_PLUS_ONE
                         : com.github.laxika.magicalvibes.model.CounterType.MINUS_ONE_MINUS_ONE)),

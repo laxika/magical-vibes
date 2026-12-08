@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.RecordedCoinFlip;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.FlipCoinOnEnterEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.EntryReplacementHandlerBean;
@@ -90,12 +91,13 @@ public class FlipCoinOnEnterEffectHandler implements EntryReplacementHandlerBean
     private void applyResult(GameData gameData, UUID controllerId, Permanent enteringPermanent,
                              FlipCoinOnEnterEffect flipEffect, CoinFlipService.CoinFlipResult result) {
         boolean heads = result.heads();
-        String sourceName = FaceDownVisibility.publicName(gameData, enteringPermanent);
+        GameText.ObjectRef source = FaceDownVisibility.ref(gameData, enteringPermanent);
 
         // A flip that cares only whether the coin comes up heads or tails has no winner (CR 705.2).
-        String flipLog = gameData.playerIdToName.get(controllerId) + "'s coin flip for " + sourceName
-                + " comes up " + (heads ? "heads" : "tails") + coinFlipService.replacementDetails(result) + ".";
-        gameLogService.append(gameData, GameLog.text(flipLog));
+        gameLogService.append(gameData, GameLog.builder()
+                .text(gameData.playerIdToName.get(controllerId) + "'s coin flip for ").ref(source)
+                .text(" comes up " + (heads ? "heads" : "tails") + coinFlipService.replacementDetails(result) + ".")
+                .build());
         int power = heads ? flipEffect.headsPower() : flipEffect.tailsPower();
         int toughness = heads ? flipEffect.headsToughness() : flipEffect.tailsToughness();
         // An as-enters ability that sets power and toughness: the form is part of the permanent's copiable values
@@ -110,6 +112,6 @@ public class FlipCoinOnEnterEffectHandler implements EntryReplacementHandlerBean
         enteringPermanent.setCard(form);
 
         log.info("Game {} - {} enters with base power and toughness {}/{}", gameData.id,
-                sourceName, power, toughness);
+                source.renderPublic(), power, toughness);
     }
 }

@@ -41,7 +41,8 @@ public class AddCardTypeToTargetPermanentEffectHandler implements NormalEffectHa
 
         // Timestamped layer-4 grant (CR 613.7), so an earlier type-setting effect doesn't hide it.
         gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
-                FaceDownVisibility.sourceName(gameData, entry), entry.getSourcePermanentId(), entry.getControllerId(),
+                FaceDownVisibility.ref(gameData, entry).renderPublic(), entry.getSourcePermanentId(),
+                entry.getControllerId(),
                 new GrantCardTypeEffect(e.cardType(), Subjects.target()), target.getId(), null, null,
                 e.persistent() ? Duration.PERMANENT : Duration.UNTIL_END_OF_TURN, 0));
 

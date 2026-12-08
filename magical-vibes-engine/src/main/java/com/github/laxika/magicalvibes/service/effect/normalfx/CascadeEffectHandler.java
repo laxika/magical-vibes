@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CascadeEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -57,7 +58,7 @@ public class CascadeEffectHandler implements NormalEffectHandlerBean {
         UUID controllerId = entry.getControllerId();
         List<Card> deck = gameData.playerDecks.get(controllerId);
         String playerName = gameData.playerIdToName.get(controllerId);
-        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+        GameText sourceName = GameText.of(FaceDownVisibility.ref(gameData, entry));
         // A cascade granted by a cast trigger compares with the triggering spell's mana value, as it last existed on the
         // stack once it has left (CR 608.2h); a spell's own cascade with its own (CR 702.85a).
         int threshold = entry.getTriggeringCardId() != null
@@ -67,7 +68,8 @@ public class CascadeEffectHandler implements NormalEffectHandlerBean {
 
         if (deck.isEmpty()) {
             gameLogService.append(gameData,
-                    GameLog.text(sourceName + " (Cascade): " + playerName + "'s library is empty."));
+                    GameLog.builder().text(sourceName).text(" (Cascade): " + playerName + "'s library is empty.")
+                    .build());
             return;
         }
 
@@ -99,14 +101,14 @@ public class CascadeEffectHandler implements NormalEffectHandlerBean {
             Collections.shuffle(exiled);
             exiled.forEach(card -> gameData.removeFromExile(card.getId()));
             deck.addAll(exiled);
-            gameLogService.append(gameData, GameLog.text(sourceName
-                    + " (Cascade): no nonland card with lesser mana value found. Exiled cards go to the"
-                    + " bottom of the library in a random order."));
+            gameLogService.append(gameData, GameLog.builder().text(sourceName)
+                    .text(" (Cascade): no nonland card with lesser mana value found. Exiled cards go to the"
+                    + " bottom of the library in a random order.").build());
             return;
         }
 
         gameLogService.append(gameData, GameLog.builder()
-                .text(playerName + " cascades into ").card(hit).text(" (" + sourceName + ").").build());
+                .text(playerName + " cascades into ").card(hit).text(" (").text(sourceName).text(").").build());
 
         if (cascade.deferCastUntilEndOfTurn()) {
             gameData.grantExileCastPermission(new GameData.ExileCastPermission(

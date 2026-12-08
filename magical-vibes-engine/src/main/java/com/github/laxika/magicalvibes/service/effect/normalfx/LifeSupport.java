@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.ChangeSpeedEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PlayerWithoutMaxSpeedPredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.model.Card;
@@ -172,6 +173,17 @@ public class LifeSupport {
     public void applyGainLife(GameData gameData, UUID controllerId, int amount, String source,
                               Card sourceCard, StackEntryType sourceEntryType,
                               UUID sourceControllerId) {
+        applyGainLife(gameData, controllerId, amount, source == null ? null : GameText.plain(source), sourceCard,
+                sourceEntryType, sourceControllerId);
+    }
+
+    /**
+     * As {@link #applyGainLife(GameData, UUID, int, String, Card, StackEntryType, UUID)}, with a source the log names
+     * by reference, so a face-down source is named only to the players who may look at it (CR 708.5).
+     */
+    public void applyGainLife(GameData gameData, UUID controllerId, int amount, GameText source,
+                              Card sourceCard, StackEntryType sourceEntryType,
+                              UUID sourceControllerId) {
         if (!gameQueryService.canPlayerLifeChange(gameData, controllerId)) {
             String playerName = gameData.playerIdToName.get(controllerId);
             gameLogService.append(gameData, GameLog.text(playerName + "'s life total can't change."));
@@ -208,7 +220,7 @@ public class LifeSupport {
     public void completeGainLife(GameData gameData, LifeGainEvent event) {
         UUID controllerId = event.playerId();
         int amount = event.amount();
-        String source = event.source();
+        GameText source = event.source();
         Card sourceCard = event.sourceCard();
         StackEntryType sourceEntryType = event.sourceEntryType();
         if (event.drawInstead()) {
@@ -218,7 +230,8 @@ public class LifeSupport {
             return;
         }
         if (event.loseInstead()) {
-            applyLifeLoss(gameData, controllerId, amount, source != null ? source : "replaced life gain");
+            applyLifeLoss(gameData, controllerId, amount,
+                    source != null ? source : GameText.plain("replaced life gain"));
             return;
         }
         int currentLife = gameData.getLife(controllerId);
@@ -235,10 +248,9 @@ public class LifeSupport {
         emitLifeCue(gameData, VisualCueType.LIFE_GAINED, controllerId, amount, sourceCard);
 
         String playerName = gameData.playerIdToName.get(controllerId);
-        String logEntry = source != null
-                ? playerName + " gains " + amount + " life from " + source + "."
-                : playerName + " gains " + amount + " life.";
-        gameLogService.append(gameData, GameLog.text(logEntry));
+        gameLogService.append(gameData, source != null
+                ? GameLog.builder().text(playerName + " gains " + amount + " life from ").text(source).text(".").build()
+                : GameLog.text(playerName + " gains " + amount + " life."));
 
         log.info("Game {} - {} gains {} life", gameData.id, playerName, amount);
 
@@ -316,6 +328,14 @@ public class LifeSupport {
     }
 
     public void applyLifeLoss(GameData gameData, UUID playerId, int amount, String sourceName) {
+        applyLifeLoss(gameData, playerId, amount, GameText.plain(String.valueOf(sourceName)));
+    }
+
+    /**
+     * {@code playerId} loses {@code amount} life from {@code source}, which the log names by reference, so a face-down
+     * source is named only to the players who may look at it (CR 708.5).
+     */
+    public void applyLifeLoss(GameData gameData, UUID playerId, int amount, GameText source) {
         if (amount <= 0) return;
         if (!gameQueryService.canPlayerLoseLife(gameData, playerId)) {
             String playerName = gameData.playerIdToName.get(playerId);
@@ -335,9 +355,9 @@ public class LifeSupport {
         emitLifeCue(gameData, VisualCueType.LIFE_LOST, playerId, amount, null);
 
         String playerName = gameData.playerIdToName.get(playerId);
-        String logEntry = playerName + " loses " + amount + " life (" + sourceName + ").";
-        gameLogService.append(gameData, GameLog.text(logEntry));
-        log.info("Game {} - {} loses {} life from {}", gameData.id, playerName, amount, sourceName);
+        gameLogService.append(gameData,
+                GameLog.builder().text(playerName + " loses " + amount + " life (").text(source).text(").").build());
+        log.info("Game {} - {} loses {} life from {}", gameData.id, playerName, amount, source);
 
         lifeLost(gameData, playerId, amount);
     }
@@ -397,11 +417,16 @@ public class LifeSupport {
     }
 
     public int applyLifeLosses(GameData gameData, Map<UUID, Integer> losses, String sourceName) {
+        return applyLifeLosses(gameData, losses, GameText.plain(String.valueOf(sourceName)));
+    }
+
+    /** As {@link #applyLifeLosses(GameData, Map, String)}, with a source the log names by reference. */
+    public int applyLifeLosses(GameData gameData, Map<UUID, Integer> losses, GameText source) {
         askBeforeLifeLosses(gameData, losses);
         int totalLifeLost = 0;
         for (Map.Entry<UUID, Integer> loss : losses.entrySet()) {
             int lifeBefore = gameData.getLife(loss.getKey());
-            applyLifeLoss(gameData, loss.getKey(), loss.getValue(), sourceName);
+            applyLifeLoss(gameData, loss.getKey(), loss.getValue(), source);
             totalLifeLost += Math.max(0, lifeBefore - gameData.getLife(loss.getKey()));
         }
         return totalLifeLost;
@@ -575,6 +600,14 @@ public class LifeSupport {
 
     /** Applies a life payment and fires both life-loss and life-payment triggers. */
     public void applyLifePayment(GameData gameData, UUID playerId, int amount, String sourceName) {
+        applyLifePayment(gameData, playerId, amount, GameText.plain(String.valueOf(sourceName)));
+    }
+
+    /**
+     * As {@link #applyLifePayment(GameData, UUID, int, String)}, paying for {@code source}, which the log names by
+     * reference, so a face-down source is named only to the players who may look at it (CR 708.5).
+     */
+    public void applyLifePayment(GameData gameData, UUID playerId, int amount, GameText source) {
         if (amount <= 0) return;
         if (!gameQueryService.canPlayerLoseLife(gameData, playerId)) {
             String playerName = gameData.playerIdToName.get(playerId);
@@ -594,8 +627,9 @@ public class LifeSupport {
                 gameData.addToExile(playerId, deck.removeFirst());
             }
             String playerName = gameData.playerIdToName.get(playerId);
-            gameLogService.append(gameData, GameLog.text(
-                    playerName + " exiles " + amount + " card(s) instead of paying life (" + sourceName + ")."));
+            gameLogService.append(gameData, GameLog.builder()
+                    .text(playerName + " exiles " + amount + " card(s) instead of paying life (").text(source)
+                    .text(").").build());
             return;
         }
 
@@ -610,9 +644,9 @@ public class LifeSupport {
         emitLifeCue(gameData, VisualCueType.LIFE_LOST, playerId, lifeLoss, null);
 
         String playerName = gameData.playerIdToName.get(playerId);
-        gameLogService.append(gameData, GameLog.text(
-                playerName + " loses " + lifeLoss + " life (" + sourceName + ")."));
-        log.info("Game {} - {} loses {} life from paying for {}", gameData.id, playerName, lifeLoss, sourceName);
+        gameLogService.append(gameData,
+                GameLog.builder().text(playerName + " loses " + lifeLoss + " life (").text(source).text(").").build());
+        log.info("Game {} - {} loses {} life from paying for {}", gameData.id, playerName, lifeLoss, source);
 
         lifeLost(gameData, playerId, lifeLoss);
         lifePaid(gameData, playerId, amount);
@@ -685,6 +719,15 @@ public class LifeSupport {
 
     public void applyPoisonCounters(GameData gameData, UUID playerId, int amount, String sourceName,
                                     UUID placingPlayerId) {
+        applyPoisonCounters(gameData, playerId, amount, GameText.plain(String.valueOf(sourceName)), placingPlayerId);
+    }
+
+    /**
+     * {@code placingPlayerId} gives {@code playerId} {@code amount} poison counters from {@code source}, which the log
+     * names by reference, so a face-down source is named only to the players who may look at it (CR 708.5).
+     */
+    public void applyPoisonCounters(GameData gameData, UUID playerId, int amount, GameText source,
+                                    UUID placingPlayerId) {
         amount = gameQueryService.applyPoisonCounterReplacement(gameData, playerId, amount);
         if (amount <= 0) return;
 
@@ -695,11 +738,11 @@ public class LifeSupport {
         gameData.playerPoisonCounters.put(playerId, SaturatingMath.add(currentPoison, amount));
 
         String playerName = gameData.playerIdToName.get(playerId);
-        String logEntry = playerName + " gets " + amount + " poison counter" + (amount > 1 ? "s" : "")
-                + " (" + sourceName + ").";
-        gameLogService.append(gameData, GameLog.text(logEntry));
+        gameLogService.append(gameData, GameLog.builder()
+                .text(playerName + " gets " + amount + " poison counter" + (amount > 1 ? "s" : "") + " (")
+                .text(source).text(").").build());
 
-        log.info("Game {} - {} gets {} poison counter(s) from {}", gameData.id, playerName, amount, sourceName);
+        log.info("Game {} - {} gets {} poison counter(s) from {}", gameData.id, playerName, amount, source);
         gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.YOU_PUT_COUNTERS,
                 placingPlayerId, amount));
     }
@@ -713,14 +756,24 @@ public class LifeSupport {
      */
     public int givePlayerCounters(GameData gameData, UUID playerId, PlayerCounterType kind, int amount,
                                   String sourceName, UUID placingPlayerId) {
+        return givePlayerCounters(gameData, playerId, kind, amount, GameText.plain(String.valueOf(sourceName)),
+                placingPlayerId);
+    }
+
+    /**
+     * As {@link #givePlayerCounters(GameData, UUID, PlayerCounterType, int, String, UUID)}, with a source the log
+     * names by reference, so a face-down source is named only to the players who may look at it (CR 708.5).
+     */
+    public int givePlayerCounters(GameData gameData, UUID playerId, PlayerCounterType kind, int amount,
+                                  GameText source, UUID placingPlayerId) {
         if (amount <= 0 || playerId == null) {
             return 0;
         }
         int before = gameData.playerCounterCount(playerId, kind);
         switch (kind) {
-            case POISON -> applyPoisonCounters(gameData, playerId, amount, sourceName, placingPlayerId);
+            case POISON -> applyPoisonCounters(gameData, playerId, amount, source, placingPlayerId);
             case RAD -> applyRadCounters(gameData, playerId,
-                    gameQueryService.replaceRadCounters(gameData, playerId, amount, placingPlayerId), sourceName,
+                    gameQueryService.replaceRadCounters(gameData, playerId, amount, placingPlayerId), source,
                     placingPlayerId);
             case ENERGY, EXPERIENCE, SPARK -> {
                 int placed = gameQueryService.replacePlayerCounters(gameData, playerId, kind, amount, placingPlayerId);
@@ -734,9 +787,9 @@ public class LifeSupport {
                     default -> gameData.playerSparkCounters.put(playerId, updated);
                 }
                 String playerName = gameData.playerIdToName.getOrDefault(playerId, "Player");
-                gameLogService.append(gameData, GameLog.text(playerName + " gets " + placed + " "
+                gameLogService.append(gameData, GameLog.builder().text(playerName + " gets " + placed + " "
                         + kind.name().toLowerCase(java.util.Locale.ROOT) + " counter" + (placed > 1 ? "s" : "")
-                        + " (" + sourceName + ")."));
+                        + " (").text(source).text(").").build());
                 if (kind == PlayerCounterType.ENERGY) {
                     gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.ENERGY, playerId,
                             placed));
@@ -750,16 +803,25 @@ public class LifeSupport {
 
     public void applyRadCounters(GameData gameData, UUID playerId, int amount, String sourceName,
                                  UUID placingPlayerId) {
+        applyRadCounters(gameData, playerId, amount, GameText.plain(String.valueOf(sourceName)), placingPlayerId);
+    }
+
+    /**
+     * {@code placingPlayerId} gives {@code playerId} {@code amount} rad counters from {@code source}, which the log
+     * names by reference, so a face-down source is named only to the players who may look at it (CR 708.5).
+     */
+    public void applyRadCounters(GameData gameData, UUID playerId, int amount, GameText source,
+                                 UUID placingPlayerId) {
         if (amount <= 0 || gameQueryService.playerCantGetCounters(gameData, playerId)) return;
 
         int currentRad = gameData.playerRadCounters.getOrDefault(playerId, 0);
         gameData.playerRadCounters.put(playerId, currentRad + amount);
 
         String playerName = gameData.playerIdToName.get(playerId);
-        String logEntry = playerName + " gets " + amount + " rad counter" + (amount > 1 ? "s" : "")
-                + " (" + sourceName + ").";
-        gameLogService.append(gameData, GameLog.text(logEntry));
-        log.info("Game {} - {} gets {} rad counter(s) from {}", gameData.id, playerName, amount, sourceName);
+        gameLogService.append(gameData, GameLog.builder()
+                .text(playerName + " gets " + amount + " rad counter" + (amount > 1 ? "s" : "") + " (")
+                .text(source).text(").").build());
+        log.info("Game {} - {} gets {} rad counter(s) from {}", gameData.id, playerName, amount, source);
         gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.YOU_PUT_COUNTERS,
                 placingPlayerId, amount));
     }

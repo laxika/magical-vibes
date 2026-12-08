@@ -78,7 +78,7 @@ public class TargetCreatureBecomesChosenSubtypeUntilEndOfTurnEffectHandler imple
                                  TargetCreatureBecomesChosenSubtypeUntilEndOfTurnEffect effect, Permanent permanent,
                                  CardSubtype chosenSubtype) {
         gameData.addFloatingEffect(new FloatingContinuousEffect(
-                UUID.randomUUID(), FaceDownVisibility.sourceName(gameData, entry), entry.getSourcePermanentId(),
+                UUID.randomUUID(), FaceDownVisibility.ref(gameData, entry).renderPublic(), entry.getSourcePermanentId(),
                 entry.getControllerId(), new GrantSubtypeEffect(chosenSubtype, Subjects.target(), !effect.retainOtherTypes()),
                 permanent.getId(), null, null, effect.duration(), 0));
     }

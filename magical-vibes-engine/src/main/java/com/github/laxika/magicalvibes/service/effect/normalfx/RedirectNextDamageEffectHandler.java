@@ -125,13 +125,19 @@ public class RedirectNextDamageEffectHandler implements NormalEffectHandlerBean 
         gameData.addShield(
                 new SourcePermanentAndControllerNextDamageRedirectShield(
                         sourcePermanentId, controllerId, destinationId));
-        gameLogService.append(gameData, GameLog.text(
-                "The next time damage would be dealt to "
-                        + (sourcePermanent == null ? "this creature" : FaceDownVisibility.publicName(gameData, sourcePermanent))
-                        + " and/or " + gameData.playerIdToName.get(controllerId)
-                        + " this turn, that damage is dealt to "
-                        + (destinationPermanent == null ? gameData.playerIdToName.get(destinationId)
-                        : FaceDownVisibility.publicName(gameData, destinationPermanent)) + " instead."));
+        GameLog.Builder logEntry = GameLog.builder().text("The next time damage would be dealt to ");
+        if (sourcePermanent == null) {
+            logEntry.text("this creature");
+        } else {
+            logEntry.ref(FaceDownVisibility.ref(gameData, sourcePermanent));
+        }
+        logEntry.text(" and/or " + gameData.playerIdToName.get(controllerId) + " this turn, that damage is dealt to ");
+        if (destinationPermanent == null) {
+            logEntry.text(gameData.playerIdToName.get(destinationId));
+        } else {
+            logEntry.ref(FaceDownVisibility.ref(gameData, destinationPermanent));
+        }
+        gameLogService.append(gameData, logEntry.text(" instead.").build());
     }
 
     private UUID resolveRole(GameData gameData, StackEntry entry, RedirectRole role) {
@@ -178,6 +184,7 @@ public class RedirectNextDamageEffectHandler implements NormalEffectHandlerBean 
     }
 
     private String describe(GameData gameData, UUID id, Permanent permanent) {
-        return permanent != null ? FaceDownVisibility.publicName(gameData, permanent) : gameData.playerIdToName.get(id);
+        return permanent != null ? FaceDownVisibility.ref(gameData, permanent).renderPublic()
+                : gameData.playerIdToName.get(id);
     }
 }

@@ -36,7 +36,8 @@ public class GrantStaticEffectToOpponentPermanentsUntilEndOfTurnEffectHandler
             }
             for (Permanent permanent : battlefield) {
                 gameData.addFloatingEffect(new FloatingContinuousEffect(
-                        UUID.randomUUID(), FaceDownVisibility.sourceName(gameData, entry), entry.getSourcePermanentId(),
+                        UUID.randomUUID(), FaceDownVisibility.ref(gameData, entry).renderPublic(),
+                        entry.getSourcePermanentId(),
                         entry.getControllerId(), new GrantEffectEffect(grantedEffect, Subjects.target()),
                         permanent.getId(), null, null, Duration.UNTIL_END_OF_TURN, 0));
             }

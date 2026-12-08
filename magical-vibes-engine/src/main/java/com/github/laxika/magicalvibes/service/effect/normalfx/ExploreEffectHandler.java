@@ -103,10 +103,11 @@ public class ExploreEffectHandler implements NormalEffectHandlerBean {
         insertRemainingExplores(entry, effect, exploreEffect, exploreCount);
         List<Card> deck = gameData.playerDecks.get(controllerId);
         String playerName = gameData.playerIdToName.get(controllerId);
-        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+        GameText sourceName = GameText.of(FaceDownVisibility.ref(gameData, entry));
 
         if (deck.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(playerName + "'s library is empty (" + sourceName + " explores)."));
+            gameLogService.append(gameData, GameLog.builder().text(playerName + "'s library is empty (")
+                    .text(sourceName).text(" explores).").build());
             putExploreCounter(gameData, entry, exploringPermanent, controllerId);
             gameData.playersWhoControlledPermanentThatExploredThisTurn.add(controllerId);
             ActionEvents.explored(gameData, controllerId, null);
@@ -121,7 +122,8 @@ public class ExploreEffectHandler implements NormalEffectHandlerBean {
         }
 
         // Reveal the top card to all players
-        gameLogService.append(gameData, GameLog.textCardText(sourceName + " explores — " + playerName + " reveals ", topCard, "."));
+        gameLogService.append(gameData, GameLog.builder().text(sourceName)
+                .text(" explores — " + playerName + " reveals ").card(topCard).text(".").build());
 
         if (topCard.hasType(CardType.LAND)) {
             // Land — put into controller's hand

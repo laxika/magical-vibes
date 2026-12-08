@@ -108,7 +108,7 @@ public class LosesAllAbilitiesEffectHandler implements NormalEffectHandlerBean {
             }
         }
         gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
-                FaceDownVisibility.sourceName(gameData, entry), sourcePermanentId, entry.getControllerId(), e,
+                FaceDownVisibility.ref(gameData, entry).renderPublic(), sourcePermanentId, entry.getControllerId(), e,
                 target.getId(), null, null,
                 Duration.STATIC.equals(e.duration())
                         ? Duration.PERMANENT : e.duration(),

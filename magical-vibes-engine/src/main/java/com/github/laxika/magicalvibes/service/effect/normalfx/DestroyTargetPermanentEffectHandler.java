@@ -83,7 +83,7 @@ public class DestroyTargetPermanentEffectHandler implements NormalEffectHandlerB
         Card card = target.getOriginalCard();
         // Its departure too, so "if that creature dies this way" and "that creature's power" read it (CR 700.4, 608.2h).
         DepartureResult departure = destructionSupport.destroyAndLogDeparture(gameData, target,
-                FaceDownVisibility.sourceName(gameData, entry), destroy.cannotBeRegenerated());
+                FaceDownVisibility.ref(gameData, entry).renderPublic(), destroy.cannotBeRegenerated());
         entry.recordDestroyDepartures(List.of(departure));
         entry.recordStep(StepKind.DESTROY, departure.destroyed()
                 ? StepOutcome.ofObjects(List.of(target.getId()),
@@ -95,7 +95,8 @@ public class DestroyTargetPermanentEffectHandler implements NormalEffectHandlerB
                 && (!destroy.tokenOnlyForSourceController()
                 || controllerId.equals(entry.getControllerId()))) {
             destructionSupport.createTokenForPlayer(gameData, controllerId, destroy.tokenForController(),
-                    destroy.tokenCount(), FaceDownVisibility.sourceName(gameData, entry), entry.getCard().getSetCode());
+                    destroy.tokenCount(), FaceDownVisibility.ref(gameData, entry).renderPublic(),
+                    entry.getCard().getSetCode());
         }
     }
 
@@ -170,7 +171,7 @@ public class DestroyTargetPermanentEffectHandler implements NormalEffectHandlerB
     private DestructionSupport.BatchOutcome destroyAndRecord(GameData gameData, StackEntry entry,
                                                              List<Permanent> permanents, boolean cannotBeRegenerated) {
         DestructionSupport.BatchOutcome outcome = destructionSupport.destroyBatchWithOutcome(gameData, permanents,
-                FaceDownVisibility.sourceName(gameData, entry), cannotBeRegenerated);
+                FaceDownVisibility.ref(gameData, entry).renderPublic(), cannotBeRegenerated);
         entry.recordDestroyDepartures(outcome.results());
         return outcome;
     }

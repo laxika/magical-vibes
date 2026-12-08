@@ -43,7 +43,8 @@ public class TargetLandBecomesBasicLandTypeUntilSourceLeavesEffectHandler implem
         // A floating layer-4 effect stamped now (CR 613.7), so it applies after every type change
         // that already existed when the ability resolved, and ends when the source leaves.
         gameData.addFloatingEffect(new FloatingContinuousEffect(
-                UUID.randomUUID(), FaceDownVisibility.publicName(gameData, source), source.getId(), entry.getControllerId(),
+                UUID.randomUUID(), FaceDownVisibility.ref(gameData, source).renderPublic(), source.getId(),
+                entry.getControllerId(),
                 new GrantSubtypeEffect(e.subtype(), Subjects.target(), true),
                 target.getId(), null, null, e.duration(), 0));
         gameLogService.append(gameData, GameLog.cardTextCard(target.getCard(), " becomes a "

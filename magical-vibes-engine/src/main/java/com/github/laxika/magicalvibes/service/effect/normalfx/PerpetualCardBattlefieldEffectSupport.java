@@ -42,7 +42,7 @@ public final class PerpetualCardBattlefieldEffectSupport {
         }
         for (CardEffect effect : effects) {
             gameData.addFloatingEffect(new FloatingContinuousEffect(
-                    UUID.randomUUID(), FaceDownVisibility.publicName(gameData, permanent), null, controllerId,
+                    UUID.randomUUID(), FaceDownVisibility.ref(gameData, permanent).renderPublic(), null, controllerId,
                     effect, permanent.getId(), null, null, Duration.PERMANENT, 0));
         }
     }

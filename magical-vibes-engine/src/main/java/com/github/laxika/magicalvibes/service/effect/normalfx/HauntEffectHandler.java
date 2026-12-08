@@ -55,7 +55,8 @@ public class HauntEffectHandler implements NormalEffectHandlerBean {
         gameData.hauntingCardToPermanentId.put(cardId, target.getId());
 
         gameLogService.append(gameData,
-                GameLog.cardThen(sourceCard, " is exiled haunting " + FaceDownVisibility.publicName(gameData, target) + "."));
+                GameLog.builder().card(sourceCard).text(" is exiled haunting ")
+                .ref(FaceDownVisibility.ref(gameData, target)).text(".").build());
         log.info("Game {} - {} is exiled haunting {}", gameData.id,
                 sourceCard.getName(), target.getCard().getName());
     }

@@ -89,6 +89,11 @@ public record GameText(List<Segment> segments) {
         public String renderFor(UUID viewerId) {
             return mayBeSeenBy(viewerId) ? label : publicLabel;
         }
+
+        /** What every player may read for this object: its public label unless every player may look at it. */
+        public String renderPublic() {
+            return renderFor(null);
+        }
     }
 
     /** Text with no reference. */

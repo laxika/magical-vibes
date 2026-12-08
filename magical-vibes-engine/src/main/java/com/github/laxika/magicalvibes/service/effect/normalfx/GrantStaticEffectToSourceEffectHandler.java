@@ -37,7 +37,7 @@ public class GrantStaticEffectToSourceEffectHandler implements NormalEffectHandl
         }
         gameData.addFloatingEffect(new FloatingContinuousEffect(
                 UUID.randomUUID(),
-                FaceDownVisibility.sourceName(gameData, entry),
+                FaceDownVisibility.ref(gameData, entry).renderPublic(),
                 sourcePermanentId,
                 entry.getControllerId(),
                 grant,

@@ -136,7 +136,7 @@ public class ExileTargetPermanentEffectHandler implements NormalEffectHandlerBea
         permanentRemovalService.removeOrphanedAuras(gameData);
         for (UUID controllerId : tokenControllers) {
             destructionSupport.createTokenForPlayer(gameData, controllerId, exile.tokenForController(),
-                    FaceDownVisibility.sourceName(gameData, entry), entry.getCard().getSetCode());
+                    FaceDownVisibility.ref(gameData, entry).renderPublic(), entry.getCard().getSetCode());
         }
     }
 

@@ -251,8 +251,8 @@ public class DrawService {
             applied.add(quantumRiddler.getCard().getId());
             appliedReplacements = Set.copyOf(applied);
             String playerName = gameData.playerIdToName.get(playerId);
-            gameLogService.append(gameData, GameLog.text(
-                    playerName + " draws one additional card with " + FaceDownVisibility.publicName(gameData, quantumRiddler) + "."));
+            gameLogService.append(gameData, GameLog.builder().text(playerName + " draws one additional card with ")
+                    .ref(FaceDownVisibility.ref(gameData, quantumRiddler)).text(".").build());
             log.info("Game {} - {} draws one additional card with {}",
                     gameData.id, playerName, quantumRiddler.getCard().getName());
         }
@@ -675,8 +675,9 @@ public class DrawService {
                         * repeatedProduct(perDoubler, countDrawDoublers(gameData, playerId, true));
                 int drawCount = replacementCount * doublerMultiplier;
                 String playerName = gameData.playerIdToName.get(playerId);
-                gameLogService.append(gameData, GameLog.text(playerName + " draws " + drawCount
-                        + " cards instead with " + FaceDownVisibility.publicName(gameData, replacement.source()) + "."));
+                gameLogService.append(gameData, GameLog.builder()
+                        .text(playerName + " draws " + drawCount + " cards instead with ")
+                        .ref(FaceDownVisibility.ref(gameData, replacement.source())).text(".").build());
                 for (int i = 0; i < drawCount; i++) {
                     gameData.pendingReplacementCardDraws.addLast(playerId);
                 }
@@ -1797,7 +1798,7 @@ public class DrawService {
         Set<List<Object>> seen = new java.util.HashSet<>();
         for (StaticDrawReplacement replacement : staticDrawReplacements(gameData, playerId)) {
             Permanent source = replacement.source();
-            String name = FaceDownVisibility.publicName(gameData, source);
+            String name = FaceDownVisibility.ref(gameData, source).renderPublic();
             if (!seen.add(List.of(name, replacement.controllerId(), replacement.effect()))) {
                 continue;
             }

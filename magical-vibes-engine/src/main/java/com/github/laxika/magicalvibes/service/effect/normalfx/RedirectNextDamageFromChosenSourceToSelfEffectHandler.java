@@ -3,12 +3,14 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SourceKeyedRedirectShield;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RedirectNextDamageFromChosenSourceToSelfEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -46,31 +48,31 @@ public class RedirectNextDamageFromChosenSourceToSelfEffectHandler implements No
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (RedirectNextDamageFromChosenSourceToSelfEffect) effect;
         UUID destinationId = null;
-        String destinationName = null;
+        GameText destinationName = null;
         if (e.toPermanent() != null) {
             Permanent destination = subjectResolutionService.permanent(gameData, entry, effect, e.toPermanent());
             if (destination == null) {
                 return;
             }
             destinationId = destination.getId();
-            destinationName = FaceDownVisibility.publicName(gameData, destination);
+            destinationName = GameText.of(FaceDownVisibility.ref(gameData, destination));
         } else if (e.toPlayer() != null) {
             List<UUID> players = subjectResolutionService.players(gameData, entry, effect, e.toPlayer());
             if (players.isEmpty()) {
                 return;
             }
             destinationId = players.getFirst();
-            destinationName = gameData.playerIdToName.get(destinationId);
+            destinationName = GameText.plain(gameData.playerIdToName.get(destinationId));
         }
         UUID protectedPermanentId = null;
-        String protectedPermanentName = null;
+        GameText protectedPermanentName = null;
         if (e.recipientPermanent() != null) {
             Permanent recipient = subjectResolutionService.permanent(gameData, entry, effect, e.recipientPermanent());
             if (recipient == null) {
                 return;
             }
             protectedPermanentId = recipient.getId();
-            protectedPermanentName = FaceDownVisibility.publicName(gameData, recipient);
+            protectedPermanentName = GameText.of(FaceDownVisibility.ref(gameData, recipient));
         }
         Set<UUID> protectedPlayers = e.recipients() == null ? null
                 : Set.copyOf(new LinkedHashSet<>(subjectResolutionService.players(gameData, entry, effect,
@@ -79,9 +81,10 @@ public class RedirectNextDamageFromChosenSourceToSelfEffectHandler implements No
             gameData.addShield(new SourceKeyedRedirectShield(null, -1, protectedPlayers, protectedPermanentId,
                     destinationId, e.wholeTurn(), e.combatOnly(), e.spellFilter()));
             String spell = CardPredicateUtils.describeFilter(e.spellFilter()).replaceFirst("card$", "spell");
-            gameLogService.append(gameData, GameLog.text(logLine(gameData, e,
-                    (spell.matches("^[aeiou].*") ? "an " : "a ") + spell, protectedPlayers, protectedPermanentName,
-                    destinationName != null ? destinationName : "that spell's controller")));
+            gameLogService.append(gameData, logLine(gameData, e,
+                    GameText.plain((spell.matches("^[aeiou].*") ? "an " : "a ") + spell), protectedPlayers,
+                    protectedPermanentName,
+                    destinationName != null ? destinationName : GameText.plain("that spell's controller")));
             return;
         }
         for (UUID sourceId : subjectResolutionService.damageSourceIds(gameData, entry, effect, e.source())) {
@@ -96,25 +99,30 @@ public class RedirectNextDamageFromChosenSourceToSelfEffectHandler implements No
             }
             gameData.addWaitingDamageSource(sourceId, sourceCard);
             Permanent permanent = gameQueryService.findPermanentById(gameData, sourceId);
-            String sourceName = permanent != null ? FaceDownVisibility.publicName(gameData, permanent)
-                    : FaceDownVisibility.publicName(gameData, sourceCard);
-            gameLogService.append(gameData, GameLog.text(logLine(gameData, e, sourceName, protectedPlayers,
-                    protectedPermanentName, destinationName)));
+            GameText sourceName = GameText.of(permanent != null ? FaceDownVisibility.ref(gameData, permanent)
+                    : FaceDownVisibility.ref(gameData, sourceCard));
+            gameLogService.append(gameData, logLine(gameData, e, sourceName, protectedPlayers,
+                    protectedPermanentName, destinationName));
         }
     }
 
-    private static String logLine(GameData gameData, RedirectNextDamageFromChosenSourceToSelfEffect e,
-                                  String sourceName, Set<UUID> protectedPlayers, String protectedPermanentName,
-                                  String destinationName) {
+    /** The log line for the redirection, naming a face-down source, recipient or destination by reference. */
+    private static GameLogEntry logLine(GameData gameData, RedirectNextDamageFromChosenSourceToSelfEffect e,
+                                        GameText sourceName, Set<UUID> protectedPlayers,
+                                        GameText protectedPermanentName, GameText destinationName) {
         String damage = e.combatOnly() ? "combat damage" : "damage";
-        String recipients = protectedPermanentName != null ? " to " + protectedPermanentName
-                : protectedPlayers == null ? ""
-                : " to " + String.join(" or ", protectedPlayers.stream().map(gameData.playerIdToName::get).toList());
-        String destination = destinationName != null ? destinationName : sourceName + "'s controller";
-        return e.wholeTurn()
-                ? "All " + damage + " " + sourceName + " would deal" + recipients + " this turn is dealt to "
-                        + destination + " instead."
-                : "The next time " + sourceName + " would deal " + damage + recipients + " this turn, that damage is"
-                        + " dealt to " + destination + " instead.";
+        GameText recipients = protectedPermanentName != null
+                ? GameText.builder().text(" to ").append(protectedPermanentName).build()
+                : protectedPlayers == null ? GameText.empty()
+                : GameText.plain(" to " + String.join(" or ",
+                        protectedPlayers.stream().map(gameData.playerIdToName::get).toList()));
+        GameText destination = destinationName != null ? destinationName
+                : GameText.builder().append(sourceName).text("'s controller").build();
+        GameLog.Builder line = e.wholeTurn()
+                ? GameLog.builder().text("All " + damage + " ").text(sourceName).text(" would deal").text(recipients)
+                        .text(" this turn is dealt to ")
+                : GameLog.builder().text("The next time ").text(sourceName).text(" would deal " + damage)
+                        .text(recipients).text(" this turn, that damage is dealt to ");
+        return line.text(destination).text(" instead.").build();
     }
 }

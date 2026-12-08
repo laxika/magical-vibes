@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -69,8 +70,8 @@ public class GrantBasicLandTypeToTargetEffectHandler implements NormalEffectHand
 
             applyBasicLandType(gameData, target, e.fixedSubtype(), e.duration(), e.replacing(),
                     entry.getCard().getName(), entry.getSourcePermanentId(), entry.getControllerId());
-            gameLogService.append(gameData, GameLog.text(describeBasicLandTypeChange(
-                    target, e.fixedSubtype(), e.duration(), e.replacing())));
+            gameLogService.append(gameData, describeBasicLandTypeChange(gameData, target, e.fixedSubtype(),
+                    e.duration(), e.replacing()));
         }
     }
 
@@ -87,8 +88,8 @@ public class GrantBasicLandTypeToTargetEffectHandler implements NormalEffectHand
         for (Permanent land : lands) {
             applyBasicLandType(gameData, land, e.fixedSubtype(), e.duration(), e.replacing(),
                     entry.getCard().getName(), entry.getSourcePermanentId(), entry.getControllerId());
-            gameLogService.append(gameData, GameLog.text(describeBasicLandTypeChange(
-                    land, e.fixedSubtype(), e.duration(), e.replacing())));
+            gameLogService.append(gameData, describeBasicLandTypeChange(gameData, land, e.fixedSubtype(),
+                    e.duration(), e.replacing()));
         }
     }
 
@@ -140,13 +141,16 @@ public class GrantBasicLandTypeToTargetEffectHandler implements NormalEffectHand
         }
     }
 
-    /** Log line describing a basic land type change, shared with the choice-resolution path. */
-    public static String describeBasicLandTypeChange(Permanent targetLand, CardSubtype subtype,
-                                                     Duration duration, boolean replacing) {
+    /** The log line for a basic land type change, naming a face-down land only to the players who may look at it. */
+    public static GameLogEntry describeBasicLandTypeChange(GameData gameData, Permanent targetLand,
+                                                           CardSubtype subtype, Duration duration, boolean replacing) {
         String durationText = Duration.UNTIL_END_OF_TURN.equals(duration) ? " until end of turn"
                 : Duration.UNTIL_CONTROLLERS_NEXT_UNTAP_STEP.equals(duration)
                 ? " until its controller's next untap step" : "";
         String suffix = replacing ? "" : " in addition to its other types";
-        return FaceDownVisibility.publicName(targetLand) + " becomes a " + subtype.getDisplayName() + suffix + durationText + ".";
+        return GameLog.builder()
+                .ref(FaceDownVisibility.ref(gameData, targetLand))
+                .text(" becomes a "
+                + subtype.getDisplayName() + suffix + durationText + ".").build();
     }
 }

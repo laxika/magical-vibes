@@ -128,7 +128,7 @@ class FaceDownControllerPromptTest extends BaseCardTest {
 
         assertThat(assignment().playerId()).isEqualTo(player2.getId());
         assertThat(latestAssignment(player2).get("attackerName").asString()).isEqualTo("Exalted Angel");
-        assertThat(FaceDownVisibility.nameShownTo(gd, angel, player1.getId())).isEqualTo(MASKED);
+        assertThat(FaceDownVisibility.ref(gd, angel).renderFor(player1.getId())).isEqualTo(MASKED);
         assertHiddenFrom(player1, angel.getCard());
     }
 

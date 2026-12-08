@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledByPlayerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -89,13 +90,13 @@ public class MatchingCreaturesMustAttackThisTurnEffectHandler implements NormalE
         }
 
         UUID attackedId = null;
-        String attackedName = null;
+        GameText attackedName = null;
         if (e.attackedPlayer() != null) {
             attackedId = subjectResolutionService.player(gameData, entry, effect, e.attackedPlayer());
             if (attackedId == null || !gameData.playerIds.contains(attackedId)) {
                 return;
             }
-            attackedName = gameData.playerIdToName.get(attackedId);
+            attackedName = GameText.plain(gameData.playerIdToName.get(attackedId));
         } else if (e.attackedPermanent() != null) {
             // "Attack Gideon Jura": a planeswalker that left before this resolves is a new object, so nothing is required.
             Permanent attacked = subjectResolutionService.permanent(gameData, entry, effect, e.attackedPermanent());
@@ -103,7 +104,7 @@ public class MatchingCreaturesMustAttackThisTurnEffectHandler implements NormalE
                 return;
             }
             attackedId = attacked.getId();
-            attackedName = FaceDownVisibility.publicName(gameData, attacked);
+            attackedName = GameText.of(FaceDownVisibility.ref(gameData, attacked));
         }
 
         // A group requirement doesn't change characteristics or control, so it modifies the game rules
@@ -124,13 +125,14 @@ public class MatchingCreaturesMustAttackThisTurnEffectHandler implements NormalE
                     Duration.UNTIL_END_OF_TURN));
         }
 
-        String attacks = attackedName == null ? " to attack" : " to attack " + attackedName;
+        GameText attacks = attackedName == null ? GameText.plain(" to attack")
+                : GameText.builder().text(" to attack ").append(attackedName).build();
         String when = e.duration() == Duration.DURING_AFFECTED_PLAYERS_NEXT_TURN
                 ? " during their next turn if able." : " this turn if able.";
-        gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), players.isEmpty()
-                ? " forces matching creatures" + attacks + when
+        gameLogService.append(gameData, GameLog.builder().card(entry.getCard()).text(players.isEmpty()
+                ? " forces matching creatures"
                 : " forces creatures " + players.stream().map(gameData.playerIdToName::get)
-                .collect(Collectors.joining(" and ")) + " controls" + attacks + when));
+                .collect(Collectors.joining(" and ")) + " controls").text(attacks).text(when).build());
         log.info("Game {} - {} forces matching creatures to attack {} if able",
                 gameData.id, entry.getCard().getName(), attackedName == null ? "anything" : attackedName);
     }

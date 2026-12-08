@@ -55,7 +55,7 @@ public class BecomeColorsEffectHandler implements NormalEffectHandlerBean {
         if (affected.isEmpty()) {
             return;
         }
-        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+        String sourceName = FaceDownVisibility.ref(gameData, entry).renderPublic();
         if (becomes.choice() == ColorChoice.FIXED) {
             apply(gameData, affected, sourceName, entry.getControllerId(), becomes.colors(), becomes.duration(),
                     becomes.additive());

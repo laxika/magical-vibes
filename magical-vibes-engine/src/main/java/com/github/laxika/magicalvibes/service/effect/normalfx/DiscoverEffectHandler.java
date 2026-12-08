@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscoverEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -71,24 +72,24 @@ public class DiscoverEffectHandler implements NormalEffectHandlerBean {
             }
         }
 
-        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+        GameText sourceName = GameText.of(FaceDownVisibility.ref(gameData, entry));
         String playerName = gameData.playerIdToName.get(controllerId);
         if (hit == null) {
             entry.setEventValue(discoverValue);
             Collections.shuffle(revealed);
             revealed.forEach(card -> gameData.removeFromExile(card.getId()));
             deck.addAll(revealed);
-            gameLogService.append(gameData, GameLog.text(sourceName
-                    + " (Discover " + discoverValue + "): no qualifying nonland card was found;"
-                    + " the revealed cards go to the bottom of " + playerName
-                    + "'s library in a random order."));
+            gameLogService.append(gameData, GameLog.builder().text(sourceName)
+                    .text(" (Discover " + discoverValue + "): no qualifying nonland card was found;"
+                    + " the revealed cards go to the bottom of " + playerName + "'s library in a random order.")
+                    .build());
             ActionEvents.discovered(gameData, controllerId, discoverValue);
             return;
         }
 
         entry.setEventValue(Math.max(0, gameData.manaValueOf(hit)));
-        gameLogService.append(gameData, GameLog.text(playerName + " reveals " + hit.getName()
-                + " for " + sourceName + " (Discover " + discoverValue + ")."));
+        gameLogService.append(gameData, GameLog.builder().text(playerName + " reveals " + hit.getName() + " for ")
+                .text(sourceName).text(" (Discover " + discoverValue + ").").build());
         String prompt = "Discover " + discoverValue + " — cast " + hit.getName()
                 + " without paying its mana cost or put it into your hand.";
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(

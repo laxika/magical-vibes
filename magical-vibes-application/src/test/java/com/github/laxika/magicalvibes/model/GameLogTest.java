@@ -34,6 +34,18 @@ class GameLogTest {
         }
 
         @Test
+        @DisplayName("A reference appended on its own becomes a card segment, as inside a text")
+        void referenceAppendedOnItsOwn() {
+            GameText.ObjectRef ref = new GameText.ObjectRef(angel, "a face-down permanent", Set.of(controller));
+
+            GameLogEntry line = GameLog.builder().ref(ref).text(" phases out.").build();
+
+            assertThat(line).isEqualTo(GameLog.builder().text(GameText.of(ref)).text(" phases out.").build());
+            assertThat(line.renderFor(controller)).isEqualTo("Exalted Angel phases out.");
+            assertThat(line.plainText()).isEqualTo("A face-down permanent phases out.");
+        }
+
+        @Test
         @DisplayName("A reference read as something other than its card's name is logged by its public label")
         void describedReferenceIsLoggedByItsPublicLabel() {
             GameText.ObjectRef description = new GameText.ObjectRef(angel, "Exalted Angel's ability",

@@ -77,7 +77,8 @@ public class PlayerRestrictionEffectHandler implements NormalEffectHandlerBean {
 
     private static void restrict(GameData gameData, StackEntry entry, PlayerRestrictionEffect restriction,
                                  UUID playerId) {
-        gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(FaceDownVisibility.sourceName(gameData, entry),
+        gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(
+                FaceDownVisibility.ref(gameData, entry).renderPublic(),
                 entry.getSourcePermanentId(), entry.getControllerId(), restriction, playerId,
                 restriction.duration()));
     }

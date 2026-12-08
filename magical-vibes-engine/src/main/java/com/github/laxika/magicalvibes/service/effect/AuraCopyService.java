@@ -141,7 +141,8 @@ public class AuraCopyService {
      */
     private void beginCopy(GameData gameData, Permanent source, Permanent affected, Card preCopyCard,
                            Duration duration) {
-        PermanentCopierService.beginCopy(gameData, FaceDownVisibility.publicName(gameData, source), source.getId(),
+        PermanentCopierService.beginCopy(gameData, FaceDownVisibility.ref(gameData, source).renderPublic(),
+                source.getId(),
                 gameQueryService.findPermanentController(gameData, source.getId()), affected, preCopyCard, duration);
     }
 }

@@ -763,7 +763,8 @@ public class StateBasedActionService {
                         // returning ability made (CR 603.7), about the creature it returned, which it acts on.
                         StackEntry trigger = TriggeredAbilityStackService.madeAbility(creature.getCard(),
                                 prevController,
-                                FaceDownVisibility.publicName(gameData, creature) + "'s control-loss sacrifice ability",
+                                FaceDownVisibility.ref(gameData, creature).renderPublic()
+                                + "'s control-loss sacrifice ability",
                                 List.of(SacrificeSelfEffect.ofTriggeringPermanent()), (UUID) null, seraphId);
                         trigger.setTriggeringPermanentId(creatureId);
                         trigger.setNonTargeting(true);

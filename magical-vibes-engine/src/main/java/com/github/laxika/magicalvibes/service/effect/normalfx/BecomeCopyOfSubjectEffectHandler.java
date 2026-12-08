@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.model.effect.CopyExceptions;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -114,7 +115,7 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
                         .anyMatch(part -> contains(part, become)))
                 .limit(1)
                 .toList();
-        String originalName = FaceDownVisibility.publicName(gameData, copier);
+        GameText originalName = GameText.of(FaceDownVisibility.ref(gameData, copier));
         CopyExceptions exceptions = become.exceptions();
         permanentCopierService.applyCloneCopy(copier, copied, exceptions.power(), exceptions.toughness(),
                 exceptions.addedCardTypes(), keptActivated, !exceptions.keepsColor());
@@ -134,8 +135,8 @@ public class BecomeCopyOfSubjectEffectHandler implements NormalEffectHandlerBean
             PermanentCopierService.beginCopy(gameData, entry.getCard().getName(), entry.getSourcePermanentId(),
                     entry.getControllerId(), copier, preCopyCard, duration);
         }
-        gameLogService.append(gameData, GameLog.text(originalName + " becomes a copy of " + copiedName
-                + durationText(duration) + "."));
+        gameLogService.append(gameData, GameLog.builder().text(originalName)
+                .text(" becomes a copy of " + copiedName + durationText(duration) + ".").build());
     }
 
     /**

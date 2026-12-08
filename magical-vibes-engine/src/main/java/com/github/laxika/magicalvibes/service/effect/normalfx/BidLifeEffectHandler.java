@@ -54,7 +54,7 @@ public class BidLifeEffectHandler implements NormalEffectHandlerBean {
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var bid = (BidLifeEffect) effect;
         LifeBidState state = gameData.lifeBid;
-        String cardName = FaceDownVisibility.sourceName(gameData, entry);
+        GameText cardName = GameText.of(FaceDownVisibility.ref(gameData, entry));
 
         if (!state.active) {
             state.reset();
@@ -83,9 +83,11 @@ public class BidLifeEffectHandler implements NormalEffectHandlerBean {
             state.awaitingOpeningBid = false;
             state.highBid = amount;
             state.highBidderId = state.currentBidderId;
-            gameLogService.append(gameData, GameLog.text(bidderName + " bids " + amount + " life for " + cardName + "."));
+            gameLogService.append(gameData, GameLog.builder().text(bidderName + " bids " + amount + " life for ")
+                    .text(cardName).text(".").build());
         } else {
-            gameLogService.append(gameData, GameLog.text(bidderName + " passes on " + cardName + "."));
+            gameLogService.append(gameData, GameLog.builder().text(bidderName + " passes on ").text(cardName).text(".")
+                    .build());
         }
         promptNextBidderOrRecord(gameData, entry, bid);
     }

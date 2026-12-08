@@ -66,7 +66,7 @@ public class BecomeCopyOfTargetCreaturePermanentlyEffectHandler implements Norma
         }
         additionalRetainedAbilities.forEach(ability ->
                 ability.effects().forEach(registration -> retainedTargetingEffects.add(registration.effect())));
-        String originalName = FaceDownVisibility.publicName(gameData, source);
+        String originalName = FaceDownVisibility.ref(gameData, source).renderPublic();
         permanentCopierService.applyCloneCopy(source, target, null, null);
         // The copied abilities are new abilities, so "choose a mode that hasn't been chosen" starts over.
         source.getChosenModeLabels().clear();

@@ -398,7 +398,7 @@ class ActivatedAbilityExecutionServiceTest {
             service.completeActivationAfterCosts(gameData, player1, perm, ability, effects,
                     3, null, null, false);
 
-            verify(lifeSupport).applyLifePayment(gameData, player1Id, 3, "Krumar Initiate");
+            verify(lifeSupport).applyLifePayment(eq(gameData), eq(player1Id), eq(3), named("Krumar Initiate"));
             assertThat(gameData.stack).hasSize(1);
         }
 
@@ -417,7 +417,7 @@ class ActivatedAbilityExecutionServiceTest {
             service.completeActivationAfterCosts(gameData, player1, perm, ability, effects,
                     0, null, null, false);
 
-            verify(lifeSupport).applyLifePayment(gameData, player1Id, 3, "Hand Cost Equipment");
+            verify(lifeSupport).applyLifePayment(eq(gameData), eq(player1Id), eq(3), named("Hand Cost Equipment"));
             assertThat(gameData.stack).hasSize(1);
         }
 
@@ -519,8 +519,8 @@ class ActivatedAbilityExecutionServiceTest {
 
             service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
-            verify(lifeSupport).applyGainLife(gameData, player1Id, 1, perm.getCard().getName(),
-                    perm.getCard(), StackEntryType.ACTIVATED_ABILITY, player1Id);
+            verify(lifeSupport).applyGainLife(eq(gameData), eq(player1Id), eq(1), named(perm.getCard().getName()),
+                    eq(perm.getCard()), eq(StackEntryType.ACTIVATED_ABILITY), eq(player1Id));
         }
 
         @Test
@@ -539,10 +539,10 @@ class ActivatedAbilityExecutionServiceTest {
 
             service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
-            verify(lifeSupport).applyGainLife(gameData, player2Id, 1, card.getName(), card,
-                    StackEntryType.ACTIVATED_ABILITY, player1Id);
-            verify(lifeSupport, never()).applyGainLife(gameData, player1Id, 1, card.getName(), card,
-                    StackEntryType.ACTIVATED_ABILITY, player1Id);
+            verify(lifeSupport).applyGainLife(eq(gameData), eq(player2Id), eq(1), named(card.getName()), eq(card),
+                    eq(StackEntryType.ACTIVATED_ABILITY), eq(player1Id));
+            verify(lifeSupport, never()).applyGainLife(eq(gameData), eq(player1Id), eq(1), named(card.getName()),
+                    eq(card), eq(StackEntryType.ACTIVATED_ABILITY), eq(player1Id));
         }
 
         @Test
@@ -565,8 +565,8 @@ class ActivatedAbilityExecutionServiceTest {
 
             service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
-            verify(lifeSupport).applyGainLife(gameData, player1Id, 2, perm.getCard().getName(),
-                    perm.getCard(), StackEntryType.ACTIVATED_ABILITY, player1Id);
+            verify(lifeSupport).applyGainLife(eq(gameData), eq(player1Id), eq(2), named(perm.getCard().getName()),
+                    eq(perm.getCard()), eq(StackEntryType.ACTIVATED_ABILITY), eq(player1Id));
             assertThat(gameData.playerManaPools.get(player1Id).get(ManaColor.GREEN)).isEqualTo(1);
         }
 
@@ -1793,5 +1793,10 @@ class ActivatedAbilityExecutionServiceTest {
     /** The rules events the game emitted so far, in order. */
     private static List<RulesEvent> rulesEvents(GameData gameData) {
         return gameData.rulesEvents.pending().stream().flatMap(batch -> batch.events().stream()).toList();
+    }
+
+    /** A source text every player reads as {@code name}. */
+    private static GameText named(String name) {
+        return argThat((GameText source) -> source != null && name.equals(source.renderPublic()));
     }
 }

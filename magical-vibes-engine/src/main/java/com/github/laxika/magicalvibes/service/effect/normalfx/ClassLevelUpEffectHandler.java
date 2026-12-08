@@ -55,7 +55,7 @@ public class ClassLevelUpEffectHandler implements NormalEffectHandlerBean {
                 ? Triggers.reachesLevelTwo() : Triggers.reachesLevelThree(),
                 levelUp.gainedEffects().toArray(CardEffect[]::new));
         if (triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability, card, source,
-                entry.getControllerId(), FaceDownVisibility.publicName(gameData, card) + "'s triggered ability",
+                entry.getControllerId(), FaceDownVisibility.ref(gameData, card).renderPublic() + "'s triggered ability",
                 ConditionContext.forPermanent(source, entry.getControllerId()), stamped -> {
                 }))) {
             gameLogService.append(gameData, GameLog.cardThen(card, "'s triggered ability triggers."));

@@ -56,7 +56,7 @@ public class RemoveKeywordEffectHandler implements NormalEffectHandlerBean {
         // A one-shot keyword removal is a floating layer-6 effect with its own timestamp: a
         // later-timestamp grant of the same keyword re-adds it (CR 613.7).
         gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
-                FaceDownVisibility.sourceName(gameData, entry), null, entry.getControllerId(), remove,
+                FaceDownVisibility.ref(gameData, entry).renderPublic(), null, entry.getControllerId(), remove,
                 target.getId(), null, null, remove.duration(), 0));
         String keywordName = remove.keyword().name().charAt(0) + remove.keyword().name().substring(1).toLowerCase().replace('_', ' ');
         String durationLabel = Duration.UNTIL_END_OF_TURN.equals(remove.duration()) ? " until end of turn" : "";

@@ -82,10 +82,11 @@ public class ChooseDamageSourceEffectHandler implements NormalEffectHandlerBean 
         UUID controllerId = damageSourceChoiceSupport.controllerOf(gameData, sourceId, entry);
         Permanent permanent = gameQueryService.findPermanentById(gameData, sourceId);
         Card card = permanent == null ? damageSourceChoiceSupport.sourceCard(gameData, sourceId) : null;
-        String name = permanent != null ? FaceDownVisibility.publicName(gameData, permanent)
-                : card != null ? FaceDownVisibility.publicName(gameData, card) : "a source";
-        gameLogService.append(gameData, GameLog.text(
-                gameData.playerIdToName.get(entry.getControllerId()) + " chooses " + name + " as the source."));
+        GameText name = permanent != null ? GameText.of(FaceDownVisibility.ref(gameData, permanent)) : card != null
+                ? GameText.of(FaceDownVisibility.ref(gameData, card)) : GameText.plain("a source");
+        gameLogService.append(gameData, GameLog.builder()
+                .text(gameData.playerIdToName.get(entry.getControllerId()) + " chooses ").text(name)
+                .text(" as the source.").build());
         entry.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(List.of(sourceId),
                 controllerId == null ? List.of() : List.of(controllerId)));
     }

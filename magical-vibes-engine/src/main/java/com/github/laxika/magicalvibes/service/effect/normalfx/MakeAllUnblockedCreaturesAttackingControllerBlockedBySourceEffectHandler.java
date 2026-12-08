@@ -53,7 +53,7 @@ public class MakeAllUnblockedCreaturesAttackingControllerBlockedBySourceEffectHa
 
         for (Permanent attacker : attackers) {
             combatBlockService.applyBlockFromEffect(
-                    gameData, source, attacker, false, FaceDownVisibility.publicName(gameData, source));
+                    gameData, source, attacker, false, FaceDownVisibility.ref(gameData, source).renderPublic());
         }
     }
 }

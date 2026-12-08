@@ -75,7 +75,7 @@ public class SurveilEffectHandler implements NormalEffectHandlerBean {
         UUID controllerId = entry.getControllerId();
         List<Card> deck = gameData.playerDecks.get(controllerId);
         String playerName = gameData.playerIdToName.get(controllerId);
-        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+        GameText sourceName = GameText.of(FaceDownVisibility.ref(gameData, entry));
 
         // Surveil 0 (or fewer): no surveil event occurs.
         if (count <= 0) {
@@ -83,8 +83,8 @@ public class SurveilEffectHandler implements NormalEffectHandlerBean {
         }
 
         if (deck.isEmpty()) {
-            String logEntry = playerName + "'s library is empty (" + sourceName + " surveil).";
-            gameLogService.append(gameData, GameLog.text(logEntry));
+            gameLogService.append(gameData, GameLog.builder().text(playerName + "'s library is empty (")
+                    .text(sourceName).text(" surveil).").build());
             gameData.surveilled(controllerId);
             return;
         }
@@ -96,8 +96,8 @@ public class SurveilEffectHandler implements NormalEffectHandlerBean {
             List<Card> topCards = new ArrayList<>(deck.subList(0, cardsToSurveil));
             deck.subList(0, cardsToSurveil).clear();
 
-            String logEntry = playerName + " surveils " + cardsToSurveil + " (" + sourceName + ").";
-            gameLogService.append(gameData, GameLog.text(logEntry));
+            gameLogService.append(gameData, GameLog.builder().text(playerName + " surveils " + cardsToSurveil + " (")
+                    .text(sourceName).text(").").build());
             log.info("Game {} - {} surveils {} ({})", gameData.id, playerName, cardsToSurveil, sourceName);
 
             interactionHandlerRegistry.begin(gameData,
@@ -107,8 +107,8 @@ public class SurveilEffectHandler implements NormalEffectHandlerBean {
 
         Card topCard = deck.getFirst();
 
-        String logEntry = playerName + " surveils 1 (" + sourceName + ").";
-        gameLogService.append(gameData, GameLog.text(logEntry));
+        gameLogService.append(gameData, GameLog.builder().text(playerName + " surveils 1 (").text(sourceName)
+                .text(").").build());
         log.info("Game {} - {} surveils 1, top card: {} ({})", gameData.id, playerName, topCard.getName(), sourceName);
 
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(

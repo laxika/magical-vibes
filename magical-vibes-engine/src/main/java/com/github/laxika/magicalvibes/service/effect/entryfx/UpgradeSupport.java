@@ -56,7 +56,8 @@ public class UpgradeSupport {
         covered.getMeldComponentCards().add(enteringPermanent.getCard());
         covered.getMeldComponentCards().addAll(coveredCards);
         covered.setCard(enteringPermanent.getCard());
-        gameData.addEffectOnPermanent(FaceDownVisibility.publicName(gameData, enteringPermanent), null, controllerId,
+        gameData.addEffectOnPermanent(FaceDownVisibility.ref(gameData, enteringPermanent).renderPublic(), null,
+                controllerId,
                 new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), covered.getId(), Duration.PERMANENT);
 
         gameData.playerBattlefields.get(controllerId).removeIf(

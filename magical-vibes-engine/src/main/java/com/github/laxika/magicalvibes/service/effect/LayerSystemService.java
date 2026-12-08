@@ -1809,7 +1809,7 @@ public class LayerSystemService {
                     baseTrials, false, slots, slotsById, board, applier);
             if (!sameRelation(exhaustive, dependsOn)) {
                 throw new IllegalStateException("CR 613.8 dependency pruning missed a dependency: pruned "
-                        + describe(dependsOn) + ", exhaustive " + describe(exhaustive));
+                        + describe(gameData, dependsOn) + ", exhaustive " + describe(gameData, exhaustive));
             }
         }
         if (dependsOn.isEmpty()) {
@@ -1878,18 +1878,18 @@ public class LayerSystemService {
                 && first.entrySet().stream().allMatch(entry -> entry.getValue().equals(second.get(entry.getKey())));
     }
 
-    private static String describe(Map<EffectInstance, Set<EffectInstance>> dependsOn) {
+    private static String describe(GameData gameData, Map<EffectInstance, Set<EffectInstance>> dependsOn) {
         StringBuilder description = new StringBuilder("{");
         dependsOn.forEach((dependent, dependencies) -> {
-            description.append(' ').append(describe(dependent)).append(" after [");
-            dependencies.forEach(dependency -> description.append(describe(dependency)).append(';'));
+            description.append(' ').append(describe(gameData, dependent)).append(" after [");
+            dependencies.forEach(dependency -> description.append(describe(gameData, dependency)).append(';'));
             description.append(']');
         });
         return description.append(" }").toString();
     }
 
-    private static String describe(EffectInstance instance) {
-        return provenanceSourceName(instance) + ":" + instance.effect().getClass().getSimpleName()
+    private static String describe(GameData gameData, EffectInstance instance) {
+        return provenanceSourceName(gameData, instance) + ":" + instance.effect().getClass().getSimpleName()
                 + "@" + instance.timestamp();
     }
 
@@ -3390,7 +3390,8 @@ public class LayerSystemService {
                             state.loseAllAbilities(instance.timestamp());
                             board.clearGrantedEffects(target.permanent().getId());
                             board.recordProvenance(target.permanent().getId(),
-                                    ModifierLine.abilities(provenanceSourceName(instance), Set.of(), Set.of(), true));
+                                    ModifierLine.abilities(provenanceSourceName(gameData, instance), Set.of(),
+                                    Set.of(), true));
                         }
                     }
                     case LosesAllAbilitiesEffect loss -> {
@@ -3401,19 +3402,22 @@ public class LayerSystemService {
                         }
                         board.clearGrantedEffects(target.permanent().getId());
                         board.recordProvenance(target.permanent().getId(),
-                                ModifierLine.abilities(provenanceSourceName(instance), Set.of(), Set.of(), true));
+                                ModifierLine.abilities(provenanceSourceName(gameData, instance), Set.of(), Set.of(),
+                                true));
                     }
                     case PrimevalCounterEffect ignored -> {
                         state.loseAllAbilities(instance.timestamp());
                         state.preventAbilityGain();
                         board.clearGrantedEffects(target.permanent().getId());
                         board.recordProvenance(target.permanent().getId(),
-                                ModifierLine.abilities(provenanceSourceName(instance), Set.of(), Set.of(), true));
+                                ModifierLine.abilities(provenanceSourceName(gameData, instance), Set.of(), Set.of(),
+                                true));
                     }
                     case RemoveKeywordEffect remove -> {
                         state.removeKeyword(remove.keyword());
                         board.recordProvenance(target.permanent().getId(),
-                                ModifierLine.abilities(provenanceSourceName(instance), Set.of(), Set.of(remove.keyword()), false));
+                                ModifierLine.abilities(provenanceSourceName(gameData, instance), Set.of(),
+                                Set.of(remove.keyword()), false));
                     }
                     case RemoveProtectionFromColorUntilEndOfTurnEffect remove ->
                             state.removeProtectionColors(Set.of(remove.color()));
@@ -3424,7 +3428,8 @@ public class LayerSystemService {
                     case GrantKeywordEffect grant -> {
                         state.addKeywords(grant.keywords());
                         board.recordProvenance(target.permanent().getId(),
-                                ModifierLine.abilities(provenanceSourceName(instance), grant.keywords(), Set.of(), false));
+                                ModifierLine.abilities(provenanceSourceName(gameData, instance), grant.keywords(),
+                                Set.of(), false));
                     }
                     case GrantActivatedAbilityEffect grant -> {
                         // An ability that already names the permanent that granted it (one gained from another
@@ -3433,19 +3438,19 @@ public class LayerSystemService {
                                 ? grant.ability()
                                 : grant.ability().withGrantSource(instance.floating().sourcePermanentId()));
                         board.recordGrantedEffect(target.permanent().getId(),
-                                provenanceSourceName(instance), grant);
+                                provenanceSourceName(gameData, instance), grant);
                     }
                     case ProtectionFromColorsEffect protection -> {
                         state.addProtectionColors(gameQueryService.protectionColorsForStaticEvaluation(
                                 gameData, protection, target.permanent(), target.controllerId()));
                         board.recordGrantedEffect(target.permanent().getId(),
-                                provenanceSourceName(instance), protection);
+                                provenanceSourceName(gameData, instance), protection);
                     }
                     case CantHaveOrGainKeywordEffect restriction -> {
                         state.blockKeyword(restriction.keyword());
                         state.addStaticEffect(restriction);
                         board.recordGrantedEffect(target.permanent().getId(),
-                                provenanceSourceName(instance), restriction);
+                                provenanceSourceName(gameData, instance), restriction);
                     }
                     case GrantEffectEffect grant -> {
                         if (!(grant.subject() instanceof PermanentSubject.Target
@@ -3463,12 +3468,13 @@ public class LayerSystemService {
                             }
                             board.clearGrantedEffects(target.permanent().getId());
                             board.recordProvenance(target.permanent().getId(),
-                                    ModifierLine.abilities(provenanceSourceName(instance), Set.of(), Set.of(), true));
+                                    ModifierLine.abilities(provenanceSourceName(gameData, instance), Set.of(),
+                                    Set.of(), true));
                             continue;
                         }
                         state.addStaticEffect(grant.effect());
                         board.recordGrantedEffect(target.permanent().getId(),
-                                provenanceSourceName(instance), grant.effect());
+                                provenanceSourceName(gameData, instance), grant.effect());
                     }
                     case GrantNonAbilityEffectEffect grant -> {
                         if (!(grant.subject() instanceof PermanentSubject.Target)) {
@@ -3476,13 +3482,13 @@ public class LayerSystemService {
                         }
                         state.addNonAbilityEffect(grant.effect());
                         board.recordGrantedEffect(target.permanent().getId(),
-                                provenanceSourceName(instance), grant.effect());
+                                provenanceSourceName(gameData, instance), grant.effect());
                     }
                     case GrantTriggeredAbilityEffect grant -> {
                         state.addStaticEffect(GrantTriggeredAbilityEffectHandler.asGrantedInstance(grant,
                                 instance.floating().id()));
                         board.recordGrantedEffect(target.permanent().getId(),
-                                provenanceSourceName(instance), grant);
+                                provenanceSourceName(gameData, instance), grant);
                     }
                     default -> {
                         continue;
@@ -3552,7 +3558,7 @@ public class LayerSystemService {
                 touched = true;
             }
             board.recordProvenance(target.permanent().getId(),
-                    ModifierLine.abilities(provenanceSourceName(instance), harvested.getKeywords(),
+                    ModifierLine.abilities(provenanceSourceName(gameData, instance), harvested.getKeywords(),
                             harvested.getRemovedKeywords(), harvested.isLosesAllAbilities()
                                     || harvested.isLosesAllNonManaAbilities()));
             if (!harvested.getProtectionColors().isEmpty()) {
@@ -3561,7 +3567,7 @@ public class LayerSystemService {
                     ProtectionFromColorsEffect attributedProtection =
                             new ProtectionFromColorsEffect(Set.copyOf(harvested.getProtectionColors()));
                     board.recordGrantedEffect(target.permanent().getId(),
-                            provenanceSourceName(instance), attributedProtection);
+                            provenanceSourceName(gameData, instance), attributedProtection);
                 }
                 touched = true;
             }
@@ -3576,7 +3582,7 @@ public class LayerSystemService {
                         state.blockKeyword(restriction.keyword());
                     }
                     board.recordGrantedEffect(target.permanent().getId(),
-                            provenanceSourceName(instance), effect);
+                            provenanceSourceName(gameData, instance), effect);
                     // The granted ability's own layer-6 part (an Equipment's "equipped creature has trample")
                     // exists only while its new holder has the ability: it depends on a later "loses all
                     // abilities" on the holder, waits for it and then applies nothing (CR 613.8a), as the
@@ -3607,7 +3613,8 @@ public class LayerSystemService {
             if (!harvested.getNonAbilityEffects().isEmpty()) {
                 harvested.getNonAbilityEffects().forEach(effect -> {
                     state.addNonAbilityEffect(effect);
-                    board.recordGrantedEffect(target.permanent().getId(), provenanceSourceName(instance), effect);
+                    board.recordGrantedEffect(target.permanent().getId(), provenanceSourceName(gameData, instance),
+                            effect);
                 });
                 touched = true;
             }
@@ -3648,7 +3655,7 @@ public class LayerSystemService {
                 CharacteristicState sourceState = board.states().get(source.permanent().getId());
                 if (sourceState != null) {
                     sourceState.addStaticEffect(grant.staticEffect());
-                    board.recordGrantedEffect(source.permanent().getId(), provenanceSourceName(instance),
+                    board.recordGrantedEffect(source.permanent().getId(), provenanceSourceName(gameData, instance),
                             grant.staticEffect());
                     board.l56Touched().add(source.permanent().getId());
                 }
@@ -3687,12 +3694,12 @@ public class LayerSystemService {
             state.addKeywords(harvested.getKeywords());
         }
         board.recordProvenance(target.permanent().getId(),
-                ModifierLine.abilities(provenanceSourceName(instance), harvested.getKeywords(),
+                ModifierLine.abilities(provenanceSourceName(gameData, instance), harvested.getKeywords(),
                         harvested.getRemovedKeywords(), harvested.isLosesAllAbilities()
                                 || harvested.isLosesAllNonManaAbilities()));
         if (!harvested.getProtectionColors().isEmpty()) {
             state.addProtectionColors(harvested.getProtectionColors());
-            board.recordGrantedEffect(target.permanent().getId(), provenanceSourceName(instance),
+            board.recordGrantedEffect(target.permanent().getId(), provenanceSourceName(gameData, instance),
                     new ProtectionFromColorsEffect(Set.copyOf(harvested.getProtectionColors())));
         }
         for (var ability : harvested.getGrantedActivatedAbilities()) {
@@ -3700,11 +3707,11 @@ public class LayerSystemService {
         }
         for (CardEffect effect : harvested.getGrantedEffects()) {
             state.addStaticEffect(effect);
-            board.recordGrantedEffect(target.permanent().getId(), provenanceSourceName(instance), effect);
+            board.recordGrantedEffect(target.permanent().getId(), provenanceSourceName(gameData, instance), effect);
         }
         for (CardEffect effect : harvested.getNonAbilityEffects()) {
             state.addNonAbilityEffect(effect);
-            board.recordGrantedEffect(target.permanent().getId(), provenanceSourceName(instance), effect);
+            board.recordGrantedEffect(target.permanent().getId(), provenanceSourceName(gameData, instance), effect);
         }
         board.l56Touched().add(target.permanent().getId());
     }
@@ -3728,7 +3735,7 @@ public class LayerSystemService {
                     && !gameQueryService.hasSelfBecomeCreatureEffect(gameData, permanent)) {
                 int manaValue = gameQueryService.getPermanentManaValue(gameData, permanent);
                 entries.add(new BasePtEntry(permanent.getId(), manaValue, manaValue,
-                        instance.timestamp(), instance.position(), provenanceSourceName(instance)));
+                        instance.timestamp(), instance.position(), provenanceSourceName(gameData, instance)));
             }
         }
     }
@@ -3795,7 +3802,7 @@ public class LayerSystemService {
                         for (PermanentSlot target : floatingTargets(gameData, instance, slots, slotsById, board)) {
                             entries.add(new BasePtEntry(target.permanent().getId(), setPt.power(),
                                     setPt.toughness(), instance.timestamp(), instance.position(),
-                                    provenanceSourceName(instance)));
+                                    provenanceSourceName(gameData, instance)));
                         }
                     } else {
                         applyStaticInstanceViaHandlers(gameData, instance, slots, board, false, (target, harvested) -> {
@@ -3807,7 +3814,7 @@ public class LayerSystemService {
                                 entries.add(new BasePtEntry(target.permanent().getId(),
                                         harvested.getBasePowerOverride(), harvested.getBaseToughnessOverride(),
                                         instance.timestamp(), instance.position(),
-                                        provenanceSourceName(instance)));
+                                        provenanceSourceName(gameData, instance)));
                             }
                         });
                     }
@@ -3835,7 +3842,7 @@ public class LayerSystemService {
                                         printedPower == null ? 0 : printedPower,
                                         printedToughness == null ? 0 : printedToughness,
                                         instance.timestamp(), instance.position(),
-                                        provenanceSourceName(instance)));
+                                        provenanceSourceName(gameData, instance)));
                                 continue;
                             }
                             // "your" in the granted characteristic-defining ability is the permanent's
@@ -3848,7 +3855,7 @@ public class LayerSystemService {
                                     amountEvaluationService.evaluate(gameData, setPt.power(), targetContext),
                                     amountEvaluationService.evaluate(gameData, setPt.toughness(), targetContext),
                                     instance.timestamp(), instance.position(),
-                                    provenanceSourceName(instance)));
+                                    provenanceSourceName(gameData, instance)));
                         }
                     }
                 }
@@ -3864,7 +3871,7 @@ public class LayerSystemService {
                                                 harvested.getBasePowerOverride(),
                                                 harvested.getBaseToughnessOverride(),
                                                 instance.timestamp(), instance.position(),
-                                                provenanceSourceName(instance)));
+                                                provenanceSourceName(gameData, instance)));
                                     }
                                 });
                 case AllLandsAreCreaturesEffect ignored ->
@@ -3875,7 +3882,7 @@ public class LayerSystemService {
                                                 harvested.getBasePowerOverride(),
                                                 harvested.getBaseToughnessOverride(),
                                                 instance.timestamp(), instance.position(),
-                                                provenanceSourceName(instance)));
+                                                provenanceSourceName(gameData, instance)));
                                     }
                                 });
                 case EnchantedPermanentBecomesCreatureEffect ignored ->
@@ -3886,7 +3893,7 @@ public class LayerSystemService {
                                                 harvested.getBasePowerOverride(),
                                                 harvested.getBaseToughnessOverride(),
                                                 instance.timestamp(), instance.position(),
-                                                provenanceSourceName(instance)));
+                                                provenanceSourceName(gameData, instance)));
                                     }
                                 });
                 case SetBasePowerToughnessToAmountEffect ignored ->
@@ -3897,7 +3904,7 @@ public class LayerSystemService {
                                                 harvested.getBasePowerOverride(),
                                                 harvested.getBaseToughnessOverride(),
                                                 instance.timestamp(), instance.position(),
-                                                provenanceSourceName(instance)));
+                                                provenanceSourceName(gameData, instance)));
                                     }
                                 });
                 case GrantStaticEffectToSourceEffect grant -> {
@@ -3920,7 +3927,7 @@ public class LayerSystemService {
                             : amountEvaluationService.evaluate(gameData, setPt.toughness(), context);
                     for (PermanentSlot target : floatingTargets(gameData, instance, slots, slotsById, board)) {
                         entries.add(new BasePtEntry(target.permanent().getId(), power, toughness,
-                                instance.timestamp(), instance.position(), provenanceSourceName(instance)));
+                                instance.timestamp(), instance.position(), provenanceSourceName(gameData, instance)));
                     }
                 }
                 case PlaneswalkersWithLoyaltyBecomeCreaturesEffect ignored -> {
@@ -3931,7 +3938,8 @@ public class LayerSystemService {
                         if (board.animatedBy(instance.original()).contains(permanent.getId())) {
                             int loyalty = permanent.getCounterCount(CounterType.LOYALTY);
                             entries.add(new BasePtEntry(permanent.getId(), loyalty, loyalty,
-                                    instance.timestamp(), instance.position(), provenanceSourceName(instance)));
+                                    instance.timestamp(), instance.position(),
+                                    provenanceSourceName(gameData, instance)));
                         }
                     }
                 }
@@ -3943,7 +3951,7 @@ public class LayerSystemService {
                                         entries.add(new BasePtEntry(target.permanent().getId(),
                                                 harvested.getBasePowerOverride(), harvested.getBaseToughnessOverride(),
                                                 instance.timestamp(), instance.position(),
-                                                provenanceSourceName(instance)));
+                                                provenanceSourceName(gameData, instance)));
                                     }
                                 });
                     }
@@ -4017,18 +4025,18 @@ public class LayerSystemService {
             }
             // Every switch is recorded (not just the surviving parity): downstream display
             // derives the parity from the count of switch lines.
-            board.recordProvenance(affectedId, ModifierLine.switchPt(provenanceSourceName(instance)));
+            board.recordProvenance(affectedId, ModifierLine.switchPt(provenanceSourceName(gameData, instance)));
         }
     }
 
     /** Display attribution for one layered instance: the resolved spell's card name for
      *  floating effects, otherwise the source permanent's card name. */
-    private static String provenanceSourceName(EffectInstance instance) {
+    private static String provenanceSourceName(GameData gameData, EffectInstance instance) {
         if (instance.floating() != null && instance.floating().sourceCardName() != null) {
             return instance.floating().sourceCardName();
         }
         if (instance.source() != null) {
-            return FaceDownVisibility.publicName(instance.source().permanent());
+            return FaceDownVisibility.ref(gameData, instance.source().permanent()).renderPublic();
         }
         return "Effect";
     }

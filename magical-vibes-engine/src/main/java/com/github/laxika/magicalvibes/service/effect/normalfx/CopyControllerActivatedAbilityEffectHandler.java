@@ -76,8 +76,8 @@ public class CopyControllerActivatedAbilityEffectHandler implements NormalEffect
                 ability);
         copySupport.addCopyToStack(gameData, copyEntry, retargetPrompt);
 
-        gameLogService.append(gameData, GameLog.text("A copy of "
-                + FaceDownVisibility.descriptionShownTo(gameData, original, null) + " is created."));
+        gameLogService.append(gameData, GameLog.builder().text("A copy of ")
+                .ref(FaceDownVisibility.descriptionRef(gameData, original)).text(" is created.").build());
         log.info("Game {} - copy of {} created", gameData.id, original.getDescription());
 
         if (retargetPrompt == null && !copyEntry.isNonTargeting()

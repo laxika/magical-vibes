@@ -39,6 +39,10 @@ import java.util.stream.Stream;
  * {@link #exiledRef(GameData, UUID)} and {@link #descriptionRef(GameData, StackEntry)} work out who may look at the
  * object as the text is built, over every seat, with the same rules as {@link #maySee}, {@link #maySeeOnStack} and
  * {@link #exileViewers(GameData, UUID)}. Make the reference while the object still exists (CR 400.7).
+ *
+ * <p>The {@code String}-returning {@code publicName}, {@code nameShownTo}, {@code descriptionShownTo} and
+ * {@code sourceName} are deprecated for removal: nothing outside this class calls them any more. Text names an object
+ * through a reference, rendered with {@link GameText#renderPublic()} where every player reads it.
  */
 public final class FaceDownVisibility {
 
@@ -163,7 +167,8 @@ public final class FaceDownVisibility {
      * and, while {@code source} (the permanent it was exiled with, controlled by {@code sourceControllerId}) is on the
      * battlefield, the player who exiled it or else that controller, unless the source's abilities exile it so that
      * nobody may look: a draw replaced by a face-down exile, a face-down pile, a face-down imprint from the hand, an
-     * intel counter, a face-down library exile without "you may look", or a hand exiled face down.
+     * intel counter, a face-down library exile without "you may look", or a hand exiled face down. Whoever controls
+     * one of those players may look at it too (CR 724.4).
      */
     public static Set<UUID> exileViewers(GameData gameData, Permanent source, UUID sourceControllerId,
                                          ExiledCardEntry exiled) {
@@ -172,6 +177,10 @@ public final class FaceDownVisibility {
             viewers.add(exiled.exilerId() != null ? exiled.exilerId() : sourceControllerId);
         }
         viewers.addAll(gameData.exileLookViewers(exiled.card().getId()));
+        UUID controlled = gameData.mindControlledPlayerId();
+        if (controlled != null && viewers.contains(controlled)) {
+            viewers.add(gameData.mindControllerPlayerId());
+        }
         return viewers;
     }
 
@@ -311,11 +320,12 @@ public final class FaceDownVisibility {
     /**
      * A reference read as {@code entry}'s description by each player who may see its card on the stack
      * ({@link #maySeeOnStack}), else as "a face-down spell" or "an ability of a face-down card": the reference
-     * {@link #descriptionShownTo} renders.
+     * {@link #descriptionShownTo} renders. An entry with no description reads as its card's name.
      */
     public static GameText.ObjectRef descriptionRef(GameData gameData, StackEntry entry) {
         Card card = entry.getCard();
-        String description = entry.getDescription();
+        String description = entry.getDescription() != null ? entry.getDescription()
+                : card != null ? Permanent.displayName(card) : "";
         if (maySeeOnStack(gameData, entry, null)) {
             return new GameText.ObjectRef(card, description, description, GameText.ALL);
         }
@@ -341,6 +351,7 @@ public final class FaceDownVisibility {
     }
 
     /** The name of {@code entry}'s card as {@code viewerId}, or everybody when null, may be told it. */
+    @Deprecated(forRemoval = true)
     public static String nameShownTo(GameData gameData, StackEntry entry, UUID viewerId) {
         if (maySeeOnStack(gameData, entry, viewerId)) {
             return Permanent.displayName(entry.getCard());
@@ -353,12 +364,14 @@ public final class FaceDownVisibility {
      * may look at it, so that player can tell their face-down permanents apart (CR 708.6), else
      * {@link #publicName(GameData, Permanent)}. Only for a text that player alone reads, such as their prompt.
      */
+    @Deprecated(forRemoval = true)
     public static String nameShownTo(GameData gameData, Permanent permanent, UUID viewerId) {
         return maySee(gameData, permanent, viewerId) ? Permanent.displayName(permanent.getCard())
                 : publicName(gameData, permanent);
     }
 
     /** {@code entry}'s description as {@code viewerId}, or everybody when null, may be told it. */
+    @Deprecated(forRemoval = true)
     public static String descriptionShownTo(GameData gameData, StackEntry entry, UUID viewerId) {
         if (maySeeOnStack(gameData, entry, viewerId)) {
             return entry.getDescription();
@@ -370,6 +383,7 @@ public final class FaceDownVisibility {
     }
 
     /** {@code card}'s name where everybody reads it, for a card that may be a face-down spell or permanent. */
+    @Deprecated(forRemoval = true)
     public static String publicName(GameData gameData, Card card) {
         String hidden = faceDownLabel(gameData, card.getId());
         return hidden == null ? Permanent.displayName(card) : hidden;
@@ -378,6 +392,7 @@ public final class FaceDownVisibility {
     /**
      * The name of {@code entry}'s source where everybody reads it: the log, or what an effect is shown as granted by.
      */
+    @Deprecated(forRemoval = true)
     public static String sourceName(GameData gameData, StackEntry entry) {
         return nameShownTo(gameData, entry, null);
     }
@@ -386,14 +401,16 @@ public final class FaceDownVisibility {
      * {@code permanent}'s name where everybody reads it: none while it's face down on the battlefield or phased out
      * (CR 708.5). Once it has left, its card's name, which its owner reveals as it moves (CR 708.9).
      */
+    @Deprecated(forRemoval = true)
     public static String publicName(GameData gameData, Permanent permanent) {
         return permanent.isFaceDown() ? publicName(gameData, permanent.getCard())
                 : Permanent.displayName(permanent.getCard());
     }
 
     /** {@link #publicName(GameData, Permanent)} for a permanent that is on the battlefield as the text is built. */
+    @Deprecated(forRemoval = true)
     public static String publicName(Permanent permanent) {
-        return permanent.getPublicName();
+        return permanent.isFaceDown() ? Permanent.FACE_DOWN_PERMANENT : Permanent.displayName(permanent.getCard());
     }
 
     /**

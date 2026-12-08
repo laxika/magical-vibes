@@ -894,7 +894,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
         UUID controllerId = result.controllerId();
         List<Card> topCards = result.topCards();
         String playerName = result.playerName();
-        String cardName = FaceDownVisibility.sourceName(gameData, entry);
+        String cardName = FaceDownVisibility.ref(gameData, entry).renderPublic();
         int count = topCards.size();
         int toHandCount = chooseCount;
         CardPredicate handChoicePredicate = e.choosePredicate();
@@ -1058,7 +1058,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         lifeSupport.applyGainLife(gameData, entry.getControllerId(), manaValue,
-                FaceDownVisibility.sourceName(gameData, entry), entry.getCard(), entry.getEntryType());
+                FaceDownVisibility.ref(gameData, entry).renderPublic(), entry.getCard(), entry.getEntryType());
     }
 
     private void gainLifeForGreatestPowerOfGraveyardCards(
@@ -1075,7 +1075,7 @@ public class LookAtTopCardsEffectHandler implements NormalEffectHandlerBean {
                 .orElse(0);
         if (greatestPower > 0) {
             lifeSupport.applyGainLife(gameData, entry.getControllerId(), greatestPower,
-                    FaceDownVisibility.sourceName(gameData, entry), entry.getCard(), entry.getEntryType());
+                    FaceDownVisibility.ref(gameData, entry).renderPublic(), entry.getCard(), entry.getEntryType());
         }
     }
 }

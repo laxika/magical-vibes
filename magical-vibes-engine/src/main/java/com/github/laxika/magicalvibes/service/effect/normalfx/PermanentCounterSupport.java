@@ -890,7 +890,7 @@ public class PermanentCounterSupport {
         Permanent snapshot = new Permanent(permanent);
         triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(VANISHING_SACRIFICE,
                 permanent.getCard(), permanent, controllerId,
-                FaceDownVisibility.publicName(gameData, permanent) + "'s vanishing ability",
+                FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s vanishing ability",
                 ConditionContext.forPermanent(permanent, controllerId),
                 entry -> entry.setSourcePermanentSnapshot(snapshot)));
     }

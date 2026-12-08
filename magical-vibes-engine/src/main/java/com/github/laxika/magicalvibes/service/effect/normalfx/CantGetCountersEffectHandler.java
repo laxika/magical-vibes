@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CantGetCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
@@ -38,27 +39,28 @@ public class CantGetCountersEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var lock = (CantGetCountersEffect) effect;
-        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+        GameText sourceName = GameText.of(FaceDownVisibility.ref(gameData, entry));
         if (lock.permanents() != null) {
             for (Permanent permanent : subjectResolutionService.permanents(gameData, entry, effect, lock.permanents())) {
-                FloatingContinuousEffect floating = FloatingContinuousEffect.onPermanent(sourceName,
+                FloatingContinuousEffect floating = FloatingContinuousEffect.onPermanent(sourceName.renderPublic(),
                         entry.getSourcePermanentId(), entry.getControllerId(), effect, permanent.getId(),
                         lock.duration());
                 if (durationClock.holds(gameData, floating)) {
                     gameData.addFloatingEffect(floating);
-                    gameLogService.append(gameData, GameLog.text(FaceDownVisibility.publicName(gameData, permanent)
-                            + " can't have counters put on it (" + sourceName + ")."));
+                    gameLogService.append(gameData, GameLog.builder().ref(FaceDownVisibility.ref(gameData, permanent))
+                            .text(" can't have counters put on it (").text(sourceName).text(").").build());
                 }
             }
         }
         if (lock.players() != null) {
             for (UUID playerId : subjectResolutionService.players(gameData, entry, effect, lock.players())) {
-                FloatingContinuousEffect floating = FloatingContinuousEffect.onPlayer(sourceName,
+                FloatingContinuousEffect floating = FloatingContinuousEffect.onPlayer(sourceName.renderPublic(),
                         entry.getSourcePermanentId(), entry.getControllerId(), effect, playerId, lock.duration());
                 if (durationClock.holds(gameData, floating)) {
                     gameData.addFloatingEffect(floating);
-                    gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(playerId)
-                            + " can't get counters (" + sourceName + ")."));
+                    gameLogService.append(gameData, GameLog.builder()
+                            .text(gameData.playerIdToName.get(playerId) + " can't get counters (").text(sourceName)
+                            .text(").").build());
                 }
             }
         }

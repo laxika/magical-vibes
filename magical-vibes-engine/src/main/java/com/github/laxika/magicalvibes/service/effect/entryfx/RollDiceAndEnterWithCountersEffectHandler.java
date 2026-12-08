@@ -49,9 +49,9 @@ public class RollDiceAndEnterWithCountersEffectHandler implements EntryReplaceme
             total += result;
         }
 
-        gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(controllerId)
-                + " rolls " + diceCount + " d" + rollEffect.sides() + " for "
-                + FaceDownVisibility.publicName(gameData, enteringPermanent) + ": " + results + "."));
+        gameLogService.append(gameData, GameLog.builder()
+                .text(gameData.playerIdToName.get(controllerId) + " rolls " + diceCount + " d" + rollEffect.sides()
+                + " for ").ref(FaceDownVisibility.ref(gameData, enteringPermanent)).text(": " + results + ".").build());
         ActionEvents.diceRolled(
                 gameData, controllerId, diceCount);
         ActionEvents.dieResults(

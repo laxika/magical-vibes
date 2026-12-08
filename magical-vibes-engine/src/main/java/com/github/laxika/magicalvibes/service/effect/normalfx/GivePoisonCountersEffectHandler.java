@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GivePoisonCountersEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -35,10 +36,10 @@ public class GivePoisonCountersEffectHandler implements NormalEffectHandlerBean 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var e = (GivePoisonCountersEffect) effect;
-        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+        GameText source = GameText.of(FaceDownVisibility.ref(gameData, entry));
         int amount = amountEvaluationService.evaluate(gameData, e.amount(), AmountContext.forStackEntry(entry, null));
         for (UUID playerId : subjectResolutionService.players(gameData, entry, effect, e.player())) {
-            lifeSupport.applyPoisonCounters(gameData, playerId, amount, sourceName, entry.getControllerId());
+            lifeSupport.applyPoisonCounters(gameData, playerId, amount, source, entry.getControllerId());
         }
     }
 }

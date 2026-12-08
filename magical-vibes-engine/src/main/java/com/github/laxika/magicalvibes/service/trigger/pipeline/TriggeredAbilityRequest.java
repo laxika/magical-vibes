@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 
 import java.util.Objects;
@@ -51,7 +50,7 @@ public record TriggeredAbilityRequest(TriggeredAbility ability, Card sourceCard,
         String sourceName = sourceCard.getName();
         if (sourcePermanent != null && sourcePermanent.isFaceDown() && sourceName != null && !sourceName.isEmpty()) {
             // The log and prompts quote the description to players who may not look at the source (CR 708.5).
-            description = description.replace(sourceName, FaceDownVisibility.publicName(sourcePermanent));
+            description = description.replace(sourceName, Permanent.FACE_DOWN_PERMANENT);
         }
     }
 

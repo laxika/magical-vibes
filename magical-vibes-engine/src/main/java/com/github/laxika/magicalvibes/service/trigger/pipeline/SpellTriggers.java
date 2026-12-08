@@ -467,7 +467,8 @@ public class SpellTriggers {
                         .withTreasureManaSpentToActivate(activation.treasureManaSpent());
                 if (!activationTriggers(gameData, perm, ownerId, watching, activation, lifePaid, context)) continue;
                 boolean triggered = triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(
-                        watching.ability(), perm.getCard(), perm, ownerId, FaceDownVisibility.publicName(gameData, perm) + "'s ability",
+                        watching.ability(), perm.getCard(), perm, ownerId,
+                        FaceDownVisibility.ref(gameData, perm).renderPublic() + "'s ability",
                         context, activationRecord(watching, activation, lifePaid)));
                 if (triggered) {
                     gameLogService.append(gameData, GameLog.abilityTriggers(perm.getCard()));
@@ -1056,7 +1057,8 @@ public class SpellTriggers {
         int copiedSpellManaValue = match.gameData().spellManaValueOf(copiedCard, copy.getXValue());
         Card sourceCard = match.permanent().getCard();
         return triggeredAbilityStackService.put(match.gameData(), new TriggeredAbilityRequest(ability, sourceCard,
-                match.permanent(), match.controllerId(), FaceDownVisibility.publicName(match.gameData(), sourceCard) + "'s ability", context, entry -> {
+                match.permanent(), match.controllerId(),
+                FaceDownVisibility.ref(match.gameData(), sourceCard).renderPublic() + "'s ability", context, entry -> {
                     entry.setTargetId(copied.copyingPlayerId());
                     entry.setNonTargeting(true);
                     entry.setTriggeringCardId(copiedCard.getId());

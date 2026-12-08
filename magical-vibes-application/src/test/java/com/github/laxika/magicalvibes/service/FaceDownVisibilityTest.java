@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.ControlPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -141,8 +142,17 @@ class FaceDownVisibilityTest extends BaseCardTest {
 
             assertThat(ref.renderFor(player1.getId())).isEqualTo(spell.getDescription());
             assertThat(ref.renderFor(player2.getId()))
-                    .isEqualTo(FaceDownVisibility.descriptionShownTo(gd, spell, player2.getId()))
+                    .isEqualTo(FaceDownVisibility.descriptionRef(gd, spell).renderPublic())
                     .isEqualTo(StackEntry.FACE_DOWN_SPELL);
+        }
+
+        @Test
+        @DisplayName("An entry with no description is read as its card's name")
+        void entryWithoutDescriptionReadsAsItsCard() {
+            StackEntry entry = new StackEntry(StackEntryType.CREATURE_SPELL, new GrizzlyBears(), player1.getId(),
+                    null, List.of());
+
+            assertThat(FaceDownVisibility.descriptionRef(gd, entry).renderPublic()).isEqualTo("Grizzly Bears");
         }
 
         @Test
@@ -225,6 +235,24 @@ class FaceDownVisibilityTest extends BaseCardTest {
                     .isEqualTo(FaceDownVisibility.exileViewers(gd, raven.getId()));
             assertThat(ref.renderFor(player1.getId())).isEqualTo("Augury Raven");
             assertThat(ref.renderFor(player2.getId())).isEqualTo("a face-down card");
+        }
+
+        @Test
+        @DisplayName("The player controlling the foreteller may look at the foretold card too")
+        void mindControllerMayLookAtForetoldCard() {
+            Card raven = new AuguryRaven();
+            harness.setHand(player1, List.of(raven));
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+            harness.foretell(player1, 0);
+            controlPlayer(player2, player1);
+
+            GameText.ObjectRef ref = FaceDownVisibility.exiledRef(gd, raven.getId());
+
+            assertThat(ref.mayLook()).containsExactlyInAnyOrder(player1.getId(), player2.getId());
+            assertThat(ref.renderFor(player2.getId())).isEqualTo("Augury Raven");
+            assertThat(FaceDownVisibility.mayLookAtExiledCard(gd, raven.getId(), player2.getId())).isTrue();
+            assertThat(FaceDownVisibility.exiledCardIdShownTo(gd, raven.getId(), player2.getId()))
+                    .isEqualTo(raven.getId());
         }
 
         @Test

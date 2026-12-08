@@ -158,7 +158,7 @@ public class DiscardEffectHandler implements NormalEffectHandlerBean {
             for (UUID playerId : targetPlayers) {
                 gameData.discardCausedByOpponent = !playerId.equals(entry.getControllerId());
                 playerInteractionSupport.resolveRandomDiscardCards(
-                        gameData, playerId, FaceDownVisibility.sourceName(gameData, entry), amount);
+                        gameData, playerId, FaceDownVisibility.ref(gameData, entry).renderPublic(), amount);
             }
             return;
         }
@@ -178,7 +178,7 @@ public class DiscardEffectHandler implements NormalEffectHandlerBean {
 
         if (e.random()) {
             playerInteractionSupport.resolveRandomDiscardCards(gameData, playerId,
-                    FaceDownVisibility.sourceName(gameData, entry), amount);
+                    FaceDownVisibility.ref(gameData, entry).renderPublic(), amount);
         } else if (e.filter() != null) {
             playerInteractionSupport.resolveDiscardCards(gameData, playerId, amount,
                     matchingIndices(gameData, entry, e, playerId));
@@ -210,7 +210,7 @@ public class DiscardEffectHandler implements NormalEffectHandlerBean {
         UUID controllerId = entry.getControllerId();
 
         if (e.random()) {
-            String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+            String sourceName = FaceDownVisibility.ref(gameData, entry).renderPublic();
             for (UUID playerId : players) {
                 gameData.discardCausedByOpponent = !playerId.equals(controllerId);
                 playerInteractionSupport.resolveRandomDiscardCards(gameData, playerId, sourceName,

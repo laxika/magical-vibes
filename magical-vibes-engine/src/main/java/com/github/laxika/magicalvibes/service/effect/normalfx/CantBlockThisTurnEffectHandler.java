@@ -85,7 +85,8 @@ public class CantBlockThisTurnEffectHandler implements NormalEffectHandlerBean {
         }
         predicate = lockCounterThresholds(gameData, entry.getControllerId(), predicate);
         String when = when(effect.duration());
-        gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(), FaceDownVisibility.sourceName(gameData, entry),
+        gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
+                FaceDownVisibility.ref(gameData, entry).renderPublic(),
                 entry.getSourcePermanentId(), entry.getControllerId(),
                 new MatchingCreaturesCantBlockMatchingCreaturesEffect(predicate,
                         new PermanentTruePredicate(), "can't block " + when),

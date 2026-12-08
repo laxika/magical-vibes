@@ -2251,7 +2251,7 @@ public class ChoiceHandlerService {
             if (source != null && sourceBecomesProducedColor(source)) {
                 CardColor sourceChosenColor = CardColor.valueOf(chosenColor.name());
                 gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
-                        FaceDownVisibility.publicName(gameData, source), null, ctx.playerId(),
+                        FaceDownVisibility.ref(gameData, source).renderPublic(), null, ctx.playerId(),
                         new BecomeColorsEffect(Set.of(sourceChosenColor)), source.getId(), null, null,
                         Duration.UNTIL_END_OF_TURN, 0));
             }
@@ -2417,7 +2417,7 @@ public class ChoiceHandlerService {
             if (source != null && sourceBecomesProducedColor(source)) {
                 CardColor sourceChosenColor = CardColor.valueOf(chosenColor.name());
                 gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
-                        FaceDownVisibility.publicName(gameData, source), null, ctx.playerId(),
+                        FaceDownVisibility.ref(gameData, source).renderPublic(), null, ctx.playerId(),
                         new BecomeColorsEffect(Set.of(sourceChosenColor)), source.getId(), null, null,
                         Duration.UNTIL_END_OF_TURN, 0));
             }
@@ -2967,9 +2967,9 @@ public class ChoiceHandlerService {
         perm.setChosenCardType(cardType);
         if (battlefieldEntryBatchSupport.completeNativeChoice(gameData, perm)) {
             // One of a batch put onto the battlefield: the batch places it with the others.
-            gameLogService.append(gameData, GameLog.text(player.getUsername() + " chooses "
-                    + cardType.getDisplayName().toLowerCase() + " for "
-                    + FaceDownVisibility.publicName(gameData, perm.getCard()) + "."));
+            gameLogService.append(gameData, GameLog.builder()
+                    .text(player.getUsername() + " chooses " + cardType.getDisplayName().toLowerCase() + " for ")
+                    .ref(FaceDownVisibility.ref(gameData, perm.getCard())).text(".").build());
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
@@ -2979,7 +2979,8 @@ public class ChoiceHandlerService {
         Card enteredCard = perm.getCard();
         String chosenType = cardType.getDisplayName().toLowerCase();
         gameLogService.append(gameData,
-                GameLog.text(player.getUsername() + " chooses " + chosenType + " for " + FaceDownVisibility.publicName(gameData, enteredCard) + "."));
+                GameLog.builder().text(player.getUsername() + " chooses " + chosenType + " for ")
+                .ref(FaceDownVisibility.ref(gameData, enteredCard)).text(".").build());
         gameLogService.append(gameData, GameLog.entersBattlefieldUnder(enteredCard, playerName));
         log.info("Game {} - {} chooses card type {} for {}", gameData.id, player.getUsername(), cardType,
                 ctx.card().getName());
@@ -3007,8 +3008,8 @@ public class ChoiceHandlerService {
 
         String chosenType = cardType.getDisplayName().toLowerCase();
         gameLogService.append(gameData,
-                GameLog.text(player.getUsername() + " chooses " + chosenType + " for "
-                        + FaceDownVisibility.publicName(gameData, ctx.permanent()) + "."));
+                GameLog.builder().text(player.getUsername() + " chooses " + chosenType + " for ")
+                .ref(FaceDownVisibility.ref(gameData, ctx.permanent())).text(".").build());
         if (!gameData.interaction.isAwaitingInput()) {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
         }

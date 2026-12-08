@@ -5067,10 +5067,12 @@ public class GameData {
     /**
      * "This creature gets +{@code power}/+{@code toughness} until end of turn" from {@code permanent}'s own ability,
      * where no resolving stack entry is at hand (a choice's continuation): see
-     * {@link #addPowerToughnessBoost(StackEntry, UUID, int, int)}.
+     * {@link #addPowerToughnessBoost(StackEntry, UUID, int, int)}. {@code sourceName} is what every player is
+     * shown the effect as coming from.
      */
-    public FloatingContinuousEffect addPowerToughnessBoost(Permanent permanent, int power, int toughness) {
-        return addPowerToughnessBoost(permanent.getPublicName(), permanent.getId(), findControllerOf(permanent),
+    public FloatingContinuousEffect addPowerToughnessBoost(String sourceName, Permanent permanent, int power,
+                                                           int toughness) {
+        return addPowerToughnessBoost(sourceName, permanent.getId(), findControllerOf(permanent),
                 permanent.getId(), power, toughness, Duration.UNTIL_END_OF_TURN);
     }
 
@@ -6229,7 +6231,7 @@ public class GameData {
                     .findFirst()
                     .orElse(entry.getSourcePermanentSnapshot());
             if (source != null && source.isFaceDown()) {
-                return source.getPublicName();
+                return Permanent.FACE_DOWN_PERMANENT;
             }
         }
         return entry.getCard() == null ? null : entry.getCard().getName();

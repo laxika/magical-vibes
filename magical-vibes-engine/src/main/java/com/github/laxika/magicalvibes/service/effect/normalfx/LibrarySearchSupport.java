@@ -805,9 +805,9 @@ public class LibrarySearchSupport {
             log.info("Game {} - {} search prevented this turn", gameData.id, playerName);
             return false;
         }
-        String sourceName = FaceDownVisibility.publicName(gameData, restriction.source());
-        gameLogService.append(gameData, GameLog.text(
-                playerName + "'s library search is prevented by " + sourceName + "."));
+        GameText sourceName = GameText.of(FaceDownVisibility.ref(gameData, restriction.source()));
+        gameLogService.append(gameData, GameLog.builder().text(playerName + "'s library search is prevented by ")
+                .text(sourceName).text(".").build());
         log.info("Game {} - {} search prevented by {}", gameData.id, playerName, sourceName);
         return false;
     }

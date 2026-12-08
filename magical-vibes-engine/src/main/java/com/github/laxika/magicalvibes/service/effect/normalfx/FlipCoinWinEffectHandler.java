@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.ChoosesCoinFlipResultsFirst;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -42,16 +43,13 @@ public class FlipCoinWinEffectHandler implements NormalEffectHandlerBean, Choose
         // "That player flips a coin": the triggering spell's controller, as it was cast.
         UUID controllerId = e.triggeringSpellController() && entry.getTriggeringSpellSnapshot() != null
                 ? entry.getTriggeringSpellSnapshot().getControllerId() : entry.getControllerId();
-        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+        GameText sourceName = GameText.of(FaceDownVisibility.ref(gameData, entry));
         CoinFlipService.CoinFlipResult result = coinFlipService.flip(gameData, controllerId);
         boolean wonFlip = result.heads();
 
-        String flipLog = wonFlip
-                ? gameData.playerIdToName.get(controllerId) + " wins the coin flip for " + sourceName
-                        + coinFlipService.replacementDetails(result) + "."
-                : gameData.playerIdToName.get(controllerId) + " loses the coin flip for " + sourceName
-                        + coinFlipService.replacementDetails(result) + ".";
-        gameLogService.append(gameData, GameLog.text(flipLog));
+        gameLogService.append(gameData, GameLog.builder().text(gameData.playerIdToName.get(controllerId)
+                        + (wonFlip ? " wins" : " loses") + " the coin flip for ").text(sourceName)
+                .text(coinFlipService.replacementDetails(result) + ".").build());
 
         // Heads-or-tails flips are neither won nor lost (CR 705.2), so no coin-flip triggers fire, unless Edgar, King of
         // Figaro made it come up heads, which wins it (CR 705.3, its ruling).

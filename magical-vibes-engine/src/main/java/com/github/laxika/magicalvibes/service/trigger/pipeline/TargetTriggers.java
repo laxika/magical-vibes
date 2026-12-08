@@ -542,7 +542,8 @@ public class TargetTriggers {
             extra.stamp(entry);
         };
         boolean triggered = triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability,
-                source.getCard(), source, controllerId, FaceDownVisibility.publicName(gameData, source) + description, context, record)
+                source.getCard(), source, controllerId,
+                FaceDownVisibility.ref(gameData, source).renderPublic() + description, context, record)
                 .withCause(new TriggerCause.BecameTarget(target, targetControllerId)));
         if (triggered) {
             gameLogService.append(gameData, GameLog.cardThen(source.getCard(), "'s triggered ability triggers."));

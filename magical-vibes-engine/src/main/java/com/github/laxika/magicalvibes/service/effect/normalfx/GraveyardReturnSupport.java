@@ -2640,7 +2640,7 @@ public class GraveyardReturnSupport {
      */
     public void applyPermanentGrants(GameData gameData, UUID controllerId, Permanent permanent,
                                      CardColor grantColor, CardSubtype grantSubtype, boolean grantIndestructible) {
-        String cardName = FaceDownVisibility.publicName(gameData, permanent);
+        String cardName = FaceDownVisibility.ref(gameData, permanent).renderPublic();
         if (grantColor != null) {
             gameData.addEffectOnPermanent(cardName, permanent.getId(), controllerId,
                     new GrantColorEffect(grantColor, Subjects.target()), permanent.getId(), Duration.PERMANENT);

@@ -77,7 +77,7 @@ public class GoadTargetCreatureUntilNextTurnEffectHandler implements NormalEffec
                 continue;
             }
             gameData.addFloatingEffect(new FloatingContinuousEffect(
-                    UUID.randomUUID(), FaceDownVisibility.sourceName(gameData, entry),
+                    UUID.randomUUID(), FaceDownVisibility.ref(gameData, entry).renderPublic(),
                     sourceId, entry.getControllerId(),
                     effect, targetId, null, null, duration, 0));
             goadedIds.add(targetId);

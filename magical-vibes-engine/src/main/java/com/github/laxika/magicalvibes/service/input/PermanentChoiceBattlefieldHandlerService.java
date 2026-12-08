@@ -898,7 +898,7 @@ public class PermanentChoiceBattlefieldHandlerService {
 
         UUID controllerId = preventSource.controllerId();
         String playerName = gameData.playerIdToName.get(controllerId);
-        String sourceName = FaceDownVisibility.publicName(gameData, chosenSource);
+        String sourceName = FaceDownVisibility.ref(gameData, chosenSource).renderPublic();
 
         if (preventSource.controllerOnly()) {
             gameData.addShield("", null, controllerId, controllerId,
@@ -943,11 +943,14 @@ public class PermanentChoiceBattlefieldHandlerService {
         gameData.addWaitingDamageSource(permanentId, chosenCard);
 
         Permanent protectedPerm = gameQueryService.findPermanentById(gameData, redirectSource.protectedCreatureId());
-        String protectedName = protectedPerm != null ? FaceDownVisibility.publicName(gameData, protectedPerm) : "target creature";
+        GameText protectedName = protectedPerm != null ? GameText.of(FaceDownVisibility.ref(gameData, protectedPerm))
+                : GameText.plain("target creature");
         Permanent redirectPerm = gameQueryService.findPermanentById(gameData, redirectSource.redirectTargetId());
-        String redirectName = redirectPerm != null ? FaceDownVisibility.publicName(gameData, redirectPerm) : "another creature";
-        gameLogService.append(gameData, GameLog.textCardText("All damage ", chosenCard,
-                " would deal to " + protectedName + " this turn is dealt to " + redirectName + " instead."));
+        GameText redirectName = redirectPerm != null ? GameText.of(FaceDownVisibility.ref(gameData, redirectPerm))
+                : GameText.plain("another creature");
+        gameLogService.append(gameData, GameLog.builder().text("All damage ").card(chosenCard)
+                .text(" would deal to ").text(protectedName).text(" this turn is dealt to ").text(redirectName)
+                .text(" instead.").build());
         log.info("Game {} - {} chose {} as creature damage redirect source", gameData.id,
                 gameData.playerIdToName.get(redirectSource.controllerId()), chosenCard.getName());
 
@@ -969,15 +972,15 @@ public class PermanentChoiceBattlefieldHandlerService {
 
         // Determine target name for logging
         Permanent targetPerm = gameQueryService.findPermanentById(gameData, targetId);
-        String targetName = targetPerm != null
-                ? FaceDownVisibility.publicName(gameData, targetPerm)
-                : gameData.playerIdToName.getOrDefault(targetId, "unknown");
+        GameText targetName = targetPerm != null
+                ? GameText.of(FaceDownVisibility.ref(gameData, targetPerm))
+                : GameText.plain(gameData.playerIdToName.getOrDefault(targetId, "unknown"));
 
         String preventionText = ctx.allDamage()
                 ? "All damage "
                 : "The next " + ctx.amount() + " damage ";
         gameLogService.append(gameData, GameLog.builder().text(preventionText).card(chosenSource)
-                .text(" would deal to " + targetName + " this turn is prevented.").build());
+                .text(" would deal to ").text(targetName).text(" this turn is prevented.").build());
         log.info("Game {} - Chose {} as damage source, preventing {} damage to {}",
                 gameData.id, chosenSource.getName(), ctx.allDamage() ? "all" : "up to " + ctx.amount(), targetName);
 
@@ -1004,7 +1007,7 @@ public class PermanentChoiceBattlefieldHandlerService {
         gameData.addWaitingDamageSource(permanentId, chosenSource);
 
         String playerName = gameData.playerIdToName.get(controllerId);
-        String sourceName = FaceDownVisibility.publicName(gameData, chosenSource);
+        GameText.ObjectRef source = FaceDownVisibility.ref(gameData, chosenSource);
         String rider;
         if (ctx.drawCards() && ctx.damageSourceControllerCard() != null) {
             rider = " and " + ctx.damageSourceControllerCard().getName()
@@ -1022,12 +1025,12 @@ public class PermanentChoiceBattlefieldHandlerService {
         } else {
             rider = ".";
         }
-        String logEntry = "The next time " + sourceName + " would deal damage to " + playerName
-                + " this turn, " + (ctx.preventHalfDamage()
-                ? "half that damage, rounded down, is prevented."
-                : "it is prevented" + rider);
-        gameLogService.append(gameData, GameLog.text(logEntry));
-        log.info("Game {} - {} chose {} as next-damage prevention source", gameData.id, playerName, sourceName);
+        gameLogService.append(gameData, GameLog.builder().text("The next time ").ref(source)
+                .text(" would deal damage to " + playerName + " this turn, " + (ctx.preventHalfDamage()
+                        ? "half that damage, rounded down, is prevented."
+                        : "it is prevented" + rider)).build());
+        log.info("Game {} - {} chose {} as next-damage prevention source", gameData.id, playerName,
+                source.renderPublic());
 
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
@@ -1045,9 +1048,10 @@ public class PermanentChoiceBattlefieldHandlerService {
                         ctx.controllerId(), permanentId));
 
         String playerName = gameData.playerIdToName.get(ctx.controllerId());
-        gameLogService.append(gameData, GameLog.text("The next time " + FaceDownVisibility.publicName(gameData, chosenSource)
-                + " is unblocked and would deal combat damage to " + playerName
-                + " this turn, all but 1 of that damage is prevented."));
+        gameLogService.append(gameData, GameLog.builder().text("The next time ")
+                .ref(FaceDownVisibility.ref(gameData, chosenSource))
+                .text(" is unblocked and would deal combat damage to " + playerName
+                + " this turn, all but 1 of that damage is prevented.").build());
         log.info("Game {} - {} chose {} for Forcefield's combat-damage shield", gameData.id,
                 playerName, chosenSource.getName());
 
@@ -1085,10 +1089,13 @@ public class PermanentChoiceBattlefieldHandlerService {
                 new PlayerSourceNextDamageShield(controllerId, permanentId, true, true, true, false));
 
         String playerName = gameData.playerIdToName.get(controllerId);
-        String sourceName = FaceDownVisibility.publicName(gameData, chosenSource);
-        gameLogService.append(gameData, GameLog.text("The next time " + sourceName + " would deal damage to "
-                + playerName + " and/or creatures they control this turn, it is prevented."));
-        log.info("Game {} - {} chose {} as Shadowbane next-damage prevention source", gameData.id, playerName, sourceName);
+        GameText.ObjectRef source = FaceDownVisibility.ref(gameData, chosenSource);
+        gameLogService.append(gameData, GameLog.builder().text("The next time ").ref(source)
+                .text(" would deal damage to " + playerName
+                + " and/or creatures they control this turn, it is prevented.")
+                .build());
+        log.info("Game {} - {} chose {} as Shadowbane next-damage prevention source", gameData.id, playerName,
+                source.renderPublic());
 
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
@@ -1105,9 +1112,12 @@ public class PermanentChoiceBattlefieldHandlerService {
                         permanentId, ctx.protectedPermanentId()));
 
         Permanent protectedPermanent = gameQueryService.findPermanentById(gameData, ctx.protectedPermanentId());
-        String protectedName = protectedPermanent != null ? FaceDownVisibility.publicName(gameData, protectedPermanent) : "the enchanted creature";
-        gameLogService.append(gameData, GameLog.textCardText("The next time ", chosenSource,
-                " would deal damage to " + protectedName + " this turn, that damage is prevented."));
+        GameText protectedName = protectedPermanent != null
+                ? GameText.of(FaceDownVisibility.ref(gameData, protectedPermanent))
+                : GameText.plain("the enchanted creature");
+        gameLogService.append(gameData, GameLog.builder().text("The next time ").card(chosenSource)
+                .text(" would deal damage to ").text(protectedName).text(" this turn, that damage is prevented.")
+                .build());
         log.info("Game {} - {} chose {} as next-damage-to-permanent prevention source", gameData.id,
                 gameData.playerIdToName.get(ctx.controllerId()), chosenSource.getName());
 
@@ -1127,14 +1137,14 @@ public class PermanentChoiceBattlefieldHandlerService {
                 : new com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield(permanentId))
                 .withRequiredSourceFilter(ctx.requiredSourceFilter()));
 
-        String sourceName = FaceDownVisibility.publicName(gameData, chosenSource);
-        String logEntry = ctx.damageRedSourceController()
-                ? "The next time " + sourceName + " would deal damage to any target this turn, it is prevented."
-                        + " If it is red, Honorable Passage deals that much damage to its controller."
-                : "The next time " + sourceName + " would deal damage to any target this turn, it is prevented.";
-        gameLogService.append(gameData, GameLog.text(logEntry));
+        GameText.ObjectRef source = FaceDownVisibility.ref(gameData, chosenSource);
+        gameLogService.append(gameData, GameLog.builder().text("The next time ").ref(source)
+                .text(" would deal damage to any target this turn, it is prevented."
+                        + (ctx.damageRedSourceController()
+                        ? " If it is red, Honorable Passage deals that much damage to its controller." : ""))
+                .build());
         log.info("Game {} - {} chose {} as next-damage-to-any-target prevention source", gameData.id,
-                gameData.playerIdToName.get(ctx.controllerId()), sourceName);
+                gameData.playerIdToName.get(ctx.controllerId()), source.renderPublic());
 
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
@@ -1695,7 +1705,8 @@ public class PermanentChoiceBattlefieldHandlerService {
             battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, auraControllerId, auraCard, null, false);
             if (auraGraveyardReturn != null) {
                 if (auraGraveyardReturn.grantHaste()) {
-                    gameData.addEffectOnPermanent(FaceDownVisibility.publicName(gameData, auraPerm), auraPerm.getId(), auraControllerId,
+                    gameData.addEffectOnPermanent(FaceDownVisibility.ref(gameData, auraPerm).renderPublic(),
+                            auraPerm.getId(), auraControllerId,
                             new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), auraPerm.getId(), Duration.PERMANENT);
                 }
                 if (auraGraveyardReturn.exileIfLeavesBattlefield()) {

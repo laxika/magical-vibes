@@ -42,7 +42,7 @@ public class PreventDamageToTargetFromChosenSourceEffectHandler implements Norma
         gameData.interaction.setPermanentChoiceContext(
                 new PermanentChoiceContext.PreventDamageToTargetFromSourceChoice(
                         controllerId, e.amount(), targetId, e.allDamage(),
-                        FaceDownVisibility.sourceName(gameData, entry)));
+                        FaceDownVisibility.ref(gameData, entry).renderPublic()));
         String prompt = e.allDamage()
                 ? "Choose a source. Prevent all damage it would deal to the target this turn."
                 : "Choose a source. The next " + e.amount() + " damage it would deal to the target is prevented.";

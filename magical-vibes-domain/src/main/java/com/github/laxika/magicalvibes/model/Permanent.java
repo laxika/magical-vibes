@@ -849,7 +849,13 @@ public class Permanent {
         timesMutated++;
     }
 
-    /** This permanent's name as everybody may read it while it's on the battlefield (CR 708.2, 708.5). */
+    /**
+     * This permanent's name as everybody may read it while it's on the battlefield (CR 708.2, 708.5).
+     *
+     * @deprecated name an object in text with the engine's {@code FaceDownVisibility.ref} and render it where the
+     *     text leaves the engine; nothing calls this any more
+     */
+    @Deprecated(forRemoval = true)
     public String getPublicName() {
         return faceDown ? FACE_DOWN_PERMANENT : displayName(getCard());
     }

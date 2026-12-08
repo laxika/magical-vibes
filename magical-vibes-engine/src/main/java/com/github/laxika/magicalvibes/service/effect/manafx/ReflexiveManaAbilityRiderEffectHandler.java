@@ -38,7 +38,8 @@ public class ReflexiveManaAbilityRiderEffectHandler implements ManaAbilityEffect
                         CardEffect effect, int manaMultiplier, boolean creatureSource) {
         QueueReflexiveAbilityEffect reflexive = (QueueReflexiveAbilityEffect) effect;
         StackEntry ability = TriggeredAbilityStackService.madeAbility(permanent.getCard(), playerId,
-                FaceDownVisibility.publicName(gameData, permanent) + "'s ability", List.of(reflexive.effect()), (UUID) null,
+                FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability", List.of(reflexive.effect()),
+                (UUID) null,
                 permanent.getId());
         ability.setSourcePermanentSnapshot(new Permanent(permanent));
         triggeredAbilityStackService.putMade(gameData, ability);

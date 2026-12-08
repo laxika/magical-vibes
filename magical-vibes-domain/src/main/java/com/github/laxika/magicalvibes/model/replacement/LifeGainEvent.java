@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model.replacement;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -13,7 +14,7 @@ import java.util.UUID;
  *
  * @param playerId        the player gaining life, who orders the effects
  * @param amount          the life to be gained as the event currently stands
- * @param source          the source description carried to the log, or {@code null}
+ * @param source          the source carried to the log, its references rendered per reader, or {@code null}
  * @param sourceCard      the card that caused the gain, carried to the life-gain triggers, or {@code null}
  * @param sourceEntryType the kind of stack entry that caused the gain, or {@code null}
  * @param sourceControllerId the controller of the spell or ability that caused the gain, or {@code null}
@@ -22,7 +23,7 @@ import java.util.UUID;
  * @param drawInstead     {@code true} once a replacement (Nefarious Lich) has turned the gain into drawing
  *                        {@code amount} cards, so no life is gained and no other life-gain replacement applies
  */
-public record LifeGainEvent(UUID playerId, int amount, Set<String> appliedKeys, String source,
+public record LifeGainEvent(UUID playerId, int amount, Set<String> appliedKeys, GameText source,
                             Card sourceCard, StackEntryType sourceEntryType, UUID sourceControllerId,
                             boolean drawInstead, boolean loseInstead) implements ReplacementEvent {
 

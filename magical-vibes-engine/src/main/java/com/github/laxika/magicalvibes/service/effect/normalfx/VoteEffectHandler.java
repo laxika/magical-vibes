@@ -67,7 +67,7 @@ public class VoteEffectHandler implements NormalEffectHandlerBean {
         UUID firstVoterId = first.isEmpty() ? entry.getControllerId() : first.getFirst();
         List<UUID> voters = new ArrayList<>(votingSupport.voterOrder(gameData, firstVoterId));
         voters.removeIf(playerId -> !gameData.playerIds.contains(playerId));
-        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+        String sourceName = FaceDownVisibility.ref(gameData, entry).renderPublic();
         if (vote.candidates() instanceof VoteEffect.Words words) {
             next(gameData, entry, new ChoiceContext.VoteChoice(entry.getControllerId(), voters, List.of(),
                     words.options(), vote.secret(), sourceName));

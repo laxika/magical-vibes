@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfDyingCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -56,7 +57,7 @@ public class BecomeCopyOfDyingCreatureEffectHandler implements NormalEffectHandl
             return;
         }
 
-        String originalName = FaceDownVisibility.publicName(gameData, source);
+        GameText originalName = GameText.of(FaceDownVisibility.ref(gameData, source));
         permanentCopierService.applyCloneCopy(source, dyingCard, null, null, Set.of());
 
         // "except it has this ability" — re-grant the source's own death-copy trigger onto the copy.
@@ -70,7 +71,8 @@ public class BecomeCopyOfDyingCreatureEffectHandler implements NormalEffectHandl
             }
         }
 
-        gameLogService.append(gameData, GameLog.textCardText(originalName + " becomes a copy of " , dyingCard, "."));
+        gameLogService.append(gameData, GameLog.builder().text(originalName).text(" becomes a copy of ").card(dyingCard)
+                .text(".").build());
         log.info("Game {} - {} becomes a copy of {}", gameData.id, originalName, dyingCard.getName());
     }
 }

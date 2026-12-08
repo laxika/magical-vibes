@@ -144,7 +144,7 @@ public class ExileAndReturnTransformedService {
             gameData.stolenCreatures.put(newPerm.getId(), originalCard.getOwnerId());
             creatureControlService.applyControlEffect(gameData, returnControllerId, newPerm,
                     new GainControlOfTargetEffect(Duration.PERMANENT),
-                    Duration.PERMANENT, null, FaceDownVisibility.publicName(gameData, originalCard));
+                    Duration.PERMANENT, null, FaceDownVisibility.ref(gameData, originalCard).renderPublic());
         }
 
         if (gameQueryService.isCreature(gameData, newPerm)) {

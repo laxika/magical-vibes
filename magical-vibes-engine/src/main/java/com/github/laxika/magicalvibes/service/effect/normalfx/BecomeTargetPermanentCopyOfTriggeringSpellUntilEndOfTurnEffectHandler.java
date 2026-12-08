@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.BecomeTargetPermanentCopyOfTriggeringSpellUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -61,14 +62,15 @@ public class BecomeTargetPermanentCopyOfTriggeringSpellUntilEndOfTurnEffectHandl
             return;
         }
 
-        String originalName = FaceDownVisibility.publicName(gameData, target);
+        GameText originalName = GameText.of(FaceDownVisibility.ref(gameData, target));
         Card preCopyCard = PermanentCopierService.preCopyCard(gameData, target);
         permanentCopierService.applyCloneCopy(target, spellCard, null, null, Set.of());
         PermanentCopierService.beginCopy(gameData, entry.getCard().getName(), entry.getSourcePermanentId(), entry.getControllerId(),
                 target, preCopyCard, Duration.UNTIL_END_OF_TURN);
 
         gameLogService.append(gameData,
-                GameLog.text(originalName + " becomes a copy of " + spellCard.getName() + " until end of turn."));
+                GameLog.builder().text(originalName)
+                .text(" becomes a copy of " + spellCard.getName() + " until end of turn.").build());
         log.info("Game {} - {} becomes a copy of {} until end of turn",
                 gameData.id, originalName, spellCard.getName());
     }

@@ -1251,10 +1251,10 @@ public class CombatAttackService {
                 gameData.creaturesThatEnlistedThisCombat.add(attacker.getId());
                 boostPowers.put(attacker.getId(), gameQueryService.getEffectivePower(gameData, supporter));
                 enlistedSupporters.put(attacker.getId(), supporter.getId());
-                gameLogService.append(gameData, GameLog.text(
-                        gameData.playerIdToName.get(context.playerId()) + " taps "
-                                + FaceDownVisibility.publicName(gameData, supporter) + " to enlist "
-                                + FaceDownVisibility.publicName(gameData, attacker) + "."));
+                gameLogService.append(gameData, GameLog.builder()
+                        .text(gameData.playerIdToName.get(context.playerId()) + " taps ")
+                        .ref(FaceDownVisibility.ref(gameData, supporter)).text(" to enlist ")
+                        .ref(FaceDownVisibility.ref(gameData, attacker)).text(".").build());
             }
         }
 
@@ -1292,7 +1292,8 @@ public class CombatAttackService {
             }
             UUID enlistedId = enlistedSupporters.get(boost.getKey());
             if (triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ENLIST_ABILITY,
-                    attacker.getCard(), attacker, playerId, FaceDownVisibility.publicName(gameData, attacker) + "'s enlist trigger",
+                    attacker.getCard(), attacker, playerId,
+                    FaceDownVisibility.ref(gameData, attacker).renderPublic() + "'s enlist trigger",
                     ConditionContext.forPermanent(attacker, playerId), entry -> {
                         entry.setTargetId(attacker.getId());
                         entry.setNonTargeting(true);
@@ -1327,7 +1328,7 @@ public class CombatAttackService {
                                             TriggeredAbility ability, String description,
                                             TriggeredAbilityRequest.TriggerRecord record) {
         return triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability, attacker.getCard(),
-                attacker, playerId, FaceDownVisibility.publicName(gameData, attacker) + description,
+                attacker, playerId, FaceDownVisibility.ref(gameData, attacker).renderPublic() + description,
                 ConditionContext.forPermanent(attacker, playerId), record).causedBySourceAttacking());
     }
 

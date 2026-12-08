@@ -13074,7 +13074,7 @@ public class SpellCastingService {
         // The copy (CR 707.10) is made by Discord's ability as the spell is cast, with Discord as its source: it goes on
         // the stack through the door as an ability an earlier resolution made, choosing nothing.
         StackEntry abilityCopy = TriggeredAbilityStackService.madeAbility(discord.getCard(), casterId,
-                FaceDownVisibility.publicName(gameData, discord) + "'s ability",
+                FaceDownVisibility.ref(gameData, discord).renderPublic() + "'s ability",
                 List.of(new com.github.laxika.magicalvibes.model.effect.DiscordRandomCardCopyEffect()), 0,
                 discord.getId());
         abilityCopy.setNonTargeting(true);

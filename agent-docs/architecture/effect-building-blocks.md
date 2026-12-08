@@ -93,11 +93,14 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 
 **Face-down and hidden information** (CR 406.3, 400.2, 708.2, 708.4, 708.5):
 
-- `FaceDownVisibility` is the one rule for whether a spell, ability or permanent gives away a face-down card: `nameShownTo` /
-  `descriptionShownTo` (per viewer), `publicName` (what every player may read), `sourceName(entry)` (a stack entry's source),
-  `maySee` / `maySeeOnStack`, `mayLookAtExiledCard` (a card exiled face down, CR 406.3). Every prompt, log line, option label
-  and text that names a source or permanent asks it, never `getCard().getName()` (text built from a name is the same for every
-  player; a log card segment names a face-down card only to who may look at it, fixed by `GameLogService.append`).
+- `FaceDownVisibility` is the one rule for whether a spell, ability or permanent gives away a face-down card. Name an object
+  in text with its references: `ref(gameData, permanent | entry | card)`, `exiledRef` (a card exiled face down, CR 406.3),
+  `descriptionRef(entry)`; `maySee` / `maySeeOnStack` / `mayLookAtExiledCard` answer the yes/no questions. Every prompt, log
+  line, option label and text that names a source or permanent uses one, never `getCard().getName()`: a log line puts it in
+  with `GameLog.Builder.ref` / `.text(GameText)` (or a `GameText` source, as `LifeSupport`'s life and player-counter methods
+  take), so the controller's log names their face-down permanent; text every player reads that is stored as a `String`
+  (stack descriptions, floating-effect sources, server `log.info`) is `ref(...).renderPublic()`. The `String`-returning
+  `publicName` / `nameShownTo` / `descriptionShownTo` / `sourceName` are deprecated and unused.
 - `Permanent.displayName(card)`: a nameless card's description for text; the card keeps no name for rules that compare names
   (CR 201.2a).
 - A copy of a permanent reads `PermanentCopierService.cardToCopy` (face-down copiable values while face down: a nameless 2/2,

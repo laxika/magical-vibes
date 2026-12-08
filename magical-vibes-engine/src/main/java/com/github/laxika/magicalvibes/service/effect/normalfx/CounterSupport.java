@@ -164,7 +164,8 @@ public class CounterSupport {
 
         if (isAbility) {
             gameLogService.append(gameData,
-                    GameLog.text(FaceDownVisibility.descriptionShownTo(gameData, target, null) + " is countered."));
+                    GameLog.builder().ref(FaceDownVisibility.descriptionRef(gameData, target)).text(" is countered.")
+                    .build());
         } else {
             gameLogService.append(gameData,
                     GameLog.cardThen(target.getCard(), " is countered."));
@@ -201,7 +202,8 @@ public class CounterSupport {
 
         if (isAbility) {
             gameLogService.append(gameData,
-                    GameLog.text(FaceDownVisibility.descriptionShownTo(gameData, target, null) + " is countered."));
+                    GameLog.builder().ref(FaceDownVisibility.descriptionRef(gameData, target)).text(" is countered.")
+                    .build());
         } else {
             gameLogService.append(gameData,
                     GameLog.cardThen(target.getCard(), " is countered and returned to its owner's hand."));

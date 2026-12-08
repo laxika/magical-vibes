@@ -174,7 +174,7 @@ class FaceDownTokenCopyTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(token.getCard().getName()).isEmpty();
-        assertThat(token.getPublicName()).isEqualTo("a nameless token");
+        assertThat(FaceDownVisibility.ref(gd, token).renderPublic()).isEqualTo("a nameless token");
         assertThat(logLines()).anyMatch(line -> line.contains("a nameless token"))
                 .noneMatch(line -> line.contains("  "));
     }
@@ -197,7 +197,7 @@ class FaceDownTokenCopyTest extends BaseCardTest {
         harness.castInstant(player2, 0, clone.getId());
         harness.passBothPriorities();
 
-        assertThat(clone.getPublicName()).isEqualTo("a nameless permanent");
+        assertThat(FaceDownVisibility.ref(gd, clone).renderPublic()).isEqualTo("a nameless permanent");
         assertThat(logLines()).anyMatch(line -> line.contains("a nameless permanent"))
                 .noneMatch(line -> line.contains("  "));
     }

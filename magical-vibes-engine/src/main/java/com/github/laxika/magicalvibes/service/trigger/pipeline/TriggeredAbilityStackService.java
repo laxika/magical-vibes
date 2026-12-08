@@ -42,6 +42,7 @@ import com.github.laxika.magicalvibes.model.rules.DepartedAttachments;
 import com.github.laxika.magicalvibes.model.rules.PermanentChangeEvent;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.ChapterTrigger;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.PermanentChangeTrigger;
@@ -1390,10 +1391,14 @@ public class TriggeredAbilityStackService extends StackDoor {
             entry.setTargetFilter(targetFilter);
         }
         enqueue(gameData, entry);
-        String targetName = gameData.playerIdToName.containsKey(chosen) ? gameData.playerIdToName.get(chosen)
-                : java.util.Optional.ofNullable(gameQueryService.findPermanentById(gameData, chosen))
-                        .map(permanent -> FaceDownVisibility.publicName(gameData, permanent)).orElse("a permanent");
-        gameLogService.append(gameData, GameLog.cardThen(card, "'s ability randomly targets " + targetName + "."));
+        Permanent targetPermanent = gameData.playerIdToName.containsKey(chosen) ? null
+                : gameQueryService.findPermanentById(gameData, chosen);
+        GameText targetName = gameData.playerIdToName.containsKey(chosen)
+                ? GameText.plain(gameData.playerIdToName.get(chosen))
+                : targetPermanent != null ? GameText.of(FaceDownVisibility.ref(gameData, targetPermanent))
+                : GameText.plain("a permanent");
+        gameLogService.append(gameData, GameLog.builder().card(card).text("'s ability randomly targets ")
+                .text(targetName).text(".").build());
         if (!gameData.stack.isEmpty() && gameData.stack.getLast() == entry) {
             targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData);
             ActionEvents.crimeCommitted(gameData, entry);

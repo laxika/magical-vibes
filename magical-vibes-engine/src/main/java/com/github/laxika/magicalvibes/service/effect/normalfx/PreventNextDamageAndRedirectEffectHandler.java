@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventNextDamageAndRedirectEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -90,27 +91,29 @@ public class PreventNextDamageAndRedirectEffectHandler implements NormalEffectHa
             }
         }
 
-        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
-        String protectedName = protectedCreature != null
-                ? FaceDownVisibility.publicName(gameData, protectedCreature)
-                : gameData.playerIdToName.get(controllerId)
-                        + (shield.andPermanentsYouControl() ? " and/or the permanents they control" : "");
-        gameLogService.append(gameData, GameLog.text(sourceName + " — the next " + amount
-                + " damage that " + (damageSourceIds == null ? "would be dealt" : "the chosen source would deal")
-                + " to " + protectedName + " this turn is prevented. If damage is"
-                + " prevented this way, " + sourceName + " deals that much damage to " + redirectName(gameData,
-                redirectTargetId) + "."));
+        GameText sourceName = GameText.of(FaceDownVisibility.ref(gameData, entry));
+        GameText protectedName = protectedCreature != null
+                ? GameText.of(FaceDownVisibility.ref(gameData, protectedCreature))
+                : GameText.plain(gameData.playerIdToName.get(controllerId)
+                        + (shield.andPermanentsYouControl() ? " and/or the permanents they control" : ""));
+        gameLogService.append(gameData, GameLog.builder().text(sourceName)
+                .text(" — the next " + amount + " damage that "
+                        + (damageSourceIds == null ? "would be dealt" : "the chosen source would deal") + " to ")
+                .text(protectedName).text(" this turn is prevented. If damage is prevented this way, ")
+                .text(sourceName).text(" deals that much damage to ").text(redirectName(gameData, redirectTargetId))
+                .text(".").build());
     }
 
-    private String redirectName(GameData gameData, UUID targetId) {
+    private GameText redirectName(GameData gameData, UUID targetId) {
         if (targetId == null) {
-            return "its target";
+            return GameText.plain("its target");
         }
         String playerName = gameData.playerIdToName.get(targetId);
         if (playerName != null) {
-            return playerName;
+            return GameText.plain(playerName);
         }
         Permanent permanent = gameQueryService.findPermanentById(gameData, targetId);
-        return permanent == null ? "its target" : FaceDownVisibility.publicName(gameData, permanent);
+        return permanent == null ? GameText.plain("its target")
+                : GameText.of(FaceDownVisibility.ref(gameData, permanent));
     }
 }

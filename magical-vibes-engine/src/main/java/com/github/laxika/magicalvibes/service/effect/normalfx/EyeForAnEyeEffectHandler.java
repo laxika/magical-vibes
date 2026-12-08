@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.EyeForAnEyeEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -45,11 +46,13 @@ public class EyeForAnEyeEffectHandler implements NormalEffectHandlerBean {
                     damageSourceChoiceSupport.controllerOf(gameData, sourceId, entry)));
             Permanent permanent = gameQueryService.findPermanentById(gameData, sourceId);
             Card sourceCard = permanent == null ? damageSourceChoiceSupport.sourceCard(gameData, sourceId) : null;
-            String sourceName = permanent != null ? FaceDownVisibility.publicName(gameData, permanent)
-                    : sourceCard != null ? FaceDownVisibility.publicName(gameData, sourceCard) : "the chosen source";
-            gameLogService.append(gameData, GameLog.text("The next time " + sourceName + " would deal damage to "
-                    + gameData.playerIdToName.get(controllerId) + " this turn, that much damage is also dealt to "
-                    + sourceName + "'s controller."));
+            GameText sourceName = permanent != null ? GameText.of(FaceDownVisibility.ref(gameData, permanent))
+                    : sourceCard != null ? GameText.of(FaceDownVisibility.ref(gameData, sourceCard))
+                    : GameText.plain("the chosen source");
+            gameLogService.append(gameData, GameLog.builder().text("The next time ").text(sourceName)
+                    .text(" would deal damage to " + gameData.playerIdToName.get(controllerId)
+                    + " this turn, that much damage is also dealt to ").text(sourceName).text("'s controller.")
+                    .build());
         }
     }
 }

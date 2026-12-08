@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsAndMayCastEffect;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -95,22 +96,23 @@ public class LookAtTopCardsAndMayCastEffectHandler implements NormalEffectHandle
         int looked = Math.min(count, deck.size());
         List<Card> topCards = new ArrayList<>(deck.subList(0, looked));
         String playerName = gameData.playerIdToName.get(controllerId);
-        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+        GameText sourceName = GameText.of(FaceDownVisibility.ref(gameData, entry));
         if (look.reveals()) {
             GameLog.Builder line = GameLog.builder().text(playerName + " reveals ");
             for (int i = 0; i < topCards.size(); i++) {
                 if (i > 0) line.text(", ");
                 line.card(topCards.get(i));
             }
-            gameLogService.append(gameData, line.text(" (" + sourceName + ").").build());
+            gameLogService.append(gameData, line.text(" (").text(sourceName).text(").").build());
             cardRevealService.revealToAllPlayers(gameData, controllerId, GameEventFact.RevealZone.LIBRARY, topCards);
             entry.recordStep(StepKind.REVEAL, StepOutcome.ofObjects(
                     topCards.stream().map(Card::getId).toList(), List.of(controllerId),
                     topCards.stream().map(card -> new MovedCard(card.getId(), card.getId(), Zone.LIBRARY,
                             controllerId)).toList()));
         } else {
-            gameLogService.append(gameData, GameLog.text(playerName + " looks at the top "
-                    + LibraryRevealSupport.pluralCards(looked) + " of their library (" + sourceName + ")."));
+            gameLogService.append(gameData, GameLog.builder()
+                    .text(playerName + " looks at the top " + LibraryRevealSupport.pluralCards(looked)
+                    + " of their library (").text(sourceName).text(").").build());
             cardRevealService.revealToPlayer(gameData, controllerId, GameEventFact.RevealZone.LIBRARY, topCards,
                     controllerId);
         }

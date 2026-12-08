@@ -42,7 +42,8 @@ public class SetCardTypesEffectHandler implements NormalEffectHandlerBean {
                 : new SetCardTypesEffect(set.cardTypes(), Subjects.target(), set.duration());
         for (Permanent target : subjectResolutionService.permanents(gameData, entry, effect, set.subject())) {
             gameData.addFloatingEffect(new FloatingContinuousEffect(
-                    UUID.randomUUID(), FaceDownVisibility.sourceName(gameData, entry), entry.getSourcePermanentId(),
+                    UUID.randomUUID(), FaceDownVisibility.ref(gameData, entry).renderPublic(),
+                    entry.getSourcePermanentId(),
                     entry.getControllerId(), floated, target.getId(), null, null,
                     set.duration(), 0));
         }

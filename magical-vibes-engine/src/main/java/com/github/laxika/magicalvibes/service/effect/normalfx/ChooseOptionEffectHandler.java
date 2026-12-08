@@ -56,7 +56,7 @@ public class ChooseOptionEffectHandler implements NormalEffectHandlerBean {
         entry.recordStep(StepKind.CHOOSE_OPTION, StepOutcome.NONE);
         List<UUID> choosers = chooserOrder(gameData, entry.getControllerId(), choose,
                 subjectResolutionService.players(gameData, entry, effect, choose.choosers()));
-        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+        String sourceName = FaceDownVisibility.ref(gameData, entry).renderPublic();
         List<String> options = choose.counterKindsOn() == null ? choose.options()
                 : counterKinds(gameData, entry, choose);
         if (choose.counterKindsOn() != null) {

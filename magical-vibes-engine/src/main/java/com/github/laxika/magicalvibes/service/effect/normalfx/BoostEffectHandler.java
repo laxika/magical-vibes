@@ -148,7 +148,8 @@ public class BoostEffectHandler implements NormalEffectHandlerBean {
 
     private void applyBoost(GameData gameData, StackEntry entry, Permanent boosted, BoostEffect boost,
                             int powerBoost, int toughnessBoost, boolean logged) {
-        gameData.addPowerToughnessBoost(FaceDownVisibility.sourceName(gameData, entry), entry.getSourcePermanentId(),
+        gameData.addPowerToughnessBoost(FaceDownVisibility.ref(gameData, entry).renderPublic(),
+                entry.getSourcePermanentId(),
                 entry.getControllerId(), boosted.getId(), powerBoost, toughnessBoost, boost.duration());
         if (!boost.keywords().isEmpty()) {
             gameData.addEffectOnPermanent(entry, new GrantKeywordEffect(boost.keywords(), Subjects.target()),

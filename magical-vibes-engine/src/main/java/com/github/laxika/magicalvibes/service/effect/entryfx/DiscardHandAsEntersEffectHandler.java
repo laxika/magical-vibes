@@ -26,6 +26,6 @@ public class DiscardHandAsEntersEffectHandler implements EntryReplacementHandler
     @Override
     public void apply(GameData gameData, UUID controllerId, Permanent enteringPermanent, CardEffect effect) {
         discardHandEffectHandler.discardHand(gameData, controllerId, controllerId,
-                FaceDownVisibility.publicName(gameData, enteringPermanent));
+                FaceDownVisibility.ref(gameData, enteringPermanent).renderPublic());
     }
 }

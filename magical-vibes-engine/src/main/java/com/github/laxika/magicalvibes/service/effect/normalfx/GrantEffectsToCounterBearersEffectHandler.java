@@ -52,7 +52,7 @@ public class GrantEffectsToCounterBearersEffectHandler implements NormalEffectHa
             return;
         }
 
-        String sourceName = entry.getCard() != null ? FaceDownVisibility.sourceName(gameData, entry) : null;
+        String sourceName = entry.getCard() != null ? FaceDownVisibility.ref(gameData, entry).renderPublic() : null;
         UUID controllerId = entry.getControllerId();
         for (CardEffect declaredEffect : rule.effects()) {
             CardEffect grantedEffect = boundPredicate == null

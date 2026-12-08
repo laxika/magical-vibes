@@ -47,7 +47,8 @@ public class CreaturesCantAttackControllerUntilNextTurnEffectHandler implements 
                 // "During their next turn": the duration's "your" is the attacking player's.
                 UUID durationOwnerId = ban.duringAttackersNextTurn() ? attackingPlayerId : entry.getControllerId();
                 gameData.addFloatingEffect(new FloatingContinuousEffect(
-                        UUID.randomUUID(), FaceDownVisibility.sourceName(gameData, entry), entry.getSourcePermanentId(),
+                        UUID.randomUUID(), FaceDownVisibility.ref(gameData, entry).renderPublic(),
+                        entry.getSourcePermanentId(),
                         durationOwnerId,
                         new CreaturesCantAttackControllerUnlessPredicateEffect(
                                 ban.exemption() != null ? ban.exemption()

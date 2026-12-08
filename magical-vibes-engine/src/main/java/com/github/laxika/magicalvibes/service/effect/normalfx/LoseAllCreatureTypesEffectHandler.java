@@ -57,7 +57,7 @@ public class LoseAllCreatureTypesEffectHandler implements NormalEffectHandlerBea
 
     private void applyTypeLoss(GameData gameData, StackEntry entry, CardEffect effect, Permanent target) {
         gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
-                FaceDownVisibility.sourceName(gameData, entry), null, entry.getControllerId(), effect,
+                FaceDownVisibility.ref(gameData, entry).renderPublic(), null, entry.getControllerId(), effect,
                 target.getId(), null, null, Duration.UNTIL_END_OF_TURN, 0));
     }
 }

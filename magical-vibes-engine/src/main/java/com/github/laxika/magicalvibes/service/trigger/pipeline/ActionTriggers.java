@@ -430,7 +430,7 @@ public class ActionTriggers {
                         ConditionContext.forPermanent(permanent, controllerId).withTargetId(losingPlayerId), entry -> {
                             entry.setTargetId(losingPlayerId);
                             entry.setNonTargeting(true);
-                        }, null, FaceDownVisibility.publicName(gameData, card) + "'s triggered ability",
+                        }, null, FaceDownVisibility.ref(gameData, card).renderPublic() + "'s triggered ability",
                         GameLog.cardThen(card, "'s triggered ability goes on the stack ("
                                 + gameData.playerIdToName.get(losingPlayerId) + " loses the game)."));
             }

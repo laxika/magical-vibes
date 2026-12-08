@@ -98,7 +98,7 @@ public class CopyTriggeringSpellEffectHandler implements NormalEffectHandlerBean
             List<CardEffect> offers = new ArrayList<>();
             for (UUID copierId : copierIds) {
                 offers.add(MayEffect.forPlayer(controllerCopy(triggeringSpellEffect, spellSnapshot, copierId),
-                        "Copy " + FaceDownVisibility.nameShownTo(gameData, spellSnapshot, copierId) + "?",
+                        "Copy " + FaceDownVisibility.ref(gameData, spellSnapshot).renderFor(copierId) + "?",
                         copierId));
             }
             entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, offers);

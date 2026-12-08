@@ -51,7 +51,7 @@ public class TargetPlayerGainsControlOfSourceCreatureEffectHandler implements No
 
         boolean controlApplied = creatureControlService.applyControlEffect(gameData, newControllerId, permanent,
                 new GainControlOfTargetEffect(e.duration()),
-                e.duration(), null, FaceDownVisibility.sourceName(gameData, entry));
+                e.duration(), null, FaceDownVisibility.ref(gameData, entry).renderPublic());
 
         if (controlApplied && e.thenEffect() != null) {
             int effectIndex = entry.getResolvingEffectIndex();

@@ -182,12 +182,12 @@ public class PermanentChoiceSpellHandlerService {
                     targetSpell.setTargetCardIds(List.of(permanentId));
                 }
             }
-            String spellName = targetSpell.isCopy()
-                    ? "Copy of " + FaceDownVisibility.nameShownTo(gameData, targetSpell, null)
-                    : FaceDownVisibility.nameShownTo(gameData, targetSpell, null);
-            String targetName = getTargetDisplayName(gameData, permanentId);
-            String logMsg = spellName + " now targets " + targetName + ".";
-            gameLogService.append(gameData, GameLog.text(logMsg));
+            GameText.ObjectRef spell = FaceDownVisibility.ref(gameData, targetSpell);
+            GameText spellName = targetSpell.isCopy() ? GameText.builder().text("Copy of ").ref(spell).build()
+                    : GameText.of(spell);
+            GameText targetName = getTargetDisplayName(gameData, permanentId);
+            gameLogService.append(gameData, GameLog.builder().text(spellName).text(" now targets ").text(targetName)
+                    .text(".").build());
             log.info("Game {} - {} retargeted to {}", gameData.id, spellName, targetName);
 
             // Check becomes-target triggers for the new target (e.g. Livewire Lash). A spell or ability copy
@@ -217,8 +217,8 @@ public class PermanentChoiceSpellHandlerService {
         }
 
         psychicBattleSupport.replaceTarget(targetSpell, retarget.targetIndex(), permanentId);
-        gameLogService.append(gameData, GameLog.text(
-                FaceDownVisibility.nameShownTo(gameData, targetSpell, null) + " now targets " + getTargetDisplayName(gameData, permanentId) + "."));
+        gameLogService.append(gameData, GameLog.builder().ref(FaceDownVisibility.ref(gameData, targetSpell))
+                .text(" now targets ").text(getTargetDisplayName(gameData, permanentId)).text(".").build());
 
         boolean nextChoiceQueued = psychicBattleSupport.queueNextChoice(
                 gameData, retarget.sourceCard(), retarget.controllerId(),
@@ -290,12 +290,13 @@ public class PermanentChoiceSpellHandlerService {
             gameData.recordSpellCast(lct.controllerId(), lct.cardToCast());
             gameData.priorityPassedBy.clear();
 
-            String targetName = isPlayerTarget
-                    ? gameData.playerIdToName.get(permanentId)
+            GameText targetName = isPlayerTarget
+                    ? GameText.plain(gameData.playerIdToName.get(permanentId))
                     : isSpellTarget || target == null ? getTargetDisplayName(gameData, permanentId)
-                    : FaceDownVisibility.publicName(gameData, target);
+                    : GameText.of(FaceDownVisibility.ref(gameData, target));
             
-            gameLogService.append(gameData, GameLog.builder().card(lct.cardToCast()).text(" targets " + targetName + ".").build());
+            gameLogService.append(gameData, GameLog.builder().card(lct.cardToCast()).text(" targets ").text(targetName)
+                    .text(".").build());
             log.info("Game {} - {} cast-from-library targets {}", gameData.id, lct.cardToCast().getName(), targetName);
 
             spellEvents.cast(gameData, lct.cardToCast(), lct.controllerId(),
@@ -498,8 +499,9 @@ public class PermanentChoiceSpellHandlerService {
             gameData.recordSpellCast(ect.controllerId(), ect.cardToCast());
             gameData.priorityPassedBy.clear();
 
-            String targetName = getTargetDisplayName(gameData, permanentId);
-            gameLogService.append(gameData, GameLog.builder().card(ect.cardToCast()).text(" targets " + targetName + " (Knowledge Pool).").build());
+            GameText targetName = getTargetDisplayName(gameData, permanentId);
+            gameLogService.append(gameData, GameLog.builder().card(ect.cardToCast()).text(" targets ").text(targetName)
+                    .text(" (Knowledge Pool).").build());
             log.info("Game {} - {} cast-from-exile targets {}", gameData.id, ect.cardToCast().getName(), targetName);
 
             spellEvents.cast(
@@ -584,7 +586,8 @@ public class PermanentChoiceSpellHandlerService {
                         ect.afterSuccessfulCastEffect(), ect.sourcePermanentId(), ect.xValue(), ect.physicalCard()));
                 playerInputService.beginPermanentChoice(gameData, ect.controllerId(), nextCandidates,
                         "Choose a target for " + card.getName() + ".");
-                gameLogService.append(gameData, GameLog.builder().card(card).text(" targets " + getTargetDisplayName(gameData, permanentId) + " — choosing next target.").build());
+                gameLogService.append(gameData, GameLog.builder().card(card).text(" targets ")
+                        .text(getTargetDisplayName(gameData, permanentId)).text(" — choosing next target.").build());
                 return;
             }
         }
@@ -685,9 +688,14 @@ public class PermanentChoiceSpellHandlerService {
         gameData.recordSpellCast(ect.controllerId(), card);
         gameData.priorityPassedBy.clear();
 
-        List<String> targetNames = chosen.stream().map(id -> getTargetDisplayName(gameData, id)).toList();
-        
-        gameLogService.append(gameData, GameLog.builder().card(card).text(" targets " + String.join(", ", targetNames) + ".").build());
+        GameText.Builder targets = GameText.builder();
+        for (int i = 0; i < chosen.size(); i++) {
+            targets.text(i == 0 ? "" : ", ").append(getTargetDisplayName(gameData, chosen.get(i)));
+        }
+        GameText targetNames = targets.build();
+
+        gameLogService.append(gameData, GameLog.builder().card(card).text(" targets ").text(targetNames).text(".")
+                .build());
         log.info("Game {} - {} multi-target cast-from-exile targets {}", gameData.id, card.getName(), targetNames);
 
         spellEvents.cast(
@@ -801,13 +809,14 @@ public class PermanentChoiceSpellHandlerService {
             }
             gameData.priorityPassedBy.clear();
 
-            String targetName = isPlayerTarget
-                    ? gameData.playerIdToName.get(permanentId)
-                    : isGraveyardTarget ? graveyardTarget.getName()
+            GameText targetName = isPlayerTarget
+                    ? GameText.plain(gameData.playerIdToName.get(permanentId))
+                    : isGraveyardTarget ? GameText.plain(graveyardTarget.getName())
                     : isSpellTarget || target == null ? getTargetDisplayName(gameData, permanentId)
-                    : FaceDownVisibility.publicName(gameData, target);
+                    : GameText.of(FaceDownVisibility.ref(gameData, target));
             
-            gameLogService.append(gameData, GameLog.builder().card(castCharacteristics).text(" targets " + targetName + ".").build());
+            gameLogService.append(gameData, GameLog.builder().card(castCharacteristics).text(" targets ")
+                    .text(targetName).text(".").build());
             log.info("Game {} - {} cast-from-graveyard targets {}", gameData.id, spellCard.getName(), targetName);
 
             spellEvents.cast(gameData, castCharacteristics, gct.controllerId(), false);
@@ -908,12 +917,13 @@ public class PermanentChoiceSpellHandlerService {
             }
             gameData.priorityPassedBy.clear();
 
-            String targetName = isPlayerTarget
-                    ? gameData.playerIdToName.get(permanentId)
-                    : isGraveyardTarget ? graveyardTarget.getName()
+            GameText targetName = isPlayerTarget
+                    ? GameText.plain(gameData.playerIdToName.get(permanentId))
+                    : isGraveyardTarget ? GameText.plain(graveyardTarget.getName())
                     : isSpellTarget || target == null ? getTargetDisplayName(gameData, permanentId)
-                    : FaceDownVisibility.publicName(gameData, target);
-            gameLogService.append(gameData, GameLog.builder().card(hct.cardToCast()).text(" targets " + targetName + ".").build());
+                    : GameText.of(FaceDownVisibility.ref(gameData, target));
+            gameLogService.append(gameData, GameLog.builder().card(hct.cardToCast()).text(" targets ").text(targetName)
+                    .text(".").build());
             log.info("Game {} - {} cast-from-hand targets {}", gameData.id, hct.cardToCast().getName(), targetName);
 
             if (hct.sourceZone() == Zone.COMMAND) {
@@ -1134,26 +1144,27 @@ public class PermanentChoiceSpellHandlerService {
                         gameData, targetId, card.getTargetFilter(), controllerId, null, xValue).isEmpty();
     }
 
-    private String getTargetDisplayName(GameData gameData, UUID targetId) {
+    /** The target {@code targetId} as the log names it: a face-down one only to the players who may look at it. */
+    private GameText getTargetDisplayName(GameData gameData, UUID targetId) {
         String playerName = gameData.playerIdToName.get(targetId);
-        if (playerName != null) return playerName;
+        if (playerName != null) return GameText.plain(playerName);
 
         for (StackEntry se : gameData.stack) {
-            if (se.isIdentifiedBy(targetId)) return FaceDownVisibility.descriptionShownTo(gameData, se, null);
+            if (se.isIdentifiedBy(targetId)) return GameText.of(FaceDownVisibility.descriptionRef(gameData, se));
         }
 
         for (UUID pid : gameData.orderedPlayerIds) {
             List<Permanent> battlefield = gameData.playerBattlefields.get(pid);
             if (battlefield == null) continue;
             for (Permanent p : battlefield) {
-                if (p.getId().equals(targetId)) return FaceDownVisibility.publicName(gameData, p);
+                if (p.getId().equals(targetId)) return GameText.of(FaceDownVisibility.ref(gameData, p));
             }
         }
 
         Card graveyardCard = gameQueryService.findCardInGraveyardById(gameData, targetId);
-        if (graveyardCard != null) return graveyardCard.getName();
+        if (graveyardCard != null) return GameText.plain(graveyardCard.getName());
 
-        return targetId.toString();
+        return GameText.plain(targetId.toString());
     }
 
     /**

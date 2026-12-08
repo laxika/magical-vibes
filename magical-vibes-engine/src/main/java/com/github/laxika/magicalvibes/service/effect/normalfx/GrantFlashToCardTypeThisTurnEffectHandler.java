@@ -31,7 +31,8 @@ public class GrantFlashToCardTypeThisTurnEffectHandler implements NormalEffectHa
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         GrantFlashToCardTypeThisTurnEffect grant = (GrantFlashToCardTypeThisTurnEffect) effect;
-        gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(FaceDownVisibility.sourceName(gameData, entry),
+        gameData.addFloatingEffect(FloatingContinuousEffect.onPlayer(
+                FaceDownVisibility.ref(gameData, entry).renderPublic(),
                 entry.getSourcePermanentId(), entry.getControllerId(), grant, entry.getControllerId(),
                 grant.duration()));
         String typeName = grant.filter() instanceof CardTypePredicate type

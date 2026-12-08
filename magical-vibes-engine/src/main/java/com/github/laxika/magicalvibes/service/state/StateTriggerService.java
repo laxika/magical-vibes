@@ -150,7 +150,8 @@ public class StateTriggerService {
                 int effectIndex = finding.index();
                 StackEntry[] stamped = new StackEntry[1];
                 boolean triggered = triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability,
-                        perm.getCard(), perm, playerId, description(perm), ConditionContext.forPermanent(perm, playerId),
+                        perm.getCard(), perm, playerId, description(gameData, perm),
+                        ConditionContext.forPermanent(perm, playerId),
                         entry -> {
                             if (referencedPermanent != null) {
                                 entry.setTriggeringPermanentId(referencedPermanent.getId());
@@ -168,7 +169,9 @@ public class StateTriggerService {
                 }
                 gameData.stateTriggerOnStack.add(key);
                 parked |= stamped[0] != null && stamped[0].isParkedAtStackDoor();
-                gameLogService.append(gameData, GameLog.text(description(perm) + " triggers."));
+                gameLogService.append(gameData, GameLog.builder()
+                        .ref(FaceDownVisibility.ref(gameData, perm))
+                        .text("'s state-triggered ability triggers.").build());
                 log.info("Game {} - State trigger fires for {} (permanent {})",
                         gameData.id, perm.getCard().getName(), perm.getId());
             }
@@ -234,8 +237,8 @@ public class StateTriggerService {
     }
 
     /** The stack and log description of a permanent's state-triggered ability. */
-    private static String description(Permanent permanent) {
-        return FaceDownVisibility.publicName(permanent) + "'s state-triggered ability";
+    private static String description(GameData gameData, Permanent permanent) {
+        return FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s state-triggered ability";
     }
 
     /**

@@ -1028,7 +1028,7 @@ public class DamagePreventionService {
                 new PermanentAttachedToSourcePermanentPredicate(),
                 new PermanentControlledBySourceControllerPredicate()));
         StackEntry trigger = TriggeredAbilityStackService.madeAbility(creature.getCard(), controllerId,
-                FaceDownVisibility.publicName(gameData, creature) + "'s triggered ability",
+                FaceDownVisibility.ref(gameData, creature).renderPublic() + "'s triggered ability",
                 List.of(new SacrificePermanentsEffect(1, attachedEquipment, Subjects.you())),
                 (UUID) null, creature.getId());
         trigger.setNonTargeting(true);
@@ -1095,13 +1095,13 @@ public class DamagePreventionService {
             creatureControlServiceProvider.getObject().applyControlEffect(
                     gameData, opponents.getFirst(), permanent,
                     new GainControlOfTargetEffect(Duration.PERMANENT),
-                    Duration.PERMANENT, null, FaceDownVisibility.publicName(gameData, permanent));
+                    Duration.PERMANENT, null, FaceDownVisibility.ref(gameData, permanent).renderPublic());
             return;
         }
 
         gameData.interaction.setPermanentChoiceContext(
                 new PermanentChoiceContext.ChooseOpponentGainsControlOfSource(
-                        permanent.getId(), FaceDownVisibility.publicName(gameData, permanent)));
+                        permanent.getId(), FaceDownVisibility.ref(gameData, permanent).renderPublic()));
         playerInputServiceProvider.getObject().beginAnyTargetChoice(
                 gameData, currentControllerId, List.of(), opponents,
                 GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
@@ -1193,7 +1193,7 @@ public class DamagePreventionService {
         // A delayed triggered ability of the permanent whose static ability prevented the damage (CR 603.7f): its
         // target is chosen as it goes on the stack (CR 603.3d), "that much" is the damage prevented.
         StackEntry trigger = TriggeredAbilityStackService.madeAbility(permanent.getCard(), controllerId,
-                FaceDownVisibility.publicName(gameData, permanent) + "'s ability",
+                FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability",
                 List.of(DealDamageEffect.toAnyTarget(new EventValue())), (UUID) null, permanent.getId());
         trigger.setEventValue(damageAmount);
         trigger.setSourcePermanentSnapshot(new Permanent(permanent));
@@ -1377,7 +1377,7 @@ public class DamagePreventionService {
         UUID controllerId = controllerOf(gameData, source);
         for (UUID playerId : gameData.orderedPlayerIds) {
             lifeSupport.givePlayerCounters(gameData, playerId, PlayerCounterType.RAD, amount,
-                    FaceDownVisibility.publicName(gameData, source), controllerId);
+                    GameText.of(FaceDownVisibility.ref(gameData, source)), controllerId);
         }
     }
 

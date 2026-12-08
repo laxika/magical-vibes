@@ -45,8 +45,8 @@ public class TargetPlayerLosesAllUnspentManaEffectHandler implements NormalEffec
             manaPool.clearPersistentMana();
             if (hadMana) {
                 String playerName = gameData.playerIdToName.get(playerId);
-                gameLogService.append(gameData, GameLog.text(playerName + " loses all unspent mana ("
-                        + FaceDownVisibility.sourceName(gameData, entry) + ")."));
+                gameLogService.append(gameData, GameLog.builder().text(playerName + " loses all unspent mana (")
+                        .ref(FaceDownVisibility.ref(gameData, entry)).text(").").build());
                 log.info("Game {} - {} loses all unspent mana", gameData.id, playerName);
             }
         }

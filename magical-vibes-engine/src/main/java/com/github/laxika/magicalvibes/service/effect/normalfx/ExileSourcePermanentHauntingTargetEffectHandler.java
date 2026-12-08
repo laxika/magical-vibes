@@ -77,7 +77,8 @@ public class ExileSourcePermanentHauntingTargetEffectHandler implements NormalEf
         gameData.hauntingCardToPermanentId.put(sourceCard.getId(), target.getId());
         gameData.addExileReturnOnPermanentLeave(target.getId(), new PendingExileReturn(sourceCard, ownerId));
         gameLogService.append(gameData,
-                GameLog.cardThen(sourceCard, " is exiled haunting " + FaceDownVisibility.publicName(gameData, target) + "."));
+                GameLog.builder().card(sourceCard).text(" is exiled haunting ")
+                .ref(FaceDownVisibility.ref(gameData, target)).text(".").build());
     }
 
     private UUID targetId(StackEntry entry, CardEffect effect) {

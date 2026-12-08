@@ -245,7 +245,7 @@ public class GameViewProjectionFactory {
                     ? stackEntryViewFactory.createFaceDownSpell(entry, granted)
                     : stackEntryViewFactory.createFaceDownAbility(entry,
                             FaceDownVisibility.faceDownSource(gameData, entry),
-                            FaceDownVisibility.descriptionShownTo(gameData, entry, null));
+                            FaceDownVisibility.descriptionRef(gameData, entry).renderPublic());
         }).toList();
     }
 

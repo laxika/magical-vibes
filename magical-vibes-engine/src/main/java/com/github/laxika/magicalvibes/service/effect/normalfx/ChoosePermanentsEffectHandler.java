@@ -612,7 +612,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         made.forEach(choice -> byChooser.computeIfAbsent(choice.chooserId(), id -> new ArrayList<>()).add(choice));
         List<StepOutcome.Choice> paid = new ArrayList<>();
         Map<UUID, Integer> notPaidFor = new LinkedHashMap<>(askedAbout);
-        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+        GameText sourceName = GameText.of(FaceDownVisibility.ref(gameData, entry));
         byChooser.forEach((payerId, theirs) -> {
             int times = theirs.size();
             String payerName = gameData.playerIdToName.get(payerId);
@@ -623,15 +623,16 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                     new ResolutionCostPaymentService.Payment(entry.getCard(), entry.getControllerId(), null, entry))
                     : ResolutionCostPaymentService.Outcome.NOT_PAID;
             if (outcome == ResolutionCostPaymentService.Outcome.NOT_PAID) {
-                gameLogService.append(gameData, GameLog.text(payerName + " can't pay for what they chose ("
-                        + sourceName + ")."));
+                gameLogService.append(gameData, GameLog.builder().text(payerName + " can't pay for what they chose (")
+                        .text(sourceName).text(").").build());
                 return;
             }
             paid.addAll(theirs);
             notPaidFor.computeIfPresent(payerId, (id, asked) -> Math.max(0, asked - times));
-            gameLogService.append(gameData, GameLog.text(payerName + " pays "
-                    + (paidFor.mana() ? ((PayManaCost) ransom).manaCost() : ((PayLifeCost) ransom).fixedAmount() + " life")
-                    + " (" + sourceName + ")."));
+            gameLogService.append(gameData, GameLog.builder()
+                    .text(payerName + " pays "
+                    + (paidFor.mana() ? ((PayManaCost) ransom).manaCost()
+                    : ((PayLifeCost) ransom).fixedAmount() + " life") + " (").text(sourceName).text(").").build());
         });
         record(gameData, entry, choose, present(gameData, paid.stream().map(StepOutcome.Choice::objectId).toList()),
                 choose.oneForEach() == null ? List.of() : paid);

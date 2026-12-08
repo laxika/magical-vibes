@@ -623,7 +623,8 @@ public class BattlefieldPlacementService {
                         new DelayedPermanentAction(permanent.getId(), DelayedPermanentActionKind.SACRIFICE_AT_END_STEP),
                         ActivePlayer.ANY);
             } else {
-                gameData.grantAbilityToPermanent(FaceDownVisibility.publicName(gameData, permanent), permanent.getId(), controllerId,
+                gameData.grantAbilityToPermanent(FaceDownVisibility.ref(gameData, permanent).renderPublic(),
+                        permanent.getId(), controllerId,
                         new TriggeredAbility(Triggers.endStep(ActivePlayer.ANY), new SacrificeSelfEffect()),
                         permanent.getId(), Duration.PERMANENT);
             }
@@ -1261,12 +1262,12 @@ public class BattlefieldPlacementService {
         }
         if (colors != null) {
             gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
-                    FaceDownVisibility.publicName(gameData, permanent), null, controllerId,
+                    FaceDownVisibility.ref(gameData, permanent).renderPublic(), null, controllerId,
                     new BecomeColorsEffect(colors), permanent.getId(), null, null, Duration.PERMANENT, 0));
         }
         if (temporaryColors != null) {
             gameData.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(),
-                    FaceDownVisibility.publicName(gameData, permanent), null, controllerId,
+                    FaceDownVisibility.ref(gameData, permanent).renderPublic(), null, controllerId,
                     new BecomeColorsEffect(temporaryColors), permanent.getId(), null, null,
                     Duration.UNTIL_END_OF_TURN, 0));
         }
@@ -1569,7 +1570,8 @@ public class BattlefieldPlacementService {
      * (CR 613.7b) that applies in the layered pass.
      */
     private void grantOnEntry(GameData gameData, UUID controllerId, Permanent permanent, CardEffect effect) {
-        gameData.addEffectOnPermanent(FaceDownVisibility.publicName(gameData, permanent), permanent.getId(), controllerId, effect,
+        gameData.addEffectOnPermanent(FaceDownVisibility.ref(gameData, permanent).renderPublic(), permanent.getId(),
+                controllerId, effect,
                 permanent.getId(), Duration.PERMANENT);
     }
 
@@ -1905,7 +1907,8 @@ public class BattlefieldPlacementService {
     private void createLandCasualtyCopy(GameData gameData, UUID controllerId, Permanent permanent) {
         CreateTokenCopyOfTargetPermanentEffect copyEffect = CreateTokenCopyOfTargetPermanentEffect.sourceCopy();
         StackEntry copyEntry = StackEntry.carrier(permanent.getCard(), controllerId,
-                FaceDownVisibility.publicName(gameData, permanent) + "'s land casualty", new ArrayList<>(List.of(copyEffect)), null,
+                FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s land casualty",
+                new ArrayList<>(List.of(copyEffect)), null,
                 permanent.getId());
         effectResolutionService.resolveNestedInCurrentResolution(gameData, copyEntry);
     }
@@ -2370,7 +2373,9 @@ public class BattlefieldPlacementService {
             if (gameData.spellsGrantedPermanentHasteOnEntry.remove(permanent.getCard().getId())) {
                 grantOnEntry(gameData, controllerId, permanent, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()));
             } else {
-                gameData.addEffectOnPermanent(FaceDownVisibility.publicName(gameData, permanent), null, controllerId, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), permanent.getId(), Duration.UNTIL_END_OF_TURN);
+                gameData.addEffectOnPermanent(FaceDownVisibility.ref(gameData, permanent).renderPublic(), null,
+                        controllerId, new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), permanent.getId(),
+                        Duration.UNTIL_END_OF_TURN);
             }
             log.info("Game {} - {} enters with haste (paid for with haste-granting mana)",
                     gameData.id, permanent.getCard().getName());
