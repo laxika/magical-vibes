@@ -2757,7 +2757,7 @@ public class GameService {
 
     /**
      * {@code answer} naming each card exiled face down by its card id where it names it by the hidden id its prompt
-     * sent (CR 400.7, 406.3; see {@code InteractionPromptProjectionRegistry.project}).
+     * sent (CR 400.7, 406.3; see {@link FaceDownVisibility#exiledCardIdShownTo}).
      */
     private static InteractionAnswer withHiddenExileIdsResolved(GameData gameData, InteractionAnswer answer) {
         return switch (answer) {
