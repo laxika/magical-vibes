@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Player;
@@ -40,7 +41,7 @@ public class TradeSecretsRepeatEffectHandler
 
         gameData.rerunCurrentEffectAfterInteraction = false;
         gameData.queueMayAbilityForPlayer(
-                entry.getCard(),
+                FaceDownVisibility.ref(gameData, entry),
                 entry.getControllerId(),
                 new MayEffect(new TradeSecretsRepeatEffect(), "Repeat this process?"),
                 null,

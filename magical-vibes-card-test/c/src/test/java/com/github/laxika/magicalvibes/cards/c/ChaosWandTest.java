@@ -34,7 +34,7 @@ class ChaosWandTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(offer).isNotNull();
         assertThat(offer.playerId()).isEqualTo(player1.getId());
-        assertThat(offer.description()).contains("Divination");
+        assertThat(offer.description().renderPublic()).contains("Divination");
         assertThat(gd.playerDecks.get(player2.getId()))
                 .extracting(Card::getName).containsExactly("Colossal Dreadmaw");
     }

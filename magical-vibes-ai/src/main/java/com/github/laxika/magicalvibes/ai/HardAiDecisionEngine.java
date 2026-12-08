@@ -3367,7 +3367,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             if (!cost.canPay(virtualPool, 0)) {
                 // Can't afford it — decline
                 log.info("AI (Hard): Declining may ability '{}' (can't afford mana cost {}) in game {}",
-                        pending.description(), pending.manaCost(), gameId);
+                        pending.description().renderPublic(), pending.manaCost(), gameId);
                 send(() -> gameActions.answerInteraction(
                         new InteractionAnswer.MayAbilityChosen(false)));
                 return;
@@ -3387,7 +3387,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         }
         boolean finalAccept = accept;
         log.info("AI (Hard): {} may ability '{}' (value={}) in game {}",
-                accept ? "Accepting" : "Declining", pending.description(),
+                accept ? "Accepting" : "Declining", pending.description().renderPublic(),
                 String.format("%.1f", value), gameId);
         send(() -> gameActions.answerInteraction(
                 new InteractionAnswer.MayAbilityChosen(finalAccept)));

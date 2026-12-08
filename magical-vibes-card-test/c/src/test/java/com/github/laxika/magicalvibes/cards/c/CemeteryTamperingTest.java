@@ -179,7 +179,7 @@ class CemeteryTamperingTest extends BaseCardTest {
 
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(topCard);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(20);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
                 .doesNotContainIgnoringCase("mill");
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();

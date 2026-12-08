@@ -403,7 +403,7 @@ class LilianaOfTheVeilTest extends BaseCardTest {
         harness.handleMultiplePermanentsChosen(player1, List.of(hidden.getId()));
 
         GameData gd = harness.getGameData();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
                 .contains("Fortress Crab")
                 .doesNotContain("Walking Corpse");
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))

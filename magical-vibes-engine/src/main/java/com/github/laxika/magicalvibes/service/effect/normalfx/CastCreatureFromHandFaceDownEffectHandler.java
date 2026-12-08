@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCreatureFromHandFaceDownEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -50,7 +52,11 @@ public class CastCreatureFromHandFaceDownEffectHandler implements NormalEffectHa
                     card,
                     entry.getControllerId(),
                     List.of(new CastCreatureFromHandFaceDownEffect(manaSpent, offerGroupId)),
-                    "Cast " + card.getName() + " face down without paying its mana cost?"
+                    GameText.builder()
+                            .text("Cast ")
+                            .ref(FaceDownVisibility.ref(gameData, card))
+                            .text(" face down without paying its mana cost?")
+                            .build()
             ));
         }
     }

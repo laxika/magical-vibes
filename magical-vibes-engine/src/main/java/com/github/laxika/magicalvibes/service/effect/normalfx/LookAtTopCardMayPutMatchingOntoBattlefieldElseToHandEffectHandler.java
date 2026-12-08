@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardMayPutMatchingOntoBattlefieldElseToHandEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.List;
@@ -57,7 +59,12 @@ public class LookAtTopCardMayPutMatchingOntoBattlefieldElseToHandEffectHandler
                     entry.getCard(),
                     controllerId,
                     List.of(typed),
-                    sourceName + " — Put " + topCard.getName() + " onto the battlefield?"
+                    GameText.builder()
+                            .ref(FaceDownVisibility.ref(gameData, entry))
+                            .text(" — Put ")
+                            .ref(FaceDownVisibility.ref(gameData, topCard))
+                            .text(" onto the battlefield?")
+                            .build()
             ));
             return;
         }

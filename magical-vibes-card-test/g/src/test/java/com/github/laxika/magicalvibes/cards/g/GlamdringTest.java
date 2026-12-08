@@ -51,7 +51,7 @@ class GlamdringTest extends BaseCardTest {
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.description()).contains("Shock").doesNotContain("Counsel of the Soratami");
+        assertThat(choice.description().renderPublic()).contains("Shock").doesNotContain("Counsel of the Soratami");
 
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player2.getId());
@@ -138,7 +138,7 @@ class GlamdringTest extends BaseCardTest {
 
         harness.assertLife(player2, 17);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)
-                .description()).contains("Counsel of the Soratami");
+                .description().renderPublic()).contains("Counsel of the Soratami");
 
         harness.handleMayAbilityChosen(player1, true);
 
@@ -204,7 +204,7 @@ class GlamdringTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)
-                .description()).contains("Shock");
+                .description().renderPublic()).contains("Shock");
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player2.getId());
 

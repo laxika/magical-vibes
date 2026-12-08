@@ -100,7 +100,7 @@ class ArcboundShikariTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
         String description = gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)
-                .description();
+                .description().renderPublic();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);

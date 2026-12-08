@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.GameLog;
 
@@ -134,7 +135,7 @@ class EndTurnEffectHandlerTest {
             void clearsPendingMayAbilities() {
                 Card sourceCard = createCard("Soul Warden", CardType.CREATURE);
                 gd.pendingMayAbilities.add(new com.github.laxika.magicalvibes.model.PendingMayAbility(
-                        sourceCard, player1Id, List.of(), "test"));
+                        sourceCard, player1Id, List.of(), GameText.plain("test")));
 
                 Card card = createCard("Time Stop", CardType.INSTANT);
                 StackEntry entry = createUntargetedEntry(card, player1Id, List.of(new EndTurnEffect()));

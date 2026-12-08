@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.turn;
 
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
@@ -777,7 +778,7 @@ class AutoPassServiceTest {
             // After resolution, add a pending may ability and keep stack non-empty
             org.mockito.Mockito.doAnswer(inv -> {
                 gd.pendingMayAbilities.add(
-                        new PendingMayAbility(new Card(), player1Id, List.of(), "May draw a card"));
+                        new PendingMayAbility(new Card(), player1Id, List.of(), GameText.plain("May draw a card")));
                 return null;
             }).when(stackResolutionService).resolveTopOfStack(gd);
 

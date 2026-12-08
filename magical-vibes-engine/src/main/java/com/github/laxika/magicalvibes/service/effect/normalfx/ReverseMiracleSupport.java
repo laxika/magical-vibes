@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.PendingReverseMiracleSearch;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.ReverseMiracleCast;
 import com.github.laxika.magicalvibes.model.effect.MayCastForReverseMiracleCostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
@@ -59,8 +61,11 @@ public class ReverseMiracleSupport {
                 bottomCard,
                 playerId,
                 List.of(new MayCastForReverseMiracleCostEffect()),
-                "Cast " + bottomCard.getName() + " for its reverse miracle cost ("
-                        + reverseMiracle.manaCostString() + ")?",
+                GameText.builder()
+                        .text("Cast ")
+                        .ref(FaceDownVisibility.ref(gameData, bottomCard))
+                        .text(" for its reverse miracle cost (" + reverseMiracle.manaCostString() + ")?")
+                        .build(),
                 null,
                 reverseMiracle.manaCostString()
         ));

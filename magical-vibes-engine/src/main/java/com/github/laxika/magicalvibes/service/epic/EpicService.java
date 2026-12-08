@@ -17,8 +17,10 @@ import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
 import com.github.laxika.magicalvibes.model.effect.EpicUpkeepCopyEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport;
 import java.util.ArrayList;
@@ -75,7 +77,11 @@ public class EpicService {
                         copyCard,
                         controllerId,
                         List.of(new CopySpellEffect()),
-                        "Choose new targets for the copy of " + copyCard.getName() + "?",
+                        GameText.builder()
+                                .text("Choose new targets for the copy of ")
+                                .ref(FaceDownVisibility.ref(gameData, copyCard))
+                                .text("?")
+                                .build(),
                         copyCard.getId()));
         gameLogService.append(gameData, GameLog.textCardText("A copy of ", copyCard, " is put onto the stack by Epic."));
         log.info("Game {} - {} Epic copy pushed onto the stack", gameData.id, copyCard.getName());

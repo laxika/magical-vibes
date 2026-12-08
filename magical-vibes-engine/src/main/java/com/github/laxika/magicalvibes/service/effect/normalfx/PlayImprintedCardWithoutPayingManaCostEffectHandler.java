@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayImprintedCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import java.util.ArrayList;
 import java.util.List;
@@ -58,7 +60,11 @@ public class PlayImprintedCardWithoutPayingManaCostEffectHandler implements Norm
         }
 
         for (Card exiledCard : exiledCards.reversed()) {
-            String prompt = "Play " + exiledCard.getName() + " without paying its mana cost?";
+            GameText prompt = GameText.builder()
+                    .text("Play ")
+                    .ref(FaceDownVisibility.ref(gameData, exiledCard))
+                    .text(" without paying its mana cost?")
+                    .build();
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                     exiledCard,
                     controllerId,

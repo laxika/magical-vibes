@@ -76,7 +76,7 @@ class DeceiverOfFormTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         PendingInteraction.MayAbilityChoice choice = gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
-        assertThat(choice.description()).contains("bottom of your library");
+        assertThat(choice.description().renderPublic()).contains("bottom of your library");
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gqs.getEffectivePower(gd, ownBears)).isEqualTo(2);

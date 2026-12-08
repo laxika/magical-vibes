@@ -148,7 +148,7 @@ class ArcboundStingerTest extends BaseCardTest {
 
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
-        assertThat(choice.description()).contains("+1/+1").doesNotContain("-1/-1");
+        assertThat(choice.description().renderPublic()).contains("+1/+1").doesNotContain("-1/-1");
         harness.handleMayAbilityChosen(player1, false);
     }
 

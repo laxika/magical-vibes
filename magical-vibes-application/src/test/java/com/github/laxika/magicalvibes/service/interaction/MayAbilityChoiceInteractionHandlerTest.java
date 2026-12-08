@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessage;
 import com.github.laxika.magicalvibes.service.input.MayAbilityHandlerService;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,7 +54,7 @@ class MayAbilityChoiceInteractionHandlerTest {
     }
 
     private PendingInteraction.MayAbilityChoice choice() {
-        return new PendingInteraction.MayAbilityChoice(PLAYER1_ID, "You may draw a card", null);
+        return new PendingInteraction.MayAbilityChoice(PLAYER1_ID, GameText.plain("You may draw a card"), null);
     }
 
     @Nested
@@ -84,7 +85,7 @@ class MayAbilityChoiceInteractionHandlerTest {
             InteractionPromptMessage msg = projectionSupport.begin(
                     gd,
                     new PendingInteraction.MayAbilityChoice(
-                            PLAYER1_ID, "You may pay {2}", "{2}"));
+                            PLAYER1_ID, GameText.plain("You may pay {2}"), "{2}"));
             assertThat(msg.canPay()).isFalse();
             assertThat(msg.manaCost()).isEqualTo("{2}");
         }

@@ -184,7 +184,7 @@ class PossibilityStormTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getCardsExiledByPermanent(stormId)).hasSize(3);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
                 .contains("Grizzly Bears");
     }
 
@@ -217,7 +217,7 @@ class PossibilityStormTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
                 .contains("Mind Stone");
         assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getName)
                 .containsExactly("Grizzly Bears");

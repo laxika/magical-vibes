@@ -29,7 +29,7 @@ class EmberwildeDjinnTest extends BaseCardTest {
 
         harness.passBothPriorities();
         // The alternatives are asked one at a time in Oracle order, the mana first.
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
                 .contains("{R}{R}");
         harness.handleMayAbilityChosen(player2, true);
 
@@ -132,10 +132,10 @@ class EmberwildeDjinnTest extends BaseCardTest {
 
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
                 .contains("{R}{R}");
         harness.handleMayAbilityChosen(player2, false);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
                 .contains("2 life");
         harness.handleMayAbilityChosen(player2, true);
 

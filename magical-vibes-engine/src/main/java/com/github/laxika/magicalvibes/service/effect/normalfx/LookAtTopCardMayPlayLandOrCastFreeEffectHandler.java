@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardMayPlayLandOrCastFreeEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -76,7 +78,12 @@ public class LookAtTopCardMayPlayLandOrCastFreeEffectHandler implements NormalEf
                 topCard,
                 controllerId,
                 List.of(lookEffect),
-                sourceName + " — " + action + topCard.getName() + " from the top of your library?"
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" — " + action)
+                        .ref(FaceDownVisibility.ref(gameData, topCard))
+                        .text(" from the top of your library?")
+                        .build()
         ));
         log.info("Game {} - {} offers {} for a top-card play or free cast",
                 gameData.id, playerName, topCard.getName());

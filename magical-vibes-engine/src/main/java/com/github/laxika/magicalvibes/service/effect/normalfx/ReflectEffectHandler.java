@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -50,8 +52,11 @@ public class ReflectEffectHandler implements NormalEffectHandlerBean {
                 sourceCard,
                 opponentId,
                 List.of(effect),
-                "Pay " + effect.manaCost() + " to create a token copy of "
-                        + sourceCard.getName() + "?",
+                GameText.builder()
+                        .text("Pay " + effect.manaCost() + " to create a token copy of ")
+                        .ref(FaceDownVisibility.ref(gameData, sourceCard))
+                        .text("?")
+                        .build(),
                 null,
                 effect.manaCost(),
                 effect.sourcePermanentId()));

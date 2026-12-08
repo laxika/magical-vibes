@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.WhammyBurnContinuationEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -69,8 +71,11 @@ public class WhammyBurnSupport {
                 sourceCard,
                 controllerId,
                 List.of(new WhammyBurnContinuationEffect(remainingCards, newRevealedCount)),
-                sourceCard.getName() + " - " + revealed.getDisplayName()
-                        + " revealed. Reveal another card from your whammy deck?",
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, sourceCard))
+                        .text(" - " + revealed.getDisplayName()
+                                + " revealed. Reveal another card from your whammy deck?")
+                        .build(),
                 targetId));
     }
 

@@ -13,6 +13,8 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardMayRevealMatchingToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardMayRevealMatchingToHandEffect.OtherwiseDestination;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardMayRevealMatchingToHandEffect.Stage;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LookAtTopCardMayRevealMatchingToHandEffectHandler;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
@@ -141,14 +143,18 @@ public class LookAtTopCardMayRevealMatchingToHandHandler implements MayEffectHan
                         ability.sourceCard(),
                         controllerId,
                         List.of(effect.withStage(Stage.MAY_GRAVEYARD)),
-                        ability.sourceCard().getName() + " — Put " + topCard.getName()
-                                + " into your graveyard?"
+                        GameText.builder()
+                                .ref(FaceDownVisibility.ref(gameData, ability.sourceCard()))
+                                .text(" — Put ")
+                                .ref(FaceDownVisibility.ref(gameData, topCard))
+                                .text(" into your graveyard?")
+                                .build()
                 ));
                 log.info("Game {} - {} declines hand; may put {} to graveyard",
                         gameData.id, player.getUsername(), topCard.getName());
             }
             case MAY_BOTTOM -> gameData.pendingMayAbilities.addFirst(LookAtTopCardMayRevealMatchingToHandEffectHandler
-                    .mayBottom(ability.sourceCard(), controllerId, effect, deck.getFirst()));
+                    .mayBottom(gameData, ability.sourceCard(), controllerId, effect, deck.getFirst()));
             case TOP -> {
                 gameLogService.append(gameData, GameLog.text(
                         player.getUsername() + " leaves the card on top of their library."));

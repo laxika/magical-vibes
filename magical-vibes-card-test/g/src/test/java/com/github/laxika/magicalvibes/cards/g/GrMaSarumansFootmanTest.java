@@ -47,7 +47,7 @@ class GrMaSarumansFootmanTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(offer).isNotNull();
         assertThat(offer.playerId()).isEqualTo(player1.getId());
-        assertThat(offer.description()).contains(spell.getName());
+        assertThat(offer.description().renderPublic()).contains(spell.getName());
     }
 
     @Test

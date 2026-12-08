@@ -12,6 +12,8 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastCardExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithNormalCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -86,9 +88,11 @@ public class MayCastCardExiledWithSourceEffectHandler implements NormalEffectHan
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                     card, controllerId,
                     List.of(offer),
-                    castEffect.withoutPayingManaCost()
-                            ? "Cast " + card.getName() + " without paying its mana cost?"
-                            : "Cast " + card.getName() + "?",
+                    GameText.builder()
+                            .text("Cast ")
+                            .ref(FaceDownVisibility.ref(gameData, card))
+                            .text(castEffect.withoutPayingManaCost() ? " without paying its mana cost?" : "?")
+                            .build(),
                     card.getId(), null, sourcePermanentId
             ));
         }

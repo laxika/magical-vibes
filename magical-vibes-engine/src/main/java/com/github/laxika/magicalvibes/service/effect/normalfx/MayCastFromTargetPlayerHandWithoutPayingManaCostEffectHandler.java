@@ -8,7 +8,9 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastFromHandWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastFromTargetPlayerHandWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.CardRevealService;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.List;
 import java.util.UUID;
@@ -67,7 +69,11 @@ public class MayCastFromTargetPlayerHandWithoutPayingManaCostEffectHandler imple
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                     c, controllerId,
                     List.of(new MayCastFromHandWithoutPayingManaCostEffect(e.targetsPlayer())),
-                    "Cast " + c.getName() + " without paying its mana cost?"
+                    GameText.builder()
+                            .text("Cast ")
+                            .ref(FaceDownVisibility.ref(gameData, c))
+                            .text(" without paying its mana cost?")
+                            .build()
             ));
         }
     }

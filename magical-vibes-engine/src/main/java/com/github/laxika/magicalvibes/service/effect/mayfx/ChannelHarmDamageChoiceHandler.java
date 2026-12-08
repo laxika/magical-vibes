@@ -36,7 +36,7 @@ public class ChannelHarmDamageChoiceHandler implements MayEffectHandlerBean {
         if (accepted && damage.preventedDamage() != null
                 && gameQueryService.findPermanentById(gameData, ability.targetCardId()) != null) {
             StackEntry damageContext = new StackEntry(StackEntryType.INSTANT_SPELL,
-                    ability.sourceCard(), ability.controllerId(), ability.description(),
+                    ability.sourceCard(), ability.controllerId(), ability.description().renderPublic(),
                     List.of());
             damageContext.setTargetId(ability.targetCardId());
             damageContext.setNonTargeting(true);

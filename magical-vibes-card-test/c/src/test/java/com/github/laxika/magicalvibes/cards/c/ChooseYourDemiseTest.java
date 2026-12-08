@@ -41,7 +41,7 @@ class ChooseYourDemiseTest extends BaseCardTest {
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.description()).contains(island.getName(), forest.getName())
+        assertThat(choice.description().renderPublic()).contains(island.getName(), forest.getName())
                 .contains("2 cards");
 
         harness.handleMayAbilityChosen(player2, true);
@@ -66,7 +66,7 @@ class ChooseYourDemiseTest extends BaseCardTest {
 
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
-        assertThat(choice.description()).contains(island.getName(), forest.getName())
+        assertThat(choice.description().renderPublic()).contains(island.getName(), forest.getName())
                 .doesNotContain(mountain.getName(), plains.getName());
 
         harness.handleMayAbilityChosen(player2, false);

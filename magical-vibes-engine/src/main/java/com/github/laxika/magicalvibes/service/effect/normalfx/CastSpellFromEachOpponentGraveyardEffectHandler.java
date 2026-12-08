@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastSpellFromEachOpponentGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastCardFromOpponentGraveyardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -49,8 +51,12 @@ public class CastSpellFromEachOpponentGraveyardEffectHandler implements NormalEf
                         card,
                         controllerId,
                         List.of(new MayCastCardFromOpponentGraveyardWithoutPayingManaCostEffect(opponentId)),
-                        entry.getCard().getName() + " — Cast " + card.getName()
-                                + " from " + opponentName + "'s graveyard without paying its mana cost?"));
+                        GameText.builder()
+                                .ref(FaceDownVisibility.ref(gameData, entry))
+                                .text(" — Cast ")
+                                .ref(FaceDownVisibility.ref(gameData, card))
+                                .text(" from " + opponentName + "'s graveyard without paying its mana cost?")
+                                .build()));
             }
         }
     }

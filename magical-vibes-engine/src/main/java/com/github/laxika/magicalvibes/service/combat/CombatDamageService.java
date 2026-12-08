@@ -2318,7 +2318,7 @@ public class CombatDamageService {
                 new com.github.laxika.magicalvibes.model.effect.RedirectAllCreatureDamageToControllerEffect(
                         controllers.subList(1, controllers.size()), true, -1, false,
                         false, StackEntryType.ACTIVATED_ABILITY)),
-                "Have " + damage + " combat damage dealt to you instead?", target.getId(), null,
+                GameText.plain("Have " + damage + " combat damage dealt to you instead?"), target.getId(), null,
                 source.getId(), 0, 0, null, null, null, new Permanent(source), sourceController, null, damage));
     }
 

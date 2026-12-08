@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardMayRevealForManaAndPutIntoHandEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -68,7 +70,10 @@ public class LookAtTopCardMayRevealForManaAndPutIntoHandEffectHandler implements
                 entry.getCard(),
                 controllerId,
                 List.of(e.withMayRevealStage(colors)),
-                entry.getCard().getName() + " — Reveal the top card and add three mana?"));
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" — Reveal the top card and add three mana?")
+                        .build()));
         log.info("Game {} - {} may reveal {} for mana via {}",
                 gameData.id, gameData.playerIdToName.get(controllerId), topCard.getName(), entry.getCard().getName());
     }

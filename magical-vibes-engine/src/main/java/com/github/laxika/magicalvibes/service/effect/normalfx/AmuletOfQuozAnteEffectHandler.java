@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AmuletOfQuozAnteEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.effect.ChoosesCoinFlipResultsFirst;
@@ -60,8 +62,9 @@ public class AmuletOfQuozAnteEffectHandler implements NormalEffectHandlerBean, C
 
         // Ask the targeted opponent. Carry the ability's controller — the coin flipper and the player
         // who loses on a lost flip — in the targetCardId slot for the accept/decline branch.
-        String prompt = "Ante the top card of your library? If you don't, " + gameData.playerIdToName.get(controllerId)
-                + " flips a coin and one of you loses the game. (" + entry.getCard().getName() + ")";
+        GameText prompt = GameText.builder().text("Ante the top card of your library? If you don't, "
+                        + gameData.playerIdToName.get(controllerId) + " flips a coin and one of you loses the game. (")
+                .ref(FaceDownVisibility.ref(gameData, entry)).text(")").build();
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 entry.getCard(), opponentId, List.of(effect), prompt, controllerId));
     }

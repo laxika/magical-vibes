@@ -82,7 +82,7 @@ class ErosionTest extends BaseCardTest {
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
         harness.passBothPriorities(); // resolve trigger -> prompt
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
                 .isEqualTo("Pay {1}?");
         harness.handleMayAbilityChosen(player2, true);
 
@@ -273,7 +273,7 @@ class ErosionTest extends BaseCardTest {
         advanceToUpkeep(player2);
         harness.passBothPriorities();
         // The Arbor can tap for mana while asked (CR 605.3a), so only the {1} is asked: life can't be paid.
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
                 .isEqualTo("Pay {1}?");
         harness.handleMayAbilityChosen(player2, false);
 
@@ -391,7 +391,7 @@ class ErosionTest extends BaseCardTest {
         harness.passBothPriorities();
         PendingInteraction.MayAbilityChoice asked;
         while ((asked = gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)) != null) {
-            harness.handleMayAbilityChosen(player2, asked.description().contains("life"));
+            harness.handleMayAbilityChosen(player2, asked.description().renderPublic().contains("life"));
         }
 
         harness.assertOnBattlefield(player2, "Oasis");

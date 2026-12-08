@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.input;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
@@ -197,7 +198,7 @@ class MayCastHandlerServiceTest {
     }
 
     private PendingMayAbility abilityFor(Card card) {
-        return new PendingMayAbility(card, PLAYER1_ID, List.of(), "May cast " + card.getName());
+        return new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("May cast " + card.getName()));
     }
 
     @Test
@@ -933,7 +934,7 @@ class MayCastHandlerServiceTest {
             when(potentialManaService.buildVirtualManaPool(gd, PLAYER1_ID)).thenReturn(poolWith(2, 2));
 
             svc.handleMayCastForMiracleCost(gd, player1, true,
-                    new PendingMayAbility(card, PLAYER1_ID, List.of(), "miracle", null, "{X}{W}{W}"));
+                    new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("miracle"), null, "{X}{W}{W}"));
 
             var captor = org.mockito.ArgumentCaptor.forClass(
                     com.github.laxika.magicalvibes.model.PendingInteraction.AlternateCastXValueChoice.class);

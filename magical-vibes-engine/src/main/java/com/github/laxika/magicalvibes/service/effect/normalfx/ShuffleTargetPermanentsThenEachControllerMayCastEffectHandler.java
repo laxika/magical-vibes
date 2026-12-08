@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleTargetPermanentsThenEachControllerMayCastEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
@@ -96,7 +98,11 @@ public class ShuffleTargetPermanentsThenEachControllerMayCastEffectHandler
                         entry.getCard(),
                         playerId,
                         List.of(new MayPlayExiledCardWithoutPayingManaCostEffect()),
-                        "Cast " + card.getName() + " without paying its mana cost?",
+                        GameText.builder()
+                                .text("Cast ")
+                                .ref(FaceDownVisibility.ref(gameData, card))
+                                .text(" without paying its mana cost?")
+                                .build(),
                         card.getId()));
                 return;
             }

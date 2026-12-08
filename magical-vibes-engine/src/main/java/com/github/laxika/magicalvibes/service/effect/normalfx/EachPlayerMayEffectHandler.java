@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerMayEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -42,7 +43,8 @@ public class EachPlayerMayEffectHandler implements NormalEffectHandlerBean {
         entry.setAcceptedPlayerIds(List.of());
         if (!deciders.isEmpty()) {
             askNext(gameData, entry.getCard(), entry.getSourcePermanentId(),
-                    FaceDownVisibility.sourceName(gameData, entry) + " — " + question.prompt(),
+                    GameText.builder().ref(FaceDownVisibility.ref(gameData, entry)).text(" — " + question.prompt())
+                            .build(),
                     question.deciding(deciders, List.of()));
         }
     }
@@ -81,7 +83,11 @@ public class EachPlayerMayEffectHandler implements NormalEffectHandlerBean {
         }
     }
 
-    private void askNext(GameData gameData, Card sourceCard, UUID sourcePermanentId, String prompt,
+    /**
+     * Asks the next remaining player {@code prompt}, which names its source as a reference, so each player asked reads
+     * a face-down source's name only if they may look at it (CR 708.5).
+     */
+    private void askNext(GameData gameData, Card sourceCard, UUID sourcePermanentId, GameText prompt,
                          EachPlayerMayEffect question) {
         UUID playerId = question.remainingPlayerIds().getFirst();
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(sourceCard, playerId, List.of(question),

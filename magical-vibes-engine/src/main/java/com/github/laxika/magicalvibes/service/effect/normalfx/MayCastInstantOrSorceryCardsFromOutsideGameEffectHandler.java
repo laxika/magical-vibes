@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastCardFromOutsideGameWithNormalCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastInstantOrSorceryCardsFromOutsideGameEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -35,7 +37,11 @@ public class MayCastInstantOrSorceryCardsFromOutsideGameEffectHandler implements
                     card,
                     controllerId,
                     List.of(new MayCastCardFromOutsideGameWithNormalCostEffect(offerGroupId)),
-                    "Cast " + card.getName() + " from outside the game?",
+                    GameText.builder()
+                            .text("Cast ")
+                            .ref(FaceDownVisibility.ref(gameData, card))
+                            .text(" from outside the game?")
+                            .build(),
                     card.getId()));
         }
     }

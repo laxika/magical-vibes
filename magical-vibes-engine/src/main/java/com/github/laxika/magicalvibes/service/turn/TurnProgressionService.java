@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.PowerUpAbilitiesCantBeActivatedEffect;
 import com.github.laxika.magicalvibes.model.effect.ExtraTurnSkipReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipAllExtraTurnsReplacementEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.model.effect.RunedTerrorEffect;
 import com.github.laxika.magicalvibes.model.effect.SkipStepOrPhaseKind;
@@ -1456,7 +1457,7 @@ public class TurnProgressionService {
                 timeVault.getCard(),
                 controllerId,
                 List.of(new TimeVaultReplacementEffect()),
-                "Skip your turn and untap Time Vault?",
+                GameText.plain("Skip your turn and untap Time Vault?"),
                 null,
                 null,
                 timeVault.getId()));

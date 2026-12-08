@@ -3,6 +3,7 @@ import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest.TriggerRecord;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
@@ -368,7 +369,7 @@ public class StepTriggerService {
                         replacement.card(),
                         activePlayerId,
                         List.of(new ReplaceSingleDrawEffect(activePlayerId, replacement.kind())),
-                        "Skip your draw step and gain 2 life?"
+                        GameText.plain("Skip your draw step and gain 2 life?")
                 ));
             }
 

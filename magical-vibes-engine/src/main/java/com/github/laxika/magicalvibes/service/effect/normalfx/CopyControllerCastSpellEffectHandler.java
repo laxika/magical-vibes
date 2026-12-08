@@ -13,8 +13,10 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyControllerCastSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -154,7 +156,11 @@ public class CopyControllerCastSpellEffectHandler implements NormalEffectHandler
                     entry.getCard(),
                     castingPlayerId,
                     List.of(new CopySpellEffect()),
-                    "Choose new targets for the copy of " + spellCard.getName() + "?",
+                    GameText.builder()
+                            .text("Choose new targets for the copy of ")
+                            .ref(FaceDownVisibility.ref(gameData, spellCard))
+                            .text("?")
+                            .build(),
                     copyCard.getId()
             );
         }

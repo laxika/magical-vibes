@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayHaveThisLandEnterTappedForRadCountersEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.EntryReplacementHandlerBean;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -33,8 +34,10 @@ public class MayHaveThisLandEnterTappedForRadCountersEntryHandler implements Ent
                 enteringPermanent.getCard(),
                 controllerId,
                 List.of(radEffect),
-                FaceDownVisibility.publicName(gameData, enteringPermanent) + " — Have it enter tapped and get "
-                        + radEffect.radCounterCount() + " rad counters?",
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, enteringPermanent))
+                        .text(" — Have it enter tapped and get " + radEffect.radCounterCount() + " rad counters?")
+                        .build(),
                 null,
                 null,
                 enteringPermanent.getId()));

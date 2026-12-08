@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
@@ -359,7 +360,7 @@ class StackResolutionServiceTest {
                     PLAYER1_ID, spell.getName(), List.of());
             gd.stack.addLast(entry);
             gd.pendingMayAbilities.add(
-                    new PendingMayAbility(createCreature("May Source"), PLAYER1_ID, List.of(), "May ability"));
+                    new PendingMayAbility(createCreature("May Source"), PLAYER1_ID, List.of(), GameText.plain("May ability")));
 
             svc.resolveTopOfStack(gd);
 

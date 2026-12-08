@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.PsychicBattleRetargetEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.target.MultiSpellTargetLegality;
@@ -216,7 +217,11 @@ public class PsychicBattleSupport {
                         sourceCard,
                         controllerId,
                         List.of(new PsychicBattleRetargetEffect(spellCardId, index, start)),
-                        "Change the target of " + FaceDownVisibility.nameShownTo(gameData, entry, controllerId) + "?"
+                        GameText.builder()
+                                .text("Change the target of ")
+                                .ref(FaceDownVisibility.ref(gameData, entry))
+                                .text("?")
+                                .build()
                 );
             }
         }

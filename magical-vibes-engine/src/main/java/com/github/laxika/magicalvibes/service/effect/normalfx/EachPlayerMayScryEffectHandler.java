@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerMayScryEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -42,7 +44,10 @@ public class EachPlayerMayScryEffectHandler implements NormalEffectHandlerBean {
                 sourceCard,
                 playerId,
                 List.of(effect),
-                sourceCard.getName() + " — You may scry " + effect.count() + "."));
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, sourceCard))
+                        .text(" — You may scry " + effect.count() + ".")
+                        .build()));
     }
 
     /** Returns every player in active-player-first order. */

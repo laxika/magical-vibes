@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.effect.MayCastRippleCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +40,11 @@ public class RippleFreeCastSupport {
                     card,
                     casterId,
                     List.of(new MayCastRippleCardWithoutPayingManaCostEffect()),
-                    "Cast " + card.getName() + " without paying its mana cost?"));
+                    GameText.builder()
+                            .text("Cast ")
+                            .ref(FaceDownVisibility.ref(gameData, card))
+                            .text(" without paying its mana cost?")
+                            .build()));
         }
     }
 

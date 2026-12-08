@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateRandomCardCopyAndMayCastEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastCopyWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -45,7 +47,11 @@ public class CreateRandomCardCopyAndMayCastEffectHandler implements NormalEffect
                 copy,
                 entry.getControllerId(),
                 List.of(new MayCastCopyWithoutPayingManaCostEffect()),
-                "Cast the copy of " + copy.getName() + " without paying its mana cost?",
+                GameText.builder()
+                        .text("Cast the copy of ")
+                        .ref(FaceDownVisibility.ref(gameData, copy))
+                        .text(" without paying its mana cost?")
+                        .build(),
                 copy.getId()));
     }
 }

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.input;
 
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -156,8 +157,8 @@ class MayAbilityHandlerServiceTest {
         gd.pendingEffectResolutionIndex = 0;
         gd.resolvingMayEffectFromStack = true;
         gd.pendingMayAbilities.add(new PendingMayAbility(
-                sourceCard, PLAYER1_ID, List.of(sequence), "Exile it?"));
-        gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(PLAYER1_ID, "Exile it?", null));
+                sourceCard, PLAYER1_ID, List.of(sequence), GameText.plain("Exile it?")));
+        gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(PLAYER1_ID, GameText.plain("Exile it?"), null));
 
         svc.handleMayAbilityChosen(gd, player1, true);
 
@@ -195,10 +196,10 @@ class MayAbilityHandlerServiceTest {
         CardEffect effect = new CardEffect() { };
 
         gd.pendingMayAbilities.add(new PendingMayAbility(sourceCard, PLAYER1_ID, List.of(effect),
-                "Test Source — effect?", null, null, sourcePermanentId, 0, 0, null, null, null, null, null,
+                GameText.plain("Test Source — effect?"), null, null, sourcePermanentId, 0, 0, null, null, null, null, null,
                 triggeringCardId, 0, null, null, null));
         gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(
-                PLAYER1_ID, "Test Source — effect?", null));
+                PLAYER1_ID, GameText.plain("Test Source — effect?"), null));
 
         svc.handleMayAbilityChosen(gd, player1, true);
 
@@ -216,9 +217,9 @@ class MayAbilityHandlerServiceTest {
         CardEffect effect = new CardEffect() { };
 
         gd.pendingMayAbilities.add(new PendingMayAbility(sourceCard, PLAYER1_ID, List.of(effect),
-                "Test Source — effect?", null, null, UUID.randomUUID()).withGrantingPermanentId(grantingPermanentId));
+                GameText.plain("Test Source — effect?"), null, null, UUID.randomUUID()).withGrantingPermanentId(grantingPermanentId));
         gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(
-                PLAYER1_ID, "Test Source — effect?", null));
+                PLAYER1_ID, GameText.plain("Test Source — effect?"), null));
 
         svc.handleMayAbilityChosen(gd, player1, true);
 
@@ -238,10 +239,10 @@ class MayAbilityHandlerServiceTest {
         CardEffect effect = new CardEffect() { };
 
         gd.pendingMayAbilities.add(new PendingMayAbility(sourceCard, PLAYER1_ID, List.of(effect),
-                "Test Source — effect?", null, null, UUID.randomUUID())
+                GameText.plain("Test Source — effect?"), null, null, UUID.randomUUID())
                 .withTriggeringSpell(new StackEntry(spellCard, PLAYER2_ID)));
         gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(
-                PLAYER1_ID, "Test Source — effect?", null));
+                PLAYER1_ID, GameText.plain("Test Source — effect?"), null));
 
         svc.handleMayAbilityChosen(gd, player1, true);
 
@@ -259,10 +260,10 @@ class MayAbilityHandlerServiceTest {
         CardEffect mill = new MillEffect(new TargetSpellManaValue(), Subjects.targetPlayer());
 
         gd.pendingMayAbilities.add(new PendingMayAbility(sourceCard, PLAYER1_ID, List.of(mill),
-                "Cloudhoof Kirin — mill?", PLAYER2_ID, null, UUID.randomUUID())
+                GameText.plain("Cloudhoof Kirin — mill?"), PLAYER2_ID, null, UUID.randomUUID())
                 .withTriggeringCard(spellCardId, -1));
         gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(
-                PLAYER1_ID, "Cloudhoof Kirin — mill?", null));
+                PLAYER1_ID, GameText.plain("Cloudhoof Kirin — mill?"), null));
 
         svc.handleMayAbilityChosen(gd, player1, true);
 
@@ -280,9 +281,9 @@ class MayAbilityHandlerServiceTest {
         sourceCard.setName("Test Source");
         sourceCard.setType(CardType.CREATURE);
         gd.pendingMayAbilities.add(new PendingMayAbility(sourceCard, PLAYER1_ID,
-                List.of(specEffect(TargetPredicates.creature())), "Test Source — effect?"));
+                List.of(specEffect(TargetPredicates.creature())), GameText.plain("Test Source — effect?")));
         gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(
-                PLAYER1_ID, "Test Source — effect?", null));
+                PLAYER1_ID, GameText.plain("Test Source — effect?"), null));
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> svc.handleMayAbilityChosen(gd, player1, true))
                 .isInstanceOf(IllegalStateException.class);
@@ -300,10 +301,10 @@ class MayAbilityHandlerServiceTest {
         org.mockito.Mockito.when(mayEffectHandlerRegistry.getHandler(mana)).thenReturn(manaHandler);
         gd.resolvingMayEffectFromStack = true;
         gd.pendingMayAbilities.add(new PendingMayAbility(sourceCard, PLAYER1_ID, List.of(new CardEffect() { }),
-                "Pay {U}?"));
-        PendingMayAbility question = new PendingMayAbility(sourceCard, PLAYER1_ID, List.of(mana), "Add {U}?");
+                GameText.plain("Pay {U}?")));
+        PendingMayAbility question = new PendingMayAbility(sourceCard, PLAYER1_ID, List.of(mana), GameText.plain("Add {U}?"));
         gd.pendingMayAbilities.addFirst(question);
-        gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(PLAYER1_ID, "Add {U}?", null));
+        gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(PLAYER1_ID, GameText.plain("Add {U}?"), null));
 
         svc.handleMayAbilityChosen(gd, player1, true);
 
@@ -321,9 +322,9 @@ class MayAbilityHandlerServiceTest {
         sourceCard.setName("Test Source");
         sourceCard.setType(CardType.CREATURE);
         gd.pendingMayAbilities.add(new PendingMayAbility(sourceCard, PLAYER1_ID, List.of(new CardEffect() { }),
-                "Test Source — effect?"));
+                GameText.plain("Test Source — effect?")));
         gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(
-                PLAYER1_ID, "Test Source — effect?", null));
+                PLAYER1_ID, GameText.plain("Test Source — effect?"), null));
 
         svc.handleMayAbilityChosen(gd, player1, false);
 
@@ -361,9 +362,9 @@ class MayAbilityHandlerServiceTest {
         gd.pendingEffectResolutionEntry = pendingEntry;
         gd.pendingEffectResolutionIndex = 0;
         gd.resolvingMayEffectFromStack = true;
-        gd.pendingMayAbilities.add(new PendingMayAbility(scheme, PLAYER1_ID, List.of(abandon), "Abandon this scheme?"));
+        gd.pendingMayAbilities.add(new PendingMayAbility(scheme, PLAYER1_ID, List.of(abandon), GameText.plain("Abandon this scheme?")));
         gd.interaction.beginInteraction(
-                new PendingInteraction.MayAbilityChoice(PLAYER1_ID, "Abandon this scheme?", null));
+                new PendingInteraction.MayAbilityChoice(PLAYER1_ID, GameText.plain("Abandon this scheme?"), null));
 
         svc.handleMayAbilityChosen(gd, player1, true);
     }
@@ -389,10 +390,10 @@ class MayAbilityHandlerServiceTest {
         gd.pendingEffectResolutionIndex = 0;
         gd.resolvingMayEffectFromStack = true;
         PendingMayAbility ability =
-                new PendingMayAbility(sourceCard, PLAYER1_ID, List.of(effect), "Test may ability");
+                new PendingMayAbility(sourceCard, PLAYER1_ID, List.of(effect), GameText.plain("Test may ability"));
         gd.pendingMayAbilities.add(ability);
         gd.interaction.beginInteraction(
-                new PendingInteraction.MayAbilityChoice(PLAYER1_ID, "Test may ability", null));
+                new PendingInteraction.MayAbilityChoice(PLAYER1_ID, GameText.plain("Test may ability"), null));
 
         svc.handleMayAbilityChosen(gd, player1, true);
         return pendingEntry;

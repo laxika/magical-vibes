@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -139,7 +140,12 @@ public class ExploreEffectHandler implements NormalEffectHandlerBean {
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                     entry.getCard(), controllerId,
                     List.of(new ExploreEffect()),
-                    sourceName + " — Put " + topCard.getName() + " into your graveyard?"
+                    GameText.builder()
+                            .ref(FaceDownVisibility.ref(gameData, entry))
+                            .text(" — Put ")
+                            .ref(FaceDownVisibility.ref(gameData, topCard))
+                            .text(" into your graveyard?")
+                            .build()
             ));
 
             log.info("Game {} - {} explores, reveals non-land {} — +1/+1 counter, may graveyard",

@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.model.amount.TargetSpellManaValue;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTriggeringSpellUntilNonlandDealManaValueDifferenceAndMayCastEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -102,7 +104,11 @@ public class ExileTriggeringSpellUntilNonlandDealManaValueDifferenceAndMayCastEf
                 entry.getCard(),
                 entry.getControllerId(),
                 List.of(new MayPlayExiledCardWithoutPayingManaCostEffect()),
-                "Cast " + hit.getName() + " without paying its mana cost?",
+                GameText.builder()
+                        .text("Cast ")
+                        .ref(FaceDownVisibility.ref(gameData, hit))
+                        .text(" without paying its mana cost?")
+                        .build(),
                 hit.getId()
         ));
         log.info("Game {} - {} may cast {} without paying its mana cost",

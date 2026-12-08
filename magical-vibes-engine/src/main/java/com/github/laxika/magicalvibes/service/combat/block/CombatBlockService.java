@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.model.effect.PayBlockCostsEffect;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.BlockerDeclarationControlEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.CanBlockAnyNumberOfCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockAloneEffect;
@@ -570,7 +571,7 @@ public class CombatBlockService {
                     blockerAssignments.stream().map(BlockerAssignment::attackerIndex).toList(), playerName);
             gameData.interaction.clearAwaitingInput();
             gameData.pendingMayAbilities.add(new PendingMayAbility(sourceCard, defenderId,
-                    List.of(payment), "Pay the additional costs for the proposed blocks?"));
+                    List.of(payment), GameText.plain("Pay the additional costs for the proposed blocks?")));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return CombatResult.DONE;
         }

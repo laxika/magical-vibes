@@ -106,6 +106,18 @@ public record GameText(List<Segment> segments) {
         return EMPTY;
     }
 
+    /** {@code refs} in order, separated by {@code delimiter}, or {@code ifEmpty} when there are none. */
+    public static GameText join(List<ObjectRef> refs, String delimiter, String ifEmpty) {
+        if (refs.isEmpty()) {
+            return plain(ifEmpty);
+        }
+        Builder text = builder();
+        for (int i = 0; i < refs.size(); i++) {
+            text.text(i == 0 ? "" : delimiter).ref(refs.get(i));
+        }
+        return text.build();
+    }
+
     /** A builder that joins fixed text and references in order. */
     public static Builder builder() {
         return new Builder();

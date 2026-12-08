@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
@@ -71,7 +73,11 @@ public class ExplosionOfRichesEffectHandler implements NormalEffectHandlerBean {
                 sourceCard,
                 opponentId,
                 List.of(effect),
-                "Draw a card? If you do, " + sourceCard.getName() + " deals 5 damage to a random opponent."));
+                GameText.builder()
+                        .text("Draw a card? If you do, ")
+                        .ref(FaceDownVisibility.ref(gameData, sourceCard))
+                        .text(" deals 5 damage to a random opponent.")
+                        .build()));
     }
 
     public void completeChoice(GameData gameData, PendingMayAbility ability,

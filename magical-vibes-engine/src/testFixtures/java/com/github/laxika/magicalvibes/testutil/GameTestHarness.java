@@ -23,11 +23,13 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
+import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessage;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
+import com.github.laxika.magicalvibes.service.event.InteractionPromptProjectionRegistry;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.GameSetupService;
 import com.github.laxika.magicalvibes.service.StackResolutionService;
@@ -77,6 +79,7 @@ public class GameTestHarness {
     private static TestWebSocketSessionManager staticSessionManager;
     private static GameService staticGameService;
     private static GameQueryService staticGameQueryService;
+    private static InteractionPromptProjectionRegistry staticPromptProjection;
     private static AttackLegalityService staticAttackLegalityService;
     private static BlockLegalityService staticBlockLegalityService;
     private static TargetValidationService staticTargetValidationService;
@@ -118,6 +121,7 @@ public class GameTestHarness {
         staticSessionManager = context.getBean(TestWebSocketSessionManager.class);
         staticGameService = context.getBean(GameService.class);
         staticGameQueryService = context.getBean(GameQueryService.class);
+        staticPromptProjection = context.getBean(InteractionPromptProjectionRegistry.class);
         staticAttackLegalityService = context.getBean(AttackLegalityService.class);
         staticBlockLegalityService = context.getBean(BlockLegalityService.class);
         staticTargetValidationService = context.getBean(TargetValidationService.class);
@@ -172,6 +176,7 @@ public class GameTestHarness {
     private final WebSocketSessionManager sessionManager;
     private final GameService gameService;
     private final GameQueryService gameQueryService;
+    private final InteractionPromptProjectionRegistry promptProjection;
     private final AttackLegalityService attackLegalityService;
     private final BlockLegalityService blockLegalityService;
     private final TargetValidationService targetValidationService;
@@ -219,6 +224,7 @@ public class GameTestHarness {
         sessionManager = staticSessionManager;
         gameService = staticGameService;
         gameQueryService = staticGameQueryService;
+        promptProjection = staticPromptProjection;
         attackLegalityService = staticAttackLegalityService;
         blockLegalityService = staticBlockLegalityService;
         targetValidationService = staticTargetValidationService;
@@ -2721,6 +2727,18 @@ public class GameTestHarness {
 
     public GameActionAvailabilityService getGameActionAvailabilityService() {
         return actionAvailabilityService;
+    }
+
+    /**
+     * The prompt text of the active interaction as {@code player}'s client reads it: rendered for that player, so it
+     * names a face-down object only if they may look at it (CR 708.5).
+     */
+    public String promptText(Player player) {
+        PendingInteraction active = gameData.interaction.activeInteraction();
+        assertThat(active).as("an active interaction").isNotNull();
+        Object projected = promptProjection.project(gameData, active, player.getId()).orElseThrow();
+        assertThat(projected).isInstanceOf(InteractionPromptMessage.class);
+        return ((InteractionPromptMessage) projected).prompt();
     }
 
     /** Publishes the current authoritative state through the canonical event projector. */

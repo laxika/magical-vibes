@@ -82,7 +82,7 @@ class ArcboundPrototypeTest extends BaseCardTest {
 
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
-        String description = choice.description();
+        String description = choice.description().renderPublic();
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(description).contains("+1/+1").doesNotContain("-1/-1");

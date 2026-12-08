@@ -759,8 +759,11 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * Accept/decline prompt for the head of {@link GameData#pendingMayAbilities}.
      * {@code description} and {@code manaCost} mirror that head entry; whether the player
      * can currently pay {@code manaCost} is computed at prompt time from their mana pool.
+     * {@code description} is rendered for the player the prompt is sent to, so it names a face-down
+     * object only to a player who may look at it (CR 708.5, 708.6).
      */
-    record MayAbilityChoice(UUID playerId, String description, String manaCost)
+    record MayAbilityChoice(UUID playerId, com.github.laxika.magicalvibes.model.text.GameText description,
+                            String manaCost)
             implements PendingInteraction {
 
         @Override

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.input;
 
 import com.github.laxika.magicalvibes.model.LastKnownCardStats;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnStepSupport;
 
@@ -1353,7 +1354,7 @@ public class PermanentChoiceBattlefieldHandlerService {
             gameData.pendingMayAbilities.add(new com.github.laxika.magicalvibes.model.PendingMayAbility(
                     entering.getCard(), context.controllerId(),
                     List.of(new com.github.laxika.magicalvibes.model.effect.ExchangeTextBoxesEffect()),
-                    "Exchange text boxes?", chosenCreatureId, null, entering.getId()));
+                    GameText.plain("Exchange text boxes?"), chosenCreatureId, null, entering.getId()));
             playerInputService.processNextMayAbility(gameData);
             return;
         }

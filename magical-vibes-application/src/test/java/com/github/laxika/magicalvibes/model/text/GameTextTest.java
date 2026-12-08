@@ -6,6 +6,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -104,6 +105,22 @@ class GameTextTest {
 
             assertThat(text.segments()).isEqualTo(redirect.segments());
             assertThat(text.renderFor(CONTROLLER)).isEqualTo(redirect.renderFor(CONTROLLER));
+        }
+
+        @Test
+        @DisplayName("Joining references separates them and names each one only to who may look at it")
+        void joinSeparatesReferences() {
+            GameText text = GameText.join(List.of(hiddenAngel, GameText.ObjectRef.visible(card("Grizzly Bears"))),
+                    ", ", "empty");
+
+            assertThat(text.renderFor(CONTROLLER)).isEqualTo("Exalted Angel, Grizzly Bears");
+            assertThat(text.renderFor(OPPONENT)).isEqualTo("a face-down permanent, Grizzly Bears");
+        }
+
+        @Test
+        @DisplayName("Joining no references reads as the text given for none")
+        void joinOfNothingReadsAsTheEmptyText() {
+            assertThat(GameText.join(List.of(), ", ", "empty").renderPublic()).isEqualTo("empty");
         }
 
         @Test

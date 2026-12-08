@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.model.PendingPileSeparation;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AbstractPerformanceEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -93,10 +95,12 @@ public class AbstractPerformanceEffectHandler implements NormalEffectHandlerBean
                 piles.faceUpPile().stream().map(Card::getId).toList(),
                 CardPileDisposition.GRAVEYARD_AND_FREE_CAST_ONE_REST_TO_HAND, false));
 
-        String faceUpNames = piles.faceUpPile().stream().map(Card::getName).collect(Collectors.joining(", "));
-        String prompt = "Choose a pile to put into " + gameData.playerIdToName.get(controllerId)
-                + "'s graveyard. Yes = face-down pile (" + piles.faceDownPile().size()
-                + " cards), No = face-up pile (" + faceUpNames + ").";
+        GameText faceUpNames = GameText.join(piles.faceUpPile().stream()
+                .map(card -> FaceDownVisibility.ref(gameData, card)).toList(), ", ", "");
+        GameText prompt = GameText.builder()
+                .text("Choose a pile to put into " + gameData.playerIdToName.get(controllerId)
+                        + "'s graveyard. Yes = face-down pile (" + piles.faceDownPile().size()
+                        + " cards), No = face-up pile (").append(faceUpNames).text(").").build();
         gameData.pendingMayAbilities.addFirst(
                 new PendingMayAbility(piles.sourceCard(), opponentId, List.of(), prompt));
         playerInputService.processNextMayAbility(gameData);

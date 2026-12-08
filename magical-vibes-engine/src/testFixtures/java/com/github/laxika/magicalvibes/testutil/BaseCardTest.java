@@ -290,7 +290,7 @@ public abstract class BaseCardTest {
         PendingInteraction.MayAbilityChoice asked;
         while ((asked = gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)) != null
                 && payer.getId().equals(asked.playerId())) {
-            boolean accept = action != null && asked.description().startsWith(action);
+            boolean accept = action != null && harness.promptText(payer).startsWith(action);
             harness.handleMayAbilityChosen(payer, accept);
             if (accept) {
                 return;

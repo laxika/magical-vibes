@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -84,10 +86,12 @@ public class RevealTopCardAnyOpponentMayGraveyardOrDealDamageEffectHandler
                 .filter(card -> card.getId().equals(effect.revealedCardId()))
                 .findFirst()
                 .orElse(null);
-        String cardName = topCard == null ? "the revealed card" : topCard.getName();
-        String prompt = sourceCard.getName() + " — Put " + cardName
-                + " into its owner's graveyard? If you do, " + sourceCard.getName()
-                + " deals " + effect.manaValue() + " damage to you.";
+        GameText cardName = topCard == null ? GameText.plain("the revealed card")
+                : GameText.of(FaceDownVisibility.ref(gameData, topCard));
+        GameText.ObjectRef source = FaceDownVisibility.ref(gameData, sourceCard);
+        GameText prompt = GameText.builder().ref(source).text(" — Put ").append(cardName)
+                .text(" into its owner's graveyard? If you do, ").ref(source)
+                .text(" deals " + effect.manaValue() + " damage to you.").build();
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 sourceCard,
                 opponentId,

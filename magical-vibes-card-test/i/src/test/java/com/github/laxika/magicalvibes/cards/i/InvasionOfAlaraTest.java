@@ -176,12 +176,12 @@ class InvasionOfAlaraTest extends BaseCardTest {
         PendingInteraction.MayAbilityChoice offer =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(offer).isNotNull();
-        assertThat(offer.description()).contains("Cast " + cardName);
+        assertThat(offer.description().renderPublic()).contains("Cast " + cardName);
     }
 
     private void declineRemainingCastOffers() {
         while (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice offer
-                && offer.description().contains("Cast ")) {
+                && offer.description().renderPublic().contains("Cast ")) {
             harness.handleMayAbilityChosen(player1, false);
         }
     }

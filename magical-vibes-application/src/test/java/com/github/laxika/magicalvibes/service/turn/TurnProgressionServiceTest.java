@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.turn;
 import com.github.laxika.magicalvibes.model.effect.SkipStepOrPhaseKind;
 import com.github.laxika.magicalvibes.model.effect.SkipKind;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.testutil.FloatingCombatRules;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
@@ -129,7 +130,7 @@ class TurnProgressionServiceTest {
     }
 
     private PendingMayAbility newMayAbility() {
-        return new PendingMayAbility(new Card(), player1Id, List.of(), "Test may ability");
+        return new PendingMayAbility(new Card(), player1Id, List.of(), GameText.plain("Test may ability"));
     }
 
     private Card newNamedCard() {

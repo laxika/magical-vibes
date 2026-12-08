@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEff
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessage;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
@@ -1298,7 +1299,7 @@ class PlayerInputServiceTest {
         void clearsAndDoesNothingWhenFinished() {
             gd.status = GameStatus.FINISHED;
             Card card = createCreature("Source");
-            gd.pendingMayAbilities.add(new PendingMayAbility(card, PLAYER1_ID, List.of(), "May draw a card"));
+            gd.pendingMayAbilities.add(new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("May draw a card")));
 
             svc.processNextMayAbility(gd);
 
@@ -1310,7 +1311,7 @@ class PlayerInputServiceTest {
         @DisplayName("Sends InteractionPromptMessage for first pending ability without mana cost")
         void sendsMessageForAbilityWithoutManaCost() {
             Card card = createCreature("Source");
-            gd.pendingMayAbilities.add(new PendingMayAbility(card, PLAYER1_ID, List.of(), "May draw a card"));
+            gd.pendingMayAbilities.add(new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("May draw a card")));
 
             svc.processNextMayAbility(gd);
 
@@ -1325,7 +1326,7 @@ class PlayerInputServiceTest {
         @DisplayName("Reports canPay=true when player can afford mana cost")
         void reportsCanPayTrueWhenAffordable() {
             Card card = createCreature("Source");
-            gd.pendingMayAbilities.add(new PendingMayAbility(card, PLAYER1_ID, List.of(), "Pay {1}{U}", null, "{1}{U}"));
+            gd.pendingMayAbilities.add(new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("Pay {1}{U}"), null, "{1}{U}"));
             // Give player enough mana
             gd.playerManaPools.get(PLAYER1_ID).add(ManaColor.BLUE, 1);
             gd.playerManaPools.get(PLAYER1_ID).add(ManaColor.WHITE, 1);
@@ -1341,7 +1342,7 @@ class PlayerInputServiceTest {
         @DisplayName("Reports canPay=false when player cannot afford mana cost")
         void reportsCanPayFalseWhenUnaffordable() {
             Card card = createCreature("Source");
-            gd.pendingMayAbilities.add(new PendingMayAbility(card, PLAYER1_ID, List.of(), "Pay {3}{B}{B}", null, "{3}{B}{B}"));
+            gd.pendingMayAbilities.add(new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("Pay {3}{B}{B}"), null, "{3}{B}{B}"));
             // Player has no mana
 
             svc.processNextMayAbility(gd);
@@ -1354,7 +1355,7 @@ class PlayerInputServiceTest {
         @DisplayName("Reports canPay=true for X cost when player has any mana")
         void reportsCanPayForXCostWithMana() {
             Card card = createCreature("Source");
-            gd.pendingMayAbilities.add(new PendingMayAbility(card, PLAYER1_ID, List.of(), "Pay {X}", null, "{X}"));
+            gd.pendingMayAbilities.add(new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("Pay {X}"), null, "{X}"));
             gd.playerManaPools.get(PLAYER1_ID).add(ManaColor.RED, 1);
 
             svc.processNextMayAbility(gd);
@@ -1367,7 +1368,7 @@ class PlayerInputServiceTest {
         @DisplayName("Reports canPay=false for X cost when player has no mana")
         void reportsCanPayFalseForXCostWithNoMana() {
             Card card = createCreature("Source");
-            gd.pendingMayAbilities.add(new PendingMayAbility(card, PLAYER1_ID, List.of(), "Pay {X}", null, "{X}"));
+            gd.pendingMayAbilities.add(new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("Pay {X}"), null, "{X}"));
 
             svc.processNextMayAbility(gd);
 
@@ -1384,7 +1385,7 @@ class PlayerInputServiceTest {
                     com.github.laxika.magicalvibes.model.effect.Duration.PERMANENT, false);
 
             Card card = createCreature("Source");
-            gd.pendingMayAbilities.add(new PendingMayAbility(card, PLAYER1_ID, List.of(), "May do something"));
+            gd.pendingMayAbilities.add(new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("May do something")));
 
             svc.processNextMayAbility(gd);
 

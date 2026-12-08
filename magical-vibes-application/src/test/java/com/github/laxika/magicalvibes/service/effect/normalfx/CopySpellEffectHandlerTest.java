@@ -417,8 +417,8 @@ class CopySpellEffectHandlerTest {
                 assertThat(gd.pendingMayAbilities).hasSize(1);
                 PendingMayAbility ability = gd.pendingMayAbilities.getFirst();
                 assertThat(ability.controllerId()).isEqualTo(player2Id);
-                assertThat(ability.description()).contains("Choose new targets");
-                assertThat(ability.description()).contains("Boomerang");
+                assertThat(ability.description().renderFor(player2Id)).contains("Choose new targets");
+                assertThat(ability.description().renderFor(player2Id)).contains("Boomerang");
             }
 
             @Test

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.EdgarKingOfFigaroEffect;
 import com.github.laxika.magicalvibes.model.effect.KrarksThumbEffect;
 import com.github.laxika.magicalvibes.model.effect.PokeyTheScallywaggEffect;
 import com.github.laxika.magicalvibes.model.effect.RollWithAdvantageEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.MayEffectHandlerRegistry;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
@@ -341,9 +342,9 @@ public class CoinFlipService {
         gameData.rerunCurrentEffectAfterInteraction = true;
         gameData.pendingMayAbilities.add(new PendingMayAbility(
                 pokey.getCard(), playerId, List.of(new PokeyTheScallywaggEffect()),
-                "Roll a d20 instead of flipping a coin?", null, null, pokey.getId()));
+                GameText.plain("Roll a d20 instead of flipping a coin?"), null, null, pokey.getId()));
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.MayAbilityChoice(
-                playerId, "Roll a d20 instead of flipping a coin?", null));
+                playerId, GameText.plain("Roll a d20 instead of flipping a coin?"), null));
     }
 
     /**

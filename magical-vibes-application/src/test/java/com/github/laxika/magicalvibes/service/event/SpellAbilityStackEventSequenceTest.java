@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.event.GameEventBatch;
 import com.github.laxika.magicalvibes.model.event.GameEventKind;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
@@ -100,7 +101,7 @@ class SpellAbilityStackEventSequenceTest {
     void manaFloatedForMayCostIsObservedWithoutReplacingTheDecision() {
         coordinator.mutate(gameData, () -> interactions.begin(
                 gameData, new PendingInteraction.MayAbilityChoice(
-                        playerId, "You may pay {1}.", "{1}")));
+                        playerId, GameText.plain("You may pay {1}."), "{1}")));
         UUID decisionId = gameData.interaction.activeDecisionId();
 
         coordinator.mutate(gameData, () -> {
@@ -160,7 +161,7 @@ class SpellAbilityStackEventSequenceTest {
 
         coordinator.mutate(gameData, () -> interactions.begin(
                 gameData, new PendingInteraction.MayAbilityChoice(
-                        playerId, "Resume?", null)));
+                        playerId, GameText.plain("Resume?"), null)));
 
         PlayerInputService playerInputService = mock(PlayerInputService.class);
         EffectResolutionService effectResolutionService = mock(EffectResolutionService.class);

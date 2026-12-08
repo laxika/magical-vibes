@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerTakesDamageUnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -118,8 +120,11 @@ public class EachPlayerTakesDamageUnlessPaysEffectHandler implements NormalEffec
             EachPlayerTakesDamageUnlessPaysEffect effect, UUID playerId, UUID sourceControllerId) {
         // Always prompt — paying mana is a choice (as an UnlessPaysEffect mana ransom is).
         // Accept-without-mana falls through to damage in the may-choice handler.
-        String prompt = "Pay " + effect.manaCost() + "? If you don't, " + entry.getCard().getName()
-                + " deals " + effect.damage() + " damage to you.";
+        GameText prompt = GameText.builder()
+                .text("Pay " + effect.manaCost() + "? If you don't, ")
+                .ref(FaceDownVisibility.ref(gameData, entry))
+                .text(" deals " + effect.damage() + " damage to you.")
+                .build();
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 entry.getCard(), playerId, List.of(effect), prompt,
                 sourceControllerId, effect.manaCost(), entry.getSourcePermanentId()));

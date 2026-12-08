@@ -24,8 +24,10 @@ import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.DrawService;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
@@ -412,7 +414,11 @@ public class PlayerInteractionSupport {
             gameData.pendingMayAbilities.add(new PendingMayAbility(
                     replacementSource, playerId,
                     List.of(new DiscardToTopOfLibraryInsteadEffect()),
-                    "Put " + discarded.getName() + " on top of your library instead of into your graveyard?",
+                    GameText.builder()
+                            .text("Put ")
+                            .ref(FaceDownVisibility.ref(gameData, discarded))
+                            .text(" on top of your library instead of into your graveyard?")
+                            .build(),
                     discarded.getId(), (String) null, (UUID) null));
             return false;
         }

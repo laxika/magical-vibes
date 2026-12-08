@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.GarthOneEyeCopyEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastCopyWithManaCostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
@@ -48,7 +50,11 @@ public class GarthOneEyeCopyEffectHandler implements NormalEffectHandlerBean {
                 copy,
                 entry.getControllerId(),
                 List.of(new MayCastCopyWithManaCostEffect()),
-                "Cast the copy of " + copy.getName() + " by paying its mana cost?",
+                GameText.builder()
+                        .text("Cast the copy of ")
+                        .ref(FaceDownVisibility.ref(gameData, copy))
+                        .text(" by paying its mana cost?")
+                        .build(),
                 copy.getId()));
         gameLogService.append(gameData, GameLog.textCardText(
                 gameData.playerIdToName.get(entry.getControllerId()) + " creates a copy of ",

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTargetCreatureOnTopOrOptionalBottomOfLibraryEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -50,8 +51,12 @@ public class PutTargetCreatureOnTopOrOptionalBottomOfLibraryEffectHandler implem
                     entry.getCard(),
                     entry.getControllerId(),
                     List.of(e),
-                    entry.getCard().getName() + " — Put " + FaceDownVisibility.publicName(gameData, target)
-                            + " on the bottom of its owner's library instead?",
+                    GameText.builder()
+                            .ref(FaceDownVisibility.ref(gameData, entry))
+                            .text(" — Put ")
+                            .ref(FaceDownVisibility.ref(gameData, target))
+                            .text(" on the bottom of its owner's library instead?")
+                            .build(),
                     target.getId()
             ));
             return;

@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastArtifactFromHandOrGraveyardByPayingLifeEqualToManaValueEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -56,8 +58,12 @@ public class MayCastArtifactFromHandOrGraveyardByPayingLifeEqualToManaValueEffec
                     card,
                     controllerId,
                     List.of(effect),
-                    entry.getCard().getName() + " — Cast " + card.getName()
-                            + " by paying life equal to its mana value?"
+                    GameText.builder()
+                            .ref(FaceDownVisibility.ref(gameData, entry))
+                            .text(" — Cast ")
+                            .ref(FaceDownVisibility.ref(gameData, card))
+                            .text(" by paying life equal to its mana value?")
+                            .build()
             ));
         }
     }

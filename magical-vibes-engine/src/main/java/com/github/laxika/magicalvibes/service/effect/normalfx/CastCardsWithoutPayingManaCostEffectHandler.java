@@ -16,6 +16,8 @@ import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCos
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -160,13 +162,22 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, entry.getControllerId(),
                     List.of(MayPlayExiledCardWithoutPayingManaCostEffect.inChoiceGroup(
                             choiceGroupId, manaValueLimit, nextRound)),
-                    entry.getCard().getName() + " — Cast " + card.getName() + " without paying its mana cost?",
+                    GameText.builder()
+                            .ref(FaceDownVisibility.ref(gameData, entry))
+                            .text(" — Cast ")
+                            .ref(FaceDownVisibility.ref(gameData, card))
+                            .text(" without paying its mana cost?")
+                            .build(),
                     card.getId()));
         }
         for (Card card : graveyardOffers) {
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, entry.getControllerId(),
-                    List.of(graveyardOffer), entry.getCard().getName() + " — Cast " + card.getName()
-                            + " without paying its mana cost?",
+                    List.of(graveyardOffer), GameText.builder()
+                            .ref(FaceDownVisibility.ref(gameData, entry))
+                            .text(" — Cast ")
+                            .ref(FaceDownVisibility.ref(gameData, card))
+                            .text(" without paying its mana cost?")
+                            .build(),
                     entry.getSourcePermanentId(), entry.getTriggeringPermanentPowerAtTrigger(), entry.getXValue()));
         }
     }

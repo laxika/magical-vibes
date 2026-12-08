@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopUntilNonlandMayCastByDiscardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
@@ -92,8 +94,11 @@ public class ExileTopUntilNonlandMayCastByDiscardEffectHandler implements Normal
             return;
         }
 
-        String prompt = "You may cast " + hit.getName()
-                + " by discarding a card rather than paying its mana cost.";
+        GameText prompt = GameText.builder()
+                .text("You may cast ")
+                .ref(FaceDownVisibility.ref(gameData, hit))
+                .text(" by discarding a card rather than paying its mana cost.")
+                .build();
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 entry.getCard(), controllerId, List.of(effect), prompt, hit.getId()));
 

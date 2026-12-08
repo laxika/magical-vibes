@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.TemptingOfferEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
@@ -84,6 +85,6 @@ public class TemptingOfferEffectHandler implements NormalEffectHandlerBean {
     private void promptNext(GameData gameData, Card sourceCard, TemptingOfferEffect offer) {
         UUID opponentId = offer.remainingOpponentIds().getFirst();
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(sourceCard, opponentId, List.of(offer),
-                offer.prompt()));
+                GameText.plain(offer.prompt())));
     }
 }

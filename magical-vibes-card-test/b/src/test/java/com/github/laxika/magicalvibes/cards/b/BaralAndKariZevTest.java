@@ -191,7 +191,7 @@ class BaralAndKariZevTest extends BaseCardTest {
         PendingInteraction.MayAbilityChoice offer =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(offer).isNotNull();
-        assertThat(offer.description()).contains("Stomp");
+        assertThat(offer.description().renderPublic()).contains("Stomp");
         harness.handleMayAbilityChosen(player1, false);
         harness.assertOnBattlefield(player1, "First Mate Ragavan");
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(adventurer);

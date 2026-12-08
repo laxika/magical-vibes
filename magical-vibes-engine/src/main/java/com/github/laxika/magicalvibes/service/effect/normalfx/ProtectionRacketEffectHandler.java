@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -87,8 +89,11 @@ public class ProtectionRacketEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        String prompt = "Pay " + topManaValue + " life to exile " + topCard.getName()
-                + "? If you don't, put it into its owner's hand.";
+        GameText prompt = GameText.builder()
+                .text("Pay " + topManaValue + " life to exile ")
+                .ref(FaceDownVisibility.ref(gameData, topCard))
+                .text("? If you don't, put it into its owner's hand.")
+                .build();
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 sourceCard, opponentId, List.of(current), prompt, null, null, effect.sourcePermanentId()));
         playerInputService.processNextMayAbility(gameData);

@@ -185,7 +185,7 @@ class IntrudeOnTheMindTest extends BaseCardTest {
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.description()).contains("hand").doesNotContain("battlefield");
+        assertThat(choice.description().renderPublic()).contains("hand").doesNotContain("battlefield");
     }
 
     private void castSpell() {

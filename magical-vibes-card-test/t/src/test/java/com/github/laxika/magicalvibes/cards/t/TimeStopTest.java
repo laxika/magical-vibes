@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 
@@ -348,7 +349,7 @@ class TimeStopTest extends BaseCardTest {
 
         // Simulate a pending may ability that exists when Time Stop resolves
         gd.pendingMayAbilities.add(new com.github.laxika.magicalvibes.model.PendingMayAbility(
-                new ScatheZombies(), player1.getId(), List.of(), "Do something?"
+                new ScatheZombies(), player1.getId(), List.of(), GameText.plain("Do something?")
         ));
 
         harness.passBothPriorities();

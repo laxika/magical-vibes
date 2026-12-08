@@ -133,7 +133,7 @@ class FableOfWolfAndOwlTest extends BaseCardTest {
             var choice = gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
             assertThat(choice).isNotNull();
             assertThat(choice.playerId()).isEqualTo(player1.getId());
-            boolean wolf = choice.description().contains("Wolf creature");
+            boolean wolf = choice.description().renderPublic().contains("Wolf creature");
             harness.handleMayAbilityChosen(player1, wolf ? createWolf : createBird);
         }
 

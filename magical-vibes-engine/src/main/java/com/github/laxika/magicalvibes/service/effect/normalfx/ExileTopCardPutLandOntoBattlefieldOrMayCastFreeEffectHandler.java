@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardPutLandOntoBattlefieldOrMayCastFreeEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
@@ -67,7 +69,11 @@ public class ExileTopCardPutLandOntoBattlefieldOrMayCastFreeEffectHandler
                 entry.getCard(),
                 controllerId,
                 List.of(new MayPlayExiledCardWithoutPayingManaCostEffect()),
-                "Cast " + topCard.getName() + " without paying its mana cost?",
+                GameText.builder()
+                        .text("Cast ")
+                        .ref(FaceDownVisibility.ref(gameData, topCard))
+                        .text(" without paying its mana cost?")
+                        .build(),
                 topCard.getId()));
         log.info("Game {} - {} may cast {} without paying its mana cost",
                 gameData.id, playerName, topCard.getName());

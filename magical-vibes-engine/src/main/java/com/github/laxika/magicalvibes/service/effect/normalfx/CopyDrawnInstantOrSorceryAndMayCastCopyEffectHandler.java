@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyDrawnInstantOrSorceryAndMayCastCopyEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -48,7 +50,11 @@ public class CopyDrawnInstantOrSorceryAndMayCastCopyEffectHandler implements Nor
                 copy,
                 entry.getControllerId(),
                 List.of(copyEffect),
-                "Cast the copy of " + copy.getName() + " paying its mana cost reduced by {2}?",
+                GameText.builder()
+                        .text("Cast the copy of ")
+                        .ref(FaceDownVisibility.ref(gameData, copy))
+                        .text(" paying its mana cost reduced by {2}?")
+                        .build(),
                 copy.getId()
         ));
     }

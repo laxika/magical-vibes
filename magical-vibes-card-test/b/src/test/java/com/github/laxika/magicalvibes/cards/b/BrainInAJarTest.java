@@ -47,7 +47,7 @@ class BrainInAJarTest extends BaseCardTest {
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.description()).contains("Opt");
+        assertThat(choice.description().renderPublic()).contains("Opt");
 
         harness.handleMayAbilityChosen(player1, true);
 
@@ -305,7 +305,7 @@ class BrainInAJarTest extends BaseCardTest {
         PendingInteraction.MayAbilityChoice offer =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(offer).isNotNull();
-        assertThat(offer.description()).contains("Stomp");
+        assertThat(offer.description().renderPublic()).contains("Stomp");
         harness.handleMayAbilityChosen(player1, false);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(adventurer);
     }

@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MaySacrificePermanentForCounterSourceEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +36,10 @@ public class MaySacrificePermanentForCounterSourceEffectHandler implements Norma
 
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 entry.getCard(), controllerId, List.of(e),
-                entry.getCard().getName() + " - Sacrifice " + e.description() + "?",
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" - Sacrifice " + e.description() + "?")
+                        .build(),
                 null, null, entry.getSourcePermanentId()));
     }
 }

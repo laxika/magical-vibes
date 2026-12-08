@@ -13,6 +13,8 @@ import com.github.laxika.magicalvibes.model.effect.EachPlayerMayPutCountersOnCre
 import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
@@ -135,8 +137,11 @@ public class EachPlayerMayPutCountersOnCreatureAndRestrictAttacksEffectHandler
                             effect.counterType(), effect.count(), remaining, effect.sourceControllerId(), effect.acceptedFollowUp());
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                     sourceCard, playerId, List.of(current),
-                    sourceCard.getName() + " - You may put " + effect.count() + " "
-                            + effect.counterType().name().toLowerCase() + " counters on a creature you control.",
+                    GameText.builder()
+                            .ref(FaceDownVisibility.ref(gameData, sourceCard))
+                            .text(" - You may put " + effect.count() + " " + effect.counterType().name().toLowerCase()
+                                    + " counters on a creature you control.")
+                            .build(),
                     null, null, sourcePermanentId));
             return;
         }

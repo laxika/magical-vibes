@@ -182,7 +182,7 @@ class FungalBehemothTest extends BaseCardTest {
         for (int prompt = 0; prompt < 2; prompt++) {
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
             var may = gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
-            harness.handleMayAbilityChosen(player1, may.description().contains("+1/+1 counter"));
+            harness.handleMayAbilityChosen(player1, may.description().renderPublic().contains("+1/+1 counter"));
             resolveAllTriggers();
         }
 

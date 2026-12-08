@@ -243,7 +243,7 @@ class LookAtTopCardsOfTargetLibraryEffectHandlerTest {
             handler.resolve(gd, entryTargeting("Visions", effect), effect);
 
             assertThat(gd.pendingMayAbilities).hasSize(1);
-            assertThat(gd.pendingMayAbilities.getFirst().description()).contains("shuffle their library");
+            assertThat(gd.pendingMayAbilities.getFirst().description().renderPublic()).contains("shuffle their library");
             assertThat(gd.pendingMayAbilities.getFirst().targetCardId()).isEqualTo(player2Id);
         }
 
@@ -258,7 +258,7 @@ class LookAtTopCardsOfTargetLibraryEffectHandlerTest {
             handler.resolve(gd, entryTargeting("Visions", effect), effect);
 
             assertThat(gd.pendingMayAbilities).hasSize(1);
-            assertThat(gd.pendingMayAbilities.getFirst().description()).contains("Grizzly Bears", "Llanowar Elves");
+            assertThat(gd.pendingMayAbilities.getFirst().description().renderPublic()).contains("Grizzly Bears", "Llanowar Elves");
             assertThat(gd.playerDecks.get(player2Id)).hasSize(2);
         }
     }

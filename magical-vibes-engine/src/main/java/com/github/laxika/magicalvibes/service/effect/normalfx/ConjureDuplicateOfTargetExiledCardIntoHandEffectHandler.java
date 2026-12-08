@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -64,7 +65,7 @@ public class ConjureDuplicateOfTargetExiledCardIntoHandEffectHandler implements 
 
             if (conjure.mayPutOntoBattlefieldManaValueAtMost() >= 0) {
                 gameData.queueMayAbilityForPlayer(
-                        entry.getCard(),
+                        FaceDownVisibility.ref(gameData, entry),
                         entry.getControllerId(),
                         new MayEffect(
                                 new MayPutSelectedCardOntoBattlefieldEffect(

@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MadnessMayCastEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastForMadnessCostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import java.util.List;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
@@ -59,7 +61,11 @@ public class MadnessMayCastEffectHandler implements NormalEffectHandlerBean {
                 card,
                 controllerId,
                 List.of(new MayCastForMadnessCostEffect()),
-                "Cast " + card.getName() + " for its madness cost (" + costText + ")?",
+                GameText.builder()
+                        .text("Cast ")
+                        .ref(FaceDownVisibility.ref(gameData, card))
+                        .text(" for its madness cost (" + costText + ")?")
+                        .build(),
                 null,
                 cost,
                 null,

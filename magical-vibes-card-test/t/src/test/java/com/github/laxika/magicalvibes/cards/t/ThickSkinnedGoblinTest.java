@@ -186,10 +186,10 @@ class ThickSkinnedGoblinTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
                 .endsWith("Pay {0}?");
         harness.handleMayAbilityChosen(player1, false);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
                 .isEqualTo("Discard a card?");
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);

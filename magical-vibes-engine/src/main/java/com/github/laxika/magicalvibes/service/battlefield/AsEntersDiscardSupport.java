@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.AsEntersDiscardEntry;
 import com.github.laxika.magicalvibes.model.effect.DiscardCreatureCardsAsEntersForKeywordCountersEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -87,7 +88,8 @@ public class AsEntersDiscardSupport {
         String cardName = FaceDownVisibility.publicName(gameData, entering);
         PendingMayAbility carrier = new PendingMayAbility(entering.getCard(), controllerId,
                 List.of(new AsEntersDiscardEntry(request, effect)),
-                cardName + " — choose how many cards to discard as it enters");
+                GameText.builder().ref(FaceDownVisibility.ref(gameData, entering))
+                        .text(" — choose how many cards to discard as it enters").build());
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
                 controllerId, 0, validIndices.size(),
                 "Choose how many creature cards to discard for " + cardName + ".", cardName,

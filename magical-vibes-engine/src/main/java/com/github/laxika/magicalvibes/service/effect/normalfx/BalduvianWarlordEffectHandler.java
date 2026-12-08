@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.BalduvianWarlordEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityContext;
 import com.github.laxika.magicalvibes.service.combat.block.BlockLegalityService;
@@ -57,7 +58,7 @@ public class BalduvianWarlordEffectHandler implements NormalEffectHandlerBean {
                     entry.getCard(),
                     entry.getControllerId(),
                     List.of(warlordEffect),
-                    "You may have it block an attacking creature of your choice?",
+                    GameText.plain("You may have it block an attacking creature of your choice?"),
                     creature.getId()));
             return;
         }

@@ -203,7 +203,7 @@ class WolfSkullShamanTest extends BaseCardTest {
     private void acceptLookIfOffered() {
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
-        if (choice != null && choice.description().toLowerCase(java.util.Locale.ROOT).contains("look")) {
+        if (choice != null && choice.description().renderPublic().toLowerCase(java.util.Locale.ROOT).contains("look")) {
             harness.handleMayAbilityChosen(player1, true);
         }
     }

@@ -33,7 +33,7 @@ class AbstractPerformanceTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.description()).contains("face-down", faceUp.getFirst().getName())
+        assertThat(choice.description().renderPublic()).contains("face-down", faceUp.getFirst().getName())
                 .doesNotContain(faceDown.getFirst().getName());
     }
 

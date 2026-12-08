@@ -1,15 +1,24 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * A "you may" question waiting to be asked, and what an accepted answer resolves.
+ *
+ * <p>{@code description} is the question as {@link GameText}: an object it names is a reference made as the question
+ * is built, so the prompt names a face-down permanent or spell only to a player who may look at it (CR 708.5, 708.6)
+ * and is rendered for the player it is sent to. Text every player reads, such as an exception message, uses its
+ * {@link GameText#renderPublic()}.
+ */
 public record PendingMayAbility(
         Card sourceCard,
         UUID controllerId,
         List<CardEffect> effects,
-        String description,
+        GameText description,
         UUID targetCardId,
         String manaCost,
         UUID sourcePermanentId,
@@ -40,7 +49,7 @@ public record PendingMayAbility(
      * ({@code StackEntry.setSourceGraveyardEntryVersion}); {@link #triggeringCardGraveyardEntryVersion} is the triggering
      * card's own (CR 400.7).
      */
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description,
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
                              UUID targetCardId, String manaCost, UUID sourcePermanentId,
                              int lifeCost, int additionalLifeCost,
                              UUID attackedTargetId, UUID activePlayerId, UUID choicePlayerId,
@@ -61,7 +70,7 @@ public record PendingMayAbility(
      * triggeringSpellSnapshot} is the triggering spell of the stack entry that asked it ("copy that spell"), which the
      * entry the accepted ability resolves as carries ({@code StackEntry.getTriggeringSpellSnapshot()}).
      */
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description,
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
                              UUID targetCardId, String manaCost, UUID sourcePermanentId,
                              int lifeCost, int additionalLifeCost,
                              UUID attackedTargetId, UUID activePlayerId, UUID choicePlayerId,
@@ -81,7 +90,7 @@ public record PendingMayAbility(
      * granted the triggered ability that asked it (the Equipment of "you may sacrifice this Equipment"), which the
      * stack entry the accepted ability resolves as carries ({@code StackEntry.getGrantingPermanentId()}).
      */
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description,
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
                              UUID targetCardId, String manaCost, UUID sourcePermanentId,
                              int lifeCost, int additionalLifeCost,
                              UUID attackedTargetId, UUID activePlayerId, UUID choicePlayerId,
@@ -100,7 +109,7 @@ public record PendingMayAbility(
      * Constructor without a held card: the card, in no zone, that a resolving ability held out of its destination
      * until this question is answered ("you may put it onto the battlefield; otherwise put it into your hand").
      */
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description,
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
                              UUID targetCardId, String manaCost, UUID sourcePermanentId,
                              int lifeCost, int additionalLifeCost,
                              UUID attackedTargetId, UUID activePlayerId, UUID choicePlayerId,
@@ -116,7 +125,7 @@ public record PendingMayAbility(
     }
 
     /** Backward-compatible constructor without a triggering card graveyard entry version ({@code -1}: none). */
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description,
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
                              UUID targetCardId, String manaCost, UUID sourcePermanentId,
                              int lifeCost, int additionalLifeCost,
                              UUID attackedTargetId, UUID activePlayerId, UUID choicePlayerId,
@@ -130,7 +139,7 @@ public record PendingMayAbility(
     }
 
     /** Backward-compatible constructor without a triggering permanent toughness snapshot. */
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description,
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
                              UUID targetCardId, String manaCost, UUID sourcePermanentId,
                              int lifeCost, int additionalLifeCost,
                              UUID attackedTargetId, UUID activePlayerId, UUID choicePlayerId,
@@ -143,7 +152,7 @@ public record PendingMayAbility(
                 triggeringPermanentId, sourcePowerAtTrigger, xValue, null);
     }
 
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description,
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
                              UUID targetCardId, String manaCost, UUID sourcePermanentId,
                              int lifeCost, int additionalLifeCost,
                              UUID attackedTargetId, UUID activePlayerId, UUID choicePlayerId,
@@ -155,7 +164,7 @@ public record PendingMayAbility(
                 null, null, null);
     }
 
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description,
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
                              UUID targetCardId, String manaCost, UUID sourcePermanentId,
                              int lifeCost, int additionalLifeCost,
                              UUID attackedTargetId, UUID activePlayerId, UUID choicePlayerId,
@@ -165,7 +174,7 @@ public record PendingMayAbility(
                 choicePlayerId, sourcePermanentSnapshot, sourceControllerId, triggeringCardId, 0);
     }
 
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description,
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
                              UUID targetCardId, String manaCost, UUID sourcePermanentId,
                              int lifeCost, int additionalLifeCost,
                              UUID attackedTargetId, UUID activePlayerId, UUID choicePlayerId,
@@ -175,7 +184,7 @@ public record PendingMayAbility(
                 choicePlayerId, sourcePermanentSnapshot, sourceControllerId, null, eventValue, null, null, null);
     }
 
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description,
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
                              UUID targetCardId, String manaCost, UUID sourcePermanentId,
                              int lifeCost, int additionalLifeCost,
                              UUID attackedTargetId, UUID activePlayerId, UUID choicePlayerId,
@@ -185,7 +194,7 @@ public record PendingMayAbility(
                 choicePlayerId, sourcePermanentSnapshot, sourceControllerId, null, 0);
     }
 
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description,
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
                              UUID targetCardId, String manaCost, UUID sourcePermanentId,
                              int lifeCost, int additionalLifeCost,
                              UUID attackedTargetId, UUID activePlayerId, UUID choicePlayerId,
@@ -195,13 +204,13 @@ public record PendingMayAbility(
                 choicePlayerId, sourcePermanentSnapshot, null, null, 0);
     }
 
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description,
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
                              UUID targetCardId, UUID sourceControllerId) {
         this(sourceCard, controllerId, effects, description, targetCardId, null, null,
                 0, 0, null, null, null, null, sourceControllerId, null, 0);
     }
 
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description,
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
                              UUID targetCardId, String manaCost, UUID sourcePermanentId,
                              int lifeCost, int additionalLifeCost,
                              UUID attackedTargetId, UUID activePlayerId) {
@@ -209,7 +218,7 @@ public record PendingMayAbility(
                 lifeCost, additionalLifeCost, attackedTargetId, activePlayerId, null, null);
     }
 
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description,
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
                              UUID targetCardId, String manaCost, UUID sourcePermanentId,
                              int lifeCost, int additionalLifeCost,
                              UUID attackedTargetId) {
@@ -217,43 +226,43 @@ public record PendingMayAbility(
                 lifeCost, additionalLifeCost, attackedTargetId, null);
     }
 
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description) {
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description) {
         this(sourceCard, controllerId, effects, description, null, null, null, 0, 0, null, null);
     }
 
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description, UUID targetCardId) {
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description, UUID targetCardId) {
         this(sourceCard, controllerId, effects, description, targetCardId, null, null, 0, 0, null, null);
     }
 
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description, UUID targetCardId, String manaCost) {
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description, UUID targetCardId, String manaCost) {
         this(sourceCard, controllerId, effects, description, targetCardId, manaCost, null, 0, 0, null, null);
     }
 
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description, UUID targetCardId, String manaCost, UUID sourcePermanentId) {
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description, UUID targetCardId, String manaCost, UUID sourcePermanentId) {
         this(sourceCard, controllerId, effects, description, targetCardId, manaCost, sourcePermanentId,
                 0, 0, null, null);
     }
 
     /** Creates a may ability that retains a source power captured when its trigger was created. */
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description,
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
                              UUID sourcePermanentId, Integer sourcePowerAtTrigger) {
         this(sourceCard, controllerId, effects, description, null, null, sourcePermanentId,
                 0, 0, null, null, null, null, null, null, 0, null, sourcePowerAtTrigger, null);
     }
 
     /** Creates a may ability that retains the X announced by its source spell. */
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description,
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
                              UUID sourcePermanentId, Integer sourcePowerAtTrigger, Integer xValue) {
         this(sourceCard, controllerId, effects, description, null, null, sourcePermanentId,
                 0, 0, null, null, null, null, null, null, 0, null, sourcePowerAtTrigger, xValue);
     }
 
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description, UUID targetCardId, String manaCost, UUID sourcePermanentId, int additionalLifeCost) {
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description, UUID targetCardId, String manaCost, UUID sourcePermanentId, int additionalLifeCost) {
         this(sourceCard, controllerId, effects, description, targetCardId, manaCost, sourcePermanentId,
                 0, additionalLifeCost, null, null);
     }
 
-    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, String description,
+    public PendingMayAbility(Card sourceCard, UUID controllerId, List<CardEffect> effects, GameText description,
                              UUID targetCardId, String manaCost, UUID sourcePermanentId,
                              int lifeCost, int additionalLifeCost) {
         this(sourceCard, controllerId, effects, description, targetCardId, manaCost, sourcePermanentId,

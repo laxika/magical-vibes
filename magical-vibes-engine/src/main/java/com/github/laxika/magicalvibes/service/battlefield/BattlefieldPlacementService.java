@@ -80,6 +80,7 @@ import com.github.laxika.magicalvibes.model.effect.RevealSubtypeOrEntersTappedEf
 import com.github.laxika.magicalvibes.model.effect.RevealSubtypeOrEntersWithCountersEffect;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.DiscardFollowUp;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -916,8 +917,11 @@ public class BattlefieldPlacementService {
                 permanent.getCard(),
                 controllerId,
                 List.of(new UnleashEffect(request)),
-                FaceDownVisibility.publicName(gameData, permanent) + " — Unleash: have it enter with a +1/+1 counter?"
-                        + " (It can't block as long as it has one.)",
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, permanent))
+                        .text(" — Unleash: have it enter with a +1/+1 counter?"
+                                + " (It can't block as long as it has one.)")
+                        .build(),
                 null,
                 null,
                 permanent.getId()));
@@ -961,8 +965,10 @@ public class BattlefieldPlacementService {
                 permanent.getCard(),
                 controllerId,
                 List.of(new RiotEffect(request, choices, 0, false)),
-                FaceDownVisibility.publicName(gameData, permanent) + " — Riot: have it enter with a +1/+1 counter?"
-                        + " (Otherwise it gains haste.)",
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, permanent))
+                        .text(" — Riot: have it enter with a +1/+1 counter?" + " (Otherwise it gains haste.)")
+                        .build(),
                 null,
                 null,
                 permanent.getId()));
@@ -1308,8 +1314,11 @@ public class BattlefieldPlacementService {
                 permanent.getCard(),
                 controllerId,
                 List.of(activeEffect),
-                FaceDownVisibility.publicName(gameData, permanent) + " — Reveal a " + subtypeDescription
-                        + " card from your hand? (If you don't, it enters tapped.)",
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, permanent))
+                        .text(" — Reveal a " + subtypeDescription
+                                + " card from your hand? (If you don't, it enters tapped.)")
+                        .build(),
                 null,
                 null,
                 permanent.getId()));
@@ -1389,8 +1398,12 @@ public class BattlefieldPlacementService {
                 permanent.getCard(),
                 controllerId,
                 List.of(activeEffect),
-                FaceDownVisibility.publicName(gameData, permanent) + " — Reveal a " + subtypeDescription
-                        + " card from your hand? (If you do, it enters with a " + counterDescription + " counter.)",
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, permanent))
+                        .text(" — Reveal a " + subtypeDescription
+                                + " card from your hand? (If you do, it enters with a " + counterDescription
+                                + " counter.)")
+                        .build(),
                 null,
                 null,
                 permanent.getId()));
@@ -1422,8 +1435,10 @@ public class BattlefieldPlacementService {
                 permanent.getCard(),
                 controllerId,
                 List.of(effect),
-                FaceDownVisibility.publicName(gameData, permanent) + " — Pay " + effect.lifeCost()
-                        + " life? (If you don't, it enters tapped.)",
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, permanent))
+                        .text(" — Pay " + effect.lifeCost() + " life? (If you don't, it enters tapped.)")
+                        .build(),
                 null,
                 null,
                 permanent.getId()));

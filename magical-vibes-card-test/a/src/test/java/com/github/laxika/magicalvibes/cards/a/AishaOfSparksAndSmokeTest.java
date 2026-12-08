@@ -51,7 +51,7 @@ class AishaOfSparksAndSmokeTest extends BaseCardTest {
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.description()).isEqualTo("Cast Divination without paying its mana cost?");
+        assertThat(choice.description().renderPublic()).isEqualTo("Cast Divination without paying its mana cost?");
 
         harness.handleMayAbilityChosen(player1, true);
 
@@ -79,7 +79,7 @@ class AishaOfSparksAndSmokeTest extends BaseCardTest {
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.description()).isEqualTo("Cast Sleep without paying its mana cost?");
+        assertThat(choice.description().renderPublic()).isEqualTo("Cast Sleep without paying its mana cost?");
     }
 
     @Test
@@ -98,7 +98,7 @@ class AishaOfSparksAndSmokeTest extends BaseCardTest {
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.description()).isEqualTo("Cast Divination without paying its mana cost?");
+        assertThat(choice.description().renderPublic()).isEqualTo("Cast Divination without paying its mana cost?");
     }
 
     @Test

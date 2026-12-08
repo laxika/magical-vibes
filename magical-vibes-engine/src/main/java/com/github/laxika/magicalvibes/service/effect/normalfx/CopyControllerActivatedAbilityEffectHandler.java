@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyAbilityRetargetEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyControllerActivatedAbilityEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
@@ -109,9 +110,11 @@ public class CopyControllerActivatedAbilityEffectHandler implements NormalEffect
                 entry.getCard(),
                 copyControllerId,
                 List.of(new CopyAbilityRetargetEffect(ability)),
-                "Choose a new target for the copy of "
-                        + FaceDownVisibility.descriptionShownTo(gameData, original, copyControllerId)
-                        + "'s ability?",
+                GameText.builder()
+                        .text("Choose a new target for the copy of ")
+                        .ref(FaceDownVisibility.descriptionRef(gameData, original))
+                        .text("'s ability?")
+                        .build(),
                 copyEntry.getTargetableId());
     }
 }

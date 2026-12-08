@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.combat.attack;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DeclarationReplacementEffect;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
@@ -1153,9 +1154,10 @@ public class CombatAttackService {
                 .anyMatch(effect -> effect instanceof ExertAsItAttacksEffect exert && (exert.condition() == null
                         || conditionEvaluationService.isMet(gameData, exert.condition(),
                         ConditionContext.forPermanent(attacker, playerId))))) {
-            gameData.queueMayAbilityForPlayer(attacker.getCard(), playerId,
-                    new MayEffect(SkipNextUntapEffect.exert(),
-                            "Exert " + FaceDownVisibility.publicName(gameData, attacker) + " as it attacks?"),
+            GameText.ObjectRef attackerRef = FaceDownVisibility.ref(gameData, attacker);
+            GameText question = GameText.builder().text("Exert ").ref(attackerRef).text(" as it attacks?").build();
+            gameData.queueMayAbilityForPlayer(attackerRef, playerId,
+                    new MayEffect(SkipNextUntapEffect.exert(), question.renderPublic()), question,
                     null, attacker.getId(), playerId, new Permanent(attacker));
         }
     }

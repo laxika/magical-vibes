@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RagingRiverEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -185,9 +186,11 @@ public class RagingRiverEffectHandler implements NormalEffectHandlerBean {
         }
         Permanent attacker = gameQueryService.findPermanentById(gameData,
                 state.attackerIds().get(state.nextAttackerIndex()));
-        String attackerName = attacker == null ? "attacker" : FaceDownVisibility.publicName(gameData, attacker);
+        GameText attackerName = attacker == null ? GameText.plain("attacker")
+                : GameText.of(FaceDownVisibility.ref(gameData, attacker));
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(null, state.controllerId(), List.of(),
-                "Choose left or right for " + attackerName + ". Yes = Left, No = Right."));
+                GameText.builder().text("Choose left or right for ").append(attackerName)
+                        .text(". Yes = Left, No = Right.").build()));
         playerInputService.processNextMayAbility(gameData);
     }
 

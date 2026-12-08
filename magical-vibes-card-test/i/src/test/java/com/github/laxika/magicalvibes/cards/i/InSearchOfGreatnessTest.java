@@ -235,6 +235,6 @@ class InSearchOfGreatnessTest extends BaseCardTest {
         PendingInteraction.MayAbilityChoice offer =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(offer).isNotNull();
-        assertThat(offer.description()).contains("Ulamog's Crusher");
+        assertThat(offer.description().renderPublic()).contains("Ulamog's Crusher");
     }
 }

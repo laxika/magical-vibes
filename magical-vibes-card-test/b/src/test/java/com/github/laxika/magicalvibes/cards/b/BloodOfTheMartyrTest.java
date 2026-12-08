@@ -257,7 +257,7 @@ class BloodOfTheMartyrTest extends BaseCardTest {
         harness.handleCombatDamageAssigned(player2, indexOf(player2, attacker), Map.of(mamba.getId(), 2));
         while (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice choice) {
             // Take the 3 damage the blockers deal to the attacker; leave the Mamba's 2 alone.
-            harness.handleMayAbilityChosen(player1, choice.description().contains("3"));
+            harness.handleMayAbilityChosen(player1, choice.description().renderPublic().contains("3"));
         }
 
         assertThat(attacker.getMarkedDamage()).isZero();

@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -231,8 +232,14 @@ public class GraveyardReturnSupport {
                     gameData.interaction.setPendingEquipmentAttach(equipment.getId(), sourcePermanent.getId());
                     gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                             sourcePermanent.getCard(), controllerId, List.of(),
-                            FaceDownVisibility.publicName(gameData, sourcePermanent) + " — Attach " + targetCard.getName()
-                                    + " to " + FaceDownVisibility.publicName(gameData, sourcePermanent) + "?"));
+                            GameText.builder()
+                                    .ref(FaceDownVisibility.ref(gameData, sourcePermanent))
+                                    .text(" — Attach ")
+                                    .ref(FaceDownVisibility.ref(gameData, targetCard))
+                                    .text(" to ")
+                                    .ref(FaceDownVisibility.ref(gameData, sourcePermanent))
+                                    .text("?")
+                                    .build()));
                     playerInputService.processNextMayAbility(gameData);
                 } else if (sourcePermanent != null) {
                     equipSupport.attachEquipment(gameData, equipment, sourcePermanent);
@@ -3368,8 +3375,10 @@ public class GraveyardReturnSupport {
                 || state.disposition() == CardPileDisposition.HAND_AND_BOTTOM_WITH_FACE_DOWN_PILE;
         boolean pile1FaceDown = bothPilesFaceDown || onePileFaceDown && state.controllerChoosesPile();
         boolean pile2FaceDown = bothPilesFaceDown || onePileFaceDown && !state.controllerChoosesPile();
-        String pile1Desc = pile1FaceDown ? describePileSize(pile1) : buildCardPileDescription(state.cards(), pile1);
-        String pile2Desc = pile2FaceDown ? describePileSize(pile2) : buildCardPileDescription(state.cards(), pile2);
+        String pile1Desc = describePileSize(pile1);
+        String pile2Desc = describePileSize(pile2);
+        GameText pile1Text = pile1FaceDown ? GameText.plain(pile1Desc) : cardPileText(gameData, state.cards(), pile1);
+        GameText pile2Text = pile2FaceDown ? GameText.plain(pile2Desc) : cardPileText(gameData, state.cards(), pile2);
 
         UUID separatorId = state.controllerChoosesPile() ? state.targetPlayerId() : state.controllerId();
         UUID chooserId = state.controllerChoosesPile() ? state.controllerId() : state.targetPlayerId();
@@ -3408,11 +3417,13 @@ public class GraveyardReturnSupport {
             case SEARCH_ONE_TO_HAND -> "search (the other pile is exiled)";
             default -> "keep";
         };
-        String prompt = onePileFaceDown
-                ? "Choose a pile to " + destText + ". Yes = "
-                + (pile1FaceDown ? "face-down" : "face-up") + " pile (" + pile1Desc
-                + "), No = " + (pile2FaceDown ? "face-down" : "face-up") + " pile (" + pile2Desc + ")."
-                : "Choose a pile to " + destText + ". Yes = Pile 1 (" + pile1Desc + "), No = Pile 2 (" + pile2Desc + ").";
+        GameText prompt = onePileFaceDown
+                ? GameText.builder().text("Choose a pile to " + destText + ". Yes = "
+                        + (pile1FaceDown ? "face-down" : "face-up") + " pile (").append(pile1Text)
+                .text("), No = " + (pile2FaceDown ? "face-down" : "face-up") + " pile (").append(pile2Text)
+                .text(").").build()
+                : GameText.builder().text("Choose a pile to " + destText + ". Yes = Pile 1 (").append(pile1Text)
+                .text("), No = Pile 2 (").append(pile2Text).text(").").build();
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(null, chooserId, List.of(), prompt));
         playerInputService.processNextMayAbility(gameData);
     }
@@ -3824,18 +3835,19 @@ public class GraveyardReturnSupport {
         return cardIds.size() == 1 ? "1 card" : cardIds.size() + " cards";
     }
 
-    private String buildCardPileDescription(List<Card> allCards, List<UUID> cardIds) {
+    /** The cards of a face-up pile, each as a reference, for the pile-choice question; "empty" when it has none. */
+    private GameText cardPileText(GameData gameData, List<Card> allCards, List<UUID> cardIds) {
         if (cardIds.isEmpty()) {
-            return "empty";
+            return GameText.plain("empty");
         }
-        List<String> names = new ArrayList<>();
+        List<GameText.ObjectRef> refs = new ArrayList<>();
         for (UUID cardId : cardIds) {
             allCards.stream()
                     .filter(c -> c.getId().equals(cardId))
                     .findFirst()
-                    .ifPresent(c -> names.add(c.getName()));
+                    .ifPresent(c -> refs.add(FaceDownVisibility.ref(gameData, c)));
         }
-        return String.join(", ", names);
+        return GameText.join(refs, ", ", "");
     }
 
     private void appendCardPile(GameLog.Builder builder, List<Card> allCards, List<UUID> cardIds) {

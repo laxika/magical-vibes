@@ -137,7 +137,7 @@ class ArcboundSlithTest extends BaseCardTest {
 
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
-        String description = choice.description();
+        String description = choice.description().renderPublic();
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gargoyle.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);

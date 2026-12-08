@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterBattlefieldOnDiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.ZyymRevealHandEffect;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
@@ -84,7 +85,7 @@ public class ZyymRevealHandEffectMayHandler implements MayEffectHandlerBean {
                                    ZyymRevealHandEffect nextEffect) {
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 ability.sourceCard(), ability.controllerId(), List.of(nextEffect),
-                "Reveal another card?", nextEffect.targetPlayerId(), null,
+                GameText.plain("Reveal another card?"), nextEffect.targetPlayerId(), null,
                 ability.sourcePermanentId()));
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }

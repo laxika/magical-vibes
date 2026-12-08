@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.BendOrBreakEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ContinueAfterDepartureEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
@@ -181,11 +182,10 @@ public class BendOrBreakEffectHandler implements NormalEffectHandlerBean, Contin
 
     private void beginPileChoice(GameData gameData, PendingBendOrBreak state) {
         PendingBendOrBreak.PlayerPiles current = currentPlayer(state);
-        String pile1Description = describePile(gameData, current.pile1Ids());
-        String pile2Description = describePile(gameData, current.pile2Ids());
         String playerName = gameData.playerIdToName.get(current.playerId());
-        String prompt = "Choose a pile for " + playerName + "'s lands. Yes = Pile 1 ("
-                + pile1Description + "), No = Pile 2 (" + pile2Description + ").";
+        GameText prompt = GameText.builder().text("Choose a pile for " + playerName + "'s lands. Yes = Pile 1 (")
+                .append(describePile(gameData, current.pile1Ids())).text("), No = Pile 2 (")
+                .append(describePile(gameData, current.pile2Ids())).text(").").build();
         gameData.pendingMayAbilities.addFirst(new com.github.laxika.magicalvibes.model.PendingMayAbility(
                 null, current.opponentId(), List.of(), prompt));
         playerInputService.processNextMayAbility(gameData);
@@ -269,16 +269,14 @@ public class BendOrBreakEffectHandler implements NormalEffectHandlerBean, Contin
         return updated;
     }
 
-    private String describePile(GameData gameData, List<UUID> ids) {
-        if (ids.isEmpty()) {
-            return "empty";
-        }
-        List<String> names = ids.stream()
+    /** The lands of a pile, each as a reference, so a face-down one is named only to a player who may look at it. */
+    private GameText describePile(GameData gameData, List<UUID> ids) {
+        List<GameText.ObjectRef> refs = ids.stream()
                 .map(id -> gameQueryService.findPermanentById(gameData, id))
                 .filter(permanent -> permanent != null)
-                .map(permanent -> FaceDownVisibility.publicName(gameData, permanent))
+                .map(permanent -> FaceDownVisibility.ref(gameData, permanent))
                 .toList();
-        return names.isEmpty() ? "empty" : String.join(", ", names);
+        return GameText.join(refs, ", ", "empty");
     }
 
     private List<UUID> apnapPlayers(GameData gameData) {

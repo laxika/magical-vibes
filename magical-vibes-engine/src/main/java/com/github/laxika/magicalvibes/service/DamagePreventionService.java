@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToTargetFromC
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventionScope;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.LayerSystemService;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -1428,8 +1429,11 @@ public class DamagePreventionService {
             gameData.pendingMayAbilities.add(new PendingMayAbility(
                     shield.sourceCard(), protectedPlayerId,
                     List.of(new com.github.laxika.magicalvibes.model.effect.ChannelHarmEffect(damage)),
-                    "Have " + shield.sourceCard().getName() + " deal " + damage
-                            + " damage to the target creature?",
+                    GameText.builder()
+                            .text("Have ")
+                            .ref(FaceDownVisibility.ref(gameData, shield.sourceCard()))
+                            .text(" deal " + damage + " damage to the target creature?")
+                            .build(),
                     shield.targetCreatureId()));
             return 0;
         }
@@ -2861,8 +2865,8 @@ public class DamagePreventionService {
                     entry.getEffectiveDamageSourceCard(), controller, List.of(new PreventDamageToControllerPerClericEffect(
                     playerId, alchemist.getId(), alchemistIds.subList(index + 1, alchemistIds.size()),
                     combat, entry.getEntryType(), gameData.unpreventableDamageInProgress)),
-                    "Prevent up to " + clericPreventionAmount(gameData, controller) + " damage to "
-                            + gameData.playerIdToName.get(playerId) + "?", playerId, null,
+                    GameText.plain("Prevent up to " + clericPreventionAmount(gameData, controller) + " damage to "
+                            + gameData.playerIdToName.get(playerId) + "?"), playerId, null,
                     entry.getSourcePermanentId(), 0, 0, null, null, null,
                     damageSource == null ? null : new Permanent(damageSource), sourceControllerId, null, damage));
             return true;

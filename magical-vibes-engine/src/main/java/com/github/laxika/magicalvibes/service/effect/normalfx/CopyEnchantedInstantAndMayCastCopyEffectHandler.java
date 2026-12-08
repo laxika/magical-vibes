@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyEnchantedInstantAndMayCastCopyEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
@@ -73,7 +75,11 @@ public class CopyEnchantedInstantAndMayCastCopyEffectHandler implements NormalEf
                 copy,
                 entry.getControllerId(),
                 List.of(new CopyEnchantedInstantAndMayCastCopyEffect(enchantedCard.getId())),
-                "Cast the copy of " + copy.getName() + " without paying its mana cost?",
+                GameText.builder()
+                        .text("Cast the copy of ")
+                        .ref(FaceDownVisibility.ref(gameData, copy))
+                        .text(" without paying its mana cost?")
+                        .build(),
                 copy.getId(),
                 null,
                 entry.getSourcePermanentId()

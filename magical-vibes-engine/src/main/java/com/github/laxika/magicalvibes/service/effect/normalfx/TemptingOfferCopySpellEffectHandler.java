@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -72,8 +74,11 @@ public class TemptingOfferCopySpellEffectHandler implements NormalEffectHandlerB
                 sourceCard,
                 opponentId,
                 List.of(effect),
-                "Copy the spell? If you do, " + sourceCard.getName()
-                        + "'s controller copies it again."));
+                GameText.builder()
+                        .text("Copy the spell? If you do, ")
+                        .ref(FaceDownVisibility.ref(gameData, sourceCard))
+                        .text("'s controller copies it again.")
+                        .build()));
         log.info("Game {} - offering {} the {} spell-copy choice", gameData.id,
                 gameData.playerIdToName.get(opponentId), sourceCard.getName());
     }

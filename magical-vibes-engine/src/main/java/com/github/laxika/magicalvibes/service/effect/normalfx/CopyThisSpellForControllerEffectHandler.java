@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyThisSpellForControllerEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,7 +51,11 @@ public class CopyThisSpellForControllerEffectHandler implements NormalEffectHand
                         spellCard,
                         entry.getControllerId(),
                         List.of(new CopySpellEffect()),
-                        "Choose new targets for the copy of " + spellCard.getName() + "?",
+                        GameText.builder()
+                                .text("Choose new targets for the copy of ")
+                                .ref(FaceDownVisibility.ref(gameData, spellCard))
+                                .text("?")
+                                .build(),
                         copyCard.getId()));
 
         gameLogService.append(gameData, GameLog.textCardText("A copy of ", spellCard, " is created."));

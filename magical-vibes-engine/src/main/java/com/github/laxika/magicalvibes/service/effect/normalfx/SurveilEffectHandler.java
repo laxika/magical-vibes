@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.AdditionalSurveilCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SurveilEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -114,7 +115,12 @@ public class SurveilEffectHandler implements NormalEffectHandlerBean {
                 entry.getCard(),
                 controllerId,
                 List.of(effect),
-                sourceName + " — Put " + topCard.getName() + " into your graveyard?",
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" — Put ")
+                        .ref(FaceDownVisibility.ref(gameData, topCard))
+                        .text(" into your graveyard?")
+                        .build(),
                 null,
                 null,
                 entry.getSourcePermanentId()

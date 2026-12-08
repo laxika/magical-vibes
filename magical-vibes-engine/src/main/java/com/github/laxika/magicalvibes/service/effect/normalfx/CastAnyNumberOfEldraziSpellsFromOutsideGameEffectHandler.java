@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastAnyNumberOfEldraziSpellsFromOutsideGameEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastFromOutsideGameWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -49,7 +51,11 @@ public class CastAnyNumberOfEldraziSpellsFromOutsideGameEffectHandler implements
                     card,
                     controllerId,
                     List.of(new MayCastFromOutsideGameWithoutPayingManaCostEffect()),
-                    "Cast " + card.getName() + " without paying its mana cost?"));
+                    GameText.builder()
+                            .text("Cast ")
+                            .ref(FaceDownVisibility.ref(gameData, card))
+                            .text(" without paying its mana cost?")
+                            .build()));
         }
     }
 }

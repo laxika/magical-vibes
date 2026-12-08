@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.effect.GameOfChaosFlipAgainEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
@@ -90,6 +92,9 @@ public class GameOfChaosSupport {
                 sourceCard,
                 decidingPlayer,
                 List.of(new GameOfChaosFlipAgainEffect(controllerId, opponentId, nextStake)),
-                sourceCard.getName() + " - Flip again? (stakes " + nextStake + ")"));
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, sourceCard))
+                        .text(" - Flip again? (stakes " + nextStake + ")")
+                        .build()));
     }
 }

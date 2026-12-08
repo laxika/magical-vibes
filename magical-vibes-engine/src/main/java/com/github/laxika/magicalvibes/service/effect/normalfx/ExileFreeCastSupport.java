@@ -23,6 +23,8 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
@@ -523,7 +525,11 @@ public class ExileFreeCastSupport {
         // The offer names its cost, so mana abilities may be activated while it is asked (CR 601.2g).
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, player.getId(),
                 List.of(new MayPayKickerForFreeCastEffect()),
-                "Pay the kicker cost " + kicker.cost() + " for " + card.getName() + "?", exileCardId,
+                GameText.builder()
+                        .text("Pay the kicker cost " + kicker.cost() + " for ")
+                        .ref(FaceDownVisibility.ref(gameData, card))
+                        .text("?")
+                        .build(), exileCardId,
                 kicker.cost()));
         if (offer.completeInput()) {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -321,7 +322,7 @@ class InputCompletionServiceTest {
         doAnswer(invocation -> {
             gameData.pendingEffectResolutionEntry = null;
             interactions.begin(gameData, new PendingInteraction.MayAbilityChoice(
-                    playerId, "Choose the next mode", null));
+                    playerId, GameText.plain("Choose the next mode"), null));
             return null;
         }).when(effectResolutionService).resolveEffectsFrom(gameData, parked, 2);
 
@@ -337,7 +338,7 @@ class InputCompletionServiceTest {
 
         mutate(() -> {
             interactions.begin(gameData, new PendingInteraction.MayAbilityChoice(
-                    playerId, "Choose again", null));
+                    playerId, GameText.plain("Choose again"), null));
             service.publishStateAfterInput(gameData);
         });
 
@@ -353,7 +354,7 @@ class InputCompletionServiceTest {
         mutate(() -> {
             service.publishStateAfterInput(gameData);
             interactions.begin(gameData, new PendingInteraction.MayAbilityChoice(
-                    playerId, "Choose again", null));
+                    playerId, GameText.plain("Choose again"), null));
         });
 
         assertThat(lastKinds()).containsExactly(
@@ -415,7 +416,7 @@ class InputCompletionServiceTest {
         InteractionHandlerRegistry interactions = mayInteractionRegistry();
         doAnswer(invocation -> {
             interactions.begin(gameData, new PendingInteraction.MayAbilityChoice(
-                    playerId, "Choose a legendary permanent to keep", null));
+                    playerId, GameText.plain("Choose a legendary permanent to keep"), null));
             return null;
         }).when(stateBasedActionService).performStateBasedActions(gameData);
 
@@ -499,7 +500,7 @@ class InputCompletionServiceTest {
 
     private PendingMayAbility pendingMayAbility() {
         Card card = namedCard("Optional ability");
-        return new PendingMayAbility(card, playerId, List.of(), "Use optional ability?");
+        return new PendingMayAbility(card, playerId, List.of(), GameText.plain("Use optional ability?"));
     }
 
     private static Card namedCard(String name) {

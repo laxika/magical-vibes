@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.effect.MayPutSelectedCardOntoBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import java.util.ArrayList;
@@ -51,7 +53,10 @@ public class QueueMayPutSelectedCardOntoBattlefieldEffectHandler implements Norm
                 entry.getCard(),
                 entry.getControllerId(),
                 new ArrayList<>(List.of(typed)),
-                entry.getCard().getName() + " - " + destination,
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" - " + destination)
+                        .build(),
                 selectedCard.getId(),
                 null,
                 entry.getSourcePermanentId(),

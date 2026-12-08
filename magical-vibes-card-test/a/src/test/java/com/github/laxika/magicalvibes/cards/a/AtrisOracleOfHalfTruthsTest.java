@@ -64,7 +64,7 @@ class AtrisOracleOfHalfTruthsTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player1.getId());
-        assertThat(choice.description()).contains(forest.getName(), swamp.getName())
+        assertThat(choice.description().renderPublic()).contains(forest.getName(), swamp.getName())
                 .doesNotContain(island.getName());
 
         harness.handleMayAbilityChosen(player1, true);

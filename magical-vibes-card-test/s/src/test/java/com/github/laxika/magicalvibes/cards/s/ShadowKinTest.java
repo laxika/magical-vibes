@@ -196,7 +196,7 @@ class ShadowKinTest extends BaseCardTest {
                 // Only the exile is accepted.
                 harness.handleMayAbilityChosen(player1,
                         gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)
-                                .description().contains("Exile"));
+                                .description().renderPublic().contains("Exile"));
             } else {
                 harness.passBothPriorities();
             }

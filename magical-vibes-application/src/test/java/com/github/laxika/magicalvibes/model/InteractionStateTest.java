@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -32,7 +34,7 @@ class InteractionStateTest {
         @Test
         @DisplayName("Suspends the active interaction, which returns with its decision identity once the new one ends")
         void suspendsTheActiveInteractionUntilTheNewOneEnds() {
-            PendingInteraction payment = new PendingInteraction.MayAbilityChoice(PLAYER_ID, "Pay {U}?", "{U}");
+            PendingInteraction payment = new PendingInteraction.MayAbilityChoice(PLAYER_ID, GameText.plain("Pay {U}?"), "{U}");
             state.beginInteraction(payment);
             UUID paymentDecisionId = state.activeDecisionId();
             PendingInteraction question = question("Add {U}?");
@@ -50,7 +52,7 @@ class InteractionStateTest {
         @Test
         @DisplayName("Inside an open nested-prompt window, suspends the window's interaction only once")
         void suspendsOnceInsideANestedPromptWindow() {
-            PendingInteraction payment = new PendingInteraction.MayAbilityChoice(PLAYER_ID, "Pay {U}?", "{U}");
+            PendingInteraction payment = new PendingInteraction.MayAbilityChoice(PLAYER_ID, GameText.plain("Pay {U}?"), "{U}");
             state.beginInteraction(payment);
             state.openNestedPromptWindow();
 
@@ -81,6 +83,6 @@ class InteractionStateTest {
     }
 
     private static PendingInteraction question(String description) {
-        return new PendingInteraction.MayAbilityChoice(PLAYER_ID, description, null);
+        return new PendingInteraction.MayAbilityChoice(PLAYER_ID, GameText.plain(description), null);
     }
 }

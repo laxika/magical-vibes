@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithCostReductionEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import java.util.List;
 import java.util.UUID;
@@ -35,7 +37,11 @@ public class MayCastExiledCardWithCostReductionEffectHandler implements NormalEf
                 card,
                 entry.getControllerId(),
                 List.of(castEffect),
-                "Cast " + card.getName() + " for {" + castEffect.genericCostReduction() + "} less?",
+                GameText.builder()
+                        .text("Cast ")
+                        .ref(FaceDownVisibility.ref(gameData, card))
+                        .text(" for {" + castEffect.genericCostReduction() + "} less?")
+                        .build(),
                 cardId));
     }
 }

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.EachPlayerTakesDamageUnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentMayReturnExiledCardOrDrawEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -66,8 +67,9 @@ public class MayPenaltyChoiceHandlerService {
     public static void offerOpponentExileChoice(GameData gameData, Card exiledCard, UUID opponentId,
                                                 OpponentMayReturnExiledCardOrDrawEffect effect) {
         String controllerName = gameData.playerIdToName.get(effect.controllerId());
-        String prompt = "Let " + controllerName + " put the exiled card into their hand? If no opponent does, they draw "
-                + effect.drawCount() + " cards.";
+        GameText prompt = GameText.plain("Let " + controllerName
+                + " put the exiled card into their hand? If no opponent does, they draw " + effect.drawCount()
+                + " cards.");
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 exiledCard, opponentId, List.of(effect), prompt, exiledCard.getId()));
     }

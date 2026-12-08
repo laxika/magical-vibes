@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CopyAbilityRetargetEffect;
 import com.github.laxika.magicalvibes.model.effect.PsychicBattleRetargetEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
@@ -104,7 +105,7 @@ class CopyControllerActivatedAbilityEffectHandlerTest {
                     StackEntry copy = call.getArgument(3);
                     return new PendingMayAbility(copier.getCard(), you,
                             List.of(new PsychicBattleRetargetEffect(copy.getTargetableId(), 0, List.of(first, second))),
-                            "Change the target?");
+                            GameText.plain("Change the target?"));
                 });
 
         handler.copy(gd, copier, original, you, null);

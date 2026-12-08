@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
@@ -758,7 +759,7 @@ class EffectResolutionServiceTest {
             // state and returning before the second effect resolves.
             doAnswer(inv -> {
                 gd.pendingMayAbilities.add(new com.github.laxika.magicalvibes.model.PendingMayAbility(
-                        createCard("May source"), player1Id, List.of(), "may ability"));
+                        createCard("May source"), player1Id, List.of(), GameText.plain("may ability")));
                 return null;
             }).when(firstHandler).resolve(gd, entry, first);
 
@@ -791,7 +792,7 @@ class EffectResolutionServiceTest {
             stubHandler(second);
             doAnswer(inv -> {
                 gd.pendingMayAbilities.add(new com.github.laxika.magicalvibes.model.PendingMayAbility(
-                        createCard("May source"), player1Id, List.of(), "may ability"));
+                        createCard("May source"), player1Id, List.of(), GameText.plain("may ability")));
                 return null;
             }).when(firstHandler).resolve(gd, entry, first);
 
@@ -1223,7 +1224,7 @@ class EffectResolutionServiceTest {
             // resumption state and returning before the second step resolves.
             doAnswer(inv -> {
                 gd.pendingMayAbilities.add(new com.github.laxika.magicalvibes.model.PendingMayAbility(
-                        createCard("May source"), player1Id, List.of(), "may ability"));
+                        createCard("May source"), player1Id, List.of(), GameText.plain("may ability")));
                 return null;
             }).when(handlerA).resolve(gd, entry, stepA);
 
@@ -1451,7 +1452,7 @@ class EffectResolutionServiceTest {
             doAnswer(invocation -> {
                 entry.recordDepartures(List.of(left(Zone.GRAVEYARD, false, true)));
                 gd.pendingMayAbilities.add(new com.github.laxika.magicalvibes.model.PendingMayAbility(
-                        createCard("May source"), player1Id, List.of(), "may ability"));
+                        createCard("May source"), player1Id, List.of(), GameText.plain("may ability")));
                 return null;
             }).when(sacrificeHandler).resolve(gd, entry, sacrifice);
 

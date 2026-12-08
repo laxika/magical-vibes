@@ -13,7 +13,9 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.BattleDefeatedExileAndCastTransformedEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
@@ -155,7 +157,11 @@ public class BattleDefeatSupport {
                 frontCard,
                 controllerId,
                 List.of(new BattleDefeatedExileAndCastTransformedEffect()),
-                "Cast " + announced.getName() + " transformed without paying its mana cost?",
+                GameText.builder()
+                        .text("Cast ")
+                        .ref(FaceDownVisibility.ref(gameData, announced))
+                        .text(" transformed without paying its mana cost?")
+                        .build(),
                 frontCard.getId(),
                 null, null, 0, 0, null, null, null, null, null, null, 0));
     }

@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastAnySpellFromHandWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastFromHandWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
@@ -139,7 +141,11 @@ public class MayCastAnySpellFromHandWithoutPayingManaCostEffectHandler implement
                     List.of(new MayCastFromHandWithoutPayingManaCostEffect(
                             e.revealDrawnCards(), choiceGroupId, e.declineEffect(), false, e.afterSuccessfulCastEffect())
                             .asAdventure().thenOffering(nextOffers)),
-                    "Cast " + c.getBackFaceCard().getName() + " without paying its mana cost?",
+                    GameText.builder()
+                            .text("Cast ")
+                            .ref(FaceDownVisibility.ref(gameData, c.getBackFaceCard()))
+                            .text(" without paying its mana cost?")
+                            .build(),
                     entry.getSourcePermanentId(), (Integer) null
             ));
         }
@@ -151,7 +157,11 @@ public class MayCastAnySpellFromHandWithoutPayingManaCostEffectHandler implement
                     List.of(new MayCastFromHandWithoutPayingManaCostEffect(
                             e.revealDrawnCards(), choiceGroupId, e.declineEffect(), false, e.afterSuccessfulCastEffect())
                             .withCastableSplitModes(eligible.get(c)).thenOffering(nextOffers)),
-                    "Cast " + c.getName() + " without paying its mana cost?",
+                    GameText.builder()
+                            .text("Cast ")
+                            .ref(FaceDownVisibility.ref(gameData, c))
+                            .text(" without paying its mana cost?")
+                            .build(),
                     entry.getSourcePermanentId(), (Integer) null
             ));
         }

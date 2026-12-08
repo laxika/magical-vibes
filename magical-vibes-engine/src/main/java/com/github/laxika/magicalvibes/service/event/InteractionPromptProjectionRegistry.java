@@ -93,7 +93,7 @@ public class InteractionPromptProjectionRegistry {
         register(PendingInteraction.LibraryReorder.class, this::projectLibraryReorder);
         register(PendingInteraction.TargetPlayerHandOrderChoice.class,
                 this::projectTargetPlayerHandOrderChoice);
-        register(PendingInteraction.MayAbilityChoice.class, this::projectMayAbilityChoice);
+        registerForRecipient(PendingInteraction.MayAbilityChoice.class, this::projectMayAbilityChoice);
         register(PendingInteraction.KnowledgePoolCastChoice.class, this::projectKnowledgePoolCastChoice);
         register(PendingInteraction.ImprovisationCapstoneCastChoice.class,
                 this::projectImprovisationCapstoneCastChoice);
@@ -447,8 +447,12 @@ public class InteractionPromptProjectionRegistry {
                 "Choose a commander to determine X for Stinging Study.");
     }
 
+    /**
+     * The question as {@code recipientId} reads it: a face-down object it names is named only to a recipient who may
+     * look at it (CR 708.5, 708.6).
+     */
     private InteractionPromptMessage projectMayAbilityChoice(
-            GameData gameData, PendingInteraction.MayAbilityChoice interaction) {
+            GameData gameData, PendingInteraction.MayAbilityChoice interaction, UUID recipientId) {
         boolean canPay = true;
         if (interaction.manaCost() != null) {
             ManaCost cost = new ManaCost(interaction.manaCost());
@@ -456,7 +460,7 @@ public class InteractionPromptProjectionRegistry {
             canPay = cost.hasX() ? cost.calculateMaxX(pool) > 0 : cost.canPayResolutionCost(pool);
         }
         return InteractionPromptMessage.acceptDecline(
-                interaction.description(), canPay, interaction.manaCost());
+                interaction.description().renderFor(recipientId), canPay, interaction.manaCost());
     }
 
     private InteractionPromptMessage projectKnowledgePoolCastChoice(

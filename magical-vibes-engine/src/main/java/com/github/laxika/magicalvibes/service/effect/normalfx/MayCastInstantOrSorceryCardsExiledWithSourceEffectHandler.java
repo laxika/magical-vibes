@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithNormalCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastInstantOrSorceryCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -59,9 +61,11 @@ public class MayCastInstantOrSorceryCardsExiledWithSourceEffectHandler implement
                     card,
                     entry.getControllerId(),
                     List.of(offer),
-                    castEffect.withoutPayingManaCost()
-                            ? "Cast " + card.getName() + " without paying its mana cost?"
-                            : "Cast " + card.getName() + "?",
+                    GameText.builder()
+                            .text("Cast ")
+                            .ref(FaceDownVisibility.ref(gameData, card))
+                            .text(castEffect.withoutPayingManaCost() ? " without paying its mana cost?" : "?")
+                            .build(),
                     card.getId(),
                     null,
                     sourcePermanentId));

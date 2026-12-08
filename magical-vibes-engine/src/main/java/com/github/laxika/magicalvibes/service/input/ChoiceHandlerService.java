@@ -74,6 +74,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -4070,7 +4071,11 @@ public class ChoiceHandlerService {
                     gameData.pendingMayAbilities.add(new PendingMayAbility(
                             replacementSource, targetPlayerId,
                             List.of(new DiscardToTopOfLibraryInsteadEffect()),
-                            "Put " + card.getName() + " on top of your library instead of into your graveyard?",
+                            GameText.builder()
+                                    .text("Put ")
+                                    .ref(FaceDownVisibility.ref(gameData, card))
+                                    .text(" on top of your library instead of into your graveyard?")
+                                    .build(),
                             card.getId(), null, null, 0, 0, null, null, null, null, null, null, 1));
                 }
             }
@@ -5663,7 +5668,7 @@ public class ChoiceHandlerService {
                 ctx.sourceCard(),
                 ctx.controllerId(),
                 revealEffects,
-                guessedWrong ? "Reveal your hand and draw a card?" : "Reveal your hand?",
+                GameText.plain(guessedWrong ? "Reveal your hand and draw a card?" : "Reveal your hand?"),
                 ctx.controllerId(),
                 null,
                 ctx.sourcePermanentId()));
@@ -5705,8 +5710,9 @@ public class ChoiceHandlerService {
 
         if (isCreature && nameDoesNotMatch && !blockedByCage) {
             // Conditions met — present may ability to controller: "You may put it onto the battlefield"
-            String prompt = pending.sourceCard().getName() + " — Put " + selectedCard.getName()
-                    + " onto the battlefield under your control?";
+            GameText prompt = GameText.builder().ref(FaceDownVisibility.ref(gameData, pending.sourceCard()))
+                    .text(" — Put ").ref(FaceDownVisibility.ref(gameData, selectedCard))
+                    .text(" onto the battlefield under your control?").build();
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                     pending.sourceCard(), controllerId,
                     List.of(new SphinxAmbassadorPutOnBattlefieldEffect()),
@@ -5754,7 +5760,7 @@ public class ChoiceHandlerService {
                     ctx.controllerId(),
                     List.of(new MayCastFromHandWithoutPayingManaCostEffect(
                             false, null, ctx.incorrectGuessDeclineEffect())),
-                    "Cast the chosen card without paying its mana cost?"));
+                    GameText.plain("Cast the chosen card without paying its mana cost?")));
             playerInputService.processNextMayAbility(gameData);
             return;
         }

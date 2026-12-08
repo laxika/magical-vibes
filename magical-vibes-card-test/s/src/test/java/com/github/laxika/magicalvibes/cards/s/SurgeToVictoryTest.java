@@ -240,7 +240,7 @@ class SurgeToVictoryTest extends BaseCardTest {
                     .isInstanceOf(PendingInteraction.MayAbilityChoice.class);
             PendingInteraction.MayAbilityChoice choice =
                     (PendingInteraction.MayAbilityChoice) gd.interaction.activeInteraction();
-            offeredCopies.add(choice.description());
+            offeredCopies.add(choice.description().renderPublic());
             harness.handleMayAbilityChosen(player1, false);
         }
         resolveAllTriggers();

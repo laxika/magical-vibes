@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.TimmerianFiendsAnteExchangeEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
@@ -77,9 +78,10 @@ public class TimmerianFiendsAnteExchangeEffectHandler implements NormalEffectHan
         // Ask the artifact's owner. Carry the ability's controller — who ends up with the artifact
         // card — in the targetCardId slot, and the artifact itself in the sourcePermanentId slot,
         // for the accept/decline branch.
-        String prompt = "Ante the top card of your library? If you don't, you lose "
-                + FaceDownVisibility.publicName(gameData, artifact) + " and gain " + entry.getCard().getName() + ". ("
-                + entry.getCard().getName() + ")";
+        GameText.ObjectRef source = FaceDownVisibility.ref(gameData, entry);
+        GameText prompt = GameText.builder().text("Ante the top card of your library? If you don't, you lose ")
+                .ref(FaceDownVisibility.ref(gameData, artifact)).text(" and gain ").ref(source).text(". (")
+                .ref(source).text(")").build();
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 entry.getCard(), ownerId, List.of(effect), prompt, controllerId, null, artifact.getId()));
     }

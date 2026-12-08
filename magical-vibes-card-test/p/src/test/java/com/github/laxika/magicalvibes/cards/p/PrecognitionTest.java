@@ -134,7 +134,7 @@ class PrecognitionTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         var choice = (PendingInteraction.MayAbilityChoice) gd.interaction.activeInteraction();
-        assertThat(choice.description()).doesNotContain("Canyon Wildcat");
+        assertThat(choice.description().renderPublic()).doesNotContain("Canyon Wildcat");
         assertThat(harness.getConn1().getMessagesContaining("Canyon Wildcat")).isEmpty();
 
         harness.handleMayAbilityChosen(player1, false);

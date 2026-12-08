@@ -58,7 +58,7 @@ public class LookAtTopCardMayPutMatchingOntoBattlefieldHandler implements MayEff
 
         if (!accepted && effect.otherwise() == Otherwise.MAY_BOTTOM && deck != null && !deck.isEmpty()) {
             gameData.pendingMayAbilities.addFirst(LookAtTopCardMayPutMatchingOntoBattlefieldEffectHandler.mayBottom(
-                    ability.sourceCard(), player.getId(), effect, deck.getFirst()));
+                    gameData, ability.sourceCard(), player.getId(), effect, deck.getFirst()));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }

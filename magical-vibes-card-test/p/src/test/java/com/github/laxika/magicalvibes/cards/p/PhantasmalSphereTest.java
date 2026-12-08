@@ -172,7 +172,7 @@ class PhantasmalSphereTest extends BaseCardTest {
             }
             harness.passBothPriorities();
         }
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
                 .isEqualTo("Pay {2}?");
         harness.handleMayAbilityChosen(player1, true);
 

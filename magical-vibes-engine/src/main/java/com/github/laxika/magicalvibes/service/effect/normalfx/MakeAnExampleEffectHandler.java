@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MakeAnExampleEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
@@ -197,9 +198,10 @@ public class MakeAnExampleEffectHandler implements NormalEffectHandlerBean {
                 CardPileDisposition.MAKE_AN_EXAMPLE, true));
 
         String separatingPlayer = gameData.playerIdToName.get(separation.opponentId());
-        String prompt = "Choose a pile for " + separatingPlayer + " to sacrifice. Yes = Pile 1 ("
-                + buildPileDescription(gameData, separation.pile1Ids()) + "), No = Pile 2 ("
-                + buildPileDescription(gameData, separation.pile2Ids()) + ").";
+        GameText prompt = GameText.builder()
+                .text("Choose a pile for " + separatingPlayer + " to sacrifice. Yes = Pile 1 (")
+                .append(pileText(gameData, separation.pile1Ids())).text("), No = Pile 2 (")
+                .append(pileText(gameData, separation.pile2Ids())).text(").").build();
         gameData.pendingMayAbilities.addFirst(new com.github.laxika.magicalvibes.model.PendingMayAbility(
                 null, progress.controllerId(), List.of(), prompt));
         playerInputService.processNextMayAbility(gameData);
@@ -213,6 +215,22 @@ public class MakeAnExampleEffectHandler implements NormalEffectHandlerBean {
         return progress;
     }
 
+    /**
+     * The creatures of a pile for the controller's pile question, each as a reference, so a face-down one is named
+     * only to a player who may look at it (CR 708.5); the log line keeps {@link #buildPileDescription}.
+     */
+    private GameText pileText(GameData gameData, List<UUID> permanentIds) {
+        List<GameText.ObjectRef> refs = new ArrayList<>();
+        for (UUID permanentId : permanentIds) {
+            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
+            if (permanent != null) {
+                refs.add(FaceDownVisibility.ref(gameData, permanent));
+            }
+        }
+        return GameText.join(refs, ", ", "empty");
+    }
+
+    /** The creatures of a pile as every player reads them, for the log. */
     private String buildPileDescription(GameData gameData, List<UUID> permanentIds) {
         if (permanentIds.isEmpty()) {
             return "empty";

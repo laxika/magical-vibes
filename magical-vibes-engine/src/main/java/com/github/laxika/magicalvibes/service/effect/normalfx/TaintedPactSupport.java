@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.effect.TaintedPactCardChoiceEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,7 +59,12 @@ public class TaintedPactSupport {
                 sourceCard,
                 controllerId,
                 List.of(new TaintedPactCardChoiceEffect(namesForNextChoice)),
-                sourceName + " — Put " + topCard.getName() + " into your hand?",
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, sourceCard))
+                        .text(" — Put ")
+                        .ref(FaceDownVisibility.ref(gameData, topCard))
+                        .text(" into your hand?")
+                        .build(),
                 topCard.getId()
         ));
         log.info("Game {} - {} offers {} to {}'s hand via {}",

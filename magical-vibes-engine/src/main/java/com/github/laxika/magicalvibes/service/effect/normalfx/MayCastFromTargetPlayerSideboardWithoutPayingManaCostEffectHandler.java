@@ -10,8 +10,10 @@ import com.github.laxika.magicalvibes.model.effect.MayCastFromSideboardWithoutPa
 import com.github.laxika.magicalvibes.model.effect.MayCastFromTargetPlayerSideboardWithoutPayingManaCostEffect;
 import org.springframework.stereotype.Component;
 import lombok.RequiredArgsConstructor;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 
 import java.util.List;
 import java.util.UUID;
@@ -48,7 +50,11 @@ public class MayCastFromTargetPlayerSideboardWithoutPayingManaCostEffectHandler
                     card,
                     entry.getControllerId(),
                     List.of(new MayCastFromSideboardWithoutPayingManaCostEffect(sideboardOwnerId)),
-                    "Cast " + card.getName() + " without paying its mana cost?"));
+                    GameText.builder()
+                            .text("Cast ")
+                            .ref(FaceDownVisibility.ref(gameData, card))
+                            .text(" without paying its mana cost?")
+                            .build()));
         }
     }
 }

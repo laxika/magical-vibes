@@ -12,6 +12,8 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardBisonWhistleEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardMayRevealMatchingToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
@@ -91,8 +93,12 @@ public class LookAtTopCardBisonWhistleHandler implements MayEffectHandlerBean {
                         LookAtTopCardMayRevealMatchingToHandEffect.Stage.MAY_HAND);
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 ability.sourceCard(), ability.controllerId(), List.of(handEffect),
-                ability.sourceCard().getName() + " — Reveal " + topCard.getName()
-                        + " and put it into your hand?"
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, ability.sourceCard()))
+                        .text(" — Reveal ")
+                        .ref(FaceDownVisibility.ref(gameData, topCard))
+                        .text(" and put it into your hand?")
+                        .build()
         ));
     }
 
@@ -104,7 +110,12 @@ public class LookAtTopCardBisonWhistleHandler implements MayEffectHandlerBean {
                         LookAtTopCardMayRevealMatchingToHandEffect.Stage.MAY_GRAVEYARD);
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 ability.sourceCard(), ability.controllerId(), List.of(graveyardEffect),
-                ability.sourceCard().getName() + " — Put " + topCard.getName() + " into your graveyard?"
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, ability.sourceCard()))
+                        .text(" — Put ")
+                        .ref(FaceDownVisibility.ref(gameData, topCard))
+                        .text(" into your graveyard?")
+                        .build()
         ));
     }
 }

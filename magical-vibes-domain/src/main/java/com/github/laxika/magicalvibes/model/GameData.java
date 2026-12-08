@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.condition.CardsStillInZone;
 import com.github.laxika.magicalvibes.model.effect.AwardHasteGrantingManaEffect;
 import com.github.laxika.magicalvibes.model.effect.DeclarationReplacementEffect;
@@ -9995,15 +9996,31 @@ public class GameData {
         exiledCards.addAll(updated);
     }
 
-    /** Queues a may ability while keeping its controller distinct from the choosing player. */
-    public void queueMayAbilityForPlayer(Card sourceCard, UUID controllerId, MayEffect may,
+    /**
+     * Queues a may ability while keeping its controller distinct from the choosing player, asked as "{source} - "
+     * followed by the choice's own prompt. {@code source} is a reference to the asking ability's source, made with the
+     * engine's {@code FaceDownVisibility} so a face-down source is named only to a player who may look at it
+     * (CR 708.5); its card is the ability's source card.
+     */
+    public void queueMayAbilityForPlayer(GameText.ObjectRef source, UUID controllerId, MayEffect may,
                                          UUID targetCardId, UUID sourcePermanentId, UUID choicePlayerId,
                                          Permanent sourcePermanentSnapshot) {
+        queueMayAbilityForPlayer(source, controllerId, may, GameText.plain(may.prompt()), targetCardId,
+                sourcePermanentId, choicePlayerId, sourcePermanentSnapshot);
+    }
+
+    /**
+     * {@link #queueMayAbilityForPlayer(GameText.ObjectRef, UUID, MayEffect, UUID, UUID, UUID, Permanent)} asking
+     * {@code question} in place of the choice's own prompt, for a question that names an object itself.
+     */
+    public void queueMayAbilityForPlayer(GameText.ObjectRef source, UUID controllerId, MayEffect may,
+                                         GameText question, UUID targetCardId, UUID sourcePermanentId,
+                                         UUID choicePlayerId, Permanent sourcePermanentSnapshot) {
         pendingMayAbilities.add(new PendingMayAbility(
-                sourceCard,
+                source.card(),
                 controllerId,
                 new ArrayList<>(List.of(may.wrapped())),
-                sourceCard.getName() + " - " + may.prompt(),
+                GameText.builder().ref(source).text(" - ").append(question).build(),
                 targetCardId,
                 null,
                 sourcePermanentId,

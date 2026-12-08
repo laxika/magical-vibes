@@ -44,6 +44,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPowerAtLeastPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -1480,7 +1481,7 @@ class AiManaManagerTest {
         void stopsWhenATapOpensANewPromptOfTheSameKind() {
             addUntappedLand("Island 1", ManaColor.BLUE);
             addUntappedLand("Island 2", ManaColor.BLUE);
-            gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(player1Id, "Pay {U}{U}?", "{U}{U}"));
+            gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(player1Id, GameText.plain("Pay {U}{U}?"), "{U}{U}"));
             List<Integer> tappedIndices = new ArrayList<>();
 
             // The first tap's triggered mana ability asks its own "may" ahead of the payment prompt.
@@ -1488,7 +1489,7 @@ class AiManaManagerTest {
                 tappedIndices.add(permanentIndex);
                 gd.playerManaPools.get(player1Id).add(ManaColor.BLUE, 1);
                 gd.interaction.beginInteractionAhead(
-                        new PendingInteraction.MayAbilityChoice(player1Id, "Add an additional {U}?", null));
+                        new PendingInteraction.MayAbilityChoice(player1Id, GameText.plain("Add an additional {U}?"), null));
             };
             manager.tapLandsForCost(gd, player1Id, "{U}{U}", 0, action);
 
@@ -1500,7 +1501,7 @@ class AiManaManagerTest {
         void keepsTappingUnderTheSamePaymentPrompt() {
             addUntappedLand("Island 1", ManaColor.BLUE);
             addUntappedLand("Island 2", ManaColor.BLUE);
-            gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(player1Id, "Pay {U}{U}?", "{U}{U}"));
+            gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(player1Id, GameText.plain("Pay {U}{U}?"), "{U}{U}"));
 
             AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) ->
                     gd.playerManaPools.get(player1Id).add(ManaColor.BLUE, 1);

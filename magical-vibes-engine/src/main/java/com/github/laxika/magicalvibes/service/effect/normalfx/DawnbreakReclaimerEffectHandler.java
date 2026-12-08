@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DawnbreakReclaimerEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -195,7 +196,7 @@ public class DawnbreakReclaimerEffectHandler implements NormalEffectHandlerBean 
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 entry.getCard(), entry.getControllerId(),
                 List.of(new DawnbreakReclaimerEffect(effect.filter(), opponentCardId, ownCardId)),
-                "You may return those cards to the battlefield under their owners' control.",
+                GameText.plain("You may return those cards to the battlefield under their owners' control."),
                 null, null, entry.getSourcePermanentId()));
     }
 

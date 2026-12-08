@@ -11,7 +11,9 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardMayPutMatchingOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardMayPutMatchingOntoBattlefieldEffect.Stage;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.CardRevealService;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.List;
@@ -73,7 +75,12 @@ public class LookAtTopCardMayPutMatchingOntoBattlefieldEffectHandler implements 
                     entry.getCard(),
                     controllerId,
                     List.of(typed.withStage(Stage.MAY_PUT)),
-                    sourceName + " — Put " + topCard.getName() + " onto the battlefield?"
+                    GameText.builder()
+                            .ref(FaceDownVisibility.ref(gameData, entry))
+                            .text(" — Put ")
+                            .ref(FaceDownVisibility.ref(gameData, topCard))
+                            .text(" onto the battlefield?")
+                            .build()
             ));
             return;
         }
@@ -86,16 +93,21 @@ public class LookAtTopCardMayPutMatchingOntoBattlefieldEffectHandler implements 
                         playerName + " puts the top card of their library into their hand (" + sourceName + ")."));
             }
             case MAY_BOTTOM -> gameData.pendingMayAbilities.addFirst(
-                    mayBottom(entry.getCard(), controllerId, typed, topCard));
+                    mayBottom(gameData, entry.getCard(), controllerId, typed, topCard));
             case TOP -> gameLogService.append(gameData,
                     GameLog.text(playerName + " leaves the top card on their library (" + sourceName + ")."));
         }
     }
 
     /** "You may put it on the bottom of your library", asked of the looking player about the card they saw. */
-    public static PendingMayAbility mayBottom(Card sourceCard, UUID controllerId,
+    public static PendingMayAbility mayBottom(GameData gameData, Card sourceCard, UUID controllerId,
                                               LookAtTopCardMayPutMatchingOntoBattlefieldEffect effect, Card topCard) {
         return new PendingMayAbility(sourceCard, controllerId, List.of(effect.withStage(Stage.MAY_BOTTOM)),
-                sourceCard.getName() + " — Put " + topCard.getName() + " on the bottom of your library?");
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, sourceCard))
+                        .text(" — Put ")
+                        .ref(FaceDownVisibility.ref(gameData, topCard))
+                        .text(" on the bottom of your library?")
+                        .build());
     }
 }

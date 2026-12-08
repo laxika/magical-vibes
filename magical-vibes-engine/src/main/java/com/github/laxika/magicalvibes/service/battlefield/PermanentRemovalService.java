@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileControlledPermanentsInst
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
@@ -3202,8 +3203,10 @@ public class PermanentRemovalService {
                 target.getCard(),
                 controllerId,
                 List.of(replacement),
-                FaceDownVisibility.publicName(gameData, target)
-                        + " — Put it on top of its owner's library instead of putting it into a graveyard?",
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, target))
+                        .text(" — Put it on top of its owner's library instead of putting it into a graveyard?")
+                        .build(),
                 target.getId(),
                 null,
                 target.getId()));

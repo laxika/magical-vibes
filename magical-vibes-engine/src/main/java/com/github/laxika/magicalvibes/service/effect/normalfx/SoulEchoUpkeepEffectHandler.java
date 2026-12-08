@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SoulEchoUpkeepEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -62,10 +63,13 @@ public class SoulEchoUpkeepEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        String prompt = "Choose that for each 1 damage that would be dealt to "
-                + gameData.playerIdToName.get(entry.getControllerId())
-                + " until their next upkeep, they remove an echo counter from "
-                + FaceDownVisibility.publicName(gameData, self) + " instead?";
+        GameText prompt = GameText.builder()
+                .text("Choose that for each 1 damage that would be dealt to "
+                        + gameData.playerIdToName.get(entry.getControllerId())
+                        + " until their next upkeep, they remove an echo counter from ")
+                .ref(FaceDownVisibility.ref(gameData, self))
+                .text(" instead?")
+                .build();
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 self.getCard(), opponentId, List.of(effect), prompt, null, null, self.getId()));
         log.info("Game {} - {} offers the echo-counter choice to {}", gameData.id,

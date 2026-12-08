@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentCopierService;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -73,8 +74,11 @@ public class CreateTokenCopyOfAttackingCreatureForEachOtherOpponentEffectHandler
                         List.of(new CreateTokenCopyOfAttackingCreatureForEachOtherOpponentEffect(
                                 opponentId, true, effect.removeLegendary(), effect.exileAtEndStep(),
                                 effect.exileAtEndOfCombat(), batchId)),
-                        "Create a tapped and attacking token copy of " + FaceDownVisibility.publicName(gameData, attacker)
-                                + " attacking " + gameData.playerIdToName.get(opponentId) + "?",
+                        GameText.builder()
+                                .text("Create a tapped and attacking token copy of ")
+                                .ref(FaceDownVisibility.ref(gameData, attacker))
+                                .text(" attacking " + gameData.playerIdToName.get(opponentId) + "?")
+                                .build(),
                         attackerId,
                         null,
                         attackerId,

@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DanceWithCalamityEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.mayfx.MayEffectHandlerBean;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -103,7 +105,10 @@ public class DanceWithCalamityEffectHandler
                 sourceCard,
                 controllerId,
                 List.of(new DanceWithCalamityEffect(exiledCardIds, totalManaValue)),
-                sourceCard.getName() + " - Exile the top card of your library?"));
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, sourceCard))
+                        .text(" - Exile the top card of your library?")
+                        .build()));
         return true;
     }
 

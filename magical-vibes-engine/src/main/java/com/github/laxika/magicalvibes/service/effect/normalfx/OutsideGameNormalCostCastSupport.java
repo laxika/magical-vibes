@@ -12,6 +12,8 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SplitCardCast;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
@@ -186,7 +188,11 @@ public class OutsideGameNormalCostCastSupport {
                 potentialManaService.buildVirtualManaPool(gameData, player.getId()), tax);
         PendingMayAbility ability = new PendingMayAbility(card, player.getId(),
                 List.<CardEffect>of(new MayCastCardFromOutsideGameWithNormalCostEffect(UUID.randomUUID())),
-                "Cast " + card.getName() + " from outside the game?", cardId, (UUID) null);
+                GameText.builder()
+                        .text("Cast ")
+                        .ref(FaceDownVisibility.ref(gameData, card))
+                        .text(" from outside the game?")
+                        .build(), cardId, (UUID) null);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
                 player.getId(), 0, Math.max(0, maxX), "Choose a value for X to cast " + card.getName() + ".",
                 card.getName(), true, gameData.baseManaCostOf(card), ability));

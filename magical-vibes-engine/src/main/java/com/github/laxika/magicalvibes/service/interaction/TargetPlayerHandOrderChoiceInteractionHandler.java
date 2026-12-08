@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.ZyymRevealHandEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.mayfx.ZyymRevealHandEffectMayHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Lazy;
@@ -67,6 +68,6 @@ public class TargetPlayerHandOrderChoiceInteractionHandler
         gameData.interaction.clearAwaitingInput();
         zyymRevealHandEffectMayHandler.handle(gameData, player, true, new PendingMayAbility(
                 interaction.sourceCard(), interaction.controllerId(), List.of(effect),
-                "Reveal another card?", interaction.playerId(), null, interaction.sourcePermanentId()));
+                GameText.plain("Reveal another card?"), interaction.playerId(), null, interaction.sourcePermanentId()));
     }
 }

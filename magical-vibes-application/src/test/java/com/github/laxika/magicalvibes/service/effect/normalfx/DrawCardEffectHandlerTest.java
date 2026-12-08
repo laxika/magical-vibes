@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
@@ -193,7 +194,7 @@ class DrawCardEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
         DrawCardEffect effect = new DrawCardEffect(1);
         StackEntry entry = createEntry(createCard("Sindbad"), player1Id, List.of(effect));
         doAnswer(invocation -> {
-            gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(player1Id, "Abundance", null));
+            gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(player1Id, GameText.plain("Abundance"), null));
             return null;
         }).when(drawService).resolveDrawCards(gd, player1Id, 1);
         gd.stepDepartureEffect = effect;
@@ -223,7 +224,7 @@ class DrawCardEffectHandlerTest extends AbstractPlayerInteractionHandlerTest {
         DrawCardEffect effect = new DrawCardEffect(1);
         StackEntry entry = createEntry(createCard("Sindbad"), player1Id, List.of(effect));
         doAnswer(invocation -> {
-            gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(player1Id, "Abundance", null));
+            gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(player1Id, GameText.plain("Abundance"), null));
             return null;
         }).when(drawService).resolveDrawCards(gd, player1Id, 1);
 

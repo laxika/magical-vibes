@@ -9,7 +9,9 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTargetPlayerTopCardMayGraveyardEffect;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.CardRevealService;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import java.util.List;
 import java.util.UUID;
@@ -71,10 +73,12 @@ public class LookAtTargetPlayerTopCardMayGraveyardEffectHandler implements Norma
             return;
         }
 
-        String prompt = typed.lifeCost() > 0
-                ? sourceName + " — Pay " + typed.lifeCost() + " life to put " + topCard.getName()
-                        + " into " + targetName + "'s graveyard?"
-                : sourceName + " — Put " + topCard.getName() + " into " + targetName + "'s graveyard?";
+        GameText prompt = GameText.builder()
+                .ref(FaceDownVisibility.ref(gameData, entry))
+                .text(typed.lifeCost() > 0 ? " — Pay " + typed.lifeCost() + " life to put " : " — Put ")
+                .ref(FaceDownVisibility.ref(gameData, topCard))
+                .text(" into " + targetName + "'s graveyard?")
+                .build();
 
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 entry.getCard(),

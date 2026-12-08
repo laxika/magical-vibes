@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastSpellWithSuspendCostFromHandEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -44,7 +46,11 @@ public class MayCastSpellWithSuspendCostFromHandEffectHandler implements NormalE
                     card,
                     controllerId,
                     List.of(new MayCastSpellWithSuspendCostFromHandEffect()),
-                    "Cast " + card.getName() + " using its suspend cost?"
+                    GameText.builder()
+                            .text("Cast ")
+                            .ref(FaceDownVisibility.ref(gameData, card))
+                            .text(" using its suspend cost?")
+                            .build()
             ));
         }
     }

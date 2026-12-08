@@ -94,7 +94,7 @@ class ArcboundWhelpTest extends BaseCardTest {
         harness.passBothPriorities();
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
-        assertThat(choice.description()).contains("+1/+1").doesNotContain("-1/-1");
+        assertThat(choice.description().renderPublic()).contains("+1/+1").doesNotContain("-1/-1");
     }
 
     private Permanent prepareModularTarget(boolean opponentControlsRecipient, int counters) {

@@ -260,7 +260,7 @@ public class MayAbilityHandlerService {
     private void resolveAcceptedInAskingResolution(GameData gameData, Player player, PendingMayAbility ability) {
         if (ability.manaCost() != null) {
             throw new IllegalStateException("A question with a cost needs a may handler that pays it: "
-                    + ability.description());
+                    + ability.description().renderPublic());
         }
         if (ability.targetCardId() == null && ability.effects().stream().anyMatch(effect ->
                 !effect.targetsChosenByReflexiveAbility()
@@ -268,7 +268,7 @@ public class MayAbilityHandlerService {
                         || effect.targetSpec().admits(TargetPredicate.Kind.PLAYER)
                         || effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD)))) {
             throw new IllegalStateException("A target is chosen as its spell or ability is put on the stack, not "
-                    + "once a question is answered: " + ability.description());
+                    + "once a question is answered: " + ability.description().renderPublic());
         }
         markOncePerTurnTriggerOnAcceptance(gameData, ability);
         gameLogService.append(gameData, GameLog.textCardText(

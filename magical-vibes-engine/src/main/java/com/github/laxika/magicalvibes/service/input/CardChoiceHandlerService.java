@@ -50,6 +50,7 @@ import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
@@ -347,7 +348,11 @@ public class CardChoiceHandlerService {
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 selectedCard, choice.targetPlayerId(),
                 List.of(new PlayCardFromHandByWordOfCommandEffect()),
-                "Play " + selectedCard.getName() + " from hand.", null, gameData.baseManaCostOf(selectedCard)));
+                GameText.builder()
+                        .text("Play ")
+                        .ref(FaceDownVisibility.ref(gameData, selectedCard))
+                        .text(" from hand.")
+                        .build(), null, gameData.baseManaCostOf(selectedCard)));
         playerInputService.processNextMayAbility(gameData);
     }
 
@@ -795,7 +800,11 @@ public class CardChoiceHandlerService {
                         replacementSource,
                         playerId,
                         List.of(new DiscardToTopOfLibraryInsteadEffect()),
-                        "Put " + card.getName() + " on top of your library instead of into your graveyard?"));
+                        GameText.builder()
+                                .text("Put ")
+                                .ref(FaceDownVisibility.ref(gameData, card))
+                                .text(" on top of your library instead of into your graveyard?")
+                                .build()));
                 playerInputService.processNextMayAbility(gameData);
                 return;
             }
@@ -999,7 +1008,11 @@ public class CardChoiceHandlerService {
                         replacementSource,
                         player.getId(),
                         List.of(new DiscardToTopOfLibraryInsteadEffect()),
-                        "Put " + pickedCard.getName() + " on top of your library instead of into your graveyard?"));
+                        GameText.builder()
+                                .text("Put ")
+                                .ref(FaceDownVisibility.ref(gameData, pickedCard))
+                                .text(" on top of your library instead of into your graveyard?")
+                                .build()));
                 playerInputService.processNextMayAbility(gameData);
                 return;
             }
@@ -1076,7 +1089,11 @@ public class CardChoiceHandlerService {
                         replacementSource,
                         playerId,
                         List.of(new DiscardToTopOfLibraryInsteadEffect()),
-                        "Put " + card.getName() + " on top of your library instead of into your graveyard?"));
+                        GameText.builder()
+                                .text("Put ")
+                                .ref(FaceDownVisibility.ref(gameData, card))
+                                .text(" on top of your library instead of into your graveyard?")
+                                .build()));
                 playerInputService.processNextMayAbility(gameData);
                 return;
             }
@@ -1754,7 +1771,11 @@ public class CardChoiceHandlerService {
                     gameData.pendingMayAbilities.add(new PendingMayAbility(
                             replacementSource, targetPlayerId,
                             List.of(new DiscardToTopOfLibraryInsteadEffect()),
-                            "Put " + discarded.getName() + " on top of your library instead of into your graveyard?",
+                            GameText.builder()
+                                    .text("Put ")
+                                    .ref(FaceDownVisibility.ref(gameData, discarded))
+                                    .text(" on top of your library instead of into your graveyard?")
+                                    .build(),
                             discarded.getId(), (String) null, (UUID) null, 0, 0, null, null, null, null,
                             null, null, 1));
                 } else {
@@ -2094,7 +2115,11 @@ public class CardChoiceHandlerService {
                     card,
                     choice.controllerId(),
                     List.of(new MayCastFromHandWithoutPayingManaCostEffect(false)),
-                    "Cast " + card.getName() + " without paying its mana cost?"));
+                    GameText.builder()
+                            .text("Cast ")
+                            .ref(FaceDownVisibility.ref(gameData, card))
+                            .text(" without paying its mana cost?")
+                            .build()));
             return;
         }
 

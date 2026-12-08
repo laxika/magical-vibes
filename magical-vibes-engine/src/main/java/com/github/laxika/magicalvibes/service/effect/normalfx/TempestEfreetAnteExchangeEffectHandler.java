@@ -14,7 +14,9 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.TempestEfreetAnteExchangeEffect;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.CardRevealService;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -73,8 +75,9 @@ public class TempestEfreetAnteExchangeEffectHandler implements NormalEffectHandl
 
         // Payable — ask the targeted opponent. Carry the ability controller in the targetCardId slot
         // so the accept/decline branch knows who takes the revealed card.
-        String prompt = "Pay " + e.lifeCost() + " life? If you don't, you reveal a card at random and "
-                + "exchange it for " + entry.getCard().getName() + ". (" + entry.getCard().getName() + ")";
+        GameText.ObjectRef source = FaceDownVisibility.ref(gameData, entry);
+        GameText prompt = GameText.builder().text("Pay " + e.lifeCost() + " life? If you don't, you reveal a card at "
+                + "random and exchange it for ").ref(source).text(". (").ref(source).text(")").build();
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 entry.getCard(), opponentId, List.of(e), prompt, controllerId));
     }

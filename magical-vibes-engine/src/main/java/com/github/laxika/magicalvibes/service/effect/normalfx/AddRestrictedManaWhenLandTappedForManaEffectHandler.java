@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AddRestrictedManaWhenLandTappedForManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
@@ -50,8 +52,10 @@ public class AddRestrictedManaWhenLandTappedForManaEffectHandler implements Norm
         if (amount <= 0) {
             return;
         }
-        String description = entry.getCard().getName() + " — add " + manaSymbols(mana, amount)
-                + " (" + mana.restriction().description() + ")?";
+        GameText description = GameText.builder()
+                .ref(FaceDownVisibility.ref(gameData, entry))
+                .text(" — add " + manaSymbols(mana, amount) + " (" + mana.restriction().description() + ")?")
+                .build();
         PendingMayAbility question = new PendingMayAbility(entry.getCard(), entry.getControllerId(),
                 List.of(mana), description, null, null, entry.getSourcePermanentId(), 0, 0, null, null,
                 recipientId, null, null, amount);

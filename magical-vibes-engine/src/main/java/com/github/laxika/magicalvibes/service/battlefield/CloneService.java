@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
@@ -312,7 +313,11 @@ public class CloneService {
                 card,
                 controllerId,
                 List.of(copyEffect),
-                card.getName() + " — You may have it enter as a copy of any " + copyEffect.typeLabel() + " " + sourceDescription + "."
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, card))
+                        .text(" — You may have it enter as a copy of any " + copyEffect.typeLabel() + " "
+                                + sourceDescription + ".")
+                        .build()
         ).withEventValue(filterXValue));
         playerInputService.processNextMayAbility(gameData);
         return true;
@@ -377,7 +382,7 @@ public class CloneService {
                 ? " — You may have it enter as a copy of a creature card in exile."
                 : " — You may have it enter as a copy of a creature card in a graveyard.";
         gameData.pendingMayAbilities.add(new PendingMayAbility(card, controllerId, List.of(copyEffect),
-                card.getName() + offer));
+                GameText.builder().ref(FaceDownVisibility.ref(gameData, card)).text(offer).build()));
         playerInputService.processNextMayAbility(gameData);
         return true;
     }

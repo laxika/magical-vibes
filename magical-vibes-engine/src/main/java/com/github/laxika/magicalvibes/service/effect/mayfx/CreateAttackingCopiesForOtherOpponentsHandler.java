@@ -28,7 +28,7 @@ public class CreateAttackingCopiesForOtherOpponentsHandler implements MayEffectH
     public void handle(GameData gameData, Player player, boolean accepted, PendingMayAbility ability) {
         var effect = (CreateTokenCopyOfAttackingCreatureForEachOtherOpponentEffect) ability.effects().getFirst();
         StackEntry entry = StackEntry.carrier(ability.sourceCard(),
-                ability.controllerId(), ability.description(), ability.effects(),
+                ability.controllerId(), ability.description().renderPublic(), ability.effects(),
                 ability.targetCardId(), ability.sourcePermanentId());
         entry.setSourcePermanentSnapshot(ability.sourcePermanentSnapshot());
         entry.setAttackedTargetId(ability.attackedTargetId());

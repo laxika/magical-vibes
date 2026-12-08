@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -61,7 +63,11 @@ public class ExileTopUntilNonlandOfDamagedPlayerMayCounterOrCastEffectHandler
         if (source != null && !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, source)) {
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                     entry.getCard(), entry.getControllerId(), List.of(effect),
-                    "Put a +1/+1 counter on " + entry.getCard().getName() + "?",
+                    GameText.builder()
+                            .text("Put a +1/+1 counter on ")
+                            .ref(FaceDownVisibility.ref(gameData, entry))
+                            .text("?")
+                            .build(),
                     nonland == null ? null : nonland.getId(), null, entry.getSourcePermanentId()));
         } else if (nonland != null) {
             UUID cardId = nonland.getId();

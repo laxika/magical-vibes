@@ -12,7 +12,9 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardMayRevealMatchin
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardMayRevealMatchingToHandEffect.Stage;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.CardRevealService;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -85,7 +87,12 @@ public class LookAtTopCardMayRevealMatchingToHandEffectHandler
                     entry.getCard(),
                     controllerId,
                     List.of(e.withStage(Stage.MAY_HAND)),
-                    sourceName + " — Reveal " + topCard.getName() + " and put it into your hand?"
+                    GameText.builder()
+                            .ref(FaceDownVisibility.ref(gameData, entry))
+                            .text(" — Reveal ")
+                            .ref(FaceDownVisibility.ref(gameData, topCard))
+                            .text(" and put it into your hand?")
+                            .build()
             ));
             log.info("Game {} - {} looks at matching {} — may put to hand ({})",
                     gameData.id, playerName, topCard.getName(), sourceName);
@@ -106,12 +113,17 @@ public class LookAtTopCardMayRevealMatchingToHandEffectHandler
                         entry.getCard(),
                         controllerId,
                         List.of(e.withStage(Stage.MAY_GRAVEYARD)),
-                        sourceName + " — Put " + topCard.getName() + " into your graveyard?"
+                        GameText.builder()
+                                .ref(FaceDownVisibility.ref(gameData, entry))
+                                .text(" — Put ")
+                                .ref(FaceDownVisibility.ref(gameData, topCard))
+                                .text(" into your graveyard?")
+                                .build()
                 ));
                 log.info("Game {} - {} looks at non-matching {} — may put to graveyard ({})",
                         gameData.id, playerName, topCard.getName(), sourceName);
             }
-            case MAY_BOTTOM -> gameData.pendingMayAbilities.addFirst(mayBottom(entry.getCard(), controllerId,
+            case MAY_BOTTOM -> gameData.pendingMayAbilities.addFirst(mayBottom(gameData, entry.getCard(), controllerId,
                     e, topCard));
             case TOP -> log.info("Game {} - {} looks at non-matching top card — it stays on top ({})",
                     gameData.id, playerName, sourceName);
@@ -119,9 +131,14 @@ public class LookAtTopCardMayRevealMatchingToHandEffectHandler
     }
 
     /** "You may put it on the bottom of your library", asked of the looking player about the card they saw. */
-    public static PendingMayAbility mayBottom(Card sourceCard, UUID controllerId,
+    public static PendingMayAbility mayBottom(GameData gameData, Card sourceCard, UUID controllerId,
                                               LookAtTopCardMayRevealMatchingToHandEffect effect, Card topCard) {
         return new PendingMayAbility(sourceCard, controllerId, List.of(effect.withStage(Stage.MAY_BOTTOM)),
-                sourceCard.getName() + " — Put " + topCard.getName() + " on the bottom of your library?");
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, sourceCard))
+                        .text(" — Put ")
+                        .ref(FaceDownVisibility.ref(gameData, topCard))
+                        .text(" on the bottom of your library?")
+                        .build());
     }
 }

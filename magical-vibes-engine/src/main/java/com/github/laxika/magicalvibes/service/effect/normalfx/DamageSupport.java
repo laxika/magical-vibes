@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.effect.PreventionScope;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -1319,7 +1320,7 @@ public class DamageSupport {
                 entry.getEffectiveDamageSourceCard(), controllers.getFirst(),
                 List.of(new RedirectAllCreatureDamageToControllerEffect(
                         controllers.subList(1, controllers.size()), false, -1, false, false, entry.getEntryType())),
-                "Have " + amount + " damage dealt to you instead?", targetId, null,
+                GameText.plain("Have " + amount + " damage dealt to you instead?"), targetId, null,
                 entry.getSourcePermanentId(), 0, 0, null, null, null,
                 snapshot == null ? null : new Permanent(snapshot), sourceControllerId, null, amount));
     }

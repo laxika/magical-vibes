@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardsAndMayCastSpellsEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -134,7 +136,11 @@ public class ExileTopCardsAndMayCastSpellsEffectHandler implements NormalEffectH
                 gameData.pendingMayAbilities.add(new com.github.laxika.magicalvibes.model.PendingMayAbility(
                         exiled.card(), controllerId,
                         List.of(new com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithNormalCostEffect(
-                                UUID.randomUUID(), false)), "Play " + exiled.card().getName() + "?", cardId));
+                                UUID.randomUUID(), false)), GameText.builder()
+                                        .text("Play ")
+                                        .ref(FaceDownVisibility.ref(gameData, exiled.card()))
+                                        .text("?")
+                                        .build(), cardId));
             }
             return;
         }

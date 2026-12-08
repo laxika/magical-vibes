@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.TeachCastCopyEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -38,7 +40,11 @@ public class TeachCastCopyEffectHandler implements NormalEffectHandlerBean {
                 copy,
                 entry.getControllerId(),
                 List.of(teach),
-                "Cast the copy of " + copy.getName() + " for its teach cost?",
+                GameText.builder()
+                        .text("Cast the copy of ")
+                        .ref(FaceDownVisibility.ref(gameData, copy))
+                        .text(" for its teach cost?")
+                        .build(),
                 copy.getId()));
     }
 }

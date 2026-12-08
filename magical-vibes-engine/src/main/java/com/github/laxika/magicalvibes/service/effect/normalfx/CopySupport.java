@@ -19,6 +19,8 @@ import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyTargetActivatedOrTriggeredAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.EpicEffect;
 import com.github.laxika.magicalvibes.model.effect.PsychicBattleRetargetEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentCopierService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
@@ -172,8 +174,11 @@ public class CopySupport {
                             extraCopy.getCard(),
                             extraCopy.getControllerId(),
                             List.of(new CopySpellEffect()),
-                            "Choose new targets for the additional copy of "
-                                    + extraCopy.getCard().getName() + "?",
+                            GameText.builder()
+                                    .text("Choose new targets for the additional copy of ")
+                                    .ref(FaceDownVisibility.ref(gameData, extraCopy))
+                                    .text("?")
+                                    .build(),
                             extraCopyCard.getId())
                     : null;
             addCopiesToStack(gameData, extraCopy, false, extraPrompt);
@@ -341,7 +346,11 @@ public class CopySupport {
                 addCopyToStack(gameData, copyEntry, false, copyEntry.getTargetId() == null ? null
                         : new PendingMayAbility(
                                 pending.cardToCast(), pending.controllerId(), List.of(new CopySpellEffect()),
-                                "Choose new targets for the copy of " + pending.cardToCast().getName() + "?",
+                                GameText.builder()
+                                        .text("Choose new targets for the copy of ")
+                                        .ref(FaceDownVisibility.ref(gameData, pending.cardToCast()))
+                                        .text("?")
+                                        .build(),
                                 copyCard.getId()));
             }
         }

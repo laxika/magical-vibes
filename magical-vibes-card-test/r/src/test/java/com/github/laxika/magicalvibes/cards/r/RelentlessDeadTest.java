@@ -242,6 +242,6 @@ class RelentlessDeadTest extends BaseCardTest {
 
     /** Whether the "you may" question is the pay-{X} reanimation's rather than the pay-{B} return's. */
     private static boolean isXPayment(PendingInteraction.MayAbilityChoice choice) {
-        return choice.description().contains("{X}");
+        return choice.description().renderPublic().contains("{X}");
     }
 }

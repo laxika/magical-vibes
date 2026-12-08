@@ -49,7 +49,7 @@ class BusterSwordTest extends BaseCardTest {
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.description()).contains("Counsel of the Soratami");
+        assertThat(choice.description().renderPublic()).contains("Counsel of the Soratami");
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(tooExpensive, drawnSpell);
 
         harness.handleMayAbilityChosen(player1, true);

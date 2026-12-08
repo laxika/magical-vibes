@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.WhirlwindDenialState;
 import com.github.laxika.magicalvibes.model.effect.CounterOpponentsSpellsAndAbilitiesUnlessPaysEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
@@ -114,8 +116,11 @@ public class WhirlwindDenialSupport {
                     state.sourceCard,
                     target.getControllerId(),
                     List.of(new CounterOpponentsSpellsAndAbilitiesUnlessPaysEffect(state.amount)),
-                    "Pay " + manaCost(state.amount) + " to prevent "
-                            + target.getCard().getName() + " from being countered?",
+                    GameText.builder()
+                            .text("Pay " + manaCost(state.amount) + " to prevent ")
+                            .ref(FaceDownVisibility.ref(gameData, target))
+                            .text(" from being countered?")
+                            .build(),
                     targetId,
                     manaCost(state.amount),
                     null, 0, 0, null, null, null, null,

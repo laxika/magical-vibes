@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
@@ -160,7 +162,11 @@ public class FreeCastCostIncreaseSupport {
         String cost = "{" + increase + "}";
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, casterId,
                 List.of(new PayFreeCastCostIncreaseEffect(cardId, zone, paused)),
-                "Pay " + cost + " to cast " + card.getName() + " (its cost increase)?", cardId, cost));
+                GameText.builder()
+                        .text("Pay " + cost + " to cast ")
+                        .ref(FaceDownVisibility.ref(gameData, card))
+                        .text(" (its cost increase)?")
+                        .build(), cardId, cost));
         if (!gameData.interaction.isAwaitingInput()) {
             playerInputService.processNextMayAbility(gameData);
         }

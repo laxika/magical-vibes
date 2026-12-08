@@ -35,6 +35,8 @@ import com.github.laxika.magicalvibes.model.effect.PutPhylacteryCounterOnTargetP
 import com.github.laxika.magicalvibes.model.effect.TurnOtherNontokenCreaturesFaceDownOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.TributeEffect;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -265,8 +267,10 @@ public class AsEntersInteractionService {
                         card,
                         controllerId,
                         List.of(tribute),
-                        card.getName() + " — Put " + tribute.counterCount()
-                                + " +1/+1 counter(s) on it to pay tribute?",
+                        GameText.builder()
+                                .ref(FaceDownVisibility.ref(gameData, card))
+                                .text(" — Put " + tribute.counterCount() + " +1/+1 counter(s) on it to pay tribute?")
+                                .build(),
                         null,
                         null,
                         justEntered.getId(),
@@ -613,8 +617,11 @@ public class AsEntersInteractionService {
                         card,
                         controllerId,
                         List.of(returnChoice),
-                        card.getName() + " — Return " + returnChoice.permanentDescription()
-                                + " you control to its owner's hand?",
+                        GameText.builder()
+                                .ref(FaceDownVisibility.ref(gameData, card))
+                                .text(" — Return " + returnChoice.permanentDescription()
+                                        + " you control to its owner's hand?")
+                                .build(),
                         targetId,
                         null,
                         justEntered.getId()));

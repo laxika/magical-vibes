@@ -47,7 +47,7 @@ class WishingWellTest extends BaseCardTest {
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.description()).contains("Shock").doesNotContain("Counsel");
+        assertThat(choice.description().renderPublic()).contains("Shock").doesNotContain("Counsel");
         harness.handleMayAbilityChosen(player1, false);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(shock, counsel);

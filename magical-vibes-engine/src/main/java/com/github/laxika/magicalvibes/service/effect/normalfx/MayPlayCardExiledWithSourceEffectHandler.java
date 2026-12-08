@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayCardExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlaySourceExiledCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -50,7 +52,11 @@ public class MayPlayCardExiledWithSourceEffectHandler implements NormalEffectHan
                     card,
                     controllerId,
                     List.of(new MayPlaySourceExiledCardWithoutPayingManaCostEffect()),
-                    "Play " + card.getName() + " without paying its mana cost?",
+                    GameText.builder()
+                            .text("Play ")
+                            .ref(FaceDownVisibility.ref(gameData, card))
+                            .text(" without paying its mana cost?")
+                            .build(),
                     card.getId(),
                     null,
                     sourcePermanentId

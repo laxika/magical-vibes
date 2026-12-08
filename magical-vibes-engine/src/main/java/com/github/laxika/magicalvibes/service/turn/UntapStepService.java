@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.DoesntUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.DoesntUntapWithCounterEffect;
 import com.github.laxika.magicalvibes.model.effect.MatchingPermanentsDoesntUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.MayNotUntapDuringUntapStepEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.model.effect.SkipDrawStepEffect;
@@ -310,7 +311,7 @@ public class UntapStepService {
                     p.getCard(),
                     activePlayerId,
                     List.of(new MayNotUntapDuringUntapStepEffect()),
-                    "Untap " + FaceDownVisibility.publicName(gameData, p) + "?"
+                    GameText.builder().text("Untap ").ref(FaceDownVisibility.ref(gameData, p)).text("?").build()
             ));
         }
 

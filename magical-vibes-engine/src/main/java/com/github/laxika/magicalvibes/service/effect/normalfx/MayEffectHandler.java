@@ -38,6 +38,8 @@ import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
@@ -418,7 +420,7 @@ public class MayEffectHandler implements NormalEffectHandlerBean {
                 entry.getCard(),
                 defendingPlayerChoice ? entry.getControllerId() : choicePlayerId,
                 List.of(e.wrapped()),
-                entry.getCard().getName() + " - " + e.prompt(),
+                GameText.builder().ref(FaceDownVisibility.ref(gameData, entry)).text(" - " + e.prompt()).build(),
                 targetId,
                 null,
                 entry.getSourcePermanentId(),

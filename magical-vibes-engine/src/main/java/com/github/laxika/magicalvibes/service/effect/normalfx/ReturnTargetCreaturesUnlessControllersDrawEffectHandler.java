@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -91,8 +92,13 @@ public class ReturnTargetCreaturesUnlessControllersDrawEffectHandler implements 
                     sourceCard,
                     targetControllerId,
                     List.of(nextEffect),
-                    "Have " + sourceCard.getName() + " have you draw a card instead of returning "
-                            + FaceDownVisibility.publicName(gameData, target) + " to its owner's hand?",
+                    GameText.builder()
+                            .text("Have ")
+                            .ref(FaceDownVisibility.ref(gameData, sourceCard))
+                            .text(" have you draw a card instead of returning ")
+                            .ref(FaceDownVisibility.ref(gameData, target))
+                            .text(" to its owner's hand?")
+                            .build(),
                     targetId,
                     sourceControllerId));
             return;

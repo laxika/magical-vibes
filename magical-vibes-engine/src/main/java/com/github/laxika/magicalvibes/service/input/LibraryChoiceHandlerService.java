@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ChosenOpponentFollowUp;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.DelayedExiledCardReturns;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
@@ -1185,8 +1186,11 @@ public class LibraryChoiceHandlerService
                         sourceCard,
                         playerId,
                         List.of(new MayCastExiledCardWithoutPayingManaCostOrPutIntoHandEffect(maxManaValue)),
-                        "Cast " + chosenCard.getName()
-                                + " without paying its mana cost? If you don't, put it into your hand.",
+                        GameText.builder()
+                                .text("Cast ")
+                                .ref(FaceDownVisibility.ref(gameData, chosenCard))
+                                .text(" without paying its mana cost? If you don't, put it into your hand.")
+                                .build(),
                         chosenCard.getId()));
             } else {
                 gameData.removeFromExile(chosenCard.getId());
@@ -1410,7 +1414,11 @@ public class LibraryChoiceHandlerService
                         chosenCard,
                         playerId,
                         List.of(new MayPlayExiledCardWithoutPayingManaCostEffect()),
-                        "Cast " + chosenCard.getName() + " without paying its mana cost?",
+                        GameText.builder()
+                                .text("Cast ")
+                                .ref(FaceDownVisibility.ref(gameData, chosenCard))
+                                .text(" without paying its mana cost?")
+                                .build(),
                         chosenCard.getId()));
             }
             finishSearchAndResume(gameData);
@@ -1430,7 +1438,11 @@ public class LibraryChoiceHandlerService
                         chosenCard,
                         playerId,
                         List.of(new MayCastExiledCardWithNormalCostEffect(UUID.randomUUID(), false)),
-                        "Cast " + chosenCard.getName() + "?",
+                        GameText.builder()
+                                .text("Cast ")
+                                .ref(FaceDownVisibility.ref(gameData, chosenCard))
+                                .text("?")
+                                .build(),
                         chosenCard.getId()));
             }
             finishSearchAndResume(gameData);
@@ -3910,7 +3922,11 @@ public class LibraryChoiceHandlerService
                 controllerId,
                 List.of(new LookAtTopCardMayPutMatchingOntoBattlefieldElseToHandEffect(
                         new CardTruePredicate(), false)),
-                "Put " + selectedCard.getName() + " onto the battlefield?",
+                GameText.builder()
+                        .text("Put ")
+                        .ref(FaceDownVisibility.ref(gameData, selectedCard))
+                        .text(" onto the battlefield?")
+                        .build(),
                 selectedCard.getId(), null, sourcePermanentId));
         playerInputService.processNextMayAbility(gameData);
     }
@@ -4711,7 +4727,11 @@ public class LibraryChoiceHandlerService
                     sourceCard,
                     player.getId(),
                     List.of(new MayPlayExiledCardWithoutPayingManaCostEffect()),
-                    "Cast " + chosenCard.getName() + " without paying its mana cost?",
+                    GameText.builder()
+                            .text("Cast ")
+                            .ref(FaceDownVisibility.ref(gameData, chosenCard))
+                            .text(" without paying its mana cost?")
+                            .build(),
                     chosenCard.getId()));
         }
 
@@ -4766,8 +4786,11 @@ public class LibraryChoiceHandlerService
                         sourceCard,
                         player.getId(),
                         List.of(new MayCastExiledCardWithoutPayingManaCostOrPutIntoHandEffect(maxManaValue)),
-                        "Cast " + chosenCard.getName()
-                                + " without paying its mana cost? If you don't, put it into your hand.",
+                        GameText.builder()
+                                .text("Cast ")
+                                .ref(FaceDownVisibility.ref(gameData, chosenCard))
+                                .text(" without paying its mana cost? If you don't, put it into your hand.")
+                                .build(),
                         chosenCard.getId()));
             } else {
                 gameData.removeFromExile(chosenCard.getId());

@@ -35,7 +35,7 @@ class HiddenGrottoTest extends BaseCardTest {
         PendingInteraction.MayAbilityChoice surveil =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(surveil).isNotNull();
-        assertThat(surveil.description()).contains("Put Grizzly Bears into your graveyard");
+        assertThat(surveil.description().renderPublic()).contains("Put Grizzly Bears into your graveyard");
     }
 
     @Test

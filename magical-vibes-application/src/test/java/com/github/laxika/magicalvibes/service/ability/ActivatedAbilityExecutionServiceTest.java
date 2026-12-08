@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.rules.RulesEvent;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
@@ -901,7 +902,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             // Set up a pending may ability so the code path is hit
             gameData.pendingMayAbilities.add(new PendingMayAbility(
-                    card, player1Id, List.of(new DrawCardEffect(1)), "Draw a card"));
+                    card, player1Id, List.of(new DrawCardEffect(1)), GameText.plain("Draw a card")));
 
             service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 

@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastForMiracleCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MiracleMayCastEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import java.util.List;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
@@ -53,7 +55,11 @@ public class MiracleMayCastEffectHandler implements NormalEffectHandlerBean {
                 card,
                 controllerId,
                 List.of(new MayCastForMiracleCostEffect(((MiracleMayCastEffect) effect).xReduction())),
-                "Cast " + card.getName() + " for its miracle cost (" + cost + ")?",
+                GameText.builder()
+                        .text("Cast ")
+                        .ref(FaceDownVisibility.ref(gameData, card))
+                        .text(" for its miracle cost (" + cost + ")?")
+                        .build(),
                 null,
                 cost
         ));

@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.FlipUntilLoseOrStopContinuationEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import java.util.ArrayList;
@@ -51,7 +53,10 @@ public class FlipUntilLoseOrStopSupport {
                 sourceCard,
                 controllerId,
                 List.of(new FlipUntilLoseOrStopContinuationEffect(wins, rewards)),
-                sourceCard.getName() + " — Flip again?",
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, sourceCard))
+                        .text(" — Flip again?")
+                        .build(),
                 targetId));
     }
 

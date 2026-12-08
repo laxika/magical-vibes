@@ -137,7 +137,7 @@ class ArcboundBruiserTest extends BaseCardTest {
 
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
-        assertThat(choice.description()).contains("+1/+1").doesNotContain("-1/-1");
+        assertThat(choice.description().renderPublic()).contains("+1/+1").doesNotContain("-1/-1");
     }
     private void destroyBruiser(com.github.laxika.magicalvibes.model.Player destroyer, UUID bruiserId) {
         harness.forceActivePlayer(destroyer);

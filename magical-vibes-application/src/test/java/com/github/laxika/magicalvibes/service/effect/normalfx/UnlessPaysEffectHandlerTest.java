@@ -107,7 +107,7 @@ class UnlessPaysEffectHandlerTest {
         assertThat(ability.controllerId()).isEqualTo(player1Id);
         assertThat(ability.targetCardId()).isEqualTo(spell.getCard().getId());
         assertThat(ability.manaCost()).isEqualTo("{1}");
-        assertThat(ability.description()).isEqualTo("Pay {1} to prevent Llanowar Elves from being countered?");
+        assertThat(ability.description().renderPublic()).isEqualTo("Pay {1} to prevent Llanowar Elves from being countered?");
         assertThat(ability.effects()).containsExactly(effect);
         assertThat(ability.sourceControllerId()).isEqualTo(player2Id);
     }
@@ -153,7 +153,7 @@ class UnlessPaysEffectHandlerTest {
         PendingMayAbility ability = gd.pendingMayAbilities.getFirst();
         assertThat(ability.manaCost()).isNull();
         assertThat(ability.additionalLifeCost()).isEqualTo(3);
-        assertThat(ability.description()).isEqualTo("Pay 3 life to prevent Llanowar Elves from being countered?");
+        assertThat(ability.description().renderPublic()).isEqualTo("Pay 3 life to prevent Llanowar Elves from being countered?");
     }
 
     @Test
@@ -705,7 +705,7 @@ class UnlessPaysEffectHandlerTest {
         handler.resolve(gd, entry, effect);
         PendingMayAbility first = gd.pendingMayAbilities.removeFirst();
         assertThat(first.controllerId()).isEqualTo(player1Id);
-        assertThat(first.description()).isEqualTo("Pay {1} for Grizzly Bears?");
+        assertThat(first.description().renderPublic()).isEqualTo("Pay {1} for Grizzly Bears?");
         handler.answer(gd, new Player(player1Id, "Player1"), true, first, effect);
 
         assertThat(handler.nextStep(gd, entry, effect, 0)).isEqualTo(UnlessPaysEffectHandler.Step.ASK);
@@ -740,7 +740,7 @@ class UnlessPaysEffectHandlerTest {
         handler.resolve(gd, entry, effect);
         PendingMayAbility first = gd.pendingMayAbilities.removeFirst();
         assertThat(first.manaCost()).isEqualTo("{0}{1}{G}");
-        assertThat(first.description()).isEqualTo("Pay {0}{1}{G} for Grizzly Bears?");
+        assertThat(first.description().renderPublic()).isEqualTo("Pay {0}{1}{G} for Grizzly Bears?");
         handler.answer(gd, new Player(player1Id, "Player1"), false, first, effect);
 
         assertThat(handler.nextStep(gd, entry, effect, 0)).isEqualTo(UnlessPaysEffectHandler.Step.ASK);
@@ -802,7 +802,7 @@ class UnlessPaysEffectHandlerTest {
         assertThat(handler.nextStep(gd, entry, effect, 0)).isEqualTo(UnlessPaysEffectHandler.Step.ASK);
         handler.resolve(gd, entry, effect);
         PendingMayAbility first = gd.pendingMayAbilities.removeFirst();
-        assertThat(first.description()).isEqualTo("Pay {1} for Memory Lapse?");
+        assertThat(first.description().renderPublic()).isEqualTo("Pay {1} for Memory Lapse?");
         assertThat(first.targetCardId()).isEqualTo(lapse.getId());
         handler.answer(gd, new Player(player1Id, "Player1"), true, first, effect);
 

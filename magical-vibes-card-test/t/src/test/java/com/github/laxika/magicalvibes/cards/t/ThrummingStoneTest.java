@@ -40,7 +40,7 @@ class ThrummingStoneTest extends BaseCardTest {
 
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
-        assertThat(choice.description()).contains("Boreal Druid");
+        assertThat(choice.description().renderPublic()).contains("Boreal Druid");
     }
 
     @Test
@@ -187,7 +187,7 @@ class ThrummingStoneTest extends BaseCardTest {
 
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
-        assertThat(choice.description()).contains("Boreal Druid");
+        assertThat(choice.description().renderPublic()).contains("Boreal Druid");
     }
 
     @Test

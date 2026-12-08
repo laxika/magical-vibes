@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.SeparateIntoPilesEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -108,8 +109,9 @@ public class SeparateIntoPilesEffectHandler implements NormalEffectHandlerBean {
         appendPile(gameData, state, log, pile2);
         gameLogService.append(gameData, log.text(".").build());
 
-        String prompt = "Choose a pile. Yes = Pile 1 (" + describePile(gameData, state, pile1) + "), No = Pile 2 ("
-                + describePile(gameData, state, pile2) + ").";
+        GameText prompt = GameText.builder().text("Choose a pile. Yes = Pile 1 (")
+                .append(describePile(gameData, state, pile1)).text("), No = Pile 2 (")
+                .append(describePile(gameData, state, pile2)).text(").").build();
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(null, state.group().chooserId(), List.of(),
                 prompt));
         playerInputService.processNextMayAbility(gameData);
@@ -231,24 +233,25 @@ public class SeparateIntoPilesEffectHandler implements NormalEffectHandlerBean {
         }
     }
 
-    private String describePile(GameData gameData, PendingPileStep state, List<UUID> pile) {
+    /** The objects of a pile, each as a reference, so a face-down one is named only to a player who may look at it. */
+    private GameText describePile(GameData gameData, PendingPileStep state, List<UUID> pile) {
         if (pile.isEmpty()) {
-            return "empty";
+            return GameText.plain("empty");
         }
-        List<String> names = new ArrayList<>();
+        List<GameText.ObjectRef> refs = new ArrayList<>();
         for (UUID id : pile) {
             if (state.effect().permanents() != null) {
                 Permanent permanent = gameQueryService.findPermanentById(gameData, id);
                 if (permanent != null) {
-                    names.add(FaceDownVisibility.publicName(gameData, permanent));
+                    refs.add(FaceDownVisibility.ref(gameData, permanent));
                 }
             } else {
                 Card card = separatedCard(gameData, id);
                 if (card != null) {
-                    names.add(card.getName());
+                    refs.add(FaceDownVisibility.ref(gameData, card));
                 }
             }
         }
-        return String.join(", ", names);
+        return GameText.join(refs, ", ", "");
     }
 }

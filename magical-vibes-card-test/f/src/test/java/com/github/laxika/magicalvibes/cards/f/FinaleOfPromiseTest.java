@@ -174,11 +174,11 @@ class FinaleOfPromiseTest extends BaseCardTest {
 
         harness.castSorcery(player1, 0, 7, List.of(splitCard.getId(), counsel.getId()));
         harness.passBothPriorities();
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
                 .contains(splitCard.getName());
         harness.handleMayAbilityChosen(player1, false);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
                 .contains(counsel.getName())
                 .doesNotContain(splitCard.getName());
         assertThat(gd.pendingMayAbilities)

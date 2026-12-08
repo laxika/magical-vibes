@@ -12,6 +12,8 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardBisonWhistleEffe
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardMayRevealMatchingToHandEffect;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
@@ -64,7 +66,12 @@ public class LookAtTopCardBisonWhistleEffectHandler implements NormalEffectHandl
                     entry.getCard(),
                     controllerId,
                     List.of(typed.withStage(LookAtTopCardBisonWhistleEffect.Stage.MAY_BATTLEFIELD)),
-                    sourceName + " — Put " + topCard.getName() + " onto the battlefield?"
+                    GameText.builder()
+                            .ref(FaceDownVisibility.ref(gameData, entry))
+                            .text(" — Put ")
+                            .ref(FaceDownVisibility.ref(gameData, topCard))
+                            .text(" onto the battlefield?")
+                            .build()
             ));
             return;
         }
@@ -86,8 +93,12 @@ public class LookAtTopCardBisonWhistleEffectHandler implements NormalEffectHandl
                 entry.getCard(),
                 entry.getControllerId(),
                 List.of(handEffect),
-                entry.getCard().getName() + " — Reveal " + topCard.getName()
-                        + " and put it into your hand?"
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" — Reveal ")
+                        .ref(FaceDownVisibility.ref(gameData, topCard))
+                        .text(" and put it into your hand?")
+                        .build()
         ));
     }
 
@@ -101,7 +112,12 @@ public class LookAtTopCardBisonWhistleEffectHandler implements NormalEffectHandl
                 entry.getCard(),
                 entry.getControllerId(),
                 List.of(graveyardEffect),
-                entry.getCard().getName() + " — Put " + topCard.getName() + " into your graveyard?"
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" — Put ")
+                        .ref(FaceDownVisibility.ref(gameData, topCard))
+                        .text(" into your graveyard?")
+                        .build()
         ));
     }
 }

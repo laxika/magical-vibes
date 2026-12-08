@@ -43,8 +43,9 @@ public class ExchangeTextBoxesAsEntersHandler implements MayEffectHandlerBean {
         Permanent entering = gameQueryService.findPermanentById(gameData, ability.sourcePermanentId());
         if (entering != null) {
             if (accepted) {
-                StackEntry exchange = StackEntry.carrier(ability.sourceCard(), ability.controllerId(), ability.description(),
-                        ability.effects(), ability.targetCardId(), entering.getId());
+                StackEntry exchange = StackEntry.carrier(ability.sourceCard(), ability.controllerId(),
+                        ability.description().renderPublic(), ability.effects(), ability.targetCardId(),
+                        entering.getId());
                 exchange.setNonTargeting(true);
                 // Part of the entry, so part of a spell or ability that puts the creature onto the battlefield: that
                 // resolution, parked for this answer, still finishes and leaves the stack (CR 608.2n).

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.DelayedReferents;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import java.util.UUID;
@@ -13,6 +14,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ReboundCastFromExileEffect;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -46,7 +48,10 @@ public class ReboundCastFromExileEffectHandler implements NormalEffectHandlerBea
                 entry.getCard(),
                 entry.getControllerId(),
                 List.of(new MayPlayExiledCardWithoutPayingManaCostEffect()),
-                entry.getCard().getName() + " - You may cast this card from exile without paying its mana cost.",
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" - You may cast this card from exile without paying its mana cost.")
+                        .build(),
                 entry.getCard().getId()
         ));
     }

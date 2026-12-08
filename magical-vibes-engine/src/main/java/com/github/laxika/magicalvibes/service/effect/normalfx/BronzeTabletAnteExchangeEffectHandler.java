@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.BronzeTabletAnteExchangeEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
@@ -90,8 +92,8 @@ public class BronzeTabletAnteExchangeEffectHandler implements NormalEffectHandle
 
         // Payable — ask the owner. The deciding player rides in the controllerId slot; the Bronze Tablet
         // card is the source so the pay branch can move it from exile to its owner's graveyard.
-        String prompt = "Pay " + e.lifeCost() + " life? If you don't, ownership of the exiled cards is "
-                + "exchanged. (" + tabletCard.getName() + ")";
+        GameText prompt = GameText.builder().text("Pay " + e.lifeCost() + " life? If you don't, ownership of the "
+                + "exiled cards is exchanged. (").ref(FaceDownVisibility.ref(gameData, tabletCard)).text(")").build();
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 tabletCard, opponentId, List.of(e), prompt, target.getOriginalCard().getId(),
                 null, entry.getSourcePermanentId(), 0, 0, null, null, null,

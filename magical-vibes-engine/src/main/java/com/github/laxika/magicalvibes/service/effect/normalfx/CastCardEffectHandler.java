@@ -19,6 +19,8 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithNormalCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -274,7 +276,12 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
                     ? List.of(new MayCastExiledCardWithNormalCostEffect(UUID.randomUUID(), false))
                     : List.of(effect);
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, casterId, offer,
-                    entry.getCard().getName() + " — Play " + card.getName() + "?", card.getId()));
+                    GameText.builder()
+                            .ref(FaceDownVisibility.ref(gameData, entry))
+                            .text(" — Play ")
+                            .ref(FaceDownVisibility.ref(gameData, card))
+                            .text("?")
+                            .build(), card.getId()));
             return;
         }
         if (located.zone() == Zone.EXILE) {
@@ -284,7 +291,12 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
             }
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, casterId,
                     List.of(new MayCastExiledCardWithNormalCostEffect(UUID.randomUUID(), false)),
-                    entry.getCard().getName() + " — Cast " + card.getName() + "?", card.getId()));
+                    GameText.builder()
+                            .ref(FaceDownVisibility.ref(gameData, entry))
+                            .text(" — Cast ")
+                            .ref(FaceDownVisibility.ref(gameData, card))
+                            .text("?")
+                            .build(), card.getId()));
             return;
         }
         if (!castableFromLibrary(gameData, entry, effect, casterId, card)) {
@@ -313,7 +325,12 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(offered, casterId, List.of(effect),
-                entry.getCard().getName() + " — Cast " + offered.getName() + " for its mana cost?",
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" — Cast ")
+                        .ref(FaceDownVisibility.ref(gameData, offered))
+                        .text(" for its mana cost?")
+                        .build(),
                 offered.getId()));
     }
 
@@ -346,8 +363,12 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
         gameData.updateExilePlayPermission(offered.getId(), granted -> granted.withForLifeEqualToManaValue(true));
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(offered, casterId,
                 List.of(new MayCastExiledCardWithNormalCostEffect(UUID.randomUUID(), false)),
-                entry.getCard().getName() + " — Cast " + offered.getName()
-                        + " by paying life equal to its mana value?",
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" — Cast ")
+                        .ref(FaceDownVisibility.ref(gameData, offered))
+                        .text(" by paying life equal to its mana value?")
+                        .build(),
                 offered.getId(), null, entry.getSourcePermanentId()));
     }
 
@@ -364,7 +385,12 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
                 effect.maxSpellManaValue(), effect.nextOffers())
                 : new MayPlayExiledCardWithoutPayingManaCostEffect(false, false, false, effect.maxSpellManaValue());
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, casterId, List.of(exileOffer),
-                entry.getCard().getName() + " — Cast " + card.getName() + " without paying its mana cost?",
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" — Cast ")
+                        .ref(FaceDownVisibility.ref(gameData, card))
+                        .text(" without paying its mana cost?")
+                        .build(),
                 card.getId()));
     }
 
@@ -398,9 +424,13 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
                 card,
                 casterId,
                 List.of(effect),
-                entry.getCard().getName() + " — Cast " + card.getName() + " from "
-                        + graveyardName(gameData, casterId, card)
-                        + (effect.withoutPayingManaCost() ? " without paying its mana cost?" : "?"),
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" — Cast ")
+                        .ref(FaceDownVisibility.ref(gameData, card))
+                        .text(" from " + graveyardName(gameData, casterId, card)
+                                + (effect.withoutPayingManaCost() ? " without paying its mana cost?" : "?"))
+                        .build(),
                 entry.getSourcePermanentId(),
                 entry.getTriggeringPermanentPowerAtTrigger(),
                 entry.getXValue()));

@@ -456,7 +456,7 @@ class UntapStepServiceTest {
             // A PendingMayAbility was queued for the controller
             assertThat(gd.pendingMayAbilities).hasSize(1);
             assertThat(gd.pendingMayAbilities.getFirst().controllerId()).isEqualTo(player1Id);
-            assertThat(gd.pendingMayAbilities.getFirst().description()).contains("Untap");
+            assertThat(gd.pendingMayAbilities.getFirst().description().renderPublic()).contains("Untap");
         }
     }
 

@@ -51,6 +51,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.text.GameText;
 
 @Tag("scryfall")
 class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
@@ -1439,7 +1440,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
                     new com.github.laxika.magicalvibes.model.PendingMayAbility(
                             sourceCard, player1.getId(),
                             List.of(new com.github.laxika.magicalvibes.model.effect.DrawCardEffect(1)),
-                            "You may draw a card");
+                            GameText.plain("You may draw a card"));
             gd.pendingMayAbilities.add(pending);
             gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(player1.getId(), pending.description(), pending.manaCost()));
 
@@ -1464,7 +1465,7 @@ class HardAiAbilityAndInteractionTest extends HardAiDecisionEngineTestSupport {
                     new com.github.laxika.magicalvibes.model.PendingMayAbility(
                             sourceCard, player1.getId(),
                             List.of(DealDamageEffect.to(Subjects.you(), 5)),
-                            "You may have this deal 5 damage to you");
+                            GameText.plain("You may have this deal 5 damage to you"));
             gd.pendingMayAbilities.add(pending);
             gd.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(player1.getId(), pending.description(), pending.manaCost()));
 

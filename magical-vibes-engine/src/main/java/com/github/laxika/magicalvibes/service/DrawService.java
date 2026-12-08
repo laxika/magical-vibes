@@ -35,6 +35,7 @@ import com.github.laxika.magicalvibes.model.effect.OpponentDrawTwoOrMoreReplaced
 import com.github.laxika.magicalvibes.model.effect.QuantumRiddlerDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.SharedFateDrawReplacement;
 import com.github.laxika.magicalvibes.model.ChosenOpponentFollowUp;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChosenOpponentSupport;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardsMayPlayThisTurnDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsChooseOneToHandDrawReplacementEffect;
@@ -649,8 +650,11 @@ public class DrawService {
                     counterDrawReplacementSource.getCard(),
                     playerId,
                     List.of(new ReplaceSingleDrawEffect(playerId, DrawReplacementKind.STUDY_COUNTER)),
-                    "Put a study counter on " + FaceDownVisibility.publicName(gameData, counterDrawReplacementSource)
-                            + " instead of drawing?",
+                    GameText.builder()
+                            .text("Put a study counter on ")
+                            .ref(FaceDownVisibility.ref(gameData, counterDrawReplacementSource))
+                            .text(" instead of drawing?")
+                            .build(),
                     null,
                     null,
                     counterDrawReplacementSource.getId()));
@@ -916,7 +920,11 @@ public class DrawService {
                 match,
                 playerId,
                 List.of(new MayCastExiledCardThenBottomRestEffect(source.getId())),
-                "Cast " + match.getName() + " without paying its mana cost?",
+                GameText.builder()
+                        .text("Cast ")
+                        .ref(FaceDownVisibility.ref(gameData, match))
+                        .text(" without paying its mana cost?")
+                        .build(),
                 match.getId()
         ));
     }
@@ -1868,14 +1876,17 @@ public class DrawService {
         }
         Card source = replacement.source().getCard();
         if (replacement.effect().optional()) {
-            String name = FaceDownVisibility.publicName(gameData, replacement.source());
+            GameText.ObjectRef name = FaceDownVisibility.ref(gameData, replacement.source());
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                     source,
                     playerId,
                     List.of(replacement.effect()),
-                    replacement.effect().effects().isEmpty()
-                            ? "Skip this draw with " + name + "?"
-                            : "Replace this draw with " + name + "?",
+                    GameText.builder()
+                            .text(replacement.effect().effects().isEmpty()
+                                    ? "Skip this draw with " : "Replace this draw with ")
+                            .ref(name)
+                            .text("?")
+                            .build(),
                     null,
                     null,
                     sourcePermanentId));
@@ -2194,7 +2205,11 @@ public class DrawService {
                     studyCounterSource.getCard(),
                     playerId,
                     List.of(new ReplaceSingleDrawEffect(playerId, DrawReplacementKind.STUDY_COUNTER)),
-                    "Put a study counter on " + FaceDownVisibility.publicName(gameData, studyCounterSource) + " instead of drawing?",
+                    GameText.builder()
+                            .text("Put a study counter on ")
+                            .ref(FaceDownVisibility.ref(gameData, studyCounterSource))
+                            .text(" instead of drawing?")
+                            .build(),
                     null,
                     null,
                     studyCounterSource.getId()));
@@ -2382,7 +2397,11 @@ public class DrawService {
                 drawn,
                 drawingPlayerId,
                 List.of(new MiracleRevealEffect(miracleCost, xReduction)),
-                "Reveal " + drawn.getName() + " for its miracle ability?"
+                GameText.builder()
+                        .text("Reveal ")
+                        .ref(FaceDownVisibility.ref(gameData, drawn))
+                        .text(" for its miracle ability?")
+                        .build()
         ));
         log.info("Game {} - offering miracle reveal for {}", gameData.id, drawn.getName());
     }
@@ -2412,7 +2431,12 @@ public class DrawService {
                     if (reveal.optional()) {
                         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                                 perm.getCard(), drawingPlayerId, List.of(reveal),
-                                FaceDownVisibility.publicName(gameData, perm) + " - Reveal " + drawn.getName() + "?",
+                                GameText.builder()
+                                        .ref(FaceDownVisibility.ref(gameData, perm))
+                                        .text(" - Reveal ")
+                                        .ref(FaceDownVisibility.ref(gameData, drawn))
+                                        .text("?")
+                                        .build(),
                                 drawn.getId(), null, perm.getId()));
                     } else {
                         revealDrawnCard(gameData, perm, drawingPlayerId, drawn);

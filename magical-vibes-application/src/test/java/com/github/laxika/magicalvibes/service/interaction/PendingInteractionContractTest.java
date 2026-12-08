@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.model.PendingSphinxAmbassadorChoice;
 import com.github.laxika.magicalvibes.model.PendingTruthOrTaleCardChoice;
 import com.github.laxika.magicalvibes.model.PendingWhimsOfTheFates;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
 import com.github.laxika.magicalvibes.service.event.InteractionPromptProjectionRegistry;
 import org.junit.jupiter.api.DisplayName;
@@ -297,7 +298,7 @@ class PendingInteractionContractTest {
             assertThat(colorChoice.legalOptions())
                     .isEqualTo(new InteractionOptions.ListPick(List.of("WHITE", "BLUE")));
 
-            PendingInteraction mayAbility = new PendingInteraction.MayAbilityChoice(playerId, "d", null);
+            PendingInteraction mayAbility = new PendingInteraction.MayAbilityChoice(playerId, GameText.plain("d"), null);
             assertThat(mayAbility.legalOptions()).isEqualTo(InteractionOptions.ACCEPT_DECLINE);
 
             PendingInteraction search = new PendingInteraction.LibrarySearch(

@@ -13,6 +13,8 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.MayCastFromHandWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
@@ -117,7 +119,11 @@ public class SpellbookCardChoiceInteractionHandler
                     drafted,
                     player.getId(),
                     List.of(new MayCastFromHandWithoutPayingManaCostEffect(false)),
-                    "Cast " + drafted.getName() + " without paying its mana cost?"));
+                    GameText.builder()
+                            .text("Cast ")
+                            .ref(FaceDownVisibility.ref(gameData, drafted))
+                            .text(" without paying its mana cost?")
+                            .build()));
             gameLogService.append(gameData, GameLog.text(gameData.playerIdToName.get(player.getId())
                     + (interaction.conjure() ? " conjures " : " drafts ") + cardsFromASpellbook(1)
                     + " into their hand."));

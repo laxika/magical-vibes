@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenAndAttachTriggeringAuraEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -59,8 +60,12 @@ public class CreateTokenAndAttachTriggeringAuraEffectHandler implements NormalEf
         gameData.interaction.setPendingEquipmentAttach(aura.getId(), token.getId());
         gameData.pendingMayAbilities.add(new PendingMayAbility(
                 entry.getCard(), entry.getControllerId(), List.of(),
-                FaceDownVisibility.sourceName(gameData, entry) + " — Attach " + FaceDownVisibility.publicName(gameData, aura)
-                        + " to the Cat token?"));
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" — Attach ")
+                        .ref(FaceDownVisibility.ref(gameData, aura))
+                        .text(" to the Cat token?")
+                        .build()));
         log.info("Game {} - {} offers to move {} onto its token", gameData.id,
                 entry.getCard().getName(), aura.getCard().getName());
     }

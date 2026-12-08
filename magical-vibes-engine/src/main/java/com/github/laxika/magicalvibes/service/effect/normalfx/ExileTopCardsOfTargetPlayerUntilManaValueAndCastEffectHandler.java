@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardsOfTargetPlayerUntilManaValueAndCastEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import lombok.RequiredArgsConstructor;
@@ -63,7 +65,11 @@ public class ExileTopCardsOfTargetPlayerUntilManaValueAndCastEffectHandler
         UUID controllerId = entry.getControllerId();
         String controllerName = gameData.playerIdToName.get(controllerId);
         String targetName = gameData.playerIdToName.get(targetPlayerId);
-        String prompt = "You may cast " + hit.getName() + " without paying its mana cost.";
+        GameText prompt = GameText.builder()
+                .text("You may cast ")
+                .ref(FaceDownVisibility.ref(gameData, hit))
+                .text(" without paying its mana cost.")
+                .build();
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 entry.getCard(),
                 controllerId,

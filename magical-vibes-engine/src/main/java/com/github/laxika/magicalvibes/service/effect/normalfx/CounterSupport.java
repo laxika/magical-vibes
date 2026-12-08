@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.Card;
@@ -439,7 +440,11 @@ public class CounterSupport {
                 spell,
                 counterControllerId,
                 List.of(new MayPlayExiledCardWithoutPayingManaCostEffect()),
-                "Play " + spell.getName() + " without paying its mana cost?",
+                GameText.builder()
+                        .text("Play ")
+                        .ref(FaceDownVisibility.ref(gameData, spell))
+                        .text(" without paying its mana cost?")
+                        .build(),
                 spell.getId()
         ));
 

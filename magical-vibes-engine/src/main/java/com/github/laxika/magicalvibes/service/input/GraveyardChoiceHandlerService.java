@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.input;
 
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.interaction.TwoOpponentOwnedExiledCardsToGraveyardChoiceInteractionHandler;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Card;
@@ -503,8 +504,14 @@ public class GraveyardChoiceHandlerService {
                             gameData.interaction.setPendingEquipmentAttach(perm.getId(), sourcePerm.getId());
                             gameData.pendingMayAbilities.add(new PendingMayAbility(
                                     sourcePerm.getCard(), playerId, List.of(),
-                                    FaceDownVisibility.publicName(gameData, sourcePerm) + " — Attach " + card.getName()
-                                            + " to " + FaceDownVisibility.publicName(gameData, sourcePerm) + "?"
+                                    GameText.builder()
+                                            .ref(FaceDownVisibility.ref(gameData, sourcePerm))
+                                            .text(" — Attach ")
+                                            .ref(FaceDownVisibility.ref(gameData, card))
+                                            .text(" to ")
+                                            .ref(FaceDownVisibility.ref(gameData, sourcePerm))
+                                            .text("?")
+                                            .build()
                             ));
                             playerInputService.processNextMayAbility(gameData);
                         }

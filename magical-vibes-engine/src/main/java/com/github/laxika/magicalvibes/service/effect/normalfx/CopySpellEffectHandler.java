@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import java.util.List;
@@ -126,7 +128,11 @@ public class CopySpellEffectHandler implements NormalEffectHandlerBean {
                         entry.getCard(),
                         copyControllerId,
                         List.of(new CopySpellEffect()),
-                        "Choose new targets for the copy of " + targetEntry.getCard().getName() + "?",
+                        GameText.builder()
+                                .text("Choose new targets for the copy of ")
+                                .ref(FaceDownVisibility.ref(gameData, targetEntry))
+                                .text("?")
+                                .build(),
                         copyCard.getId())
                 : null;
         copySupport.addCopyToStack(gameData, copyEntry, copyEffect.copies() <= 1, retargetAbility);

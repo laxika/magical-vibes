@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CopySpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyThisSpellForTargetControllerEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import java.util.List;
@@ -64,7 +66,11 @@ public class CopyThisSpellForTargetControllerEffectHandler implements NormalEffe
                 spellCard,
                 copyControllerId,
                 List.of(new CopySpellEffect()),
-                "Choose new targets for the copy of " + spellCard.getName() + "?",
+                GameText.builder()
+                        .text("Choose new targets for the copy of ")
+                        .ref(FaceDownVisibility.ref(gameData, spellCard))
+                        .text("?")
+                        .build(),
                 copyCard.getId()
         ));
 

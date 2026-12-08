@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayTargetCardFromGraveyardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -58,8 +60,12 @@ public class PlayTargetCardFromGraveyardWithoutPayingManaCostEffectHandler imple
         }
 
         // "You may play" — offer the free play as a may choice.
-        String prompt = entry.getCard().getName() + " — Play " + targetCard.getName()
-                + " from your graveyard without paying its mana cost?";
+        GameText prompt = GameText.builder()
+                .ref(FaceDownVisibility.ref(gameData, entry))
+                .text(" — Play ")
+                .ref(FaceDownVisibility.ref(gameData, targetCard))
+                .text(" from your graveyard without paying its mana cost?")
+                .build();
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 targetCard,
                 controllerId,

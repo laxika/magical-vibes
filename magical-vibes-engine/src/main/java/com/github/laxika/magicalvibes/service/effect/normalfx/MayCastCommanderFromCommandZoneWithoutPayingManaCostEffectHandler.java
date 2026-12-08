@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastCommanderFromCommandZoneWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -39,7 +41,11 @@ public class MayCastCommanderFromCommandZoneWithoutPayingManaCostEffectHandler
                     commander,
                     controllerId,
                     List.of(effect),
-                    "Cast " + commander.getName() + " without paying its mana cost?"
+                    GameText.builder()
+                            .text("Cast ")
+                            .ref(FaceDownVisibility.ref(gameData, commander))
+                            .text(" without paying its mana cost?")
+                            .build()
             ));
         }
     }

@@ -66,7 +66,7 @@ class TetsuoImperialChampionTest extends BaseCardTest {
 
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
-        assertThat(choice.description()).contains("Counsel of the Soratami")
+        assertThat(choice.description().renderPublic()).contains("Counsel of the Soratami")
                 .doesNotContain("Tidings")
                 .doesNotContain("Craw Wurm");
 

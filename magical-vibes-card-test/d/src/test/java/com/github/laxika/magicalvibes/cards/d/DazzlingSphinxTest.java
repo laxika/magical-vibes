@@ -34,7 +34,7 @@ class DazzlingSphinxTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(offer).isNotNull();
         assertThat(offer.playerId()).isEqualTo(player1.getId());
-        assertThat(offer.description()).contains(divination.getName());
+        assertThat(offer.description().renderPublic()).contains(divination.getName());
 
         harness.handleMayAbilityChosen(player1, true);
 

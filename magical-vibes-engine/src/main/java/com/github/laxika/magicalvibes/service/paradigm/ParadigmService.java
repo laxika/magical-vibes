@@ -10,10 +10,12 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.ParadigmCastCopyEffect;
 import com.github.laxika.magicalvibes.model.effect.ParadigmMayCastFromExileEffect;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
@@ -100,8 +102,8 @@ public class ParadigmService {
         Card copy = copySupport.createCopyCard(prototype);
         exileService.exileCard(gameData, controllerId, copy);
 
-        String description = "You may cast a copy of " + prototype.getName()
-                + " without paying its mana cost.";
+        GameText description = GameText.builder().text("You may cast a copy of ")
+                .ref(FaceDownVisibility.ref(gameData, prototype)).text(" without paying its mana cost.").build();
         gameData.pendingMayAbilities.add(new PendingMayAbility(
                 prototype,
                 controllerId,

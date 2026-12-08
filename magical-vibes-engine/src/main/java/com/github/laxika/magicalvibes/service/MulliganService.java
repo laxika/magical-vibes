@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service;
 
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 
@@ -234,7 +235,10 @@ public class MulliganService {
             }
             gameData.pendingMayAbilities.add(new PendingMayAbility(
                     card, player.getId(), List.of(effect),
-                    card.getName() + " — " + effect.mulliganActionDescription()));
+                    GameText.builder()
+                            .ref(FaceDownVisibility.ref(gameData, card))
+                            .text(" — " + effect.mulliganActionDescription())
+                            .build()));
             invalidateForAllPlayers(gameData);
             playerInputService.processNextMayAbility(gameData);
             return true;
@@ -374,7 +378,10 @@ public class MulliganService {
                             && !gameData.secretMissionChoices.containsKey(card.getId())) {
                         gameData.pendingMayAbilities.add(new PendingMayAbility(
                                 card, playerId, List.of(mission),
-                                card.getName() + " — Secretly choose a mission."));
+                                GameText.builder()
+                                        .ref(FaceDownVisibility.ref(gameData, card))
+                                        .text(" — Secretly choose a mission.")
+                                        .build()));
                     }
                 }
             }
@@ -401,7 +408,10 @@ public class MulliganService {
                         gameData.pendingMayAbilities.add(new PendingMayAbility(
                                 card, playerId,
                                 List.of(may.wrapped()),
-                                card.getName() + " — " + may.prompt()
+                                GameText.builder()
+                                        .ref(FaceDownVisibility.ref(gameData, card))
+                                        .text(" — " + may.prompt())
+                                        .build()
                         ));
                     }
                 }

@@ -56,7 +56,7 @@ class VisionsTest extends BaseCardTest {
         PendingInteraction.MayAbilityChoice may =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(may).isNotNull();
-        assertThat(may.description())
+        assertThat(may.description().renderPublic())
                 .contains("Top 5 cards", "Akron Legionnaire", "Divine Offering", "Holy Day",
                         "Tundra Wolves", "Zephyr Falcon")
                 .doesNotContain("Durkwood Boars");
@@ -138,7 +138,7 @@ class VisionsTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(may).isNotNull();
         assertThat(may.playerId()).isEqualTo(player1.getId());
-        assertThat(may.description()).contains("Top 2 cards", "Holy Day", "Tundra Wolves");
+        assertThat(may.description().renderPublic()).contains("Top 2 cards", "Holy Day", "Tundra Wolves");
         assertThat(gd.playerDecks.get(player2.getId())).containsExactlyElementsOf(library);
 
         harness.handleMayAbilityChosen(player1, false);

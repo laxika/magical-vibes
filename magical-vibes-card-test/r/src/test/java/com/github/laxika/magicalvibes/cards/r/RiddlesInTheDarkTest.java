@@ -39,7 +39,7 @@ class RiddlesInTheDarkTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.playerId()).isEqualTo(player2.getId());
-        assertThat(choice.description()).contains("Island", "Forest", "2 cards")
+        assertThat(choice.description().renderPublic()).contains("Island", "Forest", "2 cards")
                 .doesNotContain("Swamp", "Plains");
 
         harness.handleMayAbilityChosen(player2, false);

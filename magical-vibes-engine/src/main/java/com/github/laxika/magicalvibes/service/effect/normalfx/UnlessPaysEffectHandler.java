@@ -60,6 +60,7 @@ import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -283,9 +284,9 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         }
         StackEntry spell = spellAskedAbout(gameData, entry, unless);
         UUID object = state.currentObject();
-        String prompt = unless.prompt() != null && alternatives.size() == 1 ? unless.prompt()
-                : ransom.action() + suffix(gameData, entry, unless, spell, payerId) + objectSuffix(gameData, entry, unless, object)
-                + "?";
+        GameText prompt = unless.prompt() != null && alternatives.size() == 1 ? GameText.plain(unless.prompt())
+                : GameText.builder().text(ransom.action()).append(suffix(gameData, entry, unless, spell))
+                .append(objectSuffix(gameData, entry, unless, object)).text("?").build();
         gameData.resolvingMayEffectFromStack = true;
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
                 entry.getCard(), payerId, List.of(unless), prompt,
@@ -536,22 +537,25 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * " for Lantern Kami": the object "for each [object] … unless" asks about, by the name every player may read; a
-     * card by its name, as the cards it asks about are revealed ({@link UnlessPaysEffect#forEachCard}).
+     * " for Lantern Kami": the object "for each [object] … unless" asks about, as a reference, so the payer the
+     * question is sent to reads a face-down permanent's name only if they may look at it (CR 708.5); a card by its
+     * name, as the cards it asks about are revealed ({@link UnlessPaysEffect#forEachCard}).
      */
-    private String objectSuffix(GameData gameData, StackEntry entry, UnlessPaysEffect unless, UUID objectId) {
+    private GameText objectSuffix(GameData gameData, StackEntry entry, UnlessPaysEffect unless, UUID objectId) {
         if (objectId == null) {
-            return "";
+            return GameText.empty();
         }
         if (unless.forEachCard() != null) {
             return cardsToAskAbout(gameData, entry, unless).stream()
                     .filter(located -> located.card().getId().equals(objectId))
                     .findFirst()
-                    .map(located -> " for " + located.card().getName())
-                    .orElse("");
+                    .map(located -> GameText.builder().text(" for ")
+                            .ref(FaceDownVisibility.ref(gameData, located.card())).build())
+                    .orElse(GameText.empty());
         }
         Permanent object = gameQueryService.findPermanentById(gameData, objectId);
-        return object == null ? "" : " for " + FaceDownVisibility.publicName(gameData, object);
+        return object == null ? GameText.empty()
+                : GameText.builder().text(" for ").ref(FaceDownVisibility.ref(gameData, object)).build();
     }
 
     /**
@@ -629,19 +633,24 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         return spell == null ? null : subjectResolutionService.spellOnStack(gameData, entry, spell);
     }
 
-    private static String suffix(GameData gameData, StackEntry entry, UnlessPaysEffect unless, StackEntry spell,
-                                 UUID viewerId) {
+    /**
+     * " to prevent Shock from being countered": the spell the question is about, as a reference, so a face-down spell
+     * is named only to a payer who may look at it (CR 708.5).
+     */
+    private static GameText suffix(GameData gameData, StackEntry entry, UnlessPaysEffect unless, StackEntry spell) {
         if (spell == null) {
             if (unless.countersIfPaid()) {
                 StackEntry triggering = triggeringSpell(gameData, entry);
-                return triggering == null ? ""
-                        : " to counter " + FaceDownVisibility.nameShownTo(gameData, triggering, viewerId);
+                return triggering == null ? GameText.empty()
+                        : GameText.builder().text(" to counter ").ref(FaceDownVisibility.ref(gameData, triggering))
+                        .build();
             }
-            return "";
+            return GameText.empty();
         }
-        String name = FaceDownVisibility.nameShownTo(gameData, spell, viewerId);
-        return unless.counters() ? " to prevent " + name + " from being countered"
-                : " to keep " + name + " from being retargeted";
+        GameText.ObjectRef name = FaceDownVisibility.ref(gameData, spell);
+        return unless.counters()
+                ? GameText.builder().text(" to prevent ").ref(name).text(" from being countered").build()
+                : GameText.builder().text(" to keep ").ref(name).text(" from being retargeted").build();
     }
 
     /** The spell whose casting triggered the entry: on the stack, else as it last was there. */
@@ -1087,13 +1096,14 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                           UnlessPaysEffect unless) {
         StackEntry entry = gameData.pendingEffectResolutionEntry;
         if (entry == null) {
-            throw new IllegalStateException("No resolution waits for the answer to " + ability.description());
+            throw new IllegalStateException("No resolution waits for the answer to "
+                    + ability.description().renderPublic());
         }
         int index = gameData.pendingEffectResolutionIndex;
         UnlessAnswer state = entry.unlessAnswer(index);
         if (state == null || !player.getId().equals(state.currentPayer())) {
             throw new IllegalStateException(player.getUsername() + " isn't asked to pay for "
-                    + ability.description());
+                    + ability.description().renderPublic());
         }
         List<Ransom> alternatives = alternatives(gameData, entry, unless, player.getId(), state.currentObject());
         int asked = Math.min(state.alternative(), alternatives.size() - 1);

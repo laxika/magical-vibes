@@ -52,8 +52,8 @@ class LadyOctopusInspiredInventorTest extends BaseCardTest {
         PendingInteraction.MayAbilityChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.description()).contains("Ichor Wellspring");
-        assertThat(choice.description()).doesNotContain("Chromatic Lantern", "Grizzly Bears");
+        assertThat(choice.description().renderPublic()).contains("Ichor Wellspring");
+        assertThat(choice.description().renderPublic()).doesNotContain("Chromatic Lantern", "Grizzly Bears");
 
         harness.handleMayAbilityChosen(player1, true);
 

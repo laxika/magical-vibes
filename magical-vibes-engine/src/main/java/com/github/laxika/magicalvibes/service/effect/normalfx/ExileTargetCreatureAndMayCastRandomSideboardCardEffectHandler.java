@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetCreatureAndMayCastRandomSideboardCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastFromSideboardWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
@@ -70,7 +72,11 @@ public class ExileTargetCreatureAndMayCastRandomSideboardCardEffectHandler imple
                 chosenCard,
                 targetControllerId,
                 List.of(new MayCastFromSideboardWithoutPayingManaCostEffect(targetControllerId)),
-                "Cast " + chosenCard.getName() + " without paying its mana cost?"
+                GameText.builder()
+                        .text("Cast ")
+                        .ref(FaceDownVisibility.ref(gameData, chosenCard))
+                        .text(" without paying its mana cost?")
+                        .build()
         ));
     }
 }

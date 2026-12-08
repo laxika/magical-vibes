@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -113,7 +115,11 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
                     copy,
                     controllerId,
                     List.of(copyEffect),
-                    "Cast the copy of " + copy.getName() + " without paying its mana cost?",
+                    GameText.builder()
+                            .text("Cast the copy of ")
+                            .ref(FaceDownVisibility.ref(gameData, copy))
+                            .text(" without paying its mana cost?")
+                            .build(),
                     copy.getId()
             ));
         }
@@ -150,9 +156,12 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
                     copy,
                     casterId,
                     List.of(copyEffect),
-                    copyEffect.alternativeManaCost() == null ? "Cast the copy of " + copy.getName() + "?"
-                            : "Cast the copy of " + copy.getName() + " by paying "
-                            + copyEffect.alternativeManaCost() + "?",
+                    GameText.builder()
+                            .text("Cast the copy of ")
+                            .ref(FaceDownVisibility.ref(gameData, copy))
+                            .text(copyEffect.alternativeManaCost() == null ? "?"
+                                    : " by paying " + copyEffect.alternativeManaCost() + "?")
+                            .build(),
                     copy.getId(),
                     null,
                     entry.getSourcePermanentId()));

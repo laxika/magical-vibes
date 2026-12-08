@@ -15,6 +15,8 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithCostReductionEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -170,7 +172,11 @@ public class ExileReducedCastSupport {
                 potentialManaService.buildVirtualManaPool(gameData, player.getId()), tax);
         PendingMayAbility ability = new PendingMayAbility(card, player.getId(),
                 List.<CardEffect>of(new MayCastExiledCardWithCostReductionEffect(genericCostReduction)),
-                "Cast " + card.getName() + " for {" + genericCostReduction + "} less?", exileCardId, (UUID) null);
+                GameText.builder()
+                        .text("Cast ")
+                        .ref(FaceDownVisibility.ref(gameData, card))
+                        .text(" for {" + genericCostReduction + "} less?")
+                        .build(), exileCardId, (UUID) null);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
                 player.getId(), 0, Math.max(0, maxX), "Choose a value for X to cast " + card.getName() + ".",
                 card.getName(), true, gameData.baseManaCostOf(card), ability));

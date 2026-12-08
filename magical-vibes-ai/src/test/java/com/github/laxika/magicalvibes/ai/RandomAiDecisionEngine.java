@@ -1436,7 +1436,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
 
         boolean accept = rng.nextBoolean() && floatManaForMayCost(gameData);
         log.info("Random AI: {} may ability '{}' in game {}",
-                accept ? "Accepting" : "Declining", mayChoice.description(), gameId);
+                accept ? "Accepting" : "Declining", mayChoice.description().renderPublic(), gameId);
         send(() -> gameActions.answerInteraction(new InteractionAnswer.MayAbilityChosen(accept)));
     }
 

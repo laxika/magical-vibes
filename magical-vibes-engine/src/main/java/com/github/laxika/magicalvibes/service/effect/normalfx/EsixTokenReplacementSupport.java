@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPerman
 import com.github.laxika.magicalvibes.model.effect.EsixFractalBloomEffect;
 import com.github.laxika.magicalvibes.model.effect.FirstTokenCreationCopiesAttachedPermanentEffect;
 import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import lombok.RequiredArgsConstructor;
@@ -120,8 +121,11 @@ public class EsixTokenReplacementSupport {
                 esix.getCard(),
                 controllerId,
                 List.of(new CreateTokenCopyOfChosenCreatureEffect(amount, esix.getId())),
-                FaceDownVisibility.publicName(gameData, esix)
-                        + " — You may instead choose a creature other than Esix and create that many tokens that are copies of it.");
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, esix))
+                        .text(" — You may instead choose a creature other than Esix and create that many tokens"
+                                + " that are copies of it.")
+                        .build());
     }
 
     private static PendingTokenCreationReplacement attachedCopyReplacement(GameData gameData, Permanent source,
@@ -138,9 +142,12 @@ public class EsixTokenReplacementSupport {
                 source.getCard(),
                 controllerId,
                 List.of(new CreateTokenCopyOfTargetPermanentEffect(new Fixed(amount)).ofNamed(attached.getId())),
-                FaceDownVisibility.publicName(gameData, source)
-                        + " — You may instead create that many tokens that are copies of "
-                        + FaceDownVisibility.publicName(gameData, attached) + ".");
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, source))
+                        .text(" — You may instead create that many tokens that are copies of ")
+                        .ref(FaceDownVisibility.ref(gameData, attached))
+                        .text(".")
+                        .build());
     }
 
     /** The replacement is offered once each turn, whatever the answer: its source is marked used this turn. */

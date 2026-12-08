@@ -480,7 +480,7 @@ class CounterlashTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(field);
         PendingInteraction.MayAbilityChoice offer =
                 gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
-        assertThat(offer.description()).contains("Hill Giant");
+        assertThat(offer.description().renderPublic()).contains("Hill Giant");
         harness.handleMayAbilityChosen(player2, false);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
     }
