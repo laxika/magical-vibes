@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlockControlledRoomDoorEffect;
 import com.github.laxika.magicalvibes.model.rules.RoomEvent;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -52,7 +53,8 @@ public class UnlockControlledRoomDoorEffectHandler implements NormalEffectHandle
         List<ChoiceContext.UnlockRoomDoorChoice.RoomDoor> choices = new ArrayList<>();
         for (Permanent room : subjectResolutionService.permanents(gameData, entry, effect, unlock.rooms())) {
             if (isRoom(room) && controllerId.equals(gameQueryService.findPermanentController(gameData, room.getId()))) {
-                addDoorChoices(choices, room, roomIndex(gameData, controllerId, room), unlock.lockOrUnlock());
+                addDoorChoices(gameData, choices, room, roomIndex(gameData, controllerId, room),
+                        unlock.lockOrUnlock());
             }
         }
         if (choices.isEmpty()) {
@@ -63,18 +65,18 @@ public class UnlockControlledRoomDoorEffectHandler implements NormalEffectHandle
                 entry.getCard(), controllerId, choices, unlock.lockOrUnlock());
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 controllerId, null, null, context,
-                choices.stream().map(ChoiceContext.UnlockRoomDoorChoice.RoomDoor::label).toList(),
-                entry.getCard().getName() + (unlock.lockOrUnlock()
+                choices.stream().map(ChoiceContext.UnlockRoomDoorChoice.RoomDoor::option).toList(),
+                GameText.plain(entry.getCard().getName() + (unlock.lockOrUnlock()
                         ? " - Choose a door to lock or unlock."
-                        : " - Choose a locked door of a Room you control.")));
+                        : " - Choose a locked door of a Room you control."))));
     }
 
-    public void completeChoice(GameData gameData, String selectedLabel,
+    public void completeChoice(GameData gameData, String selectedKey,
                                ChoiceContext.UnlockRoomDoorChoice context) {
         ChoiceContext.UnlockRoomDoorChoice.RoomDoor choice = context.choices().stream()
-                .filter(candidate -> candidate.label().equals(selectedLabel))
+                .filter(candidate -> candidate.key().equals(selectedKey))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Invalid Room door choice: " + selectedLabel));
+                .orElseThrow(() -> new IllegalArgumentException("Invalid Room door choice: " + selectedKey));
 
         Permanent room = gameQueryService.findPermanentById(gameData, choice.roomPermanentId());
         if (room == null
@@ -112,8 +114,8 @@ public class UnlockControlledRoomDoorEffectHandler implements NormalEffectHandle
                 && permanent.getCard().getRoomDoorManaCosts().size() == 2;
     }
 
-    private void addDoorChoices(List<ChoiceContext.UnlockRoomDoorChoice.RoomDoor> choices, Permanent room,
-                                int permanentIndex, boolean lockOrUnlock) {
+    private void addDoorChoices(GameData gameData, List<ChoiceContext.UnlockRoomDoorChoice.RoomDoor> choices,
+                                Permanent room, int permanentIndex, boolean lockOrUnlock) {
         for (int doorIndex = 0; doorIndex < 2; doorIndex++) {
             boolean unlocked = room.isRoomDoorUnlocked(doorIndex);
             if (unlocked && !lockOrUnlock) {
@@ -122,8 +124,8 @@ public class UnlockControlledRoomDoorEffectHandler implements NormalEffectHandle
             String action = !lockOrUnlock ? "" : unlocked ? "Lock " : "Unlock ";
             choices.add(new ChoiceContext.UnlockRoomDoorChoice.RoomDoor(
                     room.getId(), doorIndex,
-                    action + FaceDownVisibility.publicName(room) + " (Room " + (permanentIndex + 1)
-                            + ") - Door " + (doorIndex + 1)));
+                    GameText.builder().text(action).ref(FaceDownVisibility.ref(gameData, room))
+                            .text(" (Room " + (permanentIndex + 1) + ") - Door " + (doorIndex + 1)).build()));
         }
     }
 

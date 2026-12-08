@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -156,6 +158,27 @@ public final class GameLog {
         public Builder card(Card card) {
             if (card != null) {
                 segments.add(GameLogSegment.card(card));
+            }
+            return this;
+        }
+
+        /**
+         * Appends {@code text}: its fixed parts as text and each reference to a named card as a card segment that
+         * keeps who may look at it, so the line names a face-down object only to those players (CR 708.5); any other
+         * reference by its public label.
+         */
+        public Builder text(GameText text) {
+            for (GameText.Segment segment : text.segments()) {
+                switch (segment) {
+                    case GameText.Plain plain -> text(plain.value());
+                    case GameText.ObjectRef ref -> {
+                        if (ref.card() != null && ref.label().equals(Permanent.displayName(ref.card()))) {
+                            segments.add(new GameLogSegment.CardSegment(ref));
+                        } else {
+                            text(ref.publicLabel());
+                        }
+                    }
+                }
             }
             return this;
         }

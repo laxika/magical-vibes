@@ -125,6 +125,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.AsEntersGraveyardExileEffect;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 
 /**
  * Puts one permanent onto the battlefield, behind the {@code BattlefieldEntryService} facade.
@@ -377,8 +378,7 @@ public class BattlefieldPlacementService {
             } else if (enteredTappedBeforeUntappedReplacement && !permanent.isTapped()) {
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                         controllerId, null, null, new com.github.laxika.magicalvibes.model.ChoiceContext.TappedEntryStateChoice(request),
-                        List.of("Tapped", "Untapped"), "Choose whether " + FaceDownVisibility.publicName(gameData, permanent)
-                        + " enters tapped or untapped."));
+                        ChoiceOption.plain(List.of("Tapped", "Untapped")), tappedEntryPrompt(gameData, permanent)));
                 return;
             }
             if (!permanent.isFaceDown() && permanent.getCard().hasType(CardType.BATTLE)
@@ -671,12 +671,22 @@ public class BattlefieldPlacementService {
         return true;
     }
 
+    /**
+     * "Choose whether {permanent} enters tapped or untapped.", naming a face-down permanent only to who may look at it
+     * (CR 708.6).
+     */
+    private static GameText tappedEntryPrompt(GameData gameData, Permanent permanent) {
+        return GameText.builder().text("Choose whether ").ref(FaceDownVisibility.ref(gameData, permanent))
+                .text(" enters tapped or untapped.").build();
+    }
+
     private void beginEntryCounterChoice(GameData gameData, ChoiceContext.EntryCounterReplacementOrder order) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 order.controllerId(), null, null, order,
-                order.remaining().stream().map(ChoiceContext.CounterReplacement::label).toList(),
-                "Choose the counter replacement effect to apply next to the counters "
-                        + FaceDownVisibility.publicName(gameData, order.request().permanent()) + " enters with."));
+                order.remaining().stream().map(ChoiceContext.CounterReplacement::option).toList(),
+                GameText.builder().text("Choose the counter replacement effect to apply next to the counters ")
+                        .ref(FaceDownVisibility.ref(gameData, order.request().permanent()))
+                        .text(" enters with.").build()));
     }
 
     /**
@@ -686,11 +696,11 @@ public class BattlefieldPlacementService {
      */
     public boolean resolveEntryCounterReplacementOrder(GameData gameData,
                                                        ChoiceContext.EntryCounterReplacementOrder order,
-                                                       String label) {
+                                                       String key) {
         var placement = order.placements().getFirst();
         CounterType type = placement.type();
         var remaining = new ArrayList<>(order.remaining());
-        var selected = remaining.stream().filter(replacement -> replacement.label().equals(label)).findFirst()
+        var selected = remaining.stream().filter(replacement -> replacement.key().equals(key)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Invalid counter replacement effect"));
         remaining.remove(selected);
         int count = gameQueryService.applyCounterReplacement(gameData, type, order.count(), selected);
@@ -747,8 +757,7 @@ public class BattlefieldPlacementService {
         if (entersTapped && !preview.isTapped()) {
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(controllerId, null, null,
                     new com.github.laxika.magicalvibes.model.ChoiceContext.TappedEntryStateChoice(request),
-                    List.of("Tapped", "Untapped"), "Choose whether " + FaceDownVisibility.publicName(gameData, request.permanent())
-                            + " enters tapped or untapped."));
+                    ChoiceOption.plain(List.of("Tapped", "Untapped")), tappedEntryPrompt(gameData, request.permanent())));
             return true;
         }
         return beginNativeSacrificeChoices(gameData, request);
@@ -890,11 +899,15 @@ public class BattlefieldPlacementService {
             return false;
         }
         UUID controllerId = resolveEnteringController(gameData, request.controllerId(), entering);
+        // Answered by the copied creature's id; the copy is of the values the reflection recorded, read by name.
+        List<ChoiceOption> options = new ArrayList<>();
+        targetIdByCopiedName.forEach((name, targetId) ->
+                options.add(new ChoiceOption(targetId.toString(), GameText.plain(name))));
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(controllerId, null, null,
                 new com.github.laxika.magicalvibes.model.ChoiceContext.EnterAsCopyOrderChoice(
                         request.withControllerId(controllerId), List.copyOf(targetIdByCopiedName.values())),
-                List.copyOf(targetIdByCopiedName.keySet()), "Choose the creature " + FaceDownVisibility.publicName(gameData, entering)
-                        + " enters as a copy of (the replacement effect applied last)."));
+                options, GameText.builder().text("Choose the creature ").ref(FaceDownVisibility.ref(gameData, entering))
+                        .text(" enters as a copy of (the replacement effect applied last).").build()));
         return true;
     }
 
@@ -1525,18 +1538,27 @@ public class BattlefieldPlacementService {
         }
         UUID controllerId = resolveEnteringController(gameData, request.controllerId(), entering);
         Map<String, UUID> sourceIdByCopiedName = new java.util.LinkedHashMap<>();
+        Map<UUID, Permanent> copiedBySourceId = new java.util.HashMap<>();
         for (EnterAsCopyCandidate candidate : enterAsCopyCandidates(gameData, controllerId, entering)) {
-            sourceIdByCopiedName.putIfAbsent(candidate.copied().getCard().getName(), candidate.source().getId());
+            if (sourceIdByCopiedName.putIfAbsent(candidate.copied().getCard().getName(),
+                    candidate.source().getId()) == null) {
+                copiedBySourceId.put(candidate.source().getId(), candidate.copied());
+            }
         }
         if (sourceIdByCopiedName.size() < 2) {
             return false;
         }
-        List<String> options = List.copyOf(sourceIdByCopiedName.keySet());
+        // Answered by the copy effect's source id; each option names the creature it copies, a face-down one only to
+        // who may look at it (CR 708.6).
+        List<ChoiceOption> options = sourceIdByCopiedName.values().stream()
+                .map(sourceId -> new ChoiceOption(sourceId.toString(),
+                        GameText.of(FaceDownVisibility.ref(gameData, copiedBySourceId.get(sourceId)))))
+                .toList();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(controllerId, null, null,
                 new com.github.laxika.magicalvibes.model.ChoiceContext.EnterAsCopyOrderChoice(
                         request.withControllerId(controllerId), List.copyOf(sourceIdByCopiedName.values())),
-                options, "Choose the creature " + FaceDownVisibility.publicName(gameData, entering)
-                        + " enters as a copy of (the copy effect applied last)."));
+                options, GameText.builder().text("Choose the creature ").ref(FaceDownVisibility.ref(gameData, entering))
+                        .text(" enters as a copy of (the copy effect applied last).").build()));
         return true;
     }
 

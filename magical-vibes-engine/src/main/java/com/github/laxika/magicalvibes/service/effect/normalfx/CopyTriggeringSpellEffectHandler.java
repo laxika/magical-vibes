@@ -15,6 +15,8 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyControllerCastSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyTriggeringSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -195,12 +197,15 @@ public class CopyTriggeringSpellEffectHandler implements NormalEffectHandlerBean
                 gameData.id, targets.size(), spellCard.getName(), targets.size());
         if (copies.size() > 1 && !gameData.playersAutoOrderingTriggers.contains(copierId)) {
             List<UUID> ids = copies.stream().map(StackEntry::getTargetableId).toList();
-            String spellName = FaceDownVisibility.nameShownTo(gameData, spell, copierId);
-            List<String> labels = IntStream.range(0, copies.size()).mapToObj(index -> (index + 1) + ": " + spellName
-                    + " targeting " + FaceDownVisibility.nameShownTo(gameData, targets.get(index), copierId)).toList();
+            // Keyed by each copy's id; the spell and its targets are named only to who may look at them (CR 708.6).
+            GameText.ObjectRef spellName = FaceDownVisibility.ref(gameData, spell);
+            List<ChoiceOption> options = IntStream.range(0, copies.size()).mapToObj(index -> new ChoiceOption(
+                    ids.get(index).toString(), GameText.builder().text((index + 1) + ": ").ref(spellName)
+                            .text(" targeting ").ref(FaceDownVisibility.ref(gameData, targets.get(index))).build()))
+                    .toList();
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(copierId, null, null,
-                    new ChoiceContext.TriggerOrder(ids, List.of()), labels,
-                    "Choose the copy to put on the stack first (it will resolve last)."));
+                    new ChoiceContext.TriggerOrder(ids, List.of()), options,
+                    GameText.plain("Choose the copy to put on the stack first (it will resolve last).")));
         }
     }
 

@@ -33,6 +33,7 @@ import com.github.laxika.magicalvibes.model.effect.TurnFaceUpReplacementEffect;
 import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.model.rules.RoomEvent;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
@@ -2728,11 +2729,14 @@ public class GameService {
                 : runAsActionIfNeeded(gameData, action);
         if (delegated) return;
         synchronized (gameData) {
+            UUID senderId = player.getId();
             player = resolveActingPlayer(gameData, player);
             int deferredManaTriggersBefore = gameData.pendingManaAbilityTriggers.size();
             int revertableBefore = gameData.revertableManaActivations.size();
             PendingManaActivation parkedBefore = gameData.pendingRevertableManaActivation;
-            if (!interactionHandlerRegistry.dispatchAnswer(gameData, player, withHiddenExileIdsResolved(gameData, answer))) {
+            InteractionAnswer resolved = withListLabelResolved(gameData, senderId,
+                    withHiddenExileIdsResolved(gameData, answer));
+            if (!interactionHandlerRegistry.dispatchAnswer(gameData, player, resolved)) {
                 PendingInteraction awaited = gameData.interaction.activeInteraction();
                 throw new IllegalStateException("Not awaiting " + answer.getClass().getSimpleName() + " input"
                         + (awaited == null ? " (awaiting none)" : " (awaiting " + awaited.getClass().getSimpleName()
@@ -2753,6 +2757,22 @@ public class GameService {
                 flushManaAbilityTriggersAfterActivation(gameData);
             }
         }
+    }
+
+    /**
+     * A list answer to a {@link PendingInteraction.ColorChoice} as the key of the option it picks. The answer is the
+     * label its sender was shown, so it is mapped back by rendering the options for the sender, the player the prompt
+     * was sent to (the deciding player, or that player's controller, CR 724.4), exactly as the prompt rendered them
+     * ({@link ChoiceOption#keyForAnswer}). Mapping for the sender rather than the deciding player keeps an option that
+     * names a face-down object only the sender may look at answerable by its name (CR 708.5, 708.6).
+     */
+    private static InteractionAnswer withListLabelResolved(GameData gameData, UUID senderId, InteractionAnswer answer) {
+        if (answer instanceof InteractionAnswer.ListChoiceMade made && made.choice() != null
+                && gameData.interaction.activeInteraction() instanceof PendingInteraction.ColorChoice choice) {
+            return new InteractionAnswer.ListOptionChosen(
+                    ChoiceOption.keyForAnswer(choice.choices(), senderId, made.choice()));
+        }
+        return answer;
     }
 
     /**

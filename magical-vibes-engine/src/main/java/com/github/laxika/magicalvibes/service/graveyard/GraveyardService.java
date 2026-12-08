@@ -77,6 +77,8 @@ import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureCause;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -896,7 +898,7 @@ public class GraveyardService {
                 .anyMatch(choice -> perm.getId().equals(choice.permanentId()))) {
             return true;
         }
-        Map<String, String> replacements = destructionReplacementOptions(
+        Map<String, GameText> replacements = destructionReplacementOptions(
                 gameData, perm, allowRegeneration, allowShieldCounter);
         if (replacements.size() > 1) {
             LegacyDepartureFallback.reached(gameData,
@@ -942,7 +944,7 @@ public class GraveyardService {
         }
         if (gameData.regenerationShieldCount(perm.getId()) > 0) {
             // Several options are asked about before the event (above), so only one is left here.
-            spendRegenerationShield(gameData, perm, regenerationOptions(gameData, perm).values().iterator().next());
+            spendRegenerationShield(gameData, perm, regenerationOptions(gameData, perm).keySet().iterator().next());
             return true;
         }
         return false;
@@ -955,7 +957,7 @@ public class GraveyardService {
      * offer the card to the same player). The plain option comes first, then the riders in a fixed order, oldest
      * shield first; a rider shared by options that differ only in who controls the ability names that player.
      */
-    private Map<String, String> regenerationOptions(GameData gameData, Permanent perm) {
+    private Map<String, GameText> regenerationOptions(GameData gameData, Permanent perm) {
         Map<String, String> baseLabels = new LinkedHashMap<>();
         Map<String, UUID> controllers = new LinkedHashMap<>();
         List<FloatingContinuousEffect> shields = gameData.regenerationShields(perm.getId());
@@ -970,10 +972,10 @@ public class GraveyardService {
         }
         Map<String, Long> labelCounts = new LinkedHashMap<>();
         baseLabels.values().forEach(label -> labelCounts.merge(label, 1L, Long::sum));
-        Map<String, String> options = new LinkedHashMap<>();
-        baseLabels.forEach((key, label) -> options.put(labelCounts.get(label) > 1
+        Map<String, GameText> options = new LinkedHashMap<>();
+        baseLabels.forEach((key, label) -> options.put(key, GameText.plain(labelCounts.get(label) > 1
                 ? label + " (" + gameData.playerIdToName.get(controllers.get(key)) + "'s ability)"
-                : label, key));
+                : label)));
         return options;
     }
 
@@ -1022,34 +1024,37 @@ public class GraveyardService {
 
     /**
      * Lists the destruction replacements (CR 614.8) that apply to {@code perm} so its controller can
-     * choose: option label to the option {@link #applyDestructionReplacement} applies. Shield counters
+     * choose: the option {@link #applyDestructionReplacement} applies, which is also the answer key, to what the
+     * controller reads for it, naming a face-down Aura only to who may look at it (CR 708.6). Shield counters
      * only replace destruction by an effect (CR 122.1c). Changes nothing.
      */
-    public Map<String, String> destructionReplacementOptions(GameData gameData, Permanent perm,
-                                                              boolean allowRegeneration, boolean allowShieldCounter) {
-        Map<String, String> options = new LinkedHashMap<>();
+    public Map<String, GameText> destructionReplacementOptions(GameData gameData, Permanent perm,
+                                                                boolean allowRegeneration, boolean allowShieldCounter) {
+        Map<String, GameText> options = new LinkedHashMap<>();
         if (gameData.hasFloatingEffectOnPermanent(perm.getId(),
                 RemoveDamageFromTargetLandInsteadOfNextDestructionEffect.class)) {
-            options.put("Remove damage instead of destroying it", "LAND_SHIELD");
+            options.put("LAND_SHIELD", GameText.plain("Remove damage instead of destroying it"));
         }
         for (Permanent aura : findDestructionReplacementSources(gameData, perm,
                 DestructionReplacement.SACRIFICE_AURA_AND_GRANT_INDESTRUCTIBLE)) {
             if (!gameQueryService.cantBeSacrificed(gameData, aura)) {
-                options.put("Sacrifice " + FaceDownVisibility.publicName(gameData, aura) + " (choice " + (options.size() + 1) + ")",
-                        "SACRIFICE_AURA:" + aura.getId());
+                options.put("SACRIFICE_AURA:" + aura.getId(), GameText.builder().text("Sacrifice ")
+                        .ref(FaceDownVisibility.ref(gameData, aura))
+                        .text(" (choice " + (options.size() + 1) + ")").build());
             }
         }
         for (Permanent aura : findDestructionReplacementSources(gameData, perm, DestructionReplacement.UMBRA_ARMOR)) {
-            options.put("Use " + FaceDownVisibility.publicName(gameData, aura) + " (choice " + (options.size() + 1) + ") umbra armor",
-                    "UMBRA:" + aura.getId());
+            options.put("UMBRA:" + aura.getId(), GameText.builder().text("Use ")
+                    .ref(FaceDownVisibility.ref(gameData, aura))
+                    .text(" (choice " + (options.size() + 1) + ") umbra armor").build());
         }
         if (allowShieldCounter && perm.getCounterCount(CounterType.SHIELD) > 0) {
-            options.put("Remove a shield counter", "SHIELD");
+            options.put("SHIELD", GameText.plain("Remove a shield counter"));
         }
         if (allowRegeneration && !gameData.cantBeRegenerated(perm.getId())
                 && !damagedByRegenerationDenyingSource(gameData, perm)) {
             if (findDestructionReplacementSource(gameData, perm, DestructionReplacement.REGENERATE) != null) {
-                options.put("Regenerate using its ability", "INTRINSIC");
+                options.put("INTRINSIC", GameText.plain("Regenerate using its ability"));
             }
             if (gameData.regenerationShieldCount(perm.getId()) > 0) {
                 options.putAll(regenerationOptions(gameData, perm));
@@ -1063,12 +1068,19 @@ public class GraveyardService {
      * {@link #destructionReplacementOptions}) applies to a permanent of a departure batch; the answer is
      * recorded on the batch (see {@code DepartureService}).
      */
-    public void askDepartureDestructionReplacement(GameData gameData, Permanent perm, Map<String, String> options) {
+    public void askDepartureDestructionReplacement(GameData gameData, Permanent perm, Map<String, GameText> options) {
         UUID controllerId = gameQueryService.findPermanentController(gameData, perm.getId());
+        Map<String, String> shields = new LinkedHashMap<>();
+        List<ChoiceOption> choices = new ArrayList<>();
+        options.forEach((key, label) -> {
+            shields.put(key, key);
+            choices.add(new ChoiceOption(key, label));
+        });
         gameData.pendingInteractions.addLast(new PendingInteraction.ColorChoice(
                 controllerId, perm.getId(), null,
-                new ChoiceContext.RegenerationShieldChoice(perm.getId(), options),
-                List.copyOf(options.keySet()), "Choose how to save " + FaceDownVisibility.publicName(gameData, perm)));
+                new ChoiceContext.RegenerationShieldChoice(perm.getId(), shields),
+                choices, GameText.builder().text("Choose how to save ").ref(FaceDownVisibility.ref(gameData, perm))
+                        .build()));
         processPendingRegenerationChoice(gameData);
     }
 

@@ -287,7 +287,7 @@ class DestroyAllPermanentsEffectHandlerTest {
                 when(predicateEvaluationService.matchesPermanentPredicate(eq(elves), eq(filter), any())).thenReturn(true);
                 when(gameQueryService.hasKeyword(gd, elves, Keyword.INDESTRUCTIBLE)).thenReturn(false);
                 when(graveyardService.destructionReplacementOptions(gd, elves, true, true))
-                        .thenReturn(Map.of("Regenerate using its ability", "INTRINSIC"));
+                        .thenReturn(Map.of("INTRINSIC", com.github.laxika.magicalvibes.model.text.GameText.plain("Regenerate using its ability")));
                 when(graveyardService.tryReplaceDestruction(gd, elves, true)).thenReturn(true);
 
                 destroyAllPermanentsHandler.resolve(gd, entry, effect);

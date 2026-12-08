@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -345,15 +346,15 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
         UUID controller = gameQueryService.findPermanentController(gameData, order.targetId());
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 controller, null, null, order,
-                order.remaining().stream().map(ChoiceContext.CounterReplacement::label).toList(),
-                "Choose the counter replacement effect to apply next."));
+                order.remaining().stream().map(ChoiceContext.CounterReplacement::option).toList(),
+                GameText.plain("Choose the counter replacement effect to apply next.")));
     }
 
     /** Applies the chosen replacement once and resumes the original placement and later targets. */
     public void resolveReplacementOrder(GameData gameData, ChoiceContext.CounterReplacementOrder order,
-                                         String label) {
+                                         String key) {
         var remaining = new ArrayList<>(order.remaining());
-        var selected = remaining.stream().filter(replacement -> replacement.label().equals(label)).findFirst()
+        var selected = remaining.stream().filter(replacement -> replacement.key().equals(key)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Invalid counter replacement effect"));
         remaining.remove(selected);
         CounterType type = order.effect().counterType();

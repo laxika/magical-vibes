@@ -28,6 +28,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -704,7 +705,7 @@ public class PermanentCounterSupport {
             }
             playerInputService.beginMoveCountersAmountChoice(gameData, controllerId,
                     new ChoiceContext.MoveCountersAmountChoice(slots, i, answered, sourceCardName),
-                    FaceDownVisibility.publicName(gameData, from), FaceDownVisibility.publicName(gameData, to),
+                    GameText.of(FaceDownVisibility.ref(gameData, from)), GameText.of(FaceDownVisibility.ref(gameData, to)),
                     counterTypeName(slot.counterType()), max);
             return true;
         }

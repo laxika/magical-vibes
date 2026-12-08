@@ -382,7 +382,7 @@ public class GameSimulator {
                 case SimulationAction.ChoosePermanent cp ->
                         gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.PermanentChosen(cp.permanentId()));
                 case SimulationAction.ChooseColor col ->
-                        gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListChoiceMade(col.color()));
+                        gameService.handleInteractionAnswer(gd, player, listAnswer(gd, col.color()));
                 case SimulationAction.MayAbilityChoice mac ->
                         gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.MayAbilityChosen(mac.accept()));
                 case SimulationAction.ActivateAbility aa ->
@@ -1017,22 +1017,22 @@ public class GameSimulator {
             case PendingInteraction.DiscardChoice cc -> resolveHandCardChoice(gd, player, cc);
             case PendingInteraction.ColorChoice ccCtx -> {
                 if (ccCtx.context() instanceof ChoiceContext.KeywordGrantChoice kgc) {
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListChoiceMade(kgc.options().getFirst().name()));
+                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListOptionChosen(kgc.options().getFirst().name()));
                 } else if (ccCtx.context() instanceof ChoiceContext.StorageMatrixUntapChoice) {
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListChoiceMade("LAND"));
+                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListOptionChosen("LAND"));
                 } else if (ccCtx.context() instanceof ChoiceContext.TeferisRealmTypeChoice) {
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListChoiceMade("CREATURE"));
+                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListOptionChosen("CREATURE"));
                 } else if (ccCtx.context() instanceof ChoiceContext.ReplacementEffectOrder order) {
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListChoiceMade(
-                            ReplacementOrderChoice.choose(order, ccCtx.options())));
+                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListOptionChosen(
+                            ReplacementOrderChoice.choose(order, ccCtx.keys())));
                 } else if (ccCtx.context() instanceof ChoiceContext.ChooseModeChoice
                         || ccCtx.context() instanceof ChoiceContext.GraveyardArrangement
                         || ccCtx.context() instanceof ChoiceContext.StackedModalTriggerModeChoice
                         || ccCtx.context() instanceof ChoiceContext.DeathExileReplacementChoice
                         || ccCtx.context() instanceof ChoiceContext.GraveyardExileReplacementChoice) {
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListChoiceMade(ccCtx.options().getFirst()));
+                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListOptionChosen(ccCtx.keys().getFirst()));
                 } else {
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListChoiceMade("RED"));
+                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListOptionChosen("RED"));
                 }
             }
             case PendingInteraction.CombatDamageAssignment cda -> {
@@ -1080,6 +1080,16 @@ public class GameSimulator {
      * numeric, and combinatorial shapes stay rollout-policy decisions (the caller falls back
      * to PassPriority when nothing is added here).
      */
+    /**
+     * The answer picking the list option {@code option}: by key for a {@link PendingInteraction.ColorChoice}, whose
+     * listed options are keys and never rendered labels, else as the list value itself.
+     */
+    private static InteractionAnswer listAnswer(GameData gd, String option) {
+        return gd.interaction.activeInteraction() instanceof PendingInteraction.ColorChoice
+                ? new InteractionAnswer.ListOptionChosen(option)
+                : new InteractionAnswer.ListChoiceMade(option);
+    }
+
     private static void addOptionsActions(List<SimulationAction> actions, InteractionOptions options) {
         switch (options) {
             case InteractionOptions.CardIndexPick p -> {
@@ -1150,7 +1160,7 @@ public class GameSimulator {
             }
             case InteractionOptions.ListPick p -> {
                 if (!p.options().isEmpty()) {
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListChoiceMade(p.options().getFirst()));
+                    gameService.handleInteractionAnswer(gd, player, listAnswer(gd, p.options().getFirst()));
                 }
             }
             case InteractionOptions.NumberPick p -> gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.NumberChosen(p.min()));

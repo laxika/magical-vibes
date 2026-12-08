@@ -344,7 +344,7 @@ class HealingGraceTest extends BaseCardTest {
         assertThat(choice.playerId()).isEqualTo(player1.getId());
         assertThat(choice.options()).anyMatch(option -> option.contains("(Healing Grace)"));
         assertThat(choice.options()).noneMatch(option -> option.contains("Grizzly Bears"));
-        assertThat(choice.prompt()).doesNotContain("Grizzly Bears");
+        assertThat(harness.promptText(player1)).doesNotContain("Grizzly Bears");
     }
 
     private Permanent addReadyCreatureWithStats(Player player, int power, int toughness) {

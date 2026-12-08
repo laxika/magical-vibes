@@ -36,6 +36,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.turn.UntapStepService;
@@ -992,6 +994,17 @@ public class PlayerInputService {
         beginChooseModeChoice(gameData, controllerId, sourceCard, effect, sourcePermanentId, false, List.of());
     }
 
+    /**
+     * A mode pick whose modes, built as the ability resolves, name objects: each mode is answered by its label and
+     * read as its {@code shownLabels} text, so a face-down permanent is named only to who may look at it (CR 708.6).
+     */
+    public void beginChooseModeChoice(GameData gameData, UUID controllerId, Card sourceCard,
+            com.github.laxika.magicalvibes.model.effect.ChooseOneEffect effect, UUID sourcePermanentId,
+            Map<String, GameText> shownLabels) {
+        beginChooseModeChoice(gameData, new ChoiceContext.ChooseModeChoice(sourceCard, controllerId, effect,
+                sourcePermanentId, false, List.of(), false, false, shownLabels));
+    }
+
     public void beginChooseModeChoice(GameData gameData, UUID controllerId, Card sourceCard,
             com.github.laxika.magicalvibes.model.effect.ChooseOneEffect effect, UUID sourcePermanentId,
             boolean consumeMode) {
@@ -1041,15 +1054,19 @@ public class PlayerInputService {
                                 && !canRemoveCountersFromSource(gameData, sourcePermanentId, removal)))
                 .map(com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption::label)
                 .toList();
-        String prompt = effect.variableModeCount()
+        String instruction = effect.variableModeCount()
                 ? effect.choicesRequired() == 0
-                ? sourceCard.getName() + " - Choose up to " + effect.choicesMax() + " modes, or Done."
-                : sourceCard.getName() + " - Choose one or more modes, or Done."
+                ? " - Choose up to " + effect.choicesMax() + " modes, or Done."
+                : " - Choose one or more modes, or Done."
                 : effect.choicesRequired() > 1
-                ? sourceCard.getName() + " - Choose " + effect.choicesRequired() + " modes."
-                : sourceCard.getName() + " - Choose one.";
+                ? " - Choose " + effect.choicesRequired() + " modes."
+                : " - Choose one.";
+        GameText prompt = GameText.builder().ref(FaceDownVisibility.ref(gameData, sourceCard)).text(instruction)
+                .build();
+        List<ChoiceOption> options = optionLabels.stream()
+                .map(label -> new ChoiceOption(label, ctx.shownLabel(label))).toList();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                controllerId, null, null, ctx, optionLabels, prompt, disabledLabels));
+                controllerId, null, null, ctx, options, prompt, disabledLabels));
 
         String playerName = gameData.playerIdToName.get(controllerId);
         log.info("Game {} - Awaiting {} to choose a mode for {}", gameData.id, playerName, sourceCard.getName());
@@ -1714,23 +1731,33 @@ public class PlayerInputService {
      */
     public void beginMoveCountersAmountChoice(GameData gameData, UUID playerId,
                                               ChoiceContext.MoveCountersAmountChoice choiceContext,
-                                              String fromName, String toName, String counterName, int max) {
+                                              GameText fromName, GameText toName, String counterName, int max) {
         beginMoveCountersAmountChoice(gameData, playerId, choiceContext, fromName, toName, counterName, 0, max);
     }
 
-    /** The same question with a lowest answer {@code min} ("remove X counters": what the later slots can't make up). */
+    /**
+     * The same question with a lowest answer {@code min} ("remove X counters": what the later slots can't make up).
+     * {@code fromName} and {@code toName} (null when the counters are only removed) name each permanent as its
+     * reader may read it, a face-down one only to who may look at it (CR 708.6).
+     */
     public void beginMoveCountersAmountChoice(GameData gameData, UUID playerId,
                                               ChoiceContext.MoveCountersAmountChoice choiceContext,
-                                              String fromName, String toName, String counterName, int min, int max) {
+                                              GameText fromName, GameText toName, String counterName, int min,
+                                              int max) {
         int low = Math.max(0, Math.min(min, max));
         List<String> options = IntStream.rangeClosed(low, Math.max(0, max))
                 .mapToObj(Integer::toString)
                 .toList();
+        GameText.Builder prompt = GameText.builder()
+                .text(choiceContext.sourceCardName() + " — choose how many " + counterName + " counters to ");
+        if (toName == null) {
+            prompt.text("remove from ").append(fromName);
+        } else {
+            prompt.text("move from ").append(fromName).text(" onto ").append(toName);
+        }
+        prompt.text(" (" + low + "-" + Math.max(0, max) + ").");
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                playerId, null, null, choiceContext, options,
-                choiceContext.sourceCardName() + " — choose how many " + counterName + " counters to "
-                        + (toName == null ? "remove from " + fromName : "move from " + fromName + " onto " + toName)
-                        + " (" + low + "-" + Math.max(0, max) + ")."));
+                playerId, null, null, choiceContext, ChoiceOption.plain(options), prompt.build()));
         log.info("Game {} - Awaiting {} to choose how many {} counters to move (0-{})",
                 gameData.id, gameData.playerIdToName.get(playerId), counterName, max);
     }
@@ -1852,11 +1879,23 @@ public class PlayerInputService {
     public void beginRemoveOneCounterChoice(GameData gameData, UUID playerId, UUID targetId,
                                              String sourceCardName, List<CounterType> counterTypes,
                                              boolean requireControl) {
+        beginRemoveOneCounterChoice(gameData, playerId, targetId, GameText.plain(sourceCardName), counterTypes,
+                requireControl);
+    }
+
+    /**
+     * {@link #beginRemoveOneCounterChoice(GameData, UUID, UUID, String, List, boolean)} with a prompt that names
+     * {@code sourceName} as its reader may read it, a face-down permanent only to who may look at it (CR 708.6); its
+     * public rendering is what the answer logs.
+     */
+    public void beginRemoveOneCounterChoice(GameData gameData, UUID playerId, UUID targetId,
+                                             GameText sourceName, List<CounterType> counterTypes,
+                                             boolean requireControl) {
         ChoiceContext.RemoveOneCounterChoice context = new ChoiceContext.RemoveOneCounterChoice(
-                targetId, playerId, sourceCardName, counterTypes, requireControl);
+                targetId, playerId, sourceName.renderPublic(), counterTypes, requireControl);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                playerId, null, null, context, context.options(),
-                sourceCardName + " — Choose a counter to remove."));
+                playerId, null, null, context, ChoiceOption.plain(context.options()),
+                GameText.builder().append(sourceName).text(" — Choose a counter to remove.").build()));
         log.info("Game {} - Awaiting {} to choose one counter to remove from {}", gameData.id, playerId, targetId);
     }
 

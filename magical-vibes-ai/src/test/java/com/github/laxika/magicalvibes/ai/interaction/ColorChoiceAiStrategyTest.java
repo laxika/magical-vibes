@@ -113,7 +113,7 @@ class ColorChoiceAiStrategyTest {
 
         ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(captor.capture());
-        return ((InteractionAnswer.ListChoiceMade) captor.getValue()).choice();
+        return ((InteractionAnswer.ListOptionChosen) captor.getValue()).key();
     }
 
     @Test
@@ -134,7 +134,7 @@ class ColorChoiceAiStrategyTest {
 
         ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(captor.capture());
-        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListChoiceMade("Exile it"));
+        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListOptionChosen("Exile it"));
     }
 
     @Test
@@ -154,7 +154,7 @@ class ColorChoiceAiStrategyTest {
 
         ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(captor.capture());
-        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListChoiceMade("Exile it"));
+        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListOptionChosen("Exile it"));
     }
 
     @Test
@@ -173,7 +173,7 @@ class ColorChoiceAiStrategyTest {
 
         ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(captor.capture());
-        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListChoiceMade("ELF"));
+        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListOptionChosen("ELF"));
     }
 
     @Test
@@ -192,7 +192,7 @@ class ColorChoiceAiStrategyTest {
 
         ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(captor.capture());
-        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListChoiceMade("ELEMENTAL"));
+        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListOptionChosen("ELEMENTAL"));
     }
 
     @Test
@@ -225,7 +225,7 @@ class ColorChoiceAiStrategyTest {
 
         ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(captor.capture());
-        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListChoiceMade(permanentMode));
+        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListOptionChosen(permanentMode));
     }
 
     @Test
@@ -245,7 +245,7 @@ class ColorChoiceAiStrategyTest {
 
         ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(captor.capture());
-        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListChoiceMade("first mode"));
+        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListOptionChosen("first mode"));
     }
 
     @Test
@@ -269,7 +269,7 @@ class ColorChoiceAiStrategyTest {
         ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(captor.capture());
         assertThat(captor.getValue()).isEqualTo(
-                new InteractionAnswer.ListChoiceMade(ChooseOneEffect.FINISH_MODE_SELECTION));
+                new InteractionAnswer.ListOptionChosen(ChooseOneEffect.FINISH_MODE_SELECTION));
     }
 
     @Test
@@ -296,7 +296,7 @@ class ColorChoiceAiStrategyTest {
 
         ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(captor.capture());
-        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListChoiceMade("Glimmerpost"));
+        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListOptionChosen("Glimmerpost"));
     }
 
     @Test
@@ -318,7 +318,7 @@ class ColorChoiceAiStrategyTest {
 
         ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(captor.capture());
-        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListChoiceMade("Grizzly Bears"));
+        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListOptionChosen("Grizzly Bears"));
     }
 
     @Test
@@ -440,7 +440,7 @@ class ColorChoiceAiStrategyTest {
 
         ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(captor.capture());
-        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListChoiceMade("Grizzly Bears"));
+        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListOptionChosen("Grizzly Bears"));
     }
 
     @Test
@@ -517,7 +517,7 @@ class ColorChoiceAiStrategyTest {
 
         ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(captor.capture());
-        return ((InteractionAnswer.ListChoiceMade) captor.getValue()).choice();
+        return ((InteractionAnswer.ListOptionChosen) captor.getValue()).key();
     }
 
     private static Card namedCard(String name) {
@@ -547,7 +547,7 @@ class ColorChoiceAiStrategyTest {
 
         ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(captor.capture());
-        return ((InteractionAnswer.ListChoiceMade) captor.getValue()).choice();
+        return ((InteractionAnswer.ListOptionChosen) captor.getValue()).key();
     }
 
     @ParameterizedTest(name = "{0} counters on the AI''s own permanent: {1}; on an opponent''s: {2}")
@@ -574,6 +574,6 @@ class ColorChoiceAiStrategyTest {
 
         ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(captor.capture());
-        return ((InteractionAnswer.ListChoiceMade) captor.getValue()).choice();
+        return ((InteractionAnswer.ListOptionChosen) captor.getValue()).key();
     }
 }

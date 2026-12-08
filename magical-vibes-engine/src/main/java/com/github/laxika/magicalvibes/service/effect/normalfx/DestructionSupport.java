@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
@@ -555,7 +556,7 @@ public class DestructionSupport {
         }
         if (kinds.size() > 1) {
             playerInputService.beginRemoveOneCounterChoice(gameData, playerId, permanent.getId(),
-                    FaceDownVisibility.publicName(gameData, permanent), kinds);
+                    GameText.of(FaceDownVisibility.ref(gameData, permanent)), kinds, true);
             return true;
         }
         CounterType kind = kinds.getFirst();

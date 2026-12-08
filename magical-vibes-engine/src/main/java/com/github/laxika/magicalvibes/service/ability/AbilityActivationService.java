@@ -224,6 +224,8 @@ import org.springframework.stereotype.Service;
 import com.github.laxika.magicalvibes.model.effect.CardRevealedInHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 
 /**
  * Handles activation and cost payment for activated abilities and tap/sacrifice abilities on permanents.
@@ -902,7 +904,7 @@ public class AbilityActivationService {
                             pending.playerId(), pending.permanentId(), pending.etbTargetId(),
                             new ChoiceContext.SpellOnlyManaColorChoice(colorChoice.playerId(),
                                     colorChoice.fromCreature(), colorChoice.amount(), false),
-                            pending.options(), "Choose a color of mana to add (spells only)."));
+                            pending.keys(), "Choose a color of mana to add (spells only)."));
                 }
                 for (ManaColor color : ManaColor.values()) {
                     int added = pool.get(color) - before.getOrDefault(color, 0);
@@ -4453,8 +4455,9 @@ public class AbilityActivationService {
                         permanent.getId(), abilityIndex, xValue, targetId, targetZone, targetIds,
                         damageAssignments, counterKinds, 1, List.of());
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                        playerId, null, null, kindChoice, kindChoice.options(),
-                        FaceDownVisibility.publicName(gameData, permanent) + " - Choose a kind of counter to remove."));
+                        playerId, null, null, kindChoice, ChoiceOption.plain(kindChoice.options()),
+                        GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
+                                .text(" - Choose a kind of counter to remove.").build()));
                 return;
             }
         }
@@ -4468,9 +4471,10 @@ public class AbilityActivationService {
                         permanent.getId(), abilityIndex, xValue, targetId, targetZone, targetIds,
                         damageAssignments, counterKinds, pendingSourceCounterKindCost.count(), List.of());
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                        playerId, null, null, kindChoice, kindChoice.options(),
-                        FaceDownVisibility.publicName(gameData, permanent) + " - Choose a kind of counter to remove (1 of "
-                                + pendingSourceCounterKindCost.count() + ")."));
+                        playerId, null, null, kindChoice, ChoiceOption.plain(kindChoice.options()),
+                        GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
+                                .text(" - Choose a kind of counter to remove (1 of "
+                                        + pendingSourceCounterKindCost.count() + ").").build()));
                 return;
             }
         }
@@ -8381,9 +8385,10 @@ public class AbilityActivationService {
                         choice.targetZone(), choice.targetIds(), choice.damageAssignments(), remainingKinds,
                         choice.required(), pickedKinds);
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                        player.getId(), null, null, nextChoice, nextChoice.options(),
-                        FaceDownVisibility.publicName(gameData, source) + " - Choose a kind of counter to remove ("
-                                + (pickedKinds.size() + 1) + " of " + choice.required() + ")."));
+                        player.getId(), null, null, nextChoice, ChoiceOption.plain(nextChoice.options()),
+                        GameText.builder().ref(FaceDownVisibility.ref(gameData, source))
+                                .text(" - Choose a kind of counter to remove (" + (pickedKinds.size() + 1) + " of "
+                                        + choice.required() + ").").build()));
                 return;
             }
         }

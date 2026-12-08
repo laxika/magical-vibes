@@ -15,6 +15,8 @@ import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.WintersChillEffect;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -107,12 +109,12 @@ public class WintersChillEffectHandler implements NormalEffectHandlerBean {
             }
 
             gameData.rerunCurrentEffectAfterInteraction = true;
-            String prompt = sourceName + " — for " + FaceDownVisibility.publicName(gameData, target)
-                    + ", may pay {1} or {2}.";
+            GameText prompt = GameText.builder().text(sourceName + " — for ")
+                    .ref(FaceDownVisibility.ref(gameData, target)).text(", may pay {1} or {2}.").build();
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                     controllerId, null, null,
                     new ChoiceContext.WintersChillPaymentChoice(controllerId, targetId, sourceName),
-                    options, prompt));
+                    ChoiceOption.plain(options), prompt));
             return;
         }
     }

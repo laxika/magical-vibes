@@ -23,6 +23,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -67,6 +68,10 @@ import org.springframework.stereotype.Component;
 public class FlickerEffectHandler implements NormalEffectHandlerBean {
 
     private static final CardPredicate AURA_CARD = new CardSubtypePredicate(CardSubtype.AURA);
+    /** The answer key of "exile this permanent or up to one target creature"'s untargeted option. */
+    private static final String EXILE_OTHER_MODE = "EXILE_OTHER";
+    /** The answer key of "exile this permanent or up to one target creature"'s target option. */
+    private static final String EXILE_TARGET_MODE = "EXILE_TARGET";
     private static final CardPredicate NOT_AURA = new CardNotPredicate(AURA_CARD);
 
     private final GameQueryService gameQueryService;
@@ -300,13 +305,21 @@ public class FlickerEffectHandler implements NormalEffectHandlerBean {
             resolveTargetsAtStep(gameData, entry, e, targets);
             return;
         }
+        // Each mode is answered by a fixed key and reads as the permanent it exiles, a face-down one named only to who
+        // may look at it (CR 708.6).
         playerInputService.beginChooseModeChoice(gameData, entry.getControllerId(), entry.getCard(),
                 new com.github.laxika.magicalvibes.model.effect.ChooseOneEffect(List.of(
                         new com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption(
-                                "Exile " + FaceDownVisibility.publicName(gameData, other), e.withSubject(otherOption)),
+                                EXILE_OTHER_MODE, e.withSubject(otherOption)),
                         new com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption(
-                                "Exile " + FaceDownVisibility.publicName(gameData, target), e.withSubject(targetOption)))),
-                entry.getSourcePermanentId());
+                                EXILE_TARGET_MODE, e.withSubject(targetOption)))),
+                entry.getSourcePermanentId(),
+                Map.of(EXILE_OTHER_MODE, exileModeLabel(gameData, other),
+                        EXILE_TARGET_MODE, exileModeLabel(gameData, target)));
+    }
+
+    private static GameText exileModeLabel(GameData gameData, Permanent permanent) {
+        return GameText.builder().text("Exile ").ref(FaceDownVisibility.ref(gameData, permanent)).build();
     }
 
     /**

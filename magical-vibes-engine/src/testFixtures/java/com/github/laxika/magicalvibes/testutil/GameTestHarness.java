@@ -23,6 +23,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessage;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
@@ -2478,14 +2479,27 @@ public class GameTestHarness {
         if (order == null || !(order.context() instanceof ChoiceContext.TriggerOrder)) {
             throw new IllegalStateException("No trigger order prompt is open");
         }
-        handleListChoice(player, order.options().stream()
+        List<String> labels = ChoiceOption.labelsFor(order.choices(), player.getId());
+        handleListChoice(player, labels.stream()
                 .filter(option -> option.contains(labelFragment)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException(
-                        "No trigger matching \"" + labelFragment + "\" in " + order.options())));
+                        "No trigger matching \"" + labelFragment + "\" in " + labels)));
     }
 
+    /**
+     * Answers the active list choice as {@code player}'s client does: with an option label as rendered for that player
+     * ({@link #optionLabels}), which the engine maps back to the option's key. For a
+     * {@link PendingInteraction.ColorChoice}, a {@code choiceName} that is no label that player reads but is an option
+     * key (as a test reading {@code options()} passes) answers that option by key.
+     */
     public void handleListChoice(Player player, String choiceName) {
-        gameService.handleInteractionAnswer(gameData, player, new InteractionAnswer.ListChoiceMade(choiceName));
+        InteractionAnswer answer = new InteractionAnswer.ListChoiceMade(choiceName);
+        if (gameData.interaction.activeInteraction() instanceof PendingInteraction.ColorChoice choice
+                && !ChoiceOption.labelsFor(choice.choices(), player.getId()).contains(choiceName)
+                && choice.keys().contains(choiceName)) {
+            answer = new InteractionAnswer.ListOptionChosen(choiceName);
+        }
+        gameService.handleInteractionAnswer(gameData, player, answer);
         answerDeclaredPrompts();
     }
 
@@ -2739,6 +2753,19 @@ public class GameTestHarness {
         Object projected = promptProjection.project(gameData, active, player.getId()).orElseThrow();
         assertThat(projected).isInstanceOf(InteractionPromptMessage.class);
         return ((InteractionPromptMessage) projected).prompt();
+    }
+
+    /**
+     * The option labels of the active list choice as {@code player}'s client reads them: projected for that player, so
+     * an option names a face-down object only if they may look at it (CR 708.5) and options that read the same are
+     * numbered apart.
+     */
+    public List<String> optionLabels(Player player) {
+        PendingInteraction active = gameData.interaction.activeInteraction();
+        assertThat(active).as("an active interaction").isNotNull();
+        Object projected = promptProjection.project(gameData, active, player.getId()).orElseThrow();
+        assertThat(projected).isInstanceOf(InteractionPromptMessage.class);
+        return ((InteractionPromptMessage) projected).options();
     }
 
     /** Publishes the current authoritative state through the canonical event projector. */

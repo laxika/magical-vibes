@@ -46,8 +46,20 @@ public sealed interface InteractionAnswer {
     record PermanentsChosen(java.util.List<java.util.UUID> permanentIds) implements InteractionAnswer {
     }
 
-    /** A single value chosen from a presented list (the "choose from list" wire payload). */
+    /**
+     * A single value chosen from a presented list (the "choose from list" wire payload): the option's label as its
+     * sender was shown it. {@code GameService} maps it to {@link ListOptionChosen} for a
+     * {@link com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice}.
+     */
     record ListChoiceMade(String choice) implements InteractionAnswer {
+    }
+
+    /**
+     * An option of a {@link com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice} picked by its key
+     * ({@link com.github.laxika.magicalvibes.model.text.ChoiceOption#key()}), never by a rendered label: what the
+     * engine and the AI answer with, and what a wire answer is mapped to.
+     */
+    record ListOptionChosen(String key) implements InteractionAnswer {
     }
 
     /** A single card picked by hand index (the shared "card chosen" wire payload). */

@@ -87,9 +87,7 @@ public class VotingSupport {
         remaining.addFirst(voterId);
         VoteChoiceContext queued = vote.withRemainingVoterIds(remaining);
         return switch (offer.answeredVote()) {
-            case PendingInteraction.ColorChoice c -> new PendingInteraction.ColorChoice(
-                    c.playerId(), c.permanentId(), c.etbTargetId(), (ChoiceContext) queued, c.options(),
-                    c.prompt(), c.disabledOptions());
+            case PendingInteraction.ColorChoice c -> c.withContext((ChoiceContext) queued);
             case PendingInteraction.MultiPermanentChoice m -> new PendingInteraction.MultiPermanentChoice(
                     m.playerId(), m.validIds(), m.validPlayerIds(), m.validCardIds(), m.maxCount(),
                     (MultiPermanentChoiceContext) queued, m.prompt());

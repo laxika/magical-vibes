@@ -1,0 +1,53 @@
+package com.github.laxika.magicalvibes.model;
+
+import com.github.laxika.magicalvibes.model.text.GameText;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@DisplayName("GameLog")
+class GameLogTest {
+
+    @Nested
+    @DisplayName("Appending GameText to a line")
+    class AppendingGameText {
+
+        private final UUID controller = UUID.randomUUID();
+        private final Card angel = card("Exalted Angel");
+
+        @Test
+        @DisplayName("A reference to a named card becomes a card segment that keeps who may look at it")
+        void namedReferenceBecomesACardSegment() {
+            GameText.ObjectRef ref = new GameText.ObjectRef(angel, "a face-down permanent", Set.of(controller));
+
+            GameLogEntry line = GameLog.builder().text("Alice chooses \"")
+                    .text(GameText.builder().text("Exile ").ref(ref).build()).text("\".").build();
+
+            assertThat(line.segments()).contains(new GameLogSegment.CardSegment(ref));
+            assertThat(line.renderFor(controller)).isEqualTo("Alice chooses \"Exile Exalted Angel\".");
+            assertThat(line.plainText()).isEqualTo("Alice chooses \"Exile a face-down permanent\".");
+        }
+
+        @Test
+        @DisplayName("A reference read as something other than its card's name is logged by its public label")
+        void describedReferenceIsLoggedByItsPublicLabel() {
+            GameText.ObjectRef description = new GameText.ObjectRef(angel, "Exalted Angel's ability",
+                    "an ability of a face-down card", Set.of(controller));
+
+            GameLogEntry line = GameLog.builder().text(GameText.of(description)).build();
+
+            assertThat(line.segments()).containsExactly(new GameLogSegment.Text("an ability of a face-down card"));
+        }
+    }
+
+    private static Card card(String name) {
+        Card card = new Card();
+        card.setName(name);
+        return card;
+    }
+}

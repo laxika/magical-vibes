@@ -178,7 +178,7 @@ class PlayerInputServiceTest {
         PendingInteraction.ColorChoice choice = gd.interaction
                 .activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice.options()).containsExactly("ODD", "EVEN");
-        assertThat(choice.prompt()).isEqualTo("Choose odd or even.");
+        assertThat(choice.prompt().renderPublic()).isEqualTo("Choose odd or even.");
         assertThat(choice.decidingPlayerId()).isEqualTo(PLAYER1_ID);
     }
 
@@ -526,7 +526,7 @@ class PlayerInputServiceTest {
                             createCreature("Source"), PLAYER1_ID,
                             List.of(DealDividedDamageEffect.chosenAmongAnyTargetsEtb(3, 3)), UUID.randomUUID(),
                             null, targets, Map.of(), 3, 0));
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).prompt())
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).prompt().renderPublic())
                     .isEqualTo("Choose how much damage to deal to this target.");
 
             svc.beginCounterDistributionAssignmentChoice(gd, PLAYER1_ID,
@@ -534,7 +534,7 @@ class PlayerInputServiceTest {
                             createCreature("Source"), PLAYER1_ID,
                             List.of(PreventDividedDamageEffect.chosenAmongAnyTargetsEtb(5)), UUID.randomUUID(),
                             null, targets, Map.of(), 5, 0));
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).prompt())
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).prompt().renderPublic())
                     .isEqualTo("Choose how much damage to prevent for this target.");
         }
     }

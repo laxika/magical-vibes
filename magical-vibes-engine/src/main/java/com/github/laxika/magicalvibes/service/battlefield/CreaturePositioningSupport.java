@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.ArrayList;
@@ -127,18 +129,30 @@ public class CreaturePositioningSupport {
 
     private void begin(GameData gameData, UUID controllerId, Permanent permanent, List<Permanent> creatures,
                        BattlefieldEntryRequest request) {
-        List<String> options = new ArrayList<>();
-        options.add("Left of " + label(creatures, 0));
+        // Each position is keyed by its index; a face-down creature in the line is named only to who may look at it
+        // (CR 708.6), and the numbers keep the creatures apart for everyone else.
+        List<GameText> labels = new ArrayList<>();
+        labels.add(GameText.builder().text("Left of ").append(label(gameData, creatures, 0)).build());
         for (int i = 1; i < creatures.size(); i++) {
-            options.add("Between " + label(creatures, i - 1) + " and " + label(creatures, i));
+            labels.add(GameText.builder().text("Between ").append(label(gameData, creatures, i - 1)).text(" and ")
+                    .append(label(gameData, creatures, i)).build());
         }
-        options.add("Right of " + label(creatures, creatures.size() - 1));
+        labels.add(GameText.builder().text("Right of ").append(label(gameData, creatures, creatures.size() - 1))
+                .build());
+        List<String> keys = new ArrayList<>();
+        List<ChoiceOption> options = new ArrayList<>();
+        for (int i = 0; i < labels.size(); i++) {
+            keys.add(String.valueOf(i));
+            options.add(new ChoiceOption(String.valueOf(i), labels.get(i)));
+        }
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(controllerId, null, null,
-                new ChoiceContext.CreaturePositionChoice(request, permanent.getId(), options), options,
-                "Choose a position for " + FaceDownVisibility.publicName(gameData, permanent) + "."));
+                new ChoiceContext.CreaturePositionChoice(request, permanent.getId(), keys), options,
+                GameText.builder().text("Choose a position for ").ref(FaceDownVisibility.ref(gameData, permanent))
+                        .text(".").build()));
     }
 
-    private String label(List<Permanent> creatures, int index) {
-        return FaceDownVisibility.publicName(creatures.get(index)) + " (" + (index + 1) + ")";
+    private GameText label(GameData gameData, List<Permanent> creatures, int index) {
+        return GameText.builder().ref(FaceDownVisibility.ref(gameData, creatures.get(index)))
+                .text(" (" + (index + 1) + ")").build();
     }
 }

@@ -88,6 +88,8 @@ import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.MayPayLifeForColorlessManaEffect;
 import com.github.laxika.magicalvibes.model.effect.MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
@@ -1556,24 +1558,27 @@ public class ResolutionCostPaymentService {
                     removableKinds(gameData, only, counters).getFirst(), remaining);
             return afterImmediatePayment(gameData);
         }
+        // Keyed by permanent and kind; a face-down permanent is named only to who may look at it (CR 708.6), and
+        // labels that read the same are numbered apart for their reader.
         Map<String, ChoiceContext.CounterSelection> options = new java.util.LinkedHashMap<>();
-        Map<String, Integer> names = new java.util.HashMap<>();
-        candidates.forEach(permanent -> names.merge(FaceDownVisibility.publicName(permanent), 1, Integer::sum));
-        Map<String, Integer> seen = new java.util.HashMap<>();
+        List<ChoiceOption> choices = new java.util.ArrayList<>();
         for (Permanent permanent : candidates) {
-            String name = FaceDownVisibility.publicName(permanent);
-            int occurrence = seen.merge(name, 1, Integer::sum);
-            String label = names.get(name) == 1 ? name : name + " (" + occurrence + ")";
+            GameText.ObjectRef name = FaceDownVisibility.ref(gameData, permanent);
             List<CounterType> kinds = removableKinds(gameData, permanent, counters);
             for (CounterType kind : kinds) {
                 String kindLabel = ChoiceContext.AdjustChosenCounterTypeChoice.counterLabel(kind);
-                options.put(kinds.size() == 1 ? label : candidates.size() == 1 ? kindLabel : label + " - " + kindLabel,
-                        new ChoiceContext.CounterSelection(permanent.getId(), kind));
+                GameText label = kinds.size() == 1 ? GameText.of(name)
+                        : candidates.size() == 1 ? GameText.plain(kindLabel)
+                        : GameText.builder().ref(name).text(" - " + kindLabel).build();
+                String key = permanent.getId() + ":" + kind.name();
+                options.put(key, new ChoiceContext.CounterSelection(permanent.getId(), kind));
+                choices.add(new ChoiceOption(key, label));
             }
         }
         var context = new ChoiceContext.ResolutionCostCounterRemoval(payerId, counters, sourceId, remaining, options);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(payerId, null, null, context,
-                context.options(), "Choose a permanent to remove a counter from (" + remaining + " remaining)."));
+                choices, GameText.plain("Choose a permanent to remove a counter from (" + remaining
+                        + " remaining).")));
         return Outcome.ASKING;
     }
 

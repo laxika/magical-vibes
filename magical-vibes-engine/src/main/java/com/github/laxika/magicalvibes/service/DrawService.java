@@ -66,6 +66,7 @@ import com.github.laxika.magicalvibes.model.effect.ReturnFromGraveyardInsteadOfD
 import com.github.laxika.magicalvibes.model.effect.UbaMaskDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.WinGameOnEmptyLibraryDrawEffect;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
@@ -265,18 +266,13 @@ public class DrawService {
             if (almsCollector != null) {
                 List<OpponentSource> collectors = opponentDrawTwoOrMoreReplacementSources(gameData, playerId);
                 if (collectors.size() > 1) {
-                    Map<String, UUID> options = new LinkedHashMap<>();
+                    Map<String, DrawOption> options = new LinkedHashMap<>();
                     for (OpponentSource collector : collectors) {
-                        options.put(collector.card().getName() + " ("
-                                + gameData.playerIdToName.get(collector.controllerId()) + ")",
-                                collector.sourcePermanentId());
+                        String name = collector.card().getName() + " ("
+                                + gameData.playerIdToName.get(collector.controllerId()) + ")";
+                        options.put(name, DrawOption.plain(name, collector.sourcePermanentId()));
                     }
-                    interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                            playerId, null, null,
-                            new com.github.laxika.magicalvibes.model.ChoiceContext.DrawReplacementSourceChoice(
-                                    playerId, options),
-                            List.copyOf(options.keySet()),
-                            "Choose which replacement effect to apply to this draw."));
+                    beginDrawReplacementSourceChoice(gameData, playerId, options);
                     return;
                 }
                 resolveOpponentDrawTwoOrMoreReplacement(gameData, playerId, almsCollector);
@@ -477,19 +473,16 @@ public class DrawService {
 
         if (isDrawSkipped(gameData, playerId)) {
             Map<String, Permanent> competingSources = collectExileReplacementSources(gameData, playerId);
-            Map<String, UUID> competingStatic = collectStaticDrawReplacementOptions(gameData, playerId);
+            Map<String, DrawOption> competingStatic = collectStaticDrawReplacementOptions(gameData, playerId);
             Permanent skipSource = findDrawSkipSource(gameData, playerId);
             if (skipSource != null && (!competingSources.isEmpty() || !competingStatic.isEmpty())) {
-                Map<String, UUID> sourceIds = new LinkedHashMap<>();
-                sourceIds.put(skipSource.getCard().getName(), skipSource.getId());
-                competingSources.forEach((name, source) -> sourceIds.putIfAbsent(name, source.getId()));
+                Map<String, DrawOption> sourceIds = new LinkedHashMap<>();
+                sourceIds.put(skipSource.getCard().getName(),
+                        DrawOption.plain(skipSource.getCard().getName(), skipSource.getId()));
+                competingSources.forEach((name, source) ->
+                        sourceIds.putIfAbsent(name, DrawOption.plain(name, source.getId())));
                 competingStatic.forEach(sourceIds::putIfAbsent);
-                interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                        playerId, null, null,
-                        new com.github.laxika.magicalvibes.model.ChoiceContext.DrawReplacementSourceChoice(
-                                playerId, sourceIds),
-                        List.copyOf(sourceIds.keySet()),
-                        "Choose which replacement effect to apply to this draw."));
+                beginDrawReplacementSourceChoice(gameData, playerId, sourceIds);
                 return;
             }
             skipDraw(gameData, playerId);
@@ -520,8 +513,8 @@ public class DrawService {
         boolean lookAtTopCompetesWithDoubler = lookAtTopSource != null && drawDoublerSource != null;
         boolean lookAtTopCompetesWithExile = lookAtTopSource != null
                 && (ubaMaskSource != null || !exileReplacementSources.isEmpty());
-        Map<String, UUID> nextDrawOptions = collectNextDrawReplacementOptions(gameData, playerId);
-        Map<String, UUID> staticDrawOptions = collectStaticDrawReplacementOptions(gameData, playerId);
+        Map<String, DrawOption> nextDrawOptions = collectNextDrawReplacementOptions(gameData, playerId);
+        Map<String, DrawOption> staticDrawOptions = collectStaticDrawReplacementOptions(gameData, playerId);
         int replacementOptions = nextDrawOptions.size() + staticDrawOptions.size();
         boolean nextDrawReplacementsCompete = replacementOptions > 1
                 || (replacementOptions > 0 && !exileReplacementSources.isEmpty());
@@ -537,20 +530,20 @@ public class DrawService {
                 || lookAtTopCompetesWithExile
                 || replacementCompetesWithDoubler
                 || nextDrawReplacementsCompete) {
-            Map<String, UUID> sourceIds = new LinkedHashMap<>();
-            exileReplacementSources.forEach((name, source) -> sourceIds.put(name, source.getId()));
+            Map<String, DrawOption> sourceIds = new LinkedHashMap<>();
+            exileReplacementSources.forEach((name, source) -> sourceIds.put(name, DrawOption.plain(name, source.getId())));
             if (sagesAndUbaMaskCompete) {
-                sourceIds.putIfAbsent(revealCreaturesSource.getCard().getName(), revealCreaturesSource.getId());
-                sourceIds.putIfAbsent(ubaMaskSource.getCard().getName(), ubaMaskSource.getId());
+                putSourceOption(sourceIds, revealCreaturesSource);
+                putSourceOption(sourceIds, ubaMaskSource);
             }
             if (lookAtTopCompetesWithDoubler) {
-                sourceIds.putIfAbsent(lookAtTopSource.getCard().getName(), lookAtTopSource.getId());
-                sourceIds.putIfAbsent(drawDoublerSource.getCard().getName(), drawDoublerSource.getId());
+                putSourceOption(sourceIds, lookAtTopSource);
+                putSourceOption(sourceIds, drawDoublerSource);
             }
             if (lookAtTopCompetesWithExile) {
-                sourceIds.putIfAbsent(lookAtTopSource.getCard().getName(), lookAtTopSource.getId());
+                putSourceOption(sourceIds, lookAtTopSource);
                 if (ubaMaskSource != null) {
-                    sourceIds.putIfAbsent(ubaMaskSource.getCard().getName(), ubaMaskSource.getId());
+                    putSourceOption(sourceIds, ubaMaskSource);
                 }
             }
             if (nextDrawReplacementsCompete || replacementCompetesWithDoubler) {
@@ -558,20 +551,13 @@ public class DrawService {
                 staticDrawOptions.forEach(sourceIds::putIfAbsent);
             }
             if (replacementCompetesWithDoubler) {
-                sourceIds.putIfAbsent(drawDoublerSource.getCard().getName(), drawDoublerSource.getId());
+                putSourceOption(sourceIds, drawDoublerSource);
             }
             if (enduringRenewalCompetesWithStudyCounter) {
-                sourceIds.putIfAbsent(competingEnduringRenewalSource.getCard().getName(),
-                        competingEnduringRenewalSource.getId());
-                sourceIds.putIfAbsent(competingStudyCounterSource.getCard().getName(),
-                        competingStudyCounterSource.getId());
+                putSourceOption(sourceIds, competingEnduringRenewalSource);
+                putSourceOption(sourceIds, competingStudyCounterSource);
             }
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                    playerId, null, null,
-                    new com.github.laxika.magicalvibes.model.ChoiceContext.DrawReplacementSourceChoice(
-                            playerId, sourceIds),
-                    List.copyOf(sourceIds.keySet()),
-                    "Choose which replacement effect to apply to this draw."));
+            beginDrawReplacementSourceChoice(gameData, playerId, sourceIds);
             return;
         }
         if (!exileReplacementSources.isEmpty()) {
@@ -580,12 +566,12 @@ public class DrawService {
         }
 
         if (!nextDrawOptions.isEmpty()) {
-            applyNextDrawReplacement(gameData, playerId, nextDrawOptions.values().iterator().next());
+            applyNextDrawReplacement(gameData, playerId, nextDrawOptions.values().iterator().next().id());
             return;
         }
 
         if (!staticDrawOptions.isEmpty()) {
-            applyStaticDrawReplacement(gameData, playerId, staticDrawOptions.values().iterator().next());
+            applyStaticDrawReplacement(gameData, playerId, staticDrawOptions.values().iterator().next().id());
             return;
         }
 
@@ -1333,17 +1319,20 @@ public class DrawService {
             applyExtraDrawRedirect(gameData, originalDrawerId, drawerId, appliedCardIds, redirects.getFirst());
             return;
         }
-        Map<String, UUID> options = new LinkedHashMap<>();
+        Map<String, UUID> sourceIds = new LinkedHashMap<>();
+        List<ChoiceOption> options = new ArrayList<>();
         for (ExtraDrawRedirect redirect : redirects) {
-            options.put(redirect.source().getCard().getName() + " ("
-                    + gameData.playerIdToName.get(redirect.controllerId()) + ")", redirect.source().getId());
+            String key = String.valueOf(options.size());
+            sourceIds.put(key, redirect.source().getId());
+            options.add(new ChoiceOption(key, GameText.builder()
+                    .ref(FaceDownVisibility.ref(gameData, redirect.source()))
+                    .text(" (" + gameData.playerIdToName.get(redirect.controllerId()) + ")").build()));
         }
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 drawerId, null, null,
                 new com.github.laxika.magicalvibes.model.ChoiceContext.ExtraDrawRedirectChoice(
-                        drawerId, originalDrawerId, appliedCardIds, options),
-                List.copyOf(options.keySet()),
-                "Choose which replacement effect to apply to this draw."));
+                        drawerId, originalDrawerId, appliedCardIds, sourceIds),
+                options, GameText.plain("Choose which replacement effect to apply to this draw.")));
     }
 
     /** Applies the extra-draw replacement the drawing player chose and goes on with the draw (CR 616.1f). */
@@ -1705,8 +1694,8 @@ public class DrawService {
      * Replacements that would do the same (from the same source permanent, with the same X and target) are one option;
      * the key's value is the oldest one's floating-effect id.
      */
-    private Map<String, UUID> collectNextDrawReplacementOptions(GameData gameData, UUID playerId) {
-        Map<String, UUID> options = new LinkedHashMap<>();
+    private Map<String, DrawOption> collectNextDrawReplacementOptions(GameData gameData, UUID playerId) {
+        Map<String, DrawOption> options = new LinkedHashMap<>();
         Set<List<Object>> seen = new java.util.HashSet<>();
         for (FloatingContinuousEffect pending : gameData.floatingEffectsOnPlayer(playerId,
                 RegisterNextDrawReplacementEffect.class)) {
@@ -1715,22 +1704,20 @@ public class DrawService {
                     pending.sourcePermanentId(), replacement.effects(), replacement.targetId(), replacement.xValue()))) {
                 continue;
             }
-            String label = pending.sourceCardName();
+            GameText.Builder label = GameText.builder().text(pending.sourceCardName());
             if (replacement.xValue() > 0) {
-                label = label + " (X=" + replacement.xValue() + ")";
+                label.text(" (X=" + replacement.xValue() + ")");
             }
             if (replacement.targetId() != null) {
                 Permanent targetPermanent = gameQueryService.findPermanentById(gameData, replacement.targetId());
-                String targetName = targetPermanent != null
-                        ? FaceDownVisibility.publicName(gameData, targetPermanent)
-                        : gameData.playerIdToName.getOrDefault(replacement.targetId(), "target");
-                label = label + " \u2014 " + targetName;
+                label.text(" \u2014 ");
+                if (targetPermanent != null) {
+                    label.ref(FaceDownVisibility.ref(gameData, targetPermanent));
+                } else {
+                    label.text(gameData.playerIdToName.getOrDefault(replacement.targetId(), "target"));
+                }
             }
-            String unique = label;
-            for (int suffix = 2; options.containsKey(unique); suffix++) {
-                unique = label + " (" + suffix + ")";
-            }
-            options.put(unique, pending.id());
+            putUnique(options, label.build(), pending.id());
         }
         return options;
     }
@@ -1805,8 +1792,8 @@ public class DrawService {
      * optional one whose effects search a library its controller may not search isn't offered (CR 608.2d).
      * Replacements of the same name, controller and effects are one option; the value is the first one's permanent id.
      */
-    private Map<String, UUID> collectStaticDrawReplacementOptions(GameData gameData, UUID playerId) {
-        Map<String, UUID> options = new LinkedHashMap<>();
+    private Map<String, DrawOption> collectStaticDrawReplacementOptions(GameData gameData, UUID playerId) {
+        Map<String, DrawOption> options = new LinkedHashMap<>();
         Set<List<Object>> seen = new java.util.HashSet<>();
         for (StaticDrawReplacement replacement : staticDrawReplacements(gameData, playerId)) {
             Permanent source = replacement.source();
@@ -1814,13 +1801,59 @@ public class DrawService {
             if (!seen.add(List.of(name, replacement.controllerId(), replacement.effect()))) {
                 continue;
             }
-            String unique = name;
-            for (int suffix = 2; options.containsKey(unique); suffix++) {
-                unique = name + " (" + suffix + ")";
-            }
-            options.put(unique, source.getId());
+            putUnique(options, GameText.of(FaceDownVisibility.ref(gameData, source)), source.getId());
         }
         return options;
+    }
+
+    /**
+     * One option of a draw replacement source choice: what the drawing player reads for it, naming a face-down
+     * object only to who may look at it (CR 708.6), and the source (a permanent, or a next-draw replacement's floating
+     * effect) it picks.
+     */
+    private record DrawOption(GameText label, UUID id) {
+
+        static DrawOption plain(String label, UUID id) {
+            return new DrawOption(GameText.plain(label), id);
+        }
+    }
+
+    /**
+     * Adds {@code label}'s option to {@code options}, which are keyed by their public rendering so two sources that
+     * read the same to everyone are numbered apart ("Name", "Name (2)") for every reader.
+     */
+    private static void putUnique(Map<String, DrawOption> options, GameText label, UUID id) {
+        String name = label.renderPublic();
+        String unique = name;
+        GameText uniqueLabel = label;
+        for (int suffix = 2; options.containsKey(unique); suffix++) {
+            unique = name + " (" + suffix + ")";
+            uniqueLabel = GameText.builder().append(label).text(" (" + suffix + ")").build();
+        }
+        options.put(unique, new DrawOption(uniqueLabel, id));
+    }
+
+    private static void putSourceOption(Map<String, DrawOption> options, Permanent source) {
+        String name = source.getCard().getName();
+        options.putIfAbsent(name, DrawOption.plain(name, source.getId()));
+    }
+
+    /**
+     * Asks {@code playerId} which of {@code sources} applies to the draw (CR 616.1), each option keyed by its position
+     * and answered for the source it picks.
+     */
+    private void beginDrawReplacementSourceChoice(GameData gameData, UUID playerId, Map<String, DrawOption> sources) {
+        Map<String, UUID> sourceIds = new LinkedHashMap<>();
+        List<ChoiceOption> options = new ArrayList<>();
+        for (DrawOption option : sources.values()) {
+            String key = String.valueOf(options.size());
+            sourceIds.put(key, option.id());
+            options.add(new ChoiceOption(key, option.label()));
+        }
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
+                playerId, null, null,
+                new com.github.laxika.magicalvibes.model.ChoiceContext.DrawReplacementSourceChoice(playerId, sourceIds),
+                options, GameText.plain("Choose which replacement effect to apply to this draw.")));
     }
 
     /** Whether an optional static draw replacement ("you may ... instead") is offered for {@code playerId}'s draw now. */

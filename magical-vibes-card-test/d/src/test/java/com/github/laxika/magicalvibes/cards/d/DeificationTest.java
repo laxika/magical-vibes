@@ -30,7 +30,7 @@ class DeificationTest extends BaseCardTest {
 
         PendingInteraction.ColorChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-        assertThat(choice.prompt()).isEqualTo("Choose a planeswalker type.");
+        assertThat(choice.prompt().renderPublic()).isEqualTo("Choose a planeswalker type.");
         assertThat(choice.options()).contains("JACE", "GARRUK").doesNotContain("GOBLIN");
 
         harness.handleListChoice(player1, "JACE");

@@ -177,7 +177,7 @@ class StateBasedActionServiceTest {
     /** The creature has a regeneration shield, the one destruction replacement the departure applies for it. */
     private void stubRegenerationAvailable(Permanent creature) {
         when(graveyardService.destructionReplacementOptions(eq(gd), eq(creature), anyBoolean(), anyBoolean()))
-                .thenReturn(java.util.Map.of("Regenerate using its ability", "INTRINSIC"));
+                .thenReturn(java.util.Map.of("INTRINSIC", com.github.laxika.magicalvibes.model.text.GameText.plain("Regenerate using its ability")));
     }
 
     private static Card createCreatureCard(String name) {

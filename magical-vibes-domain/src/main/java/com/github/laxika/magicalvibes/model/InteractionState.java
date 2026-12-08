@@ -93,8 +93,7 @@ public class InteractionState {
                     nameChoice.nonbasicLandOnly(), nameChoice.attachedTo(), nameChoice.requiredType(),
                     nameChoice.landPlayZone(), new Permanent(nameChoice.preparedPermanent()),
                     nameChoice.revealedNamesOnly());
-            copy.activeInteraction = new PendingInteraction.ColorChoice(choice.playerId(), choice.permanentId(),
-                    choice.etbTargetId(), copiedNameChoice, choice.options(), choice.prompt(), choice.disabledOptions());
+            copy.activeInteraction = choice.withContext(copiedNameChoice);
         }
         copy.activeDecisionId = this.activeDecisionId;
         copy.suspendedInteractions.addAll(this.suspendedInteractions);

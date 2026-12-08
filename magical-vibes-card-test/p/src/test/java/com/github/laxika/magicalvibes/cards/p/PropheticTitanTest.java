@@ -34,7 +34,7 @@ class PropheticTitanTest extends BaseCardTest {
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice.options()).containsExactly(DAMAGE_MODE, LIBRARY_MODE);
         assertThat(choice.options()).doesNotContain("Done");
-        assertThat(choice.prompt()).contains("Choose one.");
+        assertThat(choice.prompt().renderPublic()).contains("Choose one.");
 
         harness.handleListChoice(player1, LIBRARY_MODE);
         harness.passBothPriorities();

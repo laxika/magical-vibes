@@ -10,6 +10,8 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -197,8 +199,21 @@ public sealed interface ChoiceContext {
         public static final String TOUGHNESS = "Toughness";
     }
 
-    /** A separately applicable counter replacement, identified by its source. */
-    record CounterReplacement(String label, CardEffect effect) {}
+    /**
+     * A separately applicable counter replacement, identified by its source.
+     *
+     * @param key    the stable answer key of its option, its number among the replacements
+     * @param label  its source as the chooser reads it, numbered ("Hardened Scales (1)"); a face-down source is
+     *               named only to a player who may look at it (CR 708.5, 708.6)
+     * @param effect the replacement
+     */
+    record CounterReplacement(String key, GameText label, CardEffect effect) {
+
+        /** Its option in the replacement-order prompt. */
+        public ChoiceOption option() {
+            return new ChoiceOption(key, label);
+        }
+    }
 
     /**
      * Retains counter placement while the affected permanent's controller orders replacements. {@code placed} are the
@@ -257,16 +272,44 @@ public sealed interface ChoiceContext {
      * One "if it would die, ... instead" replacement offered to a dying creature's controller.
      * Effects whose outcomes are identical are offered as a single {@link Kind#PLAIN} option.
      *
-     * @param label              unique text shown to the choosing player
+     * @param key                the stable answer key of its option, its position among the options offered
+     * @param label              what the choosing player reads; a face-down source is named only to a player who
+     *                           may look at it (CR 708.5, 708.6), and the log line of the choice keeps it as
+     *                           {@link GameText} so it is rendered per reader too
      * @param kind               what the replacement does instead of putting the creature into a graveyard
      * @param effect             the opponent-controlled replacement, for {@link Kind#OPPONENT}
      * @param sourceCard         the card generating the replacement, when it matters to the outcome
      * @param sourceControllerId the player controlling that card, for {@link Kind#OPPONENT}
      * @param sourcePermanentId  the permanent generating the replacement, when it matters to the outcome
      */
-    record DeathExileReplacement(String label, Kind kind,
+    record DeathExileReplacement(String key, GameText label, Kind kind,
                                  com.github.laxika.magicalvibes.model.effect.ExileOpponentCreaturesInsteadOfDyingEffect effect,
                                  Card sourceCard, UUID sourceControllerId, UUID sourcePermanentId) {
+
+        /** A replacement read as {@code label}, keyed by its kind until {@link #withKey} gives its position. */
+        public DeathExileReplacement(GameText label, Kind kind,
+                                     com.github.laxika.magicalvibes.model.effect.ExileOpponentCreaturesInsteadOfDyingEffect effect,
+                                     Card sourceCard, UUID sourceControllerId, UUID sourcePermanentId) {
+            this(kind.name(), label, kind, effect, sourceCard, sourceControllerId, sourcePermanentId);
+        }
+
+        /** A replacement that names no object: {@code label} is also its key. */
+        public DeathExileReplacement(String label, Kind kind,
+                                     com.github.laxika.magicalvibes.model.effect.ExileOpponentCreaturesInsteadOfDyingEffect effect,
+                                     Card sourceCard, UUID sourceControllerId, UUID sourcePermanentId) {
+            this(label, GameText.plain(label), kind, effect, sourceCard, sourceControllerId, sourcePermanentId);
+        }
+
+        /** This replacement answered by {@code newKey}. */
+        public DeathExileReplacement withKey(String newKey) {
+            return new DeathExileReplacement(newKey, label, kind, effect, sourceCard, sourceControllerId,
+                    sourcePermanentId);
+        }
+
+        /** Its option in the replacement prompt. */
+        public ChoiceOption option() {
+            return new ChoiceOption(key, label);
+        }
 
         public enum Kind {
             /** Another replacement returns it to its owner's hand (Firestorm Phoenix). */
@@ -477,7 +520,8 @@ public sealed interface ChoiceContext {
     /**
      * Chooses the destruction replacement (CR 614.8) that saves {@code permanentId}, a permanent of a departure
      * batch. It is asked in the batch's gather stage, before anything leaves, and recorded on the pending batch,
-     * which applies it once every question of the batch is answered.
+     * which applies it once every question of the batch is answered. {@code shields} maps each option's answer key to
+     * the destruction replacement option it applies.
      */
     record RegenerationShieldChoice(UUID permanentId, Map<String, String> shields) implements ChoiceContext {
         public RegenerationShieldChoice {
@@ -1398,7 +1442,7 @@ public sealed interface ChoiceContext {
 
     /**
      * The affected player picks which of several competing exile-instead-of-draw replacement effects
-     * applies to one draw (CR 616.1); keys are the option labels, values the source permanents.
+     * applies to one draw (CR 616.1); keys are the option keys (their positions), values the source permanents.
      */
     record DrawReplacementSourceChoice(UUID playerId, java.util.Map<String, UUID> sourcePermanentIds)
             implements ChoiceContext {
@@ -1410,7 +1454,7 @@ public sealed interface ChoiceContext {
      * The player who would draw a card chooses which of the opponents' "instead" replacements of an extra draw
      * (Notion Thief's draw, Hullbreacher's Treasure) applies to it (CR 616.1; Notion Thief's ruling).
      * {@code originalDrawerId} is the player whose draw it first was, {@code appliedCardIds} the sources already
-     * applied to it (CR 614.5); keys are the option labels, values the source permanents.
+     * applied to it (CR 614.5); keys are the option keys (their positions), values the source permanents.
      */
     record ExtraDrawRedirectChoice(UUID playerId, UUID originalDrawerId, java.util.Set<UUID> appliedCardIds,
                                    java.util.Map<String, UUID> sourcePermanentIds) implements ChoiceContext {
@@ -2161,7 +2205,7 @@ public sealed interface ChoiceContext {
      * @param cost              the ransom
      * @param sourcePermanentId the asking entry's source, left out when the cost says so
      * @param remaining         the counters still to remove, this pick included
-     * @param permanentOptions  each option's permanent and counter kind
+     * @param permanentOptions  each option's permanent and counter kind, by option key
      */
     record ResolutionCostCounterRemoval(UUID payerId,
                                         com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledPermanentCost cost,
@@ -2285,19 +2329,37 @@ public sealed interface ChoiceContext {
      * {@code consumeMode} is set. {@code asEnters} records a named mode on a permanent before its ETB
      * abilities are collected. {@code secret} is a choice the other players don't learn, a card drafted into a hand
      * among modes named after the cards (CR 400.2): the chosen mode isn't logged.
+     *
+     * <p>A mode is answered by its {@link ChooseOneEffect.ChooseOneOption#label()}, its key. {@code shownLabels} gives
+     * a mode built as the ability resolves that names an object the text its reader reads instead ("Exile" and a
+     * face-down permanent, named only to who may look at it, CR 708.6); the chosen mode is logged with that text too.
      */
     record ChooseModeChoice(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
                             UUID sourcePermanentId, boolean consumeMode,
-                            List<String> chosenLabels, boolean asEnters, boolean secret) implements ChoiceContext {
+                            List<String> chosenLabels, boolean asEnters, boolean secret,
+                            Map<String, GameText> shownLabels) implements ChoiceContext {
 
         public ChooseModeChoice {
             chosenLabels = chosenLabels == null ? List.of() : List.copyOf(chosenLabels);
+            shownLabels = shownLabels == null ? Map.of() : Map.copyOf(shownLabels);
+        }
+
+        public ChooseModeChoice(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
+                                UUID sourcePermanentId, boolean consumeMode,
+                                List<String> chosenLabels, boolean asEnters, boolean secret) {
+            this(sourceCard, controllerId, effect, sourcePermanentId, consumeMode, chosenLabels, asEnters, secret,
+                    Map.of());
         }
 
         public ChooseModeChoice(Card sourceCard, UUID controllerId, ChooseOneEffect effect,
                                 UUID sourcePermanentId, boolean consumeMode,
                                 List<String> chosenLabels, boolean asEnters) {
             this(sourceCard, controllerId, effect, sourcePermanentId, consumeMode, chosenLabels, asEnters, false);
+        }
+
+        /** What a reader reads for the mode {@code label}: its shown text, or the label itself. */
+        public GameText shownLabel(String label) {
+            return shownLabels.getOrDefault(label, GameText.plain(label));
         }
     }
 
@@ -2414,7 +2476,22 @@ public sealed interface ChoiceContext {
             choices = List.copyOf(choices);
         }
 
-        public record RoomDoor(UUID roomPermanentId, int doorIndex, String label) {
+        /**
+         * One door to choose.
+         *
+         * @param label what the controller reads; a face-down Room is named only to who may look at it (CR 708.6)
+         */
+        public record RoomDoor(UUID roomPermanentId, int doorIndex, GameText label) {
+
+            /** The stable answer key: the Room's id and the door's index. */
+            public String key() {
+                return roomPermanentId + ":" + doorIndex;
+            }
+
+            /** Its option in the door prompt. */
+            public ChoiceOption option() {
+                return new ChoiceOption(key(), label);
+            }
         }
     }
 

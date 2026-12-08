@@ -71,7 +71,7 @@ public class ManaChoiceNarrowingService {
             return;
         }
 
-        List<String> disabled = disabledColors(gameData, playerId, choice.options(), manaChoice.amount(), intent);
+        List<String> disabled = disabledColors(gameData, playerId, choice.keys(), manaChoice.amount(), intent);
         if (disabled.isEmpty()) {
             return;
         }

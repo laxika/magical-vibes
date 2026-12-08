@@ -64,7 +64,7 @@ class VoidstoneGargoyleTest extends BaseCardTest {
         PendingInteraction.ColorChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice).isNotNull();
-        assertThat(choice.prompt()).isEqualTo("Choose a nonland card name.");
+        assertThat(choice.prompt().renderPublic()).isEqualTo("Choose a nonland card name.");
         assertThat(choice.options())
                 .contains("Aven Riftwatcher")
                 .doesNotContain("Urborg, Tomb of Yawgmoth");

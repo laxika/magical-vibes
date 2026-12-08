@@ -48,6 +48,7 @@ import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.DamagePortion;
 import com.github.laxika.magicalvibes.service.effect.replacement.damage.RedirectedDamageRules;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSameNameAsSourcePredicate;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.DamagePreventionService;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -300,9 +301,11 @@ public class CombatDamageService {
                     controllerId, null, null,
                     new com.github.laxika.magicalvibes.model.ChoiceContext.CombatDamageAssignmentModeChoice(
                             creature.getId(), controllerId),
-                    List.of(com.github.laxika.magicalvibes.model.ChoiceContext.CombatDamageAssignmentModeChoice.MANA_VALUE,
-                            com.github.laxika.magicalvibes.model.ChoiceContext.CombatDamageAssignmentModeChoice.TOUGHNESS),
-                    "Choose how " + FaceDownVisibility.publicName(gameData, creature) + " assigns combat damage."));
+                    ChoiceOption.plain(List.of(
+                            com.github.laxika.magicalvibes.model.ChoiceContext.CombatDamageAssignmentModeChoice.MANA_VALUE,
+                            com.github.laxika.magicalvibes.model.ChoiceContext.CombatDamageAssignmentModeChoice.TOUGHNESS)),
+                    GameText.builder().text("Choose how ").ref(FaceDownVisibility.ref(gameData, creature))
+                            .text(" assigns combat damage.").build()));
             return true;
         }
         return false;
@@ -370,29 +373,35 @@ public class CombatDamageService {
             com.github.laxika.magicalvibes.model.ChoiceContext.CombatSharedDamagePreventionChoice choice) {
         Map<UUID, Integer> allocations = gameData.combatSharedDamagePreventionAllocations
                 .get(choice.damageSourceId()).get(choice.preventionSourceId());
-        List<String> options = choice.recipients().stream()
+        List<ChoiceOption> options = choice.recipients().stream()
                 .filter(id -> allocations.getOrDefault(id, 0) < choice.damage().get(id))
-                .map(id -> sharedPreventionRecipientLabel(gameData, choice, id)).toList();
+                .map(id -> new ChoiceOption(id.toString(), sharedPreventionRecipientLabel(gameData, choice, id)))
+                .toList();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 choice.controllerId(), null, null, choice, options,
-                "Choose a recipient to prevent 1 damage to (" + choice.remaining() + " remaining)."));
+                GameText.plain("Choose a recipient to prevent 1 damage to (" + choice.remaining() + " remaining).")));
     }
 
-    private String sharedPreventionRecipientLabel(GameData gameData,
+    /**
+     * A recipient as the chooser reads it, numbered by its place among the recipients; a face-down creature is named
+     * only to who may look at it (CR 708.6). The option is keyed by the recipient's id.
+     */
+    private GameText sharedPreventionRecipientLabel(GameData gameData,
             com.github.laxika.magicalvibes.model.ChoiceContext.CombatSharedDamagePreventionChoice choice,
             UUID recipientId) {
         Permanent permanent = gameQueryService.findPermanentById(gameData, recipientId);
-        String name = permanent == null ? gameData.playerIdToName.get(recipientId)
-                : FaceDownVisibility.publicName(gameData, permanent);
-        return name + " (" + (choice.recipients().indexOf(recipientId) + 1) + ")";
+        GameText name = permanent == null ? GameText.plain(gameData.playerIdToName.get(recipientId))
+                : GameText.of(FaceDownVisibility.ref(gameData, permanent));
+        return GameText.builder().append(name)
+                .text(" (" + (choice.recipients().indexOf(recipientId) + 1) + ")").build();
     }
 
-    /** Records one point of a shared prevention effect before combat damage is dealt. */
+    /** Records one point of a shared prevention effect before combat damage is dealt; {@code key} is a recipient id. */
     public boolean completeSharedCombatPreventionChoice(GameData gameData,
             com.github.laxika.magicalvibes.model.ChoiceContext.CombatSharedDamagePreventionChoice choice,
-            String label) {
+            String key) {
         UUID recipientId = choice.recipients().stream()
-                .filter(id -> sharedPreventionRecipientLabel(gameData, choice, id).equals(label))
+                .filter(id -> id.toString().equals(key))
                 .findFirst().orElseThrow(() -> new IllegalArgumentException("Invalid prevention recipient"));
         Map<UUID, Integer> allocations = gameData.combatSharedDamagePreventionAllocations
                 .get(choice.damageSourceId()).get(choice.preventionSourceId());

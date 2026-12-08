@@ -35,6 +35,7 @@ import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -102,6 +103,7 @@ import com.github.laxika.magicalvibes.model.effect.CardRevealedInHandEffect;
 import com.github.laxika.magicalvibes.model.effect.CardCantBePlayedFromHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 
 /**
  * Handles removing permanents from the battlefield and moving them to their destination zones
@@ -673,7 +675,9 @@ public class PermanentRemovalService {
             } else {
                 Permanent source = gameQueryService.findPermanentById(gameData, trackingSourceId);
                 riders.add(new DeathExileReplacement(
-                        "Exile it with " + (source != null ? FaceDownVisibility.publicName(gameData, source) : "its source"),
+                        source != null ? GameText.builder().text("Exile it with ")
+                                .ref(FaceDownVisibility.ref(gameData, source)).build()
+                                : GameText.plain("Exile it with its source"),
                         DeathExileReplacement.Kind.TRACKED, null, source != null ? source.getCard() : null,
                         null, trackingSourceId));
             }
@@ -684,7 +688,8 @@ public class PermanentRemovalService {
                 ? nontokenCreatureDyingExileReplacement(gameData, target) : null;
         if (bloodCounter != null) {
             riders.add(new DeathExileReplacement(
-                    "Exile it with a blood counter (" + bloodCounter.sourceCard().getName() + ")",
+                    GameText.builder().text("Exile it with a blood counter (")
+                            .ref(FaceDownVisibility.ref(gameData, bloodCounter.sourceCard())).text(")").build(),
                     DeathExileReplacement.Kind.BLOOD_COUNTER, null, bloodCounter.sourceCard(), null,
                     bloodCounter.sourcePermanentId()));
         }
@@ -702,7 +707,8 @@ public class PermanentRemovalService {
                     .anyMatch(offered -> effect.equals(offered.effect())
                             && replacement.controllerId().equals(offered.sourceControllerId()));
             if (!sameOutcomeOffered) {
-                riders.add(new DeathExileReplacement(replacement.sourceCard().getName(),
+                riders.add(new DeathExileReplacement(
+                        GameText.of(FaceDownVisibility.ref(gameData, replacement.sourceCard())),
                         DeathExileReplacement.Kind.OPPONENT, effect, replacement.sourceCard(),
                         replacement.controllerId(), replacement.sourcePermanentId()));
             }
@@ -710,12 +716,13 @@ public class PermanentRemovalService {
 
         for (GraveyardService.GraveyardExile rider : graveyardService.graveyardExileRiders(
                 gameData, ownerId, controllerId, target)) {
-            String sourceName = rider.sourceCard().getName();
+            GameText.ObjectRef sourceName = FaceDownVisibility.ref(gameData, rider.sourceCard());
             riders.add(rider.effect().rider() == GraveyardExileReplacementEffect.Rider.VOID_COUNTER
-                    ? new DeathExileReplacement("Exile it with a void counter (" + sourceName + ")",
+                    ? new DeathExileReplacement(GameText.builder().text("Exile it with a void counter (")
+                            .ref(sourceName).text(")").build(),
                             DeathExileReplacement.Kind.VOID_COUNTER, null, rider.sourceCard(), null,
                             rider.sourcePermanentId())
-                    : new DeathExileReplacement("Exile it with " + sourceName,
+                    : new DeathExileReplacement(GameText.builder().text("Exile it with ").ref(sourceName).build(),
                             DeathExileReplacement.Kind.EXILED_WITH_PERMANENT, null, rider.sourceCard(), null,
                             rider.sourcePermanentId()));
         }
@@ -744,7 +751,8 @@ public class PermanentRemovalService {
         ReturnToHandReplacement returnToHand = findReturnToHandReplacement(gameData, target);
         if (returnToHand != null) {
             options.add(new DeathExileReplacement(
-                    "Return it to its owner's hand (" + FaceDownVisibility.publicName(gameData, returnToHand.source()) + ")",
+                    GameText.builder().text("Return it to its owner's hand (")
+                            .ref(FaceDownVisibility.ref(gameData, returnToHand.source())).text(")").build(),
                     DeathExileReplacement.Kind.RETURN_TO_HAND, null, returnToHand.source().getCard(), null,
                     returnToHand.source().getId()));
         }
@@ -772,24 +780,20 @@ public class PermanentRemovalService {
                     null, null, null, null));
         }
         options.addAll(riders);
-        return withUniqueLabels(options);
+        return withPositionKeys(options);
     }
 
-    private static List<DeathExileReplacement> withUniqueLabels(List<DeathExileReplacement> options) {
-        Map<String, Integer> totals = new java.util.HashMap<>();
-        options.forEach(option -> totals.merge(option.label(), 1, Integer::sum));
-        Map<String, Integer> seen = new java.util.HashMap<>();
-        List<DeathExileReplacement> unique = new ArrayList<>(options.size());
-        for (DeathExileReplacement option : options) {
-            if (totals.get(option.label()) == 1) {
-                unique.add(option);
-                continue;
-            }
-            int index = seen.merge(option.label(), 1, Integer::sum);
-            unique.add(new DeathExileReplacement(option.label() + " (" + index + ")", option.kind(),
-                    option.effect(), option.sourceCard(), option.sourceControllerId(), option.sourcePermanentId()));
+    /**
+     * {@code options} each keyed by its position, so an answer picks one by key; labels that read the same to the
+     * chooser, such as two Void Maws or two face-down sources to an opponent, are numbered apart as the prompt renders
+     * them ({@link ChoiceOption#labelsFor}).
+     */
+    private static List<DeathExileReplacement> withPositionKeys(List<DeathExileReplacement> options) {
+        List<DeathExileReplacement> keyed = new ArrayList<>(options.size());
+        for (int i = 0; i < options.size(); i++) {
+            keyed.add(options.get(i).withKey(String.valueOf(i)));
         }
-        return unique;
+        return keyed;
     }
 
     private boolean isDeathExileReplacementChoicePending(GameData gameData, UUID permanentId) {
@@ -818,8 +822,9 @@ public class PermanentRemovalService {
         openDeathReplacementChoice(gameData, new PendingInteraction.ColorChoice(
                 controllerId, target.getId(), null,
                 new ChoiceContext.DeathExileReplacementChoice(target.getId(), options, inDepartureBatch),
-                options.stream().map(DeathExileReplacement::label).toList(),
-                "Choose which replacement effect applies to " + FaceDownVisibility.publicName(gameData, target) + " dying."));
+                options.stream().map(DeathExileReplacement::option).toList(),
+                GameText.builder().text("Choose which replacement effect applies to ")
+                        .ref(FaceDownVisibility.ref(gameData, target)).text(" dying.").build()));
     }
 
     /**
@@ -990,8 +995,8 @@ public class PermanentRemovalService {
      */
     public void resolveDeathExileReplacementChoice(GameData gameData,
                                                    ChoiceContext.DeathExileReplacementChoice choice,
-                                                   String label) {
-        DeathExileReplacement chosen = chosenOption(choice.options(), label);
+                                                   String key) {
+        DeathExileReplacement chosen = chosenOption(choice.options(), key);
         if (gameData.pendingDeathReplacementChoiceReplay == null) {
             // The effect waiting on this answer was parked to resolve again; it must not rerun twice.
             // A stopped choice completion is completed again instead and leaves the parked effect alone.
@@ -1001,16 +1006,24 @@ public class PermanentRemovalService {
         if (target == null) {
             return;
         }
-        gameLogService.append(gameData, GameLog.cardThen(target.getCard(),
-                ": its controller chooses \"" + chosen.label() + "\" as the replacement effect."));
+        gameLogService.append(gameData, choiceLogLine(target, chosen));
         gameData.chosenDeathReplacementsForRerun.put(target.getId(), chosen);
     }
 
-    static DeathExileReplacement chosenOption(List<DeathExileReplacement> options, String label) {
+    /**
+     * The public log line of a death replacement choice: the chosen option's label as {@link GameText}, so a
+     * face-down source it names is named only to who could look at it, never the string the chooser was shown.
+     */
+    static GameLogEntry choiceLogLine(Permanent target, DeathExileReplacement chosen) {
+        return GameLog.builder().card(target.getCard()).text(": its controller chooses \"").text(chosen.label())
+                .text("\" as the replacement effect.").build();
+    }
+
+    static DeathExileReplacement chosenOption(List<DeathExileReplacement> options, String key) {
         return options.stream()
-                .filter(option -> option.label().equals(label))
+                .filter(option -> option.key().equals(key))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Invalid replacement effect: " + label));
+                .orElseThrow(() -> new IllegalArgumentException("Invalid replacement effect: " + key));
     }
 
     /**

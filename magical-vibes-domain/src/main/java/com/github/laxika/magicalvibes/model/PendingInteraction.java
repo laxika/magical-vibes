@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.model.effect.LibrarySelectionFollowUp;
 import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.planar.PlanarDieResult;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import java.util.Set;
 import java.util.UUID;
 
@@ -2346,96 +2348,118 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /**
-     * A single-value "choose from a list" decision covering the COLOR_CHOICE protocol
-     * family (mana color, protection color, keyword/subtype/permanent-type/basic-land-type,
-     * card name, text-change word, …). The specific variant is carried
-     * in {@code context} (a {@link ChoiceContext}) and drives answer handling. {@code options}
-     * and {@code prompt} are the exact begin-time list options and prompt text — they are
-     * carried so reconnect projection sends byte-identical content without re-deriving it from
-     * {@code context}. {@code permanentId} /
-     * {@code etbTargetId} carry the plain ETB color-choice permanent context.
-     */
-    /**
-     * A single-value "choose from a list" decision. {@code disabledOptions} is a presentation-only
-     * subset of {@code options} that the client greys out; every option stays legally answerable, so
-     * the engine never rejects one because of it. The mana-payment flow uses it to point the player
-     * at the only colour that keeps the spell they are paying for castable.
+     * A single-value "choose from a list" decision covering the COLOR_CHOICE protocol family (mana color, protection
+     * color, keyword/subtype/permanent-type/basic-land-type, card name, text-change word, counter kind, replacement
+     * order, …). The specific variant is carried in {@code context} (a {@link ChoiceContext}) and drives answer
+     * handling. {@code permanentId} / {@code etbTargetId} carry the plain ETB color-choice permanent context.
+     *
+     * <p>{@code choices} and {@code prompt} are the exact begin-time options and prompt, carried so a reconnect projects
+     * the same prompt without re-deriving it from {@code context}. Both are {@link GameText}, rendered for the player the
+     * prompt is sent to, so an option or prompt that names a face-down object names it only to a player who may look at
+     * it (CR 708.5, 708.6). The answer is matched by option key ({@link #keys()}): the wire answer, the label its
+     * sender was shown, is mapped back to a key with {@link ChoiceOption#keyFor} for that sender before it reaches the
+     * handler. A choice whose options never name an object is built from plain strings, which are their own keys.
+     *
+     * <p>{@code disabledOptions} is a presentation-only subset of the keys that the client greys out; every option stays
+     * legally answerable, so the engine never rejects one because of it. The mana-payment flow uses it to point the
+     * player at the only colour that keeps the spell they are paying for castable.
      */
     record ColorChoice(UUID playerId, UUID permanentId, UUID etbTargetId, ChoiceContext context,
-                       java.util.List<String> options, String prompt,
+                       java.util.List<ChoiceOption> choices, GameText prompt,
                        java.util.List<String> disabledOptions) implements PendingInteraction {
 
         public ColorChoice {
+            choices = java.util.List.copyOf(choices);
+            java.util.Objects.requireNonNull(prompt);
             disabledOptions = disabledOptions == null ? java.util.List.of() : java.util.List.copyOf(disabledOptions);
         }
 
+        /** A choice with no greyed-out option. */
+        public ColorChoice(UUID playerId, UUID permanentId, UUID etbTargetId, ChoiceContext context,
+                           java.util.List<ChoiceOption> choices, GameText prompt) {
+            this(playerId, permanentId, etbTargetId, context, choices, prompt, java.util.List.of());
+        }
+
+        /** A choice that names no object: each option is its own key ({@link ChoiceOption#plain(String)}). */
         public ColorChoice(UUID playerId, UUID permanentId, UUID etbTargetId, ChoiceContext context,
                            java.util.List<String> options, String prompt) {
             this(playerId, permanentId, etbTargetId, context, options, prompt, java.util.List.of());
         }
 
+        /** {@link #ColorChoice(UUID, UUID, UUID, ChoiceContext, java.util.List, String)} with greyed-out keys. */
+        public ColorChoice(UUID playerId, UUID permanentId, UUID etbTargetId, ChoiceContext context,
+                           java.util.List<String> options, String prompt, java.util.List<String> disabledOptions) {
+            this(playerId, permanentId, etbTargetId, context, ChoiceOption.plain(options), GameText.plain(prompt),
+                    disabledOptions);
+        }
+
+        /** The option keys, in order: what an answer is matched by. */
+        public java.util.List<String> keys() {
+            return ChoiceOption.keys(choices);
+        }
+
+        /**
+         * The option labels as every player may read them ({@link ChoiceOption#labelsFor} for nobody in particular), a
+         * face-down object by its public label. For tests and diagnostics only: an answer is never matched against
+         * these, and a player's prompt is rendered for that player.
+         */
+        public java.util.List<String> options() {
+            return ChoiceOption.labelsFor(choices, null);
+        }
+
         /** Isolates a prepared as-entry permanent when this choice is copied for simulation. */
         public ColorChoice copyCardTypeOnEnterPermanent() {
             if (context instanceof ChoiceContext.LandManaDrainAbilityChoice drain) {
-                return new ColorChoice(playerId, permanentId, etbTargetId,
-                        new ChoiceContext.LandManaDrainAbilityChoice(drain.entry(), drain.playerId(), drain.landId(),
-                                drain.abilityIndices(), drain.remainingLandIds(), drain.delayedColorless()),
-                        options, prompt, disabledOptions);
+                return withContext(new ChoiceContext.LandManaDrainAbilityChoice(drain.entry(), drain.playerId(),
+                        drain.landId(), drain.abilityIndices(), drain.remainingLandIds(), drain.delayedColorless()));
             }
             if (context instanceof ChoiceContext.AsEntersCounterTypeChoice counterType
                     && counterType.entryRequest() != null) {
-                return new ColorChoice(playerId, permanentId, etbTargetId, new ChoiceContext.AsEntersCounterTypeChoice(
+                return withContext(new ChoiceContext.AsEntersCounterTypeChoice(
                         counterType.permanentId(), counterType.controllerId(), counterType.card(),
                         counterType.targetId(), counterType.wasCastFromHand(), counterType.etbMode(),
                         counterType.xValue(), counterType.kicked(), counterType.targetIds(),
                         counterType.exiledCardCount(), counterType.counterTypes(),
-                        counterType.requireDifferentCounterTypes(), counterType.entryRequest().deepCopy()),
-                        options, prompt, disabledOptions);
+                        counterType.requireDifferentCounterTypes(), counterType.entryRequest().deepCopy()));
             }
             if (context instanceof ChoiceContext.TappedEntryStateChoice tapped) {
-                return new ColorChoice(playerId, permanentId, etbTargetId,
-                        new ChoiceContext.TappedEntryStateChoice(tapped.request().deepCopy()),
-                        options, prompt, disabledOptions);
+                return withContext(new ChoiceContext.TappedEntryStateChoice(tapped.request().deepCopy()));
             }
             if (context instanceof ChoiceContext.EntryCounterReplacementOrder order) {
-                return new ColorChoice(playerId, permanentId, etbTargetId,
-                        new ChoiceContext.EntryCounterReplacementOrder(order.request().deepCopy(),
-                                order.controllerId(), order.countersBeforeEntry(), order.revealEffect(),
-                                order.revealWithCountersEffect(), order.placements(), order.count(),
-                                order.remaining()),
-                        options, prompt, disabledOptions);
+                return withContext(new ChoiceContext.EntryCounterReplacementOrder(order.request().deepCopy(),
+                        order.controllerId(), order.countersBeforeEntry(), order.revealEffect(),
+                        order.revealWithCountersEffect(), order.placements(), order.count(), order.remaining()));
             }
             if (context instanceof ChoiceContext.ReplacementEffectOrder order) {
-                return new ColorChoice(playerId, permanentId, etbTargetId,
-                        new ChoiceContext.ReplacementEffectOrder(order.event().copyForSimulation(), order.options(),
-                                order.previews()),
-                        options, prompt, disabledOptions);
+                return withContext(new ChoiceContext.ReplacementEffectOrder(order.event().copyForSimulation(),
+                        order.options(), order.previews()));
             }
             if (context instanceof ChoiceContext.CounterReplacementOrder order) {
-                return new ColorChoice(playerId, permanentId, etbTargetId,
-                        new ChoiceContext.CounterReplacementOrder(new StackEntry(order.entry()),
-                                order.targetId(), order.count(), order.remaining(), order.effect(),
-                                order.subsequentTargets(), order.originalCount(), order.placed()), options, prompt,
-                        disabledOptions);
+                return withContext(new ChoiceContext.CounterReplacementOrder(new StackEntry(order.entry()),
+                        order.targetId(), order.count(), order.remaining(), order.effect(),
+                        order.subsequentTargets(), order.originalCount(), order.placed()));
             }
             if (context instanceof ChoiceContext.FreeCastAdditionalCostChoice costChoice) {
-                return new ColorChoice(playerId, permanentId, etbTargetId,
-                        new ChoiceContext.FreeCastAdditionalCostChoice(costChoice.entry()), options, prompt, disabledOptions);
+                return withContext(new ChoiceContext.FreeCastAdditionalCostChoice(costChoice.entry()));
             }
             if (!(context instanceof ChoiceContext.CardTypeOnEnterChoice typeChoice)
                     || typeChoice.preparedPermanent() == null) {
                 return this;
             }
-            ChoiceContext.CardTypeOnEnterChoice copiedContext = new ChoiceContext.CardTypeOnEnterChoice(
+            return withContext(new ChoiceContext.CardTypeOnEnterChoice(
                     typeChoice.card(), typeChoice.controllerId(), typeChoice.excludedTypes(),
-                    new Permanent(typeChoice.preparedPermanent()));
-            return new ColorChoice(playerId, permanentId, etbTargetId, copiedContext,
-                    options, prompt, disabledOptions);
+                    new Permanent(typeChoice.preparedPermanent())));
         }
 
-        /** Same decision with a new greyed-out subset; the decision's identity and options are unchanged. */
+        /** The same decision, options and prompt with {@code newContext}. */
+        public ColorChoice withContext(ChoiceContext newContext) {
+            return new ColorChoice(playerId, permanentId, etbTargetId, newContext, choices, prompt,
+                    disabledOptions);
+        }
+
+        /** Same decision with a new greyed-out subset of keys; the decision's identity and options are unchanged. */
         public ColorChoice withDisabledOptions(java.util.List<String> disabled) {
-            return new ColorChoice(playerId, permanentId, etbTargetId, context, options, prompt, disabled);
+            return new ColorChoice(playerId, permanentId, etbTargetId, context, choices, prompt, disabled);
         }
 
         @Override
@@ -2445,7 +2469,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
 
         @Override
         public InteractionOptions legalOptions() {
-            return new InteractionOptions.ListPick(options);
+            return new InteractionOptions.ListPick(keys());
         }
     }
 

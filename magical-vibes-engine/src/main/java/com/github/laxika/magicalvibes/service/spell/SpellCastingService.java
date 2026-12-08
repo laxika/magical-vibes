@@ -231,6 +231,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 
 /**
  * Casts spells and plays lands from every zone a card can be played from.
@@ -13144,13 +13146,19 @@ public class SpellCastingService {
                 player.getUsername() + " removes " + count + " counters from creatures to cast ", card, "."));
     }
 
+    /** "Choose a counter to remove from {permanent}.", naming a face-down permanent to who may look at it (CR 708.6). */
+    private static GameText counterRemovalPrompt(GameData gameData, Permanent permanent) {
+        return GameText.builder().text("Choose a counter to remove from ")
+                .ref(FaceDownVisibility.ref(gameData, permanent)).text(".").build();
+    }
+
     private boolean beginExileCounterTypeChoice(GameData gameData, Player player,
             com.github.laxika.magicalvibes.model.ChoiceContext.ExileCastCounterTypeChoice cast) {
         CounterKindStep step = nextCounterKindStep(gameData, cast.counterPermanentIds(), cast.chosenTypes());
         if (step.promptPermanent() != null) {
             interactionHandlerRegistry.begin(gameData, new com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice(
-                    player.getId(), null, null, exileCounterChoiceWithTypes(cast, step.chosen()), step.options(),
-                    "Choose a counter to remove from " + FaceDownVisibility.publicName(gameData, step.promptPermanent()) + "."));
+                    player.getId(), null, null, exileCounterChoiceWithTypes(cast, step.chosen()),
+                    ChoiceOption.plain(step.options()), counterRemovalPrompt(gameData, step.promptPermanent())));
             return true;
         }
         if (!cast.chosenTypes().isEmpty() && step.chosen().size() != cast.chosenTypes().size()) {
@@ -13679,8 +13687,7 @@ public class SpellCastingService {
                 interactionHandlerRegistry.begin(gameData, new com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice(
                         playerId, null, null,
                         new com.github.laxika.magicalvibes.model.ChoiceContext.LibraryTopCastCounterTypeChoice(next),
-                        step.options(), "Choose a counter to remove from "
-                        + FaceDownVisibility.nameShownTo(gameData, step.promptPermanent(), playerId) + "."));
+                        ChoiceOption.plain(step.options()), counterRemovalPrompt(gameData, step.promptPermanent())));
                 return;
             }
             counterKinds = step.chosen();

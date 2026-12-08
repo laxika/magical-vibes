@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveUpToCountersFromAllPermanentsEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -166,12 +167,12 @@ public class RemoveUpToCountersFromAllPermanentsEffectHandler implements NormalE
         return permanent == null ? 0 : gameQueryService.removableCounterCount(gameData, permanent, slot.counterType());
     }
 
-    private String slotOwnerName(GameData gameData, ChoiceContext.CounterMoveSlot slot) {
+    private GameText slotOwnerName(GameData gameData, ChoiceContext.CounterMoveSlot slot) {
         if (slot.isPlayerSlot()) {
-            return gameData.playerIdToName.get(slot.fromPlayerId());
+            return GameText.plain(gameData.playerIdToName.get(slot.fromPlayerId()));
         }
-        return FaceDownVisibility.publicName(gameData,
-                gameQueryService.findPermanentById(gameData, slot.fromPermanentId()));
+        return GameText.of(FaceDownVisibility.ref(gameData,
+                gameQueryService.findPermanentById(gameData, slot.fromPermanentId())));
     }
 
     private String counterName(ChoiceContext.CounterMoveSlot slot) {

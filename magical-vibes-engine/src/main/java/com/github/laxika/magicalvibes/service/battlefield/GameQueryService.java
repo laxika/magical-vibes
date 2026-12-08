@@ -328,6 +328,7 @@ import com.github.laxika.magicalvibes.model.effect.GrantControllerKeywordUntilEn
 import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromColorUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromEverythingUntilNextTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import java.util.Comparator;
 
 /**
@@ -6032,8 +6033,8 @@ public class GameQueryService {
                         creature, artifact, counterType, placingPlayerId, modularAbility));
         for (CardEffect effect : ownEnteringPlacementReplacements(gameData, permanent, controllerId,
                 placingPlayerId, counterType)) {
-            modifiers.add(new com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement(
-                    FaceDownVisibility.publicName(gameData, permanent) + " (" + (modifiers.size() + 1) + ")", effect));
+            modifiers.add(counterReplacement(modifiers.size() + 1,
+                    GameText.of(FaceDownVisibility.ref(gameData, permanent)), effect));
         }
         return List.copyOf(modifiers);
     }
@@ -6094,16 +6095,15 @@ public class GameQueryService {
                                 counterType, creature, artifact, source, permanent);
                     }
                     if (applies) {
-                        modifiers.add(new com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement(
-                                FaceDownVisibility.publicName(gameData, source) + " (" + (modifiers.size() + 1) + ")", effect));
+                        modifiers.add(counterReplacement(modifiers.size() + 1,
+                                GameText.of(FaceDownVisibility.ref(gameData, source)), effect));
                     }
                 }
             }
         });
         for (CardEffect effect : playerGrantedPlusOneReplacements(
                 gameData, affectedControllerId, placingPlayerId, counterType, permanent, creature, artifact)) {
-            modifiers.add(new com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement(
-                    "Until end of turn (" + (modifiers.size() + 1) + ")", effect));
+            modifiers.add(counterReplacement(modifiers.size() + 1, GameText.plain("Until end of turn"), effect));
         }
         if (gameData.planechase != null && affectedControllerId != null) {
             for (var planar : gameData.planechase.faceUp) {
@@ -6111,13 +6111,23 @@ public class GameQueryService {
                     if (effect instanceof CounterReplacementEffect replacement
                             && planarPlacementReplacementApplies(gameData, replacement, permanent,
                             affectedControllerId, placingPlayerId, counterType, creature, artifact)) {
-                        modifiers.add(new com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement(
-                                planar.getCard().getName() + " (" + (modifiers.size() + 1) + ")", effect));
+                        modifiers.add(counterReplacement(modifiers.size() + 1,
+                                GameText.plain(planar.getCard().getName()), effect));
                     }
                 }
             }
         }
         return modifiers;
+    }
+
+    /**
+     * The {@code number}th applicable counter replacement, from {@code source}: keyed by its number and read as the
+     * source followed by it ("Hardened Scales (1)"), so a face-down source stays apart from the others for every reader.
+     */
+    private static com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement counterReplacement(
+            int number, GameText source, CardEffect effect) {
+        return new com.github.laxika.magicalvibes.model.ChoiceContext.CounterReplacement(String.valueOf(number),
+                GameText.builder().append(source).text(" (" + number + ")").build(), effect);
     }
 
     /** Applies proliferate replacement effects controlled by {@code controllerId}. */

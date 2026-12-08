@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
@@ -500,20 +501,19 @@ public class DepartureService {
     }
 
     /**
-     * Records the CR 616.1 death replacement labelled {@code label} that {@code permanentId}'s controller chose
+     * Records the CR 616.1 death replacement keyed {@code key} that {@code permanentId}'s controller chose
      * from {@code options} for the pending batch. Returns {@code false} when the pending batch did not ask about it.
      */
     public boolean recordReplacementAnswer(GameData gameData, UUID permanentId,
-                                           List<DeathExileReplacement> options, String label) {
+                                           List<DeathExileReplacement> options, String key) {
         DepartureBatch pending = gameData.pendingDepartureBatch;
         if (pending == null || !pending.awaitingAnswerIds().contains(permanentId)) {
             return false;
         }
-        DeathExileReplacement chosen = PermanentRemovalService.chosenOption(options, label);
+        DeathExileReplacement chosen = PermanentRemovalService.chosenOption(options, key);
         Permanent permanent = findOnBattlefield(gameData, permanentId);
         if (permanent != null) {
-            gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(),
-                    ": its controller chooses \"" + chosen.label() + "\" as the replacement effect."));
+            gameLogService.append(gameData, PermanentRemovalService.choiceLogLine(permanent, chosen));
         }
         gameData.pendingDepartureBatch = pending.withReplacementAnswer(permanentId, chosen);
         answeredForRerun(gameData, pending);
@@ -553,7 +553,7 @@ public class DepartureService {
      * and static-bonus assembly per permanent looked at.
      */
     private DepartureBatch gather(GameData gameData, DepartureBatch batch, boolean canAsk) {
-        Map<Departing, Map<String, String>> questions = new LinkedHashMap<>();
+        Map<Departing, Map<String, GameText>> questions = new LinkedHashMap<>();
         DepartureBatch gathered = gameQueryService.withQueryScope(gameData,
                 () -> gatherInScope(gameData, batch, canAsk, questions));
         if (!questions.isEmpty()) {
@@ -565,7 +565,7 @@ public class DepartureService {
     }
 
     private DepartureBatch gatherInScope(GameData gameData, DepartureBatch batch, boolean canAsk,
-                                         Map<Departing, Map<String, String>> questions) {
+                                         Map<Departing, Map<String, GameText>> questions) {
         DepartureBatch gathering = batch;
         List<Departing> destroyed = locate(gameData, gathering,
                 intent -> intent.cause().isDestruction() && !intent.destructionReplacementsApplied())
@@ -576,7 +576,7 @@ public class DepartureService {
                         || isIndestructible(gameData, departing)) {
                     continue;
                 }
-                Map<String, String> options = destructionReplacementOptions(gameData, departing);
+                Map<String, GameText> options = destructionReplacementOptions(gameData, departing);
                 if (options.size() > 1) {
                     questions.put(departing, options);
                     batch = batch.awaitingAnswer(departing.intent().permanentId());
@@ -599,7 +599,7 @@ public class DepartureService {
     }
 
     /** CR 122.1c: shield counters replace only destruction by an effect, not by a state-based action. */
-    private Map<String, String> destructionReplacementOptions(GameData gameData, Departing departing) {
+    private Map<String, GameText> destructionReplacementOptions(GameData gameData, Departing departing) {
         DepartureIntent intent = departing.intent();
         return graveyardService.destructionReplacementOptions(gameData, departing.permanent(),
                 !intent.cantBeRegenerated(), intent.cause() == DepartureCause.DESTROY);

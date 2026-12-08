@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrainTargetPlayersLandManaEffect;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -84,8 +86,9 @@ public class DrainTargetPlayersLandManaEffectHandler implements NormalEffectHand
             if (indices.size() > 1) {
                 interactionHandlerRegistry.begin(gameData, new com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice(
                         playerId, landId, null, new com.github.laxika.magicalvibes.model.ChoiceContext.LandManaDrainAbilityChoice(
-                        entry, playerId, landId, indices, remaining, delayedColorless), options,
-                        "Choose a mana ability of " + FaceDownVisibility.publicName(gameData, land) + "."));
+                        entry, playerId, landId, indices, remaining, delayedColorless), ChoiceOption.plain(options),
+                        GameText.builder().text("Choose a mana ability of ").ref(FaceDownVisibility.ref(gameData, land))
+                                .text(".").build()));
                 return;
             }
             activateLandAbility(gameData, entry, playerId, landId, indices.getFirst(), remaining, delayedColorless);

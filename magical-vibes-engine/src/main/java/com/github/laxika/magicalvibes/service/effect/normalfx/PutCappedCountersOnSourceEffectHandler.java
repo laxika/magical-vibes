@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCappedCountersOnSourceEffect;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -68,8 +70,9 @@ public class PutCappedCountersOnSourceEffectHandler implements NormalEffectHandl
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                     entry.getControllerId(), null, null,
                     new ChoiceContext.CappedCounterAmountChoice(source.getId()),
-                    IntStream.rangeClosed(0, maximum).mapToObj(Integer::toString).toList(),
-                    "Choose how many counters to put on " + FaceDownVisibility.publicName(gameData, source) + "."));
+                    ChoiceOption.plain(IntStream.rangeClosed(0, maximum).mapToObj(Integer::toString).toList()),
+                    GameText.builder().text("Choose how many counters to put on ")
+                            .ref(FaceDownVisibility.ref(gameData, source)).text(".").build()));
             return;
         }
 

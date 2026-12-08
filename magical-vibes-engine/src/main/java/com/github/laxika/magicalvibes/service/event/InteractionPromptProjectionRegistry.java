@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingKnowledgePoolCast;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -184,7 +185,7 @@ public class InteractionPromptProjectionRegistry {
         register(PendingInteraction.CommandZoneCardChoice.class, this::projectCommandZoneCardChoice);
         register(PendingInteraction.RemoveTimeCounterCostChoice.class,
                 this::projectRemoveTimeCounterCostChoice);
-        register(PendingInteraction.ColorChoice.class, this::projectColorChoice);
+        registerForRecipient(PendingInteraction.ColorChoice.class, this::projectColorChoice);
         register(PendingInteraction.RevealedHandChoice.class, this::projectRevealedHandChoice);
         register(PendingInteraction.RevealCardsDiscardChoice.class,
                 this::projectRevealCardsDiscardChoice);
@@ -1201,19 +1202,33 @@ public class InteractionPromptProjectionRegistry {
                 new ArrayList<>(interaction.validCardIds()), cardViews, 1, interaction.prompt());
     }
 
+    /**
+     * The choice as {@code recipientId} reads it: the prompt and each option label rendered for that player, so a
+     * face-down object is named only to a recipient who may look at it (CR 708.5, 708.6). The labels come from
+     * {@link ChoiceOption#labelsFor}, the same rendering {@code GameService} maps the recipient's answer back with;
+     * card names that can't be chosen are left out after rendering, so the labels shown stay those it maps.
+     */
     private InteractionPromptMessage projectColorChoice(
-            GameData gameData, PendingInteraction.ColorChoice interaction) {
-        List<String> options = gameQueryService != null
-                && ChoiceHandlerService.isCardNameChoice(interaction.context())
-                ? interaction.options().stream()
-                        .filter(name -> !gameQueryService.isCardNameUnchoosable(gameData, name))
-                        .toList()
-                : interaction.options();
+            GameData gameData, PendingInteraction.ColorChoice interaction, UUID recipientId) {
+        List<String> keys = interaction.keys();
+        List<String> labels = ChoiceOption.labelsFor(interaction.choices(), recipientId);
+        boolean filterNames = gameQueryService != null && isCardNameChoice(interaction.context());
+        List<String> options = new ArrayList<>();
+        List<String> disabled = new ArrayList<>();
+        for (int i = 0; i < keys.size(); i++) {
+            if (filterNames && gameQueryService.isCardNameUnchoosable(gameData, keys.get(i))) {
+                continue;
+            }
+            options.add(labels.get(i));
+            if (interaction.disabledOptions().contains(keys.get(i))) {
+                disabled.add(labels.get(i));
+            }
+        }
         return InteractionPromptMessage.listPick(
                 options,
-                interaction.prompt(),
+                interaction.prompt().renderFor(recipientId),
                 isCardNameChoice(interaction.context()),
-                interaction.disabledOptions());
+                disabled);
     }
 
     private InteractionPromptMessage projectRevealedHandChoice(

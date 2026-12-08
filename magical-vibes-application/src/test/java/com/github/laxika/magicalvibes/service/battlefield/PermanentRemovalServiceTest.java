@@ -929,7 +929,7 @@ class PermanentRemovalServiceTest {
             Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
             when(gameQueryService.hasKeyword(gd, bears, Keyword.INDESTRUCTIBLE)).thenReturn(false);
             when(graveyardService.destructionReplacementOptions(gd, bears, true, true))
-                    .thenReturn(java.util.Map.of("Regenerate without an additional effect", "PLAIN"));
+                    .thenReturn(java.util.Map.of("PLAIN", com.github.laxika.magicalvibes.model.text.GameText.plain("Regenerate without an additional effect")));
             when(graveyardService.tryReplaceDestruction(gd, bears, true)).thenReturn(true);
 
             boolean result = prs.tryDestroyPermanent(gd, bears);

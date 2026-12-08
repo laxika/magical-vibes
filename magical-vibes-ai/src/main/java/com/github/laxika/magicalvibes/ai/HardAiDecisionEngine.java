@@ -3474,17 +3474,17 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         }
 
         if (colorChoice.context() instanceof ChoiceContext.SubtypeChoice) {
-            if (colorChoice.options().isEmpty()) {
+            if (colorChoice.keys().isEmpty()) {
                 return;
             }
             String bestSubtype = findMostCommonCreatureType(gameData);
-            if (!colorChoice.options().contains(bestSubtype)) {
-                bestSubtype = colorChoice.options().getFirst();
+            if (!colorChoice.keys().contains(bestSubtype)) {
+                bestSubtype = colorChoice.keys().getFirst();
             }
             log.info("AI (Hard): Choosing creature type {} in game {}", bestSubtype, gameId);
             final String subtype = bestSubtype;
             send(() -> gameActions.answerInteraction(
-                    new InteractionAnswer.ListChoiceMade(subtype)));
+                    new InteractionAnswer.ListOptionChosen(subtype)));
             return;
         }
 
@@ -3495,7 +3495,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             log.info("AI (Hard): Choosing basic land type {} in game {}", bestLandType, gameId);
             final String landType = bestLandType;
             send(() -> gameActions.answerInteraction(
-                    new InteractionAnswer.ListChoiceMade(landType)));
+                    new InteractionAnswer.ListOptionChosen(landType)));
             return;
         }
 

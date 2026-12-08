@@ -68,7 +68,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
 
         if (context instanceof ChoiceContext.GraveyardArrangement) {
             // The AI keeps the order the engine put the cards in.
-            String chosen = interaction.options().getFirst();
+            String chosen = interaction.keys().getFirst();
             log.info("AI: Putting \"{}\" into its graveyard next in game {}", chosen, gameId);
             answerWith(ctx, interaction, chosen);
             return;
@@ -82,7 +82,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
         }
 
         if (context instanceof ChoiceContext.ReplacementEffectOrder order) {
-            String chosen = ReplacementOrderChoice.choose(order, interaction.options());
+            String chosen = ReplacementOrderChoice.choose(order, interaction.keys());
             log.info("AI: Applying replacement effect \"{}\" next in game {}", chosen, gameId);
             answerWith(ctx, interaction, chosen);
             return;
@@ -90,7 +90,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
 
         if (context instanceof ChoiceContext.DeathExileReplacementChoice) {
             // Options keeping the card come first, then the plain exile that gives no rider to anyone.
-            String chosen = interaction.options().getFirst();
+            String chosen = interaction.keys().getFirst();
             log.info("AI: Choosing death replacement \"{}\" in game {}", chosen, gameId);
             answerWith(ctx, interaction, chosen);
             return;
@@ -98,7 +98,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
 
         if (context instanceof ChoiceContext.GraveyardExileReplacementChoice) {
             // The plain exile, which gives no rider to anyone, comes first.
-            String chosen = interaction.options().getFirst();
+            String chosen = interaction.keys().getFirst();
             log.info("AI: Choosing graveyard exile replacement \"{}\" in game {}", chosen, gameId);
             answerWith(ctx, interaction, chosen);
             return;
@@ -106,7 +106,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
 
         if (context instanceof ChoiceContext.SplitFreeCastMoreTargetsChoice) {
             // Optional extra targets of a free split half: cast with the targets already chosen.
-            String done = interaction.options().getLast();
+            String done = interaction.keys().getLast();
             log.info("AI: Choosing \"{}\" for optional split-half targets in game {}", done, gameId);
             answerWith(ctx, interaction, done);
             return;
@@ -117,7 +117,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
                 || context instanceof ChoiceContext.LibraryCastModeChoice
                 || context instanceof ChoiceContext.SplitFreeCastHalfChoice) {
             // Modal abilities and free-cast modal spells take the first option.
-            String chosenMode = interaction.options().getFirst();
+            String chosenMode = interaction.keys().getFirst();
             log.info("AI: Choosing modal option \"{}\" in game {}", chosenMode, gameId);
             answerWith(ctx, interaction, chosenMode);
             return;
@@ -125,10 +125,10 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
 
         if (context instanceof ChoiceContext.ExileFreeCastModeChoice modeChoice) {
             String chosenMode = modeChoice.chosenModeIndices().size() >= modeChoice.effect().choicesRequired()
-                    && interaction.options().contains(
+                    && interaction.keys().contains(
                     com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.FINISH_MODE_SELECTION)
                     ? com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.FINISH_MODE_SELECTION
-                    : interaction.options().getFirst();
+                    : interaction.keys().getFirst();
             log.info("AI: Choosing exile free-cast modal option \"{}\" in game {}", chosenMode, gameId);
             answerWith(ctx, interaction, chosenMode);
             return;
@@ -141,7 +141,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             String chosenName = opponentField.stream()
                     .filter(p -> !p.getCard().getActivatedAbilities(Zone.BATTLEFIELD).isEmpty())
                     .map(p -> p.getCard().getName())
-                    .filter(interaction.options()::contains)
+                    .filter(interaction.keys()::contains)
                     .findFirst()
                     .orElseGet(() -> knownName(ctx, interaction, opponentId));
             log.info("AI: Choosing card name \"{}\" in game {}", chosenName, gameId);
@@ -160,7 +160,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
         if (context instanceof ChoiceContext.EachPlayerCardNameRevealChoice
                 || context instanceof ChoiceContext.TargetPlayerNameCardRevealTopChoice) {
             // For the reveal-top-card game: the name our library holds most of, its order being unknown to us.
-            String chosenName = mostHeldName(ctx, interaction.options(),
+            String chosenName = mostHeldName(ctx, interaction.keys(),
                     gameData.playerDecks.getOrDefault(aiPlayerId, List.of()))
                     .orElseGet(() -> choosableName(ctx, interaction).orElse("Island"));
             log.info("AI: Choosing card name \"{}\" for reveal in game {}", chosenName, gameId);
@@ -179,7 +179,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
         }
 
         if (context instanceof ChoiceContext.SubtypeChoice) {
-            List<String> options = interaction.options();
+            List<String> options = interaction.keys();
             if (options.isEmpty()) {
                 return;
             }
@@ -190,7 +190,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
         }
 
         if (context instanceof ChoiceContext.SpellCreatureTypeChoice) {
-            List<String> options = interaction.options();
+            List<String> options = interaction.keys();
             if (options.isEmpty()) {
                 return;
             }
@@ -203,7 +203,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
         if (context instanceof ChoiceContext.NumberChoice) {
             // Options are the numbers in range as strings; pick the middle option — a balanced pick
             // for Shapeshifter-style "power = N, toughness = max − N" cards (avoids a 0-toughness body).
-            List<String> options = interaction.options();
+            List<String> options = interaction.keys();
             String chosenNumber = options.isEmpty() ? "0" : options.get(options.size() / 2);
             log.info("AI: Choosing number {} in game {}", chosenNumber, gameId);
             answerWith(ctx, interaction, chosenNumber);
@@ -228,7 +228,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
                     && aiPlayerId.equals(ctx.gameQueryService()
                     .findPermanentController(gameData, slot.fromPermanentId()))
                     == helpsItsHolder(slot.counterType());
-            List<String> options = interaction.options();
+            List<String> options = interaction.keys();
             String chosenNumber = options.isEmpty() ? "0"
                     : givesAway || keepsCounters ? options.getFirst() : options.get(options.size() - 1);
             log.info("AI: Choosing {} counters to {} in game {}", chosenNumber,
@@ -240,7 +240,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
         if (context instanceof ChoiceContext.RemoveCountersForManaChoice) {
             // Storage land mana ability: options are 0..N storage counters. Remove them all for the
             // most mana (the AI only activates the ability when it wants the mana).
-            List<String> options = interaction.options();
+            List<String> options = interaction.keys();
             String chosenNumber = options.isEmpty() ? "0" : options.get(options.size() - 1);
             log.info("AI: Removing {} counters for mana in game {}", chosenNumber, gameId);
             answerWith(ctx, interaction, chosenNumber);
@@ -271,7 +271,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
         if (context instanceof ChoiceContext.SnowLandwalkGrantChoice) {
             // Snow landwalk only turns on if an opponent controls a snow land of the chosen type,
             // so pick a type they actually have; otherwise the grant is worthless either way.
-            String chosenType = findOpponentSnowLandType(gameData, ctx.gameQueryService(), aiPlayerId, interaction.options());
+            String chosenType = findOpponentSnowLandType(gameData, ctx.gameQueryService(), aiPlayerId, interaction.keys());
             log.info("AI: Choosing land type {} for snow landwalk in game {}", chosenType, gameId);
             answerWith(ctx, interaction, chosenType);
             return;
@@ -280,7 +280,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
         if (context instanceof ChoiceContext.LandsOfTypeBecomeBasicTypeChoice landTypeCtx) {
             // First pick: a land type currently on the board (prefer opponent's); second: Island.
             String chosenType = landTypeCtx.fromType() == null
-                    ? findCommonLandTypeOnBoard(gameData, interaction.options())
+                    ? findCommonLandTypeOnBoard(gameData, interaction.keys())
                     : "ISLAND";
             log.info("AI: Choosing {} for lands-of-type become in game {}", chosenType, gameId);
             answerWith(ctx, interaction, chosenType);
@@ -294,7 +294,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
                     .filter(c -> c.hasType(CardType.CREATURE))
                     .max(java.util.Comparator.comparingInt((Card ranked) -> gameData.manaValueOf(ranked)))
                     .map(Card::getName)
-                    .filter(interaction.options()::contains)
+                    .filter(interaction.keys()::contains)
                     .orElseGet(() -> knownName(ctx, interaction, aiPlayerId));
             log.info("AI: Choosing card name \"{}\" for Sphinx Ambassador in game {}", chosenName, gameId);
             answerWith(ctx, interaction, chosenName);
@@ -396,7 +396,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             // Torment of Hailfire: lose life while comfortably ahead, otherwise preserve life by
             // pitching a card (then a permanent). The "lose life" option is the one that is neither
             // the sacrifice nor the discard label.
-            List<String> options = interaction.options();
+            List<String> options = interaction.keys();
             String loseLife = options.stream()
                     .filter(o -> !o.equals(ChoiceContext.TormentPenaltyChoice.SACRIFICE)
                             && !o.equals(ChoiceContext.TormentPenaltyChoice.DISCARD))
@@ -419,7 +419,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
 
         if (context instanceof ChoiceContext.ForbiddenRitualPenaltyChoice) {
             // Same victim heuristics as Torment of Hailfire (any permanent, not only nonland).
-            List<String> options = interaction.options();
+            List<String> options = interaction.keys();
             String loseLife = options.stream()
                     .filter(o -> !o.equals(ChoiceContext.ForbiddenRitualPenaltyChoice.SACRIFICE)
                             && !o.equals(ChoiceContext.ForbiddenRitualPenaltyChoice.DISCARD))
@@ -442,7 +442,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
 
         if (context instanceof ChoiceContext.WintersChillPaymentChoice) {
             // Save own attackers: prefer pay {2}, then {1}, then nothing.
-            List<String> options = interaction.options();
+            List<String> options = interaction.keys();
             String chosen;
             if (options.contains(ChoiceContext.WintersChillPaymentChoice.PAY_TWO)) {
                 chosen = ChoiceContext.WintersChillPaymentChoice.PAY_TWO;
@@ -492,9 +492,9 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
         }
 
         String bestColorName = bestColor.name();
-        String chosen = interaction.options().isEmpty() || interaction.options().contains(bestColorName)
+        String chosen = interaction.keys().isEmpty() || interaction.keys().contains(bestColorName)
                 ? bestColorName
-                : interaction.options().getFirst();
+                : interaction.keys().getFirst();
 
         log.info("AI: Choosing list option {} in game {}", chosen, gameId);
         answerWith(ctx, interaction, chosen);
@@ -568,15 +568,15 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             log.info("AI: The name \"{}\" can't be chosen; choosing \"{}\" instead in game {}",
                     choice, answer, ctx.gameId());
         }
-        ctx.gameActions().answerInteraction(new InteractionAnswer.ListChoiceMade(answer));
+        ctx.gameActions().answerInteraction(new InteractionAnswer.ListOptionChosen(answer));
     }
 
     private static Optional<String> choosableName(AiInteractionContext ctx,
                                                   PendingInteraction.ColorChoice interaction) {
         GameData gameData = ctx.gameData();
         Stream<String> candidates;
-        if (!interaction.options().isEmpty()) {
-            candidates = interaction.options().stream();
+        if (!interaction.keys().isEmpty()) {
+            candidates = interaction.keys().stream();
         } else {
             Stream<Card> visibleCards = Stream.concat(
                     Stream.concat(
@@ -672,7 +672,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
     private static String firstKnownName(AiInteractionContext ctx, PendingInteraction.ColorChoice interaction,
                                          List<List<Card>> pools) {
         for (List<Card> pool : pools) {
-            Optional<String> name = mostHeldName(ctx, interaction.options(), pool);
+            Optional<String> name = mostHeldName(ctx, interaction.keys(), pool);
             if (name.isPresent()) {
                 return name.get();
             }

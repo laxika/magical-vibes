@@ -42,7 +42,7 @@ class PetrifiedHamletTest extends BaseCardTest {
         assertThat(choice).isNotNull();
         assertThat(choice.options()).contains("Forest");
         assertThat(choice.options()).doesNotContain("Aberrant Manawurm");
-        assertThat(choice.prompt()).isEqualTo("Choose a land card name.");
+        assertThat(choice.prompt().renderPublic()).isEqualTo("Choose a land card name.");
         harness.assertOnBattlefield(player1, "Petrified Hamlet");
         harness.handleListChoice(player1, "Forest");
         assertThat(findPermanent(player1, "Petrified Hamlet").getChosenName()).isEqualTo("Forest");
