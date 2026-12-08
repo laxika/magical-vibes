@@ -148,7 +148,8 @@ class PlayerInputServiceTest {
 
     private InteractionPromptMessage projectedPrompt() {
         return (InteractionPromptMessage) promptProjections
-                .project(gd, gd.interaction.activeInteraction())
+                .project(gd, gd.interaction.activeInteraction(),
+                        gd.interaction.activeInteraction().decidingPlayerId())
                 .orElseThrow();
     }
 

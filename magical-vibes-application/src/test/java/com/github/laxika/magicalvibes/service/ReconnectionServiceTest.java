@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
@@ -210,7 +211,7 @@ class ReconnectionServiceTest {
                                         id,
                                         0,
                                         UUID.randomUUID(),
-                                        "Attacker",
+                                        GameText.plain("Attacker"),
                                         1,
                                         List.of(),
                                         false,

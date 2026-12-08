@@ -4878,24 +4878,34 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * may assign its combat damage as though it weren't blocked (Thorn Elemental, Gurzigost): the
      * answer must either put all of the damage on the player or planeswalker it's attacking, or
      * divide it among its blockers only — never both.
+     *
+     * <p>{@code attacker} names the creature whose damage is assigned and each target names itself as
+     * {@link com.github.laxika.magicalvibes.model.text.GameText}, built as the assignment begins, so the prompt names a
+     * face-down creature only to a recipient who may look at it (CR 708.5, 708.6).
      */
     record CombatDamageAssignment(UUID playerId, int attackerIndex, UUID attackerPermanentId,
-                                  String attackerName, int totalDamage,
+                                  com.github.laxika.magicalvibes.model.text.GameText attacker, int totalDamage,
                                   java.util.List<CombatDamageTarget> validTargets,
                                   boolean isTrample, boolean isDeathtouch, boolean singleRecipient,
                                   boolean asThoughUnblockedAlternative)
             implements PendingInteraction {
 
         public CombatDamageAssignment {
+            java.util.Objects.requireNonNull(attacker);
             validTargets = java.util.List.copyOf(validTargets);
         }
 
         public CombatDamageAssignment(UUID playerId, int attackerIndex, UUID attackerPermanentId,
-                                      String attackerName, int totalDamage,
+                                      com.github.laxika.magicalvibes.model.text.GameText attacker, int totalDamage,
                                       java.util.List<CombatDamageTarget> validTargets,
                                       boolean isTrample, boolean isDeathtouch, boolean singleRecipient) {
-            this(playerId, attackerIndex, attackerPermanentId, attackerName, totalDamage, validTargets,
+            this(playerId, attackerIndex, attackerPermanentId, attacker, totalDamage, validTargets,
                     isTrample, isDeathtouch, singleRecipient, false);
+        }
+
+        /** The creature's name as every player may read it: a face-down one by its public label. */
+        public String attackerName() {
+            return attacker.renderPublic();
         }
 
         @Override

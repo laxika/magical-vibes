@@ -188,7 +188,7 @@ class PendingInteractionContractTest {
                 UUID.randomUUID(), "projection-contract", UUID.randomUUID(), "Player");
 
         assertThatThrownBy(() -> projections.project(
-                gameData, new PendingKarnRestart(List.of(), UUID.randomUUID())))
+                gameData, new PendingKarnRestart(List.of(), UUID.randomUUID()), null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("No interaction prompt projection registered");
     }

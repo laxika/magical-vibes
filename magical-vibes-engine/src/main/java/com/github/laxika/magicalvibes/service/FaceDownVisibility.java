@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileTopCardsToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryForCardsToExileFaceDownPileEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.event.VisualCueService;
 
 import java.util.ArrayList;
@@ -26,11 +27,18 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /**
  * The one rule for whether a spell or ability on the stack, or a permanent, gives away a face-down card (CR 708.2,
  * 708.5): the stack views, the name prompts, the game log and every text that names such an object ask it.
+ *
+ * <p>It is also the only factory of {@link GameText.ObjectRef}, the reference a {@link GameText} names an object by:
+ * {@link #ref(GameData, Permanent)}, {@link #ref(GameData, StackEntry)}, {@link #ref(GameData, Card)},
+ * {@link #exiledRef(GameData, UUID)} and {@link #descriptionRef(GameData, StackEntry)} work out who may look at the
+ * object as the text is built, over every seat, with the same rules as {@link #maySee}, {@link #maySeeOnStack} and
+ * {@link #exileViewers(GameData, UUID)}. Make the reference while the object still exists (CR 400.7).
  */
 public final class FaceDownVisibility {
 
@@ -232,6 +240,99 @@ public final class FaceDownVisibility {
         }
         Permanent snapshot = entry.getSourcePermanentSnapshot();
         return snapshot != null && snapshot.isFaceDown() ? snapshot : null;
+    }
+
+    /**
+     * A reference to {@code permanent}: its card's name to each player who may look at it ({@link #maySee}: its
+     * controller and that player's controller, CR 708.5, 724.4), else {@link #publicName(GameData, Permanent)}. Every
+     * player may look at a face-up permanent.
+     */
+    public static GameText.ObjectRef ref(GameData gameData, Permanent permanent) {
+        Card card = permanent.getCard();
+        if (!permanent.isFaceDown()) {
+            return GameText.ObjectRef.visible(card);
+        }
+        return new GameText.ObjectRef(card, publicName(gameData, permanent),
+                viewers(gameData, viewerId -> maySee(gameData, permanent, viewerId)));
+    }
+
+    /**
+     * A reference to {@code entry}'s card: its name to each player who may see it on the stack
+     * ({@link #maySeeOnStack}), else "a face-down spell" or "a face-down card". Every player may look at a card the
+     * stack names. For an entry with a card; {@link #descriptionRef} also takes one without.
+     */
+    public static GameText.ObjectRef ref(GameData gameData, StackEntry entry) {
+        Card card = entry.getCard();
+        if (maySeeOnStack(gameData, entry, null)) {
+            return GameText.ObjectRef.visible(card);
+        }
+        return new GameText.ObjectRef(card, nameShownTo(gameData, entry, null), stackViewers(gameData, entry));
+    }
+
+    /**
+     * A reference to {@code card}, which may be a spell or a permanent: as {@link #ref(GameData, StackEntry)} while it
+     * is a face-down spell, as {@link #ref(GameData, Permanent)} while it is a face-down permanent, else a card every
+     * player may look at. A spell decides over a permanent, as in {@link #publicName(GameData, Card)}.
+     */
+    public static GameText.ObjectRef ref(GameData gameData, Card card) {
+        for (StackEntry entry : gameData.stack) {
+            if (!isAbility(entry) && entry.getCard() != null && card.getId().equals(entry.getCard().getId())) {
+                return entry.isCastFaceDown() ? ref(gameData, entry) : GameText.ObjectRef.visible(card);
+            }
+        }
+        Permanent permanent = findFaceDownPermanent(gameData, card.getId());
+        return permanent == null ? GameText.ObjectRef.visible(card) : ref(gameData, permanent);
+    }
+
+    /**
+     * A reference to the exiled card {@code cardId}: while it is exiled face down, its name only to
+     * {@link #exileViewers(GameData, UUID)} (CR 406.3) and "a face-down card" to everyone else; else a card every
+     * player may look at. Every reference to a card exiled face down is made here, so the name rules stay with the id
+     * rules of {@link #exiledCardIdShownTo}.
+     *
+     * @throws IllegalArgumentException when {@code cardId} isn't in exile
+     */
+    public static GameText.ObjectRef exiledRef(GameData gameData, UUID cardId) {
+        ExiledCardEntry exiled = gameData.findExiledCard(cardId);
+        if (exiled == null) {
+            throw new IllegalArgumentException("Card " + cardId + " is not in exile");
+        }
+        if (!exiled.faceDown()) {
+            return GameText.ObjectRef.visible(exiled.card());
+        }
+        return new GameText.ObjectRef(exiled.card(), FACE_DOWN_CARD, exileViewers(gameData, cardId));
+    }
+
+    /**
+     * A reference read as {@code entry}'s description by each player who may see its card on the stack
+     * ({@link #maySeeOnStack}), else as "a face-down spell" or "an ability of a face-down card": the reference
+     * {@link #descriptionShownTo} renders.
+     */
+    public static GameText.ObjectRef descriptionRef(GameData gameData, StackEntry entry) {
+        Card card = entry.getCard();
+        String description = entry.getDescription();
+        if (maySeeOnStack(gameData, entry, null)) {
+            return new GameText.ObjectRef(card, description, description, GameText.ALL);
+        }
+        return new GameText.ObjectRef(card, description, descriptionShownTo(gameData, entry, null),
+                stackViewers(gameData, entry));
+    }
+
+    private static Set<UUID> stackViewers(GameData gameData, StackEntry entry) {
+        return viewers(gameData, viewerId -> maySeeOnStack(gameData, entry, viewerId));
+    }
+
+    /** The seated players for whom {@code maySee} holds, which takes in a player's controller (CR 724.4). */
+    private static Set<UUID> viewers(GameData gameData, Predicate<UUID> maySee) {
+        Set<UUID> viewers = new LinkedHashSet<>();
+        synchronized (gameData.orderedPlayerIds) {
+            for (UUID playerId : gameData.orderedPlayerIds) {
+                if (maySee.test(playerId)) {
+                    viewers.add(playerId);
+                }
+            }
+        }
+        return viewers;
     }
 
     /** The name of {@code entry}'s card as {@code viewerId}, or everybody when null, may be told it. */

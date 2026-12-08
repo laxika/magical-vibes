@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.CombatDamageTarget;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -54,9 +55,9 @@ class CombatDamageAssignmentInteractionHandlerTest {
 
     private PendingInteraction.CombatDamageAssignment assignment(UUID attackerId, UUID blockerId) {
         return new PendingInteraction.CombatDamageAssignment(
-                PLAYER1_ID, 2, attackerId, "Craw Wurm", 6,
-                List.of(new CombatDamageTarget(blockerId, "Grizzly Bears", 2, 0, false),
-                        new CombatDamageTarget(PLAYER2_ID, "Player2", 0, 0, true)),
+                PLAYER1_ID, 2, attackerId, GameText.plain("Craw Wurm"), 6,
+                List.of(new CombatDamageTarget(blockerId, GameText.plain("Grizzly Bears"), 2, 0, false),
+                        new CombatDamageTarget(PLAYER2_ID, GameText.plain("Player2"), 0, 0, true)),
                 true, false, false);
     }
 

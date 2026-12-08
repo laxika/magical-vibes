@@ -48,6 +48,7 @@ import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.DamagePortion;
 import com.github.laxika.magicalvibes.service.effect.replacement.damage.RedirectedDamageRules;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSameNameAsSourcePredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.DamagePreventionService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -3163,8 +3164,7 @@ public class CombatDamageService {
             Permanent blk = defBf.get(blkIdx);
             int lethalDamageThreshold = gameQueryService.getLethalDamageThreshold(gameData, blk);
             int damageTaken = p1.defDamageTaken.getOrDefault(blkIdx, 0);
-            domainTargets.add(new CombatDamageTarget(
-                    blk.getId(), FaceDownVisibility.publicName(gameData, blk), lethalDamageThreshold, damageTaken, false));
+            domainTargets.add(new CombatDamageTarget(blk.getId(), nameOf(gameData, blk), lethalDamageThreshold, damageTaken, false));
             domainTargetIds.add(blk.getId());
         }
 
@@ -3180,7 +3180,7 @@ public class CombatDamageService {
         if (unblockedRedirect) {
             for (Permanent def : defBf) {
                 if (gameQueryService.isCreature(gameData, def) && domainTargetIds.add(def.getId())) {
-                    domainTargets.add(new CombatDamageTarget(def.getId(), FaceDownVisibility.publicName(gameData, def),
+                    domainTargets.add(new CombatDamageTarget(def.getId(), nameOf(gameData, def),
                             gameQueryService.getLethalDamageThreshold(gameData, def), def.getMarkedDamage(), false));
                 }
             }
@@ -3189,15 +3189,14 @@ public class CombatDamageService {
             for (int defIdx = 0; defIdx < defBf.size(); defIdx++) {
                 Permanent def = defBf.get(defIdx);
                 if (gameQueryService.isCreature(gameData, def) && domainTargetIds.add(def.getId())) {
-                    domainTargets.add(new CombatDamageTarget(
-                            def.getId(), FaceDownVisibility.publicName(gameData, def),
+                    domainTargets.add(new CombatDamageTarget(def.getId(), nameOf(gameData, def),
                             gameQueryService.getLethalDamageThreshold(gameData, def),
                             def.getMarkedDamage() + p1.defDamageTaken.getOrDefault(defIdx, 0), false));
                 }
             }
             if (domainTargetIds.add(defenderId)) {
                 domainTargets.add(new CombatDamageTarget(
-                        defenderId, gameData.playerIdToName.get(defenderId), 0, 0, true));
+                        defenderId, playerName(gameData, defenderId), 0, 0, true));
             }
         }
         UUID overflowTarget = atk.getAttackTarget() != null ? atk.getAttackTarget() : defenderId;
@@ -3208,16 +3207,14 @@ public class CombatDamageService {
                 && (unblocked || Objects.equals(overflowTarget, defenderId)));
         if (addOverflow) {
             if (gameData.playerIds.contains(overflowTarget)) {
-                String defenderName = gameData.playerIdToName.get(overflowTarget);
                 if (domainTargetIds.add(overflowTarget)) {
                     domainTargets.add(new CombatDamageTarget(
-                            overflowTarget, defenderName, 0, 0, true));
+                            overflowTarget, playerName(gameData, overflowTarget), 0, 0, true));
                 }
             } else {
                 Permanent pw = gameQueryService.findPermanentById(gameData, overflowTarget);
                 if (pw != null && domainTargetIds.add(overflowTarget)) {
-                    domainTargets.add(new CombatDamageTarget(
-                            overflowTarget, FaceDownVisibility.publicName(gameData, pw), 0, 0, true));
+                    domainTargets.add(new CombatDamageTarget(overflowTarget, nameOf(gameData, pw), 0, 0, true));
                 }
             }
         }
@@ -3242,7 +3239,7 @@ public class CombatDamageService {
                 && !assignsAmongDefendingPlayerAndCreatures
                 && !isTrample;
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.CombatDamageAssignment(
-                assigningPlayer, atkIdx, atk.getId(), FaceDownVisibility.publicName(gameData, atk), totalDamage,
+                assigningPlayer, atkIdx, atk.getId(), nameOf(gameData, atk), totalDamage,
                 domainTargets, isTrample, isDeathtouch,
                 unblockedRedirect && !assignsAmongDefendingPlayerAndCreatures,
                 asThoughUnblockedAlternative));
@@ -3266,23 +3263,22 @@ public class CombatDamageService {
             if (p1.deadAttackerIndices.contains(atkIdx)) continue;
             if (!bEntry.getValue().contains(blkIdx)) continue;
             Permanent atk = atkBf.get(atkIdx);
-            domainTargets.add(new CombatDamageTarget(
-                    atk.getId(), FaceDownVisibility.publicName(gameData, atk),
+            domainTargets.add(new CombatDamageTarget(atk.getId(), nameOf(gameData, atk),
                     gameQueryService.getLethalDamageThreshold(gameData, atk),
                     atk.getMarkedDamage() + p1.atkDamageTaken.getOrDefault(atkIdx, 0), false));
         }
 
         if (assignsCombatDamageAmongDefendingPlayerAndCreatures(gameData, blk)) {
-            domainTargets.add(new CombatDamageTarget(defenderId, gameData.playerIdToName.get(defenderId), 0, 0, true));
+            domainTargets.add(new CombatDamageTarget(defenderId, playerName(gameData, defenderId), 0, 0, true));
             for (Permanent permanent : defBf) {
                 if (gameQueryService.isCreature(gameData, permanent)) {
-                    domainTargets.add(new CombatDamageTarget(permanent.getId(), FaceDownVisibility.publicName(gameData, permanent),
+                    domainTargets.add(new CombatDamageTarget(permanent.getId(), nameOf(gameData, permanent),
                             gameQueryService.getLethalDamageThreshold(gameData, permanent), permanent.getMarkedDamage(), false));
                 }
             }
         }
         if (gameQueryService.hasKeyword(gameData, blk, Keyword.TANTRUM)) {
-            domainTargets.add(new CombatDamageTarget(activeId, gameData.playerIdToName.get(activeId), 0, 0, true));
+            domainTargets.add(new CombatDamageTarget(activeId, playerName(gameData, activeId), 0, 0, true));
         }
 
         int totalDamage = gameQueryService.getEffectiveCombatDamage(gameData, blk);
@@ -3290,13 +3286,22 @@ public class CombatDamageService {
 
         log.info("Game {} - Requesting blocker damage division for [{}]: {} (damage={}, attackers={})",
                 gameData.id, blkIdx, blk.getCard().getName(), totalDamage,
-                domainTargets.stream().map(CombatDamageTarget::name).toList());
+                domainTargets.stream().map(target -> target.name().renderPublic()).toList());
 
         // CR 702.22k — route the prompt to the active player when the blocker is blocking a
         // creature with banding.
         UUID assigningPlayer = blockerDamageAssigner(gameData, blkIdx, p1, atkBf, activeId, defenderId);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.CombatDamageAssignment(
-                assigningPlayer, blkIdx, blk.getId(), FaceDownVisibility.publicName(gameData, blk), totalDamage,
+                assigningPlayer, blkIdx, blk.getId(), nameOf(gameData, blk), totalDamage,
                 domainTargets, false, isDeathtouch, false));
+    }
+
+    /** {@code permanent} named in an assignment prompt: a face-down one only to a player who may look at it. */
+    private static GameText nameOf(GameData gameData, Permanent permanent) {
+        return GameText.of(FaceDownVisibility.ref(gameData, permanent));
+    }
+
+    private static GameText playerName(GameData gameData, UUID playerId) {
+        return GameText.plain(gameData.playerIdToName.getOrDefault(playerId, ""));
     }
 }

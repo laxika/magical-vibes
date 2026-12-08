@@ -56,7 +56,7 @@ public class ReconnectionService {
                     || gameData.interaction.activeDecisionId() == null) {
                 return null;
             }
-            return interactionPromptProjectionRegistry.project(gameData, active)
+            return interactionPromptProjectionRegistry.project(gameData, active, recipientId)
                     .map(message -> new Replay(recipientId, message))
                     .orElse(null);
         }

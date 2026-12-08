@@ -182,9 +182,10 @@ public class GameEventProjectionSubscriber implements GameEventSubscriber {
             return;
         }
         PendingInteraction active = gameData.interaction.activeInteraction();
-        var prompt = interactionPromptProjectionRegistry.project(gameData, active);
-        if (prompt.isPresent()) {
-            transport.sendToPlayers(authorizedRecipients, prompt.get());
+        // Each recipient is sent the prompt rendered for them, naming only what they may look at (CR 708.5, 724.4).
+        for (UUID recipientId : authorizedRecipients) {
+            interactionPromptProjectionRegistry.project(gameData, active, recipientId)
+                    .ifPresent(prompt -> transport.sendToPlayer(recipientId, prompt));
         }
     }
 

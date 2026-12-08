@@ -55,6 +55,7 @@ import com.github.laxika.magicalvibes.service.DraftRegistry;
 import com.github.laxika.magicalvibes.webservice.DraftService;
 import com.github.laxika.magicalvibes.webservice.CardBrowserService;
 import com.github.laxika.magicalvibes.webservice.DeckService;
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameResyncProjectionService;
 import com.github.laxika.magicalvibes.service.GameService;
@@ -323,7 +324,7 @@ public class GameMessageHandler implements MessageHandler {
             // Broadcast GAME_UPDATED to lobby users
             broadcastToLobby(MessageType.GAME_UPDATED, lobbyGame);
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -344,7 +345,7 @@ public class GameMessageHandler implements MessageHandler {
         try {
             gameService.activatePlanarAbility(gameData, player, request.sourceId(), request.abilityIndex(), request.xValue(), request.targetId(), request.targetZone());
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -365,7 +366,7 @@ public class GameMessageHandler implements MessageHandler {
         try {
             gameService.rollPlanarDie(gameData, player);
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -386,7 +387,7 @@ public class GameMessageHandler implements MessageHandler {
         try {
             gameService.passPriority(gameData, player);
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -407,7 +408,7 @@ public class GameMessageHandler implements MessageHandler {
         try {
             gameService.keepHand(gameData, player);
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -428,7 +429,7 @@ public class GameMessageHandler implements MessageHandler {
         try {
             gameService.mulligan(gameData, player);
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -449,7 +450,7 @@ public class GameMessageHandler implements MessageHandler {
         try {
             gameService.bottomCards(gameData, player, request.cardIndices());
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -470,7 +471,7 @@ public class GameMessageHandler implements MessageHandler {
         try {
             playCardRequestDispatchService.dispatch(gameData, player, request);
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -491,7 +492,7 @@ public class GameMessageHandler implements MessageHandler {
         try {
             gameService.revertManaActivations(gameData, player);
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -512,7 +513,7 @@ public class GameMessageHandler implements MessageHandler {
         try {
             gameService.tapPermanent(gameData, player, request.permanentIndex(), request.paymentIntent());
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -533,7 +534,7 @@ public class GameMessageHandler implements MessageHandler {
         try {
             gameService.activateAbility(gameData, player, request.permanentIndex(), request.sourcePermanentId(), request.abilityIndex(), request.xValue(), request.targetId(), request.targetZone(), request.targetIds(), request.damageAssignments(), request.paymentIntent());
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -555,7 +556,7 @@ public class GameMessageHandler implements MessageHandler {
             gameService.activateExiledAbility(gameData, player, request.exiledCardId(), request.abilityIndex(),
                     request.xValue(), request.targetId());
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -576,7 +577,7 @@ public class GameMessageHandler implements MessageHandler {
         try {
             gameService.revealSecretMission(gameData, player, request.cardId());
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -598,7 +599,7 @@ public class GameMessageHandler implements MessageHandler {
             gameService.activateGraveyardAbility(gameData, player, request.graveyardCardIndex(), request.abilityIndex(),
                     request.xValue(), request.targetId(), request.graveyardCardIds());
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -627,7 +628,7 @@ public class GameMessageHandler implements MessageHandler {
                 gameService.activateHandAbility(gameData, player, request.handCardIndex(), request.abilityIndex(), request.targetId(), request.xValue());
             }
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -648,7 +649,7 @@ public class GameMessageHandler implements MessageHandler {
         try {
             gameService.setAutoStops(gameData, player, request.stops());
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -676,7 +677,7 @@ public class GameMessageHandler implements MessageHandler {
             }
             gameService.declareAttackers(gameData, player, request.attackerIndices(), attackTargets, request.bands());
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -697,7 +698,7 @@ public class GameMessageHandler implements MessageHandler {
         try {
             gameService.declareBlockers(gameData, player, request.blockerAssignments());
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -723,7 +724,7 @@ public class GameMessageHandler implements MessageHandler {
         try {
             gameService.handleInteractionAnswer(gameData, player, toAnswer(request));
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -778,7 +779,7 @@ public class GameMessageHandler implements MessageHandler {
 
             // If draft is full (1 human + 7 AI), the first pack is already sent in startDraft()
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -799,7 +800,7 @@ public class GameMessageHandler implements MessageHandler {
         try {
             draftService.handlePick(draftData, player.getId(), request.cardIndex());
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -820,7 +821,7 @@ public class GameMessageHandler implements MessageHandler {
         try {
             draftService.submitDeck(draftData, player.getId(), request.cardIndices(), request.basicLands());
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -846,7 +847,7 @@ public class GameMessageHandler implements MessageHandler {
             }
             gameService.handleCombatDamageAssigned(gameData, player, request.attackerIndex(), assignments);
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -869,7 +870,7 @@ public class GameMessageHandler implements MessageHandler {
         if (player == null) { handleError(connection, "Not authenticated"); return; }
         try {
             connection.sendMessage(new com.github.laxika.magicalvibes.networking.message.LoadDeckResponse(MessageType.LOAD_DECK_RESPONSE, deckService.load(player.getId(), request.id())));
-        } catch (IllegalArgumentException e) { handleError(connection, e.getMessage()); }
+        } catch (IllegalArgumentException e) { handleError(connection, e); }
     }
 
     @Override
@@ -878,7 +879,7 @@ public class GameMessageHandler implements MessageHandler {
         if (player == null) { handleError(connection, "Not authenticated"); return; }
         try {
             connection.sendMessage(new com.github.laxika.magicalvibes.networking.message.ValidateDeckResponse(MessageType.VALIDATE_DECK_RESPONSE, deckService.validate(request.deck())));
-        } catch (IllegalArgumentException e) { handleError(connection, e.getMessage()); }
+        } catch (IllegalArgumentException e) { handleError(connection, e); }
     }
 
     @Override
@@ -1015,7 +1016,7 @@ public class GameMessageHandler implements MessageHandler {
             }
             connection.sendMessage(response);
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -1036,7 +1037,7 @@ public class GameMessageHandler implements MessageHandler {
         try {
             gameService.paySearchTax(gameData, player);
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -1057,7 +1058,7 @@ public class GameMessageHandler implements MessageHandler {
         try {
             gameService.payDelayedTriggerCost(gameData, player, request.sourceCardId(), request.affectedId());
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -1078,7 +1079,7 @@ public class GameMessageHandler implements MessageHandler {
         try {
             gameService.surrender(gameData, player);
         } catch (IllegalArgumentException | IllegalStateException e) {
-            handleError(connection, e.getMessage());
+            handleError(connection, e);
         }
     }
 
@@ -1170,6 +1171,20 @@ public class GameMessageHandler implements MessageHandler {
         log.warn("Sending error to {}: {}", connection.getId(), message);
         ErrorMessage error = new ErrorMessage(message);
         connection.sendMessage(error);
+    }
+
+    /**
+     * Answers {@code connection} with why its action failed. A {@link GameActionException} is rendered for the player
+     * who sent the action, who may be told the name of a face-down object they may look at (CR 708.5, 708.6); any
+     * other exception is sent as its message.
+     */
+    private void handleError(Connection connection, RuntimeException e) throws Exception {
+        if (e instanceof GameActionException action) {
+            Player sender = sessionManager.getPlayer(connection.getId());
+            handleError(connection, action.messageFor(sender == null ? null : sender.getId()));
+            return;
+        }
+        handleError(connection, e.getMessage());
     }
 
     @Override

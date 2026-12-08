@@ -278,7 +278,8 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
                 InteractionPromptMessage prompt =
                         (InteractionPromptMessage) new InteractionPromptProjectionRegistry(
                                 cardViewFactory)
-                                .project(gd, gd.interaction.activeInteraction())
+                                .project(gd, gd.interaction.activeInteraction(),
+                                        gd.interaction.activeInteraction().decidingPlayerId())
                                 .orElseThrow();
                 assertThat(prompt.cardIds()).containsExactly(poolCard.getId());
                 assertThat(prompt.cards()).containsExactly(mockCardView);

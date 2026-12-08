@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.event;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.CombatDamageTarget;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -141,10 +142,10 @@ class CombatDecisionRetryEventTest {
                         activePlayerId,
                         2,
                         attackerPermanentId,
-                        "Attacker",
+                        GameText.plain("Attacker"),
                         6,
                         List.of(new CombatDamageTarget(
-                                blockerId, "Blocker", 5, 0, false)),
+                                blockerId, GameText.plain("Blocker"), 5, 0, false)),
                         true,
                         true,
                         false);

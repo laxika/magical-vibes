@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
@@ -142,6 +143,26 @@ class SpecializedInteractionProjectionTest {
         assertThat(illicitAuction.shape()).isEqualTo(InteractionShape.NUMBER_PICK);
         assertThat(illicitAuction.prompt())
                 .contains("Auction Target", "current high bid: 4 by Alice");
+    }
+
+    @Test
+    @DisplayName("A life bid for a face-down creature names it only to a recipient who may look at it")
+    void lifeBidNamesFaceDownPrizeForItsRecipient() {
+        gameData.orderedPlayerIds.add(controllerId);
+        Permanent target = new Permanent(card("Exalted Angel"));
+        target.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+        gameData.playerBattlefields.put(controllerId, new ArrayList<>(List.of(target)));
+        PendingInteraction.LifeBidChoice bid = new PendingInteraction.LifeBidChoice(opponentId, 4, 999,
+                "Illicit Auction", controllerId, false, BidLifeEffect.Prize.CONTROL_OF_TARGET, target.getId());
+
+        String toController = ((InteractionPromptMessage) projections.project(gameData, bid, controllerId)
+                .orElseThrow()).prompt();
+        String toBidder = ((InteractionPromptMessage) projections.project(gameData, bid, opponentId)
+                .orElseThrow()).prompt();
+
+        assertThat(toController).startsWith("Bid life for control of Exalted Angel (");
+        assertThat(toBidder).startsWith("Bid life for control of a face-down permanent (")
+                .doesNotContain("Exalted Angel");
     }
 
     @Test
@@ -312,7 +333,8 @@ class SpecializedInteractionProjectionTest {
     }
 
     private InteractionPromptMessage prompt(PendingInteraction interaction) {
-        return (InteractionPromptMessage) projections.project(gameData, interaction).orElseThrow();
+        return (InteractionPromptMessage) projections.project(gameData, interaction, interaction.decidingPlayerId())
+                .orElseThrow();
     }
 
     private static Card card(String name) {

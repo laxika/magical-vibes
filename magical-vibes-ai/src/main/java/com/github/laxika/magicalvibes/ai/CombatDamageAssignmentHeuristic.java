@@ -137,7 +137,7 @@ public final class CombatDamageAssignmentHeuristic {
 
         var blockersOnly = new PendingInteraction.CombatDamageAssignment(
                 interaction.playerId(), interaction.attackerIndex(), interaction.attackerPermanentId(),
-                interaction.attackerName(), totalDamage, blockers,
+                interaction.attacker(), totalDamage, blockers,
                 interaction.isTrample(), interaction.isDeathtouch(), false);
         Map<UUID, Integer> blockerAssignments = assignDivided(blockersOnly, gameData, gameQueryService);
         boolean killsABlocker = blockers.stream().anyMatch(blocker ->

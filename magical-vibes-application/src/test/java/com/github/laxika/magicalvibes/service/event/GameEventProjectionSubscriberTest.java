@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.event;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -339,11 +340,11 @@ class GameEventProjectionSubscriberTest {
                 player1Id,
                 4,
                 attackerId,
-                "Attacker",
+                GameText.plain("Attacker"),
                 6,
                 List.of(
-                        new CombatDamageTarget(blockerId, "Blocker", 5, 1, false),
-                        new CombatDamageTarget(player2Id, "Player 2", 0, 0, true)),
+                        new CombatDamageTarget(blockerId, GameText.plain("Blocker"), 5, 1, false),
+                        new CombatDamageTarget(player2Id, GameText.plain("Player 2"), 0, 0, true)),
                 true,
                 true,
                 false));

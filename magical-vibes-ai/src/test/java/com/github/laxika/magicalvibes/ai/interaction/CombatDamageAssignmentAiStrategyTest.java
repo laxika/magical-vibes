@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.CombatDamageTarget;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -50,7 +51,7 @@ class CombatDamageAssignmentAiStrategyTest {
         UUID aiPlayerId = UUID.randomUUID();
         UUID otherPlayerId = UUID.randomUUID();
         var interaction = new PendingInteraction.CombatDamageAssignment(
-                otherPlayerId, 7, UUID.randomUUID(), "Geth, Lord of the Vault", 5,
+                otherPlayerId, 7, UUID.randomUUID(), GameText.plain("Geth, Lord of the Vault"), 5,
                 List.of(target(UUID.randomUUID(), "Blocker", 3)), false, false, false);
 
         strategy.answer(interaction, context(aiPlayerId));
@@ -78,7 +79,7 @@ class CombatDamageAssignmentAiStrategyTest {
                 .thenReturn(false);
 
         var interaction = new PendingInteraction.CombatDamageAssignment(
-                aiPlayerId, 7, UUID.randomUUID(), "Geth, Lord of the Vault", 5,
+                aiPlayerId, 7, UUID.randomUUID(), GameText.plain("Geth, Lord of the Vault"), 5,
                 List.of(target(souleaterId, "Blinding Souleater", 3),
                         target(machineId, "Diabolic Machine", 4)),
                 false, false, false);
@@ -109,9 +110,9 @@ class CombatDamageAssignmentAiStrategyTest {
                 .thenReturn(false);
 
         var interaction = new PendingInteraction.CombatDamageAssignment(
-                aiPlayerId, 3, UUID.randomUUID(), "Trampler", 5,
+                aiPlayerId, 3, UUID.randomUUID(), GameText.plain("Trampler"), 5,
                 List.of(target(blockerId, "Blocker", 2),
-                        new CombatDamageTarget(playerId, "Defender", 0, 0, true)),
+                        new CombatDamageTarget(playerId, GameText.plain("Defender"), 0, 0, true)),
                 true, false, false);
 
         strategy.answer(interaction, context(aiPlayerId));
@@ -130,7 +131,7 @@ class CombatDamageAssignmentAiStrategyTest {
     @DisplayName("Registered in AiInteractionStrategies")
     void registeredInStrategies() {
         var interaction = new PendingInteraction.CombatDamageAssignment(
-                UUID.randomUUID(), 0, UUID.randomUUID(), "Attacker", 1,
+                UUID.randomUUID(), 0, UUID.randomUUID(), GameText.plain("Attacker"), 1,
                 List.of(target(UUID.randomUUID(), "Blocker", 1)), false, false, false);
 
         assertThat(AiInteractionStrategies.forInteraction(interaction))
@@ -143,6 +144,6 @@ class CombatDamageAssignmentAiStrategyTest {
     }
 
     private static CombatDamageTarget target(UUID id, String name, int toughness) {
-        return new CombatDamageTarget(id, name, toughness, 0, false);
+        return new CombatDamageTarget(id, GameText.plain(name), toughness, 0, false);
     }
 }

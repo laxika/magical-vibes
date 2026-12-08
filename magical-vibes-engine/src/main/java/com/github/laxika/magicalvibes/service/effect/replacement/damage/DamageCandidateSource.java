@@ -78,10 +78,11 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
 
         /**
          * {@code permanent}'s name in an option label, as the event's chooser may read it: a face-down permanent they
-         * control is named so they can tell it from their others (CR 708.6).
+         * control is named so they can tell it from their others (CR 708.6). The label is also the option's answer
+         * key, so it is rendered here, for the chooser, rather than kept as {@code GameText}.
          */
         default String nameShownToChooser(Permanent permanent) {
-            return FaceDownVisibility.nameShownTo(gameData(), permanent, event().chooserId());
+            return FaceDownVisibility.ref(gameData(), permanent).renderFor(event().chooserId());
         }
     }
 
@@ -438,8 +439,7 @@ abstract class DamageCandidateSource<C extends DamageCandidateSource.DamageConte
         if (source == null || !source.isFaceDown()) {
             return Permanent.displayName(entry.getCard());
         }
-        return FaceDownVisibility.maySee(gameData, source, view.chooserId()) ? Permanent.displayName(entry.getCard())
-                : FaceDownVisibility.publicName(source);
+        return FaceDownVisibility.ref(gameData, source).renderFor(view.chooserId());
     }
 
     private static <T> T withUnpreventable(GameData gameData, DamageEvent view, Supplier<T> body) {

@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingKnowledgePoolCast;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.HandChoiceDestination;
@@ -57,7 +58,7 @@ public class InteractionPromptProjectionRegistry {
 
     private final CardViewFactory cardViewFactory;
     private final GameQueryService gameQueryService;
-    private final Map<Class<? extends PendingInteraction>, ProjectionStrategy<?>> strategies =
+    private final Map<Class<? extends PendingInteraction>, RecipientProjectionStrategy<?>> strategies =
             new LinkedHashMap<>();
 
     public InteractionPromptProjectionRegistry(CardViewFactory cardViewFactory) {
@@ -152,7 +153,7 @@ public class InteractionPromptProjectionRegistry {
                 this::projectVerdantMasteryLandChoice);
         register(PendingInteraction.GuidedPassageChoice.class, this::projectGuidedPassageChoice);
         register(PendingInteraction.PermanentAuctionChoice.class, this::projectPermanentAuctionChoice);
-        register(PendingInteraction.LifeBidChoice.class, this::projectLifeBidChoice);
+        registerForRecipient(PendingInteraction.LifeBidChoice.class, this::projectLifeBidChoice);
         register(PendingInteraction.ExileNonlandCardFromTargetHandOrGraveyardChoice.class,
                 this::projectExileNonlandCardFromTargetHandOrGraveyardChoice);
         register(PendingInteraction.MultiZoneExileChoice.class, this::projectMultiZoneExileChoice);
@@ -266,20 +267,22 @@ public class InteractionPromptProjectionRegistry {
         register(PendingInteraction.LimDulsVaultOrderChoice.class, this::projectLimDulsVaultOrderChoice);
         register(PendingInteraction.AttackerDeclaration.class, this::projectAttackerDeclaration);
         register(PendingInteraction.BlockerDeclaration.class, this::projectBlockerDeclaration);
-        register(PendingInteraction.CombatDamageAssignment.class,
+        registerForRecipient(PendingInteraction.CombatDamageAssignment.class,
                 this::projectCombatDamageAssignment);
     }
 
     /**
-     * Builds the prompt for one exact interaction kind. An empty result is the explicit
+     * Builds the prompt for one exact interaction kind, as {@code recipientId} reads it: the player the prompt is sent
+     * to, which is the deciding player or that player's controller (CR 724.4). Text that names a face-down object names
+     * it only to a recipient who may look at it (CR 708.5, 708.6). An empty result is the explicit
      * no-wire strategy used by Karn Scion library-reveal choices whose prompt is null. A card exiled face down that
      * the deciding player may not look at is offered by its hidden id (CR 400.7, 406.3), which
      * {@code GameService.handleInteractionAnswer} maps back.
      */
     public Optional<Object> project(
-            GameData gameData, PendingInteraction interaction) {
-        ProjectionStrategy<PendingInteraction> strategy = strategyFor(interaction);
-        Object projected = strategy.project(gameData, interaction);
+            GameData gameData, PendingInteraction interaction, UUID recipientId) {
+        RecipientProjectionStrategy<PendingInteraction> strategy = strategyFor(interaction);
+        Object projected = strategy.project(gameData, interaction, recipientId);
         // A card pick's bounds are what its answer is checked against: without the minimum the client lets a
         // mandatory pick be confirmed empty.
         if (projected instanceof InteractionPromptMessage message
@@ -878,40 +881,48 @@ public class InteractionPromptProjectionRegistry {
     }
 
     /**
-     * A life bid, naming the prize as the bidder may see it: the creature (a face-down one by its description) or the
-     * spell (a face-down one unnamed) the bidding is for, else the card.
+     * A life bid, naming the prize as the recipient may see it: the creature (a face-down one by its description) or
+     * the spell (a face-down one unnamed) the bidding is for, else the card.
      */
     private InteractionPromptMessage projectLifeBidChoice(
-            GameData gameData, PendingInteraction.LifeBidChoice interaction) {
+            GameData gameData, PendingInteraction.LifeBidChoice interaction, UUID recipientId) {
         if (interaction.openingBid()) {
             String prompt = "Choose the opening life bid for " + interaction.cardName()
                     + " (0 through " + interaction.maxBid() + ").";
             return InteractionPromptMessage.numberPick(prompt, interaction.maxBid(), interaction.cardName());
         }
-        String prize = switch (interaction.prize()) {
+        GameText.Builder prompt = GameText.builder().text("Bid life ");
+        switch (interaction.prize()) {
             case CONTROL_OF_TARGET -> {
                 Permanent target = findPermanent(gameData, interaction.prizeTargetId());
-                yield "for control of " + (target != null
-                        ? FaceDownVisibility.nameShownTo(gameData, target, interaction.decidingPlayerId())
-                        : "the creature");
+                prompt.text("for control of ");
+                if (target != null) {
+                    prompt.ref(FaceDownVisibility.ref(gameData, target));
+                } else {
+                    prompt.text("the creature");
+                }
             }
             case COUNTER_TARGET_SPELL -> {
                 StackEntry target = gameData.stack.stream()
                         .filter(entry -> entry.isIdentifiedBy(interaction.prizeTargetId()))
                         .findFirst()
                         .orElse(null);
-                yield "to counter " + (target != null
-                        ? FaceDownVisibility.nameShownTo(gameData, target, interaction.decidingPlayerId())
-                        : "the spell");
+                prompt.text("to counter ");
+                if (target != null) {
+                    prompt.ref(FaceDownVisibility.ref(gameData, target));
+                } else {
+                    prompt.text("the spell");
+                }
             }
-            case CARDS -> "for " + interaction.cardName();
-        };
+            case CARDS -> prompt.text("for " + interaction.cardName());
+        }
         String highBidderName =
                 gameData.playerIdToName.getOrDefault(interaction.highBidderId(), "the high bidder");
-        String prompt = "Bid life " + prize + " (current high bid: " + interaction.highBid() + " by "
+        prompt.text(" (current high bid: " + interaction.highBid() + " by "
                 + highBidderName + "). Enter more than " + interaction.highBid() + " to bid, or "
-                + interaction.highBid() + " or less to pass.";
-        return InteractionPromptMessage.numberPick(prompt, interaction.maxBid(), interaction.cardName());
+                + interaction.highBid() + " or less to pass.");
+        return InteractionPromptMessage.numberPick(prompt.build().renderFor(recipientId), interaction.maxBid(),
+                interaction.cardName());
     }
 
     private InteractionPromptMessage projectMultiZoneExileChoice(
@@ -1604,16 +1615,15 @@ public class InteractionPromptProjectionRegistry {
     }
 
     /**
-     * The assignment as its player reads it: a face-down creature they control is named, so they can tell it from
-     * their others (CR 708.6); the interaction carries the names everybody may read.
+     * The assignment as its recipient reads it: a face-down creature they may look at is named, so they can tell it
+     * from their others (CR 708.6).
      */
     private CombatDamageAssignmentNotification projectCombatDamageAssignment(
-            GameData gameData, PendingInteraction.CombatDamageAssignment interaction) {
-        UUID viewerId = interaction.decidingPlayerId();
+            GameData gameData, PendingInteraction.CombatDamageAssignment interaction, UUID recipientId) {
         List<CombatDamageTargetView> targetViews = interaction.validTargets().stream()
                 .map(target -> new CombatDamageTargetView(
                         target.id().toString(),
-                        nameShownTo(gameData, target.id(), target.name(), viewerId),
+                        target.name().renderFor(recipientId),
                         target.lethalDamageThreshold(),
                         target.currentDamage(),
                         target.isPlayer()))
@@ -1621,7 +1631,7 @@ public class InteractionPromptProjectionRegistry {
         return new CombatDamageAssignmentNotification(
                 interaction.attackerIndex(),
                 interaction.attackerPermanentId().toString(),
-                nameShownTo(gameData, interaction.attackerPermanentId(), interaction.attackerName(), viewerId),
+                interaction.attacker().renderFor(recipientId),
                 interaction.totalDamage(),
                 targetViews,
                 interaction.isTrample(),
@@ -1668,12 +1678,6 @@ public class InteractionPromptProjectionRegistry {
             return "empty";
         }
         return cards.stream().map(Card::getName).collect(Collectors.joining(", "));
-    }
-
-    /** The name of the permanent {@code permanentId} as {@code viewerId} may read it, else {@code publicName}. */
-    private String nameShownTo(GameData gameData, UUID permanentId, String publicName, UUID viewerId) {
-        Permanent permanent = findPermanent(gameData, permanentId);
-        return permanent == null ? publicName : FaceDownVisibility.nameShownTo(gameData, permanent, viewerId);
     }
 
     private Permanent findPermanent(GameData gameData, UUID permanentId) {
@@ -1752,7 +1756,13 @@ public class InteractionPromptProjectionRegistry {
 
     private <T extends PendingInteraction> void register(
             Class<T> interactionType, ProjectionStrategy<T> strategy) {
-        ProjectionStrategy<?> previous = strategies.putIfAbsent(interactionType, strategy);
+        registerForRecipient(interactionType,
+                (gameData, interaction, recipientId) -> strategy.project(gameData, interaction));
+    }
+
+    private <T extends PendingInteraction> void registerForRecipient(
+            Class<T> interactionType, RecipientProjectionStrategy<T> strategy) {
+        RecipientProjectionStrategy<?> previous = strategies.putIfAbsent(interactionType, strategy);
         if (previous != null) {
             throw new IllegalStateException(
                     "Duplicate interaction prompt projection for " + interactionType.getName());
@@ -1760,18 +1770,25 @@ public class InteractionPromptProjectionRegistry {
     }
 
     @SuppressWarnings("unchecked")
-    private ProjectionStrategy<PendingInteraction> strategyFor(PendingInteraction interaction) {
-        ProjectionStrategy<?> strategy = strategies.get(interaction.getClass());
+    private RecipientProjectionStrategy<PendingInteraction> strategyFor(PendingInteraction interaction) {
+        RecipientProjectionStrategy<?> strategy = strategies.get(interaction.getClass());
         if (strategy == null) {
             throw new IllegalArgumentException(
                     "No interaction prompt projection registered for "
                             + interaction.getClass().getName());
         }
-        return (ProjectionStrategy<PendingInteraction>) strategy;
+        return (RecipientProjectionStrategy<PendingInteraction>) strategy;
     }
 
+    /** A projection whose text is the same whoever receives it. */
     @FunctionalInterface
     private interface ProjectionStrategy<T extends PendingInteraction> {
         Object project(GameData gameData, T interaction);
+    }
+
+    /** A projection that renders its text for the player it is sent to. */
+    @FunctionalInterface
+    private interface RecipientProjectionStrategy<T extends PendingInteraction> {
+        Object project(GameData gameData, T interaction, UUID recipientId);
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.CombatDamageTarget;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -50,7 +51,7 @@ class CombatDamageAssignmentHeuristicTest {
         when(gameQueryService.hasKeyword(eq(gameData), eq(souleaterPerm), eq(Keyword.INDESTRUCTIBLE))).thenReturn(false);
 
         var interaction = new PendingInteraction.CombatDamageAssignment(
-                UUID.randomUUID(), 7, UUID.randomUUID(), "Geth, Lord of the Vault", 5,
+                UUID.randomUUID(), 7, UUID.randomUUID(), GameText.plain("Geth, Lord of the Vault"), 5,
                 List.of(souleaterTarget, machineTarget), false, false, false);
 
         Map<UUID, Integer> assignments = CombatDamageAssignmentHeuristic.assign(
@@ -77,7 +78,7 @@ class CombatDamageAssignmentHeuristicTest {
         when(gameQueryService.hasKeyword(eq(gameData), eq(small), eq(Keyword.INDESTRUCTIBLE))).thenReturn(false);
 
         var interaction = new PendingInteraction.CombatDamageAssignment(
-                UUID.randomUUID(), 0, UUID.randomUUID(), "Deathtouch Attacker", 3,
+                UUID.randomUUID(), 0, UUID.randomUUID(), GameText.plain("Deathtouch Attacker"), 3,
                 List.of(target(smallId, "Small", 2), target(bigId, "Big", 6)),
                 false, true, false);
 
@@ -100,9 +101,9 @@ class CombatDamageAssignmentHeuristicTest {
         when(gameQueryService.hasKeyword(eq(gameData), eq(blocker), eq(Keyword.INDESTRUCTIBLE))).thenReturn(false);
 
         var interaction = new PendingInteraction.CombatDamageAssignment(
-                UUID.randomUUID(), 0, UUID.randomUUID(), "Trampler", 5,
+                UUID.randomUUID(), 0, UUID.randomUUID(), GameText.plain("Trampler"), 5,
                 List.of(target(blockerId, "Blocker", 2),
-                        new CombatDamageTarget(playerId, "Defender", 0, 0, true)),
+                        new CombatDamageTarget(playerId, GameText.plain("Defender"), 0, 0, true)),
                 true, false, false);
 
         Map<UUID, Integer> assignments = CombatDamageAssignmentHeuristic.assign(
@@ -128,9 +129,9 @@ class CombatDamageAssignmentHeuristicTest {
         when(gameQueryService.hasKeyword(eq(gameData), eq(bear), eq(Keyword.INDESTRUCTIBLE))).thenReturn(false);
 
         var interaction = new PendingInteraction.CombatDamageAssignment(
-                UUID.randomUUID(), 0, UUID.randomUUID(), "Cunning Giant", 3,
+                UUID.randomUUID(), 0, UUID.randomUUID(), GameText.plain("Cunning Giant"), 3,
                 List.of(target(wallId, "Wall", 7), target(bearId, "Bear", 2),
-                        new CombatDamageTarget(playerId, "Defender", 0, 0, true)),
+                        new CombatDamageTarget(playerId, GameText.plain("Defender"), 0, 0, true)),
                 false, false, true);
 
         Map<UUID, Integer> assignments = CombatDamageAssignmentHeuristic.assign(
@@ -155,7 +156,7 @@ class CombatDamageAssignmentHeuristicTest {
         when(gameQueryService.hasKeyword(eq(gameData), eq(fragile), eq(Keyword.INDESTRUCTIBLE))).thenReturn(false);
 
         var interaction = new PendingInteraction.CombatDamageAssignment(
-                UUID.randomUUID(), 0, UUID.randomUUID(), "Attacker", 4,
+                UUID.randomUUID(), 0, UUID.randomUUID(), GameText.plain("Attacker"), 4,
                 List.of(target(indestructibleId, "Indestructible", 4), target(fragileId, "Fragile", 2)),
                 false, false, false);
 
@@ -217,12 +218,12 @@ class CombatDamageAssignmentHeuristicTest {
     private static PendingInteraction.CombatDamageAssignment asThoughUnblocked(int damage, CombatDamageTarget blocker,
                                                                                UUID defenderId) {
         return new PendingInteraction.CombatDamageAssignment(
-                UUID.randomUUID(), 0, UUID.randomUUID(), "Gurzigost", damage,
-                List.of(blocker, new CombatDamageTarget(defenderId, "Defender", 0, 0, true)),
+                UUID.randomUUID(), 0, UUID.randomUUID(), GameText.plain("Gurzigost"), damage,
+                List.of(blocker, new CombatDamageTarget(defenderId, GameText.plain("Defender"), 0, 0, true)),
                 false, false, false, true);
     }
 
     private static CombatDamageTarget target(UUID id, String name, int toughness) {
-        return new CombatDamageTarget(id, name, toughness, 0, false);
+        return new CombatDamageTarget(id, GameText.plain(name), toughness, 0, false);
     }
 }

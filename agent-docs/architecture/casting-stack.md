@@ -103,8 +103,8 @@ Owner: `GameLogService` (no per-player entries); the logging handler.
 Why: a log line is the only place other players would learn the card.
 
 ### A player's prompt names the face-down objects that player may look at (CR 708.5, 708.6)
-Text only one player reads (their prompt, option labels, error) names a face-down spell or permanent they control, or control the controller of, through `FaceDownVisibility.nameShownTo(gameData, entry or permanent, viewerId)`; the log, events, a permanent view's `card` and any text several players read keep `publicName`/`sourceName`. A permanent is seen by its current controller, not its owner.
-Owner: `FaceDownVisibility.maySee`; applied by `InteractionPromptProjectionRegistry` (combat damage assignment) and `DamageContext.nameShownToChooser` (replacement-order labels, which answers match, so both sides use the event's chooser).
+Text only one player reads (their prompt, option labels, error) names a face-down spell or permanent they control, or control the controller of: build it as `GameText` with a `FaceDownVisibility.ref(...)` reference (who may look is fixed as it is built) and render it for the reader at the edge (`InteractionPromptProjectionRegistry.project(..., recipientId)`, `GameActionException` in `GameMessageHandler`); older sites still use `nameShownTo`. The log, events, a permanent view's `card` and any text several players read keep `publicName`/`sourceName`. A permanent is seen by its current controller, not its owner.
+Owner: `FaceDownVisibility` (the only maker of references), `GameText`; replacement-order labels, which answers match, render for the event's chooser (`DamageContext.nameShownToChooser`).
 Why: a player must be able to tell their own face-down objects apart.
 
 ### A player's board carries the cards of the face-down permanents that player may look at (CR 708.5, 708.6)

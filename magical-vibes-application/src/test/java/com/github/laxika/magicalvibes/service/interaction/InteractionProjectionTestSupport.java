@@ -64,13 +64,15 @@ final class InteractionProjectionTestSupport {
                     .containsExactly(expectedRecipient(gameData, interaction.decidingPlayerId()));
         });
         Object projected =
-                projections.project(gameData, gameData.interaction.activeInteraction()).orElse(null);
+                projections.project(gameData, gameData.interaction.activeInteraction(),
+                        gameData.interaction.activeInteraction().decidingPlayerId()).orElse(null);
         return projected == null ? null : (InteractionPromptMessage) projected;
     }
 
     InteractionPromptMessage projectedPrompt(GameData gameData) {
         return (InteractionPromptMessage) projections
-                .project(gameData, gameData.interaction.activeInteraction())
+                .project(gameData, gameData.interaction.activeInteraction(),
+                        gameData.interaction.activeInteraction().decidingPlayerId())
                 .orElseThrow();
     }
 
