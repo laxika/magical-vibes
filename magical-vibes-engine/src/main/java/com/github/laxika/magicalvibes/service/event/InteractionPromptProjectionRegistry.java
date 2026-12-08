@@ -72,11 +72,11 @@ public class InteractionPromptProjectionRegistry {
         this.cardViewFactory = cardViewFactory;
         this.gameQueryService = gameQueryService;
 
-        register(PendingInteraction.XValueChoice.class, this::projectXValueChoice);
+        registerForRecipient(PendingInteraction.XValueChoice.class, this::projectXValueChoice);
         register(PendingInteraction.DrawFromLibraryPositionChoice.class,
                 this::projectDrawFromLibraryPositionChoice);
         register(PendingInteraction.AlternateCastXValueChoice.class, this::projectAlternateCastXValueChoice);
-        register(PendingInteraction.TurnFaceUpXValueChoice.class, this::projectTurnFaceUpXValueChoice);
+        registerForRecipient(PendingInteraction.TurnFaceUpXValueChoice.class, this::projectTurnFaceUpXValueChoice);
         register(PendingInteraction.Scry.class, this::projectScry);
         register(PendingInteraction.HandTopBottomChoice.class, this::projectHandTopBottomChoice);
         register(PendingInteraction.HandBottomExileChoice.class, this::projectHandBottomExileChoice);
@@ -108,7 +108,7 @@ public class InteractionPromptProjectionRegistry {
                 this::projectPlarggAndNassariCardChoice);
         register(PendingInteraction.EyeOfTheStormCastChoice.class,
                 this::projectEyeOfTheStormCastChoice);
-        register(PendingInteraction.ExiledCreatureCopyChoice.class,
+        registerForRecipient(PendingInteraction.ExiledCreatureCopyChoice.class,
                 this::projectExiledCreatureCopyChoice);
         register(PendingInteraction.EspersToMagiciteCreatureChoice.class,
                 this::projectEspersToMagiciteCreatureChoice);
@@ -135,7 +135,7 @@ public class InteractionPromptProjectionRegistry {
                 this::projectHostileNegotiationsOpponentPileChoice);
         register(PendingInteraction.EachPlayerMayPutCardFromHandChoice.class,
                 this::projectEachPlayerMayPutCardFromHandChoice);
-        register(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class,
+        registerForRecipient(PendingInteraction.RevealAnyNumberOfCardsFromHandChoice.class,
                 this::projectRevealAnyNumberOfCardsFromHandChoice);
         register(PendingInteraction.DoomsdayChoice.class, this::projectDoomsdayChoice);
         register(PendingInteraction.SearchLibraryAndOrGraveyardChoice.class,
@@ -177,7 +177,7 @@ public class InteractionPromptProjectionRegistry {
         register(PendingInteraction.ReturnAurasFromGraveyardChoice.class,
                 this::projectReturnAurasFromGraveyardChoice);
         registerForRecipient(PendingInteraction.MultiPermanentChoice.class, this::projectMultiPermanentChoice);
-        register(PendingInteraction.MultiGraveyardChoice.class, this::projectMultiGraveyardChoice);
+        registerForRecipient(PendingInteraction.MultiGraveyardChoice.class, this::projectMultiGraveyardChoice);
         register(PendingInteraction.CommanderReplacementChoice.class, (game, choice) -> InteractionPromptMessage.acceptDecline(
                 "Put " + choice.move().card().getName() + " into the command zone instead of your " + choice.move().destination().name().toLowerCase() + "?", true, null));
         register(PendingInteraction.CommanderReturnChoice.class, (game, choice) -> InteractionPromptMessage.acceptDecline(
@@ -196,41 +196,41 @@ public class InteractionPromptProjectionRegistry {
                 this::projectGraveyardExileCostChoice);
         register(PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class,
                 this::projectActivatedAbilityGraveyardExileCostChoice);
-        register(PendingInteraction.CraftMaterialChoice.class, this::projectCraftMaterialChoice);
+        registerForRecipient(PendingInteraction.CraftMaterialChoice.class, this::projectCraftMaterialChoice);
         register(PendingInteraction.ActivatedAbilityGraveyardLibraryCostChoice.class,
                 this::projectActivatedAbilityGraveyardLibraryCostChoice);
         register(PendingInteraction.HandCardChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, true));
+                (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), true));
         register(PendingInteraction.PerpetualCreatureCardChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, false));
+                (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
         register(PendingInteraction.PerpetualStaticEffectCardChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, true));
+                (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), true));
         register(PendingInteraction.PerpetualHandOrGraveyardCardChoice.class,
                 this::projectPerpetualHandOrGraveyardCardChoice);
         register(PendingInteraction.WordOfCommandCardChoice.class,
                 this::projectWordOfCommandCardChoice);
         register(PendingInteraction.PerpetualOffspringCardChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, false));
+                (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
         register(PendingInteraction.StrongholdGambitCardChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, false));
+                (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
         register(PendingInteraction.MasterOfPredicamentsCardChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, false));
-        register(PendingInteraction.TargetedHandCardChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction,
-                        ((PendingInteraction.TargetedHandCardChoice) interaction).declinable()));
-        register(PendingInteraction.DiscardChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction,
-                        ((PendingInteraction.DiscardChoice) interaction).declinable()));
+                (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
+        registerForRecipient(PendingInteraction.TargetedHandCardChoice.class,
+                (gameData, interaction, recipientId) -> projectHandChoice(interaction,
+                        renderFor(interaction.prompt(), recipientId), interaction.declinable()));
+        registerForRecipient(PendingInteraction.DiscardChoice.class,
+                (gameData, interaction, recipientId) -> projectHandChoice(interaction,
+                        renderFor(interaction.prompt(), recipientId), interaction.declinable()));
         register(PendingInteraction.ExileFromHandChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, false));
+                (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
         register(PendingInteraction.ImprintFromHandChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, false));
+                (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
         register(PendingInteraction.DiscardCostChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, false));
+                (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
         register(PendingInteraction.PlanarAbilityHandCardChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, false));
+                (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
         register(PendingInteraction.PerpetualPowerToughnessChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, false));
+                (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
         register(PendingInteraction.PutCardsFromHandOnLibraryCardChoice.class,
                 this::projectPutCardsFromHandOnLibraryCardChoice);
         register(PendingInteraction.PutCardsFromHandOnLibraryDestinationChoice.class,
@@ -245,13 +245,13 @@ public class InteractionPromptProjectionRegistry {
         register(PendingInteraction.LibraryRevealChoice.class, this::projectLibraryRevealChoice);
         register(PendingInteraction.SpellbookCardChoice.class, this::projectSpellbookCardChoice);
         register(PendingInteraction.ApplejackToyChoice.class, this::projectApplejackToyChoice);
-        register(PendingInteraction.LibrarySearch.class, this::projectLibrarySearch);
+        registerForRecipient(PendingInteraction.LibrarySearch.class, this::projectLibrarySearch);
         register(PendingInteraction.OutsideGameCardChoice.class,
                 this::projectOutsideGameCardChoice);
         register(PendingInteraction.ExchangeOutsideGameCardChoice.class,
                 this::projectExchangeOutsideGameCardChoice);
         register(PendingInteraction.ExchangeOutsideGameHandChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, false));
+                (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
         register(PendingInteraction.SuspendedCardTimeCounterChoice.class,
                 this::projectSuspendedCardTimeCounterChoice);
         register(PendingInteraction.OpponentOwnedExiledCardToGraveyardChoice.class,
@@ -314,11 +314,20 @@ public class InteractionPromptProjectionRegistry {
         return Set.copyOf(strategies.keySet());
     }
 
+    /**
+     * The number pick as {@code recipientId} reads it: its prompt and card name rendered for that player, so a
+     * face-down object they name is named only to a recipient who may look at it (CR 708.5, 708.6).
+     */
     private InteractionPromptMessage projectXValueChoice(
-            GameData gameData, PendingInteraction.XValueChoice interaction) {
+            GameData gameData, PendingInteraction.XValueChoice interaction, UUID recipientId) {
         return InteractionPromptMessage.numberPick(
-                interaction.prompt(), interaction.minValue(), interaction.maxValue(),
-                interaction.cardName(), interaction.manaPayment());
+                renderFor(interaction.prompt(), recipientId), interaction.minValue(), interaction.maxValue(),
+                renderFor(interaction.cardName(), recipientId), interaction.manaPayment());
+    }
+
+    /** {@code text} as {@code recipientId} reads it, or null for no text. */
+    private static String renderFor(GameText text, UUID recipientId) {
+        return text == null ? null : text.renderFor(recipientId);
     }
 
     private InteractionPromptMessage projectDrawFromLibraryPositionChoice(
@@ -334,10 +343,11 @@ public class InteractionPromptProjectionRegistry {
                 interaction.prompt(), 0, interaction.maxValue(), interaction.cardName(), true);
     }
 
+    /** The X pick for turning a permanent face up, naming it only to a recipient who may look at it (CR 708.5). */
     private InteractionPromptMessage projectTurnFaceUpXValueChoice(
-            GameData gameData, PendingInteraction.TurnFaceUpXValueChoice interaction) {
-        return InteractionPromptMessage.numberPick(
-                interaction.prompt(), 0, interaction.maxValue(), interaction.cardName(), true);
+            GameData gameData, PendingInteraction.TurnFaceUpXValueChoice interaction, UUID recipientId) {
+        return InteractionPromptMessage.numberPick(renderFor(interaction.prompt(), recipientId), 0,
+                interaction.maxValue(), renderFor(interaction.cardName(), recipientId), true);
     }
 
     private InteractionPromptMessage projectScry(
@@ -536,13 +546,15 @@ public class InteractionPromptProjectionRegistry {
                         : "Choose any number of Eye of the Storm copies to cast without paying their mana costs.");
     }
 
+    /** The copy pick, naming its source as {@code recipientId} may see it (CR 708.5, 708.6). */
     private InteractionPromptMessage projectExiledCreatureCopyChoice(
-            GameData gameData, PendingInteraction.ExiledCreatureCopyChoice interaction) {
+            GameData gameData, PendingInteraction.ExiledCreatureCopyChoice interaction, UUID recipientId) {
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()),
                 exiledCardViews(gameData, interaction.decidingPlayerId(), interaction.validCardIds()),
                 1,
-                "Choose a creature card exiled with " + interaction.sourceName() + " to copy.");
+                "Choose a creature card exiled with " + interaction.sourceName().renderFor(recipientId)
+                        + " to copy.");
     }
 
     private InteractionPromptMessage projectEspersToMagiciteCreatureChoice(
@@ -702,8 +714,14 @@ public class InteractionPromptProjectionRegistry {
                                 + " card from your hand onto the battlefield.");
     }
 
+    /**
+     * The reveal as {@code recipientId} reads it: the permanent or card it is for is named only to a recipient who may
+     * look at it (CR 708.5, 708.6).
+     */
     private InteractionPromptMessage projectRevealAnyNumberOfCardsFromHandChoice(
-            GameData gameData, PendingInteraction.RevealAnyNumberOfCardsFromHandChoice interaction) {
+            GameData gameData, PendingInteraction.RevealAnyNumberOfCardsFromHandChoice interaction,
+            UUID recipientId) {
+        String cardName = renderFor(interaction.cardName(), recipientId);
         List<Card> hand = gameData.playerHands.get(interaction.playerId());
         List<CardView> cardViews = hand == null ? List.of() : hand.stream()
                 .filter(card -> interaction.validCardIds().contains(card.getId()))
@@ -715,18 +733,18 @@ public class InteractionPromptProjectionRegistry {
                     Math.min(interaction.duplicateManaValueRevealContext().maxCount(),
                             interaction.validCardIds().size()),
                     "Choose up to " + interaction.duplicateManaValueRevealContext().maxCount()
-                            + " cards to reveal from your hand for " + interaction.cardName() + ".");
+                            + " cards to reveal from your hand for " + cardName + ".");
         }
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()), cardViews,
                 interaction.activatedAbilityContext() == null
                         ? interaction.validCardIds().size()
                         : interaction.activatedAbilityContext().cardCount(),
-                interaction.activatedAbilityContext() == null
+                (interaction.activatedAbilityContext() == null
                         ? "Choose any number of cards to reveal from your hand for "
                         : "Choose " + interaction.activatedAbilityContext().cardCount()
-                                + " cards to reveal from your hand for "
-                        + interaction.cardName() + ".");
+                                + " cards to reveal from your hand for ")
+                        + cardName + ".");
     }
 
     private InteractionPromptMessage projectDoomsdayChoice(
@@ -891,10 +909,11 @@ public class InteractionPromptProjectionRegistry {
      */
     private InteractionPromptMessage projectLifeBidChoice(
             GameData gameData, PendingInteraction.LifeBidChoice interaction, UUID recipientId) {
+        String cardName = renderFor(interaction.cardName(), recipientId);
         if (interaction.openingBid()) {
-            String prompt = "Choose the opening life bid for " + interaction.cardName()
+            String prompt = "Choose the opening life bid for " + cardName
                     + " (0 through " + interaction.maxBid() + ").";
-            return InteractionPromptMessage.numberPick(prompt, interaction.maxBid(), interaction.cardName());
+            return InteractionPromptMessage.numberPick(prompt, interaction.maxBid(), cardName);
         }
         GameText.Builder prompt = GameText.builder().text("Bid life ");
         switch (interaction.prize()) {
@@ -919,7 +938,7 @@ public class InteractionPromptProjectionRegistry {
                     prompt.text("the spell");
                 }
             }
-            case CARDS -> prompt.text("for " + interaction.cardName());
+            case CARDS -> prompt.text("for " + cardName);
         }
         String highBidderName =
                 gameData.playerIdToName.getOrDefault(interaction.highBidderId(), "the high bidder");
@@ -927,7 +946,7 @@ public class InteractionPromptProjectionRegistry {
                 + highBidderName + "). Enter more than " + interaction.highBid() + " to bid, or "
                 + interaction.highBid() + " or less to pass.");
         return InteractionPromptMessage.numberPick(prompt.build().renderFor(recipientId), interaction.maxBid(),
-                interaction.cardName());
+                cardName);
     }
 
     private InteractionPromptMessage projectMultiZoneExileChoice(
@@ -1160,14 +1179,15 @@ public class InteractionPromptProjectionRegistry {
                 interaction.maxCount(), interaction.prompt().renderFor(recipientId));
     }
 
+    /** The graveyard pick, its prompt rendered for {@code recipientId} (CR 708.5, 708.6). */
     private InteractionPromptMessage projectMultiGraveyardChoice(
-            GameData gameData, PendingInteraction.MultiGraveyardChoice interaction) {
+            GameData gameData, PendingInteraction.MultiGraveyardChoice interaction, UUID recipientId) {
         return InteractionPromptMessage.multiCardPick(
                 interaction.validCardIds(),
                 interaction.cards().stream()
                         .map(card -> exiledCardView(gameData, interaction.decidingPlayerId(), card)).toList(),
                 interaction.maxCount(),
-                interaction.prompt());
+                renderFor(interaction.prompt(), recipientId));
     }
 
     private InteractionPromptMessage projectCommandZoneCardChoice(
@@ -1328,11 +1348,12 @@ public class InteractionPromptProjectionRegistry {
                 interaction.maximumCards(), interaction.prompt());
     }
 
+    /** The craft material pick, naming the crafting permanent as {@code recipientId} may see it (CR 708.5). */
     private InteractionPromptMessage projectCraftMaterialChoice(
-            GameData gameData, PendingInteraction.CraftMaterialChoice interaction) {
+            GameData gameData, PendingInteraction.CraftMaterialChoice interaction, UUID recipientId) {
         return InteractionPromptMessage.multiCardPick(
                 interaction.validCardIds(), cardViews(interaction.cards()), interaction.minimumCards(),
-                interaction.maximumCards(), interaction.prompt());
+                interaction.maximumCards(), renderFor(interaction.prompt(), recipientId));
     }
 
     private InteractionPromptMessage projectActivatedAbilityGraveyardLibraryCostChoice(
@@ -1342,9 +1363,9 @@ public class InteractionPromptProjectionRegistry {
     }
 
     private InteractionPromptMessage projectHandChoice(
-            PendingInteraction.HandChoice interaction, boolean declinable) {
+            PendingInteraction.HandChoice interaction, String prompt, boolean declinable) {
         return InteractionPromptMessage.cardIndexPick(
-                interaction.validIndices(), interaction.prompt(), declinable);
+                interaction.validIndices(), prompt, declinable);
     }
 
     private InteractionPromptMessage projectPerpetualHandOrGraveyardCardChoice(
@@ -1469,11 +1490,12 @@ public class InteractionPromptProjectionRegistry {
                 "Choose a toy.");
     }
 
+    /** The library pick, its prompt rendered for {@code recipientId} (CR 708.5, 708.6). */
     private InteractionPromptMessage projectLibrarySearch(
-            GameData gameData, PendingInteraction.LibrarySearch interaction) {
+            GameData gameData, PendingInteraction.LibrarySearch interaction, UUID recipientId) {
         return InteractionPromptMessage.libraryIndexPick(
                 cardViews(interaction.params().cards()),
-                interaction.messagePrompt(),
+                renderFor(interaction.messagePrompt(), recipientId),
                 interaction.messageCanFailToFind());
     }
 

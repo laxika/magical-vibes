@@ -86,7 +86,7 @@ class VigilForTheLostTest extends BaseCardTest {
         assertThat(ctx).isNotNull();
         assertThat(ctx.playerId()).isEqualTo(player1.getId());
         assertThat(ctx.maxValue()).isEqualTo(5);
-        assertThat(ctx.cardName()).isEqualTo("Vigil for the Lost");
+        assertThat(ctx.cardName().renderFor(player1.getId())).isEqualTo("Vigil for the Lost");
     }
 
     @Test

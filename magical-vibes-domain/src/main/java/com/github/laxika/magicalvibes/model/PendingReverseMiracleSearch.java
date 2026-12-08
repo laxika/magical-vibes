@@ -1,9 +1,14 @@
 package com.github.laxika.magicalvibes.model;
 
-/** Search details held while the bottom-card reverse-miracle choice is answered. */
+import com.github.laxika.magicalvibes.model.text.GameText;
+
+/**
+ * Search details held while the bottom-card reverse-miracle choice is answered. {@code messagePrompt} is the search's
+ * prompt, rendered for the searcher when the search is offered.
+ */
 public record PendingReverseMiracleSearch(
         LibrarySearchParams params,
-        String messagePrompt,
+        GameText messagePrompt,
         boolean messageCanFailToFind
 ) {
 }

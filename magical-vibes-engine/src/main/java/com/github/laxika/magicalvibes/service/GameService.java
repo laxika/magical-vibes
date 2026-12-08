@@ -34,6 +34,7 @@ import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.model.rules.RoomEvent;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
@@ -1910,11 +1911,11 @@ public class GameService {
 
     private void beginTurnFaceUpXChoice(GameData gameData, Player player, Permanent permanent,
                                         String morphCost, int maxX) {
-        String prompt = "Choose a value for X to turn " + permanent.getCard().getName()
-                + " face up (" + morphCost + ").";
+        GameText.ObjectRef name = FaceDownVisibility.ref(gameData, permanent);
+        GameText prompt = GameText.builder().text("Choose a value for X to turn ").ref(name)
+                .text(" face up (" + morphCost + ").").build();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.TurnFaceUpXValueChoice(
-                player.getId(), permanent.getId(), morphCost, maxX, prompt,
-                permanent.getCard().getName()));
+                player.getId(), permanent.getId(), morphCost, maxX, prompt, GameText.of(name)));
     }
 
     private String morphRevealLabel(RevealCardsFromHandCastingCost cost) {

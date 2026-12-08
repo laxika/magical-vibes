@@ -144,6 +144,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 
 @Slf4j
 @Service
@@ -1559,7 +1560,7 @@ public class ActivatedAbilityExecutionService {
                         && effectsToResolve.get(effectIndex + 1) instanceof AwardManaEffect award) {
                     interactionHandlerRegistry.begin(gameData,
                             new PendingInteraction.RevealAnyNumberOfCardsFromHandChoice(
-                                    playerId, validCardIds, FaceDownVisibility.publicName(gameData, permanent),
+                                    playerId, validCardIds, GameText.of(FaceDownVisibility.ref(gameData, permanent)),
                                     new PendingInteraction.ManaAbilityRevealContext(
                                             permanent.getId(), award.color(), award.amount(), xValue,
                                             manaMultiplier, isCreatureSource)));

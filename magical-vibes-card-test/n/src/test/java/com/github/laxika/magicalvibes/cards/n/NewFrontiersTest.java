@@ -435,7 +435,7 @@ harness.handleMayAbilityChosen(player2, true);
 
         PendingInteraction.LibrarySearch offer = activeSearch();
         assertThat(offer.params().playerId()).isEqualTo(player1.getId());
-        return new MaySearchOffer(offer.messagePrompt(),
+        return new MaySearchOffer(harness.promptText(player1),
                 offer.params().cards().stream().map(Card::getName).toList(),
                 gd.gameLog.subList(logStart, gd.gameLog.size()).stream().map(GameLogEntry::plainText).toList());
     }

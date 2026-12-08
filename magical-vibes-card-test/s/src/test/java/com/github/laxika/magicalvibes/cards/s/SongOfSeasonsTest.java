@@ -33,7 +33,7 @@ class SongOfSeasonsTest extends BaseCardTest {
 
         PendingInteraction.MultiGraveyardChoice battlefieldChoice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
-        assertThat(battlefieldChoice.prompt()).isEqualTo("Choose one of those cards to put onto the battlefield.");
+        assertThat(harness.promptText(player1)).isEqualTo("Choose one of those cards to put onto the battlefield.");
         assertThat(battlefieldChoice.cards()).hasSize(3).contains(plains);
         Card soughtMountain = battlefieldChoice.cards().stream()
                 .filter(card -> card.getSubtypes().contains(CardSubtype.MOUNTAIN))
@@ -42,7 +42,7 @@ class SongOfSeasonsTest extends BaseCardTest {
 
         PendingInteraction.MultiGraveyardChoice graveyardChoice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
-        assertThat(graveyardChoice.prompt()).isEqualTo("Choose one of the other cards to put into your graveyard.");
+        assertThat(harness.promptText(player1)).isEqualTo("Choose one of the other cards to put into your graveyard.");
         assertThat(graveyardChoice.cards()).hasSize(2).contains(plains).doesNotContain(soughtMountain);
         harness.handleMultipleCardsChosen(player1, List.of(plains.getId()));
 

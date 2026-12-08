@@ -277,9 +277,10 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         if (ransom.cost() instanceof PayXManaCost xCost) {
             // The X is chosen while paying (CR 107.3f): one number, 0 not paying; mana abilities may be activated
             // meanwhile (CR 605.3a). The answer resumes this resolution, which reads it in nextStep.
-            String source = FaceDownVisibility.sourceName(gameData, entry);
-            costPayment.askX(gameData, payerId, xCost, unless.prompt() != null ? unless.prompt()
-                    : "You may pay " + xCost.manaCost() + " for " + source + ". Choose X (0 = don't pay).", source);
+            GameText.ObjectRef source = FaceDownVisibility.ref(gameData, entry);
+            costPayment.askX(gameData, payerId, xCost, unless.prompt() != null ? GameText.plain(unless.prompt())
+                    : GameText.builder().text("You may pay " + xCost.manaCost() + " for ").ref(source)
+                    .text(". Choose X (0 = don't pay).").build(), GameText.of(source));
             return;
         }
         StackEntry spell = spellAskedAbout(gameData, entry, unless);
@@ -425,8 +426,9 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
         }
         Player payer = new Player(payerId, payerName);
         GameData.InteractionAnswerReplay replay = new GameData.InteractionAnswerReplay(payer,
-                new PendingInteraction.XValueChoice(payerId, 0, x, "", FaceDownVisibility.sourceName(gameData, entry),
-                        true, xCost.manaCost()), new InteractionAnswer.NumberChosen(x));
+                new PendingInteraction.XValueChoice(payerId, 0, x, GameText.plain(""),
+                        GameText.of(FaceDownVisibility.ref(gameData, entry)), true, xCost.manaCost()),
+                new InteractionAnswer.NumberChosen(x));
         if (costPayment.pay(gameData, payer, paid, new ResolutionCostPaymentService.Payment(entry.getCard(),
                 entry.getControllerId(), null, entry, replay)) == ResolutionCostPaymentService.Outcome.ASKING) {
             return Step.PAYING;

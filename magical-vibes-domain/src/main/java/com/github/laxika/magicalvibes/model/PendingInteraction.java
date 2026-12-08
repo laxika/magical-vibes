@@ -145,6 +145,11 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.AttackerDeclaration,
         PendingInteraction.BlockerDeclaration {
 
+    /** {@code text} as text that names no object, or null for none. */
+    private static GameText plainText(String text) {
+        return text == null ? null : GameText.plain(text);
+    }
+
     /**
      * The player whose decision this is. Every kind that can become the active interaction
      * (i.e. has a registered {@code InteractionHandler}) overrides this; it stays {@code null}
@@ -241,27 +246,41 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * {@code manaPayment} marks prompts whose X is charged from the mana pool — those open
      * the CR 605.3a window so the player may tap mana sources while the prompt is up.
      * {@code lifePayment} marks "pay any amount of life" prompts, whose number is life the player pays
-     * ({@link #lifePayment(UUID, int, String, String)}).
+     * ({@link #lifePayment(UUID, int, String, String)}). The prompt and the card name are {@link GameText}, rendered
+     * for the player they are sent to, so a face-down object they name is named only to a player who may look at it
+     * (CR 708.5, 708.6).
      */
-    record XValueChoice(UUID playerId, int minValue, int maxValue, String prompt, String cardName,
+    record XValueChoice(UUID playerId, int minValue, int maxValue, GameText prompt, GameText cardName,
                         boolean manaPayment, String manaCost, PendingMayAbility graveyardCastAbility,
                         ChoiceContext.CounterDistributionAssignment distribution, boolean lifePayment)
             implements PendingInteraction {
 
-        public XValueChoice(UUID playerId, int minValue, int maxValue, String prompt, String cardName,
+        public XValueChoice(UUID playerId, int minValue, int maxValue, GameText prompt, GameText cardName,
                             boolean manaPayment, String manaCost, PendingMayAbility graveyardCastAbility) {
             this(playerId, minValue, maxValue, prompt, cardName, manaPayment, manaCost, graveyardCastAbility, null,
                     false);
         }
 
         public XValueChoice(UUID playerId, int minValue, int maxValue, String prompt, String cardName,
+                            boolean manaPayment, String manaCost, PendingMayAbility graveyardCastAbility) {
+            this(playerId, minValue, maxValue, plainText(prompt), plainText(cardName), manaPayment, manaCost,
+                    graveyardCastAbility);
+        }
+
+        public XValueChoice(UUID playerId, int minValue, int maxValue, GameText prompt, GameText cardName,
                             boolean manaPayment, String manaCost) {
-            this(playerId, minValue, maxValue, prompt, cardName, manaPayment, manaCost, null, null, false);
+            this(playerId, minValue, maxValue, prompt, cardName, manaPayment, manaCost, null);
+        }
+
+        public XValueChoice(UUID playerId, int minValue, int maxValue, String prompt, String cardName,
+                            boolean manaPayment, String manaCost) {
+            this(playerId, minValue, maxValue, prompt, cardName, manaPayment, manaCost, null);
         }
 
         /** "Pay any amount of life" (CR 119.4): a number from 0 to {@code maxValue}, the life the player pays. */
         public static XValueChoice lifePayment(UUID playerId, int maxValue, String prompt, String cardName) {
-            return new XValueChoice(playerId, 0, maxValue, prompt, cardName, false, null, null, null, true);
+            return new XValueChoice(playerId, 0, maxValue, plainText(prompt), plainText(cardName), false, null,
+                    null, null, true);
         }
 
         /**
@@ -271,8 +290,8 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         public static XValueChoice forDistribution(UUID playerId, int minValue, int maxValue, String prompt,
                                                    String cardName,
                                                    ChoiceContext.CounterDistributionAssignment distribution) {
-            return new XValueChoice(playerId, minValue, maxValue, prompt, cardName, false, null, null, distribution,
-                    false);
+            return new XValueChoice(playerId, minValue, maxValue, plainText(prompt), plainText(cardName), false,
+                    null, null, distribution, false);
         }
 
         /** Non-mana number pick (discard counts, life payments, bids). */
@@ -282,6 +301,11 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
 
         /** Non-mana number pick with an explicit lower bound. */
         public XValueChoice(UUID playerId, int minValue, int maxValue, String prompt, String cardName) {
+            this(playerId, minValue, maxValue, prompt, cardName, false, null);
+        }
+
+        /** Non-mana number pick with an explicit lower bound, whose text may name a face-down object. */
+        public XValueChoice(UUID playerId, int minValue, int maxValue, GameText prompt, GameText cardName) {
             this(playerId, minValue, maxValue, prompt, cardName, false, null);
         }
 
@@ -350,9 +374,19 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
     }
 
-    /** Chooses X while paying a face-up cost for a disguised permanent. */
+    /**
+     * Chooses X while paying a face-up cost for a disguised permanent. The prompt and the card name are
+     * {@link GameText}: the permanent is still face down, so it is named only to a player who may look at it
+     * (CR 708.5, 708.6).
+     */
     record TurnFaceUpXValueChoice(UUID playerId, UUID permanentId, String manaCost, int maxValue,
-                                  String prompt, String cardName) implements PendingInteraction {
+                                  GameText prompt, GameText cardName) implements PendingInteraction {
+
+        /** A choice whose text names no face-down object. */
+        public TurnFaceUpXValueChoice(UUID playerId, UUID permanentId, String manaCost, int maxValue,
+                                      String prompt, String cardName) {
+            this(playerId, permanentId, manaCost, maxValue, plainText(prompt), plainText(cardName));
+        }
 
         @Override
         public UUID decidingPlayerId() {
@@ -1391,8 +1425,13 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     record DuplicateManaValueRevealContext(CreateTokenEffect token, int maxCount) {
     }
 
+    /**
+     * Reveals any number of matching cards from hand for {@code cardName}, the permanent or card the reveal is for: a
+     * {@link GameText} rendered for the player it is sent to, so a face-down permanent is named only to a player who
+     * may look at it (CR 708.5, 708.6).
+     */
     record RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                String cardName, ManaAbilityRevealContext manaAbilityContext,
+                                                GameText cardName, ManaAbilityRevealContext manaAbilityContext,
                                                 ActivatedAbilityRevealContext activatedAbilityContext,
                                                 BattlefieldEntryRequest amplifyEntry,
                                                 DuplicateManaValueRevealContext duplicateManaValueRevealContext)
@@ -1403,25 +1442,25 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
 
         public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                   String cardName, ManaAbilityRevealContext manaAbilityContext,
+                                                   GameText cardName, ManaAbilityRevealContext manaAbilityContext,
                                                    ActivatedAbilityRevealContext activatedAbilityContext,
                                                    BattlefieldEntryRequest amplifyEntry) {
             this(playerId, validCardIds, cardName, manaAbilityContext, activatedAbilityContext, amplifyEntry, null);
         }
 
         public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                   String cardName,
+                                                   GameText cardName,
                                                    DuplicateManaValueRevealContext duplicateManaValueRevealContext) {
             this(playerId, validCardIds, cardName, null, null, null, duplicateManaValueRevealContext);
         }
 
                 public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                   String cardName, ManaAbilityRevealContext manaAbilityContext) {
+                                                   GameText cardName, ManaAbilityRevealContext manaAbilityContext) {
             this(playerId, validCardIds, cardName, manaAbilityContext, null, (BattlefieldEntryRequest) null);
         }
 
         public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                   String cardName, ManaAbilityRevealContext manaAbilityContext,
+                                                   GameText cardName, ManaAbilityRevealContext manaAbilityContext,
                                                    ActivatedAbilityRevealContext activatedAbilityContext) {
             this(playerId, validCardIds, cardName, manaAbilityContext, activatedAbilityContext,
                     (BattlefieldEntryRequest) null);
@@ -1944,12 +1983,20 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * than {@code highBid} (up to {@code maxBid}) tops it and any other value passes; an opening bid is any value. A bid is
      * a life loss, so {@code maxBid} lets a player bid more life than they have. {@code prize} is what the high bidder
      * wins and {@code prizeTargetId} the target it is about (the creature or the spell), {@code null} for none: the prompt
-     * names it as the deciding player may see it. The answer ({@code NumberChosen}) resolves the bid step again.
+     * names it, and the card the bidding is for ({@code cardName}), as the deciding player may see them. The answer ({@code NumberChosen}) resolves the bid step again.
      */
-    record LifeBidChoice(UUID playerId, int highBid, int maxBid, String cardName, UUID highBidderId,
+    record LifeBidChoice(UUID playerId, int highBid, int maxBid, GameText cardName, UUID highBidderId,
                          boolean openingBid,
                          com.github.laxika.magicalvibes.model.effect.BidLifeEffect.Prize prize, UUID prizeTargetId)
             implements PendingInteraction {
+
+        /** A bid whose card names no face-down object. */
+        public LifeBidChoice(UUID playerId, int highBid, int maxBid, String cardName, UUID highBidderId,
+                             boolean openingBid,
+                             com.github.laxika.magicalvibes.model.effect.BidLifeEffect.Prize prize,
+                             UUID prizeTargetId) {
+            this(playerId, highBid, maxBid, plainText(cardName), highBidderId, openingBid, prize, prizeTargetId);
+        }
 
         @Override
         public UUID decidingPlayerId() {
@@ -2249,10 +2296,11 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * Select zero or more cards from a graveyard-sourced list (graveyard-targeting spells and
      * triggers, plus pile separation over just-exiled cards). {@code cards} keeps the begin-time
      * order — IDs and card views are derived from it at prompt time. {@code prompt} is the
-     * exact begin-time text.
+     * exact begin-time text, rendered for the player it is sent to, so a face-down object it names is named only to a
+     * player who may look at it (CR 708.5, 708.6).
      */
     record MultiGraveyardChoice(UUID playerId, java.util.List<Card> cards, int maxCount,
-                                String prompt, int minCount,
+                                GameText prompt, int minCount,
                                 Integer minimumTotalManaValue, Integer maxTotalManaValue,
                                 Integer maxTotalPower) implements PendingInteraction {
 
@@ -2273,6 +2321,19 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
 
         public MultiGraveyardChoice(UUID playerId, java.util.List<Card> cards, int maxCount,
                                     String prompt, int minCount,
+                                    Integer minimumTotalManaValue, Integer maxTotalManaValue,
+                                    Integer maxTotalPower) {
+            this(playerId, cards, maxCount, plainText(prompt), minCount, minimumTotalManaValue, maxTotalManaValue,
+                    maxTotalPower);
+        }
+
+        /** A choice whose prompt may name a face-down object. */
+        public MultiGraveyardChoice(UUID playerId, java.util.List<Card> cards, int maxCount, GameText prompt) {
+            this(playerId, cards, maxCount, prompt, 0, null, null, null);
+        }
+
+        public MultiGraveyardChoice(UUID playerId, java.util.List<Card> cards, int maxCount,
+                                    GameText prompt, int minCount,
                                     Integer minimumTotalManaValue, Integer maxTotalManaValue,
                                     Integer maxTotalPower) {
             this.playerId = playerId;
@@ -3121,11 +3182,23 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
     }
 
-    /** Selects the artifact exiled as the material for a craft activation. */
+    /**
+     * Selects the artifact exiled as the material for a craft activation. The prompt names the crafting permanent as
+     * {@link GameText}, rendered for the player it is sent to (CR 708.5, 708.6).
+     */
     record CraftMaterialChoice(UUID playerId, UUID sourcePermanentId, int abilityIndex, int xValue,
                                UUID targetId, Zone targetZone, java.util.List<UUID> targetIds,
                                java.util.Map<UUID, Integer> damageAssignments, java.util.List<Card> cards,
-                               int minimumCards, int maximumCards, String prompt) implements PendingInteraction {
+                               int minimumCards, int maximumCards, GameText prompt) implements PendingInteraction {
+
+        /** A choice whose prompt names no object. */
+        public CraftMaterialChoice(UUID playerId, UUID sourcePermanentId, int abilityIndex, int xValue,
+                                   UUID targetId, Zone targetZone, java.util.List<UUID> targetIds,
+                                   java.util.Map<UUID, Integer> damageAssignments, java.util.List<Card> cards,
+                                   int minimumCards, int maximumCards, String prompt) {
+            this(playerId, sourcePermanentId, abilityIndex, xValue, targetId, targetZone, targetIds, damageAssignments,
+                    cards, minimumCards, maximumCards, plainText(prompt));
+        }
 
         public CraftMaterialChoice {
             targetIds = targetIds == null ? java.util.List.of() : java.util.List.copyOf(targetIds);
@@ -3185,8 +3258,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         UUID playerId();
 
         java.util.List<Integer> validIndices();
-
-        String prompt();
     }
 
     /** Chooses a matching hand card for a perpetual power/toughness, keyword, or cost modification. */
@@ -3593,7 +3664,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             return playerId;
         }
 
-        @Override
+        /** The fixed prompt every chooser reads. */
         public String prompt() {
             return "Choose a card in your hand.";
         }
@@ -3640,12 +3711,20 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
 
     /**
      * Put an Aura card from hand onto the battlefield attached to {@code targetId},
-     * declinable (TARGETED_CARD_CHOICE).
+     * declinable (TARGETED_CARD_CHOICE). The prompt names the permanent as {@link GameText}, rendered for the player
+     * it is sent to (CR 708.5, 708.6).
      */
     record TargetedHandCardChoice(UUID playerId, java.util.List<Integer> validIndices,
-                                  UUID targetId, String prompt, UUID exileSourceIfDeclinedId,
+                                  UUID targetId, GameText prompt, UUID exileSourceIfDeclinedId,
                                   UUID returnSourceToHandId, boolean declinable)
             implements PendingInteraction, HandChoice {
+
+        public TargetedHandCardChoice(UUID playerId, java.util.List<Integer> validIndices,
+                                      UUID targetId, String prompt, UUID exileSourceIfDeclinedId,
+                                      UUID returnSourceToHandId, boolean declinable) {
+            this(playerId, validIndices, targetId, plainText(prompt), exileSourceIfDeclinedId, returnSourceToHandId,
+                    declinable);
+        }
 
         public TargetedHandCardChoice(UUID playerId, java.util.List<Integer> validIndices,
                                       UUID targetId, String prompt, UUID exileSourceIfDeclinedId,
@@ -3876,10 +3955,11 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * {@code discardRemainingCount} field for discards). {@code followUp} is the carry-over
      * work run when the whole sequence completes; re-begins pass it forward unchanged. When
      * {@code stopAfterDiscardingType} is set, a matching first pick makes the next pick optional;
-     * {@code declinable} records that optional second pick.
+     * {@code declinable} records that optional second pick. The prompt is {@link GameText}, rendered for the player
+     * it is sent to, so a face-down object it names is named only to a player who may look at it (CR 708.5, 708.6).
      */
     record DiscardChoice(UUID playerId, java.util.List<Integer> validIndices,
-                         int remainingCount, DiscardFollowUp followUp, String prompt,
+                         int remainingCount, DiscardFollowUp followUp, GameText prompt,
                          CardType stopAfterDiscardingType, CardPredicate stopAfterDiscardingPredicate, boolean declinable)
             implements PendingInteraction, HandChoice {
 
@@ -3891,7 +3971,20 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
 
         public DiscardChoice(UUID playerId, java.util.List<Integer> validIndices,
+                             int remainingCount, DiscardFollowUp followUp, String prompt,
+                             CardType stopAfterDiscardingType, CardPredicate stopAfterDiscardingPredicate,
+                             boolean declinable) {
+            this(playerId, validIndices, remainingCount, followUp, plainText(prompt), stopAfterDiscardingType,
+                    stopAfterDiscardingPredicate, declinable);
+        }
+
+        public DiscardChoice(UUID playerId, java.util.List<Integer> validIndices,
                              int remainingCount, DiscardFollowUp followUp, String prompt) {
+            this(playerId, validIndices, remainingCount, followUp, prompt, null, null, false);
+        }
+
+        public DiscardChoice(UUID playerId, java.util.List<Integer> validIndices,
+                             int remainingCount, DiscardFollowUp followUp, GameText prompt) {
             this(playerId, validIndices, remainingCount, followUp, prompt, null, null, false);
         }
 
@@ -4643,10 +4736,17 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * ({@code remainingCount}/{@code accumulatedCards}) advances by beginning a fresh record.
      * {@code messagePrompt} and {@code messageCanFailToFind} are the exact begin-time
      * {@code InteractionPromptMessage} library-pick fields (some sites word the message differently
-     * from {@code params.prompt()}); both are re-sent verbatim on reconnect.
+     * from {@code params.prompt()}); both are re-sent verbatim on reconnect. {@code messagePrompt} is
+     * {@link GameText}, rendered for the player it is sent to, so a face-down permanent it names is named only to a
+     * player who may look at it (CR 708.5, 708.6).
      */
-    record LibrarySearch(LibrarySearchParams params, String messagePrompt,
+    record LibrarySearch(LibrarySearchParams params, GameText messagePrompt,
                          boolean messageCanFailToFind) implements PendingInteraction {
+
+        /** A search whose prompt names no object. */
+        public LibrarySearch(LibrarySearchParams params, String messagePrompt, boolean messageCanFailToFind) {
+            this(params, plainText(messagePrompt), messageCanFailToFind);
+        }
 
         @Override
         public UUID decidingPlayerId() {
@@ -5159,16 +5259,27 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
     }
 
+    /**
+     * Chooses a creature card exiled with a source to copy. {@code sourceName} is {@link GameText}, rendered for the
+     * player it is sent to, so a face-down source is named only to a player who may look at it (CR 708.5, 708.6).
+     */
     record ExiledCreatureCopyChoice(UUID playerId, UUID sourcePermanentId,
-                                    java.util.List<UUID> validCardIds, String sourceName) implements PendingInteraction {
+                                    java.util.List<UUID> validCardIds, GameText sourceName)
+            implements PendingInteraction {
         public ExiledCreatureCopyChoice(UUID playerId, UUID sourcePermanentId,
                                         java.util.List<UUID> validCardIds) {
             this(playerId, sourcePermanentId, validCardIds, "Lazav");
         }
 
+        /** A choice whose source names no face-down object. */
+        public ExiledCreatureCopyChoice(UUID playerId, UUID sourcePermanentId,
+                                        java.util.List<UUID> validCardIds, String sourceName) {
+            this(playerId, sourcePermanentId, validCardIds, plainText(sourceName));
+        }
+
         public ExiledCreatureCopyChoice {
             validCardIds = java.util.List.copyOf(validCardIds);
-            sourceName = sourceName == null ? "the source permanent" : sourceName;
+            sourceName = sourceName == null ? GameText.plain("the source permanent") : sourceName;
         }
 
         @Override

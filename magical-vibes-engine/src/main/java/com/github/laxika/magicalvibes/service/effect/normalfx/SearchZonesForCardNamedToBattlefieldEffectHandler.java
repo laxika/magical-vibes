@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchZonesForCardNamedToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
@@ -209,20 +210,27 @@ public class SearchZonesForCardNamedToBattlefieldEffectHandler implements Normal
         // Library last — interactive pick with a shuffle afterwards ("If you search your library
         // this way, shuffle"). Handles Leonin Arbiter, an empty library, and no matches internally.
         if (!searchLibrary) return;
-        String prompt = "Search your library for a card named " + cardName + " and put it onto the battlefield"
-                + (host == null ? "." : " attached to " + FaceDownVisibility.publicName(gameData, host) + ".");
+        GameText.Builder prompt = GameText.builder()
+                .text("Search your library for a card named " + cardName + " and put it onto the battlefield");
+        if (host == null) {
+            prompt.text(".");
+        } else {
+            prompt.text(" attached to ").ref(FaceDownVisibility.ref(gameData, host)).text(".");
+        }
         librarySearchSupport.performLibrarySearch(
                 gameData,
                 controllerId,
                 card -> cardName.equals(card.getName()),
                 "cards named " + cardName,
-                prompt,
+                prompt.build(),
                 false,
                 true,
                 host == null ? LibrarySearchDestination.BATTLEFIELD
                         : LibrarySearchDestination.BATTLEFIELD_ATTACHED_TO_PERMANENT,
                 LibrarySearchFollowUp.NONE,
-                host == null ? null : host.getId());
+                host == null ? null : host.getId(),
+                null,
+                true);
     }
     /**
      * "Search your graveyard, hand, and library for a card named X, put it onto the battlefield, then shuffle"

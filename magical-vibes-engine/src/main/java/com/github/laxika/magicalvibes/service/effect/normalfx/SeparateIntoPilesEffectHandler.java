@@ -158,8 +158,7 @@ public class SeparateIntoPilesEffectHandler implements NormalEffectHandlerBean {
                 .map(id -> separatedCard(gameData, id))
                 .filter(card -> card != null)
                 .toList();
-        playerInputService.beginMultiGraveyardChoice(gameData, state.separatorId(), cards, cards.size(),
-                prompt.renderPublic());
+        playerInputService.beginMultiGraveyardChoice(gameData, state.separatorId(), cards, cards.size(), prompt);
     }
 
     private void record(GameData gameData, StackEntry entry, SeparateIntoPilesEffect separate, List<UUID> chosen) {

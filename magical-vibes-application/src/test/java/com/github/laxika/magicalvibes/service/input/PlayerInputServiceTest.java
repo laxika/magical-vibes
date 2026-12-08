@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.DiscardFollowUp;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
@@ -587,6 +588,48 @@ class PlayerInputServiceTest {
                     .isEqualTo(GameText.plain("Choose a permanent."));
             assertThat(projectedFor(PLAYER1_ID)).isEqualTo("Choose a permanent.");
             assertThat(projectedFor(PLAYER2_ID)).isEqualTo("Choose a permanent.");
+        }
+
+        @Test
+        @DisplayName("A discard choice renders its prompt per recipient")
+        void discardChoiceRendersForEachRecipient() {
+            gd.playerHands.get(PLAYER1_ID).add(createCreature("Hand card"));
+
+            svc.beginDiscardChoice(gd, PLAYER1_ID, List.of(0), namingHiddenBears(), 1,
+                    DiscardFollowUp.NONE);
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class).remainingCount())
+                    .isEqualTo(1);
+            assertThat(projectedFor(PLAYER1_ID)).isEqualTo("Grizzly Bears — choose a permanent.");
+            assertThat(projectedFor(PLAYER2_ID)).isEqualTo("a face-down permanent — choose a permanent.");
+        }
+
+        @Test
+        @DisplayName("A hand-card choice for a permanent renders its prompt per recipient and keeps the permanent")
+        void targetedCardChoiceRendersForEachRecipient() {
+            UUID targetId = UUID.randomUUID();
+
+            svc.beginTargetedCardChoice(gd, PLAYER1_ID, List.of(0), namingHiddenBears(), targetId, false);
+
+            PendingInteraction.TargetedHandCardChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.TargetedHandCardChoice.class);
+            assertThat(choice.targetId()).isEqualTo(targetId);
+            assertThat(choice.declinable()).isFalse();
+            assertThat(projectedFor(PLAYER1_ID)).isEqualTo("Grizzly Bears — choose a permanent.");
+            assertThat(projectedFor(PLAYER2_ID)).isEqualTo("a face-down permanent — choose a permanent.");
+        }
+
+        @Test
+        @DisplayName("A graveyard pick renders its prompt per recipient")
+        void multiGraveyardChoiceRendersForEachRecipient() {
+            Card card = createCreature("Grave Creature");
+
+            svc.beginMultiGraveyardChoice(gd, PLAYER1_ID, List.of(card), 1, namingHiddenBears());
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).cards())
+                    .containsExactly(card);
+            assertThat(projectedFor(PLAYER1_ID)).isEqualTo("Grizzly Bears — choose a permanent.");
+            assertThat(projectedFor(PLAYER2_ID)).isEqualTo("a face-down permanent — choose a permanent.");
         }
     }
 

@@ -37,7 +37,7 @@ public class ReverseMiracleSupport {
 
     /** Offers the bottom card before the search changes the library, if it has reverse miracle. */
     public boolean offerBeforeSearch(GameData gameData, UUID playerId, LibrarySearchParams params,
-                                     String prompt, boolean canFailToFind, String logMessage) {
+                                     GameText prompt, boolean canFailToFind, String logMessage) {
         if (gameData.pendingReverseMiracleSearch != null
                 || params.sourceSideboard()
                 || params.sourceCards() != null

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfExiledCreatureWithSourceEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -62,8 +63,8 @@ public class CreateTokenCopyOfExiledCreatureWithSourceEffectHandler implements N
         }
 
         gameData.rerunCurrentEffectAfterInteraction = true;
-        String sourceName = entry.getCard() == null
-                ? "the source permanent" : FaceDownVisibility.sourceName(gameData, entry);
+        GameText sourceName = entry.getCard() == null
+                ? GameText.plain("the source permanent") : GameText.of(FaceDownVisibility.ref(gameData, entry));
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ExiledCreatureCopyChoice(
                 entry.getControllerId(), sourcePermanentId,
                 eligible.stream().map(exiled -> exiled.card().getId()).toList(),

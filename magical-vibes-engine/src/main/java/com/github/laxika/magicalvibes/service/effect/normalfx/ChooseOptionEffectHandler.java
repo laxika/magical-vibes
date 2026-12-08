@@ -12,6 +12,8 @@ import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOptionEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -121,7 +123,8 @@ public class ChooseOptionEffectHandler implements NormalEffectHandlerBean {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 chooserId, null, null,
                 new ChoiceContext.OptionChoice(remaining, context.choices(), context.options(), context.sourceName()),
-                context.options(), context.sourceName() + " — choose " + options + "."));
+                ChoiceOption.plain(context.options()), GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" — choose " + options + ".").build()));
     }
 
     /**

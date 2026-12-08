@@ -1407,7 +1407,9 @@ public class GameViewProjectionFactory {
      * The delayed-trigger payments the viewer can make now. A Mindslaver controller acts for the
      * controlled player, so they see that player's payments and the controlled player sees none.
      * Identical obligations (one Nafs Asp damaging the player twice) collapse into one entry, which
-     * stays offered until each has been paid one request at a time.
+     * stays offered until each has been paid one request at a time. The source and the affected permanent are named as
+     * the viewer may see them, so a face-down one is named only to a viewer who may look at it (CR 708.5, 708.6,
+     * 724.4).
      */
     List<DelayedTriggerPaymentView> getDelayedTriggerPayments(GameData gameData, UUID playerId) {
         if (playerId.equals(gameData.mindControlledPlayerId())) return List.of();
@@ -1415,17 +1417,18 @@ public class GameViewProjectionFactory {
                 ? gameData.mindControlledPlayerId() : playerId;
         return actionAvailabilityService.getAvailableDelayedTriggerPayments(gameData, actingPlayerId).stream()
                 .map(payment -> new DelayedTriggerPaymentView(payment.sourceCard().getId(),
-                        payment.sourceCard().getName(), payment.affectedId(),
-                        affectedName(gameData, payment.affectedId()), payment.manaCost()))
+                        FaceDownVisibility.ref(gameData, payment.sourceCard()).renderFor(playerId), payment.affectedId(),
+                        affectedName(gameData, payment.affectedId(), playerId), payment.manaCost()))
                 .distinct()
                 .toList();
     }
 
-    private String affectedName(GameData gameData, UUID affectedId) {
+    /** The player or permanent {@code affectedId} as {@code viewerId} reads it. */
+    private String affectedName(GameData gameData, UUID affectedId, UUID viewerId) {
         String playerName = gameData.playerIdToName.get(affectedId);
         if (playerName != null) return playerName;
         Permanent permanent = gameQueryService.findPermanentById(gameData, affectedId);
-        return permanent == null ? null : FaceDownVisibility.publicName(gameData, permanent);
+        return permanent == null ? null : FaceDownVisibility.ref(gameData, permanent).renderFor(viewerId);
     }
 
     int getSearchTaxCost(GameData gameData, UUID playerId) {

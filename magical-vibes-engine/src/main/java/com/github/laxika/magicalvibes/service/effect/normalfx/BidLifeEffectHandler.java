@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.BidLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -65,9 +66,9 @@ public class BidLifeEffectHandler implements NormalEffectHandlerBean {
             if (bid.openingBid() == null) {
                 state.awaitingOpeningBid = true;
                 state.currentBidderId = state.highBidderId;
-                prompt(gameData, entry, bid, cardName);
+                prompt(gameData, entry, bid);
             } else {
-                promptNextBidderOrRecord(gameData, entry, bid, cardName);
+                promptNextBidderOrRecord(gameData, entry, bid);
             }
             return;
         }
@@ -86,7 +87,7 @@ public class BidLifeEffectHandler implements NormalEffectHandlerBean {
         } else {
             gameLogService.append(gameData, GameLog.text(bidderName + " passes on " + cardName + "."));
         }
-        promptNextBidderOrRecord(gameData, entry, bid, cardName);
+        promptNextBidderOrRecord(gameData, entry, bid);
     }
 
     /** The controller, then the other bidders in turn order after the controller. */
@@ -107,7 +108,7 @@ public class BidLifeEffectHandler implements NormalEffectHandlerBean {
     }
 
     /** Asks the next bidder, or records the step when the bidding is back at the high bidder (the high bid stands). */
-    private void promptNextBidderOrRecord(GameData gameData, StackEntry entry, BidLifeEffect bid, String cardName) {
+    private void promptNextBidderOrRecord(GameData gameData, StackEntry entry, BidLifeEffect bid) {
         LifeBidState state = gameData.lifeBid;
         state.index = (state.index + 1) % state.order.size();
         UUID next = state.order.get(state.index);
@@ -118,15 +119,15 @@ public class BidLifeEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         state.currentBidderId = next;
-        prompt(gameData, entry, bid, cardName);
+        prompt(gameData, entry, bid);
     }
 
-    private void prompt(GameData gameData, StackEntry entry, BidLifeEffect bid, String cardName) {
+    private void prompt(GameData gameData, StackEntry entry, BidLifeEffect bid) {
         LifeBidState state = gameData.lifeBid;
         gameData.rerunCurrentEffectAfterInteraction = true;
         UUID prizeTargetId = bid.prize() == BidLifeEffect.Prize.CARDS ? null : entry.getTargetId();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.LifeBidChoice(state.currentBidderId,
-                state.highBid, MAX_BID, cardName, state.highBidderId, state.awaitingOpeningBid, bid.prize(),
-                prizeTargetId));
+                state.highBid, MAX_BID, GameText.of(FaceDownVisibility.ref(gameData, entry)), state.highBidderId,
+                state.awaitingOpeningBid, bid.prize(), prizeTargetId));
     }
 }

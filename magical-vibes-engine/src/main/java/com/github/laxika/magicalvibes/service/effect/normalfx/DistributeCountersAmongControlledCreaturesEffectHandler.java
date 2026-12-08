@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongControlledCreaturesEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -90,11 +91,12 @@ public class DistributeCountersAmongControlledCreaturesEffectHandler implements 
                 int minimum = remainingCreatures == 1 ? remaining : 0;
                 gameData.pendingETBDamageAssignments = assignments;
                 gameData.pendingDividedDamageTargetId = nextCreature.getId();
+                GameText.ObjectRef source = FaceDownVisibility.ref(gameData, entry);
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
                         entry.getControllerId(), minimum, remaining,
-                        entry.getCard().getName() + " — Choose how many counters to put on "
-                                + FaceDownVisibility.publicName(gameData, nextCreature) + ".",
-                        entry.getCard().getName()));
+                        GameText.builder().ref(source).text(" — Choose how many counters to put on ")
+                                .ref(FaceDownVisibility.ref(gameData, nextCreature)).text(".").build(),
+                        GameText.of(source)));
                 return;
             }
         }

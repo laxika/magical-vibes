@@ -85,15 +85,15 @@ public class AsEntersDiscardSupport {
             entering.setAsEntersDiscardResolved(true);
             return false;
         }
-        String cardName = FaceDownVisibility.publicName(gameData, entering);
+        GameText.ObjectRef cardName = FaceDownVisibility.ref(gameData, entering);
         PendingMayAbility carrier = new PendingMayAbility(entering.getCard(), controllerId,
                 List.of(new AsEntersDiscardEntry(request, effect)),
-                GameText.builder().ref(FaceDownVisibility.ref(gameData, entering))
-                        .text(" — choose how many cards to discard as it enters").build());
+                GameText.builder().ref(cardName).text(" — choose how many cards to discard as it enters").build());
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
                 controllerId, 0, validIndices.size(),
-                "Choose how many creature cards to discard for " + cardName + ".", cardName,
-                false, null, carrier));
+                GameText.builder().text("Choose how many creature cards to discard for ").ref(cardName).text(".")
+                        .build(),
+                GameText.of(cardName), false, null, carrier));
         return true;
     }
 
@@ -114,7 +114,8 @@ public class AsEntersDiscardSupport {
             return;
         }
         playerInputService.beginDiscardChoice(gameData, controllerId, validIndices,
-                FaceDownVisibility.publicName(gameData, entering) + " — choose a creature card to discard as it enters.", count,
+                GameText.builder().ref(FaceDownVisibility.ref(gameData, entering))
+                        .text(" — choose a creature card to discard as it enters.").build(), count,
                 DiscardFollowUp.thenEffectWithEventValueAndDiscardedCards(
                         entering.getCard(), entry, count, null, null));
     }

@@ -150,7 +150,7 @@ class FlameblastDragonTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
         assertThat(choice).isNotNull();
         assertThat(choice.maxValue()).isGreaterThanOrEqualTo(2);
-        assertThat(choice.prompt()).containsIgnoringCase("you may pay");
+        assertThat(harness.promptText(player1)).containsIgnoringCase("you may pay");
     }
 
     @Test

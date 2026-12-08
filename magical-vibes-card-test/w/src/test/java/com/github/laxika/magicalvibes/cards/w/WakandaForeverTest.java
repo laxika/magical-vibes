@@ -35,7 +35,7 @@ class WakandaForeverTest extends BaseCardTest {
         chooseCard(battlefieldCard);
 
         PendingInteraction.MultiGraveyardChoice secondPick = activeChoice();
-        assertThat(secondPick.prompt()).contains("into your hand");
+        assertThat(harness.promptText(player1)).contains("into your hand");
         assertThat(secondPick.cards()).containsExactly(handCard);
         chooseCard(handCard);
 
@@ -61,7 +61,7 @@ class WakandaForeverTest extends BaseCardTest {
         chooseCard(null);
 
         PendingInteraction.MultiGraveyardChoice secondPick = activeChoice();
-        assertThat(secondPick.prompt()).contains("into your hand");
+        assertThat(harness.promptText(player1)).contains("into your hand");
         assertThat(secondPick.cards()).containsExactly(firstPermanent, secondPermanent);
         chooseCard(secondPermanent);
 

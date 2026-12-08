@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealUpToFiveNonlandCardsFromHandThenCreateTreasureTokensEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.List;
 import java.util.UUID;
@@ -43,7 +44,7 @@ public class RevealUpToFiveNonlandCardsFromHandThenCreateTreasureTokensEffectHan
 
         interactionHandlerRegistry.begin(gameData,
                 new PendingInteraction.RevealAnyNumberOfCardsFromHandChoice(
-                        controllerId, validCardIds, entry.getCard().getName(),
+                        controllerId, validCardIds, GameText.plain(entry.getCard().getName()),
                         new PendingInteraction.DuplicateManaValueRevealContext(
                                 CreateTokenEffect.ofTreasureToken(1), MAX_REVEALED_CARDS)));
     }

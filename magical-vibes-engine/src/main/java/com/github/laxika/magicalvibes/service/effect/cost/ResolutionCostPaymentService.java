@@ -1933,9 +1933,11 @@ public class ResolutionCostPaymentService {
     /**
      * Asks {@code payerId} for the X of {@code cost} (CR 107.3f): one number from 0 (not paying) to
      * {@link #mostXPayable}, at least 1 as they are asked only when they could possibly pay X = 1; a mana payment, so
-     * they may activate mana abilities while asked (CR 605.3a). The answer resumes the waiting resolution.
+     * they may activate mana abilities while asked (CR 605.3a). The answer resumes the waiting resolution. The prompt
+     * and the source's name are rendered for the payer, so a face-down source is named only to a payer who may look at
+     * it (CR 708.5, 708.6).
      */
-    public void askX(GameData gameData, UUID payerId, PayXManaCost cost, String prompt, String sourceName) {
+    public void askX(GameData gameData, UUID payerId, PayXManaCost cost, GameText prompt, GameText sourceName) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(payerId, 0,
                 Math.max(1, mostXPayable(gameData, payerId, cost)), prompt, sourceName, true, cost.manaCost()));
     }

@@ -4442,10 +4442,11 @@ public class AbilityActivationService {
             gameData.pendingAbilityCounterCostActivation = new PendingAbilityCounterCostActivation(
                     permanent.getId(), effectiveIndex, targetId, targetZone, pendingVariableCounterCost.counterType());
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
-                    playerId, maxCounters,
-                    "Choose how many " + pendingVariableCounterCost.counterType().name().toLowerCase().replace('_', ' ')
-                            + " counters to remove as an activation cost.",
-                    FaceDownVisibility.publicName(gameData, permanent)));
+                    playerId, 0, maxCounters,
+                    GameText.plain("Choose how many "
+                            + pendingVariableCounterCost.counterType().name().toLowerCase().replace('_', ' ')
+                            + " counters to remove as an activation cost."),
+                    GameText.of(FaceDownVisibility.ref(gameData, permanent))));
             return;
         }
 
@@ -4914,7 +4915,7 @@ public class AbilityActivationService {
                         new PendingInteraction.RevealAnyNumberOfCardsFromHandChoice(
                                 playerId,
                                 validCards.stream().map(Card::getId).toList(),
-                                FaceDownVisibility.publicName(gameData, permanent),
+                                GameText.of(FaceDownVisibility.ref(gameData, permanent)),
                                 null,
                                 new PendingInteraction.ActivatedAbilityRevealContext(
                                         permanent.getId(), effectiveIndex, effectiveXValue, effectiveXValue, targetId,
@@ -4935,7 +4936,7 @@ public class AbilityActivationService {
                             new PendingInteraction.RevealAnyNumberOfCardsFromHandChoice(
                                     playerId,
                                     pairs.stream().flatMap(List::stream).map(Card::getId).distinct().toList(),
-                                    FaceDownVisibility.publicName(gameData, permanent),
+                                    GameText.of(FaceDownVisibility.ref(gameData, permanent)),
                                     null,
                                     new PendingInteraction.ActivatedAbilityRevealContext(
                                             permanent.getId(), effectiveIndex, effectiveXValue, 2, targetId,
@@ -5615,7 +5616,8 @@ public class AbilityActivationService {
                         targetIds, damageAssignments, candidates,
                         craftMaterialCost.minimumCount(), craftMaterialCost.allowsAdditionalMaterials()
                                 ? candidates.size() : craftMaterialCost.minimumCount(),
-                        FaceDownVisibility.publicName(gameData, permanent) + " - choose " + craftMaterialPrompt(craftMaterialCost) + "."));
+                        GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
+                                .text(" - choose " + craftMaterialPrompt(craftMaterialCost) + ".").build()));
                 mutationCoordinator.invalidateAllPlayerViews(gameData);
                 return;
             }

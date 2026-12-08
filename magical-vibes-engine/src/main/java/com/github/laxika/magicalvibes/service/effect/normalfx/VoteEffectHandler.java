@@ -12,6 +12,8 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.VoteEffect;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -138,9 +140,10 @@ public class VoteEffectHandler implements NormalEffectHandlerBean {
         UUID voterId = remaining.removeFirst();
         String options = context.options().stream().map(String::toLowerCase).collect(Collectors.joining(" or "));
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                voterId, null, null, context.withRemainingVoterIds(remaining), context.options(),
-                context.sourceName() + " — " + (context.secret() ? "secretly vote" : "vote") + " for " + options
-                        + "."));
+                voterId, null, null, context.withRemainingVoterIds(remaining), ChoiceOption.plain(context.options()),
+                GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" — " + (context.secret() ? "secretly vote" : "vote") + " for " + options + ".")
+                        .build()));
     }
 
     private void nextObjectVote(GameData gameData, StackEntry entry,

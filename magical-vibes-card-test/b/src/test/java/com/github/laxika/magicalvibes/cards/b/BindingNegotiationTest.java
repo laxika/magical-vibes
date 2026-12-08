@@ -48,8 +48,8 @@ class BindingNegotiationTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, player2.getId());
         harness.handleCardChosen(player1, -1);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).prompt())
-                .isEqualTo("You may choose a face-up exiled card they own.");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
+        assertThat(harness.promptText(player1)).isEqualTo("You may choose a face-up exiled card they own.");
         UUID exiledCardId = gd.exiledCards.getFirst().card().getId();
 
         harness.handleMultipleCardsChosen(player1, List.of(exiledCardId));

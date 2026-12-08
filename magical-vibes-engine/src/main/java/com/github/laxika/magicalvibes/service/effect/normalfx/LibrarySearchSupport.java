@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.model.effect.LibrarySearchCastPermission;
 import com.github.laxika.magicalvibes.model.effect.LibraryNinjutsuEffect;
 import com.github.laxika.magicalvibes.model.effect.OppositionAgentEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentSearchesTopCardsInsteadEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -351,7 +352,8 @@ public class LibrarySearchSupport {
                     .build();
             String logMessage = gameData.playerIdToName.get(playerId) + " searches "
                     + libraryDescription.replace("your", "their") + ".";
-            presentSearch(gameData, playerId, params, prompt, true, logMessage, queue.searchableCardIds());
+            presentSearch(gameData, playerId, params, GameText.plain(prompt), true, logMessage,
+                    queue.searchableCardIds());
             return true;
         }
         return false;
@@ -502,7 +504,7 @@ public class LibrarySearchSupport {
                 prompt = "Search your " + searched + " for " + descriptor + " to reveal and put into your hand.";
                 logMsg = playerName + " searches their " + searched + " for " + descriptor + ".";
             }
-            presentSearch(gameData, playerId, builder.build(), prompt, canFailToFind, logMsg,
+            presentSearch(gameData, playerId, builder.build(), GameText.plain(prompt), canFailToFind, logMsg,
                     pick.searchableCardIds());
             return true;
         }
@@ -588,7 +590,7 @@ public class LibrarySearchSupport {
                             .shuffleAfterSelection(false)
                             .followUp(followUp.withSubtypeToBattlefieldPicks(queue.withRemainingSubtypes(remaining)))
                             .build(),
-                    "Search your library for a " + descriptor + " card to put onto the battlefield.",
+                    GameText.plain("Search your library for a " + descriptor + " card to put onto the battlefield."),
                     true,
                     playerName + " searches their library for a " + descriptor + " card.",
                     queue.searchableCardIds());
@@ -618,7 +620,7 @@ public class LibrarySearchSupport {
                             .followUp(followUp.withSubtypeToBattlefieldPicks(
                                     queue.withRemainingSubtypes(List.of()).withRemainingColors(remainingColors)))
                             .build(),
-                    "Search your library for a " + descriptor + " card to put " + destinationText + ".",
+                    GameText.plain("Search your library for a " + descriptor + " card to put " + destinationText + "."),
                     true,
                     playerName + " searches their library for a " + descriptor + " card.",
                     queue.searchableCardIds());
@@ -722,6 +724,29 @@ public class LibrarySearchSupport {
             UUID attachToPermanentId,
             Integer mayCastManaValueAtMost,
             boolean shuffleAfterSelection) {
+        return performLibrarySearch(gameData, controllerId, filter, noMatchDescription, plainText(prompt),
+                reveals, canFailToFind, destination, followUp, attachToPermanentId, mayCastManaValueAtMost,
+                shuffleAfterSelection);
+    }
+
+    /**
+     * {@link #performLibrarySearch(GameData, UUID, Predicate, String, String, boolean, boolean,
+     * LibrarySearchDestination, LibrarySearchFollowUp, UUID, Integer, boolean)} with a prompt that may name a
+     * face-down permanent, rendered for the searcher (CR 708.5, 708.6).
+     */
+    public boolean performLibrarySearch(
+            GameData gameData,
+            UUID controllerId,
+            Predicate<Card> filter,
+            String noMatchDescription,
+            GameText prompt,
+            boolean reveals,
+            boolean canFailToFind,
+            LibrarySearchDestination destination,
+            LibrarySearchFollowUp followUp,
+            UUID attachToPermanentId,
+            Integer mayCastManaValueAtMost,
+            boolean shuffleAfterSelection) {
         BegunSearch begun = beginSearch(gameData, controllerId, shuffleAfterSelection);
         if (begun == null) return false;
 
@@ -749,7 +774,7 @@ public class LibrarySearchSupport {
         sendLibrarySearchToPlayer(gameData, begun, LibrarySearchParams.builder(controllerId, matchingCards)
                 .reveals(reveals)
                 .canFailToFind(canFailToFind)
-                .prompt(prompt)
+                .prompt(prompt == null ? null : prompt.renderPublic())
                 .destination(destination)
                 .shuffleAfterSelection(shuffleAfterSelection)
                 .followUp(followUp)
@@ -883,10 +908,7 @@ public class LibrarySearchSupport {
      */
     public void sendLibrarySearchToPlayer(GameData gameData, BegunSearch begun, LibrarySearchParams params,
                                           String prompt, boolean canFailToFind) {
-        String searcherName = gameData.playerIdToName.get(begun.searcherId());
-        sendLibrarySearchToPlayer(gameData, begun, params, prompt, canFailToFind, begun.ownLibrary()
-                ? searcherName + " searches their library."
-                : searcherName + " searches " + gameData.playerIdToName.get(begun.libraryOwnerId()) + "'s library.");
+        sendLibrarySearchToPlayer(gameData, begun, params, plainText(prompt), canFailToFind);
     }
 
     /**
@@ -897,6 +919,24 @@ public class LibrarySearchSupport {
      */
     public void sendLibrarySearchToPlayer(GameData gameData, BegunSearch begun, LibrarySearchParams params,
                                           String prompt, boolean canFailToFind, String logMessage) {
+        sendLibrarySearchToPlayer(gameData, begun, params, plainText(prompt), canFailToFind, logMessage);
+    }
+
+    /** {@link #sendLibrarySearchToPlayer(GameData, BegunSearch, LibrarySearchParams, String, boolean)} with text. */
+    public void sendLibrarySearchToPlayer(GameData gameData, BegunSearch begun, LibrarySearchParams params,
+                                          GameText prompt, boolean canFailToFind) {
+        String searcherName = gameData.playerIdToName.get(begun.searcherId());
+        sendLibrarySearchToPlayer(gameData, begun, params, prompt, canFailToFind, begun.ownLibrary()
+                ? searcherName + " searches their library."
+                : searcherName + " searches " + gameData.playerIdToName.get(begun.libraryOwnerId()) + "'s library.");
+    }
+
+    /**
+     * Presents a begun search with a prompt that may name a face-down permanent, rendered for the searcher
+     * (CR 708.5, 708.6).
+     */
+    public void sendLibrarySearchToPlayer(GameData gameData, BegunSearch begun, LibrarySearchParams params,
+                                          GameText prompt, boolean canFailToFind, String logMessage) {
         presentSearch(gameData, begun.searcherId(), params, prompt, canFailToFind, logMessage,
                 begun.searchableCardIds == null ? null : begun.searchableCardIds(gameData));
     }
@@ -907,7 +947,7 @@ public class LibrarySearchSupport {
      * offered the search finds nothing. Cards from other zones are kept.
      */
     private void presentSearch(GameData gameData, UUID playerId, LibrarySearchParams params,
-                               String prompt, boolean canFailToFind, String logMessage,
+                               GameText prompt, boolean canFailToFind, String logMessage,
                                Set<UUID> searchableCardIds) {
         UUID libraryOwnerId = params.targetPlayerId() != null ? params.targetPlayerId() : params.playerId();
         List<Card> searchedDeck = gameData.playerDecks.getOrDefault(libraryOwnerId, List.of());
@@ -967,7 +1007,8 @@ public class LibrarySearchSupport {
                             .filter(id -> !existingCardIds.contains(id))
                             .collect(java.util.stream.Collectors.toSet());
                     params = params.withCards(cards).withCastOnlyCardIds(castOnlyCardIds);
-                    prompt += " You may also cast a card with a library-search permission.";
+                    prompt = GameText.builder().append(prompt == null ? GameText.empty() : prompt)
+                            .text(" You may also cast a card with a library-search permission.").build();
                 }
             }
         }
@@ -1031,5 +1072,10 @@ public class LibrarySearchSupport {
             LibraryShuffleHelper.shuffleLibrary(gameData, libraryOwnerId);
         }
         return true;
+    }
+
+    /** {@code text} as text that names no object, or null for none. */
+    private static GameText plainText(String text) {
+        return text == null ? null : GameText.plain(text);
     }
 }

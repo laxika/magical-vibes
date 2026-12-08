@@ -75,7 +75,8 @@ class VodaSeaScavengerTest extends BaseCardTest {
 
         PendingInteraction.LibrarySearch search = gd.interaction
                 .activeInteraction(PendingInteraction.LibrarySearch.class);
-        assertThat(search.messagePrompt()).doesNotContainIgnoringCase("reveal");
+        assertThat(search.params().playerId()).isEqualTo(player1.getId());
+        assertThat(harness.promptText(player1)).doesNotContainIgnoringCase("reveal");
         harness.handleCardChosen(player1, 0);
         assertThat(gameLogContains("reveals")).isFalse();
     }

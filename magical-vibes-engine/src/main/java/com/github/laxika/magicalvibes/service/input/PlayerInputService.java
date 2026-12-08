@@ -479,6 +479,15 @@ public class PlayerInputService {
 
     public void beginTargetedCardChoice(GameData gameData, UUID playerId, List<Integer> validIndices,
                                         String prompt, UUID targetId, boolean declinable) {
+        beginTargetedCardChoice(gameData, playerId, validIndices, plainText(prompt), targetId, declinable);
+    }
+
+    /**
+     * A hand-card choice whose prompt may name a face-down permanent: {@code prompt} is rendered for the player it is
+     * sent to (CR 708.5, 708.6).
+     */
+    public void beginTargetedCardChoice(GameData gameData, UUID playerId, List<Integer> validIndices,
+                                        GameText prompt, UUID targetId, boolean declinable) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.TargetedHandCardChoice(
                 playerId, new ArrayList<>(validIndices), targetId, prompt, null, null, declinable));
     }
@@ -796,6 +805,16 @@ public class PlayerInputService {
                                           int maxCount, int minCount, String prompt) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiGraveyardChoice(
                 playerId, new ArrayList<>(cards), maxCount, prompt, minCount));
+    }
+
+    /**
+     * A graveyard pick whose prompt may name a face-down object: {@code prompt} is rendered for the player it is sent
+     * to (CR 708.5, 708.6).
+     */
+    public void beginMultiGraveyardChoice(GameData gameData, UUID playerId, List<Card> cards, int maxCount,
+                                          GameText prompt) {
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiGraveyardChoice(
+                playerId, new ArrayList<>(cards), maxCount, prompt));
     }
 
     public void beginMultiGraveyardChoice(GameData gameData, UUID playerId, List<Card> cards,
@@ -2871,7 +2890,7 @@ public class PlayerInputService {
                                    DiscardFollowUp followUp, CardPredicate stopAfterDiscardingPredicate) {
         List<Card> hand = gameData.playerHands.get(playerId);
         beginDiscardChoice(gameData, playerId, allHandIndices(hand), "Choose a card to discard.", remainingCount,
-                followUp, null, stopAfterDiscardingPredicate, false);
+                followUp, stopAfterDiscardingPredicate, false);
     }
 
     public void beginDiscardChoice(GameData gameData, UUID playerId, int remainingCount,
@@ -2894,18 +2913,44 @@ public class PlayerInputService {
     public void beginDiscardChoice(GameData gameData, UUID playerId, List<Integer> validIndices, String prompt,
                                    int remainingCount, DiscardFollowUp followUp,
                                    CardType stopAfterDiscardingType, boolean declinable) {
-        beginDiscardChoice(gameData, playerId, validIndices, prompt, remainingCount, followUp,
+        beginDiscardChoice(gameData, playerId, validIndices, plainText(prompt), remainingCount, followUp,
                 stopAfterDiscardingType, null, declinable);
     }
 
     public void beginDiscardChoice(GameData gameData, UUID playerId, List<Integer> validIndices, String prompt,
                                    int remainingCount, DiscardFollowUp followUp,
                                    CardPredicate stopAfterDiscardingPredicate, boolean declinable) {
+        beginDiscardChoice(gameData, playerId, validIndices, plainText(prompt), remainingCount, followUp,
+                (CardType) null, stopAfterDiscardingPredicate, declinable);
+    }
+
+    /**
+     * A discard whose prompt may name a face-down object: {@code prompt} is rendered for the player it is sent to
+     * (CR 708.5, 708.6).
+     */
+    public void beginDiscardChoice(GameData gameData, UUID playerId, List<Integer> validIndices, GameText prompt,
+                                   int remainingCount, DiscardFollowUp followUp) {
+        beginDiscardChoice(gameData, playerId, validIndices, prompt, remainingCount, followUp,
+                (CardType) null, null, false);
+    }
+
+    /** {@link #beginDiscardChoice(GameData, UUID, List, GameText, int, DiscardFollowUp)} stopping after a type. */
+    public void beginDiscardChoice(GameData gameData, UUID playerId, List<Integer> validIndices, GameText prompt,
+                                   int remainingCount, DiscardFollowUp followUp,
+                                   CardType stopAfterDiscardingType, boolean declinable) {
+        beginDiscardChoice(gameData, playerId, validIndices, prompt, remainingCount, followUp,
+                stopAfterDiscardingType, null, declinable);
+    }
+
+    /** {@link #beginDiscardChoice(GameData, UUID, List, GameText, int, DiscardFollowUp)} stopping after a match. */
+    public void beginDiscardChoice(GameData gameData, UUID playerId, List<Integer> validIndices, GameText prompt,
+                                   int remainingCount, DiscardFollowUp followUp,
+                                   CardPredicate stopAfterDiscardingPredicate, boolean declinable) {
         beginDiscardChoice(gameData, playerId, validIndices, prompt, remainingCount, followUp,
                 (CardType) null, stopAfterDiscardingPredicate, declinable);
     }
 
-    private void beginDiscardChoice(GameData gameData, UUID playerId, List<Integer> validIndices, String prompt,
+    private void beginDiscardChoice(GameData gameData, UUID playerId, List<Integer> validIndices, GameText prompt,
                                     int remainingCount, DiscardFollowUp followUp,
                                     CardType stopAfterDiscardingType,
                                     CardPredicate stopAfterDiscardingPredicate, boolean declinable) {
@@ -2934,5 +2979,10 @@ public class PlayerInputService {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.MayAbilityChoice(
                 next.choicePlayerId() != null ? next.choicePlayerId() : next.controllerId(),
                 next.description(), next.manaCost()));
+    }
+
+    /** {@code text} as text that names no object, or null for none. */
+    private static GameText plainText(String text) {
+        return text == null ? null : GameText.plain(text);
     }
 }

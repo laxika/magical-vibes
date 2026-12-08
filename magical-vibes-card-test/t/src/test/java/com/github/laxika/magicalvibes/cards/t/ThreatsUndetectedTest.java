@@ -201,7 +201,8 @@ class ThreatsUndetectedTest extends BaseCardTest {
         pick(two);
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
-        assertThat(choice.prompt()).containsIgnoringCase("library").doesNotContain("graveyard");
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+        assertThat(harness.promptText(player2)).containsIgnoringCase("library").doesNotContain("graveyard");
     }
 
     @Test
