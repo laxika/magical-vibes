@@ -342,7 +342,7 @@ public class ExileFreeCastQueueSupport {
             if (asCopy) {
                 gameData.removeFromExile(cardId);
             }
-            gameLogService.append(gameData, GameLog.cardThen(card,
+            gameLogService.append(gameData, GameLog.cardThenUnlessHidden(gameData, card,
                     asCopy ? " cannot be cast from exile." : " cannot be cast from exile and stays exiled."));
             castNextFromQueue(gameData, playerId);
             return;
@@ -708,7 +708,7 @@ public class ExileFreeCastQueueSupport {
                         .contains(physicalCard.getId());
                 boolean willGoToHand = gameData.pendingExileFreeCastRemainderToHand
                         .contains(physicalCard.getId());
-                gameLogService.append(gameData, GameLog.cardThen(physicalCard, willGoToGraveyard
+                gameLogService.append(gameData, GameLog.cardThenUnlessHidden(gameData, physicalCard, willGoToGraveyard
                         ? " has no valid targets and will be put into the graveyard."
                         : willGoToBottom ? " has no valid targets and will be put on the bottom of its owner's library."
                         : willGoToHand ? " has no valid targets and will be put into its owner's hand."
@@ -1434,7 +1434,7 @@ public class ExileFreeCastQueueSupport {
         boolean willGoToGraveyard = gameData.pendingExileFreeCastRemainderToGraveyard.contains(physicalCard.getId());
         boolean willGoToBottom = gameData.pendingExileFreeCastRemainderToLibraryBottom.contains(physicalCard.getId());
         boolean willGoToHand = gameData.pendingExileFreeCastRemainderToHand.contains(physicalCard.getId());
-        gameLogService.append(gameData, GameLog.cardThen(physicalCard, asCopy
+        gameLogService.append(gameData, GameLog.cardThenUnlessHidden(gameData, physicalCard, asCopy
                 ? " can't be cast: its cost increase can't be paid. It ceases to exist."
                 : willGoToGraveyard ? " can't be cast: its cost increase can't be paid. It will be put into the graveyard."
                 : willGoToBottom ? " can't be cast: its cost increase can't be paid. It will be put on the bottom of its owner's library."
@@ -1448,7 +1448,7 @@ public class ExileFreeCastQueueSupport {
         }
         boolean willGoToBottom = gameData.pendingExileFreeCastRemainderToLibraryBottom.contains(card.getId());
         boolean willGoToHand = gameData.pendingExileFreeCastRemainderToHand.contains(card.getId());
-        gameLogService.append(gameData, GameLog.cardThen(card, asCopy
+        gameLogService.append(gameData, GameLog.cardThenUnlessHidden(gameData, card, asCopy
                 ? " has an additional cast cost that can't be paid and ceases to exist."
                 : willGoToBottom ? " has an additional cast cost that can't be paid and will be put on the bottom of its owner's library."
                 : willGoToHand ? " has an additional cast cost that can't be paid and will be put into its owner's hand."

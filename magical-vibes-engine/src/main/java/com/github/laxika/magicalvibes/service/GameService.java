@@ -52,6 +52,7 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegi
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -570,8 +571,8 @@ public class GameService {
             gameData.playersWhoForetoldThisTurn.add(player.getId());
             ActionEvents.foretold(gameData, player.getId(), card);
             gameData.priorityPassedBy.clear();
-            gameLogService.append(gameData,
-                    GameLog.textCardText(player.getUsername() + " foretells ", card, "."));
+            // The card is exiled face down, so the log, which every player reads, doesn't name it (CR 702.143a).
+            gameLogService.append(gameData, GameLog.text(player.getUsername() + " foretells a card."));
             log.info("Game {} - {} foretells {}", gameData.id, player.getUsername(), card.getName());
             invalidateForAllPlayers(gameData);
         }
@@ -2731,7 +2732,7 @@ public class GameService {
             int deferredManaTriggersBefore = gameData.pendingManaAbilityTriggers.size();
             int revertableBefore = gameData.revertableManaActivations.size();
             PendingManaActivation parkedBefore = gameData.pendingRevertableManaActivation;
-            if (!interactionHandlerRegistry.dispatchAnswer(gameData, player, answer)) {
+            if (!interactionHandlerRegistry.dispatchAnswer(gameData, player, withHiddenExileIdsResolved(gameData, answer))) {
                 PendingInteraction awaited = gameData.interaction.activeInteraction();
                 throw new IllegalStateException("Not awaiting " + answer.getClass().getSimpleName() + " input"
                         + (awaited == null ? " (awaiting none)" : " (awaiting " + awaited.getClass().getSimpleName()
@@ -2752,6 +2753,28 @@ public class GameService {
                 flushManaAbilityTriggersAfterActivation(gameData);
             }
         }
+    }
+
+    /**
+     * {@code answer} naming each card exiled face down by its card id where it names it by the hidden id its prompt
+     * sent (CR 400.7, 406.3; see {@code InteractionPromptProjectionRegistry.project}).
+     */
+    private static InteractionAnswer withHiddenExileIdsResolved(GameData gameData, InteractionAnswer answer) {
+        return switch (answer) {
+            case InteractionAnswer.CardsChosen chosen when chosen.cardIds() != null ->
+                    new InteractionAnswer.CardsChosen(cardIdsOfHiddenExiles(gameData, chosen.cardIds()));
+            case InteractionAnswer.PermanentsChosen chosen when chosen.permanentIds() != null ->
+                    new InteractionAnswer.PermanentsChosen(cardIdsOfHiddenExiles(gameData, chosen.permanentIds()));
+            case InteractionAnswer.PermanentChosen chosen ->
+                    new InteractionAnswer.PermanentChosen(gameData.cardIdOfHiddenExile(chosen.permanentId()));
+            default -> answer;
+        };
+    }
+
+    private static List<UUID> cardIdsOfHiddenExiles(GameData gameData, List<UUID> ids) {
+        List<UUID> resolved = new ArrayList<>(ids.size());
+        ids.forEach(id -> resolved.add(gameData.cardIdOfHiddenExile(id)));
+        return resolved;
     }
 
     public void declareAttackers(GameData gameData, Player player, List<Integer> attackerIndices) {

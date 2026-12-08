@@ -26,10 +26,26 @@ import java.util.UUID;
  *                                    no copy. A linked reader reads only the cards exiled under its own scope, so
  *                                    a permanent that becomes a copy doesn't read what its earlier abilities exiled
  *                                    (CR 607.1, 707.7)
+ * @param hiddenId                    the id a player who may not look at this face-down card is sent in its place,
+ *                                    drawn anew each time the card is exiled or turned face down and kept while it
+ *                                    stays so: the card's own id, seen while it was public, would tell that player
+ *                                    which card it is (CR 400.7, 406.3). {@code null} for a face-up card
  */
 public record ExiledCardEntry(Card card, UUID ownerId, UUID sourcePermanentId, boolean faceDown,
                               UUID exilerId, int exiledTurnNumber,
-                              int controllerTurnsTakenAtExile, String abilityLink, UUID copyScopeId) {
+                              int controllerTurnsTakenAtExile, String abilityLink, UUID copyScopeId,
+                              UUID hiddenId) {
+
+    public ExiledCardEntry {
+        hiddenId = !faceDown ? null : hiddenId == null ? UUID.randomUUID() : hiddenId;
+    }
+
+    public ExiledCardEntry(Card card, UUID ownerId, UUID sourcePermanentId, boolean faceDown,
+                           UUID exilerId, int exiledTurnNumber,
+                           int controllerTurnsTakenAtExile, String abilityLink, UUID copyScopeId) {
+        this(card, ownerId, sourcePermanentId, faceDown, exilerId, exiledTurnNumber,
+                controllerTurnsTakenAtExile, abilityLink, copyScopeId, null);
+    }
 
     public ExiledCardEntry(Card card, UUID ownerId, UUID sourcePermanentId, boolean faceDown,
                            UUID exilerId, int exiledTurnNumber, int controllerTurnsTakenAtExile) {
@@ -61,6 +77,14 @@ public record ExiledCardEntry(Card card, UUID ownerId, UUID sourcePermanentId, b
     }
 
     /**
+     * Whether {@code id} names this exiled card: its card's id, or while it is face down also its
+     * {@link #hiddenId()}.
+     */
+    public boolean isIdentifiedBy(UUID id) {
+        return id != null && (id.equals(card.getId()) || id.equals(hiddenId));
+    }
+
+    /**
      * Whether this card was exiled with the permanent {@code sourcePermanentId} by an ability of the copy effect
      * {@code copyScopeId} ({@code null} for the source's abilities as no copy): a linked reader of that permanent's
      * abilities under that copy effect counts it among the cards "exiled with" it (CR 607.1, 707.7).
@@ -80,31 +104,32 @@ public record ExiledCardEntry(Card card, UUID ownerId, UUID sourcePermanentId, b
 
     public ExiledCardEntry withAbilityLink(String link) {
         return new ExiledCardEntry(card, ownerId, sourcePermanentId, faceDown, exilerId,
-                exiledTurnNumber, controllerTurnsTakenAtExile, link, copyScopeId);
+                exiledTurnNumber, controllerTurnsTakenAtExile, link, copyScopeId, hiddenId);
     }
 
     /** This entry with the card object {@code changed} in place of its card (a perpetual change, Bombardment). */
     public ExiledCardEntry withCard(Card changed) {
         return new ExiledCardEntry(changed, ownerId, sourcePermanentId, faceDown, exilerId,
-                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId);
+                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId);
     }
 
     /** This entry in {@code newOwnerId}'s exile zone (an ante exchange). */
     public ExiledCardEntry withOwnerId(UUID newOwnerId) {
         return new ExiledCardEntry(card, newOwnerId, sourcePermanentId, faceDown, exilerId,
-                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId);
+                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId);
     }
 
-    /** This entry face up or face down. */
+    /** This entry face up or face down; a card turned face down here gets a hidden id of its own. */
     public ExiledCardEntry withFaceDown(boolean down) {
         return new ExiledCardEntry(card, ownerId, sourcePermanentId, down, exilerId,
-                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId);
+                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId,
+                faceDown ? hiddenId : null);
     }
 
     /** This entry recording {@code exiler} as the player who exiled it. */
     public ExiledCardEntry withExilerId(UUID exiler) {
         return new ExiledCardEntry(card, ownerId, sourcePermanentId, faceDown, exiler,
-                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId);
+                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, copyScopeId, hiddenId);
     }
 
     /**
@@ -113,6 +138,6 @@ public record ExiledCardEntry(Card card, UUID ownerId, UUID sourcePermanentId, b
      */
     public ExiledCardEntry withSource(UUID newSourcePermanentId, UUID newCopyScopeId) {
         return new ExiledCardEntry(card, ownerId, newSourcePermanentId, faceDown, exilerId,
-                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, newCopyScopeId);
+                exiledTurnNumber, controllerTurnsTakenAtExile, abilityLink, newCopyScopeId, hiddenId);
     }
 }

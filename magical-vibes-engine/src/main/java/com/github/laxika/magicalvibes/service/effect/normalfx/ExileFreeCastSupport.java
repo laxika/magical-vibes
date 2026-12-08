@@ -219,12 +219,14 @@ public class ExileFreeCastSupport {
         }
 
         Card physicalCard = exiledEntry.card();
+        // Read before the card can go back to a hand: a card exiled face down is never named in the log (CR 406.3).
+        boolean hidden = exiledEntry.faceDown();
         if (suspendHaste && face == 0 && physicalCard.hasType(CardType.LAND)) {
             // CR 702.62a: when the last time counter is removed the controller may *play* the card, so a
             // suspended land (e.g. an animated manland given suspend) is played as a land if able;
             // otherwise it remains exiled.
             if (!spellCastingService.playLandFromExileDuringResolution(gameData, player, exileCardId)) {
-                gameLogService.append(gameData, GameLog.cardThen(physicalCard,
+                gameLogService.append(gameData, GameLog.cardThenUnlessHidden(hidden, physicalCard,
                         " cannot be played and stays exiled."));
             }
             if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -271,7 +273,7 @@ public class ExileFreeCastSupport {
             // "Cast this spell only ..." is a "can't" restriction that still applies to a free cast (CR 601.3,
             // CR 101.2), so a spell that can't legally be cast right now stays where it was.
             if (returnToHandIfUnable) returnExiledCardToHand(gameData, exileCardId);
-            gameLogService.append(gameData, GameLog.cardThen(card, " cannot be cast right now."));
+            gameLogService.append(gameData, GameLog.cardThenUnlessHidden(hidden, card, " cannot be cast right now."));
             if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
@@ -279,9 +281,12 @@ public class ExileFreeCastSupport {
             if (returnToHandIfUnable) {
                 returnExiledCardToHand(gameData, exileCardId);
                 gameLogService.append(gameData,
-                        GameLog.cardThen(card, " cannot be cast from exile and is put into its owner's hand."));
+                        GameLog.cardThenUnlessHidden(hidden, card,
+                                " cannot be cast from exile and is put into its owner's hand."));
             } else {
-                gameLogService.append(gameData, GameLog.cardThen(card, " cannot be cast from exile and stays exiled."));
+                gameLogService.append(gameData,
+                        GameLog.cardThenUnlessHidden(hidden, card,
+                                " cannot be cast from exile and stays exiled."));
             }
             if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
@@ -290,7 +295,7 @@ public class ExileFreeCastSupport {
             if (returnToHandIfUnable) {
                 returnExiledCardToHand(gameData, exileCardId);
             }
-            gameLogService.append(gameData, GameLog.cardThen(card,
+            gameLogService.append(gameData, GameLog.cardThenUnlessHidden(hidden, card,
                     " cannot be cast because its additional cost cannot be paid."));
             if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
@@ -327,9 +332,12 @@ public class ExileFreeCastSupport {
                 if (returnToHandIfUnable) {
                     returnExiledCardToHand(gameData, exileCardId);
                     gameLogService.append(gameData,
-                            GameLog.cardThen(card, " has no valid targets and is put into its owner's hand."));
+                            GameLog.cardThenUnlessHidden(hidden, card,
+                                    " has no valid targets and is put into its owner's hand."));
                 } else {
-                    gameLogService.append(gameData, GameLog.cardThen(card, " has no valid targets and stays exiled."));
+                    gameLogService.append(gameData,
+                            GameLog.cardThenUnlessHidden(hidden, card,
+                                    " has no valid targets and stays exiled."));
                 }
                 log.info("Game {} - {} exile free-cast has no valid targets", gameData.id, card.getName());
                 if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -379,9 +387,12 @@ public class ExileFreeCastSupport {
             if (returnToHandIfUnable) {
                 returnExiledCardToHand(gameData, exileCardId);
                 gameLogService.append(gameData,
-                        GameLog.cardThen(card, " has no valid targets and is put into its owner's hand."));
+                        GameLog.cardThenUnlessHidden(hidden, card,
+                                " has no valid targets and is put into its owner's hand."));
             } else {
-                gameLogService.append(gameData, GameLog.cardThen(card, " has no valid targets and stays exiled."));
+                gameLogService.append(gameData,
+                        GameLog.cardThenUnlessHidden(hidden, card,
+                                " has no valid targets and stays exiled."));
             }
             log.info("Game {} - {} exile free-cast has no spell to target", gameData.id, card.getName());
             if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -470,10 +481,12 @@ public class ExileFreeCastSupport {
         gameData.spellsGrantedHasteOnEntry.remove(exileCardId);
         gameData.spellsGrantedSuspendHasteOnEntry.remove(exileCardId);
         gameData.freeCastKickerDecidedIds.remove(exileCardId);
+        boolean hidden = gameData.isExiledFaceDown(exileCardId);
         if (returnToHandIfUnable) {
             returnExiledCardToHand(gameData, exileCardId);
         }
-        gameLogService.append(gameData, GameLog.cardThen(card, " can't be cast: its cost increase isn't paid."));
+        gameLogService.append(gameData,
+                GameLog.cardThenUnlessHidden(hidden, card, " can't be cast: its cost increase isn't paid."));
         if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
@@ -544,7 +557,7 @@ public class ExileFreeCastSupport {
         if (!splitCardCastSupport.beginFromExile(gameData, player.getId(), card, false, exileCast, maxManaValue,
                 null, null)) {
             if (!returnToHandIfUnable) {
-                gameLogService.append(gameData, GameLog.cardThen(card,
+                gameLogService.append(gameData, GameLog.cardThenUnlessHidden(gameData, card,
                         " has no half that can be cast and stays exiled."));
             }
             if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);

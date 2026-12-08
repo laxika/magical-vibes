@@ -30,6 +30,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -222,6 +223,30 @@ class SpellLifeCounterVisualCueTest extends BaseCardTest {
             assertThat(cue.sourceName()).isEqualTo("Counterspell");
             assertThat(cue.targetCardId()).isEqualTo(bolt.getId());
         });
+    }
+
+    @Test
+    @DisplayName("Countering a face-down spell names it in the cast and countered cues by its stack id, not its card's")
+    void faceDownSpellIsTargetedAndCounteredByItsStackId() {
+        AtarkaEfreet efreet = new AtarkaEfreet();
+        harness.setHand(player1, List.of(efreet));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castCreatureWithMorph(player1, 0);
+        UUID stackId = harness.stackIdOf(efreet);
+        harness.passPriority(player1);
+        harness.setHand(player2, List.of(new Counterspell()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        batches.clear();
+
+        harness.castInstant(player2, 0, stackId);
+        harness.passBothPriorities();
+
+        assertThat(cues()).extracting(GameEventFact.VisualCue::cueType).containsExactly(
+                VisualCueType.SPELL_CAST, VisualCueType.SPELL_RESOLVED, VisualCueType.SPELL_COUNTERED);
+        assertThat(cues()).filteredOn(cue -> cue.cueType() != VisualCueType.SPELL_RESOLVED)
+                .extracting(GameEventFact.VisualCue::targetCardId)
+                .containsExactly(stackId, stackId)
+                .doesNotContain(efreet.getId());
     }
 
     @Test

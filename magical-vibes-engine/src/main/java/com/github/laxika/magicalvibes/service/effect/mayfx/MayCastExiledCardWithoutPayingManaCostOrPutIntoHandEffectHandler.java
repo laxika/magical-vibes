@@ -43,10 +43,15 @@ public class MayCastExiledCardWithoutPayingManaCostOrPutIntoHandEffectHandler
                 ? null : gameData.findExiledCard(ability.targetCardId());
         if (exiled != null) {
             exileFreeCastSupport.returnExiledCardToHand(gameData, exiled.card().getId());
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(player.getUsername() + " declines to cast ").card(exiled.card())
-                    .text(" and puts it into their hand.")
-                    .build());
+            // A card exiled face down goes to the hand unrevealed, so the log every player reads doesn't name it
+            // (CR 406.3).
+            gameLogService.append(gameData, exiled.faceDown()
+                    ? GameLog.text(player.getUsername()
+                            + " declines to cast the face-down card and puts it into their hand.")
+                    : GameLog.builder()
+                            .text(player.getUsername() + " declines to cast ").card(exiled.card())
+                            .text(" and puts it into their hand.")
+                            .build());
         }
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }

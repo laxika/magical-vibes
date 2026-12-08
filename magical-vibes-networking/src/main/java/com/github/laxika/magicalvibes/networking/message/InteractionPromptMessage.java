@@ -139,6 +139,13 @@ public record InteractionPromptMessage(
                 min == 0 && minCount == null ? null : Integer.valueOf(min), manaPayment, scrycastCardIndices);
     }
 
+    /** This prompt offering the card ids {@code ids} in place of its {@link #cardIds()}. */
+    public InteractionPromptMessage withCardIds(List<UUID> ids) {
+        return new InteractionPromptMessage(type, shape, prompt, cardIndices, cards, ids, permanentIds, playerIds,
+                options, maxCount, declinable, canPay, manaCost, cardName, allGraveyards, searchable, disabledOptions,
+                minCount, manaPayment, scrycastCardIndices);
+    }
+
     public static InteractionPromptMessage multiPermanentPick(List<UUID> permanentIds, int maxCount,
                                                               String prompt) {
         return multiPermanentPick(permanentIds, null, maxCount, prompt);

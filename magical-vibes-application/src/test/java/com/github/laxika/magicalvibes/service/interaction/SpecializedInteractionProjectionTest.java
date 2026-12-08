@@ -291,7 +291,7 @@ class SpecializedInteractionProjectionTest {
     }
 
     @Test
-    @DisplayName("An index pick over a card pool sends a face-down placeholder for a card exiled face down (CR 406.3)")
+    @DisplayName("An index pick over a card pool sends a face-down placeholder, under its hidden id, for a card exiled face down (CR 406.3)")
     void pooledIndexPickSendsAPlaceholderForAHiddenCard() {
         Card hidden = card("Hidden");
         Card shown = card("Shown");
@@ -305,7 +305,9 @@ class SpecializedInteractionProjectionTest {
 
         assertThat(message.cards()).hasSize(2);
         assertThat(message.cards().getFirst().name()).isEqualTo("Face-down card");
-        assertThat(message.cards().getFirst().id()).isEqualTo(hidden.getId());
+        assertThat(message.cards().getFirst().id())
+                .isEqualTo(gameData.findExiledCard(hidden.getId()).hiddenId())
+                .isNotEqualTo(hidden.getId());
         assertThat(message.prompt()).doesNotContain("Hidden");
     }
 

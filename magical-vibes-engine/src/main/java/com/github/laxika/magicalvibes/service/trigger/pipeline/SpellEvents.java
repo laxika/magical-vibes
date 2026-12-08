@@ -323,19 +323,19 @@ public class SpellEvents {
             } else if (gameQueryService.findPermanentById(gameData, targetId) != null) {
                 targetPermanentId = targetPermanentId != null ? targetPermanentId : targetId;
             } else if (targetCardId == null) {
-                targetCardId = targetedSpellCardId(gameData, spell, targetId);
+                targetCardId = targetedSpellStackId(gameData, spell, targetId);
             }
         }
         cues.emit(gameData, VisualCueType.SPELL_CAST, VisualCueService.Source.of(spell),
                 targetPermanentId, targetPlayerId, targetCardId, null, GameEventAudience.allPlayers());
     }
 
-    private static UUID targetedSpellCardId(GameData gameData, StackEntry spell, UUID targetId) {
+    private static UUID targetedSpellStackId(GameData gameData, StackEntry spell, UUID targetId) {
         for (StackEntry entry : gameData.stack) {
             if (entry != spell && entry.getCard() != null && entry.isIdentifiedBy(targetId)
                     && entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY
                     && entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY) {
-                return entry.getCard().getId();
+                return entry.getTargetableId();
             }
         }
         return null;

@@ -623,6 +623,19 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps the hidden id of a card exiled face down")
+    void deepCopyKeepsFaceDownExileHiddenIds() {
+        GrizzlyBears exiled = new GrizzlyBears();
+        gd.exiledCards.add(new ExiledCardEntry(exiled, player2.getId(), null, true));
+        UUID hiddenId = gd.findExiledCard(exiled.getId()).hiddenId();
+
+        GameData copy = gd.simulationCopy();
+
+        assertThat(copy.findExiledCard(exiled.getId()).hiddenId()).isEqualTo(hiddenId);
+        assertThat(copy.cardIdOfHiddenExile(hiddenId)).isEqualTo(exiled.getId());
+    }
+
+    @Test
     @DisplayName("Deep copy keeps a permanent's linked choices, and the copy's changes stay its own")
     void deepCopyPreservesLinkedChoicesIndependently() {
         Permanent origPerm = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());

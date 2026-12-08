@@ -93,12 +93,12 @@ Owner: `StackResolutionService.resolveTopOfStack`, `GameData.removeResolvingSpel
 Why: a spell cast during the resolution (cascade into Stifle) can target the resolving object, and stack reads ("unless a spell or ability is on the stack") see it.
 
 ### A face-down card's identity never leaves for other players (CR 708.2, 708.5)
-`getCard()` of a spell or permanent stays the real card: text for a player never uses its `getName()` but asks `FaceDownVisibility` (`publicName` for a permanent, `sourceName` for an ability's source, `nameShownTo`, `descriptionShownTo`), and a copy is made by `CopySupport.createCopyCard(StackEntry)`. A face-down permanent's view and cues carry the permanent's id, never its card's (`PermanentViewFactory`, `VisualCueService.Source.of(Permanent)`).
+`getCard()` of a spell or permanent stays the real card: text for a player never uses its `getName()` but asks `FaceDownVisibility` (`publicName` for a permanent, `sourceName` for an ability's source, `nameShownTo`, `descriptionShownTo`), and a copy is made by `CopySupport.createCopyCard(StackEntry)`. Nothing a player is sent carries the card's id while it is hidden from them: a face-down spell goes by its stack id, a face-down permanent by the permanent's id (views and cues), and a card exiled face down by its `ExiledCardEntry.hiddenId` (prompts; answers mapped back in `GameService.handleInteractionAnswer`).
 Owner: `FaceDownVisibility`; applied by `GameViewProjectionFactory` (stack views) and `GameLogService.append` (card segments; `appendRevealing` for a reveal).
-Why: the card's name, or its printing alone, tells an opponent what was cast face down.
+Why: the card's name, its printing, or an id seen while it was public tells an opponent what it is (CR 400.7).
 
-### The log names no card of a hand or library the text doesn't make public (CR 400.2)
-The log is one list every player reads: a random, drafted, sought or chosen card going into a hand or library is "a card" (`GameLog.conjuresIntoHand`), a perpetual change to cards there is one line with no name or count (`PerpetualChangeLog`), and lines name players, not "you". A card of a hand a `REVEAL` step revealed is named (`ChooseCardEffectHandler`).
+### The log names no card of a hand or library the text doesn't make public (CR 400.2, 406.3)
+The log is one list every player reads: a random, drafted, sought or chosen card going into a hand or library is "a card" (`GameLog.conjuresIntoHand`), a card exiled face down, or going from there to a hand, is unnamed (`GameLog.cardThenUnlessHidden`, its `hidden` overload once the card has moved), a perpetual change to cards there is one line with no name or count (`PerpetualChangeLog`), and lines name players, not "you". A card of a hand a `REVEAL` step revealed is named (`ChooseCardEffectHandler`).
 Owner: `GameLogService` (no per-player entries); the logging handler.
 Why: a log line is the only place other players would learn the card.
 

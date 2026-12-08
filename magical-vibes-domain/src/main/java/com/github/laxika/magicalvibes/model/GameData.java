@@ -9236,12 +9236,16 @@ public class GameData {
         notifyCardsExiled(card, faceDown);
     }
 
-    /** Exiles a card from hand face down and remembers the foretell cost used for that action. */
+    /**
+     * Exiles a card from hand face down and remembers the foretell cost used for that action. The foretelling player
+     * may look at it while it remains exiled (CR 702.143a).
+     */
     public void addForetoldCardToExile(UUID playerId, Card card, ManaCost foretellCost) {
         if (putOnBottomOfLibraryInsteadOfExile(playerId, card)) return;
         commanderEnteredReturnZone(card);
         exiledCards.add(new ExiledCardEntry(card, playerId, null, true, playerId, turnNumber,
                 turnsTakenByPlayer.getOrDefault(playerId, 0)));
+        grantExileLookPermission(card.getId(), playerId);
         foretoldCardIds.add(card.getId());
         foretoldCardTurnsTaken.put(card.getId(), Map.copyOf(turnsTakenByPlayer));
         if (foretellCost != null) {
@@ -9250,7 +9254,10 @@ public class GameData {
         notifyCardsExiled(card, true);
     }
 
-    /** Marks an already-exiled card as foretold without creating a second exile event. */
+    /**
+     * Marks an already-exiled card as foretold without creating a second exile event; the foretelling player may look
+     * at it while it remains exiled (CR 702.143a).
+     */
     public boolean markExiledCardAsForetold(UUID cardId, UUID foretellingPlayerId,
                                             ManaCost foretellCost) {
         synchronized (exiledCards) {
@@ -9262,7 +9269,10 @@ public class GameData {
                         foretellingPlayerId == null
                                 ? -1
                                 : turnsTakenByPlayer.getOrDefault(foretellingPlayerId, 0),
-                        entry.abilityLink(), entry.copyScopeId()));
+                        entry.abilityLink(), entry.copyScopeId(), entry.hiddenId()));
+                if (foretellingPlayerId != null) {
+                    grantExileLookPermission(cardId, foretellingPlayerId);
+                }
                 foretoldCardIds.add(cardId);
                 foretoldCardTurnsTaken.put(cardId, Map.copyOf(turnsTakenByPlayer));
                 if (foretellCost != null) {
@@ -9898,6 +9908,23 @@ public class GameData {
                 endFloatingEffect(fe);
                 return;
             }
+        }
+    }
+
+    /**
+     * The card id a player's answer means by {@code id}: the card exiled face down whose
+     * {@link ExiledCardEntry#hiddenId()} it is, else {@code id} itself.
+     */
+    public UUID cardIdOfHiddenExile(UUID id) {
+        if (id == null) {
+            return null;
+        }
+        synchronized (exiledCards) {
+            return exiledCards.stream()
+                    .filter(entry -> id.equals(entry.hiddenId()))
+                    .map(entry -> entry.card().getId())
+                    .findFirst()
+                    .orElse(id);
         }
     }
 

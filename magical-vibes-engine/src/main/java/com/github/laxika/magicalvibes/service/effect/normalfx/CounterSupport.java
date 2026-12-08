@@ -479,14 +479,15 @@ public class CounterSupport {
     /**
      * Emits the cosmetic {@link VisualCueType#SPELL_COUNTERED} cue for a countered spell (never an
      * ability): the source is the countering spell or ability that is resolving, or the one parked
-     * while its "unless" payment is answered; the target is the countered spell's card.
+     * while its "unless" payment is answered; the target is the countered spell by its stack id, which for a spell
+     * cast face down isn't its card's (CR 708.5).
      */
     public void emitCounteredCue(GameData gameData, StackEntry target) {
         if (visualCueService == null || target.getCard() == null || isAbility(target)) {
             return;
         }
         visualCueService.emit(gameData, VisualCueType.SPELL_COUNTERED,
-                visualCueService.resolvingSource(gameData), null, null, target.getCard().getId(), null,
+                visualCueService.resolvingSource(gameData), null, null, target.getTargetableId(), null,
                 GameEventAudience.allPlayers());
     }
 

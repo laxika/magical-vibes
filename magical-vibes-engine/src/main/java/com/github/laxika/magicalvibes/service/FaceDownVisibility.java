@@ -117,6 +117,17 @@ public final class FaceDownVisibility {
     }
 
     /**
+     * The id {@code viewerId} is sent for the card {@code cardId}: while it is exiled face down and that player may
+     * not look at it, its {@link ExiledCardEntry#hiddenId()}, so an id seen while the card was public doesn't name it
+     * (CR 400.7, 406.3); else the card's id. {@link GameData#cardIdOfHiddenExile} maps an answer back.
+     */
+    public static UUID exiledCardIdShownTo(GameData gameData, UUID cardId, UUID viewerId) {
+        ExiledCardEntry exiled = gameData.findExiledCard(cardId);
+        return exiled == null || !exiled.faceDown() || mayLookAtExiledCard(gameData, cardId, viewerId)
+                ? cardId : exiled.hiddenId();
+    }
+
+    /**
      * The players who may look at the face-down exiled card {@code cardId}, or none when it isn't exiled face down:
      * see {@link #exileViewers(GameData, Permanent, UUID, ExiledCardEntry)}, with the permanent it was exiled with
      * found on the battlefield.

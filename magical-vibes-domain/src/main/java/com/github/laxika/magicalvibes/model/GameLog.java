@@ -101,6 +101,14 @@ public final class GameLog {
                 ? text("A face-down card in exile" + suffix) : cardThen(card, suffix);
     }
 
+    /**
+     * As {@link #cardThen}, but a card that was in exile face down ({@code hidden}, read before the card moved on)
+     * isn't named (CR 406.3).
+     */
+    public static GameLogEntry cardThenUnlessHidden(boolean hidden, Card card, String suffix) {
+        return hidden ? text("A face-down card" + suffix) : cardThen(card, suffix);
+    }
+
     /** "{prefix}{card}{suffix}" — for messages with a card name in the middle. */
     public static GameLogEntry textCardText(String prefix, Card card, String suffix) {
         return builder().text(prefix).card(card).text(suffix).build();

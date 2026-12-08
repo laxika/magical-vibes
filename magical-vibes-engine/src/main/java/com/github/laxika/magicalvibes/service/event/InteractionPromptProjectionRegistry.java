@@ -272,7 +272,9 @@ public class InteractionPromptProjectionRegistry {
 
     /**
      * Builds the prompt for one exact interaction kind. An empty result is the explicit
-     * no-wire strategy used by Karn Scion library-reveal choices whose prompt is null.
+     * no-wire strategy used by Karn Scion library-reveal choices whose prompt is null. A card exiled face down that
+     * the deciding player may not look at is offered by its hidden id (CR 400.7, 406.3), which
+     * {@code GameService.handleInteractionAnswer} maps back.
      */
     public Optional<Object> project(
             GameData gameData, PendingInteraction interaction) {
@@ -289,6 +291,11 @@ public class InteractionPromptProjectionRegistry {
                 && interaction.legalOptions() instanceof InteractionOptions.MultiPermanentPick pick
                 && pick.minCount() > 0) {
             projected = message.withPickBounds(pick.minCount(), pick.maxCount());
+        }
+        if (projected instanceof InteractionPromptMessage message && message.cardIds() != null) {
+            projected = message.withCardIds(message.cardIds().stream()
+                    .map(id -> FaceDownVisibility.exiledCardIdShownTo(gameData, id, interaction.decidingPlayerId()))
+                    .toList());
         }
         return Optional.ofNullable(projected);
     }
@@ -1271,7 +1278,7 @@ public class InteractionPromptProjectionRegistry {
         boolean exiledInView = gameData.findExiledCard(card.getId()) != null && maySee(gameData, viewerId, card);
         return inSomeGraveyard || exiledInView
                 ? cardViewFactory.create(card)
-                : CardView.builder().id(card.getId()).name(FACE_DOWN_CARD).build();
+                : faceDownCardView(gameData, viewerId, card);
     }
 
     private InteractionPromptMessage projectGraveyardExileCostChoice(
@@ -1696,7 +1703,15 @@ public class InteractionPromptProjectionRegistry {
     private CardView exiledCardView(GameData gameData, UUID viewerId, Card card) {
         return maySee(gameData, viewerId, card)
                 ? cardViewFactory.create(card)
-                : CardView.builder().id(card.getId()).name(FACE_DOWN_CARD).build();
+                : faceDownCardView(gameData, viewerId, card);
+    }
+
+    /** The nameless placeholder for a card exiled face down that {@code viewerId} may not look at. */
+    private static CardView faceDownCardView(GameData gameData, UUID viewerId, Card card) {
+        return CardView.builder()
+                .id(FaceDownVisibility.exiledCardIdShownTo(gameData, card.getId(), viewerId))
+                .name(FACE_DOWN_CARD)
+                .build();
     }
 
     private boolean maySee(GameData gameData, UUID viewerId, Card card) {

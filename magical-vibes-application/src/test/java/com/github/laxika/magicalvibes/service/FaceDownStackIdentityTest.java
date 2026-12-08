@@ -129,6 +129,27 @@ class FaceDownStackIdentityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A card an opponent saw face up is sent under no id it had then once it's cast face down")
+    void cardSeenFaceUpIsNotLinkedOnceCastFaceDown() {
+        Card angel = new ExaltedAngel();
+        markPrinting(angel);
+        harness.addToBattlefield(player1, angel);
+        harness.publishState();
+        assertThat(harness.getConn2().getSentMessages()).anyMatch(m -> m.contains(angel.getId().toString()));
+        respond(new Unsummon(), findPermanent(player1, "Exalted Angel").getId(), ManaColor.BLUE);
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(player1.getId())).contains(angel);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.clearMessages();
+        harness.castCreatureWithMorph(player1, gd.playerHands.get(player1.getId()).indexOf(angel));
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Exalted Angel").isFaceDown()).isTrue();
+        assertThat(harness.getConn2().getSentMessages()).noneMatch(m -> m.contains(angel.getId().toString()));
+    }
+
+    @Test
     @DisplayName("The controller still sees the card they cast face down")
     void controllerSeesTheirSpell() {
         castFaceDown(new ExaltedAngel());

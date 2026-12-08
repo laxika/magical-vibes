@@ -161,4 +161,19 @@ class AbstractPerformanceTest extends BaseCardTest {
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(reap.getId()));
         assertThat(gd.playerHands.get(player1.getId())).containsAll(faceUp);
     }
+
+    @Test
+    @DisplayName("A face-down card that can't be cast isn't named in the log as its pile goes to hand (CR 406.3)")
+    void uncastableFaceDownCardIsNotNamed() {
+        Card reap = new AltarsReap();
+        List<Card> faceDown = List.of(reap, new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears());
+        cast(faceDown, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+
+        harness.handleMayAbilityChosen(player2, false);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(reap.getId()));
+        assertThat(gd.playerHands.get(player1.getId())).containsAll(faceDown);
+        assertThat(gameLogContains("Altar's Reap")).isFalse();
+    }
 }

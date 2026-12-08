@@ -1193,9 +1193,10 @@ public class LibraryChoiceHandlerService
                 gameData.addCardToHand(deckOwnerId, chosenCard);
             }
 
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " exiles a card face down", chosenCard,
-                    mayCast ? "." : " and puts it into their hand."));
+            // The card is exiled face down, or goes from there to a hand: the log every player reads names no card
+            // (CR 406.3).
+            gameLogService.append(gameData, GameLog.text(player.getUsername() + " exiles a card face down"
+                    + (mayCast ? "." : " and puts it into their hand.")));
             finishSearchAndResume(gameData);
             return;
         }
@@ -4773,9 +4774,10 @@ public class LibraryChoiceHandlerService
                 gameData.addCardToHand(deckOwnerId, chosenCard);
             }
 
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " exiles a card face down", chosenCard,
-                    mayCast ? "." : " and puts it into their hand."));
+            // The card is exiled face down, or goes from there to a hand: the log every player reads names no card
+            // (CR 406.3).
+            gameLogService.append(gameData, GameLog.text(player.getUsername() + " exiles a card face down"
+                    + (mayCast ? "." : " and puts it into their hand.")));
         }
 
         finishSearchAndResume(gameData);
@@ -4840,7 +4842,7 @@ public class LibraryChoiceHandlerService
         Card chosenCard = searchCards.get(cardIndex);
         String refusal = freeCastRefusal(gameData, player.getId(), chosenCard);
         if (refusal != null) {
-            gameLogService.append(gameData, GameLog.cardThen(chosenCard, refusal + "."));
+            gameLogService.append(gameData, GameLog.cardThenUnlessHidden(gameData, chosenCard, refusal + "."));
             putAllExiledCardsIntoHand(gameData, sourceCards, handOwnerId);
             finishSearchAndResume(gameData);
             return;

@@ -201,6 +201,47 @@ class DiscoverTheImpossibleTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
     }
 
+    @Test
+    @DisplayName("The log doesn't name the face-down card that goes to hand without a casting offer (CR 406.3)")
+    void logDoesNotNameCardPutIntoHand() {
+        Card bears = new GrizzlyBears();
+        castDiscoverTheImpossible(List.of(bears));
+
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(bears);
+        assertThat(gameLogContains("exiles a card face down and puts it into their hand.")).isTrue();
+        assertThat(gameLogContains("Grizzly Bears")).isFalse();
+    }
+
+    @Test
+    @DisplayName("Declining the free cast doesn't name the face-down card in the log (CR 406.3)")
+    void decliningDoesNotNameCard() {
+        Card incision = new PlanarIncision();
+        castDiscoverTheImpossible(List.of(incision));
+        harness.handleCardChosen(player1, 0);
+
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(incision);
+        assertThat(gameLogContains("declines to cast the face-down card and puts it into their hand.")).isTrue();
+        assertThat(gameLogContains("Planar Incision")).isFalse();
+    }
+
+    @Test
+    @DisplayName("A face-down card with no legal target goes to hand without being named in the log (CR 406.3)")
+    void cardWithoutTargetIsNotNamed() {
+        Card incision = new PlanarIncision();
+        castDiscoverTheImpossible(List.of(incision));
+        harness.handleCardChosen(player1, 0);
+
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(incision);
+        assertThat(gameLogContains("A face-down card has no valid targets and is put into its owner's hand.")).isTrue();
+        assertThat(gameLogContains("Planar Incision")).isFalse();
+    }
+
     private void castDiscoverTheImpossible(List<Card> topCards) {
         harness.setLibrary(player1, topCards);
         harness.setHand(player1, List.of(new DiscoverTheImpossible()));

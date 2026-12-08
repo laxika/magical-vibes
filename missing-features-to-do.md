@@ -36,43 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 79. A card's id survives zone changes, so an opponent can recognize a card cast face down
-
-**Status:** open · **Found:** 2026-11-22, face-down stack leak fix (`b6fa735b07`), by reading the code
-
-**Failing tests:**
-- None yet. Add one: an opponent is sent a card face up (revealed from a hand, or returned from the battlefield to a hand),
-  it's then cast face down, and no id in what that opponent is sent afterwards matches an id sent with the card's name.
-  `FaceDownStackIdentityTest.differentMorphsLookTheSame` leaves the ids out of its comparison today.
-
-**What the rules require.** CR 708.5: a player can't look at face-down spells or permanents another player controls.
-CR 400.7: an object that changes zones becomes a new object with no relation to its previous existence, and CR 701.20d
-says the same of revealed library cards that are reordered. CR 708.6 still needs face-down objects to be told apart
-while they stay where they are. The engine keeps one `Card.getId()` for the card's whole game and sends it to every
-player: `StackEntryViewFactory.createFaceDownSpell` uses `getTargetableId()` (the card's id, for a spell) and
-`PermanentViewFactory` passes `permanent.getCard().getId()` to `CardViewFactory.createFaceDown`. The masked views hide
-the name, but a client that remembers the id from when the card was public or revealed knows which card it is.
-
-**Why it's large.** It needs opaque ids across the protocol: the engine keys zones, targets, tracking maps and prompts by
-the card's id, the networking views, the game log's card segments and the prompts send it, and the client sends it back
-in answers and uses it to follow cards. An id that changes as a card becomes hidden has to be translated in both
-directions, per game, and survive reconnects, and any path that still sends the engine's id reopens the leak.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 79: stop clients from linking a hidden or face-down card to an earlier sighting by
-its id. First read agent-docs/ARCHITECTURE.md, agent-docs/architecture/casting-stack.md (the face-down section),
-FaceDownVisibility and FaceDownStackIdentityTest, and verify CR 400.7, 701.20d, 708.5, 708.6 and 708.9 with get_rule.
-Then inventory every card id that leaves the server (views, log segments, prompts, events, reconnect) and every id the
-client sends back, including hands, libraries and cards exiled face down, and propose a design: prefer opaque ids at
-the protocol boundary that change when a card becomes hidden and stay stable while it stays put, over changing
-Card.getId() in the engine. Show me the design and wait for my approval before implementing it, since it changes the
-protocol and the frontend. Then start with a failing test. Don't commit until I say so.
-```
-
----
-
 ## 81. A player can't tell their own face-down permanents apart on the board or in id-only prompts
 
 **Status:** open · **Found:** 2026-11-23, face-down prompt fix (`7f0153443c`), by reading the code
@@ -95,9 +58,10 @@ board. So two of a player's own face-down creatures look identical to them on th
 card's view alongside the face-down one, and everyone else keeps the masked view. That touches how game state is built
 and broadcast (one shared view today, or per player?), reconnects and spectators, and the client, which has to show a
 face-down permanent its controller may peek at (a face-down frame plus the card on hover) and use it in permanent
-choices. It must not reopen entry 79 (ids that link a hidden card to an earlier sighting). About 90 text prompts in some
-60 handlers still name a face-down permanent with `publicName`, and about 94 targeting error messages in
-`TargetLegalityService` have no known recipient; those can move to `nameShownTo` in the same pass.
+choices. It must not send an id that links a hidden card to an earlier sighting (casting-stack.md, "A face-down card's
+identity never leaves for other players"). About 90 text prompts in some 60 handlers still name a face-down permanent
+with `publicName`, and about 94 targeting error messages in `TargetLegalityService` have no known recipient; those can
+move to `nameShownTo` in the same pass.
 
 **Prompt to start it:**
 
@@ -108,8 +72,9 @@ agent-docs/architecture/casting-stack.md, FaceDownVisibility (maySee, nameShownT
 FaceDownControllerPromptTest and FaceDownStackIdentityTest, and verify CR 708.5, 708.6 and 724.4 with get_rule. Then
 trace how board state reaches each player (built once or per viewer, reconnects, spectators) and how the client renders
 a permanentPick/multiPermanentPick choice, and propose a design: a per-viewer permanent view that adds the card for its
-controller, how the client shows it, and how it stays clear of entry 79's id linking. Show me the design and wait for my
-approval before changing the protocol or the frontend. Start with failing tests. Don't commit until I say so.
+controller, how the client shows it, and how it keeps ids from linking a hidden card to an earlier sighting. Show me the
+design and wait for my approval before changing the protocol or the frontend. Start with failing tests. Don't commit
+until I say so.
 ```
 
 ---

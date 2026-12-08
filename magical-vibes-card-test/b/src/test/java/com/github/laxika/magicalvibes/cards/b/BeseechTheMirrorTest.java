@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -214,6 +215,36 @@ class BeseechTheMirrorTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player2, "Candy Trail");
         harness.assertInHand(player1, "Beseech the Mirror");
+    }
+
+    @Test
+    @DisplayName("The log doesn't name the card exiled face down that goes to hand without an offer (CR 406.3)")
+    void logDoesNotNameCardPutIntoHand() {
+        Card chosen = new Mintstrosity();
+        prepare(chosen);
+
+        harness.castSorcery(player1, 0, 0);
+        resolveAndChoose();
+
+        assertInHand(chosen);
+        assertThat(gameLogContains("exiles a card face down and puts it into their hand.")).isTrue();
+        assertThat(gameLogContains("Mintstrosity")).isFalse();
+    }
+
+    @Test
+    @DisplayName("Declining the free cast doesn't name the face-down card in the log (CR 406.3)")
+    void decliningDoesNotNameCard() {
+        Card chosen = new Mintstrosity();
+        Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new CandyTrail());
+        prepare(chosen);
+
+        castBargained(sacrifice);
+        resolveAndChoose();
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertInHand(chosen);
+        assertThat(gameLogContains("declines to cast the face-down card and puts it into their hand.")).isTrue();
+        assertThat(gameLogContains("Mintstrosity")).isFalse();
     }
 
     private void prepare(Card libraryCard) {
