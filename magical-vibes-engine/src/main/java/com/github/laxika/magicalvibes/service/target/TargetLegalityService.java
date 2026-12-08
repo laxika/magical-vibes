@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.service.target;
 
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.service.GameActionException;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.filter.PlayerAttackedBySourceThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerControlsMostCreaturesPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerControlsCreaturesSharingCreatureTypePredicate;
@@ -795,7 +797,7 @@ public class TargetLegalityService {
         }
         int effectiveXValue = xValue == null ? 0 : xValue;
         for (UUID targetCardId : targetCardIds) {
-            String rejection = null;
+            GameText rejection = null;
             boolean legalForAnEffect = false;
             for (CardEffect effect : declarativeEffects) {
                 var reason = targetValidationService.checkEffectTargets(
@@ -811,7 +813,8 @@ public class TargetLegalityService {
                 }
             }
             if (!legalForAnEffect) {
-                throw new IllegalStateException(rejection != null ? rejection : "Invalid graveyard target");
+                throw new GameActionException(
+                        rejection != null ? rejection : GameText.plain("Invalid graveyard target"));
             }
         }
     }
@@ -1063,19 +1066,20 @@ public class TargetLegalityService {
             if (positionFilter == null && declaredRestriction != null
                     && !predicateEvaluationService.matchesPermanentPredicate(target, declaredRestriction,
                             filterContext(gameData, sourceCard.getId(), playerId))) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, target) + " is not a legal target");
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target),
+                        " is not a legal target"));
             }
             validateHexproofFromColor(gameData, target, sourceCard, playerId);
 
             // Can't be targeted by non-color sources (e.g. Gaea's Revenge)
             if (gameQueryService.cantBeTargetedByNonColorSources(gameData, target, sourceCard, playerId)) {
-                throw new IllegalStateException(nonColorSourceRestrictionMessage(target));
+                throw new GameActionException(nonColorSourceRestrictionMessage(gameData, target));
             }
 
             if (gameQueryService.cantBeTargetedByWallOnlySources(gameData, target)
                     && sourceCanTargetOnlyWalls(sourceCard, abilityEffects, ability.getTargetFilter(), perPositionFilters)) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, target)
-                        + " can't be targeted by spells or abilities that can target only Walls");
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target),
+                        " can't be targeted by spells or abilities that can target only Walls"));
             }
 
             // Per-position filter
@@ -1307,13 +1311,13 @@ public class TargetLegalityService {
         if (protectedTarget != null) {
             for (CardColor color : effectiveSourceColors(gameData, sourceCard)) {
                 if (gameQueryService.hasProtectionFrom(gameData, protectedTarget, color)) {
-                    throw new IllegalStateException(FaceDownVisibility.publicName(gameData, protectedTarget)
-                            + " has protection from " + color.name().toLowerCase());
+                    throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, protectedTarget),
+                            " has protection from " + color.name().toLowerCase()));
                 }
             }
             if (gameQueryService.hasProtectionFromSource(gameData, protectedTarget, sourceCard, playerId)) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, protectedTarget)
-                        + " has protection from this source");
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, protectedTarget),
+                        " has protection from this source"));
             }
         }
 
@@ -1331,16 +1335,16 @@ public class TargetLegalityService {
             if (target != null && gameQueryService.cantBeTargetOfOpponentAbilities(gameData, target)) {
                 UUID targetController = gameQueryService.findPermanentController(gameData, target.getId());
                 if (targetController != null && !targetController.equals(playerId)) {
-                    throw new IllegalStateException(FaceDownVisibility.publicName(gameData, target)
-                            + " can't be the target of abilities opponents control");
+                    throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target),
+                            " can't be the target of abilities opponents control"));
                 }
             }
             Optional<CardType> restrictedSourceType = target == null ? Optional.empty()
                     : gameQueryService.abilityCardTypeRestriction(gameData, target, sourceCard, null, playerId);
             if (restrictedSourceType.isPresent()) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, target)
-                        + " can't be the target of abilities from "
-                        + restrictedSourceType.get().name().toLowerCase(Locale.ROOT) + " sources");
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target),
+                        " can't be the target of abilities from "
+                        + restrictedSourceType.get().name().toLowerCase(Locale.ROOT) + " sources"));
             }
         }
 
@@ -1357,12 +1361,12 @@ public class TargetLegalityService {
             Permanent target = gameQueryService.findPermanentById(gameData, targetId);
             if (target != null && gameQueryService.cantBeTargetedByNonColorSources(
                     gameData, target, sourceCard, playerId)) {
-                throw new IllegalStateException(nonColorSourceRestrictionMessage(target));
+                throw new GameActionException(nonColorSourceRestrictionMessage(gameData, target));
             }
             if (target != null && gameQueryService.cantBeTargetedByWallOnlySources(gameData, target)
                     && sourceCanTargetOnlyWalls(sourceCard, abilityEffects, ability.getTargetFilter())) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, target)
-                        + " can't be targeted by spells or abilities that can target only Walls");
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target),
+                        " can't be targeted by spells or abilities that can target only Walls"));
             }
         }
 
@@ -1383,24 +1387,24 @@ public class TargetLegalityService {
 
     public void validateSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone, UUID controllerId) {
         checkSpellTargeting(gameData, card, targetId, targetZone, controllerId, EffectResolution.needsTarget(card))
-                .ifPresent(reason -> { throw new IllegalStateException(reason); });
+                .ifPresent(reason -> { throw new GameActionException(reason); });
     }
 
     public void validateSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone, UUID controllerId, boolean needsTarget) {
         checkSpellTargeting(gameData, card, targetId, targetZone, controllerId, needsTarget, 0)
-                .ifPresent(reason -> { throw new IllegalStateException(reason); });
+                .ifPresent(reason -> { throw new GameActionException(reason); });
     }
 
     public void validateSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone, UUID controllerId, boolean needsTarget, int xValue) {
         checkSpellTargeting(gameData, card, targetId, targetZone, controllerId, needsTarget, xValue)
-                .ifPresent(reason -> { throw new IllegalStateException(reason); });
+                .ifPresent(reason -> { throw new GameActionException(reason); });
     }
 
     public void validateSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
                                        UUID targetId, Zone targetZone, UUID controllerId,
                                        boolean needsTarget, int xValue) {
         checkSpellTargeting(gameData, card, spellEffects, targetId, targetZone, controllerId, needsTarget, xValue)
-                .ifPresent(reason -> { throw new IllegalStateException(reason); });
+                .ifPresent(reason -> { throw new GameActionException(reason); });
     }
 
     public void validateSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
@@ -1408,7 +1412,7 @@ public class TargetLegalityService {
                                        boolean needsTarget, int xValue, boolean kicked) {
         checkSpellTargeting(gameData, card, spellEffects, targetId, targetZone, controllerId,
                 needsTarget, xValue, kicked)
-                .ifPresent(reason -> { throw new IllegalStateException(reason); });
+                .ifPresent(reason -> { throw new GameActionException(reason); });
     }
 
     public void validateSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
@@ -1417,7 +1421,7 @@ public class TargetLegalityService {
                                        boolean giftPromised) {
         checkSpellTargeting(gameData, card, spellEffects, targetId, targetZone, controllerId,
                 needsTarget, xValue, kicked, false, giftPromised, false)
-                .ifPresent(reason -> { throw new IllegalStateException(reason); });
+                .ifPresent(reason -> { throw new GameActionException(reason); });
     }
 
     public void validateSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
@@ -1426,13 +1430,13 @@ public class TargetLegalityService {
                                        boolean giftPromised, boolean teamworkCostPaid) {
         checkSpellTargeting(gameData, card, spellEffects, targetId, targetZone, controllerId,
                 needsTarget, xValue, kicked, false, giftPromised, teamworkCostPaid)
-                .ifPresent(reason -> { throw new IllegalStateException(reason); });
+                .ifPresent(reason -> { throw new GameActionException(reason); });
     }
 
     public void validateSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone,
                                        UUID controllerId, boolean needsTarget, int xValue, boolean kicked) {
         checkSpellTargeting(gameData, card, targetId, targetZone, controllerId, needsTarget, xValue, kicked)
-                .ifPresent(reason -> { throw new IllegalStateException(reason); });
+                .ifPresent(reason -> { throw new GameActionException(reason); });
     }
 
     public void validateSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone,
@@ -1440,7 +1444,7 @@ public class TargetLegalityService {
                                        boolean giftPromised) {
         checkSpellTargeting(gameData, card, card.getCastingCostsAndSpellEffects(), targetId, targetZone,
                 controllerId, needsTarget, xValue, kicked, false, giftPromised, false)
-                .ifPresent(reason -> { throw new IllegalStateException(reason); });
+                .ifPresent(reason -> { throw new GameActionException(reason); });
     }
 
     public void validateSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone,
@@ -1448,50 +1452,50 @@ public class TargetLegalityService {
                                        boolean giftPromised, boolean teamworkCostPaid) {
         checkSpellTargeting(gameData, card, card.getCastingCostsAndSpellEffects(), targetId, targetZone,
                 controllerId, needsTarget, xValue, kicked, false, giftPromised, teamworkCostPaid)
-                .ifPresent(reason -> { throw new IllegalStateException(reason); });
+                .ifPresent(reason -> { throw new GameActionException(reason); });
     }
 
-    public Optional<String> checkSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone,
+    public Optional<GameText> checkSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone,
                                                 UUID controllerId, boolean needsTarget, int xValue,
                                                 boolean kicked, boolean castForMadnessCost) {
         return checkSpellTargeting(gameData, card, card.getCastingCostsAndSpellEffects(), targetId, targetZone,
                 controllerId, needsTarget, xValue, kicked, castForMadnessCost);
     }
 
-    public Optional<String> checkSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone, UUID controllerId) {
+    public Optional<GameText> checkSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone, UUID controllerId) {
         return checkSpellTargeting(gameData, card, targetId, targetZone, controllerId, EffectResolution.needsTarget(card), 0);
     }
 
-    private Optional<String> checkSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone, UUID controllerId, boolean needsTarget) {
+    private Optional<GameText> checkSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone, UUID controllerId, boolean needsTarget) {
         return checkSpellTargeting(gameData, card, targetId, targetZone, controllerId, needsTarget, 0);
     }
 
-    private Optional<String> checkSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone, UUID controllerId, boolean needsTarget, int xValue) {
+    private Optional<GameText> checkSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone, UUID controllerId, boolean needsTarget, int xValue) {
         return checkSpellTargeting(gameData, card, card.getCastingCostsAndSpellEffects(), targetId, targetZone,
                 controllerId, needsTarget, xValue);
     }
 
-    private Optional<String> checkSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
+    private Optional<GameText> checkSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
                                                  UUID targetId, Zone targetZone, UUID controllerId,
                                                  boolean needsTarget, int xValue) {
         return checkSpellTargeting(gameData, card, spellEffects, targetId, targetZone, controllerId,
                 needsTarget, xValue, false, false, false, false);
     }
 
-    private Optional<String> checkSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone,
+    private Optional<GameText> checkSpellTargeting(GameData gameData, Card card, UUID targetId, Zone targetZone,
                                                  UUID controllerId, boolean needsTarget, int xValue, boolean kicked) {
         return checkSpellTargeting(gameData, card, card.getCastingCostsAndSpellEffects(), targetId, targetZone,
                 controllerId, needsTarget, xValue, kicked, false);
     }
 
-    private Optional<String> checkSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
+    private Optional<GameText> checkSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
                                                  UUID targetId, Zone targetZone, UUID controllerId,
                                                  boolean needsTarget, int xValue, boolean kicked) {
         return checkSpellTargeting(gameData, card, spellEffects, targetId, targetZone, controllerId,
                 needsTarget, xValue, kicked, false, false, false);
     }
 
-    private Optional<String> checkSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
+    private Optional<GameText> checkSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
                                                  UUID targetId, Zone targetZone, UUID controllerId,
                                                  boolean needsTarget, int xValue, boolean kicked,
                                                  boolean castForMadnessCost) {
@@ -1499,7 +1503,7 @@ public class TargetLegalityService {
                 needsTarget, xValue, kicked, castForMadnessCost, false, false);
     }
 
-    private Optional<String> checkSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
+    private Optional<GameText> checkSpellTargeting(GameData gameData, Card card, List<CardEffect> spellEffects,
                                                  UUID targetId, Zone targetZone, UUID controllerId,
                                                  boolean needsTarget, int xValue, boolean kicked,
                                                  boolean castForMadnessCost, boolean giftPromised,
@@ -1510,7 +1514,7 @@ public class TargetLegalityService {
                 effectiveTargetFilter, TextChangeTransformer.globalColorWordReplacements(gameData));
         if (effectiveTargetFilter instanceof StackEntryPredicateTargetFilter) {
             return checkSpellTargetOnStack(gameData, targetId, effectiveTargetFilter,
-                    controllerId, null, xValue, kicked);
+                    controllerId, null, xValue, kicked).map(GameText::plain);
         }
         if (targetZone == Zone.STACK
                 || (spellEffects.stream().anyMatch(EffectResolution::targetsSpellOnStack)
@@ -1521,7 +1525,7 @@ public class TargetLegalityService {
                     ? effectiveTargetFilter
                     : null;
             return checkSpellTargetOnStack(gameData, targetId, stackTargetFilter,
-                    controllerId, null, xValue, kicked);
+                    controllerId, null, xValue, kicked).map(GameText::plain);
         }
 
         Card handTarget = gameData.playerHands.getOrDefault(controllerId, List.of()).stream()
@@ -1529,40 +1533,40 @@ public class TargetLegalityService {
                 .findFirst().orElse(null);
         if (effectiveTargetFilter instanceof HandCardPredicateTargetFilter handFilter) {
             if (handTarget == null) {
-                return Optional.of(handFilter.errorMessage());
+                return Optional.of(GameText.plain(handFilter.errorMessage()));
             }
             if (!predicateEvaluationService.matchesCardPredicate(
                     handTarget, handFilter.predicate(), card.getId(), gameData, controllerId)) {
-                return Optional.of(handFilter.errorMessage());
+                return Optional.of(GameText.plain(handFilter.errorMessage()));
             }
             Set<TargetType> allowedTargets = EffectResolution.computeAllowedTargets(
                     spellEffects, card.getOwnEntryEffects(),
                     card.isAuraThatRequiresAttachment(), card.isEnchantPlayer());
             if (needsTarget && !allowedTargets.contains(TargetType.HAND)) {
-                return Optional.of("This spell cannot target cards in hand");
+                return Optional.of(GameText.plain("This spell cannot target cards in hand"));
             }
-            Optional<String> effectReason = targetValidationService.checkEffectTargets(spellEffects,
+            Optional<GameText> effectReason = targetValidationService.checkEffectTargets(spellEffects,
                     new TargetValidationContext(gameData, targetId, Zone.HAND, card, xValue, controllerId, null));
             return effectReason;
         }
         if (handTarget != null) {
-            return Optional.of("This spell cannot target cards in hand");
+            return Optional.of(GameText.plain("This spell cannot target cards in hand"));
         }
 
         Permanent target = gameQueryService.findPermanentById(gameData, targetId);
         if (target == null && !gameData.playerIds.contains(targetId)) {
-            return Optional.of("Invalid target");
+            return Optional.of(GameText.plain("Invalid target"));
         }
 
         if (target != null && effectiveTargetFilter instanceof PlayerPredicateTargetFilter playerFilter) {
-            return Optional.of(card.getCastTimeTargetFilter() != null
+            return Optional.of(GameText.plain(card.getCastTimeTargetFilter() != null
                     ? playerFilter.errorMessage()
-                    : "This spell can only target players");
+                    : "This spell can only target players"));
         }
         if (target == null && gameData.playerIds.contains(targetId)
                 && effectiveTargetFilter != null
                 && !targetFilterAllowsPlayer(effectiveTargetFilter)) {
-            return Optional.of("This spell cannot target players");
+            return Optional.of(GameText.plain("This spell cannot target players"));
         }
         if (needsTarget) {
             // Skip target-type validation for modal spells: their modes have already been
@@ -1578,12 +1582,12 @@ public class TargetLegalityService {
 
                 if (target != null && !allowedTargets.contains(TargetType.PERMANENT)
                         && !targetFilterAllowsPermanent(effectiveTargetFilter)) {
-                    return Optional.of("This spell can only target players");
+                    return Optional.of(GameText.plain("This spell can only target players"));
                 }
                 if (target == null && gameData.playerIds.contains(targetId)
                         && !allowedTargets.contains(TargetType.PLAYER)
                         && !targetFilterAllowsPlayer(effectiveTargetFilter)) {
-                    return Optional.of("This spell cannot target players");
+                    return Optional.of(GameText.plain("This spell cannot target players"));
                 }
             }
         }
@@ -1592,28 +1596,28 @@ public class TargetLegalityService {
                 || effectiveTargetFilter != null
                 || !card.getTargetGroups().isEmpty();
         if (target != null && declaresPermanentTarget) {
-            Optional<String> structuralReason = checkSpellPermanentTargetableReason(
+            Optional<GameText> structuralReason = checkSpellPermanentTargetableReason(
                     gameData, target, card, controllerId, spellEffects, effectiveTargetFilter);
             if (structuralReason.isPresent()) return structuralReason;
         }
 
         if (target == null && needsTarget && gameData.playerIds.contains(targetId)) {
             String peaceTalks = peaceTalksUntargetableReason(gameData);
-            if (peaceTalks != null) return Optional.of(peaceTalks);
+            if (peaceTalks != null) return Optional.of(GameText.plain(peaceTalks));
             String playerReason = checkPlayerUntargetableReason(gameData, targetId, controllerId, card);
-            if (playerReason != null) return Optional.of(playerReason);
+            if (playerReason != null) return Optional.of(GameText.plain(playerReason));
         }
 
         if (target == null
                 && effectiveTargetFilter instanceof PlayerPredicateTargetFilter playerFilter
                 && !matchesPlayerPredicate(gameData, controllerId, targetId, playerFilter.predicate())) {
-            return Optional.of(playerFilter.errorMessage());
+            return Optional.of(GameText.plain(playerFilter.errorMessage()));
         }
 
         if (target == null
                 && effectiveTargetFilter instanceof AnyTargetPredicateTargetFilter anyFilter
                 && !matchesPlayerPredicate(gameData, controllerId, targetId, anyFilter.playerPredicate())) {
-            return Optional.of(anyFilter.errorMessage());
+            return Optional.of(GameText.plain(anyFilter.errorMessage()));
         }
 
         if (effectiveTargetFilter != null && target != null) {
@@ -1621,10 +1625,10 @@ public class TargetLegalityService {
                     target,
                     filterContext(gameData, card.getId(), controllerId).withXValue(xValue)
                             .withMadness(castForMadnessCost));
-            if (filterReason.isPresent()) return filterReason;
+            if (filterReason.isPresent()) return filterReason.map(GameText::plain);
         }
 
-        Optional<String> effectReason = targetValidationService.checkEffectTargets(spellEffects,
+        Optional<GameText> effectReason = targetValidationService.checkEffectTargets(spellEffects,
                 new TargetValidationContext(gameData, targetId, targetZone, card, xValue, controllerId, null));
         if (effectReason.isPresent()) return effectReason;
 
@@ -2644,17 +2648,18 @@ public class TargetLegalityService {
         } else if (declaredRestriction != null) {
             if (!predicateEvaluationService.matchesPermanentPredicate(target, declaredRestriction,
                     filterContext(gameData, card.getId(), controllerId))) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, target) + " is not a legal target");
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target),
+                        " is not a legal target"));
             }
         } else if (!groupRequiresPermanent && !gameQueryService.isCreature(gameData, target)) {
-            throw new IllegalStateException(FaceDownVisibility.publicName(gameData, target) + " is not a creature");
+            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target), " is not a creature"));
         }
 
         if (EffectResolution.needsTarget(selectedEffects, List.of(),
                 card.isAuraThatRequiresAttachment(), card.isEnchantPlayer())) {
             checkSpellPermanentTargetableReason(gameData, target, card, controllerId,
                     card.getCastingCostsAndSpellEffects(), positionFilter)
-                    .ifPresent(reason -> { throw new IllegalStateException(reason); });
+                    .ifPresent(reason -> { throw new GameActionException(reason); });
         }
     }
 
@@ -2822,17 +2827,18 @@ public class TargetLegalityService {
         } else if (declaredRestriction != null) {
             if (!predicateEvaluationService.matchesPermanentPredicate(target, declaredRestriction,
                     filterContext(gameData, card.getId(), controllerId))) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, target) + " is not a legal target");
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target),
+                        " is not a legal target"));
             }
         } else if (!gameQueryService.isCreature(gameData, target)
                 && !targetGroupAllowsPlaneswalkers(card, groupIndex)) {
-            throw new IllegalStateException(FaceDownVisibility.publicName(gameData, target) + " is not a creature");
+            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target), " is not a creature"));
         }
 
         if (EffectResolution.needsTarget(card)) {
             checkSpellPermanentTargetableReason(gameData, target, card, controllerId,
                     card.getCastingCostsAndSpellEffects(), positionFilter)
-                    .ifPresent(reason -> { throw new IllegalStateException(reason); });
+                    .ifPresent(reason -> { throw new GameActionException(reason); });
         }
     }
 
@@ -2973,7 +2979,7 @@ public class TargetLegalityService {
      * group's scope allows and match the group's card filter.
      */
     /** Checks restrictions carried by the effects bound to one triggered graveyard target group. */
-    public Optional<String> checkTriggeredGraveyardTarget(GameData gameData, Card sourceCard,
+    public Optional<GameText> checkTriggeredGraveyardTarget(GameData gameData, Card sourceCard,
                                                          List<CardEffect> effects, UUID targetId,
                                                          UUID controllerId, UUID sourcePermanentId,
                                                          int xValue) {
@@ -4975,18 +4981,18 @@ public class TargetLegalityService {
         return entry.getCard();
     }
 
-    private String nonColorSourceRestrictionMessage(Permanent target) {
+    private GameText nonColorSourceRestrictionMessage(GameData gameData, Permanent target) {
         for (CardEffect effect : target.getCard().getStaticEffects()) {
             if (effect instanceof TargetingRestrictionEffect r && r.mode() == TargetColorMode.ALLOWED_COLORS_ONLY) {
                 String colorName = r.colors().stream()
                         .map(c -> c.name().toLowerCase())
                         .reduce((a, b) -> a + "/" + b)
                         .orElse("");
-                return FaceDownVisibility.publicName(target) + " can't be the target of non-"
-                        + colorName + " spells or abilities";
+                return GameText.of(FaceDownVisibility.ref(gameData, target), " can't be the target of non-"
+                        + colorName + " spells or abilities");
             }
         }
-        return FaceDownVisibility.publicName(target) + " can't be targeted by this source";
+        return GameText.of(FaceDownVisibility.ref(gameData, target), " can't be targeted by this source");
     }
 
     /**
@@ -5033,28 +5039,28 @@ public class TargetLegalityService {
                 && gameQueryService.ignoresOpponentCreatureHexproof(gameData, sourcePlayerId))) {
             UUID targetController = gameQueryService.findPermanentController(gameData, target.getId());
             if (targetController != null && !targetController.equals(sourcePlayerId)) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, target)
-                        + " has hexproof from " + colorCountWord(sourceColorCount));
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target),
+                        " has hexproof from " + colorCountWord(sourceColorCount)));
             }
         }
         for (CardColor sourceColor : effectiveSourceColors(gameData, sourceCard)) {
             if (gameQueryService.cantBeTargetedByColorSources(gameData, target, sourceColor)) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, target)
-                        + " can't be the target of " + sourceColor.name().toLowerCase()
-                        + " spells or abilities from " + sourceColor.name().toLowerCase() + " sources");
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target),
+                        " can't be the target of " + sourceColor.name().toLowerCase()
+                        + " spells or abilities from " + sourceColor.name().toLowerCase() + " sources"));
             }
             if (gameQueryService.hasHexproofFromColor(gameData, target, sourceColor)
                     && !opponentHexproofLifted(gameData, target, sourcePlayerId)) {
                 UUID targetController = gameQueryService.findPermanentController(gameData, target.getId());
                 if (targetController != null && !targetController.equals(sourcePlayerId)) {
-                    throw new IllegalStateException(FaceDownVisibility.publicName(gameData, target)
-                            + " has hexproof from " + sourceColor.name().toLowerCase());
+                    throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target),
+                            " has hexproof from " + sourceColor.name().toLowerCase()));
                 }
             }
         }
     }
 
-    private String hexproofFromColorReason(GameData gameData, Permanent target, Card sourceCard, UUID sourcePlayerId) {
+    private GameText hexproofFromColorReason(GameData gameData, Permanent target, Card sourceCard, UUID sourcePlayerId) {
         if (sourceCard == null) return null;
         int sourceColorCount = effectiveSourceColors(gameData, sourceCard).size();
         if (gameQueryService.hasHexproofFromColorCount(gameData, target, sourceColorCount)
@@ -5062,20 +5068,22 @@ public class TargetLegalityService {
                 && gameQueryService.ignoresOpponentCreatureHexproof(gameData, sourcePlayerId))) {
             UUID targetController = gameQueryService.findPermanentController(gameData, target.getId());
             if (targetController != null && !targetController.equals(sourcePlayerId)) {
-                return FaceDownVisibility.publicName(gameData, target) + " has hexproof from " + colorCountWord(sourceColorCount);
+                return GameText.of(FaceDownVisibility.ref(gameData, target),
+                        " has hexproof from " + colorCountWord(sourceColorCount));
             }
         }
         for (CardColor sourceColor : effectiveSourceColors(gameData, sourceCard)) {
             if (gameQueryService.cantBeTargetedByColorSources(gameData, target, sourceColor)) {
-                return FaceDownVisibility.publicName(gameData, target) + " can't be the target of "
+                return GameText.of(FaceDownVisibility.ref(gameData, target), " can't be the target of "
                         + sourceColor.name().toLowerCase() + " spells or abilities from "
-                        + sourceColor.name().toLowerCase() + " sources";
+                        + sourceColor.name().toLowerCase() + " sources");
             }
             if (gameQueryService.hasHexproofFromColor(gameData, target, sourceColor)
                     && !opponentHexproofLifted(gameData, target, sourcePlayerId)) {
                 UUID targetController = gameQueryService.findPermanentController(gameData, target.getId());
                 if (targetController != null && !targetController.equals(sourcePlayerId)) {
-                    return FaceDownVisibility.publicName(gameData, target) + " has hexproof from " + sourceColor.name().toLowerCase();
+                    return GameText.of(FaceDownVisibility.ref(gameData, target),
+                            " has hexproof from " + sourceColor.name().toLowerCase());
                 }
             }
         }
@@ -5093,24 +5101,25 @@ public class TargetLegalityService {
                 gameData, target, sourceCard, sourcePermanentId, sourcePlayerId);
     }
 
-    private String untargetableReason(GameData gameData, Permanent target, UUID sourcePlayerId) {
+    private GameText untargetableReason(GameData gameData, Permanent target, UUID sourcePlayerId) {
         if (gameQueryService.isLandTargetRestricted(gameData, target, sourcePlayerId)) {
-            return FaceDownVisibility.publicName(gameData, target)
-                    + " can't be the target of spells or abilities opponents control";
+            return GameText.of(FaceDownVisibility.ref(gameData, target),
+                    " can't be the target of spells or abilities opponents control");
         }
         if (gameQueryService.hasKeyword(gameData, target, Keyword.SHROUD)
                 && !gameData.mayTargetIgnoringShroud(target.getId(), sourcePlayerId)) {
-            return FaceDownVisibility.publicName(gameData, target) + " has shroud and can't be targeted";
+            return GameText.of(FaceDownVisibility.ref(gameData, target), " has shroud and can't be targeted");
         }
         UUID targetController = gameQueryService.findPermanentController(gameData, target.getId());
         if (gameQueryService.cantBeTargetedByOpponentSpellsOrAbilities(gameData, target, sourcePlayerId)) {
-            return FaceDownVisibility.publicName(gameData, target) + (gameQueryService.cantBeTargetedBySpellsOrAbilities(gameData, target)
+            return GameText.of(FaceDownVisibility.ref(gameData, target),
+                    (gameQueryService.cantBeTargetedBySpellsOrAbilities(gameData, target)
                     ? " has hexproof and can't be targeted"
-                    : " can't be targeted by this player's spells or abilities");
+                    : " can't be targeted by this player's spells or abilities"));
         }
         if (gameQueryService.cantBeAffectedByOwnEffects(gameData, target, sourcePlayerId)) {
-            return FaceDownVisibility.publicName(gameData, target)
-                    + " can't be targeted by its controller's spells or abilities";
+            return GameText.of(FaceDownVisibility.ref(gameData, target),
+                    " can't be targeted by its controller's spells or abilities");
         }
         // Glaring Spotlight: opponents' hexproof creatures are targetable as though they had none.
         boolean hexproofLifted = gameQueryService.ignoresOpponentPermanentHexproof(gameData, sourcePlayerId)
@@ -5118,16 +5127,16 @@ public class TargetLegalityService {
                 && gameQueryService.ignoresOpponentCreatureHexproof(gameData, sourcePlayerId));
         if (targetController != null && !targetController.equals(sourcePlayerId)) {
             if (!hexproofLifted && gameQueryService.hasKeyword(gameData, target, Keyword.HEXPROOF)) {
-                return FaceDownVisibility.publicName(gameData, target) + " has hexproof and can't be targeted";
+                return GameText.of(FaceDownVisibility.ref(gameData, target), " has hexproof and can't be targeted");
             }
         }
         return null;
     }
 
     private void validatePermanentTargetable(GameData gameData, Permanent target, UUID sourcePlayerId) {
-        String reason = untargetableReason(gameData, target, sourcePlayerId);
+        GameText reason = untargetableReason(gameData, target, sourcePlayerId);
         if (reason != null) {
-            throw new IllegalStateException(reason);
+            throw new GameActionException(reason);
         }
     }
 
@@ -5241,13 +5250,13 @@ public class TargetLegalityService {
         }
         for (CardColor color : effectiveSourceColors(gameData, sourceCard)) {
             if (gameQueryService.hasProtectionFrom(gameData, protectedTarget, color)) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, protectedTarget)
-                        + " has protection from " + color.name().toLowerCase());
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, protectedTarget),
+                        " has protection from " + color.name().toLowerCase()));
             }
         }
         if (gameQueryService.hasProtectionFromSource(gameData, protectedTarget, sourceCard, controllerId)) {
-            throw new IllegalStateException(FaceDownVisibility.publicName(gameData, protectedTarget)
-                    + " has protection from this source");
+            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, protectedTarget),
+                    " has protection from this source"));
         }
     }
 
@@ -5274,30 +5283,30 @@ public class TargetLegalityService {
      * the per-effect {@code @ValidatesTarget} validators — those are layered on by each entry point
      * (filters via list/position bookkeeping; validators as the shared type-narrowing mechanism).
      */
-    public Optional<String> checkSpellPermanentTargetableReason(GameData gameData, Permanent target, Card card, UUID controllerId) {
+    public Optional<GameText> checkSpellPermanentTargetableReason(GameData gameData, Permanent target, Card card, UUID controllerId) {
         return checkSpellPermanentTargetableReason(gameData, target, card, controllerId,
                 card.getCastingCostsAndSpellEffects(), card.getTargetFilter());
     }
 
-    public Optional<String> checkSpellPermanentTargetableReason(GameData gameData, Permanent target, Card card,
+    public Optional<GameText> checkSpellPermanentTargetableReason(GameData gameData, Permanent target, Card card,
                                                                 UUID controllerId, List<CardEffect> sourceEffects,
                                                                 TargetFilter targetFilter) {
         String peaceTalks = peaceTalksUntargetableReason(gameData);
         if (peaceTalks != null) {
-            return Optional.of(peaceTalks);
+            return Optional.of(GameText.plain(peaceTalks));
         }
-        String protectionReason = checkSpellProtection(gameData, target, card, controllerId, true);
+        GameText protectionReason = checkSpellProtection(gameData, target, card, controllerId, true);
         if (protectionReason != null) {
             return Optional.of(protectionReason);
         }
-        String untargetable = untargetableReason(gameData, target, controllerId);
+        GameText untargetable = untargetableReason(gameData, target, controllerId);
         if (untargetable != null) {
             return Optional.of(untargetable);
         }
         if (card != null && gameQueryService.cantBeTargetedByWallOnlySources(gameData, target)
                 && sourceCanTargetOnlyWalls(card, sourceEffects, targetFilter)) {
-            return Optional.of(FaceDownVisibility.publicName(gameData, target)
-                    + " can't be targeted by spells or abilities that can target only Walls");
+            return Optional.of(GameText.of(FaceDownVisibility.ref(gameData, target),
+                    " can't be targeted by spells or abilities that can target only Walls"));
         }
         return Optional.empty();
     }
@@ -5388,12 +5397,12 @@ public class TargetLegalityService {
      * {@link #checkSpellPermanentTargetableReason} but ignores Peace Talks, which only blocks
      * spells and activated abilities.
      */
-    public Optional<String> checkTriggeredPermanentTargetableReason(GameData gameData, Permanent target, Card card, UUID controllerId) {
-        String protectionReason = checkSpellProtection(gameData, target, card, controllerId, false);
+    public Optional<GameText> checkTriggeredPermanentTargetableReason(GameData gameData, Permanent target, Card card, UUID controllerId) {
+        GameText protectionReason = checkSpellProtection(gameData, target, card, controllerId, false);
         if (protectionReason != null) {
             return Optional.of(protectionReason);
         }
-        String untargetable = untargetableReason(gameData, target, controllerId);
+        GameText untargetable = untargetableReason(gameData, target, controllerId);
         if (untargetable != null) {
             return Optional.of(untargetable);
         }
@@ -5416,53 +5425,56 @@ public class TargetLegalityService {
         return type != StackEntryType.TRIGGERED_ABILITY;
     }
 
-    private String checkSpellProtection(GameData gameData, Permanent target, Card card, UUID sourcePlayerId,
+    private GameText checkSpellProtection(GameData gameData, Permanent target, Card card, UUID sourcePlayerId,
                                         boolean sourceIsSpell) {
         if (card.hasType(CardType.INSTANT)
                 && gameQueryService.hasHexproofFromCardType(gameData, target, CardType.INSTANT, sourcePlayerId)) {
-            return FaceDownVisibility.publicName(gameData, target) + " has hexproof from instants";
+            return GameText.of(FaceDownVisibility.ref(gameData, target), " has hexproof from instants");
         }
         if (gameQueryService.hasProtectionFromOpponents(gameData, target, sourcePlayerId)) {
-            return FaceDownVisibility.publicName(gameData, target) + " has protection from the source's controller";
+            return GameText.of(FaceDownVisibility.ref(gameData, target),
+                    " has protection from the source's controller");
         }
         Set<CardColor> effectiveColors = gameQueryService.getEffectiveCardColors(gameData, card);
         if (!effectiveColors.isEmpty()
                 && ((sourceIsSpell && gameQueryService.hasProtectionFromColoredSpells(gameData, target))
                 || gameQueryService.hasProtectionFromColoredSpellSource(gameData, target, card))) {
-            return FaceDownVisibility.publicName(gameData, target) + " has protection from colored spells";
+            return GameText.of(FaceDownVisibility.ref(gameData, target), " has protection from colored spells");
         }
         for (CardColor color : effectiveColors) {
             if (gameQueryService.hasProtectionFrom(gameData, target, color)) {
-                return FaceDownVisibility.publicName(gameData, target) + " has protection from " + color.name().toLowerCase();
+                return GameText.of(FaceDownVisibility.ref(gameData, target),
+                        " has protection from " + color.name().toLowerCase());
             }
         }
         if (gameQueryService.hasProtectionFromSourceCardTypes(gameData, target, card)) {
-            return FaceDownVisibility.publicName(gameData, target) + " has protection from " + card.getType().getDisplayName().toLowerCase() + "s";
+            return GameText.of(FaceDownVisibility.ref(gameData, target),
+                    " has protection from " + card.getType().getDisplayName().toLowerCase() + "s");
         }
         if (gameQueryService.hasProtectionFromSourceSubtypes(gameData, target, card)) {
-            return FaceDownVisibility.publicName(gameData, target) + " has protection from source's subtype";
+            return GameText.of(FaceDownVisibility.ref(gameData, target), " has protection from source's subtype");
         }
         if (gameQueryService.hasProtectionFromSource(gameData, target, card, sourcePlayerId)) {
-            return FaceDownVisibility.publicName(gameData, target) + " has protection from this source";
+            return GameText.of(FaceDownVisibility.ref(gameData, target), " has protection from this source");
         }
         if (sourcePlayerId != null) {
-            String hexReason = hexproofFromColorReason(gameData, target, card, sourcePlayerId);
+            GameText hexReason = hexproofFromColorReason(gameData, target, card, sourcePlayerId);
             if (hexReason != null) return hexReason;
         }
         for (CardColor color : effectiveColors) {
             if (gameQueryService.cantBeTargetedBySourceColor(gameData, target, color, sourcePlayerId, sourceIsSpell)) {
-                return FaceDownVisibility.publicName(gameData, target) + " can't be the target of "
-                        + color.name().toLowerCase() + " spells";
+                return GameText.of(FaceDownVisibility.ref(gameData, target), " can't be the target of "
+                        + color.name().toLowerCase() + " spells");
             }
         }
         if (gameQueryService.cantBeTargetedByAnySpell(gameData, target)) {
-            return FaceDownVisibility.publicName(gameData, target) + " can't be the target of spells";
+            return GameText.of(FaceDownVisibility.ref(gameData, target), " can't be the target of spells");
         }
         if (gameQueryService.cantBeTargetedByNonColorSources(gameData, target, card, sourcePlayerId)) {
-            return nonColorSourceRestrictionMessage(target);
+            return nonColorSourceRestrictionMessage(gameData, target);
         }
         if (card.isAura() && gameQueryService.cantBeTargetedByAuraSpells(gameData, target)) {
-            return FaceDownVisibility.publicName(gameData, target) + " can't be enchanted by other Auras";
+            return GameText.of(FaceDownVisibility.ref(gameData, target), " can't be enchanted by other Auras");
         }
         return null;
     }
@@ -5681,9 +5693,9 @@ public class TargetLegalityService {
         return false;
     }
 
-    public Optional<String> checkGraveyardRetargetCandidate(GameData gameData, Card spellCard, UUID candidateTargetId, UUID spellControllerId) {
+    public Optional<GameText> checkGraveyardRetargetCandidate(GameData gameData, Card spellCard, UUID candidateTargetId, UUID spellControllerId) {
         if (gameQueryService.findCardInGraveyardById(gameData, candidateTargetId) == null) {
-            return Optional.of("Target card is not in any graveyard");
+            return Optional.of(GameText.plain("Target card is not in any graveyard"));
         }
         ReturnCardFromGraveyardEffect graveyardEffect = spellCard.getSpellEffects()
                 .stream()
@@ -5697,10 +5709,10 @@ public class TargetLegalityService {
                     .stream()
                     .anyMatch(c -> c.getId().equals(candidateTargetId));
             if (!inControllersGraveyard) {
-                return Optional.of("Target card is not in controller's graveyard");
+                return Optional.of(GameText.plain("Target card is not in controller's graveyard"));
             }
         }
-        Optional<String> effectReason = targetValidationService.checkEffectTargets(spellCard.getCastingCostsAndSpellEffects(),
+        Optional<GameText> effectReason = targetValidationService.checkEffectTargets(spellCard.getCastingCostsAndSpellEffects(),
                 new TargetValidationContext(gameData, candidateTargetId, Zone.GRAVEYARD, spellCard));
         if (effectReason.isPresent()) return effectReason;
 
@@ -5709,7 +5721,7 @@ public class TargetLegalityService {
 
     public void validateGraveyardRetargetCandidate(GameData gameData, Card spellCard, UUID candidateTargetId, UUID spellControllerId) {
         checkGraveyardRetargetCandidate(gameData, spellCard, candidateTargetId, spellControllerId)
-                .ifPresent(reason -> { throw new IllegalStateException(reason); });
+                .ifPresent(reason -> { throw new GameActionException(reason); });
     }
 
     public boolean matchesStackEntryPredicate(GameData gameData, StackEntry stackEntry, StackEntryPredicate predicate, UUID controllerId) {

@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.service.effect.cost;
 
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Player;
@@ -27,6 +29,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -222,6 +225,42 @@ class AdditionalSpellCostServiceTest {
                     permanent.getId()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("you control");
+        }
+    }
+
+    @Nested
+    @DisplayName("validateSingleTapCost")
+    class ValidateSingleTapCost {
+
+        private final Player player = new Player(UUID.randomUUID(), "Player1");
+        private final UUID opponentId = UUID.randomUUID();
+
+        @Test
+        @DisplayName("A face-down permanent that can't become tapped is named only to who may look at it (CR 708.5, 708.6)")
+        void tapRestrictedFaceDownPermanentIsNamedOnlyToItsController() {
+            Card angel = new Card();
+            angel.setName("Exalted Angel");
+            Permanent faceDown = new Permanent(angel);
+            faceDown.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+            faceDown.addTapRestriction(UUID.randomUUID());
+            gd.orderedPlayerIds.add(player.getId());
+            gd.orderedPlayerIds.add(opponentId);
+            gd.playerBattlefields.put(player.getId(), new ArrayList<>(List.of(faceDown)));
+            Card spell = new Card();
+            spell.setName("Test Spell");
+            when(gameQueryService.findPermanentById(gd, faceDown.getId())).thenReturn(faceDown);
+            when(gameQueryService.findPermanentController(gd, faceDown.getId())).thenReturn(player.getId());
+
+            assertThatThrownBy(() -> svc.validateSingleTapCost(gd, player, spell, new PermanentIsCreaturePredicate(),
+                    faceDown.getId()))
+                    .isInstanceOfSatisfying(GameActionException.class, failure -> {
+                        assertThat(failure.messageFor(player.getId()))
+                                .isEqualTo("Cannot tap Exalted Angel for Test Spell unless it is attacking");
+                        assertThat(failure.messageFor(opponentId))
+                                .isEqualTo("Cannot tap a face-down permanent for Test Spell unless it is attacking");
+                        assertThat(failure.getMessage())
+                                .isEqualTo("Cannot tap a face-down permanent for Test Spell unless it is attacking");
+                    });
         }
     }
 

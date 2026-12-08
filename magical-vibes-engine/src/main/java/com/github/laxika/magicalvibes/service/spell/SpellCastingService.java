@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffect;
@@ -5692,20 +5693,22 @@ public class SpellCastingService {
                     throw new IllegalStateException("Conspire creature not found on your battlefield");
                 }
                 if (!gameQueryService.isCreature(gameData, creature)) {
-                    throw new IllegalStateException(FaceDownVisibility.publicName(gameData, creature) + " is not a creature");
+                    throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
+                            " is not a creature"));
                 }
                 if (creature.isTapped()) {
-                    throw new IllegalStateException(FaceDownVisibility.publicName(gameData, creature) + " is already tapped");
+                    throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
+                            " is already tapped"));
                 }
                 if (creature.isTapRestrictedUnlessAttacking()) {
-                    throw new IllegalStateException(FaceDownVisibility.publicName(gameData, creature)
-                            + " can't become tapped unless it is attacking");
+                    throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
+                            " can't become tapped unless it is attacking"));
                 }
                 if (spellColors != null && !spellColors.isEmpty()) {
                     Set<CardColor> creatureColors = gameQueryService.getEffectiveColors(gameData, creature);
                     if (spellColors.stream().noneMatch(creatureColors::contains)) {
-                        throw new IllegalStateException(FaceDownVisibility.publicName(gameData, creature)
-                                + " does not share a color with " + card.getName());
+                        throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
+                                " does not share a color with " + card.getName()));
                     }
                 }
                 conspireCreatures.add(creature);
@@ -7194,7 +7197,7 @@ public class SpellCastingService {
                         }
                         targetLegalityService.checkSpellPermanentTargetableReason(gameData, perm, card, playerId,
                                 List.of(dividedEffect), null)
-                                .ifPresent(reason -> { throw new IllegalStateException(reason); });
+                                .ifPresent(reason -> { throw new GameActionException(reason); });
                     }
                     if (assignment.getValue() <= 0) {
                         throw new IllegalStateException("Each damage assignment must be positive");
@@ -13112,7 +13115,8 @@ public class SpellCastingService {
             }
             selectedCounts.merge(permanentId, 1, Integer::sum);
             if (gameQueryService.removableCounterTotal(gameData, permanent) < selectedCounts.get(permanentId)) {
-                throw new IllegalStateException("Not enough counters on " + FaceDownVisibility.publicName(gameData, permanent));
+                throw new GameActionException(GameText.builder().text("Not enough counters on ")
+                        .ref(FaceDownVisibility.ref(gameData, permanent)).build());
             }
         }
     }
@@ -14684,15 +14688,16 @@ public class SpellCastingService {
             boolean isCreature = gameQueryService.isCreature(gameData, creature);
             boolean isArtifact = gameQueryService.isArtifact(gameData, creature);
             if ((!hasConvoke || !isCreature) && (!hasImprovise || !isArtifact)) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, creature)
-                        + (hasConvoke && !hasImprovise ? " is not a creature" : " is not an artifact"));
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
+                        (hasConvoke && !hasImprovise ? " is not a creature" : " is not an artifact")));
             }
             if (creature.isTapped()) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, creature) + " is already tapped");
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
+                        " is already tapped"));
             }
             if (creature.isTapRestrictedUnlessAttacking()) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, creature)
-                        + " can't become tapped unless it is attacking");
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
+                        " can't become tapped unless it is attacking"));
             }
             if (hasImprovise && isArtifact && (!hasConvoke || !isCreature)) {
                 contributions.add(null);
@@ -15565,7 +15570,7 @@ public class SpellCastingService {
                 }
                 targetLegalityService.checkSpellPermanentTargetableReason(gameData, target, card, playerId,
                                 List.of(preventDivided), null)
-                        .ifPresent(reason -> { throw new IllegalStateException(reason); });
+                        .ifPresent(reason -> { throw new GameActionException(reason); });
             }
             if (assignment.getValue() <= 0) {
                 throw new IllegalStateException("Each prevention assignment must be positive");
@@ -15667,7 +15672,7 @@ public class SpellCastingService {
             if (target != null) {
                 targetLegalityService.checkSpellPermanentTargetableReason(gameData, target, card, playerId,
                                 List.of(dividedEffect), null)
-                        .ifPresent(reason -> { throw new IllegalStateException(reason); });
+                        .ifPresent(reason -> { throw new GameActionException(reason); });
             }
         }
     }

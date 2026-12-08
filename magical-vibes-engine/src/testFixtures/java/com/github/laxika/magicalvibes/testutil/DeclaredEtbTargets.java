@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.testutil;
 
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -150,7 +151,7 @@ final class DeclaredEtbTargets {
                 }
                 targetLegalityService.checkSpellPermanentTargetableReason(gameData, permanent, card, controllerId)
                         .ifPresent(reason -> {
-                            throw new IllegalStateException(reason);
+                            throw new GameActionException(reason);
                         });
             }
         }

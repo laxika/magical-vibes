@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.combat.block;
 
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.MustBlockEachAttackingCreatureThisTurnEffect;
 
@@ -1091,7 +1092,7 @@ public class CombatBlockService {
                     // A board-wide "can't block" names itself, as it does against each attacker.
                     blockLegalityService.getBlockingIllegalityReason(blockContext, defenderBattlefield.get(blockerIdx),
                             attackerBattlefield.get(attackerIdx)).ifPresent(reason -> {
-                                throw new IllegalStateException(reason);
+                                throw new GameActionException(reason);
                             });
                 }
                 if (blockerIdx >= 0 && blockerIdx < defenderBattlefield.size()) {
@@ -1099,8 +1100,9 @@ public class CombatBlockService {
                     if (blockerAssignments.stream().allMatch(other -> other.blockerIndex() == blockerIdx)) {
                         validateCompanionsAlsoBlock(gameData, defenderBattlefield, blockerAssignments);
                     }
-                    throw new IllegalStateException("Invalid blocker index: " + blockerIdx + " ("
-                            + FaceDownVisibility.publicName(gameData, defenderBattlefield.get(blockerIdx)) + " can't block)");
+                    throw new GameActionException(GameText.builder().text("Invalid blocker index: " + blockerIdx + " (")
+                            .ref(FaceDownVisibility.ref(gameData, defenderBattlefield.get(blockerIdx)))
+                            .text(" can't block)").build());
                 }
                 throw new IllegalStateException("Invalid blocker index: " + blockerIdx);
             }
@@ -1119,7 +1121,7 @@ public class CombatBlockService {
             Permanent attacker = attackerBattlefield.get(attackerIdx);
             Permanent blocker = defenderBattlefield.get(blockerIdx);
             blockLegalityService.getBlockingIllegalityReason(blockContext, blocker, attacker)
-                    .ifPresent(reason -> { throw new IllegalStateException(reason); });
+                    .ifPresent(reason -> { throw new GameActionException(reason); });
 
             blockersPerAttacker.merge(attackerIdx, 1, Integer::sum);
         }
@@ -1135,18 +1137,19 @@ public class CombatBlockService {
             int blockerCount = entry.getValue();
             Permanent attacker = attackerBattlefield.get(attackerIdx);
             if (gameQueryService.hasKeyword(gameData, attacker, Keyword.MENACE) && blockerCount == 1) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, attacker) + " can't be blocked except by two or more creatures");
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, attacker),
+                        " can't be blocked except by two or more creatures"));
             }
             int maxBlockers = maxBlockersOn(gameData, attacker);
             if (blockerCount > maxBlockers) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, attacker)
-                        + " can't be blocked by more than " + maxBlockers
-                        + " creature" + (maxBlockers == 1 ? "" : "s"));
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, attacker),
+                        " can't be blocked by more than " + maxBlockers
+                        + " creature" + (maxBlockers == 1 ? "" : "s")));
             }
             int minBlockers = gameQueryService.getMinBlockersRequired(gameData, attacker);
             if (blockerCount < minBlockers) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, attacker)
-                        + " can't be blocked except by " + minBlockers + " or more creatures");
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, attacker),
+                        " can't be blocked except by " + minBlockers + " or more creatures"));
             }
         }
 
@@ -1859,8 +1862,9 @@ public class CombatBlockService {
                     .map(Map.Entry::getKey)
                     .findFirst()
                     .orElse(requiredAttackersByBlocker.keySet().iterator().next());
-            throw new IllegalStateException(FaceDownVisibility.publicName(gameData, defenderBattlefield.get(missingBlockerIdx))
-                    + " must block enchanted creature if able");
+            throw new GameActionException(GameText.of(
+                    FaceDownVisibility.ref(gameData, defenderBattlefield.get(missingBlockerIdx)),
+                    " must block enchanted creature if able"));
         }
     }
 
@@ -1993,8 +1997,8 @@ public class CombatBlockService {
                         .anyMatch(assignment -> assignment.blockerIndex() == currentBlockerIdx
                                 && assignment.attackerIndex() == currentAttackerIdx);
                 if (!blocksAttacker) {
-                    throw new IllegalStateException(FaceDownVisibility.publicName(gameData, attacker)
-                            + " can't be blocked unless all creatures defending player controls block it");
+                    throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, attacker),
+                            " can't be blocked unless all creatures defending player controls block it"));
                 }
             }
         }
@@ -2065,7 +2069,8 @@ public class CombatBlockService {
 
             int maxSatisfiable = Math.min(getMaxBlocksForCreature(gameData, blocker, defenderBattlefield), requiredAttackerIndices.size());
             if (currentMustBlocks < maxSatisfiable) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, blocker) + " must block target creature this turn if able");
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, blocker),
+                        " must block target creature this turn if able"));
             }
         }
     }
@@ -2107,8 +2112,9 @@ public class CombatBlockService {
         // that some declaration violating no restrictions could obey.
         if (firstUnblocked != null && maxObeyableMustBeBlockedAttackers(gameData, blockContext,
                 attackerBattlefield, defenderBattlefield, blockable, mustBeBlockedAttackers) > obeyed) {
-            throw new IllegalStateException(FaceDownVisibility.publicName(gameData, attackerBattlefield.get(firstUnblocked))
-                    + " must be blocked if able");
+            throw new GameActionException(GameText.of(
+                    FaceDownVisibility.ref(gameData, attackerBattlefield.get(firstUnblocked)),
+                    " must be blocked if able"));
         }
     }
 
@@ -2216,7 +2222,9 @@ public class CombatBlockService {
         int maxObeyable = maxObeyableMatchingBlockerRequirements(gameData, blockContext, attackerBattlefield,
                 defenderBattlefield, blockable, requirementAttackers, requirements);
         if (maxObeyable > obeyed) {
-            throw new IllegalStateException(FaceDownVisibility.publicName(gameData, attackerBattlefield.get(requirementAttackers.get(firstUnobeyed))) + " must be blocked by a matching creature if able");
+            throw new GameActionException(GameText.of(
+                    FaceDownVisibility.ref(gameData, attackerBattlefield.get(requirementAttackers.get(firstUnobeyed))),
+                    " must be blocked by a matching creature if able"));
         }
     }
 
@@ -2331,7 +2339,8 @@ public class CombatBlockService {
                 CombatHelper.getMaximumBlockers(gameData,
                         controllerIdOf(gameData, defenderBattlefield), staticEffectConditionResolver));
         if (obeyedRequirements < maximumObeyableRequirements) {
-            throw new IllegalStateException(FaceDownVisibility.publicName(gameData, firstUnobeyedBlocker) + " must block this turn if able");
+            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, firstUnobeyedBlocker),
+                    " must block this turn if able"));
         }
     }
 
@@ -2361,8 +2370,8 @@ public class CombatBlockService {
                         .anyMatch(assignment -> assignment.blockerIndex() == blockerIdx
                                 && assignment.attackerIndex() == currentAttackerIdx);
                 if (!blocksAttacker) {
-                    throw new IllegalStateException(FaceDownVisibility.publicName(gameData, blocker)
-                            + " must block each attacking creature this turn if able");
+                    throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, blocker),
+                            " must block each attacking creature this turn if able"));
                 }
             }
         }
@@ -2595,8 +2604,8 @@ public class CombatBlockService {
             CantAttackOrBlockAloneEffect unmet = combatCompanionRestrictions.firstUnmet(gameData, blocker, false,
                     blockers);
             if (unmet != null) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, blocker) + " "
-                        + unmet.unmetText(false));
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, blocker), " "
+                        + unmet.unmetText(false)));
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.target;
 
+import com.github.laxika.magicalvibes.service.GameActionException;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoLibraryEffect;
@@ -909,6 +911,39 @@ class TargetLegalityServiceTest {
             assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("can't be targeted by this source");
+        }
+
+        @Test
+        @DisplayName("names a face-down target its controller can't target only to that controller (CR 708.5, 708.6)")
+        void namesFaceDownTargetOnlyToItsController() {
+            Permanent target = addPermanent(player1Id, createCreature("Gaea's Revenge", CardColor.GREEN));
+            target.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+            Card spell = createTargetingSpell("Burn", CardColor.RED);
+            when(gameQueryService.cantBeTargetedByNonColorSources(gd, target, spell, player1Id)).thenReturn(true);
+
+            assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
+                    .isInstanceOfSatisfying(GameActionException.class, failure -> {
+                        assertThat(failure.messageFor(player1Id))
+                                .isEqualTo("Gaea's Revenge can't be targeted by this source");
+                        assertThat(failure.messageFor(player2Id))
+                                .isEqualTo("a face-down permanent can't be targeted by this source");
+                        assertThat(failure.getMessage())
+                                .isEqualTo("a face-down permanent can't be targeted by this source");
+                    });
+        }
+
+        @Test
+        @DisplayName("keeps the references of an effect validator's reason when it rejects the target")
+        void keepsReferencesOfEffectValidatorReason() {
+            Permanent target = addPermanent(player2Id, createCreature("Grizzly Bears", CardColor.GREEN));
+            Card spell = createTargetingSpell("Burn", CardColor.RED);
+            GameText reason = GameText.of(new GameText.ObjectRef(target.getCard(), "a face-down permanent",
+                    Set.of(player2Id)), " has protection from red");
+            when(targetValidationService.checkEffectTargets(any(), any())).thenReturn(Optional.of(reason));
+
+            assertThatThrownBy(() -> sut.validateSpellTargeting(gd, spell, target.getId(), null, player1Id))
+                    .isInstanceOfSatisfying(GameActionException.class,
+                            failure -> assertThat(failure.text()).isEqualTo(reason));
         }
 
         @Test

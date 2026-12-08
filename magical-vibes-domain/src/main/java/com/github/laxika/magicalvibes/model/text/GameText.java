@@ -101,6 +101,11 @@ public record GameText(List<Segment> segments) {
         return new GameText(List.of(ref));
     }
 
+    /** Text that is {@code ref} followed by {@code rest}, such as "Exalted Angel has shroud". */
+    public static GameText of(ObjectRef ref, String rest) {
+        return builder().ref(ref).text(rest).build();
+    }
+
     /** Text with nothing in it. */
     public static GameText empty() {
         return EMPTY;

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.service.GameActionException;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.EffectResolution;
@@ -61,11 +63,11 @@ public class TargetValidationService {
         this.registry = registry;
     }
 
-    public Optional<String> checkEffectTargets(List<CardEffect> effects, TargetValidationContext context) {
+    public Optional<GameText> checkEffectTargets(List<CardEffect> effects, TargetValidationContext context) {
         return checkEffectTargets(effects, context, false);
     }
 
-    public Optional<String> checkEffectTargets(List<CardEffect> effects, TargetValidationContext context,
+    public Optional<GameText> checkEffectTargets(List<CardEffect> effects, TargetValidationContext context,
                                                boolean teamworkCostPaid) {
         for (CardEffect effect : effects) {
             CardEffect effectToValidate = unwrapTargetingEffect(effect, teamworkCostPaid);
@@ -84,8 +86,10 @@ public class TargetValidationService {
                 if (validator != null) {
                     validator.validate(context, effectToValidate);
                 }
+            } catch (GameActionException e) {
+                return Optional.of(e.text());
             } catch (IllegalStateException e) {
-                return Optional.of(e.getMessage());
+                return Optional.of(GameText.plain(e.getMessage()));
             }
         }
         return Optional.empty();
@@ -434,7 +438,7 @@ public class TargetValidationService {
 
     public void validateEffectTargets(List<CardEffect> effects, TargetValidationContext context) {
         checkEffectTargets(effects, context)
-                .ifPresent(reason -> { throw new IllegalStateException(reason); });
+                .ifPresent(reason -> { throw new GameActionException(reason); });
     }
 
     public void requireTarget(TargetValidationContext ctx) {
@@ -473,22 +477,27 @@ public class TargetValidationService {
                 : gameQueryService.getEffectiveColors(ctx.gameData(), sourcePermanent);
         for (CardColor effectiveColor : sourceColors) {
             if (gameQueryService.hasProtectionFrom(ctx.gameData(), target, effectiveColor)) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(ctx.gameData(), target) + " has protection from "
-                        + effectiveColor.name().toLowerCase());
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(ctx.gameData(), target),
+                        " has protection from "
+                        + effectiveColor.name().toLowerCase()));
             }
         }
         if (sourcePermanent != null && gameQueryService.hasProtectionFromSource(
                 ctx.gameData(), target, sourcePermanent)) {
-            throw new IllegalStateException(FaceDownVisibility.publicName(ctx.gameData(), target) + " has protection from the source");
+            throw new GameActionException(GameText.of(FaceDownVisibility.ref(ctx.gameData(), target),
+                    " has protection from the source"));
         }
         if (hasProtectionFromSourceController(ctx, target)) {
-            throw new IllegalStateException(FaceDownVisibility.publicName(ctx.gameData(), target) + " has protection from the source's controller");
+            throw new GameActionException(GameText.of(FaceDownVisibility.ref(ctx.gameData(), target),
+                    " has protection from the source's controller"));
         }
         if (gameQueryService.hasProtectionFromSourceCardTypes(ctx.gameData(), target, ctx.sourceCard())) {
-            throw new IllegalStateException(FaceDownVisibility.publicName(ctx.gameData(), target) + " has protection from " + ctx.sourceCard().getType().getDisplayName().toLowerCase() + "s");
+            throw new GameActionException(GameText.of(FaceDownVisibility.ref(ctx.gameData(), target),
+                    " has protection from " + ctx.sourceCard().getType().getDisplayName().toLowerCase() + "s"));
         }
         if (gameQueryService.hasProtectionFromSourceSubtypes(ctx.gameData(), target, ctx.sourceCard())) {
-            throw new IllegalStateException(FaceDownVisibility.publicName(ctx.gameData(), target) + " has protection from source's subtype");
+            throw new GameActionException(GameText.of(FaceDownVisibility.ref(ctx.gameData(), target),
+                    " has protection from source's subtype"));
         }
     }
 

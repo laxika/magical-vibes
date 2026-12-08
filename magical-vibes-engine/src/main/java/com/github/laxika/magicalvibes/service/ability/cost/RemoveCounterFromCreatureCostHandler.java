@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.ability.cost;
 
+import com.github.laxika.magicalvibes.service.GameActionException;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -87,7 +89,8 @@ public class RemoveCounterFromCreatureCostHandler implements PermanentChoiceCost
         pendingBulkRemoval = 0;
         int available = getCounterCount(chosen);
         if (available < toRemove) {
-            throw new IllegalStateException("Not enough " + counterLabel() + " counters on " + FaceDownVisibility.publicName(gameData, chosen));
+            throw new GameActionException(GameText.builder().text("Not enough " + counterLabel() + " counters on ")
+                    .ref(FaceDownVisibility.ref(gameData, chosen)).build());
         }
 
         removeCounters(chosen, toRemove);

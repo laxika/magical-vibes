@@ -118,6 +118,15 @@ class GameTextTest {
         }
 
         @Test
+        @DisplayName("A reference followed by text names the object only to who may look at it")
+        void referenceFollowedByText() {
+            GameText text = GameText.of(hiddenAngel, " has shroud");
+
+            assertThat(text.renderFor(CONTROLLER)).isEqualTo("Exalted Angel has shroud");
+            assertThat(text.renderPublic()).isEqualTo("a face-down permanent has shroud");
+        }
+
+        @Test
         @DisplayName("Joining no references reads as the text given for none")
         void joinOfNothingReadsAsTheEmptyText() {
             assertThat(GameText.join(List.of(), ", ", "empty").renderPublic()).isEqualTo("empty");

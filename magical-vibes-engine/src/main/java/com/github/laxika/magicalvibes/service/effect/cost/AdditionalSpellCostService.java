@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.cost;
 
+import com.github.laxika.magicalvibes.service.GameActionException;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -1897,7 +1899,8 @@ public class AdditionalSpellCostService {
             throw new IllegalStateException("Players can't sacrifice nonland permanents to cast " + sourceCard.getName());
         }
         if (gameQueryService.cantBeChosen(gameData, toSacrifice)) {
-            throw new IllegalStateException(FaceDownVisibility.publicName(gameData, toSacrifice) + " can't be chosen");
+            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, toSacrifice),
+                    " can't be chosen"));
         }
         return toSacrifice;
     }
@@ -2210,7 +2213,7 @@ public class AdditionalSpellCostService {
             if (permanent.isTapped()) {
                 throw new IllegalStateException("Cannot tap an already tapped permanent to cast " + card.getName());
             }
-            validateCanBecomeTapped(permanent, card);
+            validateCanBecomeTapped(gameData, permanent, card);
             if (!predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, cost.filter())) {
                 throw new IllegalStateException("Permanent does not match the tap cost of " + card.getName());
             }
@@ -2257,12 +2260,13 @@ public class AdditionalSpellCostService {
             if (permanent.isTapped()) {
                 throw new IllegalStateException("Cannot tap an already tapped permanent to cast " + card.getName());
             }
-            validateCanBecomeTapped(permanent, card);
+            validateCanBecomeTapped(gameData, permanent, card);
             if (!predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, cost.filter())) {
                 throw new IllegalStateException("Permanent does not match the tap cost of " + card.getName());
             }
             if (gameQueryService.cantBeChosen(gameData, permanent)) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, permanent) + " can't be chosen");
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, permanent),
+                        " can't be chosen"));
             }
             chosen.add(permanent);
         }
@@ -2294,7 +2298,7 @@ public class AdditionalSpellCostService {
                 throw new IllegalStateException("Cannot tap an already tapped creature for teamwork on "
                         + card.getName());
             }
-            validateCanBecomeTapped(permanent, card);
+            validateCanBecomeTapped(gameData, permanent, card);
             if (!gameQueryService.isCreature(gameData, permanent)) {
                 throw new IllegalStateException("Teamwork can tap only creatures");
             }
@@ -2341,13 +2345,14 @@ public class AdditionalSpellCostService {
                 throw new IllegalStateException("Cannot tap an already tapped permanent for the waterbend cost of "
                         + card.getName());
             }
-            validateCanBecomeTapped(permanent, card);
+            validateCanBecomeTapped(gameData, permanent, card);
             if (!gameQueryService.isArtifact(gameData, permanent)
                     && !gameQueryService.isCreature(gameData, permanent)) {
                 throw new IllegalStateException("Waterbend can tap only artifacts or creatures");
             }
             if (gameQueryService.cantBeChosen(gameData, permanent)) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, permanent) + " can't be chosen");
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, permanent),
+                        " can't be chosen"));
             }
             chosen.add(permanent);
         }
@@ -2390,17 +2395,18 @@ public class AdditionalSpellCostService {
         if (permanent.isTapped()) {
             throw new IllegalStateException("Cannot tap an already tapped permanent to cast " + card.getName());
         }
-        validateCanBecomeTapped(permanent, card);
+        validateCanBecomeTapped(gameData, permanent, card);
         if (!predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, filter)) {
             throw new IllegalStateException("Permanent does not match the tap cost of " + card.getName());
         }
         return permanent;
     }
 
-    private void validateCanBecomeTapped(Permanent permanent, Card card) {
+    private void validateCanBecomeTapped(GameData gameData, Permanent permanent, Card card) {
         if (permanent.isTapRestrictedUnlessAttacking()) {
-            throw new IllegalStateException("Cannot tap " + FaceDownVisibility.publicName(permanent)
-                    + " for " + card.getName() + " unless it is attacking");
+            throw new GameActionException(GameText.builder().text("Cannot tap ")
+                    .ref(FaceDownVisibility.ref(gameData, permanent))
+                    .text(" for " + card.getName() + " unless it is attacking").build());
         }
     }
 
@@ -2458,7 +2464,7 @@ public class AdditionalSpellCostService {
             throw new IllegalStateException("Return target does not match the return cost");
         }
         if (gameQueryService.cantBeChosen(gameData, toReturn)) {
-            throw new IllegalStateException(FaceDownVisibility.publicName(gameData, toReturn) + " can't be chosen");
+            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, toReturn), " can't be chosen"));
         }
         return toReturn;
     }
@@ -2493,7 +2499,7 @@ public class AdditionalSpellCostService {
                     + card.getName());
         }
         if (gameQueryService.cantBeChosen(gameData, creature)) {
-            throw new IllegalStateException(FaceDownVisibility.publicName(gameData, creature) + " can't be chosen");
+            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature), " can't be chosen"));
         }
         return creature;
     }

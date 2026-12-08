@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.cards.d.DartingMerfolk;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -61,7 +62,7 @@ class CaveSenseTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Mountain());
 
         assertThat(bls.getBlockingIllegalityReason(
-                gd, blocker, attacker, gd.playerBattlefields.get(player2.getId())))
+                gd, blocker, attacker, gd.playerBattlefields.get(player2.getId())).map(GameText::renderPublic))
                 .hasValue("Darting Merfolk can't be blocked (mountainwalk)");
     }
 

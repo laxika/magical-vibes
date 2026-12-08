@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.combat.attack;
 
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DeclarationReplacementEffect;
@@ -658,16 +659,18 @@ public class CombatAttackService {
                     .anyMatch(MustAttackPlayerEffect.class::isInstance)
                     && attackLegalityService.canAttackAPlayer(gameData, attacker, playerId)
                     && !gameData.playerIds.contains(targetId)) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, attacker) + " must attack a player");
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, attacker),
+                        " must attack a player"));
             }
             if (attackLegalityService.mustAttackOtherPlayerIfAble(gameData, attacker, targetId)) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, attacker)
-                        + " must attack a player other than you if able");
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, attacker),
+                        " must attack a player other than you if able"));
             }
             // Defender-scoped restriction (e.g. Form of the Dragon — "Creatures without flying can't attack you"):
             // the attacked player controls a permanent that forbids attackers not matching its exemption predicate.
             if (!attackLegalityService.canAttackDefender(gameData, attacker, targetId)) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, attacker) + " can't attack that player");
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, attacker),
+                        " can't attack that player"));
             }
             resolvedTargets.put(idx, targetId);
         }
@@ -1947,8 +1950,8 @@ public class CombatAttackService {
                         && !requiresNonManaAttackCost(gameData, playerId, creature)
                         && canAttackAlongside(gameData, playerId, battlefield, declaredAttackerIndices, attackTargets,
                         idx)) {
-                    throw new IllegalStateException(FaceDownVisibility.publicName(gameData, creature)
-                            + " must attack if able: it must also attack beside the declared attackers");
+                    throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
+                            " must attack if able: it must also attack beside the declared attackers"));
                 }
             }
         }
@@ -1969,7 +1972,8 @@ public class CombatAttackService {
         for (int idx : attackerIndices) {
             Permanent attacker = battlefield.get(idx);
             if (canOnlyAttackAlone(gameData, attacker)) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, attacker) + " can only attack alone");
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, attacker),
+                        " can only attack alone"));
             }
         }
     }
@@ -2000,8 +2004,8 @@ public class CombatAttackService {
             CantAttackOrBlockAloneEffect unmet = combatCompanionRestrictions.firstUnmet(gameData, attacker, true,
                     attackers);
             if (unmet != null) {
-                throw new IllegalStateException(FaceDownVisibility.publicName(gameData, attacker) + " "
-                        + unmet.unmetText(true));
+                throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, attacker), " "
+                        + unmet.unmetText(true)));
             }
         }
     }

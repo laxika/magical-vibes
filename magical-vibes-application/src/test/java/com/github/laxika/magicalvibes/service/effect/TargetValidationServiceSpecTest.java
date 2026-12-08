@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.HashSet;
 import java.util.Optional;
@@ -160,7 +162,7 @@ class TargetValidationServiceSpecTest {
 
     private Optional<String> check(CardEffect effect, UUID targetId) {
         return sut.checkEffectTargets(List.of(effect),
-                new TargetValidationContext(gd, targetId, null, sourceCard));
+                new TargetValidationContext(gd, targetId, null, sourceCard)).map(GameText::renderPublic);
     }
 
     // ===== tests =====
@@ -210,6 +212,23 @@ class TargetValidationServiceSpecTest {
         assertThat(check(new CreatureHarmfulEffect(), creature.getId()))
                 .isPresent()
                 .get().asString().contains("protection");
+    }
+
+    @Test
+    @DisplayName("protection check names a face-down target only to the players who may look at it (CR 708.5, 708.6)")
+    void protectionCheckNamesFaceDownTargetOnlyToItsController() {
+        Permanent creature = permanentOnBattlefield("Pro-Red Bear", CardType.CREATURE);
+        creature.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+        gd.playerBattlefields.put(player1Id, new ArrayList<>(List.of(creature)));
+        when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
+        when(gameQueryService.hasProtectionFrom(gd, creature, CardColor.RED)).thenReturn(true);
+
+        GameText reason = sut.checkEffectTargets(List.of(new CreatureHarmfulEffect()),
+                new TargetValidationContext(gd, creature.getId(), null, sourceCard)).orElseThrow();
+
+        assertThat(reason.renderFor(player1Id)).isEqualTo("Pro-Red Bear has protection from red");
+        assertThat(reason.renderFor(player2Id)).isEqualTo("a face-down permanent has protection from red");
+        assertThat(reason.renderPublic()).isEqualTo("a face-down permanent has protection from red");
     }
 
     @Test
@@ -313,7 +332,7 @@ class TargetValidationServiceSpecTest {
                 List.of(new GraveyardCreatureEffect(GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                 new TargetValidationContext(
                         gd, land.getId(), Zone.GRAVEYARD, sourceCard, 0, player1Id, null)))
-                .contains("Target card must be a creature card");
+                .contains(GameText.plain("Target card must be a creature card"));
     }
 
     @Test
@@ -329,7 +348,7 @@ class TargetValidationServiceSpecTest {
                 List.of(new GraveyardCreatureEffect(GraveyardSearchScope.CONTROLLERS_GRAVEYARD)),
                 new TargetValidationContext(
                         gd, creature.getId(), Zone.GRAVEYARD, sourceCard, 0, player1Id, null)))
-                .contains("Target card is not in an allowed graveyard (your graveyard only)");
+                .contains(GameText.plain("Target card is not in an allowed graveyard (your graveyard only)"));
     }
 
     @Test

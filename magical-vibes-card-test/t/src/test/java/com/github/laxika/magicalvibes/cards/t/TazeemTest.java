@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -102,7 +103,7 @@ class TazeemTest extends BaseCardTest {
         prepareDeclareBlockers(player2);
 
         assertThat(bls.getBlockingIllegalityReason(gd, blocker, attacker,
-                gd.playerBattlefields.get(player1.getId())))
+                gd.playerBattlefields.get(player1.getId())).map(GameText::renderPublic))
                 .contains("Creatures can't block");
 
         gd.planechase.faceUp.clear();

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.trigger;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -125,7 +126,7 @@ class TriggerTargetCollectorTest {
         gd.playerBattlefields.get(player2Id).addAll(List.of(protectedPermanent, legalPermanent));
         org.mockito.Mockito.when(targetLegalityService.checkTriggeredPermanentTargetableReason(
                 gd, protectedPermanent, sourceCard, player1Id))
-                .thenReturn(java.util.Optional.of("Shroud"));
+                .thenReturn(java.util.Optional.of(GameText.plain("Shroud")));
 
         var result = collector.collect(gd, List.of(new DestroyTargetPermanentEffect()), null,
                 player1Id, sourceCard, TriggerTargetCollector.Options.ATTACK);

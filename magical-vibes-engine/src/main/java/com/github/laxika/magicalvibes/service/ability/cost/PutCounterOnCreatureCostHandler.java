@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.ability.cost;
 
+import com.github.laxika.magicalvibes.service.GameActionException;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -78,7 +80,7 @@ public class PutCounterOnCreatureCostHandler implements PermanentChoiceCostHandl
             throw new IllegalStateException("The chosen creature cannot receive these counters");
         }
         if (gameQueryService.cantBeChosen(gameData, chosen)) {
-            throw new IllegalStateException(FaceDownVisibility.publicName(gameData, chosen) + " can't be chosen");
+            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, chosen), " can't be chosen"));
         }
         CounterType type = cost.counterType();
         count = gameQueryService.replaceCounters(gameData, chosen, type, count, player.getId());

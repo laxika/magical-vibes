@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.effect.GrantExtraLoyaltyActivationToPlaneswalkersEffect;
 import com.github.laxika.magicalvibes.model.effect.GuardianAngelPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
@@ -393,7 +394,8 @@ public class AbilityActivationService {
         }
         // Serra Bestiary / Katabatic Winds: tapping for mana is a {T} ability, so it is locked too.
         if (gameQueryService.isLockedFromActivatingTapAbilities(gameData, permanent)) {
-            throw new IllegalStateException("Tap abilities of " + FaceDownVisibility.publicName(gameData, permanent) + " can't be activated");
+            throw new GameActionException(GameText.builder().text("Tap abilities of ")
+                    .ref(FaceDownVisibility.ref(gameData, permanent)).text(" can't be activated").build());
         }
         validateNotBlockedByStaticAbilityLock(gameData, permanent, true);
         validateNotBlockedByAbilityLock(gameData, playerId, permanent);
@@ -5863,10 +5865,12 @@ public class AbilityActivationService {
     private Permanent enchantedPermanentForTapCost(GameData gameData, Permanent aura) {
         Permanent enchanted = aura.isAttached() ? gameQueryService.findPermanentById(gameData, aura.getAttachedTo()) : null;
         if (enchanted == null) {
-            throw new IllegalStateException(FaceDownVisibility.publicName(gameData, aura) + " is not attached to a permanent");
+            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, aura),
+                    " is not attached to a permanent"));
         }
         if (enchanted.isTapped()) {
-            throw new IllegalStateException(FaceDownVisibility.publicName(gameData, enchanted) + " is already tapped");
+            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, enchanted),
+                    " is already tapped"));
         }
         return enchanted;
     }
@@ -6972,7 +6976,8 @@ public class AbilityActivationService {
         if (ability.isRequiresTap()) {
             // Serra Bestiary / Katabatic Winds: only activated abilities with {T} in their costs are locked.
             if (gameQueryService.isLockedFromActivatingTapAbilities(gameData, permanent)) {
-                throw new IllegalStateException("Tap abilities of " + FaceDownVisibility.publicName(gameData, permanent) + " can't be activated");
+                throw new GameActionException(GameText.builder().text("Tap abilities of ")
+                        .ref(FaceDownVisibility.ref(gameData, permanent)).text(" can't be activated").build());
             }
             if (permanent.isTapped() && !canUntapSourceToPayTapCost(gameData, permanent, ability)) {
                 throw new IllegalStateException("Permanent is already tapped");
@@ -7599,7 +7604,8 @@ public class AbilityActivationService {
         if (imprintedCopyEffect != null) {
             Card imprintedCard = gameData.getImprintedCard(permanent.getCard());
             if (imprintedCard == null || gameData.findExiledCard(imprintedCard.getId()) == null) {
-                throw new IllegalStateException("No card has been exiled with " + FaceDownVisibility.publicName(gameData, permanent));
+                throw new GameActionException(GameText.builder().text("No card has been exiled with ")
+                        .ref(FaceDownVisibility.ref(gameData, permanent)).build());
             }
             List<Card> exiledWithSource = gameData.getCardsExiledWith(permanent.getId(), permanent.getCard());
             int requiredX = exiledWithSource.size() > 1
@@ -8739,9 +8745,10 @@ public class AbilityActivationService {
         // or more brick counters on this artifact").
         if (ability.getRequiredSourceCounterType() != null
                 && permanent.getCounterCount(ability.getRequiredSourceCounterType()) < ability.getRequiredSourceCounterCount()) {
-            throw new IllegalStateException("Activate only if there are " + ability.getRequiredSourceCounterCount()
-                    + " or more " + ability.getRequiredSourceCounterType().name().toLowerCase() + " counters on "
-                    + FaceDownVisibility.publicName(gameData, permanent));
+            throw new GameActionException(GameText.builder()
+                    .text("Activate only if there are " + ability.getRequiredSourceCounterCount()
+                            + " or more " + ability.getRequiredSourceCounterType().name().toLowerCase() + " counters on ")
+                    .ref(FaceDownVisibility.ref(gameData, permanent)).build());
         }
 
         // Predicate-count restriction (e.g. Leechridden Swamp's "Activate only if you control two or more black permanents")
@@ -10735,14 +10742,15 @@ public class AbilityActivationService {
         if (gameQueryService.hasAuraWithEffect(gameData, permanent,
                 effect -> effect instanceof EnchantedPermanentAbilityLockEffect lock
                         && (lock.blocksManaAbilities() || !manaAbility))) {
-            throw new IllegalStateException("Activated abilities of " + FaceDownVisibility.publicName(gameData, permanent)
-                    + " can't be activated (enchanted permanent lock)");
+            throw new GameActionException(GameText.builder().text("Activated abilities of ")
+                    .ref(FaceDownVisibility.ref(gameData, permanent))
+                    .text(" can't be activated (enchanted permanent lock)").build());
         }
         // Detain / Edifice of Authority: a floating lock forbids activating this permanent's
         // activated abilities (mana abilities included; triggered abilities are unaffected).
         if (gameQueryService.isLockedFromActivatingAbilities(gameData, permanent.getId())) {
-            throw new IllegalStateException("Activated abilities of " + FaceDownVisibility.publicName(gameData, permanent)
-                    + " can't be activated (detained)");
+            throw new GameActionException(GameText.builder().text("Activated abilities of ")
+                    .ref(FaceDownVisibility.ref(gameData, permanent)).text(" can't be activated (detained)").build());
         }
         for (GameQueryService.ActiveStaticEffect<ActivatedAbilitiesOfMatchingPermanentsCantBeActivatedEffect> active
                 : gameQueryService.activeStaticEffects(gameData,
@@ -10756,8 +10764,9 @@ public class AbilityActivationService {
                         .withSourcePermanentId(p.getId());
                 if (predicateEvaluationService.matchesPermanentPredicate(
                         permanent, lock.predicate(), filterContext)) {
-                    throw new IllegalStateException("Activated abilities of " + FaceDownVisibility.publicName(gameData, permanent)
-                            + " can't be activated (" + FaceDownVisibility.publicName(gameData, p) + ")");
+                    throw new GameActionException(GameText.builder().text("Activated abilities of ")
+                            .ref(FaceDownVisibility.ref(gameData, permanent)).text(" can't be activated (")
+                            .ref(FaceDownVisibility.ref(gameData, p)).text(")").build());
                 }
             }
         }
@@ -10786,8 +10795,9 @@ public class AbilityActivationService {
                         .findFirst().orElse(null);
                 if (lockEffect == null) continue;
                 if (manaAbility && !lockEffect.blocksManaAbilities()) continue;
-                throw new IllegalStateException("Activated abilities of " + cardName
-                        + " can't be activated (" + FaceDownVisibility.publicName(gameData, p) + ")");
+                throw new GameActionException(GameText.builder()
+                        .text("Activated abilities of " + cardName + " can't be activated (")
+                        .ref(FaceDownVisibility.ref(gameData, p)).text(")").build());
             }
         }
     }

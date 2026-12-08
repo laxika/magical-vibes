@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.combat;
 
+import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.rules.CombatDamageStepEvent;
 import com.github.laxika.magicalvibes.model.rules.DamageDealtEvent;
@@ -980,10 +981,12 @@ public class CombatDamageService {
                         : Math.max(0, gameQueryService.getLethalDamageThreshold(gameData, blk) - alreadyTaken);
                 int assigned = assignments.getOrDefault(blk.getId(), 0);
                 if (assigned < lethal) {
-                    throw new IllegalStateException("Trample: must assign at least " + lethal
-                            + " damage to " + FaceDownVisibility.publicName(gameData, blk)
-                            + " before assigning damage to the "
-                            + (gameData.playerIds.contains(overflowTargetId) ? "defending player" : "planeswalker"));
+                    throw new GameActionException(GameText.builder()
+                            .text("Trample: must assign at least " + lethal + " damage to ")
+                            .ref(FaceDownVisibility.ref(gameData, blk))
+                            .text(" before assigning damage to the "
+                                    + (gameData.playerIds.contains(overflowTargetId) ? "defending player" : "planeswalker"))
+                            .build());
                 }
             }
         }
@@ -1118,8 +1121,9 @@ public class CombatDamageService {
                             : Math.max(0, gameQueryService.getLethalDamageThreshold(gameData, attacker) - alreadyTaken);
                     int assigned = assignments.getOrDefault(attacker.getId(), 0);
                     if (assigned < lethal) {
-                        throw new IllegalStateException("Tantrum: must assign lethal damage to "
-                                + FaceDownVisibility.publicName(gameData, attacker) + " before assigning damage to its controller");
+                        throw new GameActionException(GameText.builder().text("Tantrum: must assign lethal damage to ")
+                                .ref(FaceDownVisibility.ref(gameData, attacker))
+                                .text(" before assigning damage to its controller").build());
                     }
                 }
             }

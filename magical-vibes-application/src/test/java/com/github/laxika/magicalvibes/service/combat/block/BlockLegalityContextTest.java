@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.combat.block;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.rules.TurnEvent;
 
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedIfDefenderControlsMatchingPermanentEffect;
@@ -93,7 +94,8 @@ class BlockLegalityContextTest extends BaseCardTest {
     }
 
     private Optional<String> reason(Permanent blocker, Permanent attacker) {
-        return bls.getBlockingIllegalityReason(gd, blocker, attacker, defenderBattlefield());
+        return bls.getBlockingIllegalityReason(gd, blocker, attacker, defenderBattlefield())
+                .map(GameText::renderPublic);
     }
 
     @Test
@@ -128,6 +130,20 @@ class BlockLegalityContextTest extends BaseCardTest {
 
         assertThat(reason(bears, sprite)).contains("Grizzly Bears cannot block Cloud Sprite (flying)");
         assertThat(reason(spider, sprite)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A face-down blocker is named in the message only to the players who may look at it (CR 708.5, 708.6)")
+    void faceDownBlockerIsNamedOnlyToItsController() {
+        Permanent sprite = attacking(player1, new CloudSprite());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        bears.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+
+        GameText reason = bls.getBlockingIllegalityReason(gd, bears, sprite, defenderBattlefield()).orElseThrow();
+
+        assertThat(reason.renderFor(player2.getId())).isEqualTo("Grizzly Bears cannot block Cloud Sprite (flying)");
+        assertThat(reason.renderFor(player1.getId()))
+                .isEqualTo("a face-down permanent cannot block Cloud Sprite (flying)");
     }
 
     @Test
@@ -353,7 +369,7 @@ class BlockLegalityContextTest extends BaseCardTest {
         int illegalPairs = 0;
         for (Permanent attacker : attackers) {
             for (Permanent blocker : blockers) {
-                Optional<String> fresh = bls.getBlockingIllegalityReason(gd, blocker, attacker, defenderBattlefield);
+                Optional<GameText> fresh = bls.getBlockingIllegalityReason(gd, blocker, attacker, defenderBattlefield);
                 String pair = blocker.getCard().getName() + " blocking " + attacker.getCard().getName();
 
                 assertThat(bls.canBlockAttacker(shared, blocker, attacker))

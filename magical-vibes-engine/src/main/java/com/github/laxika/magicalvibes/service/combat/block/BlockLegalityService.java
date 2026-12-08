@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.combat.block;
 
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.effect.RagingRiverEffect;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -310,17 +311,18 @@ public class BlockLegalityService {
      * Returns the reason a blocker cannot legally block the given attacker, or empty if the
      * block is legal. Builds a fresh single-use {@link BlockLegalityContext}.
      */
-    public Optional<String> getBlockingIllegalityReason(GameData gameData, Permanent blocker,
-                                                        Permanent attacker, List<Permanent> defenderBattlefield) {
+    public Optional<GameText> getBlockingIllegalityReason(GameData gameData, Permanent blocker,
+                                                          Permanent attacker, List<Permanent> defenderBattlefield) {
         return getBlockingIllegalityReason(createBlockLegalityContext(gameData, defenderBattlefield), blocker, attacker);
     }
 
     /** Message form of {@link #canBlockAttacker(BlockLegalityContext, Permanent, Permanent)}. */
-    public Optional<String> getBlockingIllegalityReason(BlockLegalityContext context, Permanent blocker, Permanent attacker) {
+    public Optional<GameText> getBlockingIllegalityReason(BlockLegalityContext context, Permanent blocker,
+                                                          Permanent attacker) {
         BlockDenial denial = findBlockDenial(context, blocker, attacker, false);
         return denial == null
                 ? Optional.empty()
-                : Optional.of(blockDenialMessageService.describe(denial, blocker, attacker));
+                : Optional.of(blockDenialMessageService.describe(context.gameData, denial, blocker, attacker));
     }
 
     /**

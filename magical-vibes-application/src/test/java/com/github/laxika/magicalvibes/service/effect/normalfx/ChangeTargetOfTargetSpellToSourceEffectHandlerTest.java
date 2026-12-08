@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
@@ -266,7 +267,7 @@ class ChangeTargetOfTargetSpellToSourceEffectHandlerTest {
                 when(gameQueryService.findPermanentById(gd, sourcePermanent.getId())).thenReturn(sourcePermanent);
                 when(targetLegalityService.checkSpellTargeting(
                                 eq(gd), eq(targetSpellCard), eq(sourcePermanent.getId()), isNull(), eq(player2Id), anyBoolean(), anyInt(), anyBoolean(), anyBoolean()))
-                        .thenReturn(Optional.of("illegal target"));
+                        .thenReturn(Optional.of(GameText.plain("illegal target")));
 
                 changeTargetToSourceHandler.resolve(gd, entry, new ChangeTargetOfTargetSpellToSourceEffect());
 
@@ -366,7 +367,7 @@ class ChangeTargetOfTargetSpellToSourceEffectHandlerTest {
                 when(gameQueryService.findPermanentById(gd, sourcePermanent.getId())).thenReturn(sourcePermanent);
                 // Source permanent is not a valid graveyard target
                 when(targetLegalityService.checkGraveyardRetargetCandidate(eq(gd), eq(graveyardSpellCard), eq(sourcePermanent.getId()), eq(player2Id)))
-                        .thenReturn(Optional.of("not in graveyard"));
+                        .thenReturn(Optional.of(GameText.plain("not in graveyard")));
 
                 changeTargetToSourceHandler.resolve(gd, entry, new ChangeTargetOfTargetSpellToSourceEffect());
 
