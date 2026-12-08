@@ -330,7 +330,7 @@ class SacrificePermanentsEffectHandlerTest {
 
             handler.resolve(gd, resolvingEntry, anyNumberOfLands());
 
-            verify(playerInputService, never()).beginMultiPermanentChoice(any(), any(), any(), anyInt(), any(), any());
+            verify(playerInputService, never()).beginMultiPermanentChoice(any(), any(), any(), anyInt(), any(), anyString());
             assertThat(resolvingEntry.getResolutionResults().outcome(StepKind.SACRIFICE).happened()).isFalse();
         }
 

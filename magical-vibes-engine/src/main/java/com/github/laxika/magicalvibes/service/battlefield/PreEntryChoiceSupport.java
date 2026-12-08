@@ -26,6 +26,7 @@ import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -122,8 +123,8 @@ public class PreEntryChoiceSupport {
             playerInputService.beginMultiPermanentChoice(gameData, controllerId, candidates, candidates.size(),
                     new MultiPermanentChoiceContext.DevourSacrifice(devour.multiplier(), controllerId,
                             request.withControllerId(controllerId)),
-                    FaceDownVisibility.publicName(gameData, entering)
-                            + " — Devour: sacrifice any number of creatures.");
+                    GameText.builder().ref(FaceDownVisibility.ref(gameData, entering))
+                            .text(" — Devour: sacrifice any number of creatures.").build());
             return true;
         }
         return false;
@@ -168,7 +169,8 @@ public class PreEntryChoiceSupport {
         playerInputService.beginMultiPermanentChoice(gameData, controllerId, candidates, candidates.size(),
                 new MultiPermanentChoiceContext.SacrificeAsEntersForCounters(effect, controllerId,
                         request.withControllerId(controllerId)),
-                FaceDownVisibility.publicName(gameData, entering) + " — sacrifice any number of permanents.");
+                GameText.builder().ref(FaceDownVisibility.ref(gameData, entering))
+                        .text(" — sacrifice any number of permanents.").build());
         return true;
     }
 
@@ -204,8 +206,8 @@ public class PreEntryChoiceSupport {
         playerInputService.beginMultiPermanentChoice(gameData, controllerId, new ArrayList<>(eligible),
                 eligible.size(), new MultiPermanentChoiceContext.RemoveAllCountersAsEntersForCounters(effect,
                         controllerId, request.withControllerId(controllerId)),
-                FaceDownVisibility.publicName(gameData, entering)
-                        + " — choose any number of artifacts, creatures, and enchantments.");
+                GameText.builder().ref(FaceDownVisibility.ref(gameData, entering))
+                        .text(" — choose any number of artifacts, creatures, and enchantments.").build());
         return true;
     }
 

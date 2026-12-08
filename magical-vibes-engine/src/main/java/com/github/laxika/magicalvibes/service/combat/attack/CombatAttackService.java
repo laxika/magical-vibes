@@ -1195,8 +1195,8 @@ public class CombatAttackService {
                     context.usedSupporterIds());
             if (!validSupporters.isEmpty()) {
                 playerInputService.beginMultiPermanentChoice(gameData, context.playerId(), validSupporters, 1,
-                        context, "Choose a creature to enlist " + FaceDownVisibility.publicName(gameData, attacker)
-                                + " or choose none.");
+                        context, GameText.builder().text("Choose a creature to enlist ")
+                                .ref(FaceDownVisibility.ref(gameData, attacker)).text(" or choose none.").build());
                 return;
             }
             remaining = remaining.subList(1, remaining.size());

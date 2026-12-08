@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopiesOfChosenDistinctControlledTokensEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
@@ -59,7 +60,9 @@ public class CreateTokenCopiesOfChosenDistinctControlledTokensEffectHandler impl
                 validIds,
                 maxCount,
                 new MultiPermanentChoiceContext.CreateTokenCopiesOfChosenDistinctControlledTokens(),
-                FaceDownVisibility.sourceName(gameData, entry) + " — Choose any number of artifact and/or creature tokens with different names.");
+                GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" — Choose any number of artifact and/or creature tokens with different names.")
+                        .build());
     }
 
     public void completeChoice(GameData gameData, List<UUID> permanentIds, StackEntry entry) {

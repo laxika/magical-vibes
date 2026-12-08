@@ -515,6 +515,15 @@ public class PlayerInputService {
      */
     public void beginRulePermanentChoice(GameData gameData, UUID playerId, List<UUID> validIds,
                                          PermanentChoiceContext context, String prompt) {
+        beginRulePermanentChoice(gameData, playerId, validIds, context, GameText.plain(prompt));
+    }
+
+    /**
+     * {@link #beginRulePermanentChoice(GameData, UUID, List, PermanentChoiceContext, String)} with a prompt rendered
+     * for the player it is sent to, so a face-down object it names is named only to who may look at it (CR 708.6).
+     */
+    public void beginRulePermanentChoice(GameData gameData, UUID playerId, List<UUID> validIds,
+                                         PermanentChoiceContext context, GameText prompt) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.PermanentChoice(
                 playerId, new ArrayList<>(validIds), List.of(), context, prompt));
 
@@ -529,6 +538,16 @@ public class PlayerInputService {
      */
     public void beginRuleAnyTargetChoice(GameData gameData, UUID playerId, List<UUID> validPermanentIds,
                                          List<UUID> validPlayerIds, PermanentChoiceContext context, String prompt) {
+        beginRuleAnyTargetChoice(gameData, playerId, validPermanentIds, validPlayerIds, context,
+                GameText.plain(prompt));
+    }
+
+    /**
+     * {@link #beginRuleAnyTargetChoice(GameData, UUID, List, List, PermanentChoiceContext, String)} with a prompt
+     * rendered for the player it is sent to (CR 708.6).
+     */
+    public void beginRuleAnyTargetChoice(GameData gameData, UUID playerId, List<UUID> validPermanentIds,
+                                         List<UUID> validPlayerIds, PermanentChoiceContext context, GameText prompt) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.PermanentChoice(
                 playerId, new ArrayList<>(validPermanentIds), new ArrayList<>(validPlayerIds), context, prompt));
 
@@ -544,21 +563,43 @@ public class PlayerInputService {
      */
     public void beginRuleMultiPermanentChoice(GameData gameData, UUID playerId, List<UUID> validIds, int maxCount,
                                               MultiPermanentChoiceContext context, String prompt) {
+        beginRuleMultiPermanentChoice(gameData, playerId, validIds, maxCount, context, GameText.plain(prompt));
+    }
+
+    /**
+     * {@link #beginRuleMultiPermanentChoice(GameData, UUID, List, int, MultiPermanentChoiceContext, String)} with a
+     * prompt rendered for the player it is sent to (CR 708.6).
+     */
+    public void beginRuleMultiPermanentChoice(GameData gameData, UUID playerId, List<UUID> validIds, int maxCount,
+                                              MultiPermanentChoiceContext context, GameText prompt) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiPermanentChoice(
                 playerId, new ArrayList<>(validIds), List.of(), List.of(), maxCount, context, prompt));
     }
 
     public void beginPermanentChoice(GameData gameData, UUID playerId, List<UUID> validIds, String prompt) {
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.PermanentChoice(
-                playerId, new ArrayList<>(choosablePermanentIds(gameData, validIds)), List.of(),
-                gameData.interaction.permanentChoiceContext(), prompt));
+        beginPermanentChoice(gameData, playerId, validIds, GameText.plain(prompt));
+    }
 
-        String playerName = gameData.playerIdToName.get(playerId);
-        log.info("Game {} - Awaiting {} to choose a permanent", gameData.id, playerName);
+    /**
+     * Opens a permanent choice with the context pre-seeded in {@code InteractionState.permanentChoiceContext}, its
+     * prompt rendered for the player it is sent to, so a face-down permanent it names is named only to who may look
+     * at it (CR 708.6).
+     */
+    public void beginPermanentChoice(GameData gameData, UUID playerId, List<UUID> validIds, GameText prompt) {
+        beginPermanentChoice(gameData, playerId, validIds, gameData.interaction.permanentChoiceContext(), prompt);
     }
 
     public void beginPermanentChoice(GameData gameData, UUID playerId, List<UUID> validIds,
                                      PermanentChoiceContext context, String prompt) {
+        beginPermanentChoice(gameData, playerId, validIds, context, GameText.plain(prompt));
+    }
+
+    /**
+     * {@link #beginPermanentChoice(GameData, UUID, List, PermanentChoiceContext, String)} with a prompt rendered for
+     * the player it is sent to (CR 708.6).
+     */
+    public void beginPermanentChoice(GameData gameData, UUID playerId, List<UUID> validIds,
+                                     PermanentChoiceContext context, GameText prompt) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.PermanentChoice(
                 playerId, new ArrayList<>(choosablePermanentIds(gameData, validIds)), List.of(), context, prompt));
 
@@ -567,6 +608,12 @@ public class PlayerInputService {
     }
 
     public void beginAnyTargetChoice(GameData gameData, UUID playerId, List<UUID> validPermanentIds, List<UUID> validPlayerIds, String prompt) {
+        beginAnyTargetChoice(gameData, playerId, validPermanentIds, validPlayerIds, GameText.plain(prompt));
+    }
+
+    /** {@link #beginAnyTargetChoice(GameData, UUID, List, List, String)} with a prompt rendered for its reader. */
+    public void beginAnyTargetChoice(GameData gameData, UUID playerId, List<UUID> validPermanentIds,
+                                     List<UUID> validPlayerIds, GameText prompt) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.PermanentChoice(
                 playerId, new ArrayList<>(choosablePermanentIds(gameData, validPermanentIds)), new ArrayList<>(validPlayerIds),
                 gameData.interaction.permanentChoiceContext(), prompt));
@@ -576,6 +623,11 @@ public class PlayerInputService {
     }
 
     public void beginPlayerChoice(GameData gameData, UUID playerId, List<UUID> validPlayerIds, String prompt) {
+        beginPlayerChoice(gameData, playerId, validPlayerIds, GameText.plain(prompt));
+    }
+
+    /** {@link #beginPlayerChoice(GameData, UUID, List, String)} with a prompt rendered for its reader (CR 708.6). */
+    public void beginPlayerChoice(GameData gameData, UUID playerId, List<UUID> validPlayerIds, GameText prompt) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.PermanentChoice(
                 playerId, List.of(), new ArrayList<>(validPlayerIds),
                 gameData.interaction.permanentChoiceContext(), prompt));
@@ -593,9 +645,30 @@ public class PlayerInputService {
         beginMultiPermanentChoice(gameData, playerId, validIds, List.of(), maxCount, context, prompt);
     }
 
+    /**
+     * {@link #beginMultiPermanentChoice(GameData, UUID, List, int, MultiPermanentChoiceContext, String)} with a prompt
+     * rendered for the player it is sent to, so a face-down permanent it names is named only to who may look at it
+     * (CR 708.6).
+     */
+    public void beginMultiPermanentChoice(GameData gameData, UUID playerId, List<UUID> validIds, int maxCount,
+                                          MultiPermanentChoiceContext context, GameText prompt) {
+        beginMultiPermanentChoice(gameData, playerId, validIds, List.of(), maxCount, context, prompt);
+    }
+
     public void beginMultiPermanentChoice(GameData gameData, UUID playerId, List<UUID> validIds,
                                           List<UUID> validCardIds, int maxCount,
                                           MultiPermanentChoiceContext context, String prompt) {
+        beginMultiPermanentChoice(gameData, playerId, validIds, validCardIds, maxCount, context,
+                GameText.plain(prompt));
+    }
+
+    /**
+     * {@link #beginMultiPermanentChoice(GameData, UUID, List, List, int, MultiPermanentChoiceContext, String)} with a
+     * prompt rendered for the player it is sent to (CR 708.6).
+     */
+    public void beginMultiPermanentChoice(GameData gameData, UUID playerId, List<UUID> validIds,
+                                          List<UUID> validCardIds, int maxCount,
+                                          MultiPermanentChoiceContext context, GameText prompt) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiPermanentChoice(
                 playerId, new ArrayList<>(choosablePermanentIds(gameData, validIds)), List.of(), new ArrayList<>(validCardIds),
                 maxCount, context, prompt));
@@ -609,12 +682,37 @@ public class PlayerInputService {
                 maxCount, context, prompt);
     }
 
+    /**
+     * {@link #beginMultiPermanentOrPlayerChoice(GameData, UUID, List, List, int, MultiPermanentChoiceContext, String)}
+     * with a prompt rendered for the player it is sent to (CR 708.6).
+     */
+    public void beginMultiPermanentOrPlayerChoice(GameData gameData, UUID playerId,
+                                                   List<UUID> validPermanentIds,
+                                                   List<UUID> validPlayerIds, int maxCount,
+                                                   MultiPermanentChoiceContext context, GameText prompt) {
+        beginMultiPermanentOrPlayerChoice(gameData, playerId, validPermanentIds, validPlayerIds, List.of(),
+                maxCount, context, prompt);
+    }
+
     /** Selects any mix of permanents, players and graveyard or exiled cards, up to {@code maxCount}. */
     public void beginMultiPermanentOrPlayerChoice(GameData gameData, UUID playerId,
                                                    List<UUID> validPermanentIds,
                                                    List<UUID> validPlayerIds, List<UUID> validCardIds,
                                                    int maxCount, MultiPermanentChoiceContext context,
                                                    String prompt) {
+        beginMultiPermanentOrPlayerChoice(gameData, playerId, validPermanentIds, validPlayerIds, validCardIds,
+                maxCount, context, GameText.plain(prompt));
+    }
+
+    /**
+     * {@link #beginMultiPermanentOrPlayerChoice(GameData, UUID, List, List, List, int, MultiPermanentChoiceContext,
+     * String)} with a prompt rendered for the player it is sent to (CR 708.6).
+     */
+    public void beginMultiPermanentOrPlayerChoice(GameData gameData, UUID playerId,
+                                                   List<UUID> validPermanentIds,
+                                                   List<UUID> validPlayerIds, List<UUID> validCardIds,
+                                                   int maxCount, MultiPermanentChoiceContext context,
+                                                   GameText prompt) {
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.MultiPermanentChoice(
                 playerId, new ArrayList<>(choosablePermanentIds(gameData, validPermanentIds)), new ArrayList<>(validPlayerIds),
                 new ArrayList<>(validCardIds), maxCount, context, prompt));

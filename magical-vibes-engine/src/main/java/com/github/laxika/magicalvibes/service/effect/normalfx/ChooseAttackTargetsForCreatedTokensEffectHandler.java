@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseAttackTargetsForCreatedTokensEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentActions;
@@ -163,8 +164,8 @@ public class ChooseAttackTargetsForCreatedTokensEffectHandler implements NormalE
                     controllerId, tokenIds.subList(i, tokenIds.size()), side));
             playerInputService.beginRuleAnyTargetChoice(gameData, controllerId, permanentTargetIds, opponentIds,
                     gameData.interaction.permanentChoiceContext(),
-                    "Choose the player, planeswalker, or battle for " + FaceDownVisibility.publicName(gameData, token)
-                            + " to attack.");
+                    GameText.builder().text("Choose the player, planeswalker, or battle for ")
+                            .ref(FaceDownVisibility.ref(gameData, token)).text(" to attack.").build());
             return true;
         }
         return false;

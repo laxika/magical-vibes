@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetedSpellPermanentEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
@@ -48,7 +49,8 @@ public class CreateTokenCopyOfTargetedSpellPermanentEffectHandler implements Nor
                 gameData.interaction.setPermanentChoiceContext(
                         new PermanentChoiceContext.CopyPermanentTargetedBySpell());
                 playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), validTargetIds,
-                        FaceDownVisibility.sourceName(gameData, entry) + " — choose a permanent to copy.");
+                        GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
+                                .text(" — choose a permanent to copy.").build());
                 return;
             }
             chosenId = validTargetIds.getFirst();

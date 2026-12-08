@@ -280,7 +280,8 @@ public class PsychicBattleSupport {
         playerInputService.beginAnyTargetChoice(gameData, controllerId,
                 validTargets.stream().filter(id -> !gameData.playerIds.contains(id)).toList(),
                 validTargets.stream().filter(gameData.playerIds::contains).toList(),
-                "Choose a new target for " + FaceDownVisibility.nameShownTo(gameData, entry, controllerId) + ".");
+                GameText.builder().text("Choose a new target for ").ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(".").build());
     }
 
     /**
@@ -313,11 +314,11 @@ public class PsychicBattleSupport {
             playerInputService.beginAnyTargetChoice(gameData, chooserId,
                     choices.stream().filter(id -> !gameData.playerIds.contains(id)).toList(),
                     choices.stream().filter(gameData.playerIds::contains).toList(),
-                    "Choose the new target for target " + (index + 1) + " of "
-                            + FaceDownVisibility.nameShownTo(gameData, entry, chooserId)
-                            + (mustChange
-                            ? " (the current target can't stay alongside the new ones)."
-                            : " (choose the current target to leave it unchanged)."));
+                    GameText.builder().text("Choose the new target for target " + (index + 1) + " of ")
+                            .ref(FaceDownVisibility.ref(gameData, entry))
+                            .text(mustChange
+                                    ? " (the current target can't stay alongside the new ones)."
+                                    : " (choose the current target to leave it unchanged).").build());
             return true;
         }
         return false;

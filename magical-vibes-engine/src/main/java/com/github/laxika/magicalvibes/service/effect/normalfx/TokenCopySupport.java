@@ -35,6 +35,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.replacement.TokenCopyBatch;
 import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -942,7 +943,8 @@ public class TokenCopySupport {
                         new PermanentChoiceContext.PreparedTokenCopyAttachments(tokenControllerId, entry, effect,
                                 tokens, sourcePermanent, expandedAttackTargets, explicitAttackTargets, i,
                                 afterEntry),
-                        "Choose what " + FaceDownVisibility.publicName(gameData, token) + " will enchant.");
+                        GameText.builder().text("Choose what ").ref(FaceDownVisibility.ref(gameData, token))
+                                .text(" will enchant.").build());
                 return List.of();
             }
         }

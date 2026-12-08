@@ -31,6 +31,7 @@ import com.github.laxika.magicalvibes.model.effect.PerpetuallyBoostCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.PreventTargetCreatureRegenerationThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -936,9 +937,9 @@ public class DealDamageEffectHandler implements NormalEffectHandlerBean {
                 gameData.interaction.setPermanentChoiceContext(
                         new PermanentChoiceContext.RandomOpponentDamageChoice(entry.getCard(), entry.getControllerId()));
                 playerInputService.beginAnyTargetChoice(gameData, entry.getControllerId(), planeswalkers,
-                        List.of(thatPlayer), FaceDownVisibility.sourceName(gameData, entry)
-                                + " \u2014 Choose " + gameData.playerIdToName.get(thatPlayer)
-                                + " or a planeswalker they control.");
+                        List.of(thatPlayer), GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
+                                .text(" \u2014 Choose " + gameData.playerIdToName.get(thatPlayer)
+                                        + " or a planeswalker they control.").build());
                 return;
             }
             recipient = player;

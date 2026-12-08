@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseDamageSourceEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -67,8 +68,9 @@ public class ChooseDamageSourceEffectHandler implements NormalEffectHandlerBean 
         var context = new PermanentChoiceContext.RecordChosenDamageSource(choose);
         gameData.interaction.setPermanentChoiceContext(context);
         playerInputService.beginPermanentChoice(gameData, entry.getControllerId(), candidates, context,
-                FaceDownVisibility.sourceName(gameData, entry) + " — choose a source"
-                        + (choose.controlledBy() != null ? " you control." : "."));
+                GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" — choose a source" + (choose.controlledBy() != null ? " you control." : "."))
+                        .build());
     }
 
     /** The answer to the choice. */

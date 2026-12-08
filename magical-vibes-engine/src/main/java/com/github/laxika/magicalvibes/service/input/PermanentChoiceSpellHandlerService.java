@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TargetGroup;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -150,8 +151,8 @@ public class PermanentChoiceSpellHandlerService {
                                 retarget.spellCardId(), replacements.size(), List.copyOf(replacements),
                                 retarget.chooserId()));
                         playerInputService.beginPermanentChoice(gameData, retarget.chooserId(), candidates,
-                                "Choose the next new target for " + FaceDownVisibility.nameShownTo(
-                                        gameData, targetSpell, retarget.chooserId()) + ".");
+                                GameText.builder().text("Choose the next new target for ")
+                                        .ref(FaceDownVisibility.ref(gameData, targetSpell)).text(".").build());
                         return;
                     }
                     inputCompletionService.processMayAbilitiesThenAutoPass(gameData);

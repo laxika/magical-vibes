@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.MayReturnPermanentToHandAndEn
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -75,16 +76,19 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
         /**
          * One choice of one of {@code permanentIds}, made by {@code chooserId}, asked with {@code prompt}, for the
-         * permanent {@code forId} names; {@code null} when it is made for none in particular.
+         * permanent {@code forId} names; {@code null} when it is made for none in particular. The prompt is
+         * {@link GameText}, rendered for the chooser as it is asked, so a face-down object it names is named only to a
+         * chooser who may look at it (CR 708.5, 708.6).
          */
-        public record Offer(UUID chooserId, java.util.List<UUID> permanentIds, String prompt, UUID forId) {
+        public record Offer(UUID chooserId, java.util.List<UUID> permanentIds, GameText prompt, UUID forId) {
 
             public Offer {
                 permanentIds = java.util.List.copyOf(permanentIds);
+                java.util.Objects.requireNonNull(prompt);
             }
 
             /** A choice made for no permanent in particular. */
-            public Offer(UUID chooserId, java.util.List<UUID> permanentIds, String prompt) {
+            public Offer(UUID chooserId, java.util.List<UUID> permanentIds, GameText prompt) {
                 this(chooserId, permanentIds, prompt, null);
             }
         }

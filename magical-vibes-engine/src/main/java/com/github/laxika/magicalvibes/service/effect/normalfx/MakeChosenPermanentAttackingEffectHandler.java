@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MakeChosenPermanentAttackingEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -99,8 +100,8 @@ public class MakeChosenPermanentAttackingEffectHandler implements NormalEffectHa
         gameData.interaction.setPermanentChoiceContext(
                 new PermanentChoiceContext.ChosenPermanentAttackTarget(
                         permanent.getId(), requiredAttackingPlayerId));
-        String prompt = "Choose the player, planeswalker, or battle for "
-                + FaceDownVisibility.publicName(gameData, permanent) + " to attack.";
+        GameText prompt = GameText.builder().text("Choose the player, planeswalker, or battle for ")
+                .ref(FaceDownVisibility.ref(gameData, permanent)).text(" to attack.").build();
         if (requiredAttackingPlayerId != null) {
             // The ability itself says "choose a player or planeswalker that opponent is attacking".
             playerInputService.beginAnyTargetChoice(

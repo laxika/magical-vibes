@@ -64,6 +64,7 @@ import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.model.amount.ManaSpentToCast;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -126,7 +127,8 @@ public class TriggeredAbilityQueueService {
 
             gameData.interaction.setPermanentChoiceContext(pending);
             playerInputService.beginPlayerChoice(gameData, pending.controllerId(), gameData.orderedPlayerIds,
-                    FaceDownVisibility.publicName(gameData, permanent) + " - Choose a player to enchant.");
+                    GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
+                            .text(" - Choose a player to enchant.").build());
             return;
         }
     }

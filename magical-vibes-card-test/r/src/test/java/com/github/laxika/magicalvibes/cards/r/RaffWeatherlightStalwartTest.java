@@ -59,7 +59,7 @@ class RaffWeatherlightStalwartTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).prompt())
+        assertThat(harness.promptText(player1))
                 .contains("creatures");
     }
 

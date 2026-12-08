@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.SubstituteTokenInstructions;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfChosenCreatureEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -56,7 +57,8 @@ public class CreateTokenCopyOfChosenCreatureEffectHandler implements NormalEffec
                 tokenControllerId, entry.getCard(), entry, copyEffect.amount(),
                 copyEffect.excludedPermanentId(), instructions));
         playerInputService.beginPermanentChoice(gameData, tokenControllerId, creatureIds,
-                FaceDownVisibility.sourceName(gameData, entry) + " — Choose a creature other than Esix to copy.");
+                GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" — Choose a creature other than Esix to copy.").build());
     }
 
     public void completeChoice(GameData gameData, UUID permanentId,

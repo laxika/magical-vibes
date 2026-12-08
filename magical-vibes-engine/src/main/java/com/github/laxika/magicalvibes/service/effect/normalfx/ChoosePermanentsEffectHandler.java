@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -139,7 +140,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         if (choose.oneForEach() != null) {
-            String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+            GameText sourceName = GameText.of(FaceDownVisibility.ref(gameData, entry));
             ChoosePermanentsEffect.Among among = choose.chosenByEach() ? choose.eachChoice().among()
                     : ChoosePermanentsEffect.Among.OWN;
             String verb = choose.minimum().equals(new Fixed(0)) && new Fixed(1).equals(choose.maximum())
@@ -164,8 +165,8 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                                         gameData, permanent, quality.filter()))
                                 .map(Permanent::getId)
                                 .toList();
-                        theirs.add(new Offer(qualityChooserId, having, sourceName + verb + quality.label()
-                                + whose + " (" + choose.label() + ")."));
+                        theirs.add(new Offer(qualityChooserId, having, GameText.builder().append(sourceName)
+                                .text(verb + quality.label() + whose + " (" + choose.label() + ").").build()));
                     }
                     if (choose.eachChoice().inFull() && !fillable(
                             theirs.stream().map(Offer::permanentIds).toList(), Set.of())) {
@@ -175,11 +176,13 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                     theirs.stream().filter(offer -> !offer.permanentIds().isEmpty()).forEach(choices::add);
                 } else if (!offered.isEmpty()) {
                     choices.add(choose.chosenByEach()
-                            ? new Offer(playerId, offered, sourceName + verb + choose.label()
-                            + (among == ChoosePermanentsEffect.Among.OWN ? " you control" : "")
-                            + paidForText(gameData, entry, choose) + ".")
-                            : new Offer(entry.getControllerId(), offered, sourceName + " — choose " + choose.label()
-                            + " " + gameData.playerIdToName.get(playerId) + " controls."));
+                            ? new Offer(playerId, offered, GameText.builder().append(sourceName)
+                            .text(verb + choose.label()
+                                    + (among == ChoosePermanentsEffect.Among.OWN ? " you control" : "")
+                                    + paidForText(gameData, entry, choose) + ".").build())
+                            : new Offer(entry.getControllerId(), offered, GameText.builder().append(sourceName)
+                            .text(" — choose " + choose.label() + " " + gameData.playerIdToName.get(playerId)
+                                    + " controls.").build()));
                 }
             }
             askForEach(gameData, entry, choose, List.of(), choices, askedAbout(choose, choices));
@@ -196,8 +199,8 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
             return;
         }
         List<UUID> ids = candidates.stream().map(Permanent::getId).toList();
-        String prompt = FaceDownVisibility.sourceName(gameData, entry) + " — choose " + choose.label()
-                + paidForText(gameData, entry, choose) + ".";
+        GameText prompt = GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
+                .text(" — choose " + choose.label() + paidForText(gameData, entry, choose) + ".").build();
         if (minimum == 1 && maximum == 1 && choose.totalPowerAtMost() == null && choose.paidFor() == null) {
             var single = new PermanentChoiceContext.RecordChosenPermanents(choose);
             gameData.interaction.setPermanentChoiceContext(single);
@@ -215,7 +218,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
     private List<Offer> voteOffers(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose,
                                    List<Permanent> candidates) {
         ChoosePermanentsEffect.ForEachVote perVote = choose.forEachVote();
-        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+        GameText sourceName = GameText.of(FaceDownVisibility.ref(gameData, entry));
         List<Offer> offers = new ArrayList<>();
         for (StepOutcome.Vote vote : entry.getResolutionResults().outcome(StepKind.VOTE).votes()) {
             UUID voterId = vote.voterId();
@@ -235,8 +238,8 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                     ? " owned by " + (perVote.byVoter() ? "you" : gameData.playerIdToName.get(voterId))
                     : " " + (perVote.byVoter() ? "you control" : gameData.playerIdToName.get(voterId) + " controls");
             offers.add(new Offer(perVote.byVoter() ? voterId : entry.getControllerId(), theirs,
-                    sourceName + " — choose " + choose.label() + whose + " (" + perVote.option().toLowerCase()
-                            + " vote)."));
+                    GameText.builder().append(sourceName).text(" — choose " + choose.label() + whose + " ("
+                            + perVote.option().toLowerCase() + " vote).").build()));
         }
         return offers;
     }
@@ -248,7 +251,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
      */
     private List<Offer> hostOffers(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose, UUID chooserId,
                                    List<Permanent> candidates) {
-        String sourceName = FaceDownVisibility.sourceName(gameData, entry);
+        GameText sourceName = GameText.of(FaceDownVisibility.ref(gameData, entry));
         List<Offer> offers = new ArrayList<>();
         for (Permanent host : subjectResolutionService.permanents(gameData, entry, choose, choose.attachableTo())) {
             List<UUID> fitting = candidates.stream()
@@ -257,8 +260,9 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                     .map(Permanent::getId)
                     .toList();
             if (!fitting.isEmpty()) {
-                offers.add(new Offer(chooserId, fitting, sourceName + " — you may choose " + choose.label() + " for "
-                        + FaceDownVisibility.publicName(gameData, host) + ".", host.getId()));
+                offers.add(new Offer(chooserId, fitting, GameText.builder().append(sourceName)
+                        .text(" — you may choose " + choose.label() + " for ")
+                        .ref(FaceDownVisibility.ref(gameData, host)).text(".").build(), host.getId()));
             }
         }
         return offers;

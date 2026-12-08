@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChoosePlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -23,7 +24,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -66,7 +66,7 @@ class ChoosePlayerEffectHandlerTest {
         handler.resolve(gameData, entry, effect);
 
         verify(playerInputService).beginPlayerChoice(eq(gameData), eq(controllerId), eq(List.of(firstId, secondId)),
-                anyString());
+                any(GameText.class));
         assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).playerIds()).isEmpty();
 
         var context = (PermanentChoiceContext.RecordChosenPlayer) gameData.interaction.permanentChoiceContext();
@@ -93,7 +93,7 @@ class ChoosePlayerEffectHandlerTest {
         handler.resolve(gameData, entry, chosenByOther);
 
         verify(playerInputService).beginPlayerChoice(eq(gameData), eq(firstId),
-                eq(List.of(controllerId, secondId)), anyString());
+                eq(List.of(controllerId, secondId)), any(GameText.class));
     }
 
     @Test

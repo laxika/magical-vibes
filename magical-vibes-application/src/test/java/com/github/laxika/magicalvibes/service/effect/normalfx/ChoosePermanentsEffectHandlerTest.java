@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
@@ -49,7 +50,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
@@ -133,7 +133,7 @@ class ChoosePermanentsEffectHandlerTest {
         handler.resolve(gd, entry, choose);
 
         verify(playerInputService).beginPermanentChoice(eq(gd), eq(opponentId),
-                eq(List.of(first.getId(), second.getId())), any(PermanentChoiceContext.class), anyString());
+                eq(List.of(first.getId(), second.getId())), any(PermanentChoiceContext.class), any(GameText.class));
         assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).playerIds())
                 .as("the earlier choice stands until this one is made")
                 .containsExactly(opponentId);
@@ -155,7 +155,7 @@ class ChoosePermanentsEffectHandlerTest {
         handler.resolve(gd, entry, choose);
 
         verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(),
-                any(PermanentChoiceContext.class), anyString());
+                any(PermanentChoiceContext.class), any(GameText.class));
         assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds()).containsExactly(only.getId());
     }
 
@@ -354,7 +354,7 @@ class ChoosePermanentsEffectHandlerTest {
             resolve(anyCreature(), List.of(controllerId, opponentId));
 
             verify(playerInputService).beginPermanentChoice(eq(gd), eq(controllerId),
-                    eq(List.of(yours.getId(), theirs.getId())), any(PermanentChoiceContext.class), anyString());
+                    eq(List.of(yours.getId(), theirs.getId())), any(PermanentChoiceContext.class), any(GameText.class));
         }
 
         @Test
@@ -364,7 +364,7 @@ class ChoosePermanentsEffectHandlerTest {
                     List.of(controllerId, opponentId));
 
             verify(playerInputService).beginPermanentChoice(eq(gd), eq(opponentId), any(),
-                    any(PermanentChoiceContext.class), anyString());
+                    any(PermanentChoiceContext.class), any(GameText.class));
         }
 
         @Test
@@ -374,7 +374,7 @@ class ChoosePermanentsEffectHandlerTest {
                     List.of(opponentId, controllerId));
 
             verify(playerInputService).beginPermanentChoice(eq(gd), eq(controllerId), any(),
-                    any(PermanentChoiceContext.class), anyString());
+                    any(PermanentChoiceContext.class), any(GameText.class));
         }
 
         @Test
@@ -419,7 +419,7 @@ class ChoosePermanentsEffectHandlerTest {
                             "a creature you don't control"),
                     List.of(controllerId, opponentId));
 
-            verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(), anyString());
+            verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any(), any(GameText.class));
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).choices()).containsExactly(
                     new StepOutcome.Choice(controllerId, theirs.getId()),
                     new StepOutcome.Choice(opponentId, yours.getId()));
@@ -448,7 +448,7 @@ class ChoosePermanentsEffectHandlerTest {
 
             var first = ArgumentCaptor.forClass(MultiPermanentChoiceContext.class);
             verify(playerInputService).beginMultiPermanentChoice(eq(gd), eq(controllerId),
-                    eq(List.of(yours.getId())), eq(1), first.capture(), anyString());
+                    eq(List.of(yours.getId())), eq(1), first.capture(), any(GameText.class));
             var forYou = (MultiPermanentChoiceContext.ChoosePermanents) first.getValue();
             assertThat(forYou.minimum()).isZero();
 
@@ -456,7 +456,7 @@ class ChoosePermanentsEffectHandlerTest {
             assertThat(handler.completeMultiChoice(gd, List.of(), forYou)).isTrue();
             var second = ArgumentCaptor.forClass(MultiPermanentChoiceContext.class);
             verify(playerInputService).beginMultiPermanentChoice(eq(gd), eq(controllerId),
-                    eq(List.of(theirs.getId())), eq(1), second.capture(), anyString());
+                    eq(List.of(theirs.getId())), eq(1), second.capture(), any(GameText.class));
 
             assertThat(handler.completeMultiChoice(gd, List.of(theirs.getId()),
                     (MultiPermanentChoiceContext.ChoosePermanents) second.getValue())).isFalse();
@@ -488,14 +488,14 @@ class ChoosePermanentsEffectHandlerTest {
                     eq(List.of(theirs.getId())), eq(1),
                     argThat(context -> context instanceof MultiPermanentChoiceContext.ChoosePermanents choice
                             && choice.minimum() == 0 && choice.laterChoices().size() == 1),
-                    anyString());
+                    any(GameText.class));
             var context = new MultiPermanentChoiceContext.ChoosePermanents(choose, 0, controllerId, List.of(),
                     List.of(new PermanentChoiceContext.RecordChosenPermanents.Offer(opponentId,
-                            List.of(theirs.getId()), "choose")));
+                            List.of(theirs.getId()), GameText.plain("choose"))));
             assertThat(handler.completeMultiChoice(gd, List.of(), context)).isTrue();
             asked.verify(playerInputService).beginMultiPermanentChoice(eq(gd), eq(opponentId),
                     eq(List.of(theirs.getId())), eq(1), any(MultiPermanentChoiceContext.ChoosePermanents.class),
-                    anyString());
+                    any(GameText.class));
 
             var last = new MultiPermanentChoiceContext.ChoosePermanents(choose, 0, opponentId, List.of(), List.of());
             assertThat(handler.completeMultiChoice(gd, List.of(theirs.getId()), last)).isFalse();
@@ -527,7 +527,7 @@ class ChoosePermanentsEffectHandlerTest {
             handler.resolve(gd, entry, choose);
 
             verify(playerInputService, never()).beginMultiPermanentChoice(any(), any(), any(), anyInt(),
-                    any(), any());
+                    any(), any(GameText.class));
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
                     .containsExactly(yours.getId(), yoursToo.getId(), theirs.getId());
         }
@@ -550,9 +550,9 @@ class ChoosePermanentsEffectHandlerTest {
             handler.resolve(gd, entry, choose);
 
             verify(playerInputService, never()).beginMultiPermanentChoice(any(), any(), any(), anyInt(),
-                    any(), any());
+                    any(), any(GameText.class));
             verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(),
-                    any(PermanentChoiceContext.class), anyString());
+                    any(PermanentChoiceContext.class), any(GameText.class));
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds()).isEmpty();
         }
 
@@ -585,7 +585,7 @@ class ChoosePermanentsEffectHandlerTest {
                     eq(List.of(yours.getId(), second.getId(), third.getId())), eq(2),
                     argThat(context -> context instanceof MultiPermanentChoiceContext.ChoosePermanents choice
                             && choice.minimum() == 2 && choice.laterChoices().size() == 1),
-                    anyString());
+                    any(GameText.class));
         }
 
         @Test
@@ -650,7 +650,7 @@ class ChoosePermanentsEffectHandlerTest {
             var islandChoice = (PermanentChoiceContext.RecordChosenPermanents) gd.interaction.permanentChoiceContext();
             verify(playerInputService).beginPermanentChoice(eq(gd), eq(controllerId),
                     eq(List.of(yours.getId(), island.getId())), any(PermanentChoiceContext.class),
-                    eq("Demonic Hordes — choose an Island you control (a land of each basic land type)."));
+                    readsPublicly("Demonic Hordes — choose an Island you control (a land of each basic land type)."));
             assertThat(islandChoice.chosenBefore()).containsExactly(new StepOutcome.Choice(controllerId, yours.getId()));
             assertThat(handler.completeSingleChoice(gd, yours.getId(), islandChoice)).isFalse();
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
@@ -670,14 +670,14 @@ class ChoosePermanentsEffectHandlerTest {
 
             verify(playerInputService).beginMultiPermanentChoice(eq(gd), eq(controllerId),
                     eq(List.of(yours.getId())), eq(1), any(MultiPermanentChoiceContext.ChoosePermanents.class),
-                    eq("Demonic Hordes — you may choose a Plains you control (a party)."));
+                    readsPublicly("Demonic Hordes — you may choose a Plains you control (a party)."));
             var plainsChoice = new MultiPermanentChoiceContext.ChoosePermanents(choose, 0, controllerId, List.of(),
                     List.of(new PermanentChoiceContext.RecordChosenPermanents.Offer(controllerId,
-                            List.of(yours.getId(), island.getId()), "island")));
+                            List.of(yours.getId(), island.getId()), GameText.plain("island"))));
             assertThat(handler.completeMultiChoice(gd, List.of(yours.getId()), plainsChoice)).isTrue();
             verify(playerInputService).beginMultiPermanentChoice(eq(gd), eq(controllerId),
                     eq(List.of(island.getId())), eq(1), any(MultiPermanentChoiceContext.ChoosePermanents.class),
-                    eq("island"));
+                    eq(GameText.plain("island")));
         }
 
         @Test
@@ -692,7 +692,7 @@ class ChoosePermanentsEffectHandlerTest {
             handler.resolve(gd, entry, choose);
 
             verify(playerInputService, org.mockito.Mockito.never()).beginPermanentChoice(any(), any(), any(), any(),
-                    any());
+                    any(GameText.class));
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
                     .containsExactly(island.getId(), yours.getId());
         }
@@ -707,7 +707,7 @@ class ChoosePermanentsEffectHandlerTest {
             handler.resolve(gd, entry, choose);
 
             verify(playerInputService, org.mockito.Mockito.never()).beginPermanentChoice(any(), any(), any(), any(),
-                    any());
+                    any(GameText.class));
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds()).isEmpty();
         }
 
@@ -758,7 +758,7 @@ class ChoosePermanentsEffectHandlerTest {
             var islandChoice = (PermanentChoiceContext.RecordChosenPermanents) gd.interaction.permanentChoiceContext();
             verify(playerInputService).beginPermanentChoice(eq(gd), eq(controllerId),
                     eq(List.of(both.getId(), island.getId())), any(PermanentChoiceContext.class),
-                    eq("Demonic Hordes — choose an Island Player2 controls (a land of each basic land type)."));
+                    readsPublicly("Demonic Hordes — choose an Island Player2 controls (a land of each basic land type)."));
             assertThat(islandChoice.chosenBefore()).containsExactly(new StepOutcome.Choice(controllerId, both.getId()));
             assertThat(handler.completeSingleChoice(gd, island.getId(), islandChoice)).isFalse();
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
@@ -862,7 +862,7 @@ class ChoosePermanentsEffectHandlerTest {
                     eq(List.of(first.getId(), second.getId(), third.getId())), eq(2),
                     argThat(context -> context instanceof MultiPermanentChoiceContext.ChoosePermanents choice
                             && choice.askedAbout().equals(java.util.Map.of(controllerId, 3, opponentId, 1))),
-                    eq("Demonic Hordes — choose any number of creatures you control and pay 3 life for each."));
+                    readsPublicly("Demonic Hordes — choose any number of creatures you control and pay 3 life for each."));
         }
 
         @Test
@@ -949,7 +949,7 @@ class ChoosePermanentsEffectHandlerTest {
         private MultiPermanentChoiceContext.ChoosePermanents asked(List<UUID> offered) {
             var context = ArgumentCaptor.forClass(MultiPermanentChoiceContext.class);
             verify(playerInputService).beginMultiPermanentChoice(eq(gd), eq(controllerId), eq(offered), eq(1),
-                    context.capture(), anyString());
+                    context.capture(), any(GameText.class));
             return (MultiPermanentChoiceContext.ChoosePermanents) context.getValue();
         }
 
@@ -998,5 +998,10 @@ class ChoosePermanentsEffectHandlerTest {
             assertThat(handler.completeMultiChoice(gd, List.of(), only)).isFalse();
             assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE)).isEqualTo(StepOutcome.NONE);
         }
+    }
+
+    /** A prompt that reads {@code text} to every player. */
+    private static GameText readsPublicly(String text) {
+        return argThat(prompt -> prompt != null && prompt.renderPublic().equals(text));
     }
 }

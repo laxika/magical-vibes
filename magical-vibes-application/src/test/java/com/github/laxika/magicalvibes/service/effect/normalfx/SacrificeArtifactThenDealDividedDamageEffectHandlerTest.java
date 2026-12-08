@@ -30,7 +30,7 @@ class SacrificeArtifactThenDealDividedDamageEffectHandlerTest extends AbstractPl
 
                 resolveEffect(gd, entry, effect);
 
-                verify(playerInputService).beginPermanentChoice(eq(gd), eq(player1Id), any(), any());
+                verify(playerInputService).beginPermanentChoice(eq(gd), eq(player1Id), any(), anyString());
             }
 
             @Test
@@ -43,7 +43,7 @@ class SacrificeArtifactThenDealDividedDamageEffectHandlerTest extends AbstractPl
 
                 resolveEffect(gd, entry, effect);
 
-                verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any());
+                verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), anyString());
                 verify(gameLogService).append(eq(gd), argThat((GameLogEntry logEntry) ->
                         logEntry.plainText().contains("no artifacts")));
             }

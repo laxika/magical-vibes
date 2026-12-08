@@ -1103,7 +1103,8 @@ public class DamagePreventionService {
                         permanent.getId(), FaceDownVisibility.publicName(gameData, permanent)));
         playerInputServiceProvider.getObject().beginAnyTargetChoice(
                 gameData, currentControllerId, List.of(), opponents,
-                FaceDownVisibility.publicName(gameData, permanent) + " — choose an opponent.");
+                GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
+                        .text(" — choose an opponent.").build());
     }
 
     /**

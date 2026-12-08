@@ -192,8 +192,8 @@ class RhysTheRedeemedTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Esix's creature choice doesn't name an ability source that is now face down")
-    void esixChoiceHidesAFaceDownSource() {
+    @DisplayName("Esix's creature choice names an ability source that is now face down only to its controller")
+    void esixChoiceNamesAFaceDownSourceOnlyToItsController() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.addToBattlefield(player1, new EsixFractalBloom());
@@ -206,8 +206,9 @@ class RhysTheRedeemedTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.PermanentChoice choice = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(choice.prompt()).doesNotContain("Rhys").startsWith("a face-down card");
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        assertThat(harness.promptText(player1)).startsWith("Rhys the Redeemed");
+        assertThat(harness.promptText(player2)).doesNotContain("Rhys").startsWith("a face-down card");
     }
 
 }

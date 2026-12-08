@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.effect.CopyCreatureCardInGraveyardOn
 import com.github.laxika.magicalvibes.model.effect.CopyPermanentOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -377,8 +378,8 @@ public class MayCopyHandlerService {
 
         gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.SpellRetarget(copyCardId));
         playerInputService.beginPermanentChoice(gameData, ability.controllerId(), validTargets,
-                "Choose a new target for the copy of "
-                        + FaceDownVisibility.nameShownTo(gameData, copyEntry, ability.controllerId()) + "'s ability.");
+                GameText.builder().text("Choose a new target for the copy of ")
+                        .ref(FaceDownVisibility.ref(gameData, copyEntry)).text("'s ability.").build());
     }
 
     public void handleRedirectRetargetChoice(GameData gameData, Player player, boolean accepted, PendingMayAbility ability) {
@@ -554,7 +555,7 @@ public class MayCopyHandlerService {
                         mustChangeAllTargets && targetIndex != null ? List.of() : null,
                         ability.controllerId()));
         playerInputService.beginPermanentChoice(gameData, ability.controllerId(), validTargets,
-                "Choose a new target for "
-                        + FaceDownVisibility.nameShownTo(gameData, targetSpellEntry, ability.controllerId()) + ".");
+                GameText.builder().text("Choose a new target for ")
+                        .ref(FaceDownVisibility.ref(gameData, targetSpellEntry)).text(".").build());
     }
 }

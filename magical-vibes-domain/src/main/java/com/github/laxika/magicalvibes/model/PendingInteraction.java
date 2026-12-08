@@ -2192,7 +2192,8 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * Select zero or more permanents, or permanents and players, from begin-time lists
      * (sacrifice picks, proliferate targets, combat-damage bounce, counter placement, …).
      * {@code validIds} and {@code validPlayerIds} keep their begin-time order and {@code prompt}
-     * the exact begin-time text (also re-sent on reconnect).
+     * the exact begin-time text (also re-sent on reconnect). The prompt is {@link GameText}, rendered for the player
+     * it is sent to, so a face-down object it names is named only to a player who may look at it (CR 708.5, 708.6).
      * {@code context} is the begin-time snapshot of the operation to run with the answer
      * (a {@link MultiPermanentChoiceContext}) and drives the answer dispatch; a null context
      * falls through to the legacy {@code GameData}-flag dispatch chain (kinds not yet
@@ -2201,8 +2202,20 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     record MultiPermanentChoice(UUID playerId, java.util.List<UUID> validIds,
                                 java.util.List<UUID> validPlayerIds,
                                 java.util.List<UUID> validCardIds, int maxCount,
-                                MultiPermanentChoiceContext context, String prompt)
+                                MultiPermanentChoiceContext context, GameText prompt)
             implements PendingInteraction {
+
+        public MultiPermanentChoice {
+            java.util.Objects.requireNonNull(prompt);
+        }
+
+        /** A choice whose prompt names no object. */
+        public MultiPermanentChoice(UUID playerId, java.util.List<UUID> validIds,
+                                    java.util.List<UUID> validPlayerIds,
+                                    java.util.List<UUID> validCardIds, int maxCount,
+                                    MultiPermanentChoiceContext context, String prompt) {
+            this(playerId, validIds, validPlayerIds, validCardIds, maxCount, context, GameText.plain(prompt));
+        }
 
         public MultiPermanentChoice(UUID playerId, java.util.List<UUID> validIds, int maxCount,
                                     MultiPermanentChoiceContext context, String prompt) {
@@ -4766,11 +4779,23 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * {@code prompt}; validation uses the merged {@link #validIds()} set, as legacy did.
      * {@code context} is the begin-time snapshot of the pre-seeded
      * {@code InteractionState.permanentChoiceContext} carrier field and drives the answer
-     * dispatch (a null context falls through to the pending-aura placement path).
+     * dispatch (a null context falls through to the pending-aura placement path). The prompt is
+     * {@link GameText}, rendered for the player it is sent to, so a face-down object it names is named only to a
+     * player who may look at it (CR 708.5, 708.6).
      */
     record PermanentChoice(UUID playerId, java.util.List<UUID> validPermanentIds,
                            java.util.List<UUID> validPlayerIds, PermanentChoiceContext context,
-                           String prompt) implements PendingInteraction {
+                           GameText prompt) implements PendingInteraction {
+
+        public PermanentChoice {
+            java.util.Objects.requireNonNull(prompt);
+        }
+
+        /** A choice whose prompt names no object. */
+        public PermanentChoice(UUID playerId, java.util.List<UUID> validPermanentIds,
+                               java.util.List<UUID> validPlayerIds, PermanentChoiceContext context, String prompt) {
+            this(playerId, validPermanentIds, validPlayerIds, context, GameText.plain(prompt));
+        }
 
         /** Merged valid-target IDs (permanents + players), the legacy validation set. */
         public java.util.Set<UUID> validIds() {

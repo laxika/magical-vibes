@@ -479,6 +479,118 @@ class PlayerInputServiceTest {
     }
 
     @Nested
+    @DisplayName("Permanent, any-target and multi-permanent prompts that name an object")
+    class PromptsNamingAnObject {
+
+        private GameText namingHiddenBears() {
+            Card bears = createCreature("Grizzly Bears");
+            return GameText.builder().ref(new GameText.ObjectRef(bears, "a face-down permanent", Set.of(PLAYER1_ID)))
+                    .text(" — choose a permanent.").build();
+        }
+
+        private String projectedFor(UUID recipientId) {
+            return ((InteractionPromptMessage) promptProjections
+                    .project(gd, gd.interaction.activeInteraction(), recipientId).orElseThrow()).prompt();
+        }
+
+        @Test
+        @DisplayName("A permanent choice names the object to a player who may look at it and masks it for another")
+        void permanentChoiceRendersForEachRecipient() {
+            svc.beginPermanentChoice(gd, PLAYER1_ID, List.of(UUID.randomUUID()), namingHiddenBears());
+
+            assertThat(projectedFor(PLAYER1_ID)).isEqualTo("Grizzly Bears — choose a permanent.");
+            assertThat(projectedFor(PLAYER2_ID)).isEqualTo("a face-down permanent — choose a permanent.");
+        }
+
+        @Test
+        @DisplayName("A permanent choice with a context keeps that context and renders its prompt per recipient")
+        void permanentChoiceWithContextRendersForEachRecipient() {
+            UUID first = UUID.randomUUID();
+            var context = new PermanentChoiceContext.LegendRule("Glimpse, the Unthinkable", List.of(first));
+
+            svc.beginPermanentChoice(gd, PLAYER1_ID, List.of(first), context, namingHiddenBears());
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).context())
+                    .isEqualTo(context);
+            assertThat(projectedFor(PLAYER2_ID)).doesNotContain("Grizzly Bears");
+            assertThat(projectedFor(PLAYER1_ID)).startsWith("Grizzly Bears");
+        }
+
+        @Test
+        @DisplayName("An any-target choice renders its prompt per recipient and keeps the player ids")
+        void anyTargetChoiceRendersForEachRecipient() {
+            UUID permanentId = UUID.randomUUID();
+
+            svc.beginAnyTargetChoice(gd, PLAYER1_ID, List.of(permanentId), List.of(PLAYER2_ID), namingHiddenBears());
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                    .containsExactlyInAnyOrder(permanentId, PLAYER2_ID);
+            assertThat(projectedFor(PLAYER1_ID)).startsWith("Grizzly Bears");
+            assertThat(projectedFor(PLAYER2_ID)).startsWith("a face-down permanent");
+        }
+
+        @Test
+        @DisplayName("A player choice renders its prompt per recipient")
+        void playerChoiceRendersForEachRecipient() {
+            svc.beginPlayerChoice(gd, PLAYER1_ID, List.of(PLAYER1_ID, PLAYER2_ID), namingHiddenBears());
+
+            assertThat(projectedFor(PLAYER1_ID)).startsWith("Grizzly Bears");
+            assertThat(projectedFor(PLAYER2_ID)).startsWith("a face-down permanent");
+        }
+
+        @Test
+        @DisplayName("A multi-permanent choice renders its prompt per recipient")
+        void multiPermanentChoiceRendersForEachRecipient() {
+            svc.beginMultiPermanentChoice(gd, PLAYER1_ID, List.of(UUID.randomUUID()), 1, null, namingHiddenBears());
+
+            assertThat(projectedFor(PLAYER1_ID)).startsWith("Grizzly Bears");
+            assertThat(projectedFor(PLAYER2_ID)).startsWith("a face-down permanent");
+        }
+
+        @Test
+        @DisplayName("A multi-permanent or player choice renders its prompt per recipient")
+        void multiPermanentOrPlayerChoiceRendersForEachRecipient() {
+            svc.beginMultiPermanentOrPlayerChoice(gd, PLAYER1_ID, List.of(UUID.randomUUID()), List.of(PLAYER2_ID), 2,
+                    null, namingHiddenBears());
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validPlayerIds())
+                    .containsExactly(PLAYER2_ID);
+            assertThat(projectedFor(PLAYER1_ID)).startsWith("Grizzly Bears");
+            assertThat(projectedFor(PLAYER2_ID)).startsWith("a face-down permanent");
+        }
+
+        @Test
+        @DisplayName("Game-rule choices render their prompts per recipient")
+        void ruleChoicesRenderForEachRecipient() {
+            UUID permanentId = UUID.randomUUID();
+
+            svc.beginRulePermanentChoice(gd, PLAYER1_ID, List.of(permanentId), null, namingHiddenBears());
+            assertThat(projectedFor(PLAYER1_ID)).startsWith("Grizzly Bears");
+            assertThat(projectedFor(PLAYER2_ID)).startsWith("a face-down permanent");
+
+            svc.beginRuleAnyTargetChoice(gd, PLAYER1_ID, List.of(permanentId), List.of(PLAYER2_ID), null,
+                    namingHiddenBears());
+            assertThat(projectedFor(PLAYER1_ID)).startsWith("Grizzly Bears");
+            assertThat(projectedFor(PLAYER2_ID)).startsWith("a face-down permanent");
+
+            svc.beginRuleMultiPermanentChoice(gd, PLAYER1_ID, List.of(permanentId), 1, null, namingHiddenBears());
+            assertThat(projectedFor(PLAYER1_ID)).startsWith("Grizzly Bears");
+            assertThat(projectedFor(PLAYER2_ID)).startsWith("a face-down permanent");
+        }
+
+        @Test
+        @DisplayName("A fixed-text prompt reads the same to every recipient")
+        void fixedTextPromptReadsTheSameToEveryone() {
+            svc.beginPermanentChoice(gd, PLAYER1_ID, List.of(UUID.randomUUID()), "Choose a permanent.");
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).prompt())
+                    .isEqualTo(GameText.plain("Choose a permanent."));
+            assertThat(projectedFor(PLAYER1_ID)).isEqualTo("Choose a permanent.");
+            assertThat(projectedFor(PLAYER2_ID)).isEqualTo("Choose a permanent.");
+        }
+    }
+
+    @Nested
     @DisplayName("Counter assignment choices")
     class CounterAssignmentChoices {
 

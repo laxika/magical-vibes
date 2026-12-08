@@ -65,7 +65,7 @@ class StickTogetherTest extends BaseCardTest {
         PendingInteraction.MultiPermanentChoice clericChoice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
         assertThat(clericChoice.validIds()).containsExactly(cleric.getId());
-        assertThat(clericChoice.prompt()).contains("you may choose a Cleric you control");
+        assertThat(harness.promptText(player1)).contains("you may choose a Cleric you control");
         harness.handleMultiplePermanentsChosen(player1, List.of());
 
         assertThat(gd.playerBattlefields.get(player1.getId()))

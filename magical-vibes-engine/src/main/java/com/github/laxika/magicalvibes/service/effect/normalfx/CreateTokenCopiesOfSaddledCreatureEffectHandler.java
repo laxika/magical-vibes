@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopiesOfSaddledCreatureEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import java.util.List;
@@ -99,8 +100,8 @@ public class CreateTokenCopiesOfSaddledCreatureEffectHandler implements NormalEf
                 1,
                 new MultiPermanentChoiceContext.CreateTokenCopiesOfSaddledCreature(
                         entry, remainingIterations),
-                FaceDownVisibility.sourceName(gameData, entry)
-                        + " — Choose a nonlegendary creature that saddled it this turn to copy.");
+                GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" — Choose a nonlegendary creature that saddled it this turn to copy.").build());
     }
 
     public List<UUID> validSaddlerIds(GameData gameData, UUID sourceId) {

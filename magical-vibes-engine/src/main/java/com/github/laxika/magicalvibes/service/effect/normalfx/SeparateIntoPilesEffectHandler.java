@@ -144,8 +144,9 @@ public class SeparateIntoPilesEffectHandler implements NormalEffectHandlerBean {
         String label = state.effect().label();
         String whose = state.effect().permanents() != null
                 ? " " + gameData.playerIdToName.get(state.group().chooserId()) + " controls" : "";
-        String prompt = FaceDownVisibility.sourceName(gameData, entry) + " — separate the " + label + whose
-                + " into two piles. Select " + label + " for Pile 1 (unselected form Pile 2).";
+        GameText prompt = GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
+                .text(" — separate the " + label + whose + " into two piles. Select " + label
+                        + " for Pile 1 (unselected form Pile 2).").build();
         List<UUID> ids = state.group().objectIds();
         if (state.effect().permanents() != null) {
             // Separating into piles chooses no permanent, so one that can't be chosen still goes into a pile.
@@ -157,7 +158,8 @@ public class SeparateIntoPilesEffectHandler implements NormalEffectHandlerBean {
                 .map(id -> separatedCard(gameData, id))
                 .filter(card -> card != null)
                 .toList();
-        playerInputService.beginMultiGraveyardChoice(gameData, state.separatorId(), cards, cards.size(), prompt);
+        playerInputService.beginMultiGraveyardChoice(gameData, state.separatorId(), cards, cards.size(),
+                prompt.renderPublic());
     }
 
     private void record(GameData gameData, StackEntry entry, SeparateIntoPilesEffect separate, List<UUID> chosen) {

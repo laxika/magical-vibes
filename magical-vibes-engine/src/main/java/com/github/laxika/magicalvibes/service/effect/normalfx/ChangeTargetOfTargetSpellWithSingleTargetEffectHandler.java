@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChangeTargetOfTargetSpellWithSingleTargetEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -107,7 +108,8 @@ public class ChangeTargetOfTargetSpellWithSingleTargetEffectHandler implements N
                 gameData,
                 controllerId,
                 validNewTargets,
-                "Choose a new target for " + FaceDownVisibility.nameShownTo(gameData, targetSpell, controllerId) + "."
+                GameText.builder().text("Choose a new target for ").ref(FaceDownVisibility.ref(gameData, targetSpell))
+                        .text(".").build()
         );
     }
 

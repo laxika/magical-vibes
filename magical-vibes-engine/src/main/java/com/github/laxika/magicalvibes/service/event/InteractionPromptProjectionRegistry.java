@@ -176,7 +176,7 @@ public class InteractionPromptProjectionRegistry {
         register(PendingInteraction.AttachAurasChoice.class, this::projectAttachAurasChoice);
         register(PendingInteraction.ReturnAurasFromGraveyardChoice.class,
                 this::projectReturnAurasFromGraveyardChoice);
-        register(PendingInteraction.MultiPermanentChoice.class, this::projectMultiPermanentChoice);
+        registerForRecipient(PendingInteraction.MultiPermanentChoice.class, this::projectMultiPermanentChoice);
         register(PendingInteraction.MultiGraveyardChoice.class, this::projectMultiGraveyardChoice);
         register(PendingInteraction.CommanderReplacementChoice.class, (game, choice) -> InteractionPromptMessage.acceptDecline(
                 "Put " + choice.move().card().getName() + " into the command zone instead of your " + choice.move().destination().name().toLowerCase() + "?", true, null));
@@ -258,7 +258,7 @@ public class InteractionPromptProjectionRegistry {
                 this::projectOpponentOwnedExiledCardToGraveyardChoice);
         register(PendingInteraction.TwoOpponentOwnedExiledCardsToGraveyardChoice.class,
                 this::projectTwoOpponentOwnedExiledCardsToGraveyardChoice);
-        register(PendingInteraction.PermanentChoice.class, this::projectPermanentChoice);
+        registerForRecipient(PendingInteraction.PermanentChoice.class, this::projectPermanentChoice);
         register(PendingInteraction.AdNauseamRepeatChoice.class, this::projectAdNauseamRepeatChoice);
         register(PendingInteraction.MaySearchLibraryChoice.class, this::projectMaySearchLibraryChoice);
         register(PendingInteraction.ForbiddenRitualRepeatChoice.class, this::projectForbiddenRitualRepeatChoice);
@@ -1147,13 +1147,17 @@ public class InteractionPromptProjectionRegistry {
                 "Choose any number of Auras to return attached to creatures you control.");
     }
 
+    /**
+     * The selection as {@code recipientId} reads it: its prompt rendered for that player, so a face-down object it
+     * names is named only to a recipient who may look at it (CR 708.5, 708.6).
+     */
     private InteractionPromptMessage projectMultiPermanentChoice(
-            GameData gameData, PendingInteraction.MultiPermanentChoice interaction) {
+            GameData gameData, PendingInteraction.MultiPermanentChoice interaction, UUID recipientId) {
         List<Card> cards = cardsByIds(gameData, interaction.validCardIds());
         return InteractionPromptMessage.multiPermanentPick(
                 new ArrayList<>(interaction.validIds()), new ArrayList<>(interaction.validPlayerIds()),
                 new ArrayList<>(interaction.validCardIds()), cardViews(cards),
-                interaction.maxCount(), interaction.prompt());
+                interaction.maxCount(), interaction.prompt().renderFor(recipientId));
     }
 
     private InteractionPromptMessage projectMultiGraveyardChoice(
@@ -1545,10 +1549,15 @@ public class InteractionPromptProjectionRegistry {
         };
     }
 
+    /**
+     * The pick as {@code recipientId} reads it: its prompt rendered for that player, so a face-down object it names
+     * is named only to a recipient who may look at it (CR 708.5, 708.6).
+     */
     private InteractionPromptMessage projectPermanentChoice(
-            GameData gameData, PendingInteraction.PermanentChoice interaction) {
+            GameData gameData, PendingInteraction.PermanentChoice interaction, UUID recipientId) {
         return InteractionPromptMessage.permanentPick(
-                interaction.validPermanentIds(), interaction.validPlayerIds(), interaction.prompt());
+                interaction.validPermanentIds(), interaction.validPlayerIds(),
+                interaction.prompt().renderFor(recipientId));
     }
 
     private InteractionPromptMessage projectMaySearchLibraryChoice(

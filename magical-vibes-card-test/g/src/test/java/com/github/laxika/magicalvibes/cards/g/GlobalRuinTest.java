@@ -39,7 +39,7 @@ class GlobalRuinTest extends BaseCardTest {
         assertThat(firstChoice).isNotNull();
         assertThat(firstChoice.playerId()).isEqualTo(player1.getId());
         assertThat(firstChoice.validPermanentIds()).containsExactly(p1KeptForest.getId(), p1SacrificedForest.getId());
-        assertThat(firstChoice.prompt()).contains("choose a Forest you control");
+        assertThat(harness.promptText(player1)).contains("choose a Forest you control");
 
         harness.handlePermanentChosen(player1, p1KeptForest.getId());
         assertThat(gd.playerBattlefields.get(player1.getId()))

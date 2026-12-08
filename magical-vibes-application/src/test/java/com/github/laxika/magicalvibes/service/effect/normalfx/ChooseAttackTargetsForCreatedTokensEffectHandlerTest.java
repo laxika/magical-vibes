@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.AttackTargetRestriction;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,7 +25,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -76,7 +76,7 @@ class ChooseAttackTargetsForCreatedTokensEffectHandlerTest {
 
         assertThat(pending).isTrue();
         verify(playerInputService).beginRuleAnyTargetChoice(eq(gd), eq(playerId),
-                eq(List.of(planeswalker.getId(), battle.getId())), eq(List.of(opponentId)), any(), anyString());
+                eq(List.of(planeswalker.getId(), battle.getId())), eq(List.of(opponentId)), any(), any(GameText.class));
     }
 
     @Test
@@ -88,7 +88,7 @@ class ChooseAttackTargetsForCreatedTokensEffectHandlerTest {
         assertThat(pending).isFalse();
         assertThat(token.getAttackTarget()).isEqualTo(opponentId);
         verify(playerInputService, never()).beginRuleAnyTargetChoice(any(), any(), anyList(), anyList(), any(),
-                anyString());
+                any(GameText.class));
     }
 
     @Test
@@ -100,10 +100,10 @@ class ChooseAttackTargetsForCreatedTokensEffectHandlerTest {
 
         assertThat(pending).isTrue();
         verify(playerInputService).beginRuleAnyTargetChoice(eq(gd), eq(playerId), eq(List.of(planeswalker.getId())),
-                eq(List.of(opponentId)), any(), anyString());
+                eq(List.of(opponentId)), any(), any(GameText.class));
         ArgumentCaptor<PermanentChoiceContext> context = ArgumentCaptor.forClass(PermanentChoiceContext.class);
         verify(playerInputService).beginRuleAnyTargetChoice(any(), any(), anyList(), anyList(), context.capture(),
-                anyString());
+                any(GameText.class));
         assertThat(context.getValue()).isEqualTo(
                 new PermanentChoiceContext.TokenAttackTargetChoice(playerId, List.of(token.getId()), side));
     }

@@ -1783,17 +1783,19 @@ public class BattlefieldPlacementService {
                     new ArrayList<>(sacrificeable), effect.count(),
                     new MultiPermanentChoiceContext.SacrificePermanentsToEnter(
                             controllerId, permanent, effect.count()),
-                    FaceDownVisibility.publicName(gameData, permanent) + " — Sacrifice " + effect.description()
-                            + " to have " + FaceDownVisibility.publicName(gameData, permanent)
-                            + " enter (choose none to decline).");
+                    GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
+                            .text(" — Sacrifice " + effect.description() + " to have ")
+                            .ref(FaceDownVisibility.ref(gameData, permanent))
+                            .text(" enter (choose none to decline).").build());
             return false;
         }
         gameData.interaction.setPermanentChoiceContext(
                 new PermanentChoiceContext.SacrificePermanentToEnter(controllerId, permanent));
         playerInputService.beginAnyTargetChoice(gameData, controllerId, sacrificeable, List.of(controllerId),
-                FaceDownVisibility.publicName(gameData, permanent) + " — Sacrifice " + effect.description()
-                        + "? (Choose yourself to decline; " + FaceDownVisibility.publicName(gameData, permanent)
-                        + " is then put into its owner's graveyard.)");
+                GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
+                        .text(" — Sacrifice " + effect.description() + "? (Choose yourself to decline; ")
+                        .ref(FaceDownVisibility.ref(gameData, permanent))
+                        .text(" is then put into its owner's graveyard.)").build());
         return false;
     }
 
@@ -1811,8 +1813,9 @@ public class BattlefieldPlacementService {
         gameData.interaction.setPermanentChoiceContext(
                 new PermanentChoiceContext.LandCasualty(controllerId, permanent));
         playerInputService.beginAnyTargetChoice(gameData, controllerId, sacrificeable, List.of(controllerId),
-                FaceDownVisibility.publicName(gameData, permanent) + " — Land casualty: sacrifice " + effect.description()
-                        + "? (Choose yourself to decline.)");
+                GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
+                        .text(" — Land casualty: sacrifice " + effect.description()
+                                + "? (Choose yourself to decline.)").build());
         return false;
     }
 

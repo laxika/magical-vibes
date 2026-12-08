@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfChosenPerman
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -57,7 +58,8 @@ public class CreateTokenCopyOfChosenPermanentYouControlEffectHandler implements 
                     new PermanentChoiceContext.ChosenPermanentCopyChoice(
                             controllerId, entry.getCard(), copyEffect.filter()));
             playerInputService.beginPermanentChoice(gameData, controllerId, permanentIds,
-                    FaceDownVisibility.sourceName(gameData, entry) + " - Choose a permanent you control to copy.");
+                    GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
+                            .text(" - Choose a permanent you control to copy.").build());
         }
     }
 

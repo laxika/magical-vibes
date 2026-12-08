@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.InventoryManagementEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
@@ -108,7 +109,8 @@ public class InventoryManagementEffectHandler implements NormalEffectHandlerBean
                 gameData,
                 controllerId,
                 creatureIds,
-                FaceDownVisibility.publicName(gameData, attachment) + " — Choose a creature you control to attach it to.");
+                GameText.builder().ref(FaceDownVisibility.ref(gameData, attachment))
+                        .text(" — Choose a creature you control to attach it to.").build());
     }
 
     private void continueWithNextAttachment(GameData gameData, UUID controllerId,

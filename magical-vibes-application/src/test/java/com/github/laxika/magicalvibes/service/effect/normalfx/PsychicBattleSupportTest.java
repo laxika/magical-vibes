@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.PsychicBattleRetargetEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -38,7 +39,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
@@ -297,7 +297,7 @@ class PsychicBattleSupportTest {
 
             assertThat(started).isTrue();
             verify(playerInputService).beginAnyTargetChoice(eq(gd), eq(player1Id), eq(List.of(v)), eq(List.of()),
-                    anyString());
+                    any(GameText.class));
             assertThat(gd.interaction.permanentChoiceContext()).isEqualTo(
                     PermanentChoiceContext.SpellRetarget.eachTarget(entry.getTargetableId(), 1, player1Id,
                             List.of(x, y)));

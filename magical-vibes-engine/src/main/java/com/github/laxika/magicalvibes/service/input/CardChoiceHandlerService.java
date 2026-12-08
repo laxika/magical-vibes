@@ -2493,7 +2493,8 @@ public class CardChoiceHandlerService {
         // permanent that can't be chosen is still offered.
         playerInputService.beginRuleAnyTargetChoice(gameData, playerId, validPermanentIds, validPlayerIds,
                 gameData.interaction.permanentChoiceContext(),
-                "Choose the player, planeswalker, or battle for " + FaceDownVisibility.publicName(gameData, permanent) + " to attack.");
+                GameText.builder().text("Choose the player, planeswalker, or battle for ")
+                        .ref(FaceDownVisibility.ref(gameData, permanent)).text(" to attack.").build());
     }
 
     /**

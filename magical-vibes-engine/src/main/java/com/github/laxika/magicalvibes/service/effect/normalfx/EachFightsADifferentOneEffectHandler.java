@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.EachFightsADifferentOneEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -99,10 +100,10 @@ public class EachFightsADifferentOneEffectHandler implements NormalEffectHandler
                 // creature that can't be chosen is still paired.
                 playerInputService.beginRulePermanentChoice(gameData, entry.getControllerId(), live, context,
                         choosingFighter
-                                ? "Choose the creature that fights " + FaceDownVisibility.publicName(gameData, asked)
-                                + "."
-                                : "Choose the creature " + FaceDownVisibility.publicName(gameData, asked)
-                                + " fights.");
+                                ? GameText.builder().text("Choose the creature that fights ")
+                                        .ref(FaceDownVisibility.ref(gameData, asked)).text(".").build()
+                                : GameText.builder().text("Choose the creature ")
+                                        .ref(FaceDownVisibility.ref(gameData, asked)).text(" fights.").build());
                 return;
             }
             left.remove(chosen);

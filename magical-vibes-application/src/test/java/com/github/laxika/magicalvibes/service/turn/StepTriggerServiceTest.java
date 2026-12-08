@@ -136,6 +136,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
@@ -811,7 +812,7 @@ class StepTriggerServiceTest {
 
             sut.handleUpkeepTriggers(gd);
 
-            verify(playerInputService, never()).beginAnyTargetChoice(any(), any(), any(), any(), any());
+            verify(playerInputService, never()).beginAnyTargetChoice(any(), any(), any(), any(), anyString());
             assertThat(gd.stack).isEmpty();
         }
 
@@ -2268,7 +2269,7 @@ class StepTriggerServiceTest {
 
             assertThat(gd.stack).isEmpty();
             assertThat(gd.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)).isFalse();
-            verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any());
+            verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), anyString());
         }
 
 

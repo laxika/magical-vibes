@@ -1267,6 +1267,14 @@ public class AbilityActivationService {
         return ownerId != null ? ownerId : controllerId;
     }
 
+    /**
+     * A prompt that begins with {@code source}, named only to a reader who may look at it, so a face-down source is
+     * masked to an opponent who chooses for it and named to its controller (CR 708.5, 708.6).
+     */
+    private static GameText namedPrompt(GameData gameData, Permanent source, String rest) {
+        return GameText.builder().ref(FaceDownVisibility.ref(gameData, source)).text(rest).build();
+    }
+
     private UUID enchantedPermanentControllerOf(GameData gameData, Permanent source) {
         return source.isAttached() ? gameQueryService.findPermanentController(gameData, source.getAttachedTo()) : null;
     }
@@ -4256,10 +4264,10 @@ public class AbilityActivationService {
                 if (!validTargetIds.validPlayerIds().isEmpty()) {
                     playerInputService.beginAnyTargetChoice(gameData, choosingPlayerId,
                             validTargetIds.validPermanentIds(), validTargetIds.validPlayerIds(),
-                            FaceDownVisibility.publicName(gameData, permanent) + " — choose the target.");
+                            namedPrompt(gameData, permanent, " — choose the target."));
                 } else {
                     playerInputService.beginPermanentChoice(gameData, choosingPlayerId, validOpponentTargetIds,
-                            FaceDownVisibility.publicName(gameData, permanent) + " — choose the target.");
+                            namedPrompt(gameData, permanent, " — choose the target."));
                 }
                 mutationCoordinator.invalidateAllPlayerViews(gameData);
                 return;
@@ -4309,10 +4317,10 @@ public class AbilityActivationService {
             if (!validSecondTargets.validPlayerIds().isEmpty()) {
                 playerInputService.beginAnyTargetChoice(gameData, choosingPlayerId,
                         validSecondTargets.validPermanentIds(), validSecondTargets.validPlayerIds(),
-                        FaceDownVisibility.publicName(gameData, permanent) + " — choose the second target.");
+                        namedPrompt(gameData, permanent, " — choose the second target."));
             } else {
                 playerInputService.beginPermanentChoice(gameData, choosingPlayerId, validOpponentTargetIds,
-                        FaceDownVisibility.publicName(gameData, permanent) + " — choose the second target.");
+                        namedPrompt(gameData, permanent, " — choose the second target."));
             }
             mutationCoordinator.invalidateAllPlayerViews(gameData);
             return;
@@ -5476,12 +5484,12 @@ public class AbilityActivationService {
                         new MultiPermanentChoiceContext.ActivatedAbilityExileArtifactsCost(
                                 playerId, sourceId, effectiveIndex, effectiveXValue, targetId, targetZone,
                                 targetIds, damageAssignments, ability, new Permanent(permanent)),
-                        FaceDownVisibility.publicName(gameData, permanent) + " — choose "
+                        namedPrompt(gameData, permanent, " — choose "
                                 + (exileArtifactsCost.allowsAdditionalArtifacts()
                                 ? "one or more other artifacts"
                                 : "exactly " + exileArtifactsCost.minimumCount()
                                 + " other artifacts")
-                                + " to exile as a cost.");
+                                + " to exile as a cost."));
                 mutationCoordinator.invalidateAllPlayerViews(gameData);
                 return;
             }
@@ -5527,11 +5535,10 @@ public class AbilityActivationService {
                     gameData, playerId, permanent, sacrificeAnyNumberCost);
             if (!candidates.isEmpty()) {
                 int maximumCount = Math.min(sacrificeAnyNumberCost.count(), candidates.size());
-                String sacrificeChoiceDescription = sacrificeAnyNumberCost.count() != Integer.MAX_VALUE
-                        ? FaceDownVisibility.publicName(gameData, permanent) + " — choose up to " + maximumCount
-                                + " permanents to sacrifice as a cost."
-                        : FaceDownVisibility.publicName(gameData, permanent)
-                                + " — choose any number of permanents to sacrifice as a cost.";
+                GameText sacrificeChoiceDescription = namedPrompt(gameData, permanent,
+                        sacrificeAnyNumberCost.count() != Integer.MAX_VALUE
+                                ? " — choose up to " + maximumCount + " permanents to sacrifice as a cost."
+                                : " — choose any number of permanents to sacrifice as a cost.");
                 playerInputService.beginMultiPermanentChoice(gameData, playerId, candidates, maximumCount,
                         new MultiPermanentChoiceContext.ActivatedAbilitySacrificeAnyNumberCost(
                                 playerId, sourceId, effectiveIndex, effectiveXValue, targetId, targetZone,

@@ -62,7 +62,7 @@ class ThreeDogGalaxyNewsDJTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         PendingInteraction.PermanentChoice pick = gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        assertThat(pick.prompt()).isEqualTo("Choose an Aura attached to Three Dog to sacrifice.");
+        assertThat(harness.promptText(player1)).isEqualTo("Choose an Aura attached to Three Dog to sacrifice.");
         assertThat(pick.validPermanentIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
         harness.handlePermanentChosen(player1, first.getId());
         harness.passBothPriorities();

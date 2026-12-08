@@ -177,7 +177,7 @@ class BouncePermanentOnUpkeepEffectHandlerTest {
 
         verify(gameLogService).append(eq(gd),
                 argThat((GameLogEntry logEntry) -> logEntry.plainText().contains("controls no valid permanents")));
-        verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), any());
+        verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), anyString());
     }
 
     @Test
