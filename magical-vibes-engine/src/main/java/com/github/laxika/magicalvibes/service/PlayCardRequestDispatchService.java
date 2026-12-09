@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Card;
@@ -74,12 +75,13 @@ public class PlayCardRequestDispatchService {
             return;
         }
         if (Boolean.TRUE.equals(request.fromLibraryTop())) {
-            if (request.discardHandCardIndex() != null) {
+            CastCostChoices costChoices = costChoices(request);
+            if (!costChoices.isEmpty()) {
                 gameService.playCardFromLibraryTop(gameData, player, request.xValue(), request.targetId(),
                         listOrEmpty(request.exileCounterCostPermanentIds()),
                         listOrEmpty(request.additionalCostSacrificePermanentIds()),
                         Boolean.TRUE.equals(request.morph()), Boolean.TRUE.equals(request.adventure()),
-                        request.libraryOwnerId(), request.discardHandCardIndex());
+                        request.libraryOwnerId(), costChoices);
                 return;
             }
             if (request.libraryOwnerId() != null) {
@@ -147,12 +149,13 @@ public class PlayCardRequestDispatchService {
                         request.targetId(), true);
                 return;
             }
-            if (request.discardHandCardIndex() != null) {
+            CastCostChoices costChoices = costChoices(request);
+            if (!costChoices.isEmpty()) {
                 gameService.playCardFromExile(gameData, player, request.fromExileCardId(), request.xValue(),
                         request.targetId(), listOrEmpty(request.exileCounterCostPermanentIds()),
                         listOrEmpty(request.convokeCreatureIds()),
                         listOrEmpty(request.additionalCostSacrificePermanentIds()), waterbendPaid(request),
-                        request.discardHandCardIndex());
+                        costChoices);
             } else if (request.waterbendPaid() != null
                     || request.additionalCostSacrificePermanentIds() != null
                     && !request.additionalCostSacrificePermanentIds().isEmpty()) {
@@ -270,6 +273,16 @@ public class PlayCardRequestDispatchService {
                 listOrEmpty(request.beholdPermanentIds()), listOrEmpty(request.beholdHandCardIndices()),
                 chosenBeholdType, chosenCreatureType, waterbendPaid(request),
                 request.payLifeForAdditionalCost(), request.chosenAdditionalCostObjectId());
+    }
+
+    /**
+     * The objects a cast from exile or from the top of a library names to pay its additional costs, read from the
+     * fields a cast from hand names them with, so both announce an "[A] or [B]" alternative alike (CR 601.2b).
+     */
+    private static CastCostChoices costChoices(PlayCardRequest request) {
+        return new CastCostChoices(request.sacrificePermanentId(), request.alternateCostSacrificePermanentIds(),
+                request.exileGraveyardCardIndices(), request.discardHandCardIndex(),
+                Boolean.TRUE.equals(request.payLifeForAdditionalCost()));
     }
 
     private static <T> List<T> listOrEmpty(List<T> list) {

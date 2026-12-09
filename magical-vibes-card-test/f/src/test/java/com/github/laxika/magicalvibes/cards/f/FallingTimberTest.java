@@ -1,14 +1,19 @@
 package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.a.AlphaKavu;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.m.MeteorCrater;
 import com.github.laxika.magicalvibes.cards.s.SilverDrake;
 import com.github.laxika.magicalvibes.cards.s.SlingshotGoblin;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -170,5 +175,35 @@ class FallingTimberTest extends BaseCardTest {
     private void addBaseMana() {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
+    }
+
+    @Nested
+    @DisplayName("Cast without paying its mana cost")
+    @CardUsed({FallingTimber.class, AlphaKavu.class, MeteorCrater.class, BloodbraidElf.class})
+    class FreeCast {
+
+        @Test
+        @DisplayName("A cascade cast offers the sacrifice-a-land kicker before its targets and sacrifices the chosen land")
+        void cascadeCastIsKickedBySacrificingALand() {
+            Permanent land = harness.addToBattlefieldAndReturn(player1, new MeteorCrater());
+            Permanent firstTarget = addCreatureReady(player2, new AlphaKavu());
+            Permanent secondTarget = addCreatureReady(player2, new AlphaKavu());
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.setLibrary(player1, List.of(new FallingTimber()));
+            harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+            harness.passBothPriorities();
+            harness.handleCardChosen(player1, 0);
+
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+            harness.handleMayAbilityChosen(player1, true);
+            harness.handlePermanentChosen(player1, firstTarget.getId());
+            harness.handlePermanentChosen(player1, secondTarget.getId());
+            harness.handlePermanentChosen(player1, land.getId());
+
+            harness.assertInGraveyard(player1, "Meteor Crater");
+            assertThat(gd.stack.getLast().getCard()).isInstanceOf(FallingTimber.class);
+            assertThat(gd.stack.getLast().isKicked()).isTrue();
+        }
     }
 }

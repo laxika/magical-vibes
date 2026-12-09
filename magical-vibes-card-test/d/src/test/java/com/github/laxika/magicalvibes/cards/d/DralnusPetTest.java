@@ -1,14 +1,19 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.a.ArcticMerfolk;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.m.MeteorCrater;
 import com.github.laxika.magicalvibes.cards.m.MerfolkLooter;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -128,4 +133,35 @@ class DralnusPetTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
     }
 
+    @Nested
+    @DisplayName("Cast without paying its mana cost")
+    @CardUsed({DralnusPet.class, ArcticMerfolk.class, BloodbraidElf.class})
+    class FreeCast {
+
+        @Test
+        @DisplayName("A cascade cast offers the kicker, pays its {2}{B} and discards the chosen creature card")
+        void cascadeCastIsKickedByPayingManaAndDiscarding() {
+            ArcticMerfolk discarded = new ArcticMerfolk();
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.setLibrary(player1, List.of(new DralnusPet()));
+            harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+            harness.setHand(player1, List.of(discarded));
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+            harness.addMana(player1, ManaColor.BLACK, 1);
+            harness.passBothPriorities();
+            harness.handleCardChosen(player1, 0);
+
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+            harness.handleMayAbilityChosen(player1, true);
+            harness.handleCardChosen(player1, 0);
+
+            assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+            harness.passBothPriorities();
+            Permanent pet = findPermanent(player1, "Dralnu's Pet");
+            assertThat(pet.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+            assertThat(gqs.hasKeyword(gd, pet, Keyword.FLYING)).isTrue();
+        }
+    }
 }

@@ -414,6 +414,18 @@ public class AdditionalSpellCostService {
                     List.of(), List.of());
         }
 
+        /**
+         * The selection a cast that isn't from hand announces with {@code choices} (CR 601.2b), with
+         * {@code sacrificePermanentId} the single permanent it names for a sacrifice, a blight or a forage's Food.
+         */
+        public static CostSelection of(com.github.laxika.magicalvibes.model.CastCostChoices choices,
+                                       UUID sacrificePermanentId) {
+            return new CostSelection(sacrificePermanentId,
+                    choices.exileGraveyardCardIndices().isEmpty() ? null : choices.exileGraveyardCardIndices(),
+                    choices.discardHandCardIndex(), null, 0, -1, choices.sacrificePermanentIds(), null, null,
+                    List.of(), List.of(), null, null, choices.payLifeForAdditionalCost());
+        }
+
         /** Convenience for the common single-discard / no-escalate case. */
         public CostSelection(UUID sacrificePermanentId,
                              List<Integer> exileGraveyardCardIndices, Integer discardHandCardIndex,
@@ -1172,6 +1184,11 @@ public class AdditionalSpellCostService {
             }
         }
         return indices;
+    }
+
+    /** The hand indices of the cards {@code cost}, a discard cost of {@code card}'s cast, could discard. */
+    public List<Integer> validDiscardCostIndices(GameData gameData, UUID playerId, Card card, DiscardCardTypeCost cost) {
+        return discardCostIndices(gameData, playerId, card, cost);
     }
 
     private List<Integer> discardCostIndices(GameData gameData, UUID playerId, Card card, DiscardCardTypeCost cost) {

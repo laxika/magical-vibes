@@ -1,8 +1,14 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -119,5 +125,59 @@ class WildUnravelingTest extends BaseCardTest {
         assertThat(opponentCreature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
         harness.assertInHand(player2, "Wild Unraveling");
         assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isEqualTo(2);
+    }
+
+    @Nested
+    @DisplayName("Cast from exile or the top of a library")
+    @CardUsed({WildUnraveling.class, GrizzlyBears.class, SerraAngel.class, FutureSight.class})
+    class CastOutsideTheHand {
+
+        @Test
+        @DisplayName("Cast from exile with a play permission, blights a creature instead of paying {1}")
+        void castFromExileBlightsACreature() {
+            GrizzlyBears bears = castBearsForPlayerOne();
+            Permanent creature = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
+            WildUnraveling unraveling = new WildUnraveling();
+            harness.setExile(player2, List.of(unraveling));
+            gd.grantExilePlayPermission(unraveling.getId(), player2.getId(), Duration.PERMANENT);
+            harness.addMana(player2, ManaColor.BLUE, 2);
+
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player2, new PlayCardRequest(0, null, bears.getId(),
+                    null, null, null, null, creature.getId(), null, unraveling.getId(), null, null, null,
+                    null, null, null, null, null, null, null));
+
+            assertThat(creature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
+            assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
+            harness.passBothPriorities();
+            harness.assertInGraveyard(player1, "Grizzly Bears");
+        }
+
+        @Test
+        @DisplayName("Cast from the top of the library, blights a creature instead of paying {1}")
+        void castFromLibraryTopBlightsACreature() {
+            GrizzlyBears bears = castBearsForPlayerOne();
+            harness.addToBattlefield(player2, new FutureSight());
+            Permanent creature = harness.addToBattlefieldAndReturn(player2, new SerraAngel());
+            harness.setLibrary(player2, List.of(new WildUnraveling()));
+            harness.addMana(player2, ManaColor.BLUE, 2);
+
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player2, new PlayCardRequest(0, null, bears.getId(),
+                    null, null, null, null, creature.getId(), null, null, null, null, null,
+                    null, true, null, null, null, null, null));
+
+            assertThat(creature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
+            assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
+            harness.passBothPriorities();
+            harness.assertInGraveyard(player1, "Grizzly Bears");
+        }
+
+        private GrizzlyBears castBearsForPlayerOne() {
+            GrizzlyBears bears = new GrizzlyBears();
+            harness.setHand(player1, List.of(bears));
+            harness.addMana(player1, ManaColor.GREEN, 2);
+            harness.castCreature(player1, 0);
+            harness.passPriority(player1);
+            return bears;
+        }
     }
 }

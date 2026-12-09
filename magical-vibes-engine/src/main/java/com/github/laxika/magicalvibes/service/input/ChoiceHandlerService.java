@@ -152,6 +152,7 @@ public class ChoiceHandlerService {
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.effect.normalfx.VentureIntoDungeonEffectHandler> ventureHandlerProvider;
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.GameService> gameServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport> exileFreeCastSupportProvider;
+    private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport> freeCastCostAnnouncementSupportProvider;
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.effect.mayfx.CopyImprintedCardAndMayCastCopyHandler> exileCopyCastHandlerProvider;
     private final org.springframework.beans.factory.ObjectProvider<MayCastHandlerService> mayCastHandlerServiceProvider;
 
@@ -858,6 +859,11 @@ public class ChoiceHandlerService {
         }
         if (colorChoice.context() instanceof ChoiceContext.FreeCastQueueFaceChoice ctx) {
             exileFreeCastQueueSupport.completeFaceChoice(gameData, player.getId(), colorName, ctx);
+            return;
+        }
+        if (colorChoice.context() instanceof ChoiceContext.FreeCastCostWayChoice ctx) {
+            if (!colorChoice.keys().contains(colorName)) throw new IllegalStateException("Invalid additional cost choice");
+            freeCastCostAnnouncementSupportProvider.getObject().completeCostWayChoice(gameData, player, colorName, ctx);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.FreeCastAdditionalCostChoice ctx) {

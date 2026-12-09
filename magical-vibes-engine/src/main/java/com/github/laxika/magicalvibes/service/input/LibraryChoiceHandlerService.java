@@ -217,6 +217,10 @@ public class LibraryChoiceHandlerService
     private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport exileFreeCastQueueSupport;
 
     @Autowired @Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport
+            freeCastCostAnnouncementSupport;
+
+    @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport exileFreeCastSupport;
 
     @Autowired @Lazy
@@ -5394,6 +5398,14 @@ public class LibraryChoiceHandlerService
                                        Set<SpellFace> faces, PayFreeCastCostIncreaseEffect.PausedCast origin) {
         boolean asAdventure = isAdventurer(chosenCard) && faces.equals(Set.of(SpellFace.ADVENTURE));
         Card face = asAdventure ? adventureFace(chosenCard) : chosenCard;
+        // Its kicker and the way it pays an "[A] or [B]" additional cost are announced first (CR 601.2b); a modal
+        // spell's are its modes'.
+        if (origin instanceof PayFreeCastCostIncreaseEffect.LibraryCast library
+                && legalModalOptions(gameData, face, player.getId(), spellManaValueLimit, faces, sourceZone) == null
+                && freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), face,
+                chosenCard.getId(), sourceZone, library)) {
+            return;
+        }
         // Its total cost is its cost increases (CR 601.2f), paid once nothing else can stop the cast, from the pool or
         // after a question during which mana abilities may be activated (CR 601.2g). A targeted spell's are paid
         // after its targets are chosen (CR 601.2c): when the pool can't pay them, the target choice asks, and the card
@@ -5445,7 +5457,8 @@ public class LibraryChoiceHandlerService
             return;
         }
 
-        List<CardEffect> spellEffects = new ArrayList<>(castCard.getCastingCostsAndSpellEffects());
+        List<CardEffect> spellEffects = freeCastCostAnnouncementSupport.announcedEffects(gameData, playerId, castCard,
+                chosenCard.getId(), castCard.getCastingCostsAndSpellEffects());
 
         if (EffectResolution.needsTarget(castCard) || EffectResolution.needsSpellTarget(castCard)) {
             List<UUID> validTargets = computeCastWithoutPayingTargets(gameData, castCard, playerId);
@@ -5519,6 +5532,17 @@ public class LibraryChoiceHandlerService
         }
         abandonForUnpaidCostIncrease(gameData, player, physicalCard, cast.discoverValue(), cast.ifNotCast(),
                 cast.ownerId());
+    }
+
+    /**
+     * Goes on with the search cast {@link #castCardWithoutPaying} paused to announce its kicker or the way it pays an
+     * "[A] or [B]" additional cost (CR 601.2b), {@code card} the face it casts.
+     */
+    public void resumeAfterAnnouncement(GameData gameData, Player player, Card card, Zone sourceZone,
+                                        PayFreeCastCostIncreaseEffect.LibraryCast cast) {
+        castCardWithoutPaying(gameData, player, cast.physicalCard() != null ? cast.physicalCard() : card,
+                cast.discoverValue(), cast.grantHaste(), cast.sacrificeAtEndStep(), sourceZone,
+                cast.spellManaValueLimit(), cast.ifNotCast(), cast.ownerId(), cast.faces());
     }
 
     /**

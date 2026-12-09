@@ -58,6 +58,8 @@ public class ExileFreeCastSupport {
     private final ExileCastTargetSupport exileCastTargetSupport;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     @org.springframework.beans.factory.annotation.Autowired @Lazy
+    private FreeCastCostAnnouncementSupport freeCastCostAnnouncementSupport;
+    @org.springframework.beans.factory.annotation.Autowired @Lazy
     private CastingPermissionService castingPermissionService;
 
     @org.springframework.beans.factory.annotation.Autowired @Lazy
@@ -302,14 +304,17 @@ public class ExileFreeCastSupport {
             if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
-        if (offerKickerForFreeCast(gameData, player, card, exileCardId,
-                new FreeCastKickerOffer(grantHaste, returnToHandIfUnable, suspendHaste, completeInput, face))) {
+        // Its kicker and the way it pays an "[A] or [B]" additional cost are announced before its targets
+        // (CR 601.2b); each answer casts it again with the options it was started with.
+        if (freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), card, exileCardId,
+                Zone.EXILE, new PayFreeCastCostIncreaseEffect.ExileCast(
+                        new FreeCastKickerOffer(grantHaste, returnToHandIfUnable, suspendHaste, true, face)))) {
             return;
         }
         String playerName = player.getUsername();
         StackEntryType spellType = exileCastTargetSupport.mapCardTypeToSpellType(card);
-        List<CardEffect> spellEffects = chosenEffects != null ? chosenEffects
-                : new ArrayList<>(card.getCastingCostsAndSpellEffects());
+        List<CardEffect> spellEffects = freeCastCostAnnouncementSupport.announcedEffects(gameData, playerId, card,
+                exileCardId, chosenEffects != null ? chosenEffects : card.getCastingCostsAndSpellEffects());
 
         // A spell with no declared target groups (auto-derived targeting) cannot be cast without a target.
         // A modal spell's targets belong to the chosen mode, whose effects were unwrapped above.
@@ -490,53 +495,6 @@ public class ExileFreeCastSupport {
         gameLogService.append(gameData,
                 GameLog.cardThenUnlessHidden(hidden, card, " can't be cast: its cost increase isn't paid."));
         if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /**
-     * Kicker is an optional additional cost, so a spell cast without paying its mana cost may still be
-     * kicked (CR 118.9, CR 601.2b), a mandatory cast ("casts it ... if able", suspend) too. Offers a
-     * mana-only kicker the controller can afford with the pool or their mana abilities and pauses the cast until that offer is
-     * answered. The answer resumes the cast through the input epilogue; a cast made inside a running
-     * resolution only puts the question up, and that resolution parks behind it.
-     *
-     * @return true when the cast is paused on the offer
-     */
-    private boolean offerKickerForFreeCast(GameData gameData, Player player, Card card, UUID exileCardId,
-                                           FreeCastKickerOffer offer) {
-        if (gameData.freeCastKickerDecidedIds.contains(exileCardId)) {
-            return false;
-        }
-        KickerEffect kicker = card.getStaticEffects().stream()
-                .filter(KickerEffect.class::isInstance)
-                .map(KickerEffect.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (kicker == null || !kicker.hasManaCost() || kicker.hasSacrificeCost() || kicker.hasTapCost()
-                || kicker.hasReturnCost() || kicker.hasDiscardCost() || kicker.hasLifeCost()
-                || kicker.hasForageCost()) {
-            return false;
-        }
-        ManaCost cost = new ManaCost(kicker.cost());
-        if (cost.hasX() || !freeCastCostIncreaseSupport.manaPayableWithManaAbilities(gameData, player.getId(), cost)) {
-            return false;
-        }
-        gameData.pendingFreeCastKickerOffers.put(exileCardId, new FreeCastKickerOffer(offer.grantHaste(),
-                offer.returnToHandIfUnable(), offer.suspendHaste(), true, offer.face()));
-        // The offer names its cost, so mana abilities may be activated while it is asked (CR 601.2g).
-        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, player.getId(),
-                List.of(new MayPayKickerForFreeCastEffect()),
-                GameText.builder()
-                        .text("Pay the kicker cost " + kicker.cost() + " for ")
-                        .ref(FaceDownVisibility.ref(gameData, card))
-                        .text("?")
-                        .build(), exileCardId,
-                kicker.cost()));
-        if (offer.completeInput()) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-        } else if (!gameData.interaction.isAwaitingInput()) {
-            playerInputService.processNextMayAbility(gameData);
-        }
-        return true;
     }
 
     /** Resumes a free cast that paused for its kicker offer, with the options it was started with. */

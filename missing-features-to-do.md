@@ -36,45 +36,48 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 83. Free casts can't pay a non-mana additional or kicker cost, or choose it at announcement
+## 83. Some free-cast flows don't announce their costs, and paid exile and library-top casts can't kick
 
 **Status:** open · **Found:** 2026-11-27, rules-fixes run FC-4 (refactors-to-do.md entry 18, lines N5, O86, O90 and O91); moved
-here 2026-11-28 by the owner
+here 2026-11-28 by the owner; edited down 2026-12-09, when the free-cast queue, the single exile free cast and the library
+search casts started announcing their kicker and "[A] or [B]" way before their targets, every free cast started paying
+graveyard-exile, forage, life and multi-sacrifice costs, and exile and library-top casts took tap, blight, graveyard-exile and
+forage alternatives
 
 **Failing tests:**
-- None yet. Add, each cast free from exile (`ExileFreeCastQueueSupport`) and from the top of a library: a kicker with a sacrifice,
-  tap or discard cost is offered and paid; a free Soaring Stoneglider exiles two graveyard cards instead of paying its mana
-  alternative; a free Feed the Cycle forages; Disruption Protocol (tap), Wild Unraveling (blight) and Soaring Stoneglider can be
-  cast from exile and from the top of the library; the additional-cost chooser is asked before the targets.
+- None yet. Add: Feed the Cycle cast free by a revealed-card or library-top may-cast (`MayCastHandlerService`), from a
+  graveyard, and by a "cast it if able" hand cast (`CastCardWithoutPayingManaCostIfAbleEffectHandler`) asks how to pay before
+  its target; Falling Timber cast free by those flows offers its sacrifice-a-land kicker and asks for its second target; Falling
+  Timber cast from the top of the library with Future Sight and from exile with a play permission is kicked by sacrificing a
+  land.
 
 **What the rules require.** CR 601.2b: as a spell is cast, its caster announces which additional and kicker costs they intend to
-pay, and that is before targets are chosen (CR 601.2c). The free-cast paths fall short in four ways:
-- N5: a free cast never offers a kicker with a non-mana cost (sacrifice, tap or discard). FC-4 made the mana kicker offered
-  whenever mana abilities could pay it (`ExileFreeCastSupport.offerKickerForFreeCast`, CR 601.2g).
-- O90: a free cast doesn't offer an "[A] or [B]" cost's graveyard-exile or forage alternative, so a free Soaring Stoneglider or
-  Feed the Cycle pays its mana alternative or is skipped.
-- O91: exile and library-top casts refuse tap, blight and graveyard-exile-or-mana spells (Disruption Protocol, Wild Unraveling,
-  Soaring Stoneglider) as "not supported from this zone". FC-3 made library top take an "[A] or [B]" cost of sacrifice, mana,
-  life and discard alternatives.
-- O86: the free-cast additional-cost chooser ("Choose how to pay the additional cost.") is asked after the targets. It changes
-  play for no card today.
+pay, before targets are chosen (CR 601.2c); CR 702.33a: kicker follows 601.2b and 601.2f–h. What's left:
+- The free casts of `MayCastHandlerService` (revealed card, library-top card, graveyard cast and play),
+  `CastCardWithoutPayingManaCostIfAbleEffectHandler`, `SplitCardCastSupport` and the copy casts
+  (`CopyImprintedCardAndMayCastCopyHandler`, `ParadigmCastSupport`) don't call
+  `FreeCastCostAnnouncementSupport.asksBeforeTargets`: they ask the "[A] or [B]" way after their targets
+  (`ExileFreeCastQueueSupport.askHowToPay`) and offer no kicker.
+- The free-cast queue still skips a modal spell with an additional cost other than escalate.
+- A paid cast from exile or from the top of a library pays no kicker: the dispatch doesn't forward `kicked`, and neither cast
+  path pays one.
 
-**Why it's large.** The free-cast flow needs pickers it doesn't have (a graveyard-exile picker, a Food picker, the non-mana kicker
-pickers) on the prepared entry, and the exile and library-top casts need request fields for them. Moving the chooser before the
-targets means carrying the chosen alternative through every free-cast target prompt (`ExileCastSpellTarget`,
-`LibraryCastSpellTarget`, `GraveyardCastSpellTarget`) to `beginSacrificeCostIfNeeded`. The AI has to answer each new prompt.
+**Why it's large.** Each remaining flow needs its own `PausedCast` resume in `FreeCastCostAnnouncementSupport.resume` and must
+read `announcedEffects` where it builds its spell effects; the paid kicker needs the hand cast's kicker validation and payment in
+both non-hand cast paths. The AI answers the questions already (may question, first option, cheapest graveyard cards).
 
 **Prompt to start it:**
 
 ```
-Do missing-features-to-do.md entry 83: let free casts and exile / library-top casts pay every non-mana additional and kicker
-cost, chosen as the spell is announced. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then ExileFreeCastQueueSupport,
-ExileFreeCastSupport.offerKickerForFreeCast, the free-cast target prompts (ExileCastSpellTarget, LibraryCastSpellTarget,
-GraveyardCastSpellTarget) and beginSacrificeCostIfNeeded, and the FC-3 / FC-4 Outcomes in rules-fixes.md (git show
-75990c830da:rules-fixes.md). Verify CR 601.2b, 601.2c and 601.2g with get_rule and the cards' Oracle text with get_card. Propose
-the pickers and request fields and show me before changing the protocol. Start with failing tests for the cards the entry
-names. Run only the touched test classes by FQCN. Don't commit.
+Do missing-features-to-do.md entry 83: make the remaining free-cast flows announce their kicker and "[A] or [B]" way before
+their targets, and let paid exile and library-top casts pay a kicker. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
+FreeCastCostAnnouncementSupport (asksBeforeTargets, announcedEffects, resume), how ExileFreeCastQueueSupport.castNextFromQueue,
+ExileFreeCastSupport.castSelectedFace and LibraryChoiceHandlerService.castCardWithoutPaying use it, and the flows the entry
+names. Verify CR 601.2b, 601.2c and 702.33a with get_rule and the cards' Oracle text with get_card. Start with failing tests for
+the cards the entry names. Run only the touched test classes by FQCN. Don't commit.
 ```
+
+---
 
 ## 84. A graveyard cast request can't name which cast permission to use
 
@@ -899,6 +902,10 @@ zone the spell is cast from and whatever alternative cost is paid. Hand casts no
 - `TargetingChoiceService.choosePayAlternateCost` sends most alternative-cost casts straight away, without
   `continuePlayCard`, where the chooser is asked. The server refuses such a cast of a card whose cost has no mana or life
   alternative, and pays the default alternative for the rest.
+- Casts from exile and from the top of a library: their card views now carry `additionalCostAlternatives`
+  (`GameViewProjectionFactory.withAdditionalCostAlternatives`) and the server reads the hand cast's cost fields for them
+  (`CastCostChoices`), but `TargetingChoiceService.castingCard` returns only hand, opponent-hand and command-zone cards, so
+  the client never offers the chooser for them and a human pays the mana alternative.
 
 **Why it's large.** Not large: give the acting player's command-zone views the same field, and route the alternative-cost
 sends through the chooser before they are sent.
@@ -907,7 +914,7 @@ sends through the chooser before they are sent.
 
 ```
 Do missing-features-to-do.md entry 112: ask the "[A] or [B]" additional cost chooser for commander casts from the command
-zone and for casts paying an alternative cost. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
+zone, for casts from exile and from the top of a library, and for casts paying an alternative cost. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
 GameViewProjectionFactory.commanderView, AdditionalSpellCostService.castCostAlternatives and validateDiscardCost, and
 TargetingChoiceService (continuePlayCard, beginCostAlternativeChoice, choosePayAlternateCost). Verify CR 601.2b and 601.2f
 with get_rule. Add engine and frontend tests. Run only touched test classes by FQCN. Don't commit.

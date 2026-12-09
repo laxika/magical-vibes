@@ -80,6 +80,10 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         if (maxCount <= 0) {
             return List.of();
         }
+        if (ctx.gameData().graveyardTargetOperation.freeCastGraveyardExile != null) {
+            // Cards exiled to pay a free cast's additional cost: the least valuable go.
+            return validIds.stream().sorted(byManaValue(interaction, ctx.gameData())).limit(maxCount).toList();
+        }
         BattlefieldAndGraveyardCardChoosingEffect mixedZoneTargets = mixedZoneTargets(ctx.gameData());
         if (mixedZoneTargets != null) {
             return applyMaximumTotalManaValue(

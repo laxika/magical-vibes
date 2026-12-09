@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastingCost;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
@@ -11949,7 +11950,7 @@ public class SpellCastingService {
                                   List<UUID> convokeCreatureIds, List<UUID> waterbendPermanentIds,
                                   boolean waterbendPaid) {
         playCardFromExile(gameData, player, exileCardId, xValue, targetId, exileCounterCostPermanentIds,
-                convokeCreatureIds, waterbendPermanentIds, waterbendPaid, null);
+                convokeCreatureIds, waterbendPermanentIds, waterbendPaid, CastCostChoices.NONE);
     }
 
     /**
@@ -11960,9 +11961,21 @@ public class SpellCastingService {
                                   UUID targetId, List<UUID> exileCounterCostPermanentIds,
                                   List<UUID> convokeCreatureIds, List<UUID> waterbendPermanentIds,
                                   boolean waterbendPaid, Integer discardHandCardIndex) {
+        playCardFromExile(gameData, player, exileCardId, xValue, targetId, exileCounterCostPermanentIds,
+                convokeCreatureIds, waterbendPermanentIds, waterbendPaid, CastCostChoices.discarding(discardHandCardIndex));
+    }
+
+    /**
+     * Casts a card from exile; {@code costChoices} names the objects that pay its additional costs and so which
+     * alternative of an "[A] or [B]" additional cost it pays (CR 601.2b).
+     */
+    public void playCardFromExile(GameData gameData, Player player, UUID exileCardId, Integer xValue,
+                                  UUID targetId, List<UUID> exileCounterCostPermanentIds,
+                                  List<UUID> convokeCreatureIds, List<UUID> waterbendPermanentIds,
+                                  boolean waterbendPaid, CastCostChoices costChoices) {
         playCardFromExileInternal(gameData, player, exileCardId, xValue, targetId,
                 exileCounterCostPermanentIds, convokeCreatureIds, waterbendPermanentIds, waterbendPaid,
-                List.of(), false, true, false, false, false, null, false, List.of(), discardHandCardIndex);
+                List.of(), false, true, false, false, false, null, false, List.of(), costChoices);
     }
 
     /** Casts a card from exile with every chosen target of a multi-target spell (CR 601.2c). */
@@ -12054,12 +12067,12 @@ public class SpellCastingService {
         playCardFromExileInternal(gameData, player, exileCardId, xValue, targetId,
                 exileCounterCostPermanentIds, convokeCreatureIds, waterbendPermanentIds, waterbendPaid,
                 targetIds, resolutionCast, autoPass, copy, putOnBottomOfOwnersLibraryInsteadOfGraveyard,
-                flashforwardCast, sourceZoneOverride, fromBattlefield, List.of(), null);
+                flashforwardCast, sourceZoneOverride, fromBattlefield, List.of(), CastCostChoices.NONE);
     }
 
     /**
-     * @param discardHandCardIndex the hand card discarded for a "discard a card or [B]" additional cost (CR 601.2b);
-     *                             null announces another alternative
+     * @param costChoices the objects the cast names to pay its additional costs, which announce the alternative of an
+     *                    "[A] or [B]" additional cost it pays (CR 601.2b)
      */
     private void playCardFromExileInternal(GameData gameData, Player player, UUID exileCardId, Integer xValue,
                                            UUID targetId, List<UUID> exileCounterCostPermanentIds,
@@ -12070,18 +12083,18 @@ public class SpellCastingService {
                                            boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
                                            boolean flashforwardCast,
                                            Zone sourceZoneOverride, boolean fromBattlefield, List<CounterType> chosenCounterTypes,
-                                           Integer discardHandCardIndex) {
+                                           CastCostChoices costChoices) {
         try {
             playCardFromExileInternalOnce(gameData, player, exileCardId, xValue, targetId,
                     exileCounterCostPermanentIds, convokeCreatureIds, waterbendPermanentIds, waterbendPaid, targetIds,
                     resolutionCast, autoPass, copy, putOnBottomOfOwnersLibraryInsteadOfGraveyard, flashforwardCast,
-                    sourceZoneOverride, fromBattlefield, chosenCounterTypes, discardHandCardIndex);
+                    sourceZoneOverride, fromBattlefield, chosenCounterTypes, costChoices);
         } catch (CastStoppedForCostSacrificeAnswers stopped) {
             gameData.pendingDeathReplacementChoiceReplay = new GameData.ExileCastReplay(player, exileCardId, xValue,
                     targetId, immutableCopy(exileCounterCostPermanentIds), immutableCopy(convokeCreatureIds),
                     immutableCopy(waterbendPermanentIds), waterbendPaid, immutableCopy(targetIds), autoPass, copy,
                     putOnBottomOfOwnersLibraryInsteadOfGraveyard, flashforwardCast, sourceZoneOverride,
-                    fromBattlefield, immutableCopy(chosenCounterTypes), discardHandCardIndex);
+                    fromBattlefield, immutableCopy(chosenCounterTypes), costChoices);
             mutationCoordinator.invalidateAllPlayerViews(gameData);
         }
     }
@@ -12096,7 +12109,7 @@ public class SpellCastingService {
                 replay.waterbendPermanentIds(), replay.waterbendPaid(), replay.targetIds(), false, replay.autoPass(),
                 replay.copy(), replay.putOnBottomOfOwnersLibraryInsteadOfGraveyard(), replay.flashforwardCast(),
                 replay.sourceZoneOverride(), replay.fromBattlefield(), replay.chosenCounterTypes(),
-                replay.discardHandCardIndex());
+                replay.costChoices());
     }
 
     private void playCardFromExileInternalOnce(GameData gameData, Player player, UUID exileCardId, Integer xValue,
@@ -12109,8 +12122,9 @@ public class SpellCastingService {
                                                boolean flashforwardCast,
                                                Zone sourceZoneOverride, boolean fromBattlefield,
                                                List<CounterType> chosenCounterTypes,
-                                               Integer discardHandCardIndex) {
+                                               CastCostChoices costChoices) {
         CastStartState castStart = CastStartState.of(gameData, player.getId());
+        if (costChoices == null) costChoices = CastCostChoices.NONE;
         int effectiveXValue = xValue != null ? xValue : 0;
         if (exileCounterCostPermanentIds == null) exileCounterCostPermanentIds = List.of();
         if (convokeCreatureIds == null) convokeCreatureIds = List.of();
@@ -12274,24 +12288,25 @@ public class SpellCastingService {
         boolean playWithoutPaying = !flashforwardCast && !waterbendCast
                 && !sourceManaValueLifeAlternative
                 && (gameData.exilePlayWithoutPayingManaCost(exileCardId) || sourceFreeCast);
-        // A sole "[A] or [B]" cost with a mana alternative: the caster announces the alternative (CR 601.2b), a
-        // sacrifice through the cast's permanent ids, else the mana alternative, paid with the total cost (CR 601.2f).
+        // A sole "[A] or [B]" cost with a mana alternative: the caster announces the alternative (CR 601.2b) through
+        // the objects the cast names (a sacrificed permanent may also come as the cast's one permanent id), else the
+        // mana alternative is paid, with the total cost (CR 601.2f).
         AnyOfCost exileAnyOfCost = additionalCosts.anyOfCost() != null
                 && card.getCastingCosts().stream()
                 .allMatch(effect -> effect instanceof AnyOfCost || effect instanceof ChooseXValueCost)
                 && additionalCosts.anyOfCost().alternatives().stream().anyMatch(PayManaCost.class::isInstance)
                 && additionalCosts.anyOfCost().alternatives().stream()
-                .allMatch(alternative -> alternative instanceof PayManaCost
-                        || alternative instanceof DiscardCardTypeCost
-                        || alternative instanceof SacrificePermanentCost)
+                .allMatch(SpellCastingService::isAnnouncedCastAlternative)
                 ? additionalCosts.anyOfCost() : null;
         if (exileAnyOfCost != null && !waterbendCast && waterbendPermanentIds.size() > 1) {
             throw new IllegalStateException("Choose only one permanent to sacrifice to cast " + card.getName());
         }
-        AdditionalSpellCostService.CostSelection exileCostSelection = new AdditionalSpellCostService.CostSelection(
-                exileAnyOfCost != null && !waterbendCast && waterbendPermanentIds.size() == 1
-                        ? waterbendPermanentIds.getFirst() : null, null,
-                exileAnyOfCost != null ? discardHandCardIndex : null, -1);
+        AdditionalSpellCostService.CostSelection exileCostSelection = exileAnyOfCost == null
+                ? new AdditionalSpellCostService.CostSelection(null, null, null, -1)
+                : AdditionalSpellCostService.CostSelection.of(costChoices,
+                costChoices.sacrificePermanentId() != null ? costChoices.sacrificePermanentId()
+                        : !waterbendCast && waterbendPermanentIds.size() == 1 ? waterbendPermanentIds.getFirst()
+                        : null);
         CostEffect exileChosenAlternative = exileAnyOfCost == null ? null
                 : additionalSpellCostService.chosenAlternative(exileAnyOfCost, exileCostSelection, card);
         PayManaCost exileManaAlternative = exileChosenAlternative instanceof PayManaCost mana ? mana : null;
@@ -12528,6 +12543,7 @@ public class SpellCastingService {
                 : gameData.baseManaCostOf(card) != null ? new ManaCost(gameData.baseManaCostOf(card)) : null;
         askCastCostSacrificesFirst(gameData, player, resolutionCast, castStart,
                 exilePaysOtherAlternative && exileCostSelection.sacrificePermanentId() != null
+                        && sacrificesItsNamedPermanent(exileChosenAlternative)
                         ? Set.of(exileCostSelection.sacrificePermanentId()) : Set.of(),
                 (paysExileManaValueLife && gameData.manaValueOf(card) > 0 ? 1 : 0)
                         + (exileManaCost != null && phyrexianLifePayment(gameData, playerId, exileManaCost, null,
@@ -13318,7 +13334,7 @@ public class SpellCastingService {
                                        List<UUID> additionalCostSacrificePermanentIds, boolean castFaceDown,
                                        boolean castAsAdventure, UUID requestedLibraryOwnerId) {
         playCardFromLibraryTop(gameData, player, xValue, targetId, counterCostPermanentIds,
-                additionalCostSacrificePermanentIds, castFaceDown, castAsAdventure, requestedLibraryOwnerId, null);
+                additionalCostSacrificePermanentIds, castFaceDown, castAsAdventure, requestedLibraryOwnerId, CastCostChoices.NONE);
     }
 
     /**
@@ -13333,14 +13349,29 @@ public class SpellCastingService {
                                        Integer discardHandCardIndex) {
         playCardFromLibraryTop(gameData, player, xValue, targetId, counterCostPermanentIds,
                 additionalCostSacrificePermanentIds, castFaceDown, castAsAdventure, requestedLibraryOwnerId,
-                discardHandCardIndex, List.of());
+                CastCostChoices.discarding(discardHandCardIndex));
+    }
+
+    /**
+     * As {@link #playCardFromLibraryTop(GameData, Player, Integer, UUID, List, List, boolean, boolean, UUID)}, with
+     * {@code costChoices} the objects that pay its additional costs, which announce the alternative of an "[A] or [B]"
+     * additional cost it pays (CR 601.2b).
+     */
+    public void playCardFromLibraryTop(GameData gameData, Player player, Integer xValue, UUID targetId,
+                                       List<UUID> counterCostPermanentIds,
+                                       List<UUID> additionalCostSacrificePermanentIds, boolean castFaceDown,
+                                       boolean castAsAdventure, UUID requestedLibraryOwnerId,
+                                       CastCostChoices costChoices) {
+        playCardFromLibraryTop(gameData, player, xValue, targetId, counterCostPermanentIds,
+                additionalCostSacrificePermanentIds, castFaceDown, castAsAdventure, requestedLibraryOwnerId,
+                costChoices, List.of());
     }
 
     private void playCardFromLibraryTop(GameData gameData, Player player, Integer xValue, UUID targetId,
                                         List<UUID> counterCostPermanentIds,
                                         List<UUID> additionalCostSacrificePermanentIds, boolean castFaceDown,
                                         boolean castAsAdventure, UUID requestedLibraryOwnerId,
-                                        Integer discardHandCardIndex, List<CounterType> chosenCounterTypes) {
+                                        CastCostChoices costChoices, List<CounterType> chosenCounterTypes) {
         UUID libraryOwnerId = castingPermissionService.resolveLibraryTopOwner(
                 gameData, player.getId(), requestedLibraryOwnerId);
         List<Card> library = libraryOwnerId == null ? null : gameData.playerDecks.get(libraryOwnerId);
@@ -13348,11 +13379,11 @@ public class SpellCastingService {
         GameData.LibraryTopCastReplay request = new GameData.LibraryTopCastReplay(player, xValue,
                 targetId, immutableCopy(counterCostPermanentIds),
                 immutableCopy(additionalCostSacrificePermanentIds), castFaceDown, castAsAdventure, topCardId,
-                libraryOwnerId, discardHandCardIndex, chosenCounterTypes);
+                libraryOwnerId, costChoices, chosenCounterTypes);
         try {
             playCardFromLibraryTopOnce(gameData, player, xValue, targetId, counterCostPermanentIds,
                     additionalCostSacrificePermanentIds, castFaceDown, castAsAdventure, libraryOwnerId,
-                    discardHandCardIndex, request);
+                    request.costChoices(), request);
         } catch (CastStoppedForCostSacrificeAnswers stopped) {
             gameData.pendingDeathReplacementChoiceReplay = request;
             mutationCoordinator.invalidateAllPlayerViews(gameData);
@@ -13389,8 +13420,24 @@ public class SpellCastingService {
         }
         playCardFromLibraryTop(gameData, replay.player(), replay.xValue(), replay.targetId(),
                 replay.counterCostPermanentIds(), replay.additionalCostSacrificePermanentIds(),
-                replay.castFaceDown(), replay.castAsAdventure(), libraryOwnerId, replay.discardHandCardIndex(),
+                replay.castFaceDown(), replay.castAsAdventure(), libraryOwnerId, replay.costChoices(),
                 chosenCounterTypes);
+    }
+
+    /**
+     * Whether a cast from exile or from the top of a library can announce and pay {@code alternative} of an
+     * "[A] or [B]" additional cost through the objects its request names ({@link CastCostChoices}, CR 601.2b).
+     */
+    private static boolean isAnnouncedCastAlternative(CostEffect alternative) {
+        return alternative instanceof PayManaCost || alternative instanceof DiscardCardTypeCost
+                || alternative instanceof SacrificePermanentCost || alternative instanceof TapMultiplePermanentsCost
+                || alternative instanceof PutCounterOnControlledCreatureCost
+                || alternative instanceof ExileCardsFromGraveyardCost || alternative instanceof ForageCost;
+    }
+
+    /** Whether paying {@code alternative} with the one permanent the cast names sacrifices that permanent. */
+    private static boolean sacrificesItsNamedPermanent(CostEffect alternative) {
+        return alternative instanceof SacrificePermanentCost || alternative instanceof ForageCost;
     }
 
     /** Whether {@code effect} is "forage or pay {m}", the "[A] or [B]" cost a graveyard cast pays. */
@@ -13402,20 +13449,22 @@ public class SpellCastingService {
 
     /**
      * Whether {@code effect} is an "[A] or [B]" cost a library-top cast pays: each alternative sacrifices one
-     * permanent, pays mana, pays life or discards one card.
+     * permanent, pays mana, pays life, discards one card, or is one the cast announces through the objects it names
+     * ({@link #isAnnouncedCastAlternative}).
      */
-    private static boolean isLibraryTopAlternativeCost(CardEffect effect) {
+    public static boolean isLibraryTopAlternativeCost(CardEffect effect) {
         return effect instanceof AnyOfCost anyOf && anyOf.alternatives().stream().allMatch(alternative ->
-                alternative instanceof SacrificePermanentCost
-                        || alternative instanceof PayManaCost || alternative instanceof PayLifeCost
-                        || alternative instanceof DiscardCardTypeCost discard && discard.count() == 1);
+                alternative instanceof PayLifeCost
+                        || alternative instanceof DiscardCardTypeCost discard && discard.count() == 1
+                        || !(alternative instanceof DiscardCardTypeCost) && isAnnouncedCastAlternative(alternative));
     }
 
     private void playCardFromLibraryTopOnce(GameData gameData, Player player, Integer xValue, UUID targetId,
                                        List<UUID> counterCostPermanentIds,
                                        List<UUID> additionalCostSacrificePermanentIds, boolean castFaceDown,
-                                       boolean castAsAdventure, UUID libraryOwnerId, Integer discardHandCardIndex,
+                                       boolean castAsAdventure, UUID libraryOwnerId, CastCostChoices costChoices,
                                        GameData.LibraryTopCastReplay request) {
+        Integer discardHandCardIndex = costChoices.discardHandCardIndex();
         int effectiveXValue = xValue != null ? xValue : 0;
         if (gameData.status != GameStatus.RUNNING) {
             throw new IllegalStateException("Game is not running");
@@ -13638,8 +13687,9 @@ public class SpellCastingService {
         if (additionalCosts.chooseXValueCost() != null) {
             additionalSpellCostService.validateChooseXValueCost(card, additionalCosts.chooseXValueCost(), effectiveXValue);
         }
-        List<UUID> topLibrarySacrificeIds = additionalCostSacrificePermanentIds == null
-                ? List.of() : additionalCostSacrificePermanentIds;
+        List<UUID> topLibrarySacrificeIds = additionalCostSacrificePermanentIds != null
+                && !additionalCostSacrificePermanentIds.isEmpty() ? additionalCostSacrificePermanentIds
+                : costChoices.sacrificePermanentId() != null ? List.of(costChoices.sacrificePermanentId()) : List.of();
         List<CastingCost> topLibraryAdditionalCosts = new ArrayList<>(usesNormalTopLibraryPermission
                 ? castingPermissionService.findTopLibraryAdditionalCosts(gameData, playerId, card)
                 : List.of());
@@ -13649,13 +13699,14 @@ public class SpellCastingService {
         String additionalLibraryManaCost = "";
         PayLifeCost libraryTopLifeCost = null;
         DiscardCardTypeCost libraryTopDiscardCost = null;
+        AdditionalSpellCostService.CostSelection libraryTopOtherSelection = null;
+        UUID libraryTopForageFoodId = null;
         if (hasAlternativeCost) {
-            // The alternative the cast announces (CR 601.2b): a sacrifice when permanents are named, a discard when a
-            // hand card is, else the mana, else the life.
-            CostEffect chosen = additionalSpellCostService.chosenAlternative(additionalCosts.anyOfCost(),
-                    new AdditionalSpellCostService.CostSelection(
-                            topLibrarySacrificeIds.isEmpty() ? null : topLibrarySacrificeIds.getFirst(),
-                            null, discardHandCardIndex, null, 0, -1, null), card);
+            // The alternative the cast announces through the objects it names (CR 601.2b), else the mana, else the life.
+            AdditionalSpellCostService.CostSelection selection = AdditionalSpellCostService.CostSelection.of(
+                    costChoices, topLibrarySacrificeIds.isEmpty() ? null : topLibrarySacrificeIds.getFirst());
+            CostEffect chosen = additionalSpellCostService.chosenAlternative(additionalCosts.anyOfCost(), selection,
+                    card);
             switch (chosen) {
                 case PayManaCost mana -> additionalLibraryManaCost = mana.manaCost();
                 case PayLifeCost life -> {
@@ -13667,8 +13718,15 @@ public class SpellCastingService {
                             gameData, player, card, discard, discardHandCardIndex, -1);
                     libraryTopDiscardCost = discard;
                 }
-                default -> topLibraryAdditionalCosts.add(
-                        new SacrificePermanentsCost(1, chosen.consumedPermanentFilter()));
+                case SacrificePermanentCost sacrifice -> topLibraryAdditionalCosts.add(
+                        new SacrificePermanentsCost(1, sacrifice.consumedPermanentFilter()));
+                default -> {
+                    // A tap, blight, graveyard exile or forage is validated and paid like the same cost cast from hand.
+                    additionalSpellCostService.validateAll(gameData, player, card, additionalCosts, selection);
+                    libraryTopOtherSelection = selection;
+                    libraryTopForageFoodId = chosen instanceof ForageCost ? selection.sacrificePermanentId() : null;
+                    topLibrarySacrificeIds = List.of();
+                }
             }
         }
         castingCostService.validateTopLibraryAdditionalCosts(
@@ -13687,7 +13745,7 @@ public class SpellCastingService {
                         request.xValue(), request.targetId(), request.counterCostPermanentIds(),
                         request.additionalCostSacrificePermanentIds(), request.castFaceDown(),
                         request.castAsAdventure(), request.castCardId(), request.libraryOwnerId(),
-                        request.discardHandCardIndex(), step.chosen());
+                        request.costChoices(), step.chosen());
                 interactionHandlerRegistry.begin(gameData, new com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice(
                         playerId, null, null,
                         new com.github.laxika.magicalvibes.model.ChoiceContext.LibraryTopCastCounterTypeChoice(next),
@@ -13698,6 +13756,9 @@ public class SpellCastingService {
         }
         Set<UUID> topLibrarySacrificedIds = new java.util.LinkedHashSet<>();
         addCastingCostSacrificeIds(topLibrarySacrificedIds, topLibraryAdditionalCosts, topLibrarySacrificeIds);
+        if (libraryTopForageFoodId != null) {
+            topLibrarySacrificedIds.add(libraryTopForageFoodId);
+        }
         int topLibraryLifePayments = (useManaValueLifeAlternative && gameData.manaValueOf(card) > 0 ? 1 : 0)
                 + (libraryTopLifeCost != null && libraryTopLifeCost.fixedAmount() > 0 ? 1 : 0)
                 + (!freeTopPlay && !useManaValueLifeAlternative && !castFaceDown && gameData.baseManaCostOf(card) != null
@@ -13741,6 +13802,9 @@ public class SpellCastingService {
         if (libraryTopDiscardCost != null) {
             payDiscardCost(gameData, player, card, libraryTopDiscardCost, discardHandCardIndex, -1);
         }
+        if (libraryTopOtherSelection != null) {
+            payAdditionalCosts(gameData, player, card, additionalCosts, libraryTopOtherSelection, effectiveXValue);
+        }
         int stackBeforeCounterCost = gameData.stack.size();
         payExileCounterCost(gameData, player, card, additionalCounterCost, counterCostPermanentIds, counterKinds);
         deferSpellCastCostTriggers(gameData, stackBeforeCounterCost);
@@ -13769,10 +13833,13 @@ public class SpellCastingService {
         if (castAsAdventure) {
             card.freeze();
         }
-        StackEntry stackEntry = new StackEntry(
-                entryType, castFaceDown || castAsAdventure ? physicalCard : card, playerId, card.getName(),
-                effectsToResolve, effectiveXValue, targetId, null
-        );
+        // A target spell is an object that is not on the battlefield (CR 115.2): the entry records the stack as its zone.
+        StackEntry stackEntry = EffectResolution.needsSpellTarget(effectsToResolve) && targetId != null
+                ? new StackEntry(entryType, castFaceDown || castAsAdventure ? physicalCard : card, playerId,
+                card.getName(), effectsToResolve, effectiveXValue, targetId, null, Map.of(), Zone.STACK, List.of(),
+                List.of())
+                : new StackEntry(entryType, castFaceDown || castAsAdventure ? physicalCard : card, playerId,
+                card.getName(), effectsToResolve, effectiveXValue, targetId, null);
         stackEntry.setSourceZone(Zone.LIBRARY);
         stackEntry.setCastWithAdventure(castAsAdventure);
         stackEntry.getGrantedKeywordsOnEntry().addAll(permissionGrantedKeywords);

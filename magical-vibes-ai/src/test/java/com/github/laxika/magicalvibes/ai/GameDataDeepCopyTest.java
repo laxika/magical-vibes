@@ -248,6 +248,32 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps what free casts announced, the costs they still pay and their graveyard exile, independently")
+    void deepCopyKeepsFreeCastAnnouncementsIndependent() {
+        UUID cardId = UUID.randomUUID();
+        gd.freeCastAnnouncedCostWays.put(cardId, "Forage: sacrifice a Food");
+        gd.freeCastCostsLeftToPay.put(cardId,
+                List.of(new com.github.laxika.magicalvibes.model.effect.PayLifeCost(2)));
+        StackEntry paying = new StackEntry(
+                StackEntryType.CREATURE_SPELL, new GrizzlyBears(), player1.getId(), "Paying spell", List.of());
+        gd.graveyardTargetOperation.freeCastGraveyardExile =
+                new com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.FreeCastGraveyardExileContext(
+                        paying, 2, true);
+
+        GameData copy = gd.simulationCopy();
+        assertThat(copy.freeCastAnnouncedCostWays).containsEntry(cardId, "Forage: sacrifice a Food");
+        assertThat(copy.freeCastCostsLeftToPay.get(cardId)).hasSize(1);
+        assertThat(copy.graveyardTargetOperation.freeCastGraveyardExile.count()).isEqualTo(2);
+        assertThat(copy.graveyardTargetOperation.freeCastGraveyardExile.forage()).isTrue();
+        assertThat(copy.graveyardTargetOperation.freeCastGraveyardExile.entry()).isNotSameAs(paying);
+        copy.freeCastAnnouncedCostWays.remove(cardId);
+        copy.freeCastCostsLeftToPay.remove(cardId);
+
+        assertThat(gd.freeCastAnnouncedCostWays).containsKey(cardId);
+        assertThat(gd.freeCastCostsLeftToPay).containsKey(cardId);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps the damage shields in force and reduces them independently")
     void deepCopyKeepsShieldsInForce() {
         UUID playerId = UUID.randomUUID();

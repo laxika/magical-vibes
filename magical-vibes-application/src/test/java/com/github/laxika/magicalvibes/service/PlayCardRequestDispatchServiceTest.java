@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -203,7 +204,23 @@ class PlayCardRequestDispatchServiceTest {
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromLibraryTop(eq(gameData), eq(player), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(false), eq(false), isNull(), eq(1));
+                eq(List.of()), eq(List.of()), eq(false), eq(false), isNull(), eq(CastCostChoices.discarding(1)));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("Cast from library top naming tapped permanents and graveyard cards routes with them as cost choices")
+    void fromLibraryTopWithCostObjectsRoutesWithTheCostChoices() {
+        UUID tapped = UUID.randomUUID();
+        UUID blighted = UUID.randomUUID();
+        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null,
+                blighted, null, null, List.of(tapped), null, List.of(0, 2), null, true, null, null, null, null, null);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCardFromLibraryTop(eq(gameData), eq(player), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), eq(false), eq(false), isNull(),
+                eq(new CastCostChoices(blighted, List.of(tapped), List.of(0, 2), null, false)));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -249,7 +266,22 @@ class PlayCardRequestDispatchServiceTest {
         dispatchService.dispatch(gameData, player, request);
 
         verify(gameService).playCardFromExile(eq(gameData), eq(player), eq(exileCardId), isNull(), isNull(),
-                eq(List.of()), eq(List.of()), eq(List.of()), eq(false), eq(2));
+                eq(List.of()), eq(List.of()), eq(List.of()), eq(false), eq(CastCostChoices.discarding(2)));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("Cast from exile naming exiled graveyard cards routes to playCardFromExile with them as cost choices")
+    void fromExileWithGraveyardExileRoutesWithTheCostChoices() {
+        UUID exileCardId = UUID.randomUUID();
+        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null,
+                null, null, exileCardId, null, null, List.of(1, 3), null, null, null, null, null, null, null);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCardFromExile(eq(gameData), eq(player), eq(exileCardId), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), eq(List.of()), eq(false),
+                eq(new CastCostChoices(null, List.of(), List.of(1, 3), null, false)));
         verifyNoMoreInteractions(gameService);
     }
 

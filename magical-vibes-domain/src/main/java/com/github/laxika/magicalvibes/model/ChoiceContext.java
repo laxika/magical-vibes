@@ -93,6 +93,15 @@ public sealed interface ChoiceContext {
     record ActivatedAbilityForageCostChoice(UUID playerId, PendingAbilityActivation activation)
             implements ChoiceContext {}
 
+    /**
+     * Announces how a spell cast without paying its mana cost pays its "[A] or [B]" additional cost, before its targets
+     * are chosen (CR 601.2b, 601.2c): {@code card} is the face cast from {@code zone}, the answer is kept by
+     * {@code cardId} and the cast goes on as {@code resume} says.
+     */
+    record FreeCastCostWayChoice(UUID playerId, UUID cardId, Card card, Zone zone,
+                                 com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect.PausedCast resume)
+            implements ChoiceContext {}
+
     /** Chooses whether to discard or pay mana for a prepared spell cast without its mana cost. */
     record FreeCastAdditionalCostChoice(StackEntry entry) implements ChoiceContext {
         public FreeCastAdditionalCostChoice {

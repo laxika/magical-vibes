@@ -95,6 +95,9 @@ public class GraveyardChoiceHandlerService {
     private com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService resolutionCostPaymentService;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport preEntryChoiceSupport;
     private final PredicateEvaluationService predicateEvaluationService;
     private final BattlefieldEntryService battlefieldEntryService;
@@ -749,6 +752,13 @@ public class GraveyardChoiceHandlerService {
 
         if (gameData.graveyardTargetOperation.replacementGraveyardExile != null) {
             handleReplacementGraveyardExile(gameData, cardIds);
+            return;
+        }
+
+        if (gameData.graveyardTargetOperation.freeCastGraveyardExile != null) {
+            // Graveyard cards exiled to pay a free cast's additional cost (CR 601.2h); the cast goes on.
+            exileFreeCastQueueSupport.completeGraveyardExileCost(gameData, cardIds,
+                    gameData.graveyardTargetOperation.freeCastGraveyardExile);
             return;
         }
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -2058,7 +2059,7 @@ public class GameService {
                                   List<UUID> convokeCreatureIds, List<UUID> waterbendPermanentIds,
                                   boolean waterbendPaid) {
         playCardFromExile(gameData, player, exileCardId, xValue, targetId, exileCounterCostPermanentIds,
-                convokeCreatureIds, waterbendPermanentIds, waterbendPaid, null);
+                convokeCreatureIds, waterbendPermanentIds, waterbendPaid, CastCostChoices.NONE);
     }
 
     /**
@@ -2069,11 +2070,23 @@ public class GameService {
                                   UUID targetId, List<UUID> exileCounterCostPermanentIds,
                                   List<UUID> convokeCreatureIds, List<UUID> waterbendPermanentIds,
                                   boolean waterbendPaid, Integer discardHandCardIndex) {
+        playCardFromExile(gameData, player, exileCardId, xValue, targetId, exileCounterCostPermanentIds,
+                convokeCreatureIds, waterbendPermanentIds, waterbendPaid, CastCostChoices.discarding(discardHandCardIndex));
+    }
+
+    /**
+     * Casts a card from exile, with {@code costChoices} the objects that pay its additional costs and so announce the
+     * alternative of an "[A] or [B]" additional cost it pays (CR 601.2b).
+     */
+    public void playCardFromExile(GameData gameData, Player player, UUID exileCardId, Integer xValue,
+                                  UUID targetId, List<UUID> exileCounterCostPermanentIds,
+                                  List<UUID> convokeCreatureIds, List<UUID> waterbendPermanentIds,
+                                  boolean waterbendPaid, CastCostChoices costChoices) {
         Player actionPlayer = player;
         if (runAsActionIfNeeded(gameData,
                 () -> playCardFromExile(gameData, actionPlayer, exileCardId, xValue, targetId,
                         exileCounterCostPermanentIds, convokeCreatureIds, waterbendPermanentIds,
-                        waterbendPaid, discardHandCardIndex))) return;
+                        waterbendPaid, costChoices))) return;
         synchronized (gameData) {
             requireNotControlledByAnotherPlayer(gameData, player);
             player = resolveActingPlayer(gameData, player);
@@ -2082,7 +2095,7 @@ public class GameService {
                     exileCounterCostPermanentIds != null ? exileCounterCostPermanentIds : List.of(),
                     convokeCreatureIds != null ? convokeCreatureIds : List.of(),
                     waterbendPermanentIds != null ? waterbendPermanentIds : List.of(), waterbendPaid,
-                    discardHandCardIndex);
+                    costChoices != null ? costChoices : CastCostChoices.NONE);
         }
     }
 
@@ -2146,7 +2159,7 @@ public class GameService {
                                        List<UUID> additionalCostSacrificePermanentIds, boolean castFaceDown,
                                        boolean castAsAdventure, UUID libraryOwnerId) {
         playCardFromLibraryTop(gameData, player, xValue, targetId, counterCostPermanentIds,
-                additionalCostSacrificePermanentIds, castFaceDown, castAsAdventure, libraryOwnerId, null);
+                additionalCostSacrificePermanentIds, castFaceDown, castAsAdventure, libraryOwnerId, CastCostChoices.NONE);
     }
 
     /**
@@ -2157,11 +2170,24 @@ public class GameService {
                                        List<UUID> counterCostPermanentIds,
                                        List<UUID> additionalCostSacrificePermanentIds, boolean castFaceDown,
                                        boolean castAsAdventure, UUID libraryOwnerId, Integer discardHandCardIndex) {
+        playCardFromLibraryTop(gameData, player, xValue, targetId, counterCostPermanentIds,
+                additionalCostSacrificePermanentIds, castFaceDown, castAsAdventure, libraryOwnerId,
+                CastCostChoices.discarding(discardHandCardIndex));
+    }
+
+    /**
+     * Casts the top card of a library, with {@code costChoices} the objects that pay its additional costs and so
+     * announce the alternative of an "[A] or [B]" additional cost it pays (CR 601.2b).
+     */
+    public void playCardFromLibraryTop(GameData gameData, Player player, Integer xValue, UUID targetId,
+                                       List<UUID> counterCostPermanentIds,
+                                       List<UUID> additionalCostSacrificePermanentIds, boolean castFaceDown,
+                                       boolean castAsAdventure, UUID libraryOwnerId, CastCostChoices costChoices) {
         Player actionPlayer = player;
         if (runAsActionIfNeeded(gameData,
                 () -> playCardFromLibraryTop(gameData, actionPlayer, xValue, targetId,
                         counterCostPermanentIds, additionalCostSacrificePermanentIds, castFaceDown,
-                        castAsAdventure, libraryOwnerId, discardHandCardIndex))) return;
+                        castAsAdventure, libraryOwnerId, costChoices))) return;
         synchronized (gameData) {
             requireNotControlledByAnotherPlayer(gameData, player);
             player = resolveActingPlayer(gameData, player);
@@ -2169,7 +2195,8 @@ public class GameService {
             spellCastingService.playCardFromLibraryTop(gameData, player, xValue, targetId,
                     counterCostPermanentIds != null ? counterCostPermanentIds : List.of(),
                     additionalCostSacrificePermanentIds != null ? additionalCostSacrificePermanentIds : List.of(),
-                    castFaceDown, castAsAdventure, libraryOwnerId, discardHandCardIndex);
+                    castFaceDown, castAsAdventure, libraryOwnerId,
+                    costChoices != null ? costChoices : CastCostChoices.NONE);
         }
     }
 

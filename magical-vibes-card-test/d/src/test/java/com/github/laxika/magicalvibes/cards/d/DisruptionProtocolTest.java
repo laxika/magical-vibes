@@ -1,13 +1,21 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GoblinElectromancer;
 import com.github.laxika.magicalvibes.cards.i.IronApprentice;
 import com.github.laxika.magicalvibes.cards.s.ScrabblingClaws;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
 import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -15,6 +23,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -212,6 +221,85 @@ class DisruptionProtocolTest extends BaseCardTest {
                             AdditionalCostAlternativeView::payable, AdditionalCostAlternativeView::count)
                     .containsExactly(tuple(Kind.TAP, true, 1), tuple(Kind.PAY_MANA, true, 0));
             assertThat(alternatives.getFirst().permanentIds()).containsExactly(untapped.getId());
+        }
+    }
+
+    @Nested
+    @DisplayName("Cast from exile or the top of a library")
+    @CardUsed({DisruptionProtocol.class, GrizzlyBears.class, ScrabblingClaws.class, BloodbraidElf.class,
+            FutureSight.class})
+    class CastOutsideTheHand {
+
+        @Test
+        @DisplayName("A cascade cast asks how to pay the additional cost before it chooses its target")
+        void cascadeCastAsksTheAdditionalCostBeforeTheTarget() {
+            Permanent artifact = harness.addToBattlefieldAndReturn(player1, new ScrabblingClaws());
+            cascadeInto(new DisruptionProtocol());
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+            harness.passBothPriorities();
+            harness.handleCardChosen(player1, 0);
+
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
+            assertThat(harness.optionLabels(player1)).containsExactly("Tap an untapped permanent", "Pay {1}");
+            harness.handleListChoice(player1, "Tap an untapped permanent");
+            harness.handlePermanentChosen(player1, spellOnStack("Bloodbraid Elf"));
+            harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
+
+            assertThat(artifact.isTapped()).isTrue();
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(1);
+            harness.passBothPriorities();
+            harness.assertInGraveyard(player1, "Bloodbraid Elf");
+        }
+
+        @Test
+        @DisplayName("Cast from exile with a play permission, taps an artifact instead of paying {1}")
+        void castFromExileTapsAnArtifact() {
+            GrizzlyBears bears = castTargetSpell();
+            Permanent artifact = harness.addToBattlefieldAndReturn(player2, new ScrabblingClaws());
+            DisruptionProtocol protocol = new DisruptionProtocol();
+            harness.setExile(player2, List.of(protocol));
+            gd.grantExilePlayPermission(protocol.getId(), player2.getId(), Duration.PERMANENT);
+            harness.addMana(player2, ManaColor.BLUE, 2);
+
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player2, new PlayCardRequest(0, null, bears.getId(),
+                    null, null, null, null, null, null, protocol.getId(), List.of(artifact.getId()), null, null,
+                    null, null, null, null, null, null, null));
+
+            assertThat(artifact.isTapped()).isTrue();
+            assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
+            harness.passBothPriorities();
+            harness.assertInGraveyard(player1, "Grizzly Bears");
+        }
+
+        @Test
+        @DisplayName("Cast from the top of the library, taps an artifact instead of paying {1}")
+        void castFromLibraryTopTapsAnArtifact() {
+            GrizzlyBears bears = castTargetSpell();
+            harness.addToBattlefield(player2, new FutureSight());
+            Permanent artifact = harness.addToBattlefieldAndReturn(player2, new ScrabblingClaws());
+            harness.setLibrary(player2, List.of(new DisruptionProtocol()));
+            harness.addMana(player2, ManaColor.BLUE, 2);
+
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player2, new PlayCardRequest(0, null, bears.getId(),
+                    null, null, null, null, null, null, null, List.of(artifact.getId()), null, null,
+                    null, true, null, null, null, null, null));
+
+            assertThat(artifact.isTapped()).isTrue();
+            assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
+            harness.passBothPriorities();
+            harness.assertInGraveyard(player1, "Grizzly Bears");
+        }
+
+        private void cascadeInto(DisruptionProtocol hit) {
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.setLibrary(player1, List.of(hit));
+            harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        }
+
+        private UUID spellOnStack(String name) {
+            return gd.stack.stream().filter(entry -> entry.getCard().getName().equals(name))
+                    .map(StackEntry::getTargetableId).findFirst().orElseThrow();
         }
     }
 }

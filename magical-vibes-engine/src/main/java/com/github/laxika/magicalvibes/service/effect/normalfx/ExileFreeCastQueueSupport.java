@@ -65,6 +65,9 @@ import org.springframework.stereotype.Component;
 public class ExileFreeCastQueueSupport {
 
     private final GameLogService gameLogService;
+    @org.springframework.beans.factory.annotation.Autowired
+    @Lazy
+    private FreeCastCostAnnouncementSupport freeCastCostAnnouncementSupport;
     private final PlayerInputService playerInputService;
     private final SpellEvents spellEvents;
     private final TargetTriggers targetTriggers;
@@ -316,6 +319,7 @@ public class ExileFreeCastQueueSupport {
         }
 
         if (asksForFace(gameData, playerId, gameData.pendingFreeCastQueue.getFirst())
+                || asksForAnnouncement(gameData, playerId, gameData.pendingFreeCastQueue.getFirst())
                 || asksForCostIncreaseMana(gameData, playerId, gameData.pendingFreeCastQueue.getFirst())) {
             return;
         }
@@ -404,72 +408,16 @@ public class ExileFreeCastQueueSupport {
 
         spendManaValueBudget(gameData, asAdventure
                 ? gameData.manaValueOf(card.getBackFaceCard()) : gameData.manaValueOf(cardToCast));
-        if (additionalCosts.any()) {
-            if (spellEffects.stream().filter(CostEffect.class::isInstance).count() == 1
-                    && additionalCosts.discardCost() != null
-                    && additionalSpellCostService.satisfiableWithoutManaCost(gameData, playerId, cardToCast)) {
-                castPreparedSpell(gameData, playerId, card, cardToCast, spellEffects, spellType, asCopy, 0);
+        // What it announced (CR 601.2b): the way it pays an "[A] or [B]" cost and, kicked, its kicker's other costs.
+        List<CardEffect> announcedEffects = freeCastCostAnnouncementSupport.announcedEffects(gameData, playerId,
+                cardToCast, cardId, spellEffects);
+        if (announcedEffects.stream().anyMatch(CostEffect.class::isInstance)) {
+            if (!preparedEffectsPayable(gameData, playerId, cardToCast, announcedEffects)) {
+                skipCardWithUnsupportedCost(gameData, playerId, card, asCopy);
                 return;
             }
-            if (spellEffects.stream().filter(CostEffect.class::isInstance).count() == 1
-                    && additionalCosts.anyOfCost() != null
-                    && !freeCastPayableAlternatives(gameData, playerId, cardToCast, additionalCosts.anyOfCost()).isEmpty()) {
-                castPreparedSpell(gameData, playerId, card, cardToCast, spellEffects, spellType, asCopy, 0);
-                return;
-            }
-            if (spellEffects.stream().filter(CostEffect.class::isInstance).count() == 1
-                    && additionalCosts.tapMultipleCost() != null
-                    && additionalSpellCostService.satisfiable(gameData, playerId, cardToCast)) {
-                castPreparedSpell(gameData, playerId, card, cardToCast, spellEffects, spellType, asCopy, 0);
-                return;
-            }
-            if (spellEffects.stream().filter(CostEffect.class::isInstance).count() == 1
-                    && additionalCosts.sacrificeAllCost() != null
-                    && additionalSpellCostService.satisfiable(gameData, playerId, cardToCast)) {
-                castPreparedSpell(gameData, playerId, card, cardToCast, spellEffects, spellType, asCopy, 0);
-                return;
-            }
-            if (spellEffects.stream().filter(CostEffect.class::isInstance).count() == 1
-                    && additionalCosts.sacrificePermanentCost() != null
-                    && !additionalCosts.sacrificePermanentCost().optional()
-                    && additionalSpellCostService.satisfiable(gameData, playerId, cardToCast)) {
-                castPreparedSpell(gameData, playerId, card, cardToCast, spellEffects, spellType, asCopy, 0);
-                return;
-            }
-            if (modal == null && additionalCosts.discardCost() != null
-                    && spellEffects.stream().filter(CostEffect.class::isInstance)
-                    .allMatch(DiscardCardTypeCost.class::isInstance)
-                    && !needsCastTarget(cardToCast, spellEffects)
-                    && additionalSpellCostService.satisfiable(gameData, playerId, cardToCast)) {
-                List<Integer> validIndices = additionalSpellCostService.validDiscardCostIndices(
-                        gameData, playerId, cardToCast);
-                spellEffects.removeIf(DiscardCardTypeCost.class::isInstance);
-                StackEntry pendingCast = new StackEntry(spellType, cardToCast, playerId,
-                        cardToCast.getName(), spellEffects, 0, (UUID) null, null);
-                pendingCast.setCopy(asCopy);
-                pendingCast.setCastCopy(asCopy);
-                if (!asCopy) {
-                    pendingCast.setSourceZone(Zone.EXILE);
-                    pendingCast.setOwnerIdOverride(exiledEntry.ownerId());
-                }
-                if (!payCostIncreasesOrSkip(gameData, playerId, card, cardToCast, asCopy)) {
-                    return;
-                }
-                playerInputService.beginDiscardChoice(gameData, playerId, validIndices,
-                        "Choose a card to discard to cast " + cardToCast.getName() + ".",
-                        additionalCosts.discardCost().count(),
-                        DiscardFollowUp.NONE.withPendingSpellCast(pendingCast));
-                return;
-            }
-            if (additionalCosts.discardCost() != null
-                    && spellEffects.stream().filter(CostEffect.class::isInstance)
-                    .allMatch(DiscardCardTypeCost.class::isInstance)
-                    && needsCastTarget(cardToCast, spellEffects)
-                    && additionalSpellCostService.satisfiable(gameData, playerId, cardToCast)) {
-                castPreparedSpell(gameData, playerId, card, cardToCast, spellEffects, spellType, asCopy, 0);
-                return;
-            }
-            skipCardWithUnsupportedCost(gameData, playerId, card, asCopy);
+            castPreparedSpell(gameData, playerId, card, cardToCast, announcedEffects, spellType, asCopy,
+                    additionalCosts.any() ? 0 : announcedXValue);
             return;
         }
 
@@ -712,6 +660,7 @@ public class ExileFreeCastQueueSupport {
                         : willGoToHand ? " has no valid targets and will be put into its owner's hand."
                         : asCopy ? " has no valid targets."
                         : " has no valid targets and stays exiled."));
+                forgetUncastAnnouncement(gameData, physicalCard.getId());
                 castNextFromQueue(gameData, playerId);
                 return;
             }
@@ -811,24 +760,160 @@ public class ExileFreeCastQueueSupport {
         castNextFromQueue(gameData, entry.getControllerId());
     }
 
-    /** Pauses a prepared free cast for a required creature sacrifice, after target selection. */
+    /**
+     * Pays a prepared free cast's additional costs once its targets are chosen (CR 601.2h), one after another, each
+     * asking for what pays it: the costs after the one being paid wait in {@link GameData#freeCastCostsLeftToPay} and
+     * are taken up again as it is paid ({@link #completeCastAfterDiscard}). A spell whose kicker was announced
+     * ({@link FreeCastCostAnnouncementSupport}) is kicked.
+     *
+     * @return whether the cast paused for a choice; otherwise every cost it could pay is paid
+     */
     public boolean beginSacrificeCostIfNeeded(GameData gameData, StackEntry entry) {
+        markAnnouncedKicker(gameData, entry);
         Integer escalateModes = gameData.freeCastEscalateModeCounts.remove(entry.getCard().getId());
         if (escalateModes != null) {
             return beginEscalateCost(gameData, entry, escalateModes);
         }
-        List<CardEffect> costs = entry.getEffectsToResolve().stream().filter(CostEffect.class::isInstance).toList();
-        if (costs.size() == 1 && costs.getFirst() instanceof AnyOfCost anyOf) {
-            List<CostEffect> payable = freeCastPayableAlternatives(
-                    gameData, entry.getControllerId(), entry.getCard(), anyOf);
-            if (payable.isEmpty()) throw new IllegalStateException("Nothing can pay the additional cost");
-            if (payable.size() == 1) {
-                return payFreeCastAlternative(gameData, entry, anyOf, payable.getFirst(), true);
+        while (true) {
+            parkLaterCosts(gameData, entry);
+            if (beginOneCost(gameData, entry)) {
+                return true;
             }
-            interactionHandlerRegistry.begin(gameData, new com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice(
-                    entry.getControllerId(), null, null, new ChoiceContext.FreeCastAdditionalCostChoice(entry),
-                    payable.stream().map(AdditionalSpellCostService::alternativeLabel).toList(),
-                    "Choose how to pay the additional cost."));
+            boolean unpaidCostLeft = entry.getEffectsToResolve().stream().anyMatch(CostEffect.class::isInstance);
+            if (!restoreNextCost(gameData, entry) || unpaidCostLeft) {
+                break;
+            }
+        }
+        forgetAnnouncement(gameData, entry.getCard().getId());
+        gameData.freeCastKickerDecidedIds.remove(entry.getCard().getId());
+        return false;
+    }
+
+    /** The spell is kicked when its kicker was accepted as it was announced, for its card or the physical card. */
+    private static void markAnnouncedKicker(GameData gameData, StackEntry entry) {
+        boolean kicked = gameData.freeCastKickedIds.remove(entry.getCard().getId());
+        if (entry.getPhysicalCard() != null) {
+            kicked |= gameData.freeCastKickedIds.remove(entry.getPhysicalCard().getId());
+        }
+        if (kicked) {
+            entry.setKicked(true);
+        }
+    }
+
+    /** Keeps only the first of the entry's additional costs on it; the others wait to be paid after it. */
+    private static void parkLaterCosts(GameData gameData, StackEntry entry) {
+        List<CardEffect> costs = entry.getEffectsToResolve().stream().filter(CostEffect.class::isInstance).toList();
+        if (costs.size() < 2) {
+            return;
+        }
+        List<CardEffect> later = new ArrayList<>(costs.subList(1, costs.size()));
+        List<CardEffect> kept = new ArrayList<>(entry.getEffectsToResolve());
+        for (CardEffect cost : later) {
+            for (int i = 0; i < kept.size(); i++) {
+                if (kept.get(i) == cost) {
+                    kept.remove(i);
+                    break;
+                }
+            }
+        }
+        entry.replaceEffectsToResolve(kept);
+        List<CardEffect> waiting = new ArrayList<>(later);
+        waiting.addAll(gameData.freeCastCostsLeftToPay.getOrDefault(entry.getCard().getId(), List.of()));
+        gameData.freeCastCostsLeftToPay.put(entry.getCard().getId(), List.copyOf(waiting));
+    }
+
+    /** Puts the costs waiting after the one just paid back onto the entry: whether there were any. */
+    private static boolean restoreNextCost(GameData gameData, StackEntry entry) {
+        List<CardEffect> waiting = gameData.freeCastCostsLeftToPay.remove(entry.getCard().getId());
+        if (waiting == null || waiting.isEmpty()) {
+            return false;
+        }
+        List<CardEffect> effects = new ArrayList<>(entry.getEffectsToResolve());
+        effects.addAll(waiting);
+        entry.replaceEffectsToResolve(effects);
+        return true;
+    }
+
+    /** Forgets what the free cast of {@code cardId} announced, once it is cast or isn't (CR 601.2b). */
+    private static void forgetAnnouncement(GameData gameData, UUID cardId) {
+        gameData.freeCastAnnouncedCostWays.remove(cardId);
+        gameData.freeCastKickedIds.remove(cardId);
+        gameData.freeCastCostsLeftToPay.remove(cardId);
+    }
+
+    /**
+     * Asks for, or pays, the entry's one additional cost.
+     *
+     * @return whether the cast paused for a choice or a death replacement question
+     */
+    private boolean beginOneCost(GameData gameData, StackEntry entry) {
+        List<CardEffect> costs = entry.getEffectsToResolve().stream().filter(CostEffect.class::isInstance).toList();
+        UUID controllerId = entry.getControllerId();
+        if (costs.size() == 1 && costs.getFirst() instanceof AnyOfCost anyOf) {
+            List<FreeCastCostAnnouncementSupport.CostWay> ways = freeCastCostAnnouncementSupport.payableWays(
+                    gameData, controllerId, entry.getCard(), anyOf);
+            if (ways.isEmpty()) throw new IllegalStateException("Nothing can pay the additional cost");
+            if (ways.size() == 1) {
+                return payFreeCastAlternative(gameData, entry, anyOf, ways.getFirst(), true);
+            }
+            askHowToPay(gameData, entry, ways);
+            return true;
+        }
+        if (costs.size() == 1 && costs.getFirst() instanceof ForageCost forage) {
+            String announced = gameData.freeCastAnnouncedCostWays.remove(entry.getCard().getId());
+            List<FreeCastCostAnnouncementSupport.CostWay> ways = freeCastCostAnnouncementSupport.payableForageWays(
+                    gameData, controllerId, entry.getCard(), forage);
+            if (ways.isEmpty()) throw new IllegalStateException("Nothing can pay the forage");
+            String way = ways.stream().map(FreeCastCostAnnouncementSupport.CostWay::label)
+                    .filter(label -> label.equals(announced)).findFirst()
+                    .orElse(ways.size() == 1 ? ways.getFirst().label() : null);
+            if (way == null) {
+                askHowToPay(gameData, entry, ways);
+            } else if (way.equals(FreeCastCostAnnouncementSupport.FORAGE_FOOD)) {
+                gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.FreeCastSacrificeCost(entry));
+                playerInputService.beginPermanentChoice(gameData, controllerId,
+                        freeCastCostAnnouncementSupport.foodCandidates(gameData, controllerId, forage),
+                        "Choose a Food to sacrifice to forage for " + entry.getCard().getName() + ".");
+            } else {
+                beginFreeCastGraveyardExile(gameData, entry, forage.consumedGraveyardCardCount(), true,
+                        freeCastCostAnnouncementSupport.graveyardCandidates(gameData, controllerId, entry.getCard()));
+            }
+            return true;
+        }
+        if (costs.size() == 1 && costs.getFirst() instanceof ExileCardsFromGraveyardCost exileCost
+                && exileCost.form() == ExileCardsFromGraveyardCost.Form.EXACTLY) {
+            beginFreeCastGraveyardExile(gameData, entry, exileCost.count(), false,
+                    freeCastCostAnnouncementSupport.graveyardCandidates(gameData, controllerId, entry.getCard())
+                            .stream().filter(card -> exileCost.requiredType() == null
+                                    || card.hasType(exileCost.requiredType()))
+                            .filter(card -> exileCost.predicate() == null
+                                    || predicateEvaluationService.matchesCardPredicate(
+                                    card, exileCost.predicate(), null, gameData, controllerId))
+                            .toList());
+            return true;
+        }
+        if (costs.size() == 1 && costs.getFirst() instanceof PayLifeCost lifeCost) {
+            if (askFreeCastLifeCostFirst(gameData, entry, lifeCost.fixedAmount(), true)) {
+                return true;
+            }
+            spellCastingService.payAdditionalCostsForFreeCast(gameData, entry,
+                    AdditionalSpellCostService.CostSelection.none());
+            return false;
+        }
+        if (costs.size() == 1 && costs.getFirst() instanceof SacrificePermanentCost sacrificeCost
+                && sacrificeCost.multiple() && sacrificeCost.exactCount() && !sacrificeCost.optional()) {
+            List<UUID> candidates = gameData.playerBattlefields.getOrDefault(controllerId, List.of()).stream()
+                    .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
+                            gameData, permanent, sacrificeCost.filter())
+                            && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent))
+                    .map(com.github.laxika.magicalvibes.model.Permanent::getId).toList();
+            if (candidates.size() < sacrificeCost.count()) {
+                throw new IllegalStateException("Not enough permanents to pay the sacrifice cost");
+            }
+            playerInputService.beginMultiPermanentChoice(gameData, controllerId, candidates, sacrificeCost.count(),
+                    new MultiPermanentChoiceContext.FreeCastTapCost(entry, sacrificeCost.count()),
+                    "Choose " + sacrificeCost.description() + " to sacrifice to cast "
+                            + entry.getCard().getName() + ".");
             return true;
         }
         if (costs.size() == 1 && costs.getFirst() instanceof com.github.laxika.magicalvibes.model.effect.BeholdAndExileCost) {
@@ -930,27 +1015,46 @@ public class ExileFreeCastQueueSupport {
      * cost the path can't take is refused rather than skipped.
      */
     public boolean preparedCastCostsPayable(GameData gameData, UUID playerId, Card card) {
-        List<CostEffect> costs = card.getCastingCosts();
+        return preparedEffectsPayable(gameData, playerId, card, new ArrayList<>(card.getCastingCosts()));
+    }
+
+    /**
+     * Whether the additional costs among {@code effects}, a free cast's casting costs with what it announced
+     * ({@link FreeCastCostAnnouncementSupport#announcedEffects}), are all costs {@link #beginSacrificeCostIfNeeded} asks
+     * for and pays, one after another, and the caster could pay each now (CR 118.3, 601.2h).
+     */
+    public boolean preparedEffectsPayable(GameData gameData, UUID playerId, Card card, List<CardEffect> effects) {
+        List<CostEffect> costs = effects.stream().filter(CostEffect.class::isInstance).map(CostEffect.class::cast)
+                .toList();
         if (costs.isEmpty()) {
             return true;
         }
-        if (!additionalSpellCostService.satisfiableWithoutManaCost(gameData, playerId, card)) {
-            return false;
-        }
-        if (costs.size() != 1) {
-            return false;
-        }
-        return switch (costs.getFirst()) {
-            case AnyOfCost anyOf -> !freeCastPayableAlternatives(gameData, playerId, card, anyOf).isEmpty();
+        return costs.stream().allMatch(cost -> preparedCostPayable(gameData, playerId, card, cost));
+    }
+
+    private boolean preparedCostPayable(GameData gameData, UUID playerId, Card card, CostEffect cost) {
+        boolean handled = switch (cost) {
+            case AnyOfCost anyOf -> !anyOf.isLifeOrMana();
             case com.github.laxika.magicalvibes.model.effect.BeholdAndExileCost ignored -> true;
             case DiscardCardTypeCost ignored -> true;
             case PayManaCost ignored -> true;
+            case PayLifeCost ignored -> true;
             case PutCounterOnControlledCreatureCost ignored -> true;
             case TapMultiplePermanentsCost ignored -> true;
+            case ForageCost ignored -> true;
+            case ExileCardsFromGraveyardCost exile -> exile.form() == ExileCardsFromGraveyardCost.Form.EXACTLY;
             case ReturnPermanentToHandCost toHand -> !toHand.multiple();
-            case SacrificePermanentCost sacrifice -> !sacrifice.multiple() || sacrifice.allForm();
+            case SacrificePermanentCost sacrifice -> !sacrifice.optional()
+                    && (!sacrifice.multiple() || sacrifice.allForm() || sacrifice.exactCount());
             default -> false;
         };
+        if (!handled) {
+            return false;
+        }
+        if (cost instanceof AnyOfCost anyOf) {
+            return !freeCastCostAnnouncementSupport.payableWays(gameData, playerId, card, anyOf).isEmpty();
+        }
+        return additionalSpellCostService.alternativeSatisfiable(gameData, playerId, card, cost, true);
     }
 
     /**
@@ -1081,8 +1185,11 @@ public class ExileFreeCastQueueSupport {
     }
 
     private void beginFreeCastDiscard(GameData gameData, StackEntry entry) {
+        DiscardCardTypeCost discardCost = entry.getEffectsToResolve().stream()
+                .filter(DiscardCardTypeCost.class::isInstance).map(DiscardCardTypeCost.class::cast)
+                .findFirst().orElseThrow();
         List<Integer> candidates = additionalSpellCostService.validDiscardCostIndices(
-                gameData, entry.getControllerId(), entry.getCard());
+                gameData, entry.getControllerId(), entry.getCard(), discardCost);
         if (candidates == null || candidates.isEmpty()) throw new IllegalStateException("No card can pay the discard cost");
         int count = entry.getEffectsToResolve().stream().filter(DiscardCardTypeCost.class::isInstance)
                 .map(DiscardCardTypeCost.class::cast).mapToInt(DiscardCardTypeCost::count).sum();
@@ -1095,15 +1202,31 @@ public class ExileFreeCastQueueSupport {
     }
 
     /**
-     * Pays the chosen alternative of a prepared free cast's sole "[A] or [B]" additional cost (CR 601.2b, 601.2h): the
+     * Asks how a prepared free cast pays its "[A] or [B]" additional cost or its forage, after its targets, when the
+     * cast didn't announce it: a free-cast flow that doesn't ask before its targets.
+     */
+    private void askHowToPay(GameData gameData, StackEntry entry,
+                             List<FreeCastCostAnnouncementSupport.CostWay> ways) {
+        interactionHandlerRegistry.begin(gameData, new com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice(
+                entry.getControllerId(), null, null, new ChoiceContext.FreeCastAdditionalCostChoice(entry),
+                ways.stream().map(FreeCastCostAnnouncementSupport.CostWay::label).toList(),
+                "Choose how to pay the additional cost."));
+    }
+
+    /**
+     * Pays the chosen way of a prepared free cast's sole "[A] or [B]" additional cost (CR 601.2b, 601.2h): the
      * alternative takes the cost's place on the spell and is asked for or paid like that cost standing alone.
      *
      * @return whether the cast paused for a choice or a death replacement question
      */
-    private boolean payFreeCastAlternative(GameData gameData, StackEntry entry, AnyOfCost anyOf, CostEffect chosen,
-                                           boolean checksTargetTriggers) {
+    private boolean payFreeCastAlternative(GameData gameData, StackEntry entry, AnyOfCost anyOf,
+                                           FreeCastCostAnnouncementSupport.CostWay way, boolean checksTargetTriggers) {
+        CostEffect chosen = way.alternative();
         entry.replaceEffectsToResolve(entry.getEffectsToResolve().stream()
                 .map(effect -> effect == anyOf ? chosen : effect).toList());
+        if (chosen instanceof ForageCost) {
+            gameData.freeCastAnnouncedCostWays.put(entry.getCard().getId(), way.label());
+        }
         if (chosen instanceof PayLifeCost lifeCost) {
             if (askFreeCastLifeCostFirst(gameData, entry, lifeCost.fixedAmount(), checksTargetTriggers)) {
                 return true;
@@ -1115,33 +1238,75 @@ public class ExileFreeCastQueueSupport {
         return beginSacrificeCostIfNeeded(gameData, entry);
     }
 
-    /**
-     * The alternatives of a free cast's sole "[A] or [B]" additional cost the caster could pay now without the spell's
-     * mana cost (CR 118.3), in the cost's order. Exiling cards from a graveyard and foraging have no free-cast prompt,
-     * so they aren't offered (defect queue, step 10 run U7).
-     */
-    private List<CostEffect> freeCastPayableAlternatives(GameData gameData, UUID playerId, Card card, AnyOfCost anyOf) {
-        return anyOf.alternatives().stream()
-                .filter(alternative -> !(alternative instanceof ExileCardsFromGraveyardCost)
-                        && !(alternative instanceof ForageCost))
-                .filter(alternative -> additionalSpellCostService.alternativeSatisfiable(
-                        gameData, playerId, card, alternative, true))
-                .toList();
-    }
-
-    /** Resumes a prepared spell after choosing how to pay its additional cost. */
+    /** Resumes a prepared spell after choosing how to pay its additional cost, or how to forage. */
     public void completeAdditionalCostChoice(GameData gameData, String choice,
                                               ChoiceContext.FreeCastAdditionalCostChoice context) {
         gameData.interaction.clearAwaitingInput();
-        AnyOfCost anyOf = context.entry().getEffectsToResolve().stream().filter(AnyOfCost.class::isInstance)
-                .map(AnyOfCost.class::cast).findFirst()
-                .orElseThrow(() -> new IllegalStateException("The free cast has no additional cost to choose how to pay"));
-        CostEffect chosen = anyOf.alternatives().stream()
-                .filter(alternative -> AdditionalSpellCostService.alternativeLabel(alternative).equals(choice)).findFirst()
-                .orElseThrow(() -> new IllegalStateException("Not a way to pay the additional cost: " + choice));
-        if (!payFreeCastAlternative(gameData, context.entry(), anyOf, chosen, false)) {
-            completeCastAfterDiscard(gameData, context.entry());
+        StackEntry entry = context.entry();
+        UUID controllerId = entry.getControllerId();
+        AnyOfCost anyOf = entry.getEffectsToResolve().stream().filter(AnyOfCost.class::isInstance)
+                .map(AnyOfCost.class::cast).findFirst().orElse(null);
+        if (anyOf == null) {
+            ForageCost forage = entry.getEffectsToResolve().stream().filter(ForageCost.class::isInstance)
+                    .map(ForageCost.class::cast).findFirst()
+                    .orElseThrow(() -> new IllegalStateException(
+                            "The free cast has no additional cost to choose how to pay"));
+            if (freeCastCostAnnouncementSupport.payableForageWays(gameData, controllerId, entry.getCard(), forage)
+                    .stream().noneMatch(way -> way.label().equals(choice))) {
+                throw new IllegalStateException("Not a way to forage: " + choice);
+            }
+            gameData.freeCastAnnouncedCostWays.put(entry.getCard().getId(), choice);
+            if (!beginSacrificeCostIfNeeded(gameData, entry)) {
+                completeCastAfterDiscard(gameData, entry);
+            }
+            return;
         }
+        FreeCastCostAnnouncementSupport.CostWay chosen = freeCastCostAnnouncementSupport
+                .payableWays(gameData, controllerId, entry.getCard(), anyOf).stream()
+                .filter(way -> way.label().equals(choice)).findFirst()
+                .orElseThrow(() -> new IllegalStateException("Not a way to pay the additional cost: " + choice));
+        if (!payFreeCastAlternative(gameData, entry, anyOf, chosen, false)) {
+            completeCastAfterDiscard(gameData, entry);
+        }
+    }
+
+    /**
+     * Asks its caster which {@code count} of {@code candidates}, cards of their graveyard, a prepared free cast's
+     * additional cost exiles: an "exile N cards from your graveyard" cost, or a forage when {@code forage}
+     * (CR 701.61a). The answer is {@link #completeGraveyardExileCost}.
+     */
+    private void beginFreeCastGraveyardExile(GameData gameData, StackEntry entry, int count, boolean forage,
+                                             List<Card> candidates) {
+        if (candidates.size() < count) throw new IllegalStateException("Not enough graveyard cards to pay the cost");
+        gameData.graveyardTargetOperation.freeCastGraveyardExile =
+                new com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.FreeCastGraveyardExileContext(
+                        entry, count, forage);
+        playerInputService.beginMultiGraveyardChoice(gameData, entry.getControllerId(), candidates, count, count,
+                "Choose " + count + " cards from your graveyard to exile to "
+                        + (forage ? "forage for " : "cast ") + entry.getCard().getName() + ".");
+    }
+
+    /** Exiles the graveyard cards chosen to pay a prepared free cast's cost, and the cast goes on. */
+    public void completeGraveyardExileCost(GameData gameData, List<UUID> cardIds,
+            com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.FreeCastGraveyardExileContext context) {
+        StackEntry entry = context.entry();
+        if (cardIds.size() != context.count()) {
+            throw new IllegalStateException("Choose exactly " + context.count() + " cards");
+        }
+        gameData.graveyardTargetOperation.freeCastGraveyardExile = null;
+        gameData.interaction.clearAwaitingInput();
+        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(entry.getControllerId(), List.of());
+        List<Integer> indices = new ArrayList<>();
+        for (UUID cardId : cardIds) {
+            int index = java.util.stream.IntStream.range(0, graveyard.size())
+                    .filter(i -> graveyard.get(i).getId().equals(cardId)).findFirst()
+                    .orElseThrow(() -> new IllegalStateException("The card is no longer in the graveyard"));
+            indices.add(index);
+        }
+        spellCastingService.payAdditionalCostsForFreeCast(gameData, entry,
+                new AdditionalSpellCostService.CostSelection(null, indices, null, -1));
+        completeCastAfterDiscard(gameData, entry);
+        targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
     }
 
     /**
@@ -1225,6 +1390,11 @@ public class ExileFreeCastQueueSupport {
 
     /** Adds a spell to the stack only after its queued discard cost has been paid. */
     public void completeCastAfterDiscard(GameData gameData, StackEntry entry) {
+        if (restoreNextCost(gameData, entry) && beginSacrificeCostIfNeeded(gameData, entry)) {
+            return;
+        }
+        forgetAnnouncement(gameData, entry.getCard().getId());
+        gameData.freeCastKickerDecidedIds.remove(entry.getCard().getId());
         UUID playerId = entry.getControllerId();
         boolean leftExile = gameData.removeFromExile(entry.getCard().getId());
         if (!entry.isCopy() && leftExile) gameData.recordCardPlayedFromExile(playerId);
@@ -1266,6 +1436,27 @@ public class ExileFreeCastQueueSupport {
         return freeCastCostIncreaseSupport.payOrAsk(gameData, playerId, queuedFace(gameData, exiled), cardId,
                 gameData.exileCastZone(cardId), new PayFreeCastCostIncreaseEffect.QueueCast())
                 == FreeCastCostIncreaseSupport.Payment.ASKED;
+    }
+
+    /**
+     * Before the next queued spell is cast, what it announces (CR 601.2b): its kicker and the way it pays an
+     * "[A] or [B]" additional cost, each asked when its caster has a choice
+     * ({@link FreeCastCostAnnouncementSupport#asksBeforeTargets}); the answer casts the queue's first card again. A
+     * spell the queue will skip, or a modal one (whose modes come first), isn't asked.
+     */
+    private boolean asksForAnnouncement(GameData gameData, UUID playerId, UUID cardId) {
+        ExiledCardEntry exiled = gameData.findExiledCard(cardId);
+        if (exiled == null
+                || exiled.card().hasType(CardType.LAND) && gameData.pendingFreeCastLandPlayIds.contains(cardId)) {
+            return false;
+        }
+        Card face = queuedFace(gameData, exiled);
+        if (face.getCastingCostsAndSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)
+                || !castableFromExile(gameData, playerId, face) || !hasLegalModeOrTarget(gameData, playerId, face)) {
+            return false;
+        }
+        return freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, playerId, face, cardId,
+                gameData.exileCastZone(cardId), new PayFreeCastCostIncreaseEffect.QueueCast());
     }
 
     /**
@@ -1413,6 +1604,7 @@ public class ExileFreeCastQueueSupport {
     }
 
     private void logUnpaidCostIncrease(GameData gameData, Card physicalCard, boolean asCopy) {
+        forgetUncastAnnouncement(gameData, physicalCard.getId());
         if (asCopy) {
             gameData.removeFromExile(physicalCard.getId());
         }
@@ -1428,6 +1620,7 @@ public class ExileFreeCastQueueSupport {
     }
 
     private void skipCardWithUnsupportedCost(GameData gameData, UUID playerId, Card card, boolean asCopy) {
+        forgetUncastAnnouncement(gameData, card.getId());
         if (asCopy) {
             gameData.removeFromExile(card.getId());
         }
@@ -1442,6 +1635,7 @@ public class ExileFreeCastQueueSupport {
     }
 
     private void skipCardWithoutLegalMode(GameData gameData, UUID playerId, Card card, boolean asCopy) {
+        forgetUncastAnnouncement(gameData, card.getId());
         if (asCopy) {
             gameData.removeFromExile(card.getId());
         }
@@ -1526,6 +1720,12 @@ public class ExileFreeCastQueueSupport {
             }
         }
         lifeSupport.loseLifeAsStepOfParkedResolution(gameData, losses, sourceName);
+    }
+
+    /** Forgets what a queued card that isn't cast announced, its kicker answer included. */
+    private static void forgetUncastAnnouncement(GameData gameData, UUID cardId) {
+        forgetAnnouncement(gameData, cardId);
+        gameData.freeCastKickerDecidedIds.remove(cardId);
     }
 
     private void finishFreeCastProcess(GameData gameData) {

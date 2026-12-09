@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.ai.interaction;
 import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -149,6 +150,24 @@ class MultiGraveyardChoiceAiStrategyTest {
                 aiPlayerId, List.of(cheap, expensive), 1, "Choose a card.", 1), context());
 
         assertChosen(expensive.getId());
+    }
+
+    @Test
+    @DisplayName("Exiling graveyard cards to pay a free cast's additional cost, the AI gives up its least valuable cards")
+    void freeCastGraveyardExileGivesUpLeastValuable() throws Exception {
+        Card expensive = cardWithManaValue(5);
+        Card cheap = cardWithManaValue(1);
+        Card middling = cardWithManaValue(3);
+        gameData.graveyardTargetOperation.effects = new ArrayList<>();
+        gameData.graveyardTargetOperation.freeCastGraveyardExile =
+                new GraveyardTargetOperationState.FreeCastGraveyardExileContext(new StackEntry(
+                        StackEntryType.CREATURE_SPELL, new Card(), aiPlayerId, "Spell", List.of(), (UUID) null,
+                        (UUID) null), 2, false);
+
+        strategy.answer(new PendingInteraction.MultiGraveyardChoice(
+                aiPlayerId, List.of(expensive, cheap, middling), 2, "Choose two cards.", 2), context());
+
+        assertChosen(cheap.getId(), middling.getId());
     }
 
     @Test

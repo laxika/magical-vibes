@@ -1250,6 +1250,10 @@ public class CardChoiceHandlerService {
         }
 
         if (followUp.pendingSpellCast() != null) {
+            // The spell remembers the card discarded to cast it ("the discarded card's mana value").
+            if (discardedCard != null && followUp.pendingSpellCast().getDiscardedCardSnapshot() == null) {
+                followUp.pendingSpellCast().setDiscardedCardSnapshot(discardedCard);
+            }
             exileFreeCastQueueSupport.completeCastAfterDiscard(gameData, followUp.pendingSpellCast());
             return;
         }

@@ -1010,11 +1010,13 @@ public class GameViewProjectionFactory {
                         }
                     }
                     if (playWithoutPaying || canAfford || canAffordManaValueLifeAlternative) {
-                        playable.add(inGameCardView(gameData, card));
+                        playable.add(withAdditionalCostAlternatives(gameData, playerId, card,
+                                inGameCardView(gameData, card)));
                     } else if (castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(
                             gameData, playerId, card.getId())
                             && canPayWaterbendFromExile(gameData, playerId, gameData.manaValueOf(card))) {
-                        playable.add(inGameCardView(gameData, card));
+                        playable.add(withAdditionalCostAlternatives(gameData, playerId, card,
+                                inGameCardView(gameData, card)));
                     }
                 }
             }
@@ -1060,7 +1062,7 @@ public class GameViewProjectionFactory {
     }
 
     private CardView exileCardView(GameData gameData, UUID playerId, Card card) {
-        CardView view = inGameCardView(gameData, card);
+        CardView view = withAdditionalCostAlternatives(gameData, playerId, card, inGameCardView(gameData, card));
         int counterCost = castingPermissionService.findAdditionalCounterCostFromSource(
                 gameData, playerId, card.getId()).orElse(0);
         return counterCost == 0 ? view : view.toBuilder().exileCastCounterCost(counterCost).build();
@@ -1170,9 +1172,11 @@ public class GameViewProjectionFactory {
             return null;
         }
 
-        // The from-library-top cast path rejects cards with additional cast costs (no wire for
-        // the payment selections) — never advertise them as playable.
-        if (castingCostService.hasAdditionalSpellCosts(gameData, playerId, topCard)) {
+        // The from-library-top cast path pays only a sole "[A] or [B]" additional cost, its alternative announced with
+        // the cast (CR 601.2b) — never advertise a card with other additional costs as playable.
+        if (castingCostService.hasAdditionalSpellCosts(gameData, playerId, topCard)
+                && !(topCard.getCastingCosts().size() == 1
+                && com.github.laxika.magicalvibes.service.spell.SpellCastingService.isLibraryTopAlternativeCost(topCard.getCastingCosts().getFirst()))) {
             return null;
         }
 
@@ -1206,7 +1210,7 @@ public class GameViewProjectionFactory {
                 && gameQueryService.canPayLifeForCosts(gameData);
         boolean alternativeZeroCost = !castFaceDown && castingCostService.hasAlternativeZeroCostFromBattlefield(
                 gameData, playerId, topCard, Zone.LIBRARY);
-        CardView topCardView = view;
+        CardView topCardView = withAdditionalCostAlternatives(gameData, playerId, topCard, view);
         if (!freeTopPlay && !canPayLifeAlternative && !alternativeZeroCost) {
             int counterCost = castingPermissionService.findAdditionalCounterCostFromTopOfLibrary(
                     gameData, playerId, topCard).orElse(0);
@@ -1336,19 +1340,27 @@ public class GameViewProjectionFactory {
         return base == null ? null : base + modifier;
     }
 
-    private CardView createHandCardView(GameData gameData, UUID playerId, Card card, List<CardSubtype> grantedSubtypes) {
-        CardView view = withPerpetualCharacteristics(gameData, card, cardViewFactory.create(card, grantedSubtypes, List.of(),
-                gameQueryService.computeGrantedHandAbilitiesForOwnedCard(gameData, playerId, card)));
-        // The ways to pay its "[A] or [B]" additional cost, for the player to announce one (CR 601.2b).
+    /**
+     * {@code view} with the ways {@code playerId} could pay {@code card}'s "[A] or [B]" additional cost, for them to
+     * announce one as they cast it from their hand, from exile or from the top of a library (CR 601.2b).
+     */
+    private CardView withAdditionalCostAlternatives(GameData gameData, UUID playerId, Card card, CardView view) {
         List<CastCostAlternative> additionalCostAlternatives =
                 castingCostService.castCostAlternatives(gameData, playerId, card);
-        if (!additionalCostAlternatives.isEmpty()) {
-            view = view.toBuilder()
-                    .additionalCostAlternatives(additionalCostAlternatives.stream()
-                            .map(GameViewProjectionFactory::additionalCostAlternativeView)
-                            .toList())
-                    .build();
+        if (additionalCostAlternatives.isEmpty()) {
+            return view;
         }
+        return view.toBuilder()
+                .additionalCostAlternatives(additionalCostAlternatives.stream()
+                        .map(GameViewProjectionFactory::additionalCostAlternativeView)
+                        .toList())
+                .build();
+    }
+
+    private CardView createHandCardView(GameData gameData, UUID playerId, Card card, List<CardSubtype> grantedSubtypes) {
+        CardView view = withAdditionalCostAlternatives(gameData, playerId, card,
+                withPerpetualCharacteristics(gameData, card, cardViewFactory.create(card, grantedSubtypes, List.of(),
+                        gameQueryService.computeGrantedHandAbilitiesForOwnedCard(gameData, playerId, card))));
         // Every alternative cost the card has, for the player to name the one they pay (CR 601.2b, 118.9a).
         List<HandAlternativeCost> alternativeCosts =
                 gameQueryService.handAlternativeCosts(gameData, playerId, card, null);

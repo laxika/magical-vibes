@@ -56,6 +56,8 @@ public class GraveyardTargetOperationState {
     public ReplacementGraveyardExileContext replacementGraveyardExile;
     /** In-progress resolution ransom that puts cards from the payer's graveyard on the bottom of their library. */
     public ResolutionCostLibraryBottomContext resolutionCostLibraryBottom;
+    /** In-progress graveyard exile paying an additional cost of a spell cast without paying its mana cost. */
+    public FreeCastGraveyardExileContext freeCastGraveyardExile;
 
     /**
      * The payer of a cumulative upkeep "put {@code cardsPerPayment} cards from a single graveyard on the bottom of their
@@ -75,6 +77,14 @@ public class GraveyardTargetOperationState {
      * chooses which ({@code ResolutionCostPaymentService}); the asking resolution resumes once they are put there.
      */
     public record ResolutionCostLibraryBottomContext(UUID payerId, int count) {
+    }
+
+    /**
+     * The caster of {@code entry}, a spell cast without paying its mana cost, chooses the {@code count} cards of their
+     * graveyard its additional cost exiles: an "exile N cards from your graveyard" cost, or a forage when
+     * {@code forage} (CR 701.61a). The cast goes on once they are exiled.
+     */
+    public record FreeCastGraveyardExileContext(StackEntry entry, int count, boolean forage) {
     }
 
     /** Nefarious Lich: {@code playerId} chooses exactly {@code count} cards to exile instead of taking damage. */

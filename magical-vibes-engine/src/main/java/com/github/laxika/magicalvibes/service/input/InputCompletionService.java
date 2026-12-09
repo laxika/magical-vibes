@@ -130,8 +130,9 @@ public class InputCompletionService {
      * abandoned). A cast still paused on its kicker offer keeps them exiled.
      */
     public void flushDeferredExileBottoms(GameData gameData) {
-        if (gameData.deferredExileBottomSourceIds.isEmpty() || !gameData.pendingFreeCastKickerOffers.isEmpty()
-                || gameData.interaction.isAwaitingInput()) {
+        if (gameData.deferredExileBottomSourceIds.isEmpty() || gameData.interaction.isAwaitingInput()
+                || gameData.pendingMayAbilities.stream().anyMatch(ability -> ability.effects().stream()
+                .anyMatch(com.github.laxika.magicalvibes.model.effect.MayPayKickerForFreeCastEffect.class::isInstance))) {
             return;
         }
         for (UUID sourceId : new ArrayList<>(gameData.deferredExileBottomSourceIds)) {

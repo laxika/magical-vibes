@@ -70,10 +70,15 @@ Why: a reduction capped at the printed generic cost left a tax unreduced.
 Owner: `ActivatedAbilityExecutionService`.
 Why: Ashnod the Uncaring's ruling: a Treasure sacrificed for mana doesn't count.
 
-### A resolution cast pays its additional costs after its targets (CR 601.2f, 601.2h)
-A cast made while something resolves that builds its own stack entry asks `preparedCastCostsPayable` before the card leaves its zone, then pays through `beginSacrificeCostIfNeeded`; a cost that path can't take refuses the cast.
-Owner: `ExileFreeCastQueueSupport`.
-Why: a cast "without paying its mana cost" still pays its mandatory additional costs; hand-rolled casts skipped them.
+### A resolution cast announces its costs before its targets and pays them after (CR 601.2b, 601.2c, 601.2h)
+Its kicker and the way it pays an "[A] or [B]" cost are asked before its targets and folded into the effects its target prompt carries (`announcedEffects`); `beginSacrificeCostIfNeeded` pays its costs one after another, after `preparedCastCostsPayable` let it begin. A flow that doesn't announce is asked the way after its targets.
+Owner: `FreeCastCostAnnouncementSupport`, `ExileFreeCastQueueSupport`.
+Why: a cast "without paying its mana cost" still pays its additional costs, and a kicker can add targets.
+
+### Exile and library-top casts announce their costs like a hand cast (CR 601.2b)
+The request's cost fields a hand cast uses become `CastCostChoices`; the exile and library-top casts pick an "[A] or [B]" alternative from them (`CostSelection.of`), and their card views carry the same `additionalCostAlternatives`.
+Owner: `PlayCardRequestDispatchService`, `SpellCastingService`, `GameViewProjectionFactory`.
+Why: one set of fields, one reading of them, whichever zone the spell is cast from.
 
 ### A queued exile cast waits for its discard
 The spell stays off the stack (`DiscardFollowUp.pendingSpellCast`) until its mandatory discard is paid.

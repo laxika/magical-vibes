@@ -2022,16 +2022,13 @@ public class GameData {
      */
     public final List<PendingFreeCastLifeLoss> pendingFreeCastLifeLosses = new ArrayList<>();
 
-    /** Free casts from exile paused on a kicker offer, keyed by the exiled card's id. */
-    public final Map<UUID, FreeCastKickerOffer> pendingFreeCastKickerOffers = new ConcurrentHashMap<>();
-
     /**
      * Permanents whose exiled cards must go to the bottom of their owners' libraries once the free cast that is
      * still choosing its targets (or kicker) finishes (Unpredictable Cyclone, Tibalt's Trickery, Possibility Storm).
      */
     public final Set<UUID> deferredExileBottomSourceIds = ConcurrentHashMap.newKeySet();
 
-    /** Exiled cards whose free cast already had its kicker offer answered (so it is not offered twice). */
+    /** Cards whose free cast in progress already had its kicker offer answered (so it is not offered twice). */
     public final Set<UUID> freeCastKickerDecidedIds = ConcurrentHashMap.newKeySet();
 
     /**
@@ -2047,8 +2044,21 @@ public class GameData {
      */
     public final Set<UUID> freeCastTargetsChosenBeforePayment = ConcurrentHashMap.newKeySet();
 
-    /** Exiled cards whose kicker cost was paid for the free cast in progress; the spell enters the stack kicked. */
+    /** Cards whose kicker was accepted for the free cast in progress; the spell enters the stack kicked. */
     public final Set<UUID> freeCastKickedIds = ConcurrentHashMap.newKeySet();
+
+    /**
+     * How the free cast in progress of a card, by its id, announced it pays its "[A] or [B]" additional cost (CR 601.2b):
+     * the label of the way its caster chose before its targets. A forage's way is read again as it is paid.
+     */
+    public final Map<UUID, String> freeCastAnnouncedCostWays = new ConcurrentHashMap<>();
+
+    /**
+     * The additional costs a free cast still pays after the one it is paying now, by the id of the card being cast:
+     * its costs are paid one after another (CR 601.2h), each with the payment it asks for.
+     */
+    public final Map<UUID, java.util.List<com.github.laxika.magicalvibes.model.effect.CardEffect>>
+            freeCastCostsLeftToPay = new ConcurrentHashMap<>();
 
     /**
      * Number of modes chosen for a queued free cast of an escalate spell, keyed by the id of the card
@@ -2376,7 +2386,7 @@ public class GameData {
                                   boolean waterbendPaid, java.util.List<UUID> targetIds, boolean autoPass,
                                   boolean copy, boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
                                   boolean flashforwardCast, Zone sourceZoneOverride, boolean fromBattlefield,
-                                  java.util.List<CounterType> chosenCounterTypes, Integer discardHandCardIndex)
+                                  java.util.List<CounterType> chosenCounterTypes, CastCostChoices costChoices)
             implements DeathReplacementChoiceReplay {
     }
 
@@ -2487,9 +2497,10 @@ public class GameData {
                                        java.util.List<UUID> counterCostPermanentIds,
                                        java.util.List<UUID> additionalCostSacrificePermanentIds, boolean castFaceDown,
                                        boolean castAsAdventure, UUID castCardId, UUID libraryOwnerId,
-                                       Integer discardHandCardIndex, java.util.List<CounterType> chosenCounterTypes)
+                                       CastCostChoices costChoices, java.util.List<CounterType> chosenCounterTypes)
             implements DeathReplacementChoiceReplay {
         public LibraryTopCastReplay {
+            costChoices = costChoices == null ? CastCostChoices.NONE : costChoices;
             chosenCounterTypes = chosenCounterTypes == null ? java.util.List.of() : java.util.List.copyOf(chosenCounterTypes);
         }
     }
@@ -11051,6 +11062,12 @@ public class GameData {
                 this.graveyardTargetOperation.replacementGraveyardExile;
         copy.graveyardTargetOperation.resolutionCostLibraryBottom =
                 this.graveyardTargetOperation.resolutionCostLibraryBottom;
+        GraveyardTargetOperationState.FreeCastGraveyardExileContext freeCastGraveyardExile =
+                this.graveyardTargetOperation.freeCastGraveyardExile;
+        copy.graveyardTargetOperation.freeCastGraveyardExile = freeCastGraveyardExile == null ? null
+                : new GraveyardTargetOperationState.FreeCastGraveyardExileContext(
+                new StackEntry(freeCastGraveyardExile.entry()), freeCastGraveyardExile.count(),
+                freeCastGraveyardExile.forage());
         copy.graveyardTargetOperation.targetPlayerId = this.graveyardTargetOperation.targetPlayerId;
         copy.graveyardTargetOperation.pendingSpellGraveyardChoiceEffects =
                 this.graveyardTargetOperation.pendingSpellGraveyardChoiceEffects == null
@@ -11405,11 +11422,13 @@ public class GameData {
         copy.pendingFreeCastAsCopyIds.addAll(this.pendingFreeCastAsCopyIds);
         copy.pendingFreeCastXValues.putAll(this.pendingFreeCastXValues);
         copy.pendingFreeCastLifeLosses.addAll(this.pendingFreeCastLifeLosses);
-        copy.pendingFreeCastKickerOffers.putAll(this.pendingFreeCastKickerOffers);
         copy.freeCastKickerDecidedIds.addAll(this.freeCastKickerDecidedIds);
         copy.freeCastCostIncreasesAfterTargets.putAll(this.freeCastCostIncreasesAfterTargets);
         copy.freeCastTargetsChosenBeforePayment.addAll(this.freeCastTargetsChosenBeforePayment);
         copy.freeCastKickedIds.addAll(this.freeCastKickedIds);
+        copy.freeCastAnnouncedCostWays.putAll(this.freeCastAnnouncedCostWays);
+        this.freeCastCostsLeftToPay.forEach((cardId, costs) ->
+                copy.freeCastCostsLeftToPay.put(cardId, java.util.List.copyOf(costs)));
         copy.freeCastEscalateModeCounts.putAll(this.freeCastEscalateModeCounts);
         copy.deferredExileBottomSourceIds.addAll(this.deferredExileBottomSourceIds);
         copy.pendingFreeCastLandPlayIds.addAll(this.pendingFreeCastLandPlayIds);

@@ -2776,12 +2776,17 @@ public class GameTestHarness {
 
     /** Publishes the game state and returns {@code player}'s hand as the game state they were sent shows it. */
     public List<com.github.laxika.magicalvibes.networking.model.CardView> publishedHand(Player player) {
+        return publishedGameState(player).hand();
+    }
+
+    /** Publishes the game state and returns it as {@code player} was sent it. */
+    public com.github.laxika.magicalvibes.networking.message.GameStateMessage publishedGameState(Player player) {
         FakeConnection connection = player.getId().equals(player1.getId()) ? conn1 : conn2;
         connection.clearMessages();
         publishState();
         String message = connection.getMessagesContaining("\"type\":\"GAME_STATE\"").getLast();
         return new com.github.laxika.magicalvibes.service.JacksonConfig().objectMapper()
-                .readValue(message, com.github.laxika.magicalvibes.networking.message.GameStateMessage.class).hand();
+                .readValue(message, com.github.laxika.magicalvibes.networking.message.GameStateMessage.class);
     }
 
     /**

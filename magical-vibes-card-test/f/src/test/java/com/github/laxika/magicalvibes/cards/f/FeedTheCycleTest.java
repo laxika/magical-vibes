@@ -1,6 +1,10 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
+import com.github.laxika.magicalvibes.cards.d.DjinnOfWishes;
 import com.github.laxika.magicalvibes.cards.r.RalCracklingWit;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.g.GoblinElectromancer;
 import com.github.laxika.magicalvibes.cards.s.SeasonedWarrenguard;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -222,6 +226,69 @@ class FeedTheCycleTest extends BaseCardTest {
             assertThat(alternatives.get(0).permanentIds()).containsExactly(food.getId());
             assertThat(alternatives.get(1).graveyardCardIndices()).containsExactly(0, 1);
             assertThat(alternatives.get(1).count()).isEqualTo(3);
+        }
+    }
+
+    @Nested
+    @DisplayName("Cast without paying its mana cost")
+    @CardUsed({FeedTheCycle.class, SeasonedWarrenguard.class, BloodbraidElf.class, DjinnOfWishes.class})
+    class FreeCast {
+
+        @Test
+        @DisplayName("A cascade cast asks how to pay before its target and forages by sacrificing the chosen Food")
+        void cascadeCastForagesBySacrificingAFood() {
+            Permanent food = addFoodToken(player1);
+            Permanent target = harness.addToBattlefieldAndReturn(player2, new SeasonedWarrenguard());
+            List<Card> graveyard = List.of(new SeasonedWarrenguard(), new SeasonedWarrenguard(),
+                    new SeasonedWarrenguard());
+            harness.setGraveyard(player1, graveyard);
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.setLibrary(player1, List.of(new FeedTheCycle()));
+            harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+            harness.addMana(player1, ManaColor.BLACK, 1);
+            harness.passBothPriorities();
+            harness.handleCardChosen(player1, 0);
+
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
+            assertThat(harness.optionLabels(player1)).containsExactly("Forage: sacrifice a Food",
+                    "Forage: exile 3 cards from your graveyard", "Pay {B}");
+            harness.handleListChoice(player1, "Forage: sacrifice a Food");
+            harness.handlePermanentChosen(player1, target.getId());
+            harness.handlePermanentChosen(player1, food.getId());
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(p -> p.getId().equals(food.getId()));
+            assertThat(gd.playerBattlefields.get(player2.getId())).noneMatch(p -> p.getId().equals(target.getId()));
+            assertThat(gd.playerGraveyards.get(player1.getId())).containsAll(graveyard);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("A free cast from the top of the library forages by exiling three graveyard cards")
+        void freeLibraryTopCastForagesByExilingGraveyardCards() {
+            Permanent target = harness.addToBattlefieldAndReturn(player2, new SeasonedWarrenguard());
+            List<Card> graveyard = List.of(new SeasonedWarrenguard(), new SeasonedWarrenguard(),
+                    new SeasonedWarrenguard());
+            harness.setGraveyard(player1, graveyard);
+            harness.addToBattlefieldAndReturn(player1, new DjinnOfWishes()).setCounterCount(CounterType.WISH, 3);
+            harness.setLibrary(player1, List.of(new FeedTheCycle()));
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.addMana(player1, ManaColor.BLUE, 2);
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+            harness.activateAbility(player1, 0, null, null);
+            harness.passBothPriorities();
+            harness.handleCardChosen(player1, 0);
+
+            harness.handlePermanentChosen(player1, target.getId());
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+            harness.handleMultipleCardsChosen(player1, graveyard.stream().map(Card::getId).toList());
+            harness.passBothPriorities();
+
+            assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContainAnyElementsOf(graveyard);
+            assertThat(gd.getPlayerExiledCards(player1.getId())).containsAll(graveyard);
+            assertThat(gd.playerBattlefields.get(player2.getId())).noneMatch(p -> p.getId().equals(target.getId()));
         }
     }
 }
