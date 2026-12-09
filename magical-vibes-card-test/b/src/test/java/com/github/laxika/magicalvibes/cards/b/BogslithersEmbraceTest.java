@@ -5,8 +5,12 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -14,6 +18,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({BogslithersEmbrace.class, GrizzlyBears.class, Forest.class})
 class BogslithersEmbraceTest extends BaseCardTest {
@@ -128,5 +133,30 @@ class BogslithersEmbraceTest extends BaseCardTest {
                 .hasMessageContaining("must be a creature");
         assertThat(land.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
         assertThat(gd.stack).isEmpty();
+    }
+
+
+    @Nested
+    @DisplayName("Choosing how to pay the additional cost")
+    class AdditionalCostChoice {
+
+        @Test
+        @DisplayName("Offers blighting one of its caster's creatures or paying {3}")
+        void offersCountersOrMana() {
+            Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            harness.addToBattlefield(player2, new GrizzlyBears());
+            harness.addToBattlefield(player1, new Forest());
+            harness.setHand(player1, List.of(new BogslithersEmbrace()));
+
+            List<AdditionalCostAlternativeView> alternatives =
+                    harness.publishedHand(player1).getFirst().additionalCostAlternatives();
+
+            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
+                            AdditionalCostAlternativeView::label)
+                    .containsExactly(tuple(Kind.PUT_COUNTERS, "Put counters on a creature you control"),
+                            tuple(Kind.PAY_MANA, "Pay {3}"));
+            assertThat(alternatives.getFirst().payable()).isTrue();
+            assertThat(alternatives.getFirst().permanentIds()).containsExactly(creature.getId());
+        }
     }
 }

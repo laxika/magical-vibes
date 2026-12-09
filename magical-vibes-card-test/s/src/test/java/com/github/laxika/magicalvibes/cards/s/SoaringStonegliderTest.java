@@ -4,15 +4,19 @@ import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({SoaringStoneglider.class, Island.class, GiantGrowth.class})
 class SoaringStonegliderTest extends BaseCardTest {
@@ -138,5 +142,38 @@ class SoaringStonegliderTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() instanceof SoaringStoneglider);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+
+    @Nested
+    @DisplayName("Choosing how to pay the additional cost")
+    class AdditionalCostChoice {
+
+        @Test
+        @DisplayName("Offers exiling two cards from the graveyard, listing the graveyard cards")
+        void offersGraveyardExile() {
+            harness.setGraveyard(player1, List.of(new Island(), new GiantGrowth()));
+            harness.setHand(player1, List.of(new SoaringStoneglider()));
+
+            List<AdditionalCostAlternativeView> alternatives =
+                    harness.publishedHand(player1).getFirst().additionalCostAlternatives();
+
+            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
+                            AdditionalCostAlternativeView::label, AdditionalCostAlternativeView::count)
+                    .containsExactly(tuple(Kind.EXILE_FROM_GRAVEYARD, "Exile 2 cards from your graveyard", 2),
+                            tuple(Kind.PAY_MANA, "Pay {1}{W}", 0));
+            assertThat(alternatives.getFirst().payable()).isTrue();
+            assertThat(alternatives.getFirst().graveyardCardIndices()).containsExactly(0, 1);
+        }
+
+        @Test
+        @DisplayName("Greys out exiling with fewer than two cards in the graveyard")
+        void graveyardExileUnpayableWithOneCard() {
+            harness.setGraveyard(player1, List.of(new Island()));
+            harness.setHand(player1, List.of(new SoaringStoneglider()));
+
+            assertThat(harness.publishedHand(player1).getFirst().additionalCostAlternatives().getFirst().payable())
+                    .isFalse();
+        }
     }
 }

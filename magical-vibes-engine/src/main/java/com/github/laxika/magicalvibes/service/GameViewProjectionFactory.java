@@ -41,7 +41,9 @@ import com.github.laxika.magicalvibes.model.effect.WebSlingingEffect;
 import com.github.laxika.magicalvibes.model.layer.ModifierLine;
 import com.github.laxika.magicalvibes.networking.message.GameStateMessage;
 import com.github.laxika.magicalvibes.networking.message.JoinGame;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
 import com.github.laxika.magicalvibes.networking.model.AlternativeCostView;
+import com.github.laxika.magicalvibes.service.effect.cost.CastCostAlternative;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.model.DelayedTriggerPaymentView;
 import com.github.laxika.magicalvibes.networking.model.MessageType;
@@ -1337,6 +1339,16 @@ public class GameViewProjectionFactory {
     private CardView createHandCardView(GameData gameData, UUID playerId, Card card, List<CardSubtype> grantedSubtypes) {
         CardView view = withPerpetualCharacteristics(gameData, card, cardViewFactory.create(card, grantedSubtypes, List.of(),
                 gameQueryService.computeGrantedHandAbilitiesForOwnedCard(gameData, playerId, card)));
+        // The ways to pay its "[A] or [B]" additional cost, for the player to announce one (CR 601.2b).
+        List<CastCostAlternative> additionalCostAlternatives =
+                castingCostService.castCostAlternatives(gameData, playerId, card);
+        if (!additionalCostAlternatives.isEmpty()) {
+            view = view.toBuilder()
+                    .additionalCostAlternatives(additionalCostAlternatives.stream()
+                            .map(GameViewProjectionFactory::additionalCostAlternativeView)
+                            .toList())
+                    .build();
+        }
         // Every alternative cost the card has, for the player to name the one they pay (CR 601.2b, 118.9a).
         List<HandAlternativeCost> alternativeCosts =
                 gameQueryService.handAlternativeCosts(gameData, playerId, card, null);
@@ -1383,6 +1395,13 @@ public class GameViewProjectionFactory {
                 .alternateCostExileHandLabel("a card that shares a color")
                 .alternateCostDiscardsHandCard(true)
                 .build();
+    }
+
+    private static AdditionalCostAlternativeView additionalCostAlternativeView(CastCostAlternative alternative) {
+        return new AdditionalCostAlternativeView(
+                AdditionalCostAlternativeView.Kind.valueOf(alternative.kind().name()), alternative.label(),
+                alternative.payable(), alternative.permanentIds(), alternative.handCardIndices(),
+                alternative.graveyardCardIndices(), alternative.count(), alternative.manaCost());
     }
 
     public JoinGame getJoinGame(GameData data, UUID playerId) {

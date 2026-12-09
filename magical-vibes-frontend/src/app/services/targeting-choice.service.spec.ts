@@ -1,6 +1,6 @@
 import { signal, WritableSignal } from '@angular/core';
 import { TargetingChoiceService } from './targeting-choice.service';
-import { ActivatedAbilityView, Card, Game, MessageType, Permanent, StackEntry, ValidTargetsResponse, WebsocketService } from './websocket.service';
+import { ActivatedAbilityView, AdditionalCostAlternativeView, Card, Game, MessageType, Permanent, StackEntry, ValidTargetsResponse, WebsocketService } from './websocket.service';
 
 const ME = 'me';
 
@@ -554,6 +554,155 @@ describe('TargetingChoiceService alternative cost choice', () => {
     service.playCard(0, () => true);
     expect(service.choosingAlternateCost).toBe(true);
     expect(service.alternativeCostOptions).toEqual([]);
+  });
+});
+
+describe('TargetingChoiceService "[A] or [B]" additional cost choice', () => {
+  const alternative = (overrides: Partial<AdditionalCostAlternativeView>): AdditionalCostAlternativeView => ({
+    kind: 'PAY_MANA', label: '', payable: true, permanentIds: [], handCardIndices: [], graveyardCardIndices: [],
+    count: 0, manaCost: null, ...overrides });
+  const discard = (payable = true) => alternative({ kind: 'DISCARD', label: 'Discard a card', payable,
+    handCardIndices: payable ? [1] : [], count: 1 });
+  const sacrifice = (payable = true) => alternative({ kind: 'SACRIFICE', label: 'Sacrifice an artifact', payable,
+    permanentIds: payable ? ['cryptex'] : [], count: 1 });
+
+  function spell(alternatives: AdditionalCostAlternativeView[]): Card {
+    return { id: 'spell', name: 'Demand Answers', type: 'INSTANT', manaCost: '{1}{R}', keywords: [],
+      activatedAbilities: [], additionalCostAlternatives: alternatives } as unknown as Card;
+  }
+
+  function castService(alternatives: AdditionalCostAlternativeView[], manaPool: Record<string, number> = {}) {
+    const other = { id: 'other', name: 'Forest', type: 'LAND', keywords: [], activatedAbilities: [] } as unknown as Card;
+    const game: WritableSignal<Game> = signal({ ...gameWithPriority(), manaPool,
+      hand: [spell(alternatives), other] } as unknown as Game);
+    const sent: any[] = [];
+    const ws = { currentUser: { userId: ME }, send: (message: any) => sent.push(message) } as unknown as WebsocketService;
+    const service = new TargetingChoiceService(ws);
+    service.init(game, () => [], () => [], () => 0, () => true);
+    const casts = () => sent.filter(message => message.type === MessageType.PLAY_CARD);
+    return { service, game, casts };
+  }
+
+  it('asks which alternative to pay when more than one can be paid', () => {
+    const { service, casts } = castService([discard(), sacrifice()]);
+    service.playCard(0, () => true);
+    expect(service.choosingCostAlternative).toBe(true);
+    expect(service.costAlternativeOptions.map(option => option.label))
+      .toEqual(['Discard a card', 'Sacrifice an artifact']);
+    expect(casts()).toEqual([]);
+  });
+
+  it('then asks for a listed permanent and casts sacrificing it', () => {
+    const { service, casts } = castService([discard(), sacrifice()]);
+    service.playCard(0, () => true);
+    service.chooseCostAlternative(service.costAlternativeOptions[1]);
+    expect(service.pickingCostAlternativePermanents).toBe(true);
+
+    service.toggleCostAlternativePermanent('bears');
+    expect(service.costAlternativeSelectedPermanentIds()).toEqual([]);
+    service.toggleCostAlternativePermanent('cryptex');
+    service.confirmCostAlternativePermanents();
+
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0]).toMatchObject({ cardIndex: 0, sacrificePermanentId: 'cryptex' });
+    expect(casts()[0].discardHandCardIndex).toBeUndefined();
+    expect(service.pickingCostAlternative).toBeNull();
+  });
+
+  it('then asks for a listed hand card and casts discarding it', () => {
+    const { service, casts } = castService([discard(), sacrifice()]);
+    service.playCard(0, () => true);
+    service.chooseCostAlternative(service.costAlternativeOptions[0]);
+    expect(service.pickingCostAlternativeHandCard).toBe(true);
+
+    service.selectCostAlternativeHandCard(0);
+    expect(casts()).toEqual([]);
+    service.selectCostAlternativeHandCard(1);
+
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0]).toMatchObject({ cardIndex: 0, discardHandCardIndex: 1 });
+    expect(casts()[0].sacrificePermanentId).toBeUndefined();
+  });
+
+  it("goes straight to the only payable alternative's picker", () => {
+    const { service } = castService([discard(), sacrifice(false)]);
+    service.playCard(0, () => true);
+    expect(service.choosingCostAlternative).toBe(false);
+    expect(service.pickingCostAlternativeHandCard).toBe(true);
+  });
+
+  it('offers an unpayable alternative greyed out, and choosing it does nothing', () => {
+    const { service, casts } = castService([discard(), sacrifice(false),
+      alternative({ kind: 'PAY_LIFE', label: 'Pay 4 life' })]);
+    service.playCard(0, () => true);
+    expect(service.costAlternativeOptions.map(option => option.payable)).toEqual([true, false, true]);
+
+    service.chooseCostAlternative(service.costAlternativeOptions[1]);
+    expect(service.choosingCostAlternative).toBe(true);
+    expect(service.pickingCostAlternative).toBeNull();
+    expect(casts()).toEqual([]);
+  });
+
+  it('casts paying life when the life alternative is chosen', () => {
+    const { service, casts } = castService([discard(), alternative({ kind: 'PAY_LIFE', label: 'Pay 3 life' })]);
+    service.playCard(0, () => true);
+    service.chooseCostAlternative(service.costAlternativeOptions[1]);
+    expect(casts()[0]).toMatchObject({ cardIndex: 0, payLifeForAdditionalCost: true });
+  });
+
+  it('casts tapping the picked permanents', () => {
+    const { service, casts } = castService([alternative({ kind: 'TAP', label: 'Tap an untapped permanent',
+      permanentIds: ['claws'], count: 1 }), alternative({ label: 'Pay {1}', manaCost: '{1}' })]);
+    service.playCard(0, () => true);
+    service.chooseCostAlternative(service.costAlternativeOptions[0]);
+    service.toggleCostAlternativePermanent('claws');
+    service.confirmCostAlternativePermanents();
+    expect(casts()[0]).toMatchObject({ additionalCostSacrificePermanentIds: ['claws'] });
+  });
+
+  it('casts exiling exactly the required number of listed graveyard cards', () => {
+    const { service, casts } = castService([alternative({ kind: 'EXILE_FROM_GRAVEYARD',
+      label: 'Exile 2 cards from your graveyard', graveyardCardIndices: [0, 2], count: 2 }),
+      alternative({ label: 'Pay {1}{W}', manaCost: '{1}{W}' })]);
+    service.playCard(0, () => true);
+    service.chooseCostAlternative(service.costAlternativeOptions[0]);
+    expect(service.pickingCostAlternativeGraveyardCards).toBe(true);
+
+    service.toggleCostAlternativeGraveyardCard(1);
+    service.toggleCostAlternativeGraveyardCard(0);
+    service.confirmCostAlternativeGraveyardCards();
+    expect(casts()).toEqual([]);
+    service.toggleCostAlternativeGraveyardCard(2);
+    service.confirmCostAlternativeGraveyardCards();
+
+    expect(casts()[0]).toMatchObject({ exileGraveyardCardIndices: [0, 2] });
+  });
+
+  it('holds the cast back until the pool also covers the chosen mana alternative', () => {
+    const { service, game, casts } = castService([discard(), alternative({ label: 'Pay {5}', manaCost: '{5}' })],
+      { R: 2 });
+    service.playCard(0, () => true);
+    service.chooseCostAlternative(service.costAlternativeOptions[1]);
+    expect(service.payingForCast).toBe(true);
+    expect(casts()).toEqual([]);
+
+    game.set({ ...game(), manaPool: { R: 7 } } as Game);
+    service.onGameStateUpdate();
+
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0].discardHandCardIndex).toBeUndefined();
+    expect(casts()[0].payLifeForAdditionalCost).toBeUndefined();
+  });
+
+  it('asks again on the next cast after the choice is cancelled', () => {
+    const { service } = castService([discard(), sacrifice()]);
+    service.playCard(0, () => true);
+    service.chooseCostAlternative(service.costAlternativeOptions[1]);
+    service.cancelCostAlternative();
+    expect(service.pickingCostAlternative).toBeNull();
+
+    service.playCard(0, () => true);
+    expect(service.choosingCostAlternative).toBe(true);
   });
 });
 

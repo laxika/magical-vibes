@@ -6,15 +6,19 @@ import com.github.laxika.magicalvibes.cards.i.IronApprentice;
 import com.github.laxika.magicalvibes.cards.s.ScrabblingClaws;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({DisruptionProtocol.class, GrizzlyBears.class, ScrabblingClaws.class,
         GoblinElectromancer.class, IronApprentice.class})
@@ -183,5 +187,31 @@ class DisruptionProtocolTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertInGraveyard(player1, "Iron Apprentice");
         harness.assertOnBattlefield(player2, "Iron Apprentice");
+    }
+
+
+    @Nested
+    @DisplayName("Choosing how to pay the additional cost")
+    class AdditionalCostChoice {
+
+        @Test
+        @DisplayName("Offers tapping one of its caster's untapped artifacts or paying {1}")
+        void offersTapOrMana() {
+            Permanent untapped = harness.addToBattlefieldAndReturn(player1, new ScrabblingClaws());
+            Permanent tapped = harness.addToBattlefieldAndReturn(player1, new ScrabblingClaws());
+            tapped.tap();
+            harness.addToBattlefield(player2, new ScrabblingClaws());
+            harness.addToBattlefield(player1, new GrizzlyBears());
+            harness.setHand(player1, List.of(new DisruptionProtocol()));
+            harness.addMana(player1, ManaColor.BLUE, 3);
+
+            List<AdditionalCostAlternativeView> alternatives =
+                    harness.publishedHand(player1).getFirst().additionalCostAlternatives();
+
+            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
+                            AdditionalCostAlternativeView::payable, AdditionalCostAlternativeView::count)
+                    .containsExactly(tuple(Kind.TAP, true, 1), tuple(Kind.PAY_MANA, true, 0));
+            assertThat(alternatives.getFirst().permanentIds()).containsExactly(untapped.getId());
+        }
     }
 }

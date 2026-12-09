@@ -36,44 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 82. No client chooser for an "[A] or [B]" additional cast cost
-
-**Status:** open · **Found:** 2026-11-26, effect cleanup step 10 run U7 (entry 17's U7 Q3, refactors-to-do.md entry 18 line O85);
-moved here 2026-11-28 by the owner
-
-**Failing tests:**
-- None yet (the engine side works: the card tests cast these spells by request). Add frontend tests: casting Bone Shards from hand
-  with both a creature and another card available asks whether to sacrifice a creature or discard a card, then asks for the
-  permanent or the card, and the cast request carries `sacrificePermanentId` or `discardHandCardIndex`; with only one alternative
-  payable, it goes straight to that alternative's picker.
-
-**What the rules require.** CR 601.2b: a player announces which alternative or additional costs they intend to pay as the spell is
-cast. Bone Shards ("sacrifice a creature or discard a card"), Demand Answers ("sacrifice an artifact or discard a card"), Minion
-Missile and Souls of the Lost ("discard a card or sacrifice a permanent") have an `AnyOfCost` as `addCastingCost`.
-`AdditionalSpellCostService.chosenAlternative` reads the chosen alternative from whichever selection field of the cast request is
-filled in, and the AI fills them in. The client has a life-or-mana chooser (`additionalCostLifePayment` /
-`additionalCostManaCost` in `targeting-choice.service.ts`) and a sacrifice picker, but nothing that offers the discard
-alternative, so a human player can't cast these spells by discarding a card.
-
-**Why it's large.** The game view has to tell the client which alternatives a hand card's additional cost has and which are
-payable now (today it sends only the life-and-mana pair), and the client needs a chooser plus a hand-card picker for the discard,
-fitted into the cast flow before targets (CR 601.2b, before 601.2c). Free casts have their own engine chooser
-(`ExileFreeCastQueueSupport`, "Choose how to pay the additional cost."), which entry 83 tracks (refactors-to-do.md entry 18
-lines O86, O90 and O91, moved there).
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 82: a client chooser for an "[A] or [B]" additional cast cost (AnyOfCost as addCastingCost).
-Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then AdditionalSpellCostService (chosenAlternative), how the game view
-describes a hand card's additional costs, and the cast flow in magical-vibes-frontend's targeting-choice.service.ts
-(additionalCostLifePayment, the sacrifice picker). Verify CR 601.2b and 601.2c with get_rule. Propose the view field and the
-client flow (choose the alternative, then its permanent or card, before targets) and show me before changing the protocol.
-Cover Bone Shards, Demand Answers, Minion Missile and Souls of the Lost, with tests on both sides. Don't commit.
-```
-
----
-
 ## 83. Free casts can't pay a non-mana additional or kicker cost, or choose it at announcement
 
 **Status:** open · **Found:** 2026-11-27, rules-fixes run FC-4 (refactors-to-do.md entry 18, lines N5, O86, O90 and O91); moved
@@ -914,6 +876,41 @@ Triplets) count as not cast from its controller's hand, so Phage the Untouchable
 "if you cast it from your hand" abilities don't apply. Record it on Permanent alongside castFromZone and route the
 getCastFromZone() == HAND readers through it. Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Verify every CR
 number with get_rule. Add tests with Sen Triplets. Run only touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 112. Commander and alternative-cost casts skip the client's "[A] or [B]" additional cost chooser
+
+**Status:** open · **Found:** 2026-12-09, doing entry 82 (the hand-cast chooser for an `AnyOfCost` additional cost)
+
+**Failing tests:**
+- None yet. Add frontend tests: casting a commander with an "[A] or [B]" additional cost from the command zone (Titania,
+  Rugged Rumbler: discard a card or pay {2}) asks which alternative to pay and sends its field; casting Bone Shards for an
+  alternative cost (one a permanent grants) still asks whether to sacrifice a creature or discard a card.
+
+**What the rules require.** CR 601.2b: the caster announces which additional costs they pay, and CR 601.2f: the total cost
+is the mana cost or an alternative cost plus every additional cost, so an "[A] or [B]" additional cost is announced whatever
+zone the spell is cast from and whatever alternative cost is paid. Hand casts now get a chooser from
+`CardView.additionalCostAlternatives` (`AdditionalSpellCostService.castCostAlternatives`). Two client paths still skip it:
+- A command-zone card's view is built by `CardViewFactory.create` alone (`GameViewProjectionFactory.commanderView`), so it
+  carries no alternatives. A commander cast also has no spell in hand, so its discard indices aren't shifted the way a
+  hand cast's are; check `validateDiscardCost`'s `spellCardIndex` handling for it first.
+- `TargetingChoiceService.choosePayAlternateCost` sends most alternative-cost casts straight away, without
+  `continuePlayCard`, where the chooser is asked. The server refuses such a cast of a card whose cost has no mana or life
+  alternative, and pays the default alternative for the rest.
+
+**Why it's large.** Not large: give the acting player's command-zone views the same field, and route the alternative-cost
+sends through the chooser before they are sent.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 112: ask the "[A] or [B]" additional cost chooser for commander casts from the command
+zone and for casts paying an alternative cost. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
+GameViewProjectionFactory.commanderView, AdditionalSpellCostService.castCostAlternatives and validateDiscardCost, and
+TargetingChoiceService (continuePlayCard, beginCostAlternativeChoice, choosePayAlternateCost). Verify CR 601.2b and 601.2f
+with get_rule. Add engine and frontend tests. Run only touched test classes by FQCN. Don't commit.
 ```
 
 ---

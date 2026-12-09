@@ -11,15 +11,19 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({FeedTheCycle.class, RalCracklingWit.class, SeasonedWarrenguard.class, Plains.class})
 class FeedTheCycleTest extends BaseCardTest {
@@ -193,5 +197,31 @@ class FeedTheCycleTest extends BaseCardTest {
         food.setSubtypes(List.of(CardSubtype.FOOD));
 
         return harness.addToBattlefieldAndReturn(player, food);
+    }
+
+
+    @Nested
+    @DisplayName("Choosing how to pay the additional cost")
+    class AdditionalCostChoice {
+
+        @Test
+        @DisplayName("Offers foraging as sacrificing a Food or exiling three graveyard cards, or paying {B}")
+        void offersBothWaysToForage() {
+            Permanent food = addFoodToken(player1);
+            harness.setGraveyard(player1, List.of(new SeasonedWarrenguard(), new SeasonedWarrenguard()));
+            harness.setHand(player1, List.of(new FeedTheCycle()));
+
+            List<AdditionalCostAlternativeView> alternatives =
+                    harness.publishedHand(player1).getFirst().additionalCostAlternatives();
+
+            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
+                            AdditionalCostAlternativeView::label, AdditionalCostAlternativeView::payable)
+                    .containsExactly(tuple(Kind.SACRIFICE, "Forage: sacrifice a Food", true),
+                            tuple(Kind.EXILE_FROM_GRAVEYARD, "Forage: exile 3 cards from your graveyard", false),
+                            tuple(Kind.PAY_MANA, "Pay {B}", false));
+            assertThat(alternatives.get(0).permanentIds()).containsExactly(food.getId());
+            assertThat(alternatives.get(1).graveyardCardIndices()).containsExactly(0, 1);
+            assertThat(alternatives.get(1).count()).isEqualTo(3);
+        }
     }
 }

@@ -654,6 +654,10 @@ export class GameComponent implements OnInit, OnDestroy {
       this.choice.targeting.selectAlternateCostHandCard(index);
       return;
     }
+    if (this.choice.targeting.pickingCostAlternativeHandCard) {
+      this.choice.targeting.selectCostAlternativeHandCard(index);
+      return;
+    }
     if (this.choice.targeting.selectingBeholdHandCard) {
       this.choice.targeting.selectBeholdHandCard(index);
       return;
@@ -1496,6 +1500,12 @@ export class GameComponent implements OnInit, OnDestroy {
       }
       return;
     }
+    if (this.choice.targeting.pickingCostAlternativePermanents) {
+      if (perm) {
+        this.choice.targeting.toggleCostAlternativePermanent(perm.id);
+      }
+      return;
+    }
     if (this.choice.targeting.choosingBuybackSacrifice) {
       if (perm && isPermanentLand(perm)) {
         this.choice.targeting.toggleBuybackSacrifice(perm.id);
@@ -1799,6 +1809,7 @@ export class GameComponent implements OnInit, OnDestroy {
     if (t.choosingMode) { t.cancelModes(); return true; }
     if (t.choosingKickerPermanent) { t.cancelKickerPermanent(); return true; }
     if (t.choosingAdditionalSacrifice) { t.cancelAdditionalSacrifice(); return true; }
+    if (t.choosingCostAlternative || t.pickingCostAlternative) { t.cancelCostAlternative(); return true; }
     if (t.choosingKicker) { t.cancelKicker(); return true; }
     if (t.choosingBuybackSacrifice) { t.cancelBuybackSacrifice(); return true; }
     if (t.choosingBuybackDiscard) { t.cancelBuybackDiscard(); return true; }
@@ -1839,7 +1850,7 @@ export class GameComponent implements OnInit, OnDestroy {
       || t.selectingTarget || t.targetingSpell || t.multiTargeting || t.convoking || t.payingForCast || t.payingForAbility
       || t.choosingAbility || t.choosingXValue || t.choosingMode || t.choosingKicker || t.choosingKickerPermanent
       || t.choosingBuyback || t.choosingBuybackSacrifice || t.choosingBuybackDiscard
-      || t.choosingAdditionalSacrifice
+      || t.choosingAdditionalSacrifice || t.choosingCostAlternative || t.pickingCostAlternative != null
       || t.choosingPhyrexianPayment || t.choosingAlternateCost || t.selectingAlternateCostCreatures
       || t.selectingAlternateCostHandCard || t.selectingAlternateCostGraveyardCards
       || t.selectingGraveyardCastExilePermanent || t.selectingGraveyardCastDiscard || t.selectingGraveyardCastExile || t.selectingExileCounterCost

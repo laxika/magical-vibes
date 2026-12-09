@@ -1,9 +1,20 @@
 import { Injectable, Signal, signal } from '@angular/core';
 import {
   WebsocketService, Game, MessageType, DelayedTriggerPayment, Card, Permanent, StackEntry, ActivatedAbilityView,
-  ValidTargetsResponse, ModalOptionView, AlternativeCostView
+  ValidTargetsResponse, ModalOptionView, AlternativeCostView, AdditionalCostAlternativeView,
+  AdditionalCostAlternativeKind
 } from './websocket.service';
 import { isPermanentArtifact, isPermanentCreature } from '../components/game/battlefield.utils';
+
+/** The alternative of an "[A] or [B]" additional cost a hand cast pays, and what was picked to pay it. */
+interface PendingCostAlternative {
+  cardId: string | null;
+  kind: AdditionalCostAlternativeKind;
+  manaCost: string | null;
+  permanentIds: string[];
+  handCardIndex: number | null;
+  graveyardCardIndices: number[];
+}
 
 @Injectable({ providedIn: 'root' })
 export class TargetingChoiceService {
@@ -199,6 +210,8 @@ export class TargetingChoiceService {
     this.additionalSacrificeCardName = '';
     this.additionalSacrificeSelectedId.set(null);
     this.pendingPayLifeForAdditionalCost = null;
+    this.resetCostAlternativeChoice();
+    this.pendingCostAlternative = null;
     this.choosingBehold = false;
     this.selectingBeholdPermanent = false;
     this.selectingBeholdHandCard = false;
@@ -485,6 +498,17 @@ export class TargetingChoiceService {
   additionalSacrificeSelectedId = signal<string | null>(null);
   private pendingAdditionalSacrificePermanentId: string | null = null;
 
+  /** Choosing which alternative of an "[A] or [B]" additional cost the cast pays (CR 601.2b). */
+  choosingCostAlternative = false;
+  costAlternativeCardIndex = -1;
+  costAlternativeCardName = '';
+  costAlternativeOptions: AdditionalCostAlternativeView[] = [];
+  /** The chosen alternative whose permanents or cards are being picked; null when none is. */
+  pickingCostAlternative: AdditionalCostAlternativeView | null = null;
+  costAlternativeSelectedPermanentIds = signal<string[]>([]);
+  costAlternativeSelectedGraveyardIndices = signal<number[]>([]);
+  private pendingCostAlternative: PendingCostAlternative | null = null;
+
   choosingBehold = false;
   selectingBeholdPermanent = false;
   selectingBeholdHandCard = false;
@@ -532,6 +556,8 @@ export class TargetingChoiceService {
   private pendingCastManaCost: string | null = null;
   private pendingCastXValue = 0;
   private pendingCastMessage: any = null;
+  /** The chosen mana alternative of an "[A] or [B]" additional cost the held-back cast also pays. */
+  private pendingCastAdditionalManaCost: string | null = null;
 
   // --- MTGO-style ability activation payment state ---
   // The ACTIVATE_ABILITY counterpart of the cast payment above: the activation is fully
@@ -701,6 +727,7 @@ export class TargetingChoiceService {
     if (g && isCardPlayable(index)) {
       const card = this.castingCard(index);
       if (!card) return;
+      this.pendingCostAlternative = null;
 
       // Check for alternate casting cost — offer choice before anything else
       this.pendingAlternativeCostId = null;
@@ -773,8 +800,14 @@ export class TargetingChoiceService {
     const g = this.gameSignal();
     if (!g) return;
     const card = this.castingCard(index);
-      if (!card) return;
     if (!card) return;
+
+    // "[A] or [B]" additional cost — announce which alternative is paid, and pick what pays it
+    if ((card.additionalCostAlternatives?.length ?? 0) > 0
+        && this.pendingCostAlternative?.cardId !== (card.id ?? null)) {
+      this.beginCostAlternativeChoice(card, index);
+      return;
+    }
 
     if ((card.additionalBeholdSubtype || card.additionalBeholdChosenCreatureType || card.additionalChooseCreatureType) && !card.additionalBeholdFlashbackOnly
         && this.skipBeholdForCardIndex !== index
@@ -1759,6 +1792,11 @@ export class TargetingChoiceService {
       cardIndex,
       targetId
     };
+    const pendingCostAlternative = this.pendingCostAlternative;
+    this.pendingCostAlternative = null;
+    const costAlternative = pendingCostAlternative != null
+        && pendingCostAlternative.cardId === (this.castingCard(cardIndex)?.id ?? null)
+      ? pendingCostAlternative : null;
     if (this.pendingAlternateExileHandIndex != null) {
       const alternateHandCardIndices = [this.pendingAlternateExileHandIndex,
         ...this.pendingAlternateHandCardIndices];
@@ -1888,6 +1926,9 @@ export class TargetingChoiceService {
       msg.sacrificePermanentId = this.pendingAdditionalSacrificePermanentId;
       this.pendingAdditionalSacrificePermanentId = null;
     }
+    if (costAlternative) {
+      this.addCostAlternative(msg, costAlternative);
+    }
     if (extra) {
       Object.assign(msg, extra);
     }
@@ -1899,11 +1940,12 @@ export class TargetingChoiceService {
     // keep the immediate path — the server marked them strictly affordable.
     const isZonePlay = msg.flashback || msg.commandCardId != null || msg.handOwnerId != null
         || msg.fromExileCardId != null || msg.fromLibraryTop
-        || msg.discardHandCardIndex != null
+        || (msg.discardHandCardIndex != null && costAlternative?.kind !== 'DISCARD')
         || msg.sharedColorDiscardHandCardIndex != null
         || msg.morph === true
         || (msg.alternateCostSacrificePermanentIds?.length ?? 0) > 0;
-    if (!isZonePlay && this.beginCastPaymentIfUnaffordable(msg)) {
+    const additionalManaCost = costAlternative?.kind === 'PAY_MANA' ? costAlternative.manaCost : null;
+    if (!isZonePlay && this.beginCastPaymentIfUnaffordable(msg, additionalManaCost)) {
       this.pendingModalTargeting = false;
       return;
     }
@@ -1913,9 +1955,34 @@ export class TargetingChoiceService {
 
   // ========== MTGO-style cast payment ==========
 
+  /** Names the chosen alternative of an "[A] or [B]" additional cost in the cast request, by the field
+      the server reads it from; the mana alternative is named by naming none. */
+  private addCostAlternative(msg: any, costAlternative: PendingCostAlternative): void {
+    switch (costAlternative.kind) {
+      case 'PAY_LIFE':
+        msg.payLifeForAdditionalCost = true;
+        break;
+      case 'DISCARD':
+        msg.discardHandCardIndex = costAlternative.handCardIndex;
+        break;
+      case 'SACRIFICE':
+      case 'PUT_COUNTERS':
+        msg.sacrificePermanentId = costAlternative.permanentIds[0];
+        break;
+      case 'TAP':
+        msg.additionalCostSacrificePermanentIds = costAlternative.permanentIds;
+        break;
+      case 'EXILE_FROM_GRAVEYARD':
+        msg.exileGraveyardCardIndices = costAlternative.graveyardCardIndices;
+        break;
+    }
+  }
+
   /** Enters payment mode for the given PLAY_CARD message when its mana cost isn't
-      covered by the current pool. Returns true when the message was held back. */
-  private beginCastPaymentIfUnaffordable(msg: any): boolean {
+      covered by the current pool. Returns true when the message was held back.
+      {@code additionalManaCost} is the chosen mana alternative of an "[A] or [B]" additional
+      cost, which the server's strict playability doesn't price in. */
+  private beginCastPaymentIfUnaffordable(msg: any, additionalManaCost: string | null = null): boolean {
     const g = this.gameSignal();
     const card = g?.hand?.[msg.cardIndex];
     if (!card) return false;
@@ -1939,6 +2006,9 @@ export class TargetingChoiceService {
         && !(card.buybackDiscardCount && card.buybackDiscardCount > 0)) {
       clientCheckedCost = (clientCheckedCost ?? card.manaCost ?? '') + card.buybackCost;
     }
+    if (additionalManaCost) {
+      clientCheckedCost = (clientCheckedCost ?? card.manaCost ?? '') + additionalManaCost;
+    }
 
     if (this.isStrictlyPlayableFn(msg.cardIndex)
         && (clientCheckedCost == null || this.canPayManaCost(clientCheckedCost, xGeneric))) {
@@ -1952,6 +2022,7 @@ export class TargetingChoiceService {
     this.pendingCastManaCost = clientCheckedCost;
     this.pendingCastXValue = xGeneric;
     this.pendingCastMessage = msg;
+    this.pendingCastAdditionalManaCost = additionalManaCost;
     return true;
   }
 
@@ -1994,7 +2065,8 @@ export class TargetingChoiceService {
   private paymentIntent(): { handCardIndex?: number; xValue?: number; abilityPermanentId?: string; abilityIndex?: number } | undefined {
     if (this.payingForCast) {
       const msg = this.pendingCastMessage;
-      if (this.pendingCastCardIndex < 0 || msg?.kicked || msg?.buyback) return {};
+      if (this.pendingCastCardIndex < 0 || msg?.kicked || msg?.buyback
+          || this.pendingCastAdditionalManaCost) return {};
       return { handCardIndex: this.pendingCastCardIndex, xValue: this.pendingCastXValue };
     }
     if (this.payingForAbility) {
@@ -2023,6 +2095,7 @@ export class TargetingChoiceService {
     this.pendingCastManaCost = null;
     this.pendingCastXValue = 0;
     this.pendingCastMessage = null;
+    this.pendingCastAdditionalManaCost = null;
   }
 
   // ========== MTGO-style ability activation payment ==========
@@ -3143,6 +3216,158 @@ export class TargetingChoiceService {
     this.additionalCostCardName = '';
     this.additionalCostLifePayment = 0;
     this.additionalCostManaCost = '';
+  }
+
+  /** Offers the ways to pay the card's "[A] or [B]" additional cost, or goes straight to the only
+      payable one. */
+  private beginCostAlternativeChoice(card: Card, index: number): void {
+    const options = card.additionalCostAlternatives ?? [];
+    this.costAlternativeCardIndex = index;
+    this.costAlternativeCardName = card.name;
+    this.costAlternativeOptions = options;
+    const payable = options.filter(option => option.payable);
+    if (payable.length === 1) {
+      this.chooseCostAlternative(payable[0]);
+      return;
+    }
+    this.choosingCostAlternative = true;
+  }
+
+  /** Pays the additional cost with {@code option}: at once for mana or life, else after picking
+      what pays it. */
+  chooseCostAlternative(option: AdditionalCostAlternativeView): void {
+    if (!option.payable || this.costAlternativeCardIndex < 0) return;
+    this.choosingCostAlternative = false;
+    if (option.kind === 'PAY_MANA' || option.kind === 'PAY_LIFE') {
+      this.completeCostAlternative(option, {});
+      return;
+    }
+    this.pickingCostAlternative = option;
+    this.costAlternativeSelectedPermanentIds.set([]);
+    this.costAlternativeSelectedGraveyardIndices.set([]);
+  }
+
+  get pickingCostAlternativePermanents(): boolean {
+    const kind = this.pickingCostAlternative?.kind;
+    return kind === 'SACRIFICE' || kind === 'PUT_COUNTERS' || kind === 'TAP';
+  }
+
+  get pickingCostAlternativeHandCard(): boolean {
+    return this.pickingCostAlternative?.kind === 'DISCARD';
+  }
+
+  get pickingCostAlternativeGraveyardCards(): boolean {
+    return this.pickingCostAlternative?.kind === 'EXILE_FROM_GRAVEYARD';
+  }
+
+  /** The picker's prompt: what to pick, how many are picked, and for which spell. */
+  get costAlternativePickPrompt(): string {
+    const option = this.pickingCostAlternative;
+    if (!option) return '';
+    const progress = option.count > 1 ? ` (${this.costAlternativeSelectedCount()}/${option.count})` : '';
+    return `${option.label} to cast ${this.costAlternativeCardName}${progress}`;
+  }
+
+  private costAlternativeSelectedCount(): number {
+    return this.pickingCostAlternativeGraveyardCards
+      ? this.costAlternativeSelectedGraveyardIndices().length
+      : this.costAlternativeSelectedPermanentIds().length;
+  }
+
+  isCostAlternativePermanentChoosable(permanentId: string): boolean {
+    return this.pickingCostAlternativePermanents && this.pickingCostAlternative!.permanentIds.includes(permanentId);
+  }
+
+  isCostAlternativePermanentSelected(permanentId: string): boolean {
+    return this.pickingCostAlternativePermanents && this.costAlternativeSelectedPermanentIds().includes(permanentId);
+  }
+
+  toggleCostAlternativePermanent(permanentId: string): void {
+    if (!this.isCostAlternativePermanentChoosable(permanentId)) return;
+    const count = this.pickingCostAlternative!.count;
+    const selected = this.costAlternativeSelectedPermanentIds();
+    if (selected.includes(permanentId)) {
+      this.costAlternativeSelectedPermanentIds.set(selected.filter(id => id !== permanentId));
+    } else if (selected.length < count) {
+      this.costAlternativeSelectedPermanentIds.set([...selected, permanentId]);
+    } else if (count === 1) {
+      this.costAlternativeSelectedPermanentIds.set([permanentId]);
+    }
+  }
+
+  confirmCostAlternativePermanents(): void {
+    const option = this.pickingCostAlternative;
+    const selected = this.costAlternativeSelectedPermanentIds();
+    if (!option || !this.pickingCostAlternativePermanents || selected.length !== option.count) return;
+    this.completeCostAlternative(option, { permanentIds: selected });
+  }
+
+  isCostAlternativeHandCardSelectable(handIndex: number): boolean {
+    return this.pickingCostAlternativeHandCard && this.pickingCostAlternative!.handCardIndices.includes(handIndex);
+  }
+
+  selectCostAlternativeHandCard(handIndex: number): void {
+    if (!this.isCostAlternativeHandCardSelectable(handIndex)) return;
+    this.completeCostAlternative(this.pickingCostAlternative!, { handCardIndex: handIndex });
+  }
+
+  isCostAlternativeGraveyardCardSelectable(graveyardIndex: number): boolean {
+    return this.pickingCostAlternativeGraveyardCards
+      && this.pickingCostAlternative!.graveyardCardIndices.includes(graveyardIndex);
+  }
+
+  isCostAlternativeGraveyardCardSelected(graveyardIndex: number): boolean {
+    return this.pickingCostAlternativeGraveyardCards
+      && this.costAlternativeSelectedGraveyardIndices().includes(graveyardIndex);
+  }
+
+  toggleCostAlternativeGraveyardCard(graveyardIndex: number): void {
+    if (!this.isCostAlternativeGraveyardCardSelectable(graveyardIndex)) return;
+    const selected = this.costAlternativeSelectedGraveyardIndices();
+    if (selected.includes(graveyardIndex)) {
+      this.costAlternativeSelectedGraveyardIndices.set(selected.filter(index => index !== graveyardIndex));
+    } else if (selected.length < this.pickingCostAlternative!.count) {
+      this.costAlternativeSelectedGraveyardIndices.set([...selected, graveyardIndex]);
+    }
+  }
+
+  confirmCostAlternativeGraveyardCards(): void {
+    const option = this.pickingCostAlternative;
+    const selected = this.costAlternativeSelectedGraveyardIndices();
+    if (!option || !this.pickingCostAlternativeGraveyardCards || selected.length !== option.count) return;
+    this.completeCostAlternative(option, { graveyardCardIndices: selected });
+  }
+
+  cancelCostAlternative(): void {
+    this.pendingCommandCardId = null;
+    this.pendingHandOwnerId = null;
+    this.resetCostAlternativeChoice();
+    this.pendingCostAlternative = null;
+  }
+
+  private completeCostAlternative(option: AdditionalCostAlternativeView,
+                                  picked: { permanentIds?: string[]; handCardIndex?: number; graveyardCardIndices?: number[] }): void {
+    const index = this.costAlternativeCardIndex;
+    this.pendingCostAlternative = {
+      cardId: this.castingCard(index)?.id ?? null,
+      kind: option.kind,
+      manaCost: option.manaCost,
+      permanentIds: picked.permanentIds ?? [],
+      handCardIndex: picked.handCardIndex ?? null,
+      graveyardCardIndices: picked.graveyardCardIndices ?? [],
+    };
+    this.resetCostAlternativeChoice();
+    this.continuePlayCard(index);
+  }
+
+  private resetCostAlternativeChoice(): void {
+    this.choosingCostAlternative = false;
+    this.costAlternativeCardIndex = -1;
+    this.costAlternativeCardName = '';
+    this.costAlternativeOptions = [];
+    this.pickingCostAlternative = null;
+    this.costAlternativeSelectedPermanentIds.set([]);
+    this.costAlternativeSelectedGraveyardIndices.set([]);
   }
 
   toggleAdditionalSacrifice(permanentId: string): void {

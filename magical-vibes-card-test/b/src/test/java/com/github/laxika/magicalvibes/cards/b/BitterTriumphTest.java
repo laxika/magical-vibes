@@ -10,15 +10,19 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({BitterTriumph.class, FutureSight.class, Forest.class, QuintoriusKand.class, ArmoredKincaller.class, Plains.class})
 class BitterTriumphTest extends BaseCardTest {
@@ -191,5 +195,24 @@ class BitterTriumphTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "Forest");
         harness.assertOnBattlefield(player2, "Armored Kincaller");
+    }
+
+
+    @Nested
+    @DisplayName("Choosing how to pay the additional cost")
+    class AdditionalCostChoice {
+
+        @Test
+        @DisplayName("Greys out paying 3 life while its caster has less than 3 life")
+        void lifeUnpayableBelowAmount() {
+            harness.setLife(player1, 2);
+            harness.setHand(player1, List.of(new BitterTriumph(), new Forest()));
+
+            assertThat(harness.publishedHand(player1).getFirst().additionalCostAlternatives())
+                    .extracting(AdditionalCostAlternativeView::kind, AdditionalCostAlternativeView::label,
+                            AdditionalCostAlternativeView::payable)
+                    .containsExactly(tuple(Kind.DISCARD, "Discard a card", true),
+                            tuple(Kind.PAY_LIFE, "Pay 3 life", false));
+        }
     }
 }

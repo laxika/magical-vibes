@@ -482,7 +482,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   payable while any is, CR 118.3; run U7a: also an additional cast cost, `addCastingCost(AnyOfCost.of(...))` of standalone cast costs,
   the alternative read from the request field it consumes by `AdditionalSpellCostService.chosenAlternative` (none: mana, else life;
   two: refused) and swapped into its own `ExtractedCosts` slot by `withChosenAlternative` before validation and payment, CR 601.2b,
-  601.2h; a free cast offers the payable ones in record order, `ExileFreeCastQueueSupport`; AI facets read the first alternative;
+  601.2h; a free cast offers the payable ones in record order, `ExileFreeCastQueueSupport`; a hand card's view lists them with what pays
+  each and whether it is payable (`castCostAlternatives`, `CardView.additionalCostAlternatives`) for the client's chooser; option text is
+  `alternativeLabel`; AI facets read the first alternative;
   run U7b: a `PayManaCost` alternative is `ExtractedCosts.additionalManaCost`, paid as part of the total cost (CR 601.2f) and
   chosen when no other alternative's field is filled; `chosenFrom` keeps the any-of; exile casts take a sacrifice through
   `additionalCostSacrificePermanentIds`; run U7c: `ForageCost()` (CR 701.61a), "forage or pay {B}" an any-of; entry 16 C101: a

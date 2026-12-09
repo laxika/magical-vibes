@@ -376,7 +376,7 @@ public class CardViewFactory {
                 additionalSacrificeCreature,
                 collectEvidenceAlternativeCost != null,
                 collectEvidenceAlternativeCost != null ? collectEvidenceAlternativeCost.minimumManaValue() : 0,
-                prepareSpellView, false, null, List.of());
+                prepareSpellView, false, null, List.of(), List.of());
     }
 
     /**

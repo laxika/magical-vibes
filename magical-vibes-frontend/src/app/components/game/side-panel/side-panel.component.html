@@ -333,6 +333,30 @@
       </div>
     }
 
+    @if (choice.targeting.choosingCostAlternative) {
+      <div class="side-prompt prompt-targeting">
+        <span class="side-prompt-text">Cast {{ choice.targeting.costAlternativeCardName }} &mdash; choose how to pay the additional cost:</span>
+        <div class="side-prompt-buttons side-prompt-buttons-stacked">
+          @for (option of choice.targeting.costAlternativeOptions; track $index) {
+            <button class="btn-side-prompt" [disabled]="!option.payable" (click)="choice.targeting.chooseCostAlternative(option)">{{ option.label }}</button>
+          }
+          <button class="btn-side-prompt" (click)="choice.targeting.cancelCostAlternative()">Cancel</button>
+        </div>
+      </div>
+    }
+
+    @if (choice.targeting.pickingCostAlternativePermanents || choice.targeting.pickingCostAlternativeHandCard) {
+      <div class="side-prompt prompt-targeting">
+        <span class="side-prompt-text">{{ choice.targeting.costAlternativePickPrompt }}</span>
+        <div class="side-prompt-buttons side-prompt-buttons-stacked">
+          @if (choice.targeting.pickingCostAlternativePermanents) {
+            <button class="btn-side-prompt" (click)="choice.targeting.confirmCostAlternativePermanents()" [disabled]="choice.targeting.costAlternativeSelectedPermanentIds().length !== choice.targeting.pickingCostAlternative?.count">Cast</button>
+          }
+          <button class="btn-side-prompt" (click)="choice.targeting.cancelCostAlternative()">Cancel</button>
+        </div>
+      </div>
+    }
+
     @if (choice.targeting.selectingExileCounterCost) {
       <div class="side-prompt prompt-targeting">
         <span class="side-prompt-text">Remove {{ choice.targeting.exileCounterCostRequired }} counters from creatures to cast {{ choice.targeting.exileCounterCostCardName }} ({{ choice.targeting.exileCounterCostSelectedIds().length }}/{{ choice.targeting.exileCounterCostRequired }})</span>

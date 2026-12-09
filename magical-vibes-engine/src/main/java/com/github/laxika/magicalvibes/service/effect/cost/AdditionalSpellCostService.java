@@ -732,6 +732,108 @@ public class AdditionalSpellCostService {
         };
     }
 
+    /** The option text a caster choosing how to pay an "[A] or [B]" cost is offered one alternative with. */
+    public static String alternativeLabel(CostEffect alternative) {
+        return switch (alternative) {
+            case DiscardCardTypeCost ignored -> "Discard a card";
+            case PayLifeCost cost -> "Pay " + cost.fixedAmount() + " life";
+            case SacrificePermanentCost cost -> "Sacrifice " + cost.description();
+            case PayManaCost cost -> "Pay " + cost.manaCost();
+            case PutCounterOnControlledCreatureCost ignored -> "Put counters on a creature you control";
+            case TapMultiplePermanentsCost ignored -> "Tap an untapped permanent";
+            case ExileCardsFromGraveyardCost cost -> "Exile " + cost.count() + " cards from your graveyard";
+            default -> alternativeWords(alternative);
+        };
+    }
+
+    /**
+     * The alternatives of {@code card}'s "[A] or [B]" additional cast cost its caster chooses from while casting it from
+     * hand (CR 601.2b), in the cost's order, each with the objects that can pay it and whether it can be paid now
+     * (CR 118.3). Foraging is offered as its two ways, sacrificing a Food or exiling three cards from the graveyard.
+     * Empty when the card has no such cost, or only a life-or-mana one, which the cast request answers with its
+     * "pay life" flag.
+     */
+    public List<CastCostAlternative> castCostAlternatives(GameData gameData, UUID playerId, Card card) {
+        AnyOfCost anyOf = peek(card).anyOfCost();
+        if (anyOf == null) {
+            return List.of();
+        }
+        List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
+        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
+        List<CastCostAlternative> alternatives = new ArrayList<>();
+        for (CostEffect alternative : anyOf.alternatives()) {
+            if (alternative instanceof ForageCost forage) {
+                List<UUID> foods = permanentIds(battlefield, permanent ->
+                        predicateEvaluationService.matchesPermanentPredicate(
+                                gameData, permanent, forage.consumedPermanentFilter())
+                                && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent));
+                List<Integer> graveyardCards = graveyardIndices(graveyard, candidate ->
+                        !candidate.getId().equals(card.getId()));
+                alternatives.add(new CastCostAlternative(CastCostAlternative.Kind.SACRIFICE,
+                        "Forage: sacrifice a Food", !foods.isEmpty(), foods, List.of(), List.of(), 1, null));
+                alternatives.add(new CastCostAlternative(CastCostAlternative.Kind.EXILE_FROM_GRAVEYARD,
+                        "Forage: exile " + forage.consumedGraveyardCardCount() + " cards from your graveyard",
+                        graveyardCards.size() >= forage.consumedGraveyardCardCount(), List.of(), List.of(),
+                        graveyardCards, forage.consumedGraveyardCardCount(), null));
+                continue;
+            }
+            alternatives.add(castCostAlternative(gameData, playerId, card, alternative, battlefield, graveyard));
+        }
+        return alternatives;
+    }
+
+    private CastCostAlternative castCostAlternative(GameData gameData, UUID playerId, Card card, CostEffect alternative,
+                                                    List<Permanent> battlefield, List<Card> graveyard) {
+        boolean payable = alternativeSatisfiable(gameData, playerId, card, alternative, false);
+        String label = alternativeLabel(alternative);
+        return switch (alternative) {
+            case PayManaCost cost -> new CastCostAlternative(CastCostAlternative.Kind.PAY_MANA, label, payable,
+                    List.of(), List.of(), List.of(), 0, cost.manaCost());
+            case PayLifeCost ignored -> new CastCostAlternative(CastCostAlternative.Kind.PAY_LIFE, label, payable,
+                    List.of(), List.of(), List.of(), 0, null);
+            case DiscardCardTypeCost cost -> new CastCostAlternative(CastCostAlternative.Kind.DISCARD, label, payable,
+                    List.of(), discardCostIndices(gameData, playerId, card, cost), List.of(), cost.count(), null);
+            case SacrificePermanentCost cost -> new CastCostAlternative(CastCostAlternative.Kind.SACRIFICE, label,
+                    payable, permanentIds(battlefield, permanent ->
+                            predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, cost.filter())
+                                    && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent)),
+                    List.of(), List.of(), cost.count(), null);
+            case PutCounterOnControlledCreatureCost cost -> new CastCostAlternative(
+                    CastCostAlternative.Kind.PUT_COUNTERS, label, payable, permanentIds(battlefield, permanent ->
+                            isChoosableCreature(gameData, permanent)
+                                    && canReceiveCounters(gameData, permanent, cost.counterType())),
+                    List.of(), List.of(), 1, null);
+            case TapMultiplePermanentsCost cost -> new CastCostAlternative(CastCostAlternative.Kind.TAP, label,
+                    payable, permanentIds(battlefield, permanent -> !permanent.isTapped()
+                            && predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, cost.filter())
+                            && !gameQueryService.cantBeChosen(gameData, permanent)),
+                    List.of(), List.of(), fixedTapCount(cost), null);
+            case ExileCardsFromGraveyardCost cost -> new CastCostAlternative(
+                    CastCostAlternative.Kind.EXILE_FROM_GRAVEYARD, label, payable, List.of(), List.of(),
+                    graveyardIndices(graveyard, candidate ->
+                            (cost.requiredType() == null || candidate.hasType(cost.requiredType()))
+                                    && (cost.predicate() == null || predicateEvaluationService.matchesCardPredicate(
+                                    candidate, cost.predicate(), null, gameData))),
+                    cost.count(), null);
+            default -> throw new IllegalStateException(
+                    "A cast request can't name " + alternativeWords(alternative) + " as an additional cost payment");
+        };
+    }
+
+    private static List<UUID> permanentIds(List<Permanent> battlefield, Predicate<Permanent> eligible) {
+        return battlefield.stream().filter(eligible).map(Permanent::getId).toList();
+    }
+
+    private static List<Integer> graveyardIndices(List<Card> graveyard, Predicate<Card> eligible) {
+        List<Integer> indices = new ArrayList<>();
+        for (int i = 0; i < graveyard.size(); i++) {
+            if (eligible.test(graveyard.get(i))) {
+                indices.add(i);
+            }
+        }
+        return indices;
+    }
+
     private <T extends CardEffect> T removeFirst(List<CardEffect> effects, Class<T> type) {
         return removeFirst(effects, type, cost -> true);
     }

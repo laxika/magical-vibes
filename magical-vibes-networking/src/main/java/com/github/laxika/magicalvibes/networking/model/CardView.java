@@ -34,6 +34,9 @@ import java.util.UUID;
  * @param alternativeCosts every alternative cost a card in its viewer's hand can be cast for (printed, perpetual,
  *                         granted by a permanent), each under the id the cast request names it by; empty on every
  *                         other view. The {@code alternateCost*} components describe one of them alone.
+ * @param additionalCostAlternatives the ways to pay a card's "[A] or [B]" additional cast cost that isn't a
+ *                                   life-or-mana one, in Oracle order, with what pays each now; set on a card in its
+ *                                   viewer's hand only, empty on every other view
  */
 @Builder(toBuilder = true)
 public record CardView(
@@ -112,6 +115,7 @@ public record CardView(
         CardView prepareSpell,
         boolean castAsAdventure,
         UUID libraryOwnerId,
-        List<AlternativeCostView> alternativeCosts
+        List<AlternativeCostView> alternativeCosts,
+        List<AdditionalCostAlternativeView> additionalCostAlternatives
 ) {
 }

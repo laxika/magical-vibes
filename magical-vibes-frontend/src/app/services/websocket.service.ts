@@ -253,6 +253,34 @@ export interface Card {
   /** On a card in the viewer's hand: every alternative cost it can be cast for (printed, perpetual,
    *  granted by a permanent), each sent back as {@code alternativeCostId} to name the one paid. */
   alternativeCosts?: AlternativeCostView[];
+  /** On a card in the viewer's hand: the ways to pay its "[A] or [B]" additional cast cost (not a
+   *  life-or-mana one), in Oracle order, each with what can pay it now. */
+  additionalCostAlternatives?: AdditionalCostAlternativeView[];
+}
+
+/** What the player collects to pay an "[A] or [B]" additional cost alternative, and the cast request
+ *  field it fills in: nothing (mana), payLifeForAdditionalCost, discardHandCardIndex,
+ *  sacrificePermanentId (sacrifice, counters), additionalCostSacrificePermanentIds (tap) or
+ *  exileGraveyardCardIndices. */
+export type AdditionalCostAlternativeKind = 'PAY_MANA' | 'PAY_LIFE' | 'DISCARD' | 'SACRIFICE' | 'PUT_COUNTERS'
+  | 'TAP' | 'EXILE_FROM_GRAVEYARD';
+
+/** One way to pay a hand card's "[A] or [B]" additional cast cost, announced as it is cast. */
+export interface AdditionalCostAlternativeView {
+  kind: AdditionalCostAlternativeKind;
+  label: string;
+  /** Whether it can be paid now; an unpayable one is offered greyed out. */
+  payable: boolean;
+  /** The permanents that can pay a sacrifice, counters or tap alternative. */
+  permanentIds: string[];
+  /** The hand indices of the cards a discard alternative can discard (never the spell itself). */
+  handCardIndices: number[];
+  /** The graveyard indices of the cards a graveyard exile alternative can exile. */
+  graveyardCardIndices: number[];
+  /** How many permanents or cards it takes. */
+  count: number;
+  /** The mana a mana alternative adds to the spell's cost. */
+  manaCost: string | null;
 }
 
 /** One alternative cost a hand card can be cast for, and what the player collects to pay it. */

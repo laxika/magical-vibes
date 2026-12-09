@@ -7,9 +7,12 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -17,6 +20,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({BoneShards.class, GristTheHungerTide.class, OrnithopterOfParadise.class, MistyRainforest.class})
 class BoneShardsTest extends BaseCardTest {
@@ -148,5 +152,61 @@ class BoneShardsTest extends BaseCardTest {
         perm.setCounterCount(CounterType.LOYALTY, loyalty);
         perm.setSummoningSick(false);
         return perm;
+    }
+
+
+    @Nested
+    @DisplayName("Choosing how to pay the additional cost")
+    class AdditionalCostChoice {
+
+        @Test
+        @DisplayName("Offers discarding another card or sacrificing a creature, with the cards and creatures that pay each")
+        void offersDiscardOrSacrifice() {
+            Permanent creature = harness.addToBattlefieldAndReturn(player1, new OrnithopterOfParadise());
+            harness.addToBattlefield(player1, new MistyRainforest());
+            harness.addToBattlefield(player2, new OrnithopterOfParadise());
+            harness.setHand(player1, List.of(new BoneShards(), new MistyRainforest()));
+
+            List<AdditionalCostAlternativeView> alternatives = boneShardsAlternatives();
+
+            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
+                            AdditionalCostAlternativeView::label, AdditionalCostAlternativeView::payable)
+                    .containsExactly(tuple(Kind.DISCARD, "Discard a card", true),
+                            tuple(Kind.SACRIFICE, "Sacrifice a creature", true));
+            assertThat(alternatives.get(0).handCardIndices()).containsExactly(1);
+            assertThat(alternatives.get(1).permanentIds()).containsExactly(creature.getId());
+        }
+
+        @Test
+        @DisplayName("Greys out sacrificing when its caster controls no creature")
+        void sacrificeUnpayableWithoutCreature() {
+            harness.addToBattlefield(player1, new MistyRainforest());
+            harness.setHand(player1, List.of(new BoneShards(), new MistyRainforest()));
+
+            List<AdditionalCostAlternativeView> alternatives = boneShardsAlternatives();
+
+            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
+                            AdditionalCostAlternativeView::payable)
+                    .containsExactly(tuple(Kind.DISCARD, true), tuple(Kind.SACRIFICE, false));
+            assertThat(alternatives.get(1).permanentIds()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Greys out discarding when Bone Shards is the only card in hand")
+        void discardUnpayableWithOnlyItselfInHand() {
+            harness.addToBattlefield(player1, new OrnithopterOfParadise());
+            harness.setHand(player1, List.of(new BoneShards()));
+
+            List<AdditionalCostAlternativeView> alternatives = boneShardsAlternatives();
+
+            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
+                            AdditionalCostAlternativeView::payable)
+                    .containsExactly(tuple(Kind.DISCARD, false), tuple(Kind.SACRIFICE, true));
+            assertThat(alternatives.get(0).handCardIndices()).isEmpty();
+        }
+
+        private List<AdditionalCostAlternativeView> boneShardsAlternatives() {
+            return harness.publishedHand(player1).getFirst().additionalCostAlternatives();
+        }
     }
 }

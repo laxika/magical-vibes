@@ -551,8 +551,8 @@
           [class.blocked-attacker]="isAttackerSide(mine) && creature && declaringBlockers() && isAttackerBlocked(ip.originalIndex)"
           [class.targetable]="((choice.targeting.selectingTarget || choice.targeting.multiTargeting) && choice.targeting.isValidTarget(ip.perm)) || (creature && choice.damage.distributingDamage && ip.perm.attacking) || (choice.targeting.harmonizing && creature && !ip.perm.tapped)"
           [class.stack-targeted]="stackTargetId() === ip.perm.id"
-          [class.choosable-permanent]="(choice.choosingPermanent && choice.choosablePermanentIds().has(ip.perm.id)) || (choice.choosingMultiplePermanents && choice.multiPermanentChoiceIds().has(ip.perm.id))"
-          [class.selected-multi-permanent]="choice.choosingMultiplePermanents && choice.multiPermanentSelectedIds().has(ip.perm.id)"
+          [class.choosable-permanent]="(choice.choosingPermanent && choice.choosablePermanentIds().has(ip.perm.id)) || (choice.choosingMultiplePermanents && choice.multiPermanentChoiceIds().has(ip.perm.id)) || choice.targeting.isCostAlternativePermanentChoosable(ip.perm.id)"
+          [class.selected-multi-permanent]="(choice.choosingMultiplePermanents && choice.multiPermanentSelectedIds().has(ip.perm.id)) || choice.targeting.isCostAlternativePermanentSelected(ip.perm.id)"
           [class.alternate-cost-selected]="(choice.targeting.selectingAlternateCostCreatures && choice.targeting.isAlternateCostSelected(ip.perm.id)) || (choice.targeting.harmonizing && choice.targeting.isHarmonizeSelected(ip.perm.id))"
           (click)="onPermanentClick(ip, mine, $event)"
           (contextmenu)="onPermanentContextMenu($event, ip, creature)"
@@ -782,6 +782,29 @@
       </div>
     }
 
+    @if (choice.targeting.pickingCostAlternativeGraveyardCards) {
+      <div class="reveal-hand-overlay">
+        <div class="reveal-hand-card">
+          <h2>{{ choice.targeting.costAlternativePickPrompt }}</h2>
+          <div class="reveal-hand-cards">
+            @for (card of myGraveyard; track $index) {
+              <app-card-display
+                [card]="card"
+                class="graveyard-choice-card"
+                [class.unpickable-choice-card]="!choice.targeting.isCostAlternativeGraveyardCardSelectable($index)"
+                [class.selected-graveyard-card]="choice.targeting.isCostAlternativeGraveyardCardSelected($index)"
+                (click)="choice.targeting.toggleCostAlternativeGraveyardCard($index)"
+                (mouseenter)="onCardHover(card)"
+                (mouseleave)="onCardHoverEnd()" />
+            }
+          </div>
+          <button class="btn-keep" (click)="choice.targeting.confirmCostAlternativeGraveyardCards()"
+                  [disabled]="choice.targeting.costAlternativeSelectedGraveyardIndices().length !== choice.targeting.pickingCostAlternative?.count">Cast</button>
+          <button class="btn-keep" (click)="choice.targeting.cancelCostAlternative()">Cancel</button>
+        </div>
+      </div>
+    }
+
     <div class="hand-area">
       <div class="hand-cards" [style.--density-zoom]="handZoom">
         @for (card of hand; track $index) {
@@ -794,7 +817,7 @@
             [card]="card"
             [class.playable]="isCardPlayable($index) || isForetellPlayable($index)"
             [class.casting-pending]="choice.targeting.payingForCast && choice.targeting.pendingCastCardIndex === $index"
-            [class.choosable-card]="(choice.choosingFromHand && choice.isChoosableCard($index)) || choice.targeting.isBuybackDiscardSelectable($index)"
+            [class.choosable-card]="(choice.choosingFromHand && choice.isChoosableCard($index)) || choice.targeting.isBuybackDiscardSelectable($index) || choice.targeting.isCostAlternativeHandCardSelectable($index)"
             [class.alternate-cost-selected]="choice.targeting.isBuybackDiscardSelected($index) || choice.targeting.isAlternateCostHandCardSelected($index)"
             (click)="choice.targeting.selectingAlternateCostHandCard ? choice.targeting.selectAlternateCostHandCard($index) : (choice.targeting.choosingBuybackDiscard ? choice.targeting.toggleBuybackDiscard($index) : (choice.choosingFromHand ? choice.chooseCardFromHand($index) : playCard($index)))"
             (mouseenter)="onCardHover(card)"

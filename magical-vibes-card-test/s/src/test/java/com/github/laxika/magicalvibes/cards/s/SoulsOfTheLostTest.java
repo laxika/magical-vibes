@@ -4,15 +4,19 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({SoulsOfTheLost.class, GrizzlyBears.class, Shock.class, Swamp.class})
 class SoulsOfTheLostTest extends BaseCardTest {
@@ -153,5 +157,29 @@ class SoulsOfTheLostTest extends BaseCardTest {
 
     private Permanent findSouls(Player player) {
         return gqs.findPermanentById(gd, harness.getPermanentId(player, "Souls of the Lost"));
+    }
+
+
+    @Nested
+    @DisplayName("Choosing how to pay the additional cost")
+    class AdditionalCostChoice {
+
+        @Test
+        @DisplayName("Offers discarding a card or sacrificing any permanent, lands included")
+        void offersDiscardOrPermanentSacrifice() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent swamp = harness.addToBattlefieldAndReturn(player1, new Swamp());
+            harness.setHand(player1, List.of(new SoulsOfTheLost(), new Shock()));
+
+            List<AdditionalCostAlternativeView> alternatives =
+                    harness.publishedHand(player1).getFirst().additionalCostAlternatives();
+
+            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
+                            AdditionalCostAlternativeView::label, AdditionalCostAlternativeView::payable)
+                    .containsExactly(tuple(Kind.DISCARD, "Discard a card", true),
+                            tuple(Kind.SACRIFICE, "Sacrifice a permanent", true));
+            assertThat(alternatives.get(0).handCardIndices()).containsExactly(1);
+            assertThat(alternatives.get(1).permanentIds()).containsExactlyInAnyOrder(bears.getId(), swamp.getId());
+        }
     }
 }

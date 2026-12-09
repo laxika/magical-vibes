@@ -64,8 +64,6 @@ import org.springframework.stereotype.Component;
 @Component
 public class ExileFreeCastQueueSupport {
 
-    private static final String COUNTERS_OPTION = "Put counters on a creature you control";
-
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final SpellEvents spellEvents;
@@ -829,7 +827,7 @@ public class ExileFreeCastQueueSupport {
             }
             interactionHandlerRegistry.begin(gameData, new com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice(
                     entry.getControllerId(), null, null, new ChoiceContext.FreeCastAdditionalCostChoice(entry),
-                    payable.stream().map(ExileFreeCastQueueSupport::alternativeLabel).toList(),
+                    payable.stream().map(AdditionalSpellCostService::alternativeLabel).toList(),
                     "Choose how to pay the additional cost."));
             return true;
         }
@@ -1131,19 +1129,6 @@ public class ExileFreeCastQueueSupport {
                 .toList();
     }
 
-    /** The option a free cast's additional-cost choice offers for one alternative. */
-    private static String alternativeLabel(CostEffect alternative) {
-        return switch (alternative) {
-            case DiscardCardTypeCost ignored -> "Discard a card";
-            case PayLifeCost cost -> "Pay " + cost.fixedAmount() + " life";
-            case SacrificePermanentCost cost -> "Sacrifice " + cost.description();
-            case PayManaCost cost -> "Pay " + cost.manaCost();
-            case PutCounterOnControlledCreatureCost ignored -> COUNTERS_OPTION;
-            case TapMultiplePermanentsCost ignored -> "Tap an untapped permanent";
-            default -> AdditionalSpellCostService.alternativeWords(alternative);
-        };
-    }
-
     /** Resumes a prepared spell after choosing how to pay its additional cost. */
     public void completeAdditionalCostChoice(GameData gameData, String choice,
                                               ChoiceContext.FreeCastAdditionalCostChoice context) {
@@ -1152,7 +1137,7 @@ public class ExileFreeCastQueueSupport {
                 .map(AnyOfCost.class::cast).findFirst()
                 .orElseThrow(() -> new IllegalStateException("The free cast has no additional cost to choose how to pay"));
         CostEffect chosen = anyOf.alternatives().stream()
-                .filter(alternative -> alternativeLabel(alternative).equals(choice)).findFirst()
+                .filter(alternative -> AdditionalSpellCostService.alternativeLabel(alternative).equals(choice)).findFirst()
                 .orElseThrow(() -> new IllegalStateException("Not a way to pay the additional cost: " + choice));
         if (!payFreeCastAlternative(gameData, context.entry(), anyOf, chosen, false)) {
             completeCastAfterDiscard(gameData, context.entry());

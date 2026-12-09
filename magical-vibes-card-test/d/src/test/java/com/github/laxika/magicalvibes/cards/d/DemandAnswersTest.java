@@ -5,15 +5,19 @@ import com.github.laxika.magicalvibes.cards.c.Cryptex;
 import com.github.laxika.magicalvibes.cards.s.SanitationAutomaton;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({DemandAnswers.class, Forest.class, SanitationAutomaton.class, Cryptex.class})
 class DemandAnswersTest extends BaseCardTest {
@@ -162,5 +166,29 @@ class DemandAnswersTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(gd.stack).isEmpty();
+    }
+
+
+    @Nested
+    @DisplayName("Choosing how to pay the additional cost")
+    class AdditionalCostChoice {
+
+        @Test
+        @DisplayName("Offers discarding a card or sacrificing an artifact, listing only artifacts to sacrifice")
+        void offersDiscardOrArtifactSacrifice() {
+            Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Cryptex());
+            harness.addToBattlefield(player1, new Forest());
+            harness.setHand(player1, List.of(new Forest(), new DemandAnswers()));
+
+            List<AdditionalCostAlternativeView> alternatives =
+                    harness.publishedHand(player1).get(1).additionalCostAlternatives();
+
+            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
+                            AdditionalCostAlternativeView::label, AdditionalCostAlternativeView::payable)
+                    .containsExactly(tuple(Kind.DISCARD, "Discard a card", true),
+                            tuple(Kind.SACRIFICE, "Sacrifice an artifact", true));
+            assertThat(alternatives.get(0).handCardIndices()).containsExactly(0);
+            assertThat(alternatives.get(1).permanentIds()).containsExactly(artifact.getId());
+        }
     }
 }

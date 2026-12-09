@@ -6,14 +6,19 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
+import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({MinionMissile.class, DarksteelMyr.class, Forest.class, GrizzlyBears.class})
 class MinionMissileTest extends BaseCardTest {
@@ -153,5 +158,30 @@ class MinionMissileTest extends BaseCardTest {
         harness.setHand(player1, cards);
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
+    }
+
+
+    @Nested
+    @DisplayName("Choosing how to pay the additional cost")
+    class AdditionalCostChoice {
+
+        @Test
+        @DisplayName("Offers discarding a card or sacrificing a creature, listing artifact creatures but not lands")
+        void offersDiscardOrCreatureSacrifice() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent myr = harness.addToBattlefieldAndReturn(player1, new DarksteelMyr());
+            harness.addToBattlefield(player1, new Forest());
+            harness.setHand(player1, List.of(new MinionMissile(), new Forest()));
+
+            List<AdditionalCostAlternativeView> alternatives =
+                    harness.publishedHand(player1).getFirst().additionalCostAlternatives();
+
+            assertThat(alternatives).extracting(AdditionalCostAlternativeView::kind,
+                            AdditionalCostAlternativeView::label, AdditionalCostAlternativeView::payable)
+                    .containsExactly(tuple(Kind.DISCARD, "Discard a card", true),
+                            tuple(Kind.SACRIFICE, "Sacrifice a creature", true));
+            assertThat(alternatives.get(0).handCardIndices()).containsExactly(1);
+            assertThat(alternatives.get(1).permanentIds()).containsExactlyInAnyOrder(bears.getId(), myr.getId());
+        }
     }
 }
