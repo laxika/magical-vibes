@@ -51,6 +51,46 @@ test('get_rule verifies every requested number and flags the ones that drifted',
   assert.match(rules[1].error, /does not exist/);
 });
 
+test('get_rule accepts the argument shapes a model guesses without the schema', async () => {
+  const handler = createRequestHandler(stubCache());
+  const shapes = [
+    { rule: '120.1a' },
+    { rule_id: '120.1a' },
+    { rule_ids: '120.1a' },
+    { rules: ['120.1a'] },
+    { rule_ids: ['120.1a, 120.1b'] },
+    { rule: '120.1a 120.1b' },
+  ];
+
+  for (const args of shapes) {
+    const result = await handler({
+      method: 'tools/call',
+      params: { name: 'get_rule', arguments: args },
+    });
+    assert.equal(result.isError, false, JSON.stringify(args));
+    const { rules } = JSON.parse(result.content[0].text);
+    assert.deepEqual(rules[0], KNOWN, JSON.stringify(args));
+  }
+
+  const split = await handler({
+    method: 'tools/call',
+    params: { name: 'get_rule', arguments: { rule: '120.1a, 120.1b' } },
+  });
+  assert.deepEqual(
+    JSON.parse(split.content[0].text).rules.map((rule) => rule.rule_id),
+    ['120.1a', '120.1b'],
+  );
+});
+
+test('search_rules accepts q as an alias of query', async () => {
+  const handler = createRequestHandler(stubCache());
+  const found = await handler({
+    method: 'tools/call',
+    params: { name: 'search_rules', arguments: { q: 'deal damage' } },
+  });
+  assert.equal(JSON.parse(found.content[0].text).query, 'deal damage');
+});
+
 test('search_rules passes the query through and bad arguments surface as tool errors', async () => {
   const handler = createRequestHandler(stubCache());
 
@@ -69,7 +109,7 @@ test('search_rules passes the query through and bad arguments surface as tool er
     params: { name: 'get_rule', arguments: { rule_ids: [] } },
   });
   assert.equal(empty.isError, true);
-  assert.match(empty.content[0].text, /non-empty array/);
+  assert.match(empty.content[0].text, /"rule_ids": \["601\.2b"/);
 
   const unknown = await handler({
     method: 'tools/call',

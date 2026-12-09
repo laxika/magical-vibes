@@ -61,9 +61,24 @@ const SEARCH_RULES_TOOL = {
 
 const TOOLS = [GET_RULE_TOOL, SEARCH_RULES_TOOL];
 
+/**
+ * Reads the requested rule numbers leniently. Clients that defer tool schemas make the model
+ * guess the argument shape, and the singular tool name invites `{rule: "601.2b"}`, so a single
+ * string, a comma- or space-separated string, and the obvious aliases are all accepted.
+ */
+export function ruleIdsFrom(args) {
+  const raw = args.rule_ids ?? args.rule_id ?? args.rule ?? args.rules ?? args.ids ?? args.id;
+  const values = Array.isArray(raw) ? raw : raw == null ? [] : [raw];
+  return values
+    .flatMap((value) => String(value).split(/[\s,]+/))
+    .filter((ruleId) => ruleId.length > 0);
+}
+
 async function getRules(cache, ruleIds) {
   if (!Array.isArray(ruleIds) || ruleIds.length === 0) {
-    throw new RulesInfoError('rule_ids must be a non-empty array of rule numbers');
+    throw new RulesInfoError(
+      'get_rule needs at least one rule number, e.g. {"rule_ids": ["601.2b", "601.2c"]}',
+    );
   }
   const rules = [];
   for (const ruleId of ruleIds) {
@@ -96,7 +111,7 @@ export function createRequestHandler(cache = new ComprehensiveRulesCache()) {
           version: SERVER_VERSION,
         },
         instructions:
-          'Verify every Comprehensive Rules number with get_rule before citing it in code, comments, or commit messages — rule numbers drift between releases. Use search_rules to find the current number when verification fails.',
+          'Verify every Comprehensive Rules number with get_rule before citing it in code, comments, or commit messages — rule numbers drift between releases. Use search_rules to find the current number when verification fails. Call shapes: get_rule {"rule_ids": ["601.2b", "601.2c"]} (an array; batch every number you need in one call) and search_rules {"query": "additional cost", "limit": 10}.',
       };
     }
 
@@ -110,10 +125,11 @@ export function createRequestHandler(cache = new ComprehensiveRulesCache()) {
       const args = params.arguments ?? {};
       try {
         if (params.name === GET_RULE_TOOL.name) {
-          return toolResult(await getRules(cache, args.rule_ids));
+          return toolResult(await getRules(cache, ruleIdsFrom(args)));
         }
         if (params.name === SEARCH_RULES_TOOL.name) {
-          return toolResult(await cache.searchRules(args.query, args.limit ?? 10));
+          const query = args.query ?? args.q ?? args.phrase ?? args.text;
+          return toolResult(await cache.searchRules(query, args.limit ?? 10));
         }
         return toolError(`Unknown tool: ${params.name ?? '(missing)'}`);
       } catch (error) {

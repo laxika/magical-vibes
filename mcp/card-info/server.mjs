@@ -52,6 +52,32 @@ const GET_RULINGS_TOOL = {
 
 const TOOLS = [GET_CARD_TOOL, GET_RULINGS_TOOL];
 
+const PRINTING_PATTERN = /^\s*([a-z0-9]{2,8})\s*(?:[\s/#:]\s*)+(\S+)\s*$/i;
+
+/**
+ * Reads the requested printing leniently. Clients that defer tool schemas make the model guess
+ * the argument names, so camelCase and short aliases are accepted, and a missing collector number
+ * is split off a combined "DKA 76" / "DKA/76" / "DKA #76" string.
+ */
+export function printingFrom(args) {
+  let setCode = args.set_code ?? args.setCode ?? args.set ?? args.code;
+  let collectorNumber =
+    args.collector_number ?? args.collectorNumber ?? args.number ?? args.cn ?? args.collector;
+
+  if (collectorNumber == null) {
+    const combined = [setCode, args.card, args.printing].find(
+      (value) => typeof value === 'string' && PRINTING_PATTERN.test(value),
+    );
+    if (combined) [, setCode, collectorNumber] = combined.match(PRINTING_PATTERN);
+  }
+  if (setCode == null || collectorNumber == null) {
+    throw new CardInfoError(
+      'Pass a set code and a collector number, e.g. {"set_code": "DKA", "collector_number": "76"}',
+    );
+  }
+  return { setCode, collectorNumber };
+}
+
 export function createRequestHandler(cache = new ScryfallSetCache()) {
   return async function handleRequest(message) {
     const method = message?.method;
@@ -70,7 +96,7 @@ export function createRequestHandler(cache = new ScryfallSetCache()) {
           version: SERVER_VERSION,
         },
         instructions:
-          'Use get_card for card implementation and review. Scryfall failures automatically fall back to MTGJSON; either source can verify Oracle text and support-card parameters. It returns only useful oracle fields and identifies the source; do not fetch raw card JSON. Use get_rulings for a card\'s official rulings instead of fetching Scryfall or Gatherer pages.',
+          'Use get_card for card implementation and review. Scryfall failures automatically fall back to MTGJSON; either source can verify Oracle text and support-card parameters. It returns only useful oracle fields and identifies the source; do not fetch raw card JSON. Use get_rulings for a card\'s official rulings instead of fetching Scryfall or Gatherer pages. Both tools take the same call shape: {"set_code": "DKA", "collector_number": "76"}.',
       };
     }
 
@@ -88,7 +114,8 @@ export function createRequestHandler(cache = new ScryfallSetCache()) {
       }
       const args = params.arguments ?? {};
       try {
-        const result = await cache[lookup](args.set_code, args.collector_number);
+        const { setCode, collectorNumber } = printingFrom(args);
+        const result = await cache[lookup](setCode, collectorNumber);
         return {
           content: [{ type: 'text', text: JSON.stringify(result) }],
           isError: false,
