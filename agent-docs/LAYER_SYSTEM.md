@@ -1035,22 +1035,28 @@ Jousting Lance).
 
 The board additionally records **per-source attribution lines** (`ModifierLine`, a domain
 record) for the client's hover breakdown: the layer-6 application sites record keyword
-grants/removals and lose-alls with their source's card name, `applyLayer7b` records every
+grants/removals and lose-alls with their source as `GameText` (a face-down source named only to
+the players who may look at it, CR 708.5; a floating effect's through
+`FaceDownVisibility.effectSource`), `applyLayer7b` records every
 base setter in resolved order (base lines fold last-wins per component downstream), and
 `applyLayer7d` records each switch (parity derived from the line count). Provenance is a pure
-function of the same fingerprinted inputs as the rest of the board, so caching the board
+function of the same fingerprinted inputs as the rest of the board (who controls a player is one,
+since a face-down source is named to that player too, CR 724.4), so caching the board
 caches it too; trial boards get their own discarded map. The assembly side lives in
 `GameQueryService.explainStaticBonus`: it re-runs `assembleStaticBonus` with an explain
 recorder that diffs the accumulator around each source's handlers (7c boosts, emblems,
 conditional wrappers, the 7a self-CDA base), appends the board lines, and merges one line per
-source name (base/switch lines keep their order — folding is order-sensitive). Only
+source (base/switch lines keep their order — folding is order-sensitive). Only
 `GameViewProjectionFactory` calls it (per broadcast, per permanent); rules code and the AI never
-pay the diffing cost, and `PermanentView.modifierLines` carries the result to the client.
+pay the diffing cost, and `PermanentView.modifierLines` carries the result to the client, its
+sources rendered once for everybody and again for each viewer where one names a face-down source
+(`GameViewProjectionFactory.applyPrivateBoardText`).
 The layer-6 board also keeps engine-internal source attribution for non-keyword effects granted
 through `GrantEffectEffect` and for direct scoped protection grants from Auras/Equipment. View
 construction filters that provenance against the final layered ability state, formats the
-surviving effects as `GrantedAbilityView` records, and sends only their display text/source name
-— raw `CardEffect` records never cross the wire. Chosen-color protection and temporary
+surviving effects (`GrantedAbilityViewFactory.create`) and renders them as `GrantedAbilityView`
+records for each viewer (`GrantedAbilityViewFactory.render`), sending only their display text and
+source name — raw `CardEffect` records never cross the wire. Chosen-color protection and temporary
 unblockability are projected from their final runtime state; source attribution is omitted when
 legacy storage did not retain it.
 One-shot pumps (floating layer-7c boosts on the permanent) are

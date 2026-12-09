@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromNonSubtypeCreaturesEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.model.GrantedAbilityView;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.junit.jupiter.api.DisplayName;
@@ -29,6 +30,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+@DisplayName("GrantedAbilityViewFactory")
 class GrantedAbilityViewFactoryTest {
 
     private final GrantedAbilityViewFactory factory = new GrantedAbilityViewFactory();
@@ -41,10 +43,10 @@ class GrantedAbilityViewFactoryTest {
                 new ProtectionFromColorsEffect(EnumSet.allOf(CardColor.class));
         Permanent creature = permanent("Colossus");
 
-        List<GrantedAbilityView> views = factory.create(
+        List<GrantedAbilityView> views = publicViews(
                 gameData, creature,
                 bonus(Set.of(), List.of(protection)),
-                List.of(new GrantedEffectAttribution("Favor of the Mighty", protection)), false);
+                List.of(new GrantedEffectAttribution(GameText.plain("Favor of the Mighty"), protection)), false);
 
         assertThat(views).containsExactly(
                 new GrantedAbilityView("Protection from each color", "Favor of the Mighty"));
@@ -61,7 +63,7 @@ class GrantedAbilityViewFactoryTest {
                 CantHaveCountersEffect.ofKind(CounterType.MINUS_ONE_MINUS_ONE));
 
         List<GrantedAbilityView> views =
-                factory.create(gameData, permanent("Creature"), bonus(Set.of(), effects), List.of(), false);
+                publicViews(gameData, permanent("Creature"), bonus(Set.of(), effects), List.of(), false);
 
         assertThat(views).extracting(GrantedAbilityView::text).containsExactly(
                 "Can't be blocked",
@@ -74,12 +76,13 @@ class GrantedAbilityViewFactoryTest {
     @Test
     @DisplayName("Lists attachment-imposed restrictions that are attributed but not granted")
     void listsAttributedAttachmentRestrictions() {
-        List<GrantedAbilityView> views = factory.create(
+        List<GrantedAbilityView> views = publicViews(
                 gameData, permanent("Creature"),
                 bonus(Set.of(), List.of()),
-                List.of(new GrantedEffectAttribution("Assault Suit", new CantBeSacrificedEffect()),
-                        new GrantedEffectAttribution("Airtight Alibi", new CantBecomeSuspectedEffect()),
-                        new GrantedEffectAttribution("Anti-Magic Aura", new CantBeEnchantedByOtherAurasEffect())), false);
+                List.of(new GrantedEffectAttribution(GameText.plain("Assault Suit"), new CantBeSacrificedEffect()),
+                        new GrantedEffectAttribution(GameText.plain("Airtight Alibi"), new CantBecomeSuspectedEffect()),
+                        new GrantedEffectAttribution(GameText.plain("Anti-Magic Aura"),
+                                new CantBeEnchantedByOtherAurasEffect())), false);
 
         assertThat(views).containsExactly(
                 new GrantedAbilityView("Can't be sacrificed", "Assault Suit"),
@@ -96,7 +99,7 @@ class GrantedAbilityViewFactoryTest {
         Permanent permanent = new Permanent(card);
         permanent.setChosenColor(CardColor.RED);
 
-        List<GrantedAbilityView> views = factory.create(
+        List<GrantedAbilityView> views = publicViews(
                 gameData, permanent,
                 bonus(Set.of(CardColor.BLACK, CardColor.RED, CardColor.GREEN), List.of()),
                 List.of(), false);
@@ -111,7 +114,7 @@ class GrantedAbilityViewFactoryTest {
     void projectsRuntimeGrantedAbilities() {
         Permanent permanent = permanent("Creature");
 
-        List<GrantedAbilityView> views = factory.create(gameData, permanent,
+        List<GrantedAbilityView> views = publicViews(gameData, permanent,
                 bonus(Set.of(), List.of(new ProtectionFromNonSubtypeCreaturesEffect(CardSubtype.HUMAN))),
                 List.of(), true);
 
@@ -126,14 +129,61 @@ class GrantedAbilityViewFactoryTest {
         ProtectionFromColorsEffect protection =
                 new ProtectionFromColorsEffect(Set.of(CardColor.BLACK, CardColor.GREEN));
 
-        List<GrantedAbilityView> views = factory.create(
+        List<GrantedAbilityView> views = publicViews(
                 gameData, permanent("Creature"),
                 bonus(Set.of(CardColor.BLACK, CardColor.GREEN), List.of()),
                 List.of(new GrantedEffectAttribution(
-                        "Sword of Feast and Famine", protection)), false);
+                        GameText.plain("Sword of Feast and Famine"), protection)), false);
 
         assertThat(views).containsExactly(new GrantedAbilityView(
                 "Protection from black and green", "Sword of Feast and Famine"));
+    }
+
+    @Test
+    @DisplayName("A face-down source is named only to the players who may look at it")
+    void hiddenSourceIsNamedPerViewer() {
+        UUID controller = UUID.randomUUID();
+        GameText source = GameText.of(new GameText.ObjectRef(creatureCard("Exalted Angel"),
+                "a face-down permanent", Set.of(controller)));
+        List<GrantedAbilityViewFactory.GrantedAbilityText> abilities = factory.create(
+                gameData, permanent("Creature"), bonus(Set.of(), List.of()),
+                List.of(new GrantedEffectAttribution(source, new CantBeSacrificedEffect())), false);
+
+        assertThat(abilities).noneMatch(GrantedAbilityViewFactory.GrantedAbilityText::isSameForEveryone);
+        assertThat(GrantedAbilityViewFactory.render(abilities, controller))
+                .containsExactly(new GrantedAbilityView("Can't be sacrificed", "Exalted Angel"));
+        assertThat(GrantedAbilityViewFactory.render(abilities, UUID.randomUUID()))
+                .containsExactly(new GrantedAbilityView("Can't be sacrificed", "a face-down permanent"));
+        assertThat(GrantedAbilityViewFactory.render(abilities, null))
+                .containsExactly(new GrantedAbilityView("Can't be sacrificed", "a face-down permanent"));
+    }
+
+    @Test
+    @DisplayName("Rows of two face-down sources stay apart for their controller and collapse for everyone else")
+    void rowsCollapseOnlyWhereTheyReadAlike() {
+        UUID controller = UUID.randomUUID();
+        List<GrantedAbilityViewFactory.GrantedAbilityText> abilities = List.of(
+                new GrantedAbilityViewFactory.GrantedAbilityText("Can't be sacrificed", GameText.of(
+                        new GameText.ObjectRef(creatureCard("Exalted Angel"), "a face-down permanent",
+                                Set.of(controller)))),
+                new GrantedAbilityViewFactory.GrantedAbilityText("Can't be sacrificed", GameText.of(
+                        new GameText.ObjectRef(creatureCard("Ainok Survivalist"), "a face-down permanent",
+                                Set.of(controller)))));
+
+        assertThat(GrantedAbilityViewFactory.render(abilities, controller)).containsExactly(
+                new GrantedAbilityView("Can't be sacrificed", "Exalted Angel"),
+                new GrantedAbilityView("Can't be sacrificed", "Ainok Survivalist"));
+        assertThat(GrantedAbilityViewFactory.render(abilities, null))
+                .containsExactly(new GrantedAbilityView("Can't be sacrificed", "a face-down permanent"));
+    }
+
+    /** The abilities {@code create} works out, as every player reads them. */
+    private List<GrantedAbilityView> publicViews(GameData gameData, Permanent permanent,
+                                                 GameQueryService.StaticBonus bonus,
+                                                 List<GrantedEffectAttribution> attributions,
+                                                 boolean cantBeBlockedThisTurn) {
+        return GrantedAbilityViewFactory.render(
+                factory.create(gameData, permanent, bonus, attributions, cantBeBlockedThisTurn), null);
     }
 
     private Permanent permanent(String name) {

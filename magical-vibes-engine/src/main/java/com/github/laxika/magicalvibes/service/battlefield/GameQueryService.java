@@ -2722,7 +2722,7 @@ public class GameQueryService {
                 if (landManaReplacementApplies(gameData, replacement, floating.controllerId(), land, tapperId,
                         onLand)) {
                     replacements.add(new LandManaColorReplacement(floating.id().toString(),
-                            namedOrNull(floating.sourceCardName()), floating.controllerId(), replacement));
+                            FaceDownVisibility.effectSource(gameData, floating), floating.controllerId(), replacement));
                 }
             }
         }
@@ -5221,7 +5221,7 @@ public class GameQueryService {
     public List<GrantedEffectAttribution> attachedRestrictionAttributions(GameData gameData, Permanent permanent) {
         return attachedPermanentRestrictions(gameData, permanent).stream()
                 .map(attached -> new GrantedEffectAttribution(
-                        FaceDownVisibility.ref(gameData, attached.source()).renderPublic(), attached.restriction()))
+                        GameText.of(FaceDownVisibility.ref(gameData, attached.source())), attached.restriction()))
                 .toList();
     }
 
@@ -7412,16 +7412,19 @@ public class GameQueryService {
     }
 
     /** Merges the additive/keyword lines of one source into a single display line; base-setting
-     *  and switch lines keep their identity and relative order (folding is order-sensitive). */
+     *  and switch lines keep their identity and relative order (folding is order-sensitive). Sources
+     *  every player reads alike merge by name; a face-down one stays apart, so its controller reads
+     *  each of their face-down sources on a line of its own (CR 708.6). */
     private static List<ModifierLine> mergeModifierLines(List<ModifierLine> lines) {
-        Map<String, ModifierLine> merged = new LinkedHashMap<>();
+        Map<Object, ModifierLine> merged = new LinkedHashMap<>();
         List<ModifierLine> orderSensitive = new ArrayList<>();
         for (ModifierLine line : lines) {
             if (line.basePower() != null || line.baseToughness() != null || line.switchesPt()) {
                 orderSensitive.add(line);
                 continue;
             }
-            merged.merge(line.source(), line, (a, b) -> {
+            Object key = line.source().isSameForEveryone() ? line.source().renderPublic() : line.source();
+            merged.merge(key, line, (a, b) -> {
                 Set<Keyword> gained = new HashSet<>(a.gainedKeywords());
                 gained.addAll(b.gainedKeywords());
                 Set<Keyword> removed = new HashSet<>(a.removedKeywords());
@@ -7453,7 +7456,7 @@ public class GameQueryService {
                     accumulator.getGrantedEffects().size());
         }
 
-        ModifierLine diff(String source, StaticBonusAccumulator accumulator, boolean includeBase) {
+        ModifierLine diff(GameText source, StaticBonusAccumulator accumulator, boolean includeBase) {
             Set<Keyword> gained = new HashSet<>(accumulator.getKeywords());
             gained.removeAll(keywords);
             Set<Keyword> removed = new HashSet<>(accumulator.getRemovedKeywords());
@@ -7481,14 +7484,14 @@ public class GameQueryService {
 
     private static void recordGrantedEffectDiff(
             AccumulatorSnapshot before,
-            String sourceName,
+            GameText source,
             StaticBonusAccumulator accumulator,
             List<GrantedEffectAttribution> explainEffects) {
         if (explainEffects == null) {
             return;
         }
         for (CardEffect effect : before.newlyGrantedEffects(accumulator)) {
-            explainEffects.add(new GrantedEffectAttribution(sourceName, effect));
+            explainEffects.add(new GrantedEffectAttribution(source, effect));
         }
     }
 
@@ -7800,13 +7803,12 @@ public class GameQueryService {
                 }
             }
             if (beforeSource != null) {
-                ModifierLine line = beforeSource.diff(FaceDownVisibility.ref(gameData, source).renderPublic(),
-                        accumulator, false);
+                GameText sourceText = GameText.of(FaceDownVisibility.ref(gameData, source));
+                ModifierLine line = beforeSource.diff(sourceText, accumulator, false);
                 if (!line.isEmpty()) {
                     explain.add(line);
                 }
-                recordGrantedEffectDiff(beforeSource, FaceDownVisibility.ref(gameData, source).renderPublic(),
-                        accumulator, explainEffects);
+                recordGrantedEffectDiff(beforeSource, sourceText, accumulator, explainEffects);
             }
             if (sourceState != null) {
                 for (CardEffect effect : sourceState.getGrantedStaticEffects()) {
@@ -7899,12 +7901,11 @@ public class GameQueryService {
                 }
             }
             if (beforeEmblem != null) {
-                String emblemName = emblem.sourceCard() != null ? emblem.sourceCard().getName() : "Emblem";
-                ModifierLine line = beforeEmblem.diff(emblemName, accumulator, false);
+                ModifierLine line = beforeEmblem.diff(emblem.source(), accumulator, false);
                 if (!line.isEmpty()) {
                     explain.add(line);
                 }
-                recordGrantedEffectDiff(beforeEmblem, emblemName, accumulator, explainEffects);
+                recordGrantedEffectDiff(beforeEmblem, emblem.source(), accumulator, explainEffects);
             }
         }
 
@@ -7931,7 +7932,8 @@ public class GameQueryService {
                     }
                     if (beforeBuff != null) {
                         ModifierLine line = beforeBuff.diff(floating.sourceCardName() != null
-                                ? floating.sourceCardName() : "Indefinite buff", accumulator, false);
+                                ? FaceDownVisibility.effectSource(gameData, floating)
+                                : GameText.plain("Indefinite buff"), accumulator, false);
                         if (!line.isEmpty()) {
                             explain.add(line);
                         }
@@ -7958,7 +7960,7 @@ public class GameQueryService {
             accumulator.addToughness(physicalCardModifier.toughness());
         }
         if (beforeIndefinite != null) {
-            ModifierLine line = beforeIndefinite.diff("Indefinite buff", accumulator, false);
+            ModifierLine line = beforeIndefinite.diff(GameText.plain("Indefinite buff"), accumulator, false);
             if (!line.isEmpty()) {
                 explain.add(line);
             }
@@ -8045,13 +8047,12 @@ public class GameQueryService {
         }
         if (beforeSelf != null) {
             // The 7a CDA base line â€” emitted before the board's 7b lines fold over it.
-            ModifierLine line = beforeSelf.diff(FaceDownVisibility.ref(gameData, target).renderPublic(), accumulator,
-                    true);
+            GameText targetText = GameText.of(FaceDownVisibility.ref(gameData, target));
+            ModifierLine line = beforeSelf.diff(targetText, accumulator, true);
             if (!line.isEmpty()) {
                 explain.add(line);
             }
-            recordGrantedEffectDiff(beforeSelf, FaceDownVisibility.ref(gameData, target).renderPublic(),
-                    accumulator, explainEffects);
+            recordGrantedEffectDiff(beforeSelf, targetText, accumulator, explainEffects);
         }
 
         int honePower = honeCounterPowerBonus(gameData, target);
@@ -12726,7 +12727,7 @@ public class GameQueryService {
             OpponentRecipientDamageMultiplyingEffect multiplyingEffect =
                     (OpponentRecipientDamageMultiplyingEffect) floating.effect();
             if (recipientPermanentId == null || multiplyingEffect.permanents() instanceof PermanentSubject.ControlledBy) {
-                multipliers.add(floatingMultiplier(floating,
+                multipliers.add(floatingMultiplier(gameData, floating,
                         MaroGoneNutsSupport.apply(gameData, floating.effect(), multiplyingEffect.damageMultiplier())));
             }
         }
@@ -12737,7 +12738,7 @@ public class GameQueryService {
                         (ControllerRecipientDamageMultiplyingEffect) floating.effect();
                 if ((recipientPermanentId == null || multiplyingEffect.appliesToOpponentPermanents())
                         && (!combatDamage || !multiplyingEffect.noncombatOnly())) {
-                    multipliers.add(floatingMultiplier(floating, MaroGoneNutsSupport.apply(
+                    multipliers.add(floatingMultiplier(gameData, floating, MaroGoneNutsSupport.apply(
                             gameData, floating.effect(), multiplyingEffect.damageMultiplier())));
                 }
             }
@@ -12857,7 +12858,8 @@ public class GameQueryService {
                 int amount = amountEvaluationService.evaluate(gameData, bonus.amount(),
                         AmountContext.forStaticEffect(null, you));
                 if (amount != 0) {
-                    bonuses.add(new DamageBonus(String.valueOf(floating.id()), namedOrNull(floating.sourceCardName()), amount));
+                    bonuses.add(new DamageBonus(String.valueOf(floating.id()),
+                            FaceDownVisibility.effectSource(gameData, floating), amount));
                 }
             }
         }
@@ -13399,7 +13401,7 @@ public class GameQueryService {
             if (isCombat ? multiplyingEffect.appliesToCombatDamage()
                     : entry != null && (multiplyingEffect.stackFilter() == null
                     || predicateEvaluationService.matchesStackEntryPredicate(entry, multiplyingEffect.stackFilter(), null))) {
-                multipliers.add(floatingMultiplier(floating,
+                multipliers.add(floatingMultiplier(gameData, floating,
                         MaroGoneNutsSupport.apply(gameData, floating.effect(), multiplyingEffect.damageMultiplier())));
             }
         }
@@ -13483,7 +13485,7 @@ public class GameQueryService {
         List<DamageMultiplier> multipliers = new ArrayList<>();
         for (FloatingContinuousEffect doubling : gameData.floatingEffectsOnPermanent(permanentId,
                 DoubleDamageFromTargetPermanentThisTurnEffect.class)) {
-            multipliers.add(floatingMultiplier(doubling, MaroGoneNutsSupport.doublingFactor(gameData) * 2));
+            multipliers.add(floatingMultiplier(gameData, doubling, MaroGoneNutsSupport.doublingFactor(gameData) * 2));
         }
         return multipliers;
     }
@@ -13591,7 +13593,8 @@ public class GameQueryService {
         for (FloatingContinuousEffect doubling : gameData.floatingEffectsOnPlayer(null,
                 DoubleCombatDamageToCreaturesThisTurnEffect.class)) {
             // A doubling effect, so Maro's Gone Nuts upgrades it like every other doubler.
-            multipliers.add(floatingMultiplier(doubling, MaroGoneNutsSupport.apply(gameData, doubling.effect(), 2)));
+            multipliers.add(floatingMultiplier(gameData, doubling,
+                    MaroGoneNutsSupport.apply(gameData, doubling.effect(), 2)));
         }
         return multipliers;
     }
@@ -13605,7 +13608,7 @@ public class GameQueryService {
         for (FloatingContinuousEffect delayed : gameData.floatingEffectsOnPermanent(source.getId(),
                 MultiplyCombatDamageFromTargetCreatureToOpponentsUntilNextTurnEffect.class)) {
             if (!recipientPlayerId.equals(delayed.controllerId())) {
-                multipliers.add(floatingMultiplier(delayed,
+                multipliers.add(floatingMultiplier(gameData, delayed,
                         ((MultiplyCombatDamageFromTargetCreatureToOpponentsUntilNextTurnEffect) delayed.effect())
                                 .multiplier()));
             }
@@ -13632,7 +13635,8 @@ public class GameQueryService {
                 : gameData.floatingEffectsOnPlayer(controllerId, BoostControllerDamageThisTurnEffect.class)) {
             BoostControllerDamageThisTurnEffect boost = (BoostControllerDamageThisTurnEffect) floating.effect();
             if (boost.color() != null && boost.fixedBonus() != 0 && sourceColors.contains(boost.color())) {
-                bonuses.add(new DamageBonus(String.valueOf(floating.id()), namedOrNull(floating.sourceCardName()), boost.fixedBonus()));
+                bonuses.add(new DamageBonus(String.valueOf(floating.id()),
+                        FaceDownVisibility.effectSource(gameData, floating), boost.fixedBonus()));
             }
         }
         return bonuses;
@@ -13649,7 +13653,8 @@ public class GameQueryService {
             BoostControllerDamageThisTurnEffect boost = (BoostControllerDamageThisTurnEffect) floating.effect();
             int amount = boost.fixedBonus();
             if (boost.color() == null && !boost.noncombatOnly() && amount != 0) {
-                bonuses.add(new DamageBonus(String.valueOf(floating.id()), namedOrNull(floating.sourceCardName()), amount));
+                bonuses.add(new DamageBonus(String.valueOf(floating.id()),
+                        FaceDownVisibility.effectSource(gameData, floating), amount));
             }
         }
         return bonuses;
@@ -13666,7 +13671,8 @@ public class GameQueryService {
             BoostControllerDamageThisTurnEffect boost = (BoostControllerDamageThisTurnEffect) floating.effect();
             int amount = boost.fixedBonus();
             if (boost.noncombatOnly() && amount != 0) {
-                bonuses.add(new DamageBonus(String.valueOf(floating.id()), namedOrNull(floating.sourceCardName()), amount));
+                bonuses.add(new DamageBonus(String.valueOf(floating.id()),
+                        FaceDownVisibility.effectSource(gameData, floating), amount));
             }
         }
         return bonuses;
@@ -13711,12 +13717,14 @@ public class GameQueryService {
         return new DamageMultiplier(instance, GameText.of(FaceDownVisibility.ref(gameData, permanent)), factor);
     }
 
-    private static DamageMultiplier floatingMultiplier(FloatingContinuousEffect floating, int factor) {
-        return new DamageMultiplier(String.valueOf(floating.id()), namedOrNull(floating.sourceCardName()), factor);
+    private static DamageMultiplier floatingMultiplier(GameData gameData, FloatingContinuousEffect floating,
+                                                       int factor) {
+        return new DamageMultiplier(String.valueOf(floating.id()), FaceDownVisibility.effectSource(gameData, floating),
+                factor);
     }
 
     /**
-     * A source name every player reads, such as a floating effect's source card's, as text; {@code null} for none.
+     * A source name every player reads, such as a damage bonus grant's source card's, as text; {@code null} for none.
      */
     private static GameText namedOrNull(String sourceName) {
         return sourceName == null ? null : GameText.plain(sourceName);

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.architecture;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaAccess;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -131,15 +132,12 @@ class PlayerTextArchTest {
             entry("ZndrsplatsJudgmentCreatureChoice#sourceCardName", INSTANT_OR_SORCERY),
             entry("EachPlayerMayPutCardFromHandChoice#cardName", PUBLIC),
             entry("CombatAttackTarget#name", PUBLIC + "; a player's name otherwise"),
-            entry("ExilePermanentsOrHandCardsChoice#sourceName", PUBLIC),
             entry("ManaAbilityAddToChosenPlayer#sourceCardName", PUBLIC),
             entry("PreventDamageToTargetFromSourceChoice#cardName", PUBLIC),
             entry("PutCardFromHandOrGraveyardChoice#cardName", PUBLIC),
             entry("PutUpToCardsFromHandOntoBattlefieldChoice#cardName", PUBLIC),
-            entry("SpellbookDraftChoice#sourceCardName", PUBLIC),
             entry("GraveyardChoice#prompt", PUBLIC + " where another player chooses; otherwise " + TO_CONTROLLER),
             entry("LibraryRevealChoice#prompt", PUBLIC + " or fixed text"),
-            entry("SpellbookCardChoice#prompt", PUBLIC + " where a target player chooses; otherwise " + TO_CONTROLLER),
             entry("ArtifactPermanentOrGraveyardCardChoice#prompt", TO_CONTROLLER),
             entry("AttachAurasChoice#sourceName", TO_CONTROLLER),
             entry("RevealedMatchingHandCardChoice#prompt", TO_CONTROLLER),
@@ -156,6 +154,14 @@ class PlayerTextArchTest {
             entry("ChooseOpponentGainsControlOfSourceAndMatchingPermanents#sourceCardName", NEVER_SHOWN),
             entry("DestroyChosenCreature#sourceCardName", NEVER_SHOWN),
             entry("GainControlOfDefendingPlayerCreatureAndAttack#sourceCardName", NEVER_SHOWN));
+
+    /**
+     * The classes that may construct a {@code GameText.ObjectRef}: {@code FaceDownVisibility}, which decides who may
+     * look at the object, and {@code GameText}, whose {@code ObjectRef.visible} names an object everybody may look at.
+     */
+    private static final Set<String> REFERENCE_MAKERS = Set.of(
+            "com.github.laxika.magicalvibes.service.FaceDownVisibility",
+            "com.github.laxika.magicalvibes.model.text.GameText");
 
     /**
      * The classes that may read a face-down object's real name for text: {@code FaceDownVisibility}, which makes the
@@ -196,15 +202,6 @@ class PlayerTextArchTest {
     @Test
     @DisplayName("Only FaceDownVisibility and the renderers read the name text gives an object")
     void onlyFaceDownVisibilityAndRenderersCallDisplayName() {
-        JavaClasses classes = new ClassFileImporter()
-                .withImportOption(new ImportOption.DoNotIncludeTests())
-                .withImportOption(location -> !location.contains("test-fixtures")
-                        && !location.contains("testFixtures")
-                        && !location.contains("/classes/java/test/"))
-                // Card classes build no text by name; importing their bytecode adds no coverage.
-                .withImportOption(location -> !location.contains("/com/github/laxika/magicalvibes/cards/"))
-                .importPackages("com.github.laxika.magicalvibes");
-
         noClasses()
                 .that(DescribedPredicate.describe("are not FaceDownVisibility or a text renderer",
                         (JavaClass javaClass) -> !NAME_READERS.contains(javaClass.getName().replaceAll("\\$.*", ""))))
@@ -213,7 +210,35 @@ class PlayerTextArchTest {
                                 && access.getName().equals("displayName")))
                 .because("a face-down object's name reaches text only through a FaceDownVisibility reference, "
                         + "rendered for its reader (CR 708.5); name an object with FaceDownVisibility.ref")
-                .check(classes);
+                .check(productionClasses());
+    }
+
+    @Test
+    @DisplayName("Only FaceDownVisibility makes a reference that may hide its object from some players")
+    void onlyFaceDownVisibilityConstructsReferences() {
+        noClasses()
+                .that(DescribedPredicate.describe("are not FaceDownVisibility or GameText",
+                        (JavaClass javaClass) -> !REFERENCE_MAKERS.contains(
+                                javaClass.getName().replaceAll("\\$.*", ""))))
+                .should().accessTargetWhere(DescribedPredicate.describe("construct a GameText.ObjectRef",
+                        (JavaAccess<?> access) -> access.getTargetOwner().isEquivalentTo(GameText.ObjectRef.class)
+                                && access.getName().equals("<init>")))
+                .because("who may look at an object is decided only by FaceDownVisibility's rules (CR 708.5, "
+                        + "724.4), so the board, prompts, errors and the log name it to the same players; make a "
+                        + "reference with FaceDownVisibility, or GameText.ObjectRef.visible for an object everybody "
+                        + "may look at")
+                .check(productionClasses());
+    }
+
+    /** The production classes of every module, without the card classes, which build no text by name. */
+    private static JavaClasses productionClasses() {
+        return new ClassFileImporter()
+                .withImportOption(new ImportOption.DoNotIncludeTests())
+                .withImportOption(location -> !location.contains("test-fixtures")
+                        && !location.contains("testFixtures")
+                        && !location.contains("/classes/java/test/"))
+                .withImportOption(location -> !location.contains("/com/github/laxika/magicalvibes/cards/"))
+                .importPackages("com.github.laxika.magicalvibes");
     }
 
     /** Every record a {@link PendingInteraction} is, and every model record one of them holds. */

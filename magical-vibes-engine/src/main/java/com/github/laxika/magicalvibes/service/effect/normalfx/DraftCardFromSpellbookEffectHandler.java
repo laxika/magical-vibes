@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -44,8 +45,8 @@ public class DraftCardFromSpellbookEffectHandler implements NormalEffectHandlerB
         if (draftPlayerId == null) {
             return;
         }
-        offer(gameData, draft, draftPlayerId, entry.getControllerId(), FaceDownVisibility.ref(gameData, entry).renderPublic(),
-                draft.drafts() - 1);
+        offer(gameData, draft, draftPlayerId, entry.getControllerId(),
+                GameText.of(FaceDownVisibility.ref(gameData, entry)), draft.drafts() - 1);
     }
 
     /**
@@ -56,7 +57,7 @@ public class DraftCardFromSpellbookEffectHandler implements NormalEffectHandlerB
      * @return whether a prompt began
      */
     public boolean offer(GameData gameData, DraftCardFromSpellbookEffect draft, UUID draftPlayerId, UUID controllerId,
-                      String sourceCardName, int draftsLeft) {
+                      GameText sourceCardName, int draftsLeft) {
         List<Card> spellbook = draft.spellbook().stream()
                 .map(reference -> cardCatalog.createCardIfImplemented(
                         reference.setCode(), reference.collectorNumber()))
@@ -73,10 +74,10 @@ public class DraftCardFromSpellbookEffectHandler implements NormalEffectHandlerB
 
         offeredCards.forEach(card -> card.setOwnerId(draftPlayerId));
 
-        gameLogService.append(gameData, GameLog.text(
-                gameData.playerIdToName.get(controllerId)
-                        + (draft.conjure() ? " conjures" : " drafts") + " a card from "
-                        + sourceCardName + "'s spellbook."));
+        gameLogService.append(gameData, GameLog.builder()
+                .text(gameData.playerIdToName.get(controllerId)
+                        + (draft.conjure() ? " conjures" : " drafts") + " a card from ")
+                .text(sourceCardName).text("'s spellbook.").build());
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.SpellbookDraftChoice(
                 draftPlayerId, offeredCards, sourceCardName, draft.revealChosenCard(),
                 draft.exileChosenCard(), draft.putChosenCardOntoBattlefield(), draft.chosenCardEffects(),

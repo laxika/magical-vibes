@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.entryfx;
 
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateEmblemAsEntersEffect;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -26,7 +27,7 @@ public class CreateEmblemAsEntersEffectHandler implements EntryReplacementHandle
     @Override
     public void apply(GameData gameData, UUID controllerId, Permanent enteringPermanent, CardEffect effect) {
         createEmblemEffectHandler.createEmblem(gameData, controllerId,
-                FaceDownVisibility.ref(gameData, enteringPermanent).renderPublic(),
+                GameText.of(FaceDownVisibility.ref(gameData, enteringPermanent)),
                 ((CreateEmblemAsEntersEffect) effect).emblem());
     }
 }

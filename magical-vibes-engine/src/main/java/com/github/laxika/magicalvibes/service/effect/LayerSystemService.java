@@ -88,6 +88,7 @@ import com.github.laxika.magicalvibes.model.layer.CharacteristicState;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.layer.Layer;
 import com.github.laxika.magicalvibes.model.layer.ModifierLine;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.DependencyFootprint.BoardTable;
@@ -367,9 +368,9 @@ public class LayerSystemService {
         /** Records which continuous-effect source granted one non-keyword ability. The effect
          *  stays engine-internal; view construction later formats only effects that survive in
          *  the final layered state. */
-        public void recordGrantedEffect(UUID targetId, String sourceName, CardEffect effect) {
+        public void recordGrantedEffect(UUID targetId, GameText source, CardEffect effect) {
             grantedEffectProvenance.computeIfAbsent(targetId, id -> new ArrayList<>())
-                    .add(new GrantedEffectAttribution(sourceName, effect));
+                    .add(new GrantedEffectAttribution(source, effect));
         }
 
         /** Drops ability attribution removed by a layer-6 "loses all abilities" effect. */
@@ -948,6 +949,9 @@ public class LayerSystemService {
             }
         }
         h = mix(h, gameData.activePlayerId == null ? 0 : gameData.activePlayerId.hashCode());
+        // The board's provenance names a face-down source to the player controlling its controller too (CR 724.4).
+        h = mix(h, java.util.Objects.hashCode(gameData.mindControllerPlayerId()));
+        h = mix(h, java.util.Objects.hashCode(gameData.mindControlledPlayerId()));
         for (UUID playerId : gameData.orderedPlayerIds) {
             h = mix(h, playerId.hashCode());
             List<Card> commanders = gameData.playerCommanders.get(playerId);
@@ -3741,7 +3745,7 @@ public class LayerSystemService {
     }
 
     private record BasePtEntry(UUID targetId, Integer power, Integer toughness, long timestamp, int position,
-                               String sourceName) {
+                               GameText sourceName) {
     }
 
     /**
@@ -3766,7 +3770,7 @@ public class LayerSystemService {
             if (permanent.getCounterCount(CounterType.BASE_POWER_FOUR) > 0) {
                 entries.add(new BasePtEntry(permanent.getId(), 4, null,
                         permanent.getCounterTimestamp(CounterType.BASE_POWER_FOUR), slot.position(),
-                        "base power 4 counter"));
+                        GameText.plain("base power 4 counter")));
             }
             // A change made to the physical card stays with it while it is a copy of something else, as the 7c
             // modifier does; a copy's own card is read first.
@@ -3776,12 +3780,12 @@ public class LayerSystemService {
             }
             if (perpetualBase != null && !permanent.isFaceDown()) {
                 entries.add(new BasePtEntry(permanent.getId(), perpetualBase.power(), perpetualBase.toughness(),
-                        perpetualBase.timestamp(), slot.position(), "Perpetual base P/T"));
+                        perpetualBase.timestamp(), slot.position(), GameText.plain("Perpetual base P/T")));
             }
             if (permanent.getCounterCount(CounterType.BASE_TOUGHNESS_FOUR) > 0) {
                 entries.add(new BasePtEntry(permanent.getId(), null, 4,
                         permanent.getCounterTimestamp(CounterType.BASE_TOUGHNESS_FOUR), slot.position(),
-                        "base toughness 4 counter"));
+                        GameText.plain("base toughness 4 counter")));
             }
         }
 
@@ -3981,7 +3985,7 @@ public class LayerSystemService {
                     }
                     entries.add(new BasePtEntry(permanent.getId(), setPt.power(), setPt.toughness(),
                             emblem.timestamp(), target.position(),
-                            emblem.sourceCard() != null ? emblem.sourceCard().getName() : "Emblem"));
+                            emblem.source()));
                 }
             }
         }
@@ -4029,16 +4033,17 @@ public class LayerSystemService {
         }
     }
 
-    /** Display attribution for one layered instance: the resolved spell's card name for
-     *  floating effects, otherwise the source permanent's card name. */
-    private static String provenanceSourceName(GameData gameData, EffectInstance instance) {
+    /** Display attribution for one layered instance: the floating effect's source
+     *  ({@link FaceDownVisibility#effectSource}), otherwise the source permanent, each naming a
+     *  face-down source only to the players who may look at it (CR 708.5). */
+    private static GameText provenanceSourceName(GameData gameData, EffectInstance instance) {
         if (instance.floating() != null && instance.floating().sourceCardName() != null) {
-            return instance.floating().sourceCardName();
+            return FaceDownVisibility.effectSource(gameData, instance.floating());
         }
         if (instance.source() != null) {
-            return FaceDownVisibility.ref(gameData, instance.source().permanent()).renderPublic();
+            return GameText.of(FaceDownVisibility.ref(gameData, instance.source().permanent()));
         }
-        return "Effect";
+        return GameText.plain("Effect");
     }
 
     @FunctionalInterface

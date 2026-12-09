@@ -82,7 +82,7 @@ public class InteractionPromptProjectionRegistry {
         register(PendingInteraction.HandBottomExileChoice.class, this::projectHandBottomExileChoice);
         register(PendingInteraction.PlanarCardChoice.class, this::projectPlanarCardChoice);
         register(PendingInteraction.PlanarDieChoice.class, this::projectPlanarDieChoice);
-        register(PendingInteraction.SpellbookDraftChoice.class, this::projectSpellbookDraftChoice);
+        registerForRecipient(PendingInteraction.SpellbookDraftChoice.class, this::projectSpellbookDraftChoice);
         register(PendingInteraction.SpellbookDraftToExileChoice.class,
                 this::projectSpellbookDraftToExileChoice);
         register(PendingInteraction.RevealedMatchingHandCardChoice.class,
@@ -166,7 +166,7 @@ public class InteractionPromptProjectionRegistry {
                 this::projectWerewhatOnEnterChoice);
         register(PendingInteraction.WerewhatBackFaceChoice.class,
                 this::projectWerewhatBackFaceChoice);
-        register(PendingInteraction.ExilePermanentsOrHandCardsChoice.class,
+        registerForRecipient(PendingInteraction.ExilePermanentsOrHandCardsChoice.class,
                 this::projectExilePermanentsOrHandCardsChoice);
         register(PendingInteraction.ArtifactPermanentOrGraveyardCardChoice.class,
                 this::projectArtifactPermanentOrGraveyardCardChoice);
@@ -243,7 +243,7 @@ public class InteractionPromptProjectionRegistry {
                 this::projectLibrarySearchDestinationChoice);
         register(PendingInteraction.SylvanLibraryChoice.class, this::projectSylvanLibraryChoice);
         register(PendingInteraction.LibraryRevealChoice.class, this::projectLibraryRevealChoice);
-        register(PendingInteraction.SpellbookCardChoice.class, this::projectSpellbookCardChoice);
+        registerForRecipient(PendingInteraction.SpellbookCardChoice.class, this::projectSpellbookCardChoice);
         register(PendingInteraction.ApplejackToyChoice.class, this::projectApplejackToyChoice);
         registerForRecipient(PendingInteraction.LibrarySearch.class, this::projectLibrarySearch);
         register(PendingInteraction.OutsideGameCardChoice.class,
@@ -425,10 +425,10 @@ public class InteractionPromptProjectionRegistry {
     }
 
     private InteractionPromptMessage projectSpellbookDraftChoice(
-            GameData gameData, PendingInteraction.SpellbookDraftChoice interaction) {
+            GameData gameData, PendingInteraction.SpellbookDraftChoice interaction, UUID recipientId) {
         return InteractionPromptMessage.multiCardPick(
                 interaction.validCardIds(), cardViews(interaction.cards()), 1,
-                "Choose a card from " + interaction.sourceCardName() + "'s spellbook.");
+                "Choose a card from " + interaction.sourceCardName().renderFor(recipientId) + "'s spellbook.");
     }
 
     private InteractionPromptMessage projectSpellbookDraftToExileChoice(
@@ -1077,7 +1077,7 @@ public class InteractionPromptProjectionRegistry {
     }
 
     private InteractionPromptMessage projectExilePermanentsOrHandCardsChoice(
-            GameData gameData, PendingInteraction.ExilePermanentsOrHandCardsChoice interaction) {
+            GameData gameData, PendingInteraction.ExilePermanentsOrHandCardsChoice interaction, UUID recipientId) {
         UUID playerId = interaction.playerId();
         List<CardView> cardViews = new ArrayList<>();
         addMatchingCardViews(
@@ -1093,7 +1093,7 @@ public class InteractionPromptProjectionRegistry {
         int required = Math.min(interaction.count(), interaction.validCardIds().size());
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()), cardViews, required,
-                interaction.sourceName() + " — exile " + required + " permanent"
+                interaction.sourceName().renderFor(recipientId) + " — exile " + required + " permanent"
                         + (required == 1 ? "" : "s") + " you control and/or cards from your hand.");
     }
 
@@ -1476,11 +1476,11 @@ public class InteractionPromptProjectionRegistry {
     }
 
     private InteractionPromptMessage projectSpellbookCardChoice(
-            GameData gameData, PendingInteraction.SpellbookCardChoice interaction) {
+            GameData gameData, PendingInteraction.SpellbookCardChoice interaction, UUID recipientId) {
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()), cardViews(interaction.cards()),
                 interaction.minCount(), interaction.maxCount(),
-                interaction.prompt());
+                interaction.prompt().renderFor(recipientId));
     }
 
     private InteractionPromptMessage projectApplejackToyChoice(

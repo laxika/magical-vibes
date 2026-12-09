@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardSupertype;
@@ -407,6 +408,23 @@ class GameDataDeepCopyTest {
         assertThat(copied).isEqualTo(line);
         assertThat(copied.renderFor(player1.getId())).isEqualTo("Grizzly Bears is destroyed.");
         assertThat(copied.renderFor(player2.getId())).isEqualTo("A face-down permanent is destroyed.");
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps an emblem's source, with who may read it, in an independent list")
+    void deepCopyKeepsEmblemSourceWithItsVisibility() {
+        GameText source = GameText.of(new GameText.ObjectRef(
+                new GrizzlyBears(), Permanent.FACE_DOWN_PERMANENT, Set.of(player1.getId())));
+        Emblem emblem = new Emblem(player1.getId(), List.of(), null, List.of(), 0L, List.of(), source);
+        gd.emblems.add(emblem);
+
+        GameData copy = gd.simulationCopy();
+        copy.emblems.clear();
+
+        assertThat(gd.emblems).containsExactly(emblem);
+        Emblem copied = gd.simulationCopy().emblems.getFirst();
+        assertThat(copied.source().renderFor(player1.getId())).isEqualTo("Grizzly Bears");
+        assertThat(copied.source().renderFor(player2.getId())).isEqualTo("a face-down permanent");
     }
 
     @Test

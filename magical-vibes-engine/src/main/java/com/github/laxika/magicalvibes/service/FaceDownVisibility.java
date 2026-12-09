@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileTopCardsToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryForCardsToExileFaceDownPileEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.event.VisualCueService;
 
@@ -36,7 +37,8 @@ import java.util.stream.Stream;
  *
  * <p>It is also the only factory of {@link GameText.ObjectRef}, the reference a {@link GameText} names an object by:
  * {@link #ref(GameData, Permanent)}, {@link #ref(GameData, StackEntry)}, {@link #ref(GameData, Card)},
- * {@link #exiledRef(GameData, UUID)} and {@link #descriptionRef(GameData, StackEntry)} work out who may look at the
+ * {@link #exiledRef(GameData, UUID)}, {@link #descriptionRef(GameData, StackEntry)} and
+ * {@link #effectSource(GameData, FloatingContinuousEffect)} work out who may look at the
  * object as the text is built, over every seat, with the same rules as {@link #maySee}, {@link #maySeeOnStack} and
  * {@link #exileViewers(GameData, UUID)}. Make the reference while the object still exists (CR 400.7).
  *
@@ -333,6 +335,34 @@ public final class FaceDownVisibility {
         return new GameText.ObjectRef(card, description,
                 entry.isCastFaceDown() ? StackEntry.FACE_DOWN_SPELL : "an ability of " + FACE_DOWN_CARD,
                 stackViewers(gameData, entry));
+    }
+
+    /**
+     * What the floating effect {@code effect} is shown as coming from on the board and in prompts: its label, which is
+     * what every player reads, and, while the permanent it names as its source is face down (phased out or not), that
+     * permanent's name to each player who may look at it now ({@link #maySee}: its controller and that player's
+     * controller, CR 708.5, 724.4). The label of an effect a face-down source made names no card
+     * ({@code GameData.addFloatingEffect}), so this is how its controller tells it apart from the effects of their
+     * other face-down permanents (CR 708.6). Null for an effect with no label.
+     */
+    public static GameText effectSource(GameData gameData, FloatingContinuousEffect effect) {
+        String label = effect.sourceCardName();
+        if (label == null) {
+            return null;
+        }
+        UUID sourceId = effect.sourcePermanentId();
+        Permanent source = sourceId == null ? null : Stream.concat(gameData.playerBattlefields.values().stream(),
+                        gameData.phasedOutPermanents.values().stream())
+                .filter(Objects::nonNull)
+                .flatMap(List::stream)
+                .filter(permanent -> sourceId.equals(permanent.getId()))
+                .findFirst()
+                .orElse(null);
+        if (source == null || !source.isFaceDown()) {
+            return GameText.plain(label);
+        }
+        return GameText.of(new GameText.ObjectRef(source.getCard(), label,
+                viewers(gameData, viewerId -> maySee(gameData, source, viewerId))));
     }
 
     private static Set<UUID> stackViewers(GameData gameData, StackEntry entry) {

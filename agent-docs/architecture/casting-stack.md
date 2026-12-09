@@ -98,9 +98,14 @@ Owner: `GameLogService` (no per-player entries); the logging handler.
 Why: a log line is the only place other players would learn the card.
 
 ### Text that can name an object is `GameText`, rendered for its reader at the edge (CR 708.5, 708.6)
-A prompt, option label, error, log line or may-question that can name a card, spell or permanent is `GameText`, never a `String` with a name in it: it names the object with a reference from `FaceDownVisibility` (`ref`, `exiledRef`, `descriptionRef`; nothing else makes one, and none reads `getCard().getName()`), which fixes who may look at it as the text is built. It is rendered only where it leaves the engine, for the player who reads it (`InteractionPromptProjectionRegistry.project`, `GameMessageHandler`, `GameLogViewFactory`, `GameViewProjectionFactory`), or with `renderPublic()` where every player reads a stored `String`. An option is a `ChoiceOption` answered by its key. A hidden card's id never leaves either: a face-down spell goes by its stack id, a face-down permanent by its permanent id, a card exiled face down by its `ExiledCardEntry.hiddenId`. `PlayerTextArchTest` guards the `PendingInteraction` text and `Permanent.displayName`; tests read a prompt with `harness.promptText(player)` / `harness.optionLabels(player)`.
+A prompt, option label, error, log line or may-question that can name a card, spell or permanent is `GameText`, never a `String` with a name in it: it names the object with a reference from `FaceDownVisibility` (`ref`, `exiledRef`, `descriptionRef`; nothing else makes one, and none reads `getCard().getName()`), which fixes who may look at it as the text is built. It is rendered only where it leaves the engine, for the player who reads it (`InteractionPromptProjectionRegistry.project`, `GameMessageHandler`, `GameLogViewFactory`, `GameViewProjectionFactory`, which also renders the board's effect sources), or with `renderPublic()` where every player reads a stored `String`. An option is a `ChoiceOption` answered by its key. A hidden card's id never leaves either: a face-down spell goes by its stack id, a face-down permanent by its permanent id, a card exiled face down by its `ExiledCardEntry.hiddenId`. `PlayerTextArchTest` guards the `PendingInteraction` text, `Permanent.displayName` and who constructs an `ObjectRef`; tests read a prompt with `harness.promptText(player)` / `harness.optionLabels(player)`.
 Owner: `GameText`, `FaceDownVisibility`.
 Why: a player must tell their own face-down objects apart, and nobody else may learn them (CR 400.7).
+
+### A player's board names the face-down sources that player may look at (CR 708.5, 708.6, 724.4)
+A permanent's modifier lines and granted abilities keep their sources as `GameText` (`ModifierLine.source`, `GrantedEffectAttribution`, `Emblem.source`); the board is built once with them rendered for everybody, and a permanent whose text names a face-down source is rendered again for each viewer.
+Owner: `GameViewProjectionFactory.applyPrivateBoardText`, for the game state and the reconnect snapshot.
+Why: two face-down 2/2s' effects on one creature read alike unless their controller is told which is which.
 
 ### A player's board carries the cards of the face-down permanents that player may look at (CR 708.5, 708.6)
 `PermanentView.card` of a face-down permanent is its face-down view for everybody. Only in the copy sent to a player who may look at it does `hiddenCard` carry its card, under the permanent's id. That player is its controller or the controller of that controller (`FaceDownVisibility.maySee`), or a player a look-at-opposing-face-down-creatures effect lets look. The client shows `hiddenCard` only in the hover and long-press preview. Id-only permanent prompts need nothing more, because the client draws their choices from this board.
@@ -117,10 +122,10 @@ A token or permanent copying one, live or as it last existed, copies `PermanentC
 Owner: `PermanentCopierService.faceDownCopiableCard`.
 Why: the hidden card's name, abilities or printing would reach the copy and every player who sees it.
 
-### Effect labels of a face-down source name no card (CR 708.5)
-A floating effect labelled with the resolving entry's card while that entry's source is a face-down permanent is relabelled as it is added, whichever handler built it.
-Owner: `GameData.addFloatingEffect`.
-Why: the label reaches every player through modifier lines and prompts.
+### Effect labels of a face-down source name no card; the board names it to who may look (CR 708.5, 708.6)
+A floating effect labelled with the resolving entry's card while that entry's source is a face-down permanent is relabelled as it is added, whichever handler built it. Its board text and replacement prompts read it through `FaceDownVisibility.effectSource`: the label, with the name to the players who may look at its `sourcePermanentId` while that is face down.
+Owner: `GameData.addFloatingEffect`, `FaceDownVisibility.effectSource`.
+Why: the label is a `String` every player may read; the controller must still tell their face-down sources apart.
 
 ### Spell and ability copies choose targets before entering the stack (CR 707.10c)
 A spell or ability copy with a retarget prompt waits in `GameData.stagedCopies`; copy and becomes-the-target triggers fire only when it is committed with its final targets.

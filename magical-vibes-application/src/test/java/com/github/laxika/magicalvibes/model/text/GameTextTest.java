@@ -68,6 +68,25 @@ class GameTextTest {
     }
 
     @Nested
+    @DisplayName("Whether every player reads a text alike")
+    class SameForEveryone {
+
+        @Test
+        @DisplayName("Text naming a hidden object reads differently to different players")
+        void hiddenReferenceIsNotSameForEveryone() {
+            assertThat(redirect.isSameForEveryone()).isFalse();
+        }
+
+        @Test
+        @DisplayName("Plain text and text naming only face-up objects read alike to everyone")
+        void plainAndVisibleTextIsSameForEveryone() {
+            assertThat(GameText.plain("Choose a color.").isSameForEveryone()).isTrue();
+            assertThat(GameText.of(GameText.ObjectRef.visible(angel), " attacks").isSameForEveryone()).isTrue();
+            assertThat(GameText.empty().isSameForEveryone()).isTrue();
+        }
+    }
+
+    @Nested
     @DisplayName("Rendering a visible reference")
     class VisibleReference {
 

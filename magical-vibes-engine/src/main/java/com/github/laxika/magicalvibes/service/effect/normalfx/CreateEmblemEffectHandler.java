@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -42,16 +43,17 @@ public class CreateEmblemEffectHandler implements NormalEffectHandlerBean {
 
         for (UUID recipientId : subjectResolutionService.players(gameData, entry, effect, emblemEffect.player())) {
             createEmblem(gameData, recipientId,
-                    entry.getCard() != null ? FaceDownVisibility.ref(gameData, entry).renderPublic() : "",
+                    entry.getCard() != null ? GameText.of(FaceDownVisibility.ref(gameData, entry)) : GameText.empty(),
                     emblemEffect);
         }
     }
 
     /**
-     * Gives {@code recipientId} an emblem described by {@code emblemEffect}, attributed to the card
-     * named {@code sourceName}. Shared with the as-enters form, which has no stack entry.
+     * Gives {@code recipientId} an emblem described by {@code emblemEffect}, attributed to {@code source}, which
+     * names a face-down source only to the players who may look at it (CR 708.5). Shared with the as-enters form,
+     * which has no stack entry.
      */
-    public void createEmblem(GameData gameData, UUID recipientId, String sourceName,
+    public void createEmblem(GameData gameData, UUID recipientId, GameText source,
                              CreateEmblemEffect emblemEffect) {
         if (!gameData.playerIds.contains(recipientId)) {
             return;
@@ -59,16 +61,17 @@ public class CreateEmblemEffectHandler implements NormalEffectHandlerBean {
         String playerName = gameData.playerIdToName.get(recipientId);
 
         Card emblemSource = new Card();
-        emblemSource.setName(sourceName);
+        emblemSource.setName(source.renderPublic());
         emblemSource.setType(CardType.EMBLEM);
         emblemSource.setCardText(emblemEffect.reminderText());
         emblemSource.setOwnerId(recipientId);
         emblemSource.freeze();
         gameData.emblems.add(new Emblem(recipientId, emblemEffect.staticEffects(), emblemSource,
-                emblemEffect.activatedAbilities(), gameData.nextTimestamp(), emblemEffect.triggeredAbilities()));
+                emblemEffect.activatedAbilities(), gameData.nextTimestamp(), emblemEffect.triggeredAbilities(),
+                source));
 
         gameLogService.append(gameData, GameLog.text(
                 playerName + " gets an emblem with \"" + emblemEffect.reminderText() + "\"."));
-        log.info("Game {} - {} gets an emblem from {}", gameData.id, playerName, sourceName);
+        log.info("Game {} - {} gets an emblem from {}", gameData.id, playerName, source);
     }
 }

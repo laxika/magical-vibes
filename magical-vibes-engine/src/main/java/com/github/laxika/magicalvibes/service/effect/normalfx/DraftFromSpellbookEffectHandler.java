@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.cards.CardCatalog;
 import com.github.laxika.magicalvibes.model.Card;
@@ -83,7 +84,8 @@ public class DraftFromSpellbookEffectHandler implements NormalEffectHandlerBean 
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.SpellbookCardChoice(
                 entry.getTargetId() != null ? entry.getTargetId() : entry.getControllerId(),
                 offeredCards,
-                "Choose a card from " + FaceDownVisibility.ref(gameData, entry).renderPublic() + "'s spellbook.",
+                GameText.builder().text("Choose a card from ").ref(FaceDownVisibility.ref(gameData, entry))
+                        .text("'s spellbook.").build(),
                 draft.mode(), 1, 1, draft.conjure()));
     }
 }

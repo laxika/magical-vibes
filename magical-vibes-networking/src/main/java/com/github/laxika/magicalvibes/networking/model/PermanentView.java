@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.networking.model;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.layer.ModifierLine;
 
 import java.util.List;
 import java.util.Map;
@@ -35,7 +34,7 @@ public record PermanentView(
         boolean prepared,
         /** Per-source attribution of the continuous effects modifying this permanent, for the
          *  client's hover breakdown. Display-only; the aggregate fields above stay authoritative. */
-        List<ModifierLine> modifierLines,
+        List<ModifierLineView> modifierLines,
         /** Face-up cards imprinted on / exiled with this permanent (Mimic Vat, Oblivion Ring,
          *  Myr Welder, ...), shown tucked under it on the battlefield. */
         List<CardView> exiledWithCards,
@@ -58,6 +57,15 @@ public record PermanentView(
                 effectiveToughness, attachedTo, chosenColor, chosenName, regenerationShield,
                 animatedCreature, counters, attackTargetId, markedDamage, transformed, prepared,
                 modifierLines, exiledWithCards, faceDownExiledCount, faceDownExiledCards, hiddenCard);
+    }
+
+    /** This view with {@code lines} as its per-source attribution, such as the lines as one viewer reads them. */
+    public PermanentView withModifierLines(List<ModifierLineView> lines) {
+        return new PermanentView(id, card, tapped, attacking, blocking, blockingTargets, summoningSick,
+                powerModifier, toughnessModifier, grantedKeywords, grantedAbilities, removedKeywords, effectivePower,
+                effectiveToughness, attachedTo, chosenColor, chosenName, regenerationShield,
+                animatedCreature, counters, attackTargetId, markedDamage, transformed, prepared,
+                lines, exiledWithCards, faceDownExiledCount, faceDownExiledCards, hiddenCard);
     }
 
     /** A permitted player's copy of this view: visible face-down cards replace part of the

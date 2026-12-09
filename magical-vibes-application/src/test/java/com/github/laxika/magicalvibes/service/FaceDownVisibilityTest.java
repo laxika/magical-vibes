@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlPlayerEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -281,6 +282,62 @@ class FaceDownVisibilityTest extends BaseCardTest {
 
             assertThatThrownBy(() -> FaceDownVisibility.exiledRef(gd, bears.getId()))
                     .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("The source of a floating effect")
+    class EffectSource {
+
+        @Test
+        @DisplayName("A face-down source keeps its label for everyone and is named to its controller")
+        void faceDownSourceIsNamedToItsController() {
+            Permanent angel = faceDown(player1, new ExaltedAngel());
+
+            GameText source = FaceDownVisibility.effectSource(gd, effectFrom(Permanent.FACE_DOWN_PERMANENT, angel));
+
+            assertThat(source.renderFor(player1.getId())).isEqualTo("Exalted Angel");
+            assertThat(source.renderFor(player2.getId())).isEqualTo(Permanent.FACE_DOWN_PERMANENT);
+            assertThat(source.renderPublic()).isEqualTo(Permanent.FACE_DOWN_PERMANENT);
+        }
+
+        @Test
+        @DisplayName("The player controlling the source's controller may read its name too")
+        void mindControllerReadsTheName() {
+            Permanent angel = faceDown(player1, new ExaltedAngel());
+            controlPlayer(player2, player1);
+
+            GameText source = FaceDownVisibility.effectSource(gd, effectFrom(Permanent.FACE_DOWN_PERMANENT, angel));
+
+            assertThat(source.renderFor(player2.getId())).isEqualTo("Exalted Angel");
+        }
+
+        @Test
+        @DisplayName("A face-up source, or one that has left the battlefield, reads as its label to everyone")
+        void otherSourcesReadAsTheirLabel() {
+            Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+            Permanent angel = faceDown(player1, new ExaltedAngel());
+            gd.playerBattlefields.get(player1.getId()).remove(angel);
+
+            GameText faceUp = FaceDownVisibility.effectSource(gd, effectFrom("Grizzly Bears", bears));
+            GameText departed = FaceDownVisibility.effectSource(gd, effectFrom(Permanent.FACE_DOWN_PERMANENT, angel));
+
+            assertThat(faceUp.isSameForEveryone()).isTrue();
+            assertThat(faceUp.renderPublic()).isEqualTo("Grizzly Bears");
+            assertThat(departed.renderFor(player1.getId())).isEqualTo(Permanent.FACE_DOWN_PERMANENT);
+        }
+
+        @Test
+        @DisplayName("An effect with no label has no source to show")
+        void noLabelNoSource() {
+            Permanent angel = faceDown(player1, new ExaltedAngel());
+
+            assertThat(FaceDownVisibility.effectSource(gd, effectFrom(null, angel))).isNull();
+        }
+
+        private FloatingContinuousEffect effectFrom(String label, Permanent source) {
+            return FloatingContinuousEffect.onPermanent(label, source.getId(), player1.getId(),
+                    new CantBeBlockedEffect(), source.getId(), Duration.UNTIL_END_OF_TURN);
         }
     }
 

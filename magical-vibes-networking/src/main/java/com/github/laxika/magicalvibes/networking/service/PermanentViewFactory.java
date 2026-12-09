@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.layer.ModifierLine;
 import com.github.laxika.magicalvibes.networking.model.ActivatedAbilityView;
 import com.github.laxika.magicalvibes.networking.model.CardView;
+import com.github.laxika.magicalvibes.networking.model.ModifierLineView;
 import com.github.laxika.magicalvibes.networking.model.PermanentView;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -118,7 +119,9 @@ public class PermanentViewFactory {
      * layered pass (CR 613.1d), hidden from the card face, {@code regenerationShields} is how many regeneration
      * shields the floating effects on it give it, {@code lostActivatedAbilities} are the printed activated
      * abilities effects made it lose ("then this creature loses this ability"), compared by identity, and
-     * {@code textReplacements} are the text changes on it in timestamp order (CR 612.1, 613.7).
+     * {@code textReplacements} are the text changes on it in timestamp order (CR 612.1, 613.7). The
+     * {@code modifierLines} are rendered as every player reads them; the copy sent to a player who may look at a
+     * face-down source they name is rendered for that player by the engine's projection.
      */
     public PermanentView create(Permanent p, int bonusPower, int bonusToughness, Set<Keyword> bonusKeywords, boolean animatedCreature, List<ActivatedAbility> grantedActivatedAbilities, Set<CardColor> staticGrantedColors, List<CardSubtype> staticGrantedSubtypes, Set<CardType> staticGrantedCardTypes, boolean colorOverriding, boolean subtypeOverriding, boolean landSubtypeOverriding, boolean cardTypeOverriding, Set<Keyword> staticRemovedKeywords, boolean losesAllAbilities, boolean losesAllNonManaAbilities, Set<CardSupertype> staticGrantedSupertypes, List<ModifierLine> modifierLines, List<Card> faceUpExiledWithCards, int faceDownExiledCount, String staticName, Set<CardSubtype> removedSubtypes, int regenerationShields, List<ActivatedAbility> lostActivatedAbilities, List<TextReplacement> textReplacements) {
         Set<Keyword> allKeywords = new HashSet<>(bonusKeywords);
@@ -173,7 +176,7 @@ public class PermanentViewFactory {
                 p.getMarkedDamage(),
                 p.isTransformed(),
                 p.isPrepared(),
-                modifierLines,
+                modifierLines.stream().map(line -> ModifierLineView.of(line, null)).toList(),
                 faceUpExiledWithCards.stream().map(cardViewFactory::create).toList(),
                 faceDownExiledCount,
                 List.of(),

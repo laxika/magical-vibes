@@ -152,14 +152,23 @@ Add to `magical-vibes-application/src/test/java/.../architecture/`:
 
 ## What stays public
 
-Text that every player reads keeps the public rendering. It is still built as `GameText` so the arch test holds,
-but it is only ever rendered with `renderPublic()`:
+Since stage 6 the board's effect sources are rendered per viewer: `PermanentView` modifier lines and granted
+abilities, including those of a floating effect (by its source permanent, `FaceDownVisibility.effectSource`) and of an
+emblem (`Emblem.source`). Text that every player reads and that is stored as a `String` keeps the public rendering
+(`ref(...).renderPublic()`):
 
-- stack entry descriptions shown in the stack view (the per-viewer stack view already shows a viewer who may
-  look the entry itself, `GameViewProjectionFactory.getStackViewsFor`),
-- floating-effect source names and `PermanentView` provenance lines (`GrantedAbilityView.source`, modifier
-  explain lines),
-- an emblem's source name, chosen-name state and anything stored on the `Card` or the `Permanent`.
+- stack entry descriptions (`StackEntry.description`) and the labels built from them, such as "X's triggered
+  ability": the per-viewer stack view already shows a viewer who may look at the entry its card
+  (`GameViewProjectionFactory.getStackViewsFor`), but the description itself names a face-down source publicly,
+- a floating effect's label (`FloatingContinuousEffect.sourceCardName`), which rules code also compares; the board
+  names its face-down source per viewer only while the effect records that source permanent (`sourcePermanentId`),
+  so an effect that records none, or whose source has left the battlefield, reads as its label to everybody,
+- an emblem's card name, the names of shields, untap restrictions and other effect records that store a `String`,
+  chosen-name state and anything stored on the `Card` or the `Permanent`,
+- `GraveyardChoice#prompt` where another player chooses, and the log lines of
+  `EachPlayerMayPutCardFromHandChoice`, `PutCardFromHandOrGraveyardChoice` and
+  `PutUpToCardsFromHandOntoBattlefieldChoice`: they name a resolving ability's source publicly, which hides it from
+  its controller only in the rare case that source was turned face down after the ability was put on the stack.
 
 ## Migration stages
 
@@ -231,10 +240,15 @@ removed. The `PendingInteraction` text still kept as `String` is listed, with it
   `FaceDownVisibility.ref`").
 - Remove entry 81 from `missing-features-to-do.md`.
 
-### Stage 6 (optional): text everyone reads, rendered per viewer
-The stack view, effect labels and `PermanentView` provenance could also name a player's own face-down source to
-them. The stack view already does this (`GameViewProjectionFactory.getStackViewsFor`). This stage would extend it to the board
-provenance lines through the same `GameText`. It is not needed for CR 708.6, so it waits until stages 1–5 are done.
+### Stage 6: text everyone reads, rendered per viewer
+**Done** for the board. `ModifierLine.source`, `GrantedEffectAttribution` and `Emblem.source` are `GameText`; the
+layered board's provenance names a floating effect's source through `FaceDownVisibility.effectSource` and a static
+source through `ref(permanent)`. `GameViewProjectionFactory` builds the board once for everybody and renders again,
+for each viewer, the modifier lines (`ModifierLineView`) and granted abilities (`GrantedAbilityViewFactory.render`) of
+a permanent whose text names a face-down source. Who controls a player is part of the layered board's fingerprint,
+since the provenance names a face-down source to that player too (CR 724.4). The spellbook draft, spellbook card and
+exile-permanents-or-hand-cards prompts name the resolving ability's source with a reference again. `PlayerTextArchTest`
+also checks that only `FaceDownVisibility` constructs an `ObjectRef`. What still stays public is listed above.
 
 ## Decisions taken
 

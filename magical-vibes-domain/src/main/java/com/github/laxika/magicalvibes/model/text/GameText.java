@@ -150,6 +150,14 @@ public record GameText(List<Segment> segments) {
         return renderFor(null);
     }
 
+    /**
+     * Whether every player reads this text alike: it holds no reference to an object only some players may look at,
+     * so its {@link #renderPublic()} is what each player reads.
+     */
+    public boolean isSameForEveryone() {
+        return segments.stream().noneMatch(segment -> segment instanceof ObjectRef ref && !ref.mayBeSeenBy(null));
+    }
+
     /** The public rendering, so logging a {@code GameText} never names a hidden object. */
     @Override
     public String toString() {

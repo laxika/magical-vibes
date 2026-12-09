@@ -196,7 +196,7 @@ class SpectralShieldTest extends BaseCardTest {
         harness.addToBattlefield(player2, new DressDown());
 
         assertThat(gqs.attachedRestrictionAttributions(gd, bears))
-                .extracting(GrantedEffectAttribution::sourceName, GrantedEffectAttribution::effect)
+                .extracting(attribution -> attribution.source().renderPublic(), GrantedEffectAttribution::effect)
                 .containsExactly(tuple("Spectral Shield", TargetingRestrictionEffect.spells()));
     }
 

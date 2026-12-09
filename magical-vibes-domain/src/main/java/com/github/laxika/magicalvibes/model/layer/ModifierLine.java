@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.layer;
 
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.text.GameText;
 
 import java.util.Set;
 
@@ -11,8 +12,9 @@ import java.util.Set;
  * produced on demand by {@code GameQueryService.explainStaticBonus} for the client's
  * hover breakdown, never consulted by rules code.
  *
- * @param source            display name of the contributing effect's source (card, emblem,
- *                          or resolved spell)
+ * @param source            the contributing effect's source (card, emblem, or resolved spell), a
+ *                          face-down one named only to the players who may look at it (CR 708.5);
+ *                          rendered for each viewer as the view is projected
  * @param power             additive power contribution (layer 7c); 0 when not additive
  * @param toughness         additive toughness contribution (layer 7c); 0 when not additive
  * @param basePower         base power this source SETS (layer 7a/7b); {@code null} when the
@@ -25,22 +27,22 @@ import java.util.Set;
  * @param switchesPt        whether this source switches power and toughness (sublayer 7d);
  *                          two switches cancel, so only the parity of switch lines matters
  */
-public record ModifierLine(String source, int power, int toughness,
+public record ModifierLine(GameText source, int power, int toughness,
                            Integer basePower, Integer baseToughness,
                            Set<Keyword> gainedKeywords, Set<Keyword> removedKeywords,
                            boolean losesAllAbilities, boolean switchesPt) {
 
-    public static ModifierLine abilities(String source, Set<Keyword> gained, Set<Keyword> removed,
+    public static ModifierLine abilities(GameText source, Set<Keyword> gained, Set<Keyword> removed,
                                          boolean losesAllAbilities) {
         return new ModifierLine(source, 0, 0, null, null, Set.copyOf(gained), Set.copyOf(removed),
                 losesAllAbilities, false);
     }
 
-    public static ModifierLine base(String source, Integer basePower, Integer baseToughness) {
+    public static ModifierLine base(GameText source, Integer basePower, Integer baseToughness) {
         return new ModifierLine(source, 0, 0, basePower, baseToughness, Set.of(), Set.of(), false, false);
     }
 
-    public static ModifierLine switchPt(String source) {
+    public static ModifierLine switchPt(GameText source) {
         return new ModifierLine(source, 0, 0, null, null, Set.of(), Set.of(), false, true);
     }
 

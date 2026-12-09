@@ -607,45 +607,19 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /**
-     * The controller chooses one of the cards offered from a spellbook. {@code conjure} marks the
+     * The controller chooses one of the cards offered from a spellbook, named after {@code sourceCardName}, which
+     * names a face-down source only to the players who may look at it (CR 708.5). {@code conjure} marks the
      * chosen card as conjured rather than drafted, so "whenever you conjure" abilities trigger.
      * {@code draftsLeft} more drafts of {@code draft} follow this one before the resolution goes on.
      */
     record SpellbookDraftChoice(UUID playerId, java.util.List<Card> cards,
-                                String sourceCardName, boolean revealChosenCard,
+                                GameText sourceCardName, boolean revealChosenCard,
                                 boolean exileChosenCard,
                                 boolean putChosenCardOntoBattlefield,
                                 java.util.List<CardEffect> chosenCardEffects,
                                 boolean conjure,
                                 com.github.laxika.magicalvibes.model.effect.DraftCardFromSpellbookEffect draft,
                                 int draftsLeft) implements PendingInteraction {
-
-        public SpellbookDraftChoice(UUID playerId, java.util.List<Card> cards,
-                                    String sourceCardName, boolean revealChosenCard,
-                                    boolean exileChosenCard,
-                                    boolean putChosenCardOntoBattlefield,
-                                    java.util.List<CardEffect> chosenCardEffects,
-                                    boolean conjure) {
-            this(playerId, cards, sourceCardName, revealChosenCard, exileChosenCard, putChosenCardOntoBattlefield,
-                    chosenCardEffects, conjure, null, 0);
-        }
-
-        public SpellbookDraftChoice(UUID playerId, java.util.List<Card> cards, String sourceCardName) {
-            this(playerId, cards, sourceCardName, false, false, false, java.util.List.of(), false);
-        }
-
-        public SpellbookDraftChoice(UUID playerId, java.util.List<Card> cards,
-                                    String sourceCardName, boolean revealChosenCard) {
-            this(playerId, cards, sourceCardName, revealChosenCard, false, false, java.util.List.of(),
-                    false);
-        }
-
-        public SpellbookDraftChoice(UUID playerId, java.util.List<Card> cards,
-                                    String sourceCardName, boolean revealChosenCard,
-                                    boolean exileChosenCard) {
-            this(playerId, cards, sourceCardName, revealChosenCard, exileChosenCard, false,
-                    java.util.List.of(), false);
-        }
 
         public SpellbookDraftChoice {
             cards = java.util.List.copyOf(cards);
@@ -2106,12 +2080,13 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * <p>{@code remainingPlayerIds} is the rest of the APNAP queue and
      * {@code accumulatedCardIds} the picks made by the players before this one — the exiles are
      * applied together once the queue drains, so the queue state has to ride along with the
-     * interaction.
+     * interaction. {@code sourceName} names the source, a face-down one only to the players who may
+     * look at it (CR 708.5).
      */
     record ExilePermanentsOrHandCardsChoice(UUID playerId, java.util.List<UUID> validCardIds,
                                             int count, java.util.List<UUID> remainingPlayerIds,
                                             java.util.List<UUID> accumulatedCardIds,
-                                            String sourceName)
+                                            GameText sourceName)
             implements PendingInteraction {
 
         @Override
@@ -4696,10 +4671,11 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /**
-     * Chooses cards from the cards currently offered by a spellbook. {@code conjure} marks the chosen
+     * Chooses cards from the cards currently offered by a spellbook. {@code prompt} names the spellbook's source,
+     * a face-down one only to the players who may look at it (CR 708.5). {@code conjure} marks the chosen
      * cards as conjured rather than drafted, so "whenever you conjure" abilities trigger.
      */
-    record SpellbookCardChoice(UUID playerId, java.util.List<Card> cards, String prompt,
+    record SpellbookCardChoice(UUID playerId, java.util.List<Card> cards, GameText prompt,
                                DraftFromSpellbookEffect.DraftMode draftMode,
                                int minCount, int maxCount, boolean conjure)
             implements PendingInteraction {

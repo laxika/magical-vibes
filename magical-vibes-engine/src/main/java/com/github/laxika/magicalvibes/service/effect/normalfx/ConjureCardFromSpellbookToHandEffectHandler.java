@@ -12,6 +12,8 @@ import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConjureCardFromSpellbookToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.DraftFromSpellbookEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -52,11 +54,11 @@ public class ConjureCardFromSpellbookToHandEffectHandler implements NormalEffect
             spellbookCards.add(card);
         }
 
-        String spellbookName = entry.getCard().getName() + "'s spellbook.";
+        GameText prompt = GameText.builder()
+                .text(conjure.count() == 1 ? "Choose a card from " : "Choose " + conjure.count() + " cards from ")
+                .ref(FaceDownVisibility.ref(gameData, entry)).text("'s spellbook.").build();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.SpellbookCardChoice(
-                entry.getControllerId(), spellbookCards,
-                conjure.count() == 1 ? "Choose a card from " + spellbookName
-                        : "Choose " + conjure.count() + " cards from " + spellbookName,
+                entry.getControllerId(), spellbookCards, prompt,
                 DraftFromSpellbookEffect.DraftMode.CONJURE_TO_HAND, conjure.count(), conjure.count(), true));
     }
 }

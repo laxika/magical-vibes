@@ -38,12 +38,14 @@ import com.github.laxika.magicalvibes.model.effect.LookAtTopCardOfOwnLibraryEffe
 import com.github.laxika.magicalvibes.model.effect.PlayWithTopCardRevealedEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayWithHandsRevealedEffect;
 import com.github.laxika.magicalvibes.model.effect.WebSlingingEffect;
+import com.github.laxika.magicalvibes.model.layer.ModifierLine;
 import com.github.laxika.magicalvibes.networking.message.GameStateMessage;
 import com.github.laxika.magicalvibes.networking.message.JoinGame;
 import com.github.laxika.magicalvibes.networking.model.AlternativeCostView;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.model.DelayedTriggerPaymentView;
 import com.github.laxika.magicalvibes.networking.model.MessageType;
+import com.github.laxika.magicalvibes.networking.model.ModifierLineView;
 import com.github.laxika.magicalvibes.networking.model.PermanentView;
 import com.github.laxika.magicalvibes.networking.model.StackEntryView;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
@@ -54,6 +56,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.effect.GrantedAbilityViewFactory;
+import com.github.laxika.magicalvibes.service.effect.GrantedAbilityViewFactory.GrantedAbilityText;
 import com.github.laxika.magicalvibes.service.effect.GrantedEffectAttribution;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
@@ -105,7 +108,7 @@ public class GameViewProjectionFactory {
             GameData gameData,
             List<GameLogEntry> newLogEntries,
             Collection<UUID> recipientIds) {
-        List<List<PermanentView>> battlefields = getBattlefields(gameData);
+        Board board = getBoard(gameData);
         Map<UUID, FaceDownReveal> faceDownReveals = collectFaceDownReveals(gameData);
         List<StackEntryView> stack = getStackViews(gameData);
         List<Integer> deckSizes = getDeckSizes(gameData);
@@ -190,9 +193,9 @@ public class GameViewProjectionFactory {
             messages.put(playerId, new GameStateMessage(
                     MessageType.GAME_STATE, gameData.status, gameData.activePlayerId, gameData.turnNumber,
                     gameData.currentStep, priorityPlayerId,
-                    applyFaceDownPermanentReveals(
-                            applyFaceDownReveals(battlefields, faceDownReveals, playerId),
-                            permanentReveals),
+                    applyPrivateBoardText(applyFaceDownPermanentReveals(
+                            applyFaceDownReveals(board.battlefields(), faceDownReveals, playerId),
+                            permanentReveals), board.privateText(), playerId),
                     getStackViewsFor(gameData, stack, playerId, permanentReveals.keySet()), graveyards, deckSizes, handSizes, lifeTotals, poisonCounters, energyCounters,
                     radCounters,
                     hand, opponentHand, mulliganCount, manaPool, autoStopSteps, playableCardIndices,
@@ -273,8 +276,56 @@ public class GameViewProjectionFactory {
         return List.copyOf(views);
     }
 
+    /**
+     * The board text of one permanent that reads differently to different players, because it names a face-down
+     * source (CR 708.5): rendered for each viewer by {@link #applyPrivateBoardText}.
+     *
+     * @param modifierLines    the permanent's per-source attribution lines
+     * @param grantedAbilities the abilities added to it, with the sources that granted them
+     */
+    record PrivateBoardText(List<ModifierLine> modifierLines, List<GrantedAbilityText> grantedAbilities) {
+    }
+
+    /**
+     * The battlefields as every player reads them, built once for every viewer, and the board text of each permanent
+     * that reads differently to different players, by permanent id.
+     */
+    record Board(List<List<PermanentView>> battlefields, Map<UUID, PrivateBoardText> privateText) {
+    }
+
+    /** The battlefields as every player reads them: a face-down source of a permanent's board text is unnamed. */
     List<List<PermanentView>> getBattlefields(GameData data) {
+        return getBoard(data).battlefields();
+    }
+
+    /**
+     * {@code battlefields} with the board text of each permanent in {@code privateText} rendered for
+     * {@code viewerId}: its modifier lines and granted abilities name a face-down source to a player who may look at
+     * it (CR 708.5, 724.4), so they can tell their face-down permanents' effects apart (CR 708.6).
+     */
+    List<List<PermanentView>> applyPrivateBoardText(List<List<PermanentView>> battlefields,
+                                                    Map<UUID, PrivateBoardText> privateText, UUID viewerId) {
+        if (privateText.isEmpty()) {
+            return battlefields;
+        }
+        List<List<PermanentView>> result = new ArrayList<>(battlefields.size());
+        for (List<PermanentView> side : battlefields) {
+            List<PermanentView> viewerSide = new ArrayList<>(side.size());
+            for (PermanentView view : side) {
+                PrivateBoardText text = privateText.get(view.id());
+                viewerSide.add(text == null ? view : view
+                        .withModifierLines(text.modifierLines().stream()
+                                .map(line -> ModifierLineView.of(line, viewerId)).toList())
+                        .withGrantedAbilities(GrantedAbilityViewFactory.render(text.grantedAbilities(), viewerId)));
+            }
+            result.add(viewerSide);
+        }
+        return result;
+    }
+
+    Board getBoard(GameData data) {
         List<List<PermanentView>> battlefields = new ArrayList<>();
+        Map<UUID, PrivateBoardText> privateText = new HashMap<>();
         for (UUID pid : data.orderedPlayerIds) {
             List<Permanent> bf = data.playerBattlefields.get(pid);
             if (bf == null) {
@@ -307,15 +358,20 @@ public class GameViewProjectionFactory {
                     List<GrantedEffectAttribution> attributions =
                             new ArrayList<>(explained.grantedEffectAttributions());
                     attributions.addAll(gameQueryService.attachedRestrictionAttributions(data, p));
+                    List<GrantedAbilityText> grantedAbilities = grantedAbilityViewFactory.create(
+                            data, p, bonus, attributions,
+                            data.hasFloatingEffectOnPermanent(p.getId(), CantBeBlockedEffect.class));
+                    if (explained.lines().stream().anyMatch(line -> !line.source().isSameForEveryone())
+                            || grantedAbilities.stream().anyMatch(ability -> !ability.isSameForEveryone())) {
+                        privateText.put(p.getId(), new PrivateBoardText(explained.lines(), grantedAbilities));
+                    }
                     views.add(withPerpetualManaCostAndSupertypes(data, p,
-                            view.withGrantedAbilities(grantedAbilityViewFactory.create(
-                                    data, p, bonus, attributions,
-                                    data.hasFloatingEffectOnPermanent(p.getId(), CantBeBlockedEffect.class)))));
+                            view.withGrantedAbilities(GrantedAbilityViewFactory.render(grantedAbilities, null))));
                 }
                 battlefields.add(views);
             }
         }
-        return battlefields;
+        return new Board(battlefields, Map.copyOf(privateText));
     }
 
     /**
@@ -1349,11 +1405,12 @@ public class GameViewProjectionFactory {
                 : List.of(TurnStep.PRECOMBAT_MAIN, TurnStep.POSTCOMBAT_MAIN);
         Map<UUID, CardView> permanentReveals = playerId == null
                 ? Map.of() : collectFaceDownPermanentReveals(data, playerId);
+        Board board = getBoard(data);
         List<List<PermanentView>> battlefields = playerId == null
-                ? getBattlefields(data)
-                : applyFaceDownPermanentReveals(
-                        applyFaceDownReveals(getBattlefields(data), collectFaceDownReveals(data), playerId),
-                        permanentReveals);
+                ? board.battlefields()
+                : applyPrivateBoardText(applyFaceDownPermanentReveals(
+                        applyFaceDownReveals(board.battlefields(), collectFaceDownReveals(data), playerId),
+                        permanentReveals), board.privateText(), playerId);
         return new JoinGame(
                 data.id,
                 data.gameName,

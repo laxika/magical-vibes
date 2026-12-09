@@ -65,7 +65,7 @@ class ModifierExplanationTest extends BaseCardTest {
     }
 
     private ModifierLine lineFrom(List<ModifierLine> lines, String source) {
-        return lines.stream().filter(l -> l.source().equals(source)).findFirst().orElse(null);
+        return lines.stream().filter(l -> l.source().renderPublic().equals(source)).findFirst().orElse(null);
     }
 
     @Test
@@ -89,7 +89,7 @@ class ModifierExplanationTest extends BaseCardTest {
 
         List<ModifierLine> lines = lines(goblin);
 
-        assertThat(lines.stream().filter(l -> l.source().equals("Goblin King"))).hasSize(1);
+        assertThat(lines.stream().filter(l -> l.source().renderPublic().equals("Goblin King"))).hasSize(1);
         ModifierLine line = lineFrom(lines, "Goblin King");
         assertThat(line.power()).isEqualTo(1);
         assertThat(line.toughness()).isEqualTo(1);
@@ -121,7 +121,7 @@ class ModifierExplanationTest extends BaseCardTest {
         assertThat(explained.grantedEffectAttributions())
                 .singleElement()
                 .satisfies(attribution -> {
-                    assertThat(attribution.sourceName()).isEqualTo("Black Ward");
+                    assertThat(attribution.source().renderPublic()).isEqualTo("Black Ward");
                     assertThat(attribution.effect())
                             .isInstanceOfSatisfying(ProtectionFromColorsEffect.class,
                                     protection -> assertThat(protection.colors())
@@ -139,14 +139,14 @@ class ModifierExplanationTest extends BaseCardTest {
 
         // Lignify contributes two lines: the layer-6 ability removal and the 7b base set.
         ModifierLine baseLine = lines.stream()
-                .filter(l -> l.source().equals("Lignify") && l.basePower() != null)
+                .filter(l -> l.source().renderPublic().equals("Lignify") && l.basePower() != null)
                 .findFirst().orElse(null);
         assertThat(baseLine).isNotNull();
         assertThat(baseLine.basePower()).isEqualTo(0);
         assertThat(baseLine.baseToughness()).isEqualTo(4);
         assertThat(baseLine.power()).isZero();
         assertThat(baseLine.toughness()).isZero();
-        assertThat(lines.stream().filter(l -> l.source().equals("Lignify") && l.losesAllAbilities()))
+        assertThat(lines.stream().filter(l -> l.source().renderPublic().equals("Lignify") && l.losesAllAbilities()))
                 .hasSize(1);
     }
 
@@ -169,7 +169,7 @@ class ModifierExplanationTest extends BaseCardTest {
         castAndResolveInstantOn(player1, new GiantGrowth(), bears, ManaColor.GREEN, 1);
 
         assertThat(lines(bears)).anySatisfy(line -> {
-            assertThat(line.source()).isEqualTo("Giant Growth");
+            assertThat(line.source().renderPublic()).isEqualTo("Giant Growth");
             assertThat(line.power()).isEqualTo(3);
             assertThat(line.toughness()).isEqualTo(3);
         });

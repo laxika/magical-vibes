@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.effect.ProtectionGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetColorMode;
 import com.github.laxika.magicalvibes.model.effect.TargetingRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetingSourceKind;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.model.GrantedAbilityView;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -35,27 +36,58 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Projects final engine ability state into stable, human-readable wire views. Raw
- * {@link CardEffect} implementations deliberately stay inside the engine.
+ * {@link CardEffect} implementations deliberately stay inside the engine. {@link #create} works out the abilities
+ * once for every viewer; {@link #render} names their sources for one viewer.
  */
 @Component
 public class GrantedAbilityViewFactory {
 
-    public List<GrantedAbilityView> create(
+    /**
+     * One ability added to a permanent beyond its printed rules text, before its source is rendered for a viewer.
+     *
+     * @param text   display-ready rules text for the granted ability
+     * @param source the source that granted it, a face-down one named only to the players who may look at it
+     *               (CR 708.5), or {@code null} when the runtime state does not retain source attribution
+     */
+    public record GrantedAbilityText(String text, GameText source) {
+
+        /** Whether every viewer reads this ability alike. */
+        public boolean isSameForEveryone() {
+            return source == null || source.isSameForEveryone();
+        }
+    }
+
+    /**
+     * {@code abilities} as {@code viewerId}, or nobody in particular when null, reads them. Several sources may grant
+     * the same ability; their separate rows are kept, but rows that read exactly alike to this viewer, such as those
+     * of repeated query paths, collapse into one.
+     */
+    public static List<GrantedAbilityView> render(List<GrantedAbilityText> abilities, UUID viewerId) {
+        Map<String, GrantedAbilityView> distinct = new LinkedHashMap<>();
+        for (GrantedAbilityText ability : abilities) {
+            String source = ability.source() == null ? null : ability.source().renderFor(viewerId);
+            distinct.putIfAbsent(ability.text() + "\u0000" + source, new GrantedAbilityView(ability.text(), source));
+        }
+        return List.copyOf(distinct.values());
+    }
+
+    public List<GrantedAbilityText> create(
             GameData gameData,
             Permanent permanent,
             GameQueryService.StaticBonus bonus,
             List<GrantedEffectAttribution> attributions,
             boolean cantBeBlockedThisTurn) {
-        List<GrantedAbilityView> result = new ArrayList<>();
+        List<GrantedAbilityText> result = new ArrayList<>();
         Set<CardColor> protectionCoveredByAttributedEffects = EnumSet.noneOf(CardColor.class);
 
-        Map<CardEffect, List<String>> sourcesByEffect = new IdentityHashMap<>();
+        Map<CardEffect, List<GameText>> sourcesByEffect = new IdentityHashMap<>();
         for (GrantedEffectAttribution attribution : attributions) {
             sourcesByEffect.computeIfAbsent(attribution.effect(), ignored -> new ArrayList<>())
-                    .add(attribution.sourceName());
+                    .add(attribution.source());
         }
 
         Set<CardEffect> finalGrantedEffects =
@@ -69,12 +101,12 @@ public class GrantedAbilityViewFactory {
             if (effect instanceof ProtectionGrantingEffect protection) {
                 protectionCoveredByAttributedEffects.addAll(protection.protectionFromColors());
             }
-            List<String> sources = sourcesByEffect.get(effect);
+            List<GameText> sources = sourcesByEffect.get(effect);
             if (sources == null || sources.isEmpty()) {
-                result.add(new GrantedAbilityView(text, null));
+                result.add(new GrantedAbilityText(text, null));
             } else {
-                for (String source : sources) {
-                    result.add(new GrantedAbilityView(text, source));
+                for (GameText source : sources) {
+                    result.add(new GrantedAbilityText(text, source));
                 }
             }
         }
@@ -90,7 +122,7 @@ public class GrantedAbilityViewFactory {
             if (attribution.effect() instanceof ProtectionGrantingEffect protection) {
                 protectionCoveredByAttributedEffects.addAll(protection.protectionFromColors());
             }
-            result.add(new GrantedAbilityView(text, attribution.sourceName()));
+            result.add(new GrantedAbilityText(text, attribution.source()));
         }
 
         Set<CardColor> printedProtection = printedProtectionColors(gameData, permanent);
@@ -101,30 +133,23 @@ public class GrantedAbilityViewFactory {
 
         CardColor chosenProtection = chosenProtectionColor(permanent);
         if (chosenProtection != null && remainingProtection.remove(chosenProtection)) {
-            result.add(new GrantedAbilityView(
+            result.add(new GrantedAbilityText(
                     formatProtectionColors(Set.of(chosenProtection)),
-                    FaceDownVisibility.ref(gameData, permanent).renderPublic()));
+                    GameText.of(FaceDownVisibility.ref(gameData, permanent))));
         }
         if (!remainingProtection.isEmpty()) {
-            result.add(new GrantedAbilityView(formatProtectionColors(remainingProtection), null));
+            result.add(new GrantedAbilityText(formatProtectionColors(remainingProtection), null));
         }
         if (cantBeBlockedThisTurn) {
-            result.add(new GrantedAbilityView("Can't be blocked", null));
+            result.add(new GrantedAbilityText("Can't be blocked", null));
         }
         if (permanent.getCard().getStaticEffects().stream()
                 .anyMatch(ProtectionFromChosenPlayerEffect.class::isInstance)
                 && !gameData.removesOwnStaticAbility(permanent.getId(), ProtectionFromChosenPlayerEffect.class)
                 && !bonus.losesAllAbilities()) {
-            result.add(new GrantedAbilityView("Protection from the chosen player", null));
+            result.add(new GrantedAbilityText("Protection from the chosen player", null));
         }
-
-        // Multiple sources may grant the same final ability. Keep their separate source rows,
-        // but collapse exact duplicates caused by repeated query paths.
-        Map<String, GrantedAbilityView> distinct = new LinkedHashMap<>();
-        for (GrantedAbilityView view : result) {
-            distinct.putIfAbsent(view.text() + "\u0000" + view.sourceName(), view);
-        }
-        return List.copyOf(distinct.values());
+        return List.copyOf(result);
     }
 
     private Set<CardColor> printedProtectionColors(GameData gameData, Permanent permanent) {

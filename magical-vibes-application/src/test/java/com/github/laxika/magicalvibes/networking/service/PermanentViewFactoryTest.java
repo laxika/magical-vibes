@@ -13,8 +13,11 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TextReplacement;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.layer.ModifierLine;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.model.GrantedAbilityView;
+import com.github.laxika.magicalvibes.networking.model.ModifierLineView;
 import com.github.laxika.magicalvibes.networking.model.PermanentView;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -117,6 +121,26 @@ class PermanentViewFactoryTest {
         assertThat(revealed.card()).isEqualTo(view.card());
         assertThat(revealed.tapped()).isTrue();
         assertThat(revealed.exiledWithCards()).isEqualTo(view.exiledWithCards());
+    }
+
+    @Test
+    @DisplayName("Modifier lines name a face-down source by its public label, and a viewer's copy names it to them")
+    void modifierLinesRenderPubliclyAndPerViewer() {
+        UUID controller = UUID.randomUUID();
+        Permanent creature = new Permanent(card("Grizzly Bears", CardType.CREATURE));
+        ModifierLine line = new ModifierLine(GameText.of(new GameText.ObjectRef(
+                card("Exalted Angel", CardType.CREATURE), Permanent.FACE_DOWN_PERMANENT, Set.of(controller))),
+                1, 1, null, null, Set.of(Keyword.FLYING), Set.of(), false, false);
+
+        PermanentView view = factory.create(creature, 1, 1, Set.of(Keyword.FLYING), false, List.of(), Set.of(),
+                List.of(), Set.of(), false, false, false, Set.of(), false, Set.of(), List.of(line));
+        PermanentView controllers = view.withModifierLines(List.of(ModifierLineView.of(line, controller)));
+
+        assertThat(view.modifierLines()).containsExactly(new ModifierLineView(Permanent.FACE_DOWN_PERMANENT,
+                1, 1, null, null, Set.of(Keyword.FLYING), Set.of(), false, false));
+        assertThat(controllers.modifierLines()).extracting(ModifierLineView::source).containsExactly("Exalted Angel");
+        assertThat(controllers.powerModifier()).isEqualTo(view.powerModifier());
+        assertThat(controllers.card()).isEqualTo(view.card());
     }
 
     @Test

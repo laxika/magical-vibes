@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.RingState;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -50,7 +51,8 @@ public class RingTemptsYouEffectHandler implements NormalEffectHandlerBean {
         }
 
         if (!gameData.ringStates.containsKey(controllerId)) {
-            createEmblemEffectHandler.createEmblem(gameData, controllerId, RingState.EMBLEM_NAME, RingState.EMBLEM);
+            createEmblemEffectHandler.createEmblem(gameData, controllerId, GameText.plain(RingState.EMBLEM_NAME),
+                    RingState.EMBLEM);
         }
         gameData.temptByRing(controllerId);
         gameLogService.append(gameData, GameLog.text(

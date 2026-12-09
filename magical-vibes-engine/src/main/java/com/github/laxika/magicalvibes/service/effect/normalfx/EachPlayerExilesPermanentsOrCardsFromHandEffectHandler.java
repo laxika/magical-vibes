@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -61,7 +62,8 @@ public class EachPlayerExilesPermanentsOrCardsFromHandEffectHandler implements N
             return;
         }
 
-        String sourceName = entry.getCard() != null ? FaceDownVisibility.ref(gameData, entry).renderPublic() : "the source";
+        GameText sourceName = entry.getCard() != null
+                ? GameText.of(FaceDownVisibility.ref(gameData, entry)) : GameText.plain("the source");
         UUID excludedPlayerId = e.opponentsOnly() ? entry.getControllerId() : null;
         beginNextPlayer(gameData, apnapOrder(gameData, excludedPlayerId), List.of(), count, sourceName);
     }
@@ -72,7 +74,7 @@ public class EachPlayerExilesPermanentsOrCardsFromHandEffectHandler implements N
      * everything they own goes, so their ids are folded straight into the accumulator.
      */
     public void beginNextPlayer(GameData gameData, List<UUID> remainingPlayerIds,
-            List<UUID> accumulatedCardIds, int count, String sourceName) {
+            List<UUID> accumulatedCardIds, int count, GameText sourceName) {
         List<UUID> remaining = new ArrayList<>(remainingPlayerIds);
         List<UUID> accumulated = new ArrayList<>(accumulatedCardIds);
 
@@ -118,7 +120,7 @@ public class EachPlayerExilesPermanentsOrCardsFromHandEffectHandler implements N
     }
 
     /** Exile every chosen object at once, permanents and hand cards alike. */
-    private void applyExiles(GameData gameData, List<UUID> chosenCardIds, String sourceName) {
+    private void applyExiles(GameData gameData, List<UUID> chosenCardIds, GameText sourceName) {
         Set<UUID> chosen = new HashSet<>(chosenCardIds);
         if (chosen.isEmpty()) {
             return;
@@ -149,8 +151,8 @@ public class EachPlayerExilesPermanentsOrCardsFromHandEffectHandler implements N
 
             if (exiled > 0) {
                 String playerName = gameData.playerIdToName.get(playerId);
-                gameLogService.append(gameData, GameLog.text(playerName + " exiles " + exiled
-                        + (exiled == 1 ? " object" : " objects") + " (" + sourceName + ")."));
+                gameLogService.append(gameData, GameLog.builder().text(playerName + " exiles " + exiled
+                        + (exiled == 1 ? " object" : " objects") + " (").text(sourceName).text(").").build());
                 log.info("Game {} - {} exiles {} object(s) for {}", gameData.id, playerName, exiled,
                         sourceName);
             }

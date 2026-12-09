@@ -112,10 +112,11 @@ public class SpellbookDraftChoiceInteractionHandler
                 || interaction.revealChosenCard()) {
             String destination = interaction.putChosenCardOntoBattlefield()
                     ? " onto the battlefield" : interaction.exileChosenCard() ? " into exile" : "";
-            gameLogService.append(gameData, GameLog.textCardText(
-                    gameData.playerIdToName.get(interaction.playerId())
-                            + (interaction.conjure() ? " conjures " : " drafts "), chosen,
-                    " from " + interaction.sourceCardName() + "'s spellbook" + destination + "."));
+            gameLogService.append(gameData, GameLog.builder()
+                    .text(gameData.playerIdToName.get(interaction.playerId())
+                            + (interaction.conjure() ? " conjures " : " drafts ")).card(chosen)
+                    .text(" from ").text(interaction.sourceCardName())
+                    .text("'s spellbook" + destination + ".").build());
         }
         if (interaction.conjure()) {
             ActionEvents.conjured(gameData, interaction.playerId(), 1);
