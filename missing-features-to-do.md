@@ -36,42 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 81. Text prompts name a player's own face-down permanent the way everyone sees it
-
-**Status:** open · **Found:** 2026-11-23, face-down prompt fix (`7f0153443c`), by reading the code
-
-**Failing tests:**
-- None yet. Add: a player controls two face-down permanents of different cards, and a text prompt only that player reads
-  (an option label or an error naming one of them) names each by its card, while the same text for anyone else doesn't.
-
-**What the rules require.** CR 708.5: a player may look at a face-down permanent they control, and no player may look
-at one another player controls. CR 708.6: a player who controls several face-down spells or permanents must be able to
-tell them apart at all times. CR 724.4: the controller of a controlled player also sees that player's face-down
-permanents. The board and the id-only permanent prompts are done: each player's `PermanentView` carries `hiddenCard`
-for the face-down permanents they may look at, and the client shows it on hover (casting-stack.md, "A player's board
-carries the cards of the face-down permanents that player may look at"). `7f0153443c` moved a few text prompts to
-`FaceDownVisibility.nameShownTo(gameData, permanent, viewerId)`: damage replacement-order labels, combat damage
-assignment and the Illicit Auction bid. Many other prompt texts and option labels still name a face-down permanent with
-`publicName`, and the targeting error messages in `TargetLegalityService` have no known recipient, so a player reading
-one sees "a face-down creature" for their own permanent.
-
-**Why it's large.** The text is spread over dozens of handlers. Each call site needs a viewer: the prompt's recipient
-where there is one, and for `TargetLegalityService` a recipient threaded through from the request. Text that several
-players read must keep `publicName`.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 81: make every text only one player reads name a face-down permanent that player may
-look at by its card. First read agent-docs/ARCHITECTURE.md, the face-down sections of
-agent-docs/architecture/casting-stack.md, FaceDownVisibility (maySee, nameShownTo, publicName) and
-FaceDownControllerPromptTest, and verify CR 708.5, 708.6 and 724.4 with get_rule. Then list the publicName call sites
-whose text goes to a single player (prompts, option labels, TargetLegalityService errors), show me the list and how
-each gets its viewer, and wait for my approval. Start with failing tests. Don't commit until I say so.
-```
-
----
-
 ## 82. No client chooser for an "[A] or [B]" additional cast cost
 
 **Status:** open · **Found:** 2026-11-26, effect cleanup step 10 run U7 (entry 17's U7 Q3, refactors-to-do.md entry 18 line O85);

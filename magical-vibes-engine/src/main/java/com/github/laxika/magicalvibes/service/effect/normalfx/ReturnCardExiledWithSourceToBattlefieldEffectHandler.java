@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -70,7 +71,7 @@ public class ReturnCardExiledWithSourceToBattlefieldEffectHandler implements Nor
             return;
         }
         String controllerName = gameData.playerIdToName.get(controllerId);
-        String sourceName = entry.getCard().getName();
+        String sourceName = FaceDownVisibility.ref(gameData, entry).renderPublic();
 
         if (returnEffect.targeted()) {
             if (entry.getTargetZone() != Zone.EXILE

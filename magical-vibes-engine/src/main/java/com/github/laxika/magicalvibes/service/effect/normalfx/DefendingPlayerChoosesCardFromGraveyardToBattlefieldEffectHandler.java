@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
@@ -74,7 +75,7 @@ public class DefendingPlayerChoosesCardFromGraveyardToBattlefieldEffectHandler
                 .builder(defendingPlayerId,
                         IntStream.range(0, matchingCards.size()).boxed().toList(),
                         GraveyardChoiceDestination.MAY_ABILITY_TARGET,
-                        entry.getCard().getName() + " — choose a "
+                        FaceDownVisibility.ref(gameData, entry).renderPublic() + " — choose a "
                                 + CardPredicateUtils.describeFilter(choiceEffect.filter())
                                 + " from its controller's graveyard to return to the battlefield.")
                 .cardPool(new ArrayList<>(matchingCards))

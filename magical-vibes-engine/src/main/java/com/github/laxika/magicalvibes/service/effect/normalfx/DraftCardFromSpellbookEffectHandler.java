@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.cards.CardCatalog;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -43,7 +44,7 @@ public class DraftCardFromSpellbookEffectHandler implements NormalEffectHandlerB
         if (draftPlayerId == null) {
             return;
         }
-        offer(gameData, draft, draftPlayerId, entry.getControllerId(), entry.getCard().getName(),
+        offer(gameData, draft, draftPlayerId, entry.getControllerId(), FaceDownVisibility.ref(gameData, entry).renderPublic(),
                 draft.drafts() - 1);
     }
 

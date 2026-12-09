@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -300,6 +301,38 @@ class TransmutationFontTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Blood")).hasSize(1);
         assertThat(findPermanents(player1, "Clue")).hasSize(1);
         assertThat(findPermanents(player2, "Food")).containsExactly(food);
+    }
+
+    @Test
+    @DisplayName("A face-down artifact token has no name, so it isn't one of three tokens with different names")
+    void faceDownTokenHasNoNameForTheSacrificeCost() {
+        Permanent font = prepareTutor();
+        Permanent food = findPermanent(player1, "Food");
+        food.setFaceDown(2, 2, Set.of(CardType.ARTIFACT, CardType.CREATURE));
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, battlefieldIndex(font), 1, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("different names");
+
+        assertThat(font.isTapped()).isFalse();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(food);
+    }
+
+    @Test
+    @DisplayName("A face-down artifact token isn't offered as a sacrifice with a different name")
+    void faceDownTokenIsNotOfferedForTheSacrificeCost() {
+        Permanent font = prepareTutor();
+        addArtifactToken("Treasure");
+        addArtifactToken("Treasure");
+        Permanent food = findPermanent(player1, "Food");
+        food.setFaceDown(2, 2, Set.of(CardType.ARTIFACT, CardType.CREATURE));
+        Permanent blood = findPermanent(player1, "Blood");
+
+        harness.activateAbility(player1, battlefieldIndex(font), 1, null, null);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .contains(blood.getId())
+                .doesNotContain(food.getId());
     }
 
     @Test

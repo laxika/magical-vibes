@@ -14,7 +14,11 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/** Handles activation costs that require sacrificing matching permanents with different names. */
+/**
+ * Handles activation costs that require sacrificing matching permanents with different names. A permanent with no
+ * name, such as a face-down one (CR 708.2), can't be one of them: objects have different names only if each has a
+ * name (CR 201.2b).
+ */
 public class DistinctNamePermanentSacrificeCostHandler implements PermanentChoiceCostHandler {
 
     private final SacrificeDistinctNamePermanentsCost cost;
@@ -22,13 +26,6 @@ public class DistinctNamePermanentSacrificeCostHandler implements PermanentChoic
     private final GameQueryService gameQueryService;
     private final PermanentSacrificeAction sacrificeAction;
     private final List<UUID> chosenSoFar;
-
-    public DistinctNamePermanentSacrificeCostHandler(SacrificeDistinctNamePermanentsCost cost,
-                                                     PredicateEvaluationService predicateEvaluationService,
-                                                     PermanentSacrificeAction sacrificeAction,
-                                                     List<UUID> chosenSoFar) {
-        this(cost, predicateEvaluationService, null, sacrificeAction, chosenSoFar);
-    }
 
     public DistinctNamePermanentSacrificeCostHandler(SacrificeDistinctNamePermanentsCost cost,
                                                      PredicateEvaluationService predicateEvaluationService,
@@ -54,7 +51,7 @@ public class DistinctNamePermanentSacrificeCostHandler implements PermanentChoic
 
     @Override
     public void validateCanPay(GameData gameData, UUID playerId) {
-        if (distinctNames(matchingPermanents(gameData, playerId)) < cost.count()) {
+        if (distinctNames(gameData, matchingPermanents(gameData, playerId)) < cost.count()) {
             throw new IllegalStateException("Not enough permanents with different names to sacrifice (need "
                     + cost.count() + ")");
         }
@@ -71,8 +68,9 @@ public class DistinctNamePermanentSacrificeCostHandler implements PermanentChoic
         Set<String> chosenNames = chosenNames(gameData, playerId);
         return candidates.stream()
                 .filter(permanent -> !chosenSoFar.contains(permanent.getId()))
-                .filter(permanent -> !chosenNames.contains(permanent.getCard().getName()))
-                .filter(permanent -> distinctNamesAfterChoice(candidates, permanent, chosenNames) >= remaining - 1)
+                .filter(permanent -> !chosenNames.contains(nameOf(gameData, permanent)))
+                .filter(permanent -> distinctNamesAfterChoice(gameData, candidates, permanent, chosenNames)
+                        >= remaining - 1)
                 .map(Permanent::getId)
                 .toList();
     }
@@ -111,7 +109,7 @@ public class DistinctNamePermanentSacrificeCostHandler implements PermanentChoic
         for (UUID id : validIds) {
             Permanent permanent = findPermanent(gameData, playerId, id);
             if (permanent != null) {
-                validNames.add(permanent.getCard().getName());
+                validNames.add(nameOf(gameData, permanent));
             }
         }
         return validIds.size() <= remaining && validNames.size() == validIds.size();
@@ -123,10 +121,10 @@ public class DistinctNamePermanentSacrificeCostHandler implements PermanentChoic
             return List.of();
         }
         return battlefield.stream()
+                .filter(permanent -> nameOf(gameData, permanent) != null)
                 .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
                         gameData, permanent, cost.filter()))
-                .filter(permanent -> gameQueryService == null
-                        || gameQueryService.canChooseToSacrificeForCosts(gameData, permanent))
+                .filter(permanent -> gameQueryService.canChooseToSacrificeForCosts(gameData, permanent))
                 .toList();
     }
 
@@ -135,30 +133,42 @@ public class DistinctNamePermanentSacrificeCostHandler implements PermanentChoic
         for (UUID id : chosenSoFar) {
             Permanent permanent = findPermanent(gameData, playerId, id);
             if (permanent != null) {
-                names.add(permanent.getCard().getName());
+                names.add(nameOf(gameData, permanent));
             }
         }
         return names;
     }
 
-    private int distinctNamesAfterChoice(List<Permanent> candidates, Permanent chosen, Set<String> chosenNames) {
+    private int distinctNamesAfterChoice(GameData gameData, List<Permanent> candidates, Permanent chosen,
+                                         Set<String> chosenNames) {
+        String chosenName = nameOf(gameData, chosen);
         Set<String> names = new HashSet<>();
         for (Permanent candidate : candidates) {
+            String name = nameOf(gameData, candidate);
             if (candidate != chosen
                     && !chosenSoFar.contains(candidate.getId())
-                    && !chosenNames.contains(candidate.getCard().getName())
-                    && !candidate.getCard().getName().equals(chosen.getCard().getName())) {
-                names.add(candidate.getCard().getName());
+                    && !chosenNames.contains(name)
+                    && !name.equals(chosenName)) {
+                names.add(name);
             }
         }
         return names.size();
     }
 
-    private static int distinctNames(List<Permanent> permanents) {
+    private int distinctNames(GameData gameData, List<Permanent> permanents) {
         return (int) permanents.stream()
-                .map(permanent -> permanent.getCard().getName())
+                .map(permanent -> nameOf(gameData, permanent))
                 .distinct()
                 .count();
+    }
+
+    /**
+     * {@code permanent}'s name as it is now (a name-changing effect applied), or null when it has none: face down
+     * (CR 708.2), or a token copied from a face-down permanent.
+     */
+    private String nameOf(GameData gameData, Permanent permanent) {
+        String name = gameQueryService.getEffectiveName(gameData, permanent);
+        return name == null || name.isEmpty() ? null : name;
     }
 
     private static Permanent findPermanent(GameData gameData, UUID playerId, UUID permanentId) {

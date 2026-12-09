@@ -120,7 +120,7 @@ class WaxWaneWitnessTest extends BaseCardTest {
         int basePower = gqs.getEffectivePower(gd, witness);
         harness.setLife(player1, 20);
 
-        harness.inMutationScope(() -> harness.getLifeSupport().applyLifeLoss(gd, player1.getId(), 2, null));
+        harness.inMutationScope(() -> harness.getLifeSupport().applyLifeLoss(gd, player1.getId(), 2, (String) null));
         resolveAllTriggers();
 
         harness.assertLife(player1, 18);
@@ -141,7 +141,7 @@ class WaxWaneWitnessTest extends BaseCardTest {
         resolveAllTriggers();
         assertThat(gqs.getEffectivePower(gd, witness)).isEqualTo(basePower + 1);
 
-        harness.inMutationScope(() -> harness.getLifeSupport().applyLifeLoss(gd, player1.getId(), 2, null));
+        harness.inMutationScope(() -> harness.getLifeSupport().applyLifeLoss(gd, player1.getId(), 2, (String) null));
         resolveAllTriggers();
         assertThat(gqs.getEffectivePower(gd, witness)).isEqualTo(basePower + 2);
 
@@ -162,7 +162,7 @@ class WaxWaneWitnessTest extends BaseCardTest {
 
         harness.inMutationScope(() -> {
             harness.getLifeSupport().applyGainLife(gd, player1.getId(), 0);
-            harness.getLifeSupport().applyLifeLoss(gd, player1.getId(), 0, null);
+            harness.getLifeSupport().applyLifeLoss(gd, player1.getId(), 0, (String) null);
         });
         resolveAllTriggers();
 

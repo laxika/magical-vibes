@@ -80,7 +80,7 @@ public class TargetOpponentChoosesCardFromGraveyardEffectHandler implements Norm
         List<Integer> indices = IntStream.range(0, matchingCards.size()).boxed().toList();
         interactionHandlerRegistry.begin(gameData, PendingInteraction.GraveyardChoice
                 .builder(opponentId, indices, GraveyardChoiceDestination.MAY_ABILITY_TARGET,
-                        entry.getCard().getName() + " — choose a " + CardPredicateUtils.describeFilter(e.filter())
+                        FaceDownVisibility.ref(gameData, entry).renderPublic() + " — choose a " + CardPredicateUtils.describeFilter(e.filter())
                                 + " in your graveyard to put onto the battlefield.")
                 .cardPool(new ArrayList<>(matchingCards))
                 .mandatory(true)

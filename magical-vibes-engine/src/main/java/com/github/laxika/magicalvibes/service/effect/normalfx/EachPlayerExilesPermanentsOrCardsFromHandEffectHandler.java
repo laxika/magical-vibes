@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -60,7 +61,7 @@ public class EachPlayerExilesPermanentsOrCardsFromHandEffectHandler implements N
             return;
         }
 
-        String sourceName = entry.getCard() != null ? entry.getCard().getName() : "the source";
+        String sourceName = entry.getCard() != null ? FaceDownVisibility.ref(gameData, entry).renderPublic() : "the source";
         UUID excludedPlayerId = e.opponentsOnly() ? entry.getControllerId() : null;
         beginNextPlayer(gameData, apnapOrder(gameData, excludedPlayerId), List.of(), count, sourceName);
     }

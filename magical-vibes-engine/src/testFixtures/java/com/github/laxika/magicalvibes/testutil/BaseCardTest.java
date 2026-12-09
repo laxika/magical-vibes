@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -43,6 +44,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 @Tag("scryfall")
 @ExtendWith(CardUsedExtension.class)
@@ -306,6 +309,33 @@ public abstract class BaseCardTest {
         perm.setSummoningSick(false);
         gd.playerBattlefields.get(player.getId()).add(perm);
         return perm;
+    }
+
+    /** {@code card} on {@code player}'s battlefield, ready, face down as a 2/2 creature with no name (CR 708.2). */
+    protected Permanent faceDown(Player player, Card card) {
+        Permanent permanent = addCreatureReady(player, card);
+        permanent.setFaceDown(2, 2, Set.of(CardType.CREATURE));
+        return permanent;
+    }
+
+    /** The connection of {@code player}, which records every message that player is sent. */
+    protected FakeConnection connectionOf(Player player) {
+        return player == player1 ? harness.getConn1() : harness.getConn2();
+    }
+
+    /**
+     * Nothing {@code viewer} is sent, including the game state and log view a fresh publish sends them, and no log line
+     * as every player may read it, names any of {@code cards}: a face-down object's identity never reaches a player
+     * who may not look at it (CR 708.5).
+     */
+    protected void assertHiddenFrom(Player viewer, Card... cards) {
+        harness.publishState();
+        List<String> log = gd.gameLog.stream().map(GameLogEntry::plainText).toList();
+        for (Card card : cards) {
+            assertThat(log).noneMatch(line -> line.contains(card.getName()));
+            assertThat(connectionOf(viewer).getSentMessages()).isNotEmpty()
+                    .noneMatch(message -> message.contains(card.getName()));
+        }
     }
 
     /**

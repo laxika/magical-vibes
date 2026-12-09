@@ -1885,15 +1885,15 @@ public class PlayerInputService {
      * re-invokes this with the remaining kinds until every kind has been resolved.
      */
     public void beginAdjustCounterKindChoice(GameData gameData, UUID playerId, UUID targetId,
-                                             String sourceCardName, List<CounterType> remainingKinds) {
+                                             GameText source, List<CounterType> remainingKinds) {
         ChoiceContext.AdjustCounterKindChoice ctx = new ChoiceContext.AdjustCounterKindChoice(
-                targetId, playerId, sourceCardName, new ArrayList<>(remainingKinds));
+                targetId, playerId, source, new ArrayList<>(remainingKinds));
 
         CounterType current = remainingKinds.getFirst();
         String label = current.name().toLowerCase().replace('_', ' ');
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                playerId, null, null, ctx, ChoiceContext.AdjustCounterKindChoice.OPTIONS,
-                sourceCardName + " — Add or remove a " + label + " counter?"));
+                playerId, null, null, ctx, ChoiceOption.plain(ChoiceContext.AdjustCounterKindChoice.OPTIONS),
+                GameText.builder().append(source).text(" — Add or remove a " + label + " counter?").build()));
 
         String playerName = gameData.playerIdToName.get(playerId);
         log.info("Game {} - Awaiting {} to add/remove a {} counter", gameData.id, playerName, current);

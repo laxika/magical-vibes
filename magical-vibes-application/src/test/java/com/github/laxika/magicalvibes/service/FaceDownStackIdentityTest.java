@@ -40,7 +40,6 @@ import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.model.StackEntryView;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -620,10 +619,6 @@ class FaceDownStackIdentityTest extends BaseCardTest {
 
     private List<String> logText() {
         return gd.gameLog.stream().map(GameLogEntry::plainText).toList();
-    }
-
-    private FakeConnection connectionOf(Player player) {
-        return player == player1 ? harness.getConn1() : harness.getConn2();
     }
 
     private JsonNode latestStackTop(Player viewer) {

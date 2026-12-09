@@ -342,8 +342,9 @@ public class ConjureCardsEffectHandler implements NormalEffectHandlerBean {
         GameLog.Builder line = GameLog.builder().text(lead);
         if (shown.getName() == null || shown.getName().isEmpty()) {
             // A nameless original is a face-down permanent's or spell's copiable values (CR 708.2a).
-            line.text(group.original() == null ? Permanent.displayName(shown)
-                    : group.ofSpell() ? "a face-down spell" : Permanent.FACE_DOWN_PERMANENT);
+            line.text(group.original() == null
+                    ? shown.isToken() ? Permanent.NAMELESS_TOKEN : Permanent.NAMELESS_PERMANENT
+                    : group.ofSpell() ? StackEntry.FACE_DOWN_SPELL : Permanent.FACE_DOWN_PERMANENT);
         } else {
             line.card(shown);
         }

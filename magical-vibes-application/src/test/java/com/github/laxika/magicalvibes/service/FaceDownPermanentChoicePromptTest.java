@@ -5,9 +5,6 @@ import com.github.laxika.magicalvibes.cards.c.CuombajjWitches;
 import com.github.laxika.magicalvibes.cards.e.ExaltedAngel;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
-import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -20,14 +17,12 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -155,26 +150,5 @@ class FaceDownPermanentChoicePromptTest extends BaseCardTest {
                 controller.getId(), new ControlPlayerEffect(controller.getId(), false), controlled.getId(),
                 Duration.THROUGH_AFFECTED_PLAYERS_NEXT_TURN)));
         harness.clearMessages();
-    }
-
-    private Permanent faceDown(Player player, Card card) {
-        Permanent permanent = addCreatureReady(player, card);
-        permanent.setFaceDown(2, 2, Set.of(CardType.CREATURE));
-        return permanent;
-    }
-
-    private FakeConnection connectionOf(Player player) {
-        return player == player1 ? harness.getConn1() : harness.getConn2();
-    }
-
-    /** Nothing {@code viewer} is sent, and nothing in the log, names any of {@code cards}. */
-    private void assertHiddenFrom(Player viewer, Card... cards) {
-        harness.publishState();
-        List<String> log = gd.gameLog.stream().map(GameLogEntry::plainText).toList();
-        for (Card card : cards) {
-            assertThat(log).noneMatch(line -> line.contains(card.getName()));
-            assertThat(connectionOf(viewer).getSentMessages()).isNotEmpty()
-                    .noneMatch(message -> message.contains(card.getName()));
-        }
     }
 }

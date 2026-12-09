@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -51,7 +52,7 @@ public class PutCardExiledWithSourceIntoHandEffectHandler implements NormalEffec
         UUID controllerId = entry.getControllerId();
         UUID sourcePermanentId = resolveSourcePermanentId(gameData, entry);
         String controllerName = gameData.playerIdToName.get(controllerId);
-        String sourceName = entry.getCard().getName();
+        String sourceName = FaceDownVisibility.ref(gameData, entry).renderPublic();
         if (sourcePermanentId == null) return;
 
         List<Card> matching = gameData.exiledCards.stream()

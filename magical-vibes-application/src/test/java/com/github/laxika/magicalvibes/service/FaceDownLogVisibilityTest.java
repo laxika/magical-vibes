@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.a.AuguryRaven;
 import com.github.laxika.magicalvibes.cards.e.ExaltedAngel;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -30,7 +29,6 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -193,12 +191,6 @@ class FaceDownLogVisibilityTest extends BaseCardTest {
     private GameLogEntry appendRevealing(GameLogEntry entry) {
         harness.inMutationScope(() -> gameLogService.appendRevealing(gd, entry));
         return gd.gameLog.getLast();
-    }
-
-    private Permanent faceDown(Player player, Card card) {
-        Permanent permanent = addCreatureReady(player, card);
-        permanent.setFaceDown(2, 2, Set.of(CardType.CREATURE));
-        return permanent;
     }
 
     /** The card segment of the "Player2 targets ..." line in the last state message {@code connection} was sent. */

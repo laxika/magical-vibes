@@ -9,9 +9,7 @@ import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.handler.GameMessageHandler;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -269,11 +267,5 @@ class FaceDownErrorMessageTest extends BaseCardTest {
         harness.inMutationScope(() -> gd.putFloatingEffect(FloatingContinuousEffect.onPlayer("Mindslaver", null,
                 controller.getId(), new ControlPlayerEffect(controller.getId(), false), controlled.getId(),
                 Duration.THROUGH_AFFECTED_PLAYERS_NEXT_TURN)));
-    }
-
-    private Permanent faceDown(Player player, Card card) {
-        Permanent permanent = addCreatureReady(player, card);
-        permanent.setFaceDown(2, 2, Set.of(CardType.CREATURE));
-        return permanent;
     }
 }

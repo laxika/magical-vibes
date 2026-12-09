@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -28,6 +29,6 @@ public class PutUpToCardsFromHandOntoBattlefieldEffectHandler implements NormalE
         int maxCount = Math.max(0, amountEvaluationService.evaluate(gameData, putEffect.maxCount(),
                 AmountContext.forStackEntry(entry, null)));
         support.beginChoice(gameData, entry.getControllerId(), putEffect.predicate(), putEffect.label(),
-                maxCount, entry.getCard().getId(), entry.getCard().getName(), false, putEffect.tapped());
+                maxCount, entry.getCard().getId(), FaceDownVisibility.ref(gameData, entry).renderPublic(), false, putEffect.tapped());
     }
 }

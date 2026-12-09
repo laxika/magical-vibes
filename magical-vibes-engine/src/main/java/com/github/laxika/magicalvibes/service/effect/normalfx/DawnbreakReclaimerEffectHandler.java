@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
@@ -167,7 +168,7 @@ public class DawnbreakReclaimerEffectHandler implements NormalEffectHandlerBean 
                             opponentId,
                             IntStream.range(0, ownCards.size()).boxed().toList(),
                             GraveyardChoiceDestination.MAY_ABILITY_TARGET,
-                            entry.getCard().getName() + " — choose a creature card from "
+                            FaceDownVisibility.ref(gameData, entry).renderPublic() + " — choose a creature card from "
                                     + controllerName + "'s graveyard.")
                     .cardPool(new ArrayList<>(ownCards))
                     .mandatory(true)

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.cards.a.AuguryRaven;
 import com.github.laxika.magicalvibes.cards.e.ExaltedAngel;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -23,7 +22,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -284,12 +282,6 @@ class FaceDownVisibilityTest extends BaseCardTest {
             assertThatThrownBy(() -> FaceDownVisibility.exiledRef(gd, bears.getId()))
                     .isInstanceOf(IllegalArgumentException.class);
         }
-    }
-
-    private Permanent faceDown(Player player, Card card) {
-        Permanent permanent = addCreatureReady(player, card);
-        permanent.setFaceDown(2, 2, Set.of(CardType.CREATURE));
-        return permanent;
     }
 
     /** {@code card} cast face down with morph by {@code player}, left on the stack. */

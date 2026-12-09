@@ -2057,10 +2057,11 @@ public sealed interface ChoiceContext {
      *
      * @param targetId       the permanent whose counters are being adjusted
      * @param controllerId   the player making the add/remove decisions
-     * @param sourceCardName name of the source card (for the prompt/log)
+     * @param source         the ability's source as the prompt and the log name it, a face-down source only to the
+     *                       players who may look at it
      * @param remainingKinds the counter kinds still awaiting a decision (first is the current one)
      */
-    record AdjustCounterKindChoice(UUID targetId, UUID controllerId, String sourceCardName,
+    record AdjustCounterKindChoice(UUID targetId, UUID controllerId, GameText source,
                                    List<CounterType> remainingKinds) implements ChoiceContext {
 
         public static final String ADD = "ADD";

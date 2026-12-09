@@ -99,6 +99,10 @@ View records are built by the factory services. Derive one `CardView` from anoth
 Owner: `CardViewFactory`, `PermanentViewFactory`.
 Why: a re-listed constructor call silently drops the next component added to the record.
 
+### Player text names objects by reference, rendered at the edge
+Text a player reads that can name a card, spell or permanent (prompts, option labels, errors, log lines) is `GameText` holding references from `FaceDownVisibility` (`ref`, `exiledRef`, `descriptionRef`), never a `String` built from `getName()`. It is rendered for its reader only where it leaves the engine, so a face-down object is named only to the players who may look at it (CR 708.5, 708.6).
+Owner: `GameText`, `FaceDownVisibility`, `PlayerTextArchTest`. Details in [architecture/casting-stack.md](architecture/casting-stack.md).
+
 ### Saturating arithmetic
 Power, toughness, damage and life are `int`. Where a value can grow without bound (doubling, multipliers, sums), use `SaturatingMath` so it clamps instead of wrapping.
 Owner: `SaturatingMath` (domain `model/`).

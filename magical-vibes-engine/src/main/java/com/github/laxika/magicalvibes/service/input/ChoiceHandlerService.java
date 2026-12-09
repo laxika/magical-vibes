@@ -3333,10 +3333,10 @@ public class ChoiceHandlerService {
                     }
                     gameData.reportCountersRemoved(target);
                     String label = kind.name().toLowerCase().replace('_', ' ');
-                    gameLogService.append(gameData, GameLog.textCardText(
-                            ctx.sourceCardName() + " removes a " + label + " counter from ", target.getCard(), "."));
+                    gameLogService.append(gameData, GameLog.builder().text(ctx.source())
+                            .text(" removes a " + label + " counter from ").card(target.getCard()).text(".").build());
                     log.info("Game {} - {} removes a {} counter from {}", gameData.id,
-                            ctx.sourceCardName(), kind, target.getCard().getName());
+                            ctx.source().renderPublic(), kind, target.getCard().getName());
                 }
             }
         }
@@ -3344,7 +3344,7 @@ public class ChoiceHandlerService {
         // Still a kind left (and the target survived) — prompt for it before finishing.
         if (target != null && !remaining.isEmpty()) {
             playerInputService.beginAdjustCounterKindChoice(gameData, ctx.controllerId(), ctx.targetId(),
-                    ctx.sourceCardName(), remaining);
+                    ctx.source(), remaining);
             inputCompletionService.publishStateAfterInput(gameData);
             return;
         }

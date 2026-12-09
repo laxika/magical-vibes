@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -23,7 +24,7 @@ public class PutCardFromHandOrGraveyardOntoBattlefieldEffectHandler implements N
         PutCardFromHandOrGraveyardOntoBattlefieldEffect putEffect =
                 (PutCardFromHandOrGraveyardOntoBattlefieldEffect) effect;
         support.beginChoice(gameData, entry.getControllerId(), putEffect.predicate(), putEffect.label(),
-                entry.getCard().getId(), entry.getCard().getName(), putEffect.enterWithCounter(),
+                entry.getCard().getId(), FaceDownVisibility.ref(gameData, entry).renderPublic(), putEffect.enterWithCounter(),
                 putEffect.enterWithCounterCount(), putEffect.grantHaste(), putEffect.returnToHandAtEndStep(),
                 true, false, null, null, true);
     }

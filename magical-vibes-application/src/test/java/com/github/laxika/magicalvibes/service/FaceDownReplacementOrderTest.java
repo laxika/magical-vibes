@@ -9,8 +9,6 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.k.KjeldoranRoyalGuard;
 import com.github.laxika.magicalvibes.cards.m.ManaReflection;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
-import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -26,14 +24,12 @@ import com.github.laxika.magicalvibes.model.effect.RedirectYourDamageToTargetCre
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.testutil.FakeConnection;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -273,27 +269,6 @@ class FaceDownReplacementOrderTest extends BaseCardTest {
 
             // (3 + 1) * 2 + 1 = 9.
             harness.assertLife(player1, 29);
-        }
-    }
-
-    private Permanent faceDown(Player player, Card card) {
-        Permanent permanent = addCreatureReady(player, card);
-        permanent.setFaceDown(2, 2, Set.of(CardType.CREATURE));
-        return permanent;
-    }
-
-    private FakeConnection connectionOf(Player player) {
-        return player == player1 ? harness.getConn1() : harness.getConn2();
-    }
-
-    /** Nothing {@code viewer} is sent, and nothing in the public log, names any of {@code cards}. */
-    private void assertHiddenFrom(Player viewer, Card... cards) {
-        harness.publishState();
-        List<String> log = gd.gameLog.stream().map(GameLogEntry::plainText).toList();
-        for (Card card : cards) {
-            assertThat(log).noneMatch(line -> line.contains(card.getName()));
-            assertThat(connectionOf(viewer).getSentMessages()).isNotEmpty()
-                    .noneMatch(message -> message.contains(card.getName()));
         }
     }
 }

@@ -160,22 +160,22 @@ class LoxodonSurveyorTest extends BaseCardTest {
         harness.castFromHand(player1, new LoxodonSurveyor(), "{2}{G}");
         harness.passBothPriorities();
 
-        harness.inMutationScope(() -> harness.getLifeSupport().applyLifeLoss(gd, player1.getId(), 1, null));
+        harness.inMutationScope(() -> harness.getLifeSupport().applyLifeLoss(gd, player1.getId(), 1, (String) null));
         assertThat(gd.playerSpeeds.get(player1.getId())).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
 
-        harness.inMutationScope(() -> harness.getLifeSupport().applyLifeLoss(gd, player2.getId(), 1, null));
+        harness.inMutationScope(() -> harness.getLifeSupport().applyLifeLoss(gd, player2.getId(), 1, (String) null));
         harness.passBothPriorities();
         assertThat(gd.playerSpeeds.get(player1.getId())).isEqualTo(2);
 
-        harness.inMutationScope(() -> harness.getLifeSupport().applyLifeLoss(gd, player2.getId(), 1, null));
+        harness.inMutationScope(() -> harness.getLifeSupport().applyLifeLoss(gd, player2.getId(), 1, (String) null));
         assertThat(gd.playerSpeeds.get(player1.getId())).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
 
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         gd.playersWhoseSpeedIncreasedThisTurn.clear();
-        harness.inMutationScope(() -> harness.getLifeSupport().applyLifeLoss(gd, player2.getId(), 1, null));
+        harness.inMutationScope(() -> harness.getLifeSupport().applyLifeLoss(gd, player2.getId(), 1, (String) null));
         assertThat(gd.playerSpeeds.get(player1.getId())).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
     }

@@ -155,8 +155,8 @@ Add to `magical-vibes-application/src/test/java/.../architecture/`:
 Text that every player reads keeps the public rendering. It is still built as `GameText` so the arch test holds,
 but it is only ever rendered with `renderPublic()`:
 
-- stack entry descriptions shown in the stack view (the stack view already renders per viewer with
-  `descriptionShownTo`; stage 6 moves it to `descriptionRef`),
+- stack entry descriptions shown in the stack view (the per-viewer stack view already shows a viewer who may
+  look the entry itself, `GameViewProjectionFactory.getStackViewsFor`),
 - floating-effect source names and `PermanentView` provenance lines (`GrantedAbilityView.source`, modifier
   explain lines),
 - an emblem's source name, chosen-name state and anything stored on the `Card` or the `Permanent`.
@@ -217,6 +217,8 @@ build a message without `gameData` (`nonColorSourceRestrictionMessage`, `validat
 `BlockDenialMessageService.describe`) get `gameData` so they can make references.
 
 ### Stage 5: delete the `String` APIs and turn the guardrails on
+**Done.** The `String` name APIs are deleted; `PlayerTextArchTest` and `FaceDownTextLeakTest` are on; entry 81 is
+removed. The `PendingInteraction` text still kept as `String` is listed, with its reason, in `PlayerTextArchTest`.
 - Delete the `String` overloads of `publicName`, `nameShownTo`, `descriptionShownTo`, `sourceName` and
   `Permanent.getPublicName()`. Everything that still called them (stack descriptions, floating-effect sources, view
   provenance) moves to `ref(...)` plus `renderPublic()`.
@@ -231,7 +233,7 @@ build a message without `gameData` (`nonColorSourceRestrictionMessage`, `validat
 
 ### Stage 6 (optional): text everyone reads, rendered per viewer
 The stack view, effect labels and `PermanentView` provenance could also name a player's own face-down source to
-them. The stack view already does this through `descriptionShownTo`. This stage would extend it to the board
+them. The stack view already does this (`GameViewProjectionFactory.getStackViewsFor`). This stage would extend it to the board
 provenance lines through the same `GameText`. It is not needed for CR 708.6, so it waits until stages 1–5 are done.
 
 ## Decisions taken

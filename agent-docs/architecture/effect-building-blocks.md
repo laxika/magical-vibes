@@ -99,10 +99,11 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   line, option label and text that names a source or permanent uses one, never `getCard().getName()`: a log line puts it in
   with `GameLog.Builder.ref` / `.text(GameText)` (or a `GameText` source, as `LifeSupport`'s life and player-counter methods
   take), so the controller's log names their face-down permanent; text every player reads that is stored as a `String`
-  (stack descriptions, floating-effect sources, server `log.info`) is `ref(...).renderPublic()`. The `String`-returning
-  `publicName` / `nameShownTo` / `descriptionShownTo` / `sourceName` are deprecated and unused.
-- `Permanent.displayName(card)`: a nameless card's description for text; the card keeps no name for rules that compare names
-  (CR 201.2a).
+  (stack descriptions, floating-effect sources, server `log.info`) is `ref(...).renderPublic()`. There is no `String` name
+  API for a hidden object.
+- Name an object in text with `FaceDownVisibility.ref`; only `FaceDownVisibility` and the renderers (`GameText`,
+  `GameLog.Builder`) call `Permanent.displayName(card)` (a nameless card's description; the card keeps no name for rules
+  that compare names, CR 201.2a). `PlayerTextArchTest` enforces it.
 - A copy of a permanent reads `PermanentCopierService.cardToCopy` (face-down copiable values while face down: a nameless 2/2,
   CR 707.2, 708.2a); a copy of a spell `CopySupport.createCopyCard(StackEntry)` (a face-down spell's copy is a nameless 2/2); token
   copies read copiable values.
