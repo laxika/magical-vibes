@@ -77,7 +77,8 @@ Continuous effects are applied in this order, modeled by the `Layer` enum
   "is a Swamp" Aura) are mutually INdependent per official rulings — plain timestamp order;
   the real dependency cases are existence (Blood Moon strips an Urborg-style land's ability)
   and applicability (Xenograft's "creatures you control" growing when March of the Machines
-  animates an artifact). Dependency **loops** fall back to plain timestamp order (CR 613.8c).
+  animates an artifact). The effects of a dependency **loop** apply in timestamp order, before the
+  effects that wait for the loop (CR 613.8b).
 
 ## 3. Cross-layer semantics that trip people up
 
@@ -733,8 +734,8 @@ Reasoning behind the non-obvious mappings:
 Within one layer/sublayer, effect A is **dependent** on effect B when (1) both apply in the
 same layer, and (2) applying B first would change (a) whether A exists, (b) what A applies to,
 or (c) what A does. Dependent effects apply AFTER what they depend on, regardless of
-timestamps; dependency **loops** are ignored wholesale and fall back to pure timestamp order
-(CR 613.8c). Implemented in `LayerSystemService.orderByDependency` for **layers 4, 5, and 6**
+timestamps; within a dependency **loop** the dependencies are ignored and its effects apply in
+timestamp order (CR 613.8b). Implemented in `LayerSystemService.orderByDependency` for **layers 4, 5, and 6**
 (step 11), running only when a layer has 2+ non-CDA instances — the 0/1 case (overwhelmingly
 common) skips the machinery entirely.
 
@@ -784,8 +785,10 @@ the dependency relation), `orderByDependency`:
    which also computes the exhaustive relation and throws on any difference;
    `-DdisableLayerDependencyPruning=true` turns the pruning off.
 3. Topologically sorts (Kahn) preferring the collected (timestamp, position) order; when no
-   remaining instance is dependency-free, a loop exists — per CR 613.8c the earliest-timestamp
-   remaining instance applies next.
+   remaining instance is dependency-free, a loop exists — per CR 613.8b the whole loop applies
+   next in timestamp order (`firstClosedLoop`: the loop that waits for nothing outside itself,
+   earliest member first). An instance that waits for a loop without being in it applies after it,
+   even with an earlier timestamp.
 
 **Existence** is modeled in the apply path itself (`staticSourceAbilitiesGone`), which is what
 the trials detect: a static-ability instance is skipped when its source's state has
@@ -811,9 +814,11 @@ per the engine's 613.2 modeling (§7), NOT via dependency — reading out-of-bat
 not a same-layer dependency on anything, so the CDA prefix stays outside the dependency
 relation entirely.
 
-The counter-gated battlefield ability scan used by Experiment Kraj is a normal timestamp-ordered
-layer-6 effect rather than a characteristic-defining scan: its applicability depends on the current
-battlefield creature characteristics and counters, and its source must still retain the static ability.
+The ability borrowers (`GainActivatedAbilitiesOfOwnCreaturesEffect`: Experiment Kraj, Marvin, Robaran
+Mercenaries) are ordinary dependency-ordered layer-6 effects, not characteristic-defining scans. Only the
+pass runs their handler; the static-bonus assembly never does, so a lender read mid-layer-6 supplies only
+what layer 6 gave it so far. Borrowers lending to each other are a loop (CR 613.8b): of two Experiment
+Krajs the earlier gains the later one's ability, the later gains both of the earlier one's, its own included.
 
 Graveyard static effects that modify other battlefield permanents implement
 `GraveyardStaticEffect`. The layered pass collects those effects from the controller's graveyard

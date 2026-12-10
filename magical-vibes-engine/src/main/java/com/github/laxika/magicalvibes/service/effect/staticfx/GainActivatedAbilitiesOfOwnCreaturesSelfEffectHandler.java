@@ -18,7 +18,8 @@ import java.util.UUID;
 
 /**
  * The ability borrowers ({@link GainActivatedAbilitiesOfOwnCreaturesEffect}): the source has the activated abilities
- * of each other permanent the effect names, read through {@link #effectiveActivatedAbilities}.
+ * of each other permanent the effect names, read through {@link #effectiveActivatedAbilities}. Only the layered pass
+ * runs it, as a layer-6 effect; the static-bonus assembly reads its result from the board.
  */
 @Component
 @RequiredArgsConstructor
@@ -68,16 +69,13 @@ public class GainActivatedAbilitiesOfOwnCreaturesSelfEffectHandler implements St
      * printed abilities as it became a basic land type), only the card's mana abilities when it lost all other
      * abilities (Blood Sun), and the intrinsic mana abilities of its basic land types (CR 305.6).
      *
-     * <p>A permanent whose own abilities are being assembled further up this thread (two borrowers lending to each
-     * other, Marvin and Robaran Mercenaries, two Drana and Linvala) supplies only its card's abilities: what it
-     * borrows itself isn't known yet, and asking would loop.
+     * <p>A lender that borrows abilities itself supplies what it borrowed only once the layered pass has applied its
+     * borrowing: borrowers apply in dependency order, and borrowers lending to each other form a dependency loop
+     * applied in timestamp order (CR 613.8b). Of two Experiment Krajs the earlier gains the later one's printed
+     * ability, and the later gains both of the earlier one's, its own ability among them.
      */
     public static List<ActivatedAbility> effectiveActivatedAbilities(GameData gameData, Permanent permanent,
                                                                     GameQueryService gameQueryService) {
-        if (GameQueryService.isAssemblingStaticBonus(permanent.getId())) {
-            return permanent.isFaceDown() || gameQueryService.hasLostPrintedAbilities(gameData, permanent)
-                    ? List.of() : List.copyOf(permanent.getCard().getActivatedAbilities(Zone.BATTLEFIELD));
-        }
         GameQueryService.StaticBonus staticBonus = gameQueryService.computeStaticBonus(gameData, permanent);
         List<ActivatedAbility> abilities = new ArrayList<>();
         if (staticBonus.losesAllAbilities() || gameData.losesAllAbilitiesByEffect(permanent)

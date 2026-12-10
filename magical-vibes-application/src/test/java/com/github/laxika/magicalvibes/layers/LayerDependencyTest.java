@@ -37,7 +37,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * CR 613.8 dependency: within one layer, an effect applies after the effects it depends on,
- * regardless of timestamps; dependency loops fall back to timestamp order (CR 613.8c).
+ * regardless of timestamps; the effects of a dependency loop apply in timestamp order (CR 613.8b).
  * Companion acceptance suite to {@code SevenLayerTest}, whose within-layer ordering tests are
  * timestamp-based and must all stay green alongside these.
  *
@@ -220,8 +220,6 @@ class LayerDependencyTest extends BaseCardTest {
         assertThat(gqs.computeStaticBonus(gd, lord).losesAllAbilities()).isTrue(); // sanity
     }
 
-    // ===== CR 613.8c: dependency loops fall back to timestamp order =====
-
     @Test
     @DisplayName("Mutually dependent subtype grants fall back to timestamp order and terminate")
     void dependencyLoopFallsBackToTimestampOrder() {
@@ -242,11 +240,45 @@ class LayerDependencyTest extends BaseCardTest {
                 Subjects.otherCreatures(), false, new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.ELF))));
         addPermanent(player1, elvesAreGoblins);
 
-        // Each grant changes what the other applies to — a dependency loop. CR 613.8c ignores
+        // Each grant changes what the other applies to — a dependency loop. CR 613.8b ignores
         // the dependencies: timestamp order applies "Goblins are Elves" first (the Goblin
         // gains ELF), then "Elves are Goblins" hits both.
         assertThat(gqs.computeStaticBonus(gd, goblin).grantedSubtypes()).contains(CardSubtype.ELF);
         assertThat(gqs.computeStaticBonus(gd, elf).grantedSubtypes()).contains(CardSubtype.GOBLIN);
+    }
+
+    @Test
+    @DisplayName("An earlier effect that waits for a dependency loop applies after the whole loop")
+    void effectWaitingForALoopAppliesAfterIt() {
+        Permanent goblin = addPermanent(player1, creature("Test Goblin", 1, 1, CardSubtype.GOBLIN));
+        Permanent elf = addPermanent(player1, creature("Test Elf", 1, 1, CardSubtype.ELF));
+
+        Card goblinsAreMerfolk = new Card();
+        goblinsAreMerfolk.setName("Goblins Are Merfolk");
+        goblinsAreMerfolk.setType(CardType.ENCHANTMENT);
+        goblinsAreMerfolk.addStaticEffect(new GrantSubtypeEffect(CardSubtype.MERFOLK,
+                Subjects.otherCreatures(), false, new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.GOBLIN))));
+        addPermanent(player1, goblinsAreMerfolk);
+
+        Card goblinsAreElves = new Card();
+        goblinsAreElves.setName("Goblins Are Elves");
+        goblinsAreElves.setType(CardType.ENCHANTMENT);
+        goblinsAreElves.addStaticEffect(new GrantSubtypeEffect(CardSubtype.ELF,
+                Subjects.otherCreatures(), false, new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.GOBLIN))));
+        addPermanent(player1, goblinsAreElves);
+
+        Card elvesAreGoblins = new Card();
+        elvesAreGoblins.setName("Elves Are Goblins");
+        elvesAreGoblins.setType(CardType.ENCHANTMENT);
+        elvesAreGoblins.addStaticEffect(new GrantSubtypeEffect(CardSubtype.GOBLIN,
+                Subjects.otherCreatures(), false, new PermanentHasAnySubtypePredicate(Set.of(CardSubtype.ELF))));
+        addPermanent(player1, elvesAreGoblins);
+
+        // The two later grants form a loop. "Goblins are Merfolk" depends on "Elves are Goblins" (it would make the
+        // Elf a Goblin), but neither loop member depends on it: it is not in the loop, and although it has the
+        // earliest timestamp it waits until the loop has applied (CR 613.8b), so the Elf is a Merfolk too.
+        assertThat(gqs.computeStaticBonus(gd, goblin).grantedSubtypes()).contains(CardSubtype.MERFOLK);
+        assertThat(gqs.computeStaticBonus(gd, elf).grantedSubtypes()).contains(CardSubtype.MERFOLK);
     }
 
     @Test

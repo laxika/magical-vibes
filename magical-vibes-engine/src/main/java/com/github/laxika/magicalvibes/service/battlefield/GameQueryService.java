@@ -7639,14 +7639,6 @@ public class GameQueryService {
             ThreadLocal.withInitial(HashSet::new);
 
     /**
-     * Whether the static bonus of the permanent {@code permanentId} is being assembled further up this thread, so a
-     * read of it would re-enter that assembly (two ability borrowers lending to each other).
-     */
-    public static boolean isAssemblingStaticBonus(UUID permanentId) {
-        return ASSEMBLY_IN_PROGRESS.get().contains(permanentId);
-    }
-
-    /**
      * The permanents whose P/T leaves must answer from the layered board alone. Populated by
      * {@link #preliminaryBonus} for the duration of the one extra assembly it runs, which is
      * what terminates the "filter reads the P/T of the permanent being assembled" recursion.
@@ -7995,6 +7987,12 @@ public class GameQueryService {
             // source == target, so the replay for those has to happen here.
             if (board.isManagedL4(effect)) {
                 board.replayL4Contribution(effect, target.getId(), accumulator);
+                continue;
+            }
+            // An ability borrower's only output is the layer-6 abilities the layered pass gives it at its place in
+            // the layer's order (CR 613.8b). Read while the pass is still applying layer 6, a borrower has only what
+            // layer 6 gave it so far, so a borrower applied earlier doesn't see a lender's borrowing that comes later.
+            if (effect instanceof GainActivatedAbilitiesOfOwnCreaturesEffect) {
                 continue;
             }
             if (state != null

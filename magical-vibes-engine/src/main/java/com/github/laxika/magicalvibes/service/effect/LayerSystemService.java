@@ -149,7 +149,8 @@ import java.util.UUID;
  * compares the per-permanent operation fingerprints — effect A depends on effect B when applying B first changes whether A exists
  * (its source's abilities are gone, see {@link #staticSourceAbilitiesGone}), what A applies to,
  * or what A attempts to do. Dependent effects apply after what they depend on (topological
- * order, timestamp tie-break); dependency loops fall back to pure timestamp order (CR 613.8c).
+ * order, timestamp tie-break); the effects of a dependency loop apply in timestamp order, before the effects
+ * waiting for the loop (CR 613.8b).
  * See agent-docs/LAYER_SYSTEM.md "Dependency" for the algorithm and its limits.
  */
 @Component
@@ -1778,8 +1779,9 @@ public class LayerSystemService {
      * nothing), the affected set (A's scope matches different permanents), and what A attempts
      * to do. The relation is computed once against the layer-entry states (the CR strictly
      * re-evaluates dependencies after each application; the difference is theoretical) and
-     * topologically sorted; independent effects and ties keep timestamp order, and dependency
-     * loops fall back to pure timestamp order (CR 613.8c). Skipped entirely for 0 or 1
+     * topologically sorted; independent effects and ties keep timestamp order, and the members
+     * of a dependency loop apply together in timestamp order, before any effect that waits for
+     * the loop (CR 613.8b, {@link #firstClosedLoop}). Skipped entirely for 0 or 1
      * instances — the overwhelmingly common case.
      *
      * <p>Each instance's own trial also records its {@link DependencyFootprint}, and a pair is
@@ -1820,30 +1822,72 @@ public class LayerSystemService {
             return instances;
         }
         // Kahn's algorithm preferring the collection's (timestamp, position) order; when no
-        // remaining instance is dependency-free a loop exists — CR 613.8c ignores the
-        // dependencies and the earliest timestamp applies next.
+        // remaining instance is dependency-free a loop exists — CR 613.8b ignores the
+        // dependencies within it and applies the loop in timestamp order.
         List<EffectInstance> remaining = new ArrayList<>(instances);
         Set<EffectInstance> remainingSet = Collections.newSetFromMap(new IdentityHashMap<>());
         remainingSet.addAll(remaining);
         List<EffectInstance> ordered = new ArrayList<>(instances.size());
         while (!remaining.isEmpty()) {
-            EffectInstance pick = null;
+            List<EffectInstance> picks = null;
             for (EffectInstance candidate : remaining) {
                 Set<EffectInstance> deps = dependsOn.get(candidate);
                 if (deps == null || deps.stream().noneMatch(remainingSet::contains)) {
-                    pick = candidate;
+                    picks = List.of(candidate);
                     break;
                 }
             }
-            if (pick == null) {
-                pick = remaining.get(0);
+            if (picks == null) {
+                picks = firstClosedLoop(remaining, remainingSet, dependsOn);
             }
-            EffectInstance chosen = pick;
-            ordered.add(chosen);
-            remaining.removeIf(instance -> instance == chosen);
-            remainingSet.remove(chosen);
+            for (EffectInstance chosen : picks) {
+                ordered.add(chosen);
+                remaining.removeIf(instance -> instance == chosen);
+                remainingSet.remove(chosen);
+            }
         }
         return ordered;
+    }
+
+    /**
+     * The dependency loop to apply next when every remaining instance waits for another (CR 613.8b): the loop whose
+     * members wait only for one another, not for an instance outside it, in the {@code remaining} (timestamp,
+     * position) order. Of several such loops, the one with the earliest member. An instance that waits for a loop
+     * without being part of it (each loop member's result changes what it does, but not the other way round) is
+     * never picked here: it applies after the loop, as a dependent effect.
+     *
+     * <p>Reached from an instance, the instances it waits for, directly or through others, are a loop with nothing
+     * outside it to wait for exactly when each of them waits for that instance in turn. Some instance passes,
+     * because the remaining ones all wait for something.</p>
+     */
+    private static List<EffectInstance> firstClosedLoop(List<EffectInstance> remaining,
+                                                        Set<EffectInstance> remainingSet,
+                                                        Map<EffectInstance, Set<EffectInstance>> dependsOn) {
+        for (EffectInstance candidate : remaining) {
+            Set<EffectInstance> waitedFor = waitedFor(candidate, remainingSet, dependsOn);
+            if (waitedFor.stream().allMatch(member -> member == candidate
+                    || waitedFor(member, remainingSet, dependsOn).contains(candidate))) {
+                return remaining.stream().filter(waitedFor::contains).toList();
+            }
+        }
+        throw new IllegalStateException("Every remaining instance waits for another, yet no loop was found");
+    }
+
+    /** {@code instance} and every remaining instance it waits for, directly or through others. */
+    private static Set<EffectInstance> waitedFor(EffectInstance instance, Set<EffectInstance> remainingSet,
+                                                 Map<EffectInstance, Set<EffectInstance>> dependsOn) {
+        Set<EffectInstance> reached = Collections.newSetFromMap(new IdentityHashMap<>());
+        java.util.ArrayDeque<EffectInstance> frontier = new java.util.ArrayDeque<>();
+        reached.add(instance);
+        frontier.add(instance);
+        while (!frontier.isEmpty()) {
+            for (EffectInstance dependency : dependsOn.getOrDefault(frontier.poll(), Set.of())) {
+                if (remainingSet.contains(dependency) && reached.add(dependency)) {
+                    frontier.add(dependency);
+                }
+            }
+        }
+        return reached;
     }
 
     /**

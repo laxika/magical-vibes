@@ -301,7 +301,7 @@ accumulator, which no filter reads. The P/T path is unchanged — Stage A alread
 
 **Residual approximation:** the pass evaluates the condition mid-layer-4 while the assembly
 re-evaluates it against the finished states. They agree because type changes are layer-4-only and
-dependency ordering puts the conditional after whatever it reads — except inside a CR 613.8c
+dependency ordering puts the conditional after whatever it reads — except inside a CR 613.8b
 dependency loop, where timestamp order applies and the two evaluations can disagree. No current
 card pair forms such a loop.
 
