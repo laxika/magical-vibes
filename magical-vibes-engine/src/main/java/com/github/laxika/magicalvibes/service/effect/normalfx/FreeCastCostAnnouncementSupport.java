@@ -190,17 +190,7 @@ public class FreeCastCostAnnouncementSupport {
                 && !kickerChangesModeCount(card)
                 && (paysManaCost ? kickerPayableWithManaCost(gameData, playerId, card, kicker)
                 : kickerPayable(gameData, playerId, card, kicker))) {
-            PendingMayAbility offer = new PendingMayAbility(card, playerId,
-                    List.of(new MayPayKickerForFreeCastEffect(zone, resume)),
-                    GameText.builder()
-                            .text("Pay the kicker cost (" + kickerWords(kicker) + ") for ")
-                            .ref(FaceDownVisibility.ref(gameData, card))
-                            .text("?")
-                            .build(), cardId, kicker.hasManaCost() && !paysManaCost ? kicker.cost() : null);
-            gameData.pendingMayAbilities.addFirst(offer);
-            if (!gameData.interaction.isAwaitingInput()) {
-                playerInputService.processNextMayAbility(gameData);
-            }
+            offerKicker(gameData, playerId, card, cardId, zone, resume, kicker, paysManaCost);
             return true;
         }
         AnyOfCost anyOf = soleAnyOfCost(card);
@@ -215,6 +205,41 @@ public class FreeCastCostAnnouncementSupport {
             }
         }
         return false;
+    }
+
+    /**
+     * Before a free modal spell's modes are chosen: offers its kicker when the number of modes it may choose depends on
+     * it ("If this spell was kicked, choose any number instead", {@link #kickerChangesModeCount}), so the modes can
+     * follow the answer. The caster announces both as the spell is cast (CR 601.2b); the mode choice then reads the
+     * answer ({@link GameData#freeCastKickedIds}). Another modal spell's kicker is asked after its modes.
+     *
+     * @return whether the offer was made; its answer enters the cast flow again as {@code resume} says
+     */
+    public boolean asksKickerBeforeModes(GameData gameData, UUID playerId, Card card, UUID cardId, Zone zone,
+                                         PayFreeCastCostIncreaseEffect.PausedCast resume) {
+        KickerEffect kicker = kicker(card);
+        if (kicker == null || !kickerChangesModeCount(card) || gameData.freeCastKickerDecidedIds.contains(cardId)
+                || !kickerPayable(gameData, playerId, card, kicker)) {
+            return false;
+        }
+        offerKicker(gameData, playerId, card, cardId, zone, resume, kicker, false);
+        return true;
+    }
+
+    private void offerKicker(GameData gameData, UUID playerId, Card card, UUID cardId, Zone zone,
+                             PayFreeCastCostIncreaseEffect.PausedCast resume, KickerEffect kicker,
+                             boolean paysManaCost) {
+        PendingMayAbility offer = new PendingMayAbility(card, playerId,
+                List.of(new MayPayKickerForFreeCastEffect(zone, resume)),
+                GameText.builder()
+                        .text("Pay the kicker cost (" + kickerWords(kicker) + ") for ")
+                        .ref(FaceDownVisibility.ref(gameData, card))
+                        .text("?")
+                        .build(), cardId, kicker.hasManaCost() && !paysManaCost ? kicker.cost() : null);
+        gameData.pendingMayAbilities.addFirst(offer);
+        if (!gameData.interaction.isAwaitingInput()) {
+            playerInputService.processNextMayAbility(gameData);
+        }
     }
 
     /**
@@ -373,16 +398,24 @@ public class FreeCastCostAnnouncementSupport {
 
     /**
      * Whether {@code card} is a modal spell whose number of modes depends on a condition such as being kicked
-     * ("If this spell was kicked, choose any number instead"). A free cast chooses its modes before it announces its
-     * kicker, so it doesn't offer that kicker: the modes it chose couldn't follow it (CR 601.2b).
+     * ("If this spell was kicked, choose any number instead"). The free-cast queue offers that kicker before the modes
+     * ({@link #asksKickerBeforeModes}); a flow that announces its kicker after its modes doesn't offer it, since the
+     * modes it chose couldn't follow it (CR 601.2b).
      */
     public static boolean kickerChangesModeCount(Card card) {
         return card.getSpellEffects().stream().filter(ChooseOneEffect::isCastersModal).map(ChooseOneEffect.class::cast)
                 .anyMatch(modal -> modal.choicesMaxCondition() != null || modal.anyNumberWhenConditionMet());
     }
 
-    /** Whether one of {@code card}'s target groups has other bounds or another filter when it is kicked. */
+    /**
+     * Whether one of {@code card}'s target groups has other bounds or another filter when it is kicked. A permanent
+     * spell whose target groups are its enters abilities' has none as it is cast: those abilities choose their
+     * targets as they trigger (CR 603.3d), so its kicker changes no target the cast chooses.
+     */
     public static boolean kickerChangesTargetGroups(Card card) {
+        if (EffectResolution.targetsOnlyWithEtbAbilities(card)) {
+            return false;
+        }
         return card.getTargetGroups().stream().anyMatch(group -> group.getMinTargets() != group.getKickedMinTargets()
                 || group.getMaxTargets() != group.getKickedMaxTargets()
                 || !Objects.equals(group.getFilter(), group.getKickedFilter()));

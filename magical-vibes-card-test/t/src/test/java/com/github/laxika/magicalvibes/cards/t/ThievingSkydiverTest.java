@@ -5,8 +5,14 @@ import com.github.laxika.magicalvibes.cards.g.GildedLotus;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -138,5 +144,99 @@ class ThievingSkydiverTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(harness.getPermanentId(player1, "Thieving Skydiver"));
+    }
+
+    @Nested
+    @DisplayName("Cast from exile with a play permission")
+    class FromExile {
+
+        @Test
+        @DisplayName("Kicked for X = 2, it pays {2} more and steals an artifact with mana value 2 or less")
+        void kickedForTwoStealsAnArtifact() {
+            Permanent equipment = harness.addToBattlefieldAndReturn(player2, new LeoninScimitar());
+            ThievingSkydiver skydiver = exileWithPlayPermission();
+            harness.addMana(player1, ManaColor.BLUE, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+            dispatchFromExile(skydiver, 2, true);
+
+            assertThat(gd.stack.getLast().isKicked()).isTrue();
+            assertThat(gd.stack.getLast().getXValue()).isEqualTo(2);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+            harness.passBothPriorities();
+            harness.handlePermanentChosen(player1, equipment.getId());
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(player1.getId())).contains(equipment);
+        }
+
+        @Test
+        @DisplayName("Kicked for X = 1 without paying its mana cost, it pays only the kicker's {1}")
+        void kickedWithoutPayingManaCostPaysOnlyTheKicker() {
+            Permanent artifact = harness.addToBattlefieldAndReturn(player2, new FountainOfYouth());
+            ThievingSkydiver skydiver = exileWithPlayPermission();
+            gd.grantExilePlayPermission(skydiver.getId(),
+                    new ExilePlayPermissionEffect(player1.getId()).withWithoutPayingManaCost(true), null,
+                    player1.getId(), Duration.PERMANENT);
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            dispatchFromExile(skydiver, 1, true);
+
+            assertThat(gd.stack.getLast().isKicked()).isTrue();
+            assertThat(gd.stack.getLast().getXValue()).isEqualTo(1);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+            harness.passBothPriorities();
+            harness.handlePermanentChosen(player1, artifact.getId());
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(player1.getId())).contains(artifact);
+        }
+
+        @Test
+        @DisplayName("Kicked without the mana for its X, it is refused before anything is paid")
+        void kickedWithoutManaForXIsRefused() {
+            harness.addToBattlefieldAndReturn(player2, new LeoninScimitar());
+            ThievingSkydiver skydiver = exileWithPlayPermission();
+            harness.addMana(player1, ManaColor.BLUE, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+            assertThatThrownBy(() -> dispatchFromExile(skydiver, 2, true))
+                    .isInstanceOf(IllegalStateException.class);
+
+            assertThat(gd.getPlayerExiledCards(player1.getId())).contains(skydiver);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(3);
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Not kicked, it is cast for its mana cost and steals nothing")
+        void unkickedStealsNothing() {
+            Permanent equipment = harness.addToBattlefieldAndReturn(player2, new LeoninScimitar());
+            ThievingSkydiver skydiver = exileWithPlayPermission();
+            harness.addMana(player1, ManaColor.BLUE, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            dispatchFromExile(skydiver, 0, false);
+            harness.passBothPriorities();
+
+            harness.assertOnBattlefield(player1, "Thieving Skydiver");
+            assertThat(gd.playerBattlefields.get(player2.getId())).contains(equipment);
+        }
+
+        private ThievingSkydiver exileWithPlayPermission() {
+            ThievingSkydiver skydiver = new ThievingSkydiver();
+            harness.setExile(player1, List.of(skydiver));
+            gd.grantExilePlayPermission(skydiver.getId(), player1.getId(), Duration.PERMANENT);
+            harness.forceActivePlayer(player1);
+            harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+            return skydiver;
+        }
+
+        private void dispatchFromExile(ThievingSkydiver skydiver, int xValue, boolean kicked) {
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, xValue,
+                    null, null, null, null, null, null, null, skydiver.getId(),
+                    null, null, null, kicked, null, null, null, null, null, null));
+        }
     }
 }

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.d.DwarvenLandslide;
 import com.github.laxika.magicalvibes.cards.d.DesperatePlea;
 import com.github.laxika.magicalvibes.cards.f.FallingTimber;
 import com.github.laxika.magicalvibes.cards.i.InscriptionOfRuin;
+import com.github.laxika.magicalvibes.cards.t.ThievingSkydiver;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
@@ -51,6 +52,15 @@ class FreeCastCostAnnouncementSupportTest {
             assertThat(FreeCastCostAnnouncementSupport.kickerChangesTargetGroups(burstLightning)).isFalse();
             assertThat(FreeCastCostAnnouncementSupport.kickerChangesEffectTargets(burstLightning)).isFalse();
             assertThat(FreeCastCostAnnouncementSupport.kickerChangesTargets(burstLightning)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A kicker that adds a target to the spell's enters trigger changes no target of the cast")
+        void enterTriggerTargetGroupLeavesCastTargetsAlone() {
+            ThievingSkydiver thievingSkydiver = new ThievingSkydiver();
+
+            assertThat(FreeCastCostAnnouncementSupport.kickerChangesTargetGroups(thievingSkydiver)).isFalse();
+            assertThat(FreeCastCostAnnouncementSupport.kickerChangesTargets(thievingSkydiver)).isFalse();
         }
 
         @Test

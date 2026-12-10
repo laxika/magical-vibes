@@ -1345,8 +1345,19 @@ public class SpellCastingService {
      */
     public int prepareModalSpellCast(GameData gameData, UUID controllerId, Card card,
                                      List<CardEffect> effects, int modeEncoding, Boolean castFromOwnHand) {
+        return prepareModalSpellCast(gameData, controllerId, card, effects, modeEncoding, castFromOwnHand, false);
+    }
+
+    /**
+     * As {@link #prepareModalSpellCast(GameData, UUID, Card, List, int, Boolean)}, for a cast that says whether it
+     * announced its kicker, which a modal's number of modes may depend on ("If this spell was kicked, choose any number
+     * instead", CR 601.2b).
+     */
+    public int prepareModalSpellCast(GameData gameData, UUID controllerId, Card card,
+                                     List<CardEffect> effects, int modeEncoding, Boolean castFromOwnHand,
+                                     boolean kicked) {
         return unwrapChooseOneEffect(gameData, controllerId, card, effects, modeEncoding,
-                false, false, false, castFromOwnHand);
+                kicked, false, false, castFromOwnHand);
     }
 
     public int prepareModalSpellCast(Card card, List<CardEffect> effects, int modeEncoding) {
@@ -12283,7 +12294,10 @@ public class SpellCastingService {
         }
         effectiveXValue = sourceManaValueLifeAlternative
                 ? 0 : resolveCastTimeXValue(gameData, card, playerId, effectiveXValue);
-        validateXValueCap(gameData, card, playerId, effectiveXValue);
+        // A card whose only {X} is in its kicker has no X to hold to its minimum unless it is kicked.
+        validateXValueCap(gameData, card, playerId, effectiveXValue, costChoices.kicked()
+                || gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX()
+                || findKickerEffect(card) == null);
         if (castingPermissionService.isOpponentsSpellMatchingPredicateRestricted(
                 gameData, playerId, card, effectiveXValue)
                 || castingPermissionService.isSpellTypeRestricted(gameData, playerId, card)
@@ -12327,7 +12341,8 @@ public class SpellCastingService {
         if (exilePaysOtherAlternative) {
             additionalSpellCostService.validateAll(gameData, player, card, additionalCosts, exileCostSelection);
         }
-        KickerEffect announcedKicker = validateAnnouncedKicker(gameData, player, card, costChoices, false);
+        // A kicker with {X} pays the X the cast announces (its own mana cost having none, CR 601.2b).
+        KickerEffect announcedKicker = validateAnnouncedKicker(gameData, player, card, costChoices, true);
         if (announcedKicker != null && FreeCastCostAnnouncementSupport.kickerChangesTargetGroups(card)) {
             // The kicked spell's targets are held to its kicked target groups (CR 601.2c), before anything is paid
             // (CR 601.2h).
@@ -12519,7 +12534,8 @@ public class SpellCastingService {
             // Without its mana cost, the total cost is its cost increases, an "[A] or [B]" mana alternative and the
             // kicker (CR 601.2f), all checked before the increases are paid (CR 601.2h).
             ManaCost freeTotal = new ManaCost(withAnnouncedKickerMana(
-                    exileManaAlternative != null ? "{0}" + exileManaAlternative.manaCost() : "{0}", announcedKicker));
+                    exileManaAlternative != null ? "{0}" + exileManaAlternative.manaCost() : "{0}",
+                    announcedKicker, effectiveXValue));
             int costIncrease = Math.max(0, castingCostService.getCastCostModifier(gameData, playerId, card,
                     effectiveXValue, gameData.exileCastZone(card.getId())));
             if (!freeTotal.canPayWithAdditionalGenericCost(gameData.playerManaPools.get(playerId), 0, costIncrease)) {
@@ -12623,7 +12639,8 @@ public class SpellCastingService {
                     payAdditionalManaAfterBase(gameData, player, card, exileManaAlternative, null);
                 }
                 if (announcedKicker != null && announcedKicker.hasManaCost()) {
-                    payAdditionalManaAfterBase(gameData, player, card, new PayManaCost(announcedKicker.cost()), null);
+                    payAdditionalManaAfterBase(gameData, player, card,
+                            new PayManaCost(withAnnouncedKickerMana("", announcedKicker, effectiveXValue)), null);
                 }
                 // Cast without paying its mana cost — no payment.
             } else if (manaValueLifeAlternative || useManaValueLifeAlternative || sourceManaValueLifeAlternative) {
@@ -14251,13 +14268,21 @@ public class SpellCastingService {
      */
     public boolean canPayFreeCastEscalateMana(GameData gameData, UUID playerId, Card card,
                                               EscalateCost cost, int modesChosen) {
-        String suffix = additionalSpellCostService.escalateManaSuffix(card, cost, modesChosen);
-        if (suffix.isEmpty()) {
+        return canPayFreeCastAdditionalMana(gameData, playerId, card,
+                additionalSpellCostService.escalateManaSuffix(card, cost, modesChosen));
+    }
+
+    /**
+     * Whether the caster's mana pool can pay {@code manaCost}, an additional mana cost of a spell cast without paying
+     * its mana cost (escalate, spree or tiered for the modes chosen), with the spell's cost changes (CR 601.2f).
+     */
+    public boolean canPayFreeCastAdditionalMana(GameData gameData, UUID playerId, Card card, String manaCost) {
+        if (manaCost == null || manaCost.isEmpty()) {
             return true;
         }
         ManaPool pool = gameData.playerManaPools.get(playerId);
         int additionalCost = castingCostService.getCastCostModifier(gameData, playerId, card);
-        return pool != null && new ManaCost(suffix).canPayWithAdditionalGenericCost(pool, 0, additionalCost);
+        return pool != null && new ManaCost(manaCost).canPayWithAdditionalGenericCost(pool, 0, additionalCost);
     }
 
     /** Pays escalate's mana for {@code modesChosen} modes of a prepared spell cast without paying its mana cost. */
@@ -16543,6 +16568,15 @@ public class SpellCastingService {
     /** The mana cost {@code baseCost} with an announced {@code kicker}'s mana added, as one total cost (CR 601.2f). */
     private static String withAnnouncedKickerMana(String baseCost, KickerEffect kicker) {
         return kicker == null || !kicker.hasManaCost() ? baseCost : baseCost + kicker.cost();
+    }
+
+    /**
+     * As {@link #withAnnouncedKickerMana(String, KickerEffect)}, the kicker's {X} being the {@code xValue} the cast
+     * announced: for a total cost with no X of its own to carry it, a spell cast without paying its mana cost.
+     */
+    private static String withAnnouncedKickerMana(String baseCost, KickerEffect kicker, int xValue) {
+        return kicker == null || !kicker.hasManaCost() ? baseCost
+                : baseCost + kicker.cost().replace("{X}", "{" + xValue + "}");
     }
 
     /** Pays an announced kicker's costs other than its mana, after the total mana cost (CR 601.2h). */

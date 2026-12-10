@@ -40,42 +40,46 @@ agent-docs/ARCHITECTURE.md first.
 
 **Status:** open · **Found:** 2026-11-27, rules-fixes run FC-4 (refactors-to-do.md entry 18, lines N5, O86, O90 and O91); moved
 here 2026-11-28 by the owner; edited down 2026-12-09, 2026-12-10 (most flows announce their kicker and "[A] or [B]" way before
-their targets) and again 2026-12-10, when split, copy, Paradigm and modal free casts started announcing, ripple casts with
-cards to bottom paid their costs, the queue and cascade cast modal spells with plain additional costs, library-top casts took
-target lists and kickers with {X}, and paid graveyard casts offered a kicker
+their targets), again 2026-12-10 (split, copy, Paradigm and modal free casts announce; ripple, queue, cascade, library-top and
+paid graveyard casts pay more of their costs) and again 2026-12-10, when the queue offered an Inscription's kicker before its
+modes, paid spree and tiered costs, and exile casts took a kicker with {X}
 
 **Failing tests:**
-- None yet. Add: Inscription of Ruin cast by cascade may be kicked and then choose any number of modes; Thieving Skydiver cast
-  from exile with a play permission is kicked for X = 2; a spree spell cast by cascade pays its chosen modes' costs.
+- None yet. Add: Inscription of Ruin cast by Geological Appraiser's discover may be kicked and then choose any number of
+  modes; Pyrrhic Strike cast by cascade may pay its optional cost and choose both modes; Verdeloth the Ancient
+  cast by cascade may be kicked for X = 2.
 
 **What the rules require.** CR 601.2b: as a spell is cast, its caster announces its modes, then the additional and kicker costs
-they intend to pay, before targets are chosen (CR 601.2c); CR 702.33a: kicker follows 601.2b and 601.2f–h. What's left:
-- A free modal spell whose mode count depends on being kicked (the Inscriptions) isn't offered its kicker: its modes are chosen
-  before the kicker is asked (`FreeCastCostAnnouncementSupport.kickerChangesModeCount`). The kicker has to be asked with the
-  modes, and the mode choice has to allow the kicked count.
-- The free-cast queue (and cascade through it) still skips a modal spell whose costs are priced by mode (spree, tiered), an
-  optional cost that chooses every mode (Pyrrhic Strike), or escalate beside another cost (`modalCostsPayable`). Cascade from
-  a library that isn't exiled still casts only "choose one" modal spells (`LibraryChoiceHandlerService.legalModalOptions`).
-- `validateAnnouncedKicker` still refuses a kicker with {X} from exile and in free casts (only a paid library-top cast
-  announces it as the cast's X), a non-mana kicker beside other additional costs (no printed card has one), and an exile
-  kicker paid beside foretell, waterbend or a mana-value-life alternative.
+they intend to pay, before targets are chosen (CR 601.2c); CR 702.33a: kicker follows 601.2b and 601.2f–h; spree and tiered
+mode costs are additional costs (CR 702.172a, 702.183a). What's left:
+- Only the free-cast queue offers a kicker a modal spell's mode count depends on (the Inscriptions,
+  `FreeCastCostAnnouncementSupport.asksKickerBeforeModes`). The library, split and graveyard free casts announce their kicker
+  after their modes and so still don't offer it (`kickerChangesModeCount`).
+- The free-cast queue (and cascade through it) still skips a modal spell with an optional cost that chooses every mode
+  (Pyrrhic Strike) or escalate beside another cost (`modalCostsPayable`). It pays spree, tiered and escalate mana from the
+  pool only, offering no mode whose mana the pool can't cover (`legalNextModeIndices`), where a cast may activate mana
+  abilities first (CR 601.2g). Cascade from a library that isn't exiled still casts only "choose one" modal spells
+  (`LibraryChoiceHandlerService.legalModalOptions`).
+- A resolution free cast doesn't offer a kicker with {X} (`kickerPayable`): it has no X announcement. `validateAnnouncedKicker`
+  still refuses a non-mana kicker beside other additional costs (no printed card has one), and an exile kicker paid beside
+  foretell, waterbend or a mana-value-life alternative.
 - An untargeted copy cast that loses life or does something after it is cast (`CopyImprintedCardAndMayCastCopyHandler`)
   announces nothing.
 - The flows whose target prompt takes one target don't offer a kicker that adds targets; that waits for entry 92.
 
-**Why it's large.** The modal kicker needs a mode choice that reads the kicker answer; the mode-priced costs need payment
-steps in `ExileFreeCastQueueSupport.beginSacrificeCostIfNeeded`; the exile X kicker needs X carried through
-`playCardFromExileInternal`'s free and alternative-cost payments.
+**Why it's large.** Each remaining flow chooses its modes in its own prompt, so the modal kicker needs a kicker question
+before each of them; Pyrrhic Strike needs a mode choice that reads an optional cost's answer; the free X kicker needs an X
+announcement step in every resolution cast flow.
 
 **Prompt to start it:**
 
 ```
-Do missing-features-to-do.md entry 83: offer a free modal spell's kicker with its modes (Inscription of Ruin), let the
-free-cast queue pay spree and tiered costs, and lift the remaining refusals in SpellCastingService.validateAnnouncedKicker.
-Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then FreeCastCostAnnouncementSupport (asksBeforeTargets,
-kickerChangesModeCount, announcedEffects, resume) and ExileFreeCastQueueSupport (modalCostsPayable, finishModalCast). Verify
-CR 601.2b, 601.2c and 702.33a with get_rule. Start with failing tests for the cards the entry names. Run only the touched test
-classes by FQCN. Don't commit.
+Do missing-features-to-do.md entry 83: offer a mode-count kicker before the modes in the library, split and graveyard
+free casts (as ExileFreeCastQueueSupport does with asksKickerBeforeModes), let the free-cast queue cast Pyrrhic Strike with
+its optional cost, and announce a kicker's {X} in resolution free casts. Read AGENTS.md and agent-docs/ARCHITECTURE.md first,
+then FreeCastCostAnnouncementSupport (asksBeforeTargets, asksKickerBeforeModes, resume) and ExileFreeCastQueueSupport
+(modalCostsPayable, legalNextModeIndices, finishModalCast). Verify CR 601.2b, 601.2c and 702.33a with get_rule. Start with
+failing tests for the cards the entry names. Run only the touched test classes by FQCN. Don't commit.
 ```
 
 ---

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -9,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -140,6 +142,49 @@ class FinalShowdownTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, chosen, Keyword.FLYING)).isTrue();
         assertThat(gqs.hasKeyword(gd, chosen, Keyword.VIGILANCE)).isTrue();
         assertThat(gqs.hasKeyword(gd, chosen, Keyword.INDESTRUCTIBLE)).isFalse();
+    }
+
+    @Nested
+    @DisplayName("Cast by cascade")
+    @CardUsed({BloodbraidElf.class})
+    class CastByCascade {
+
+        @Test
+        @DisplayName("It pays the spree costs of the modes it chooses, though not its mana cost")
+        void paysChosenModesCosts() {
+            addCreatureReady(player2, new GrizzlyBears());
+            cascadeIntoFinalShowdown(6);
+
+            harness.handleListChoice(player1, "All creatures lose all abilities until end of turn");
+            harness.handleListChoice(player1, "Destroy all creatures");
+
+            assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Final Showdown"));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+            harness.assertInGraveyard(player1, "Final Showdown");
+        }
+
+        @Test
+        @DisplayName("A mode whose spree cost the caster can't pay isn't offered")
+        void unpayableModeIsNotOffered() {
+            addCreatureReady(player2, new GrizzlyBears());
+            cascadeIntoFinalShowdown(2);
+
+            assertThat(harness.optionLabels(player1)).doesNotContain("Destroy all creatures")
+                    .contains("All creatures lose all abilities until end of turn");
+        }
+
+        private void cascadeIntoFinalShowdown(int whiteMana) {
+            harness.setLibrary(player1, List.of(new FinalShowdown()));
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+            harness.addMana(player1, ManaColor.WHITE, whiteMana);
+            harness.passBothPriorities();
+            harness.handleCardChosen(player1, 0);
+        }
     }
 
     private void cast(int[] modes, int whiteMana) {

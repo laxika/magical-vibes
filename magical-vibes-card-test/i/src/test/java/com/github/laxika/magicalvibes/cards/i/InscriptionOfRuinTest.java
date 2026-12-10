@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.c.CliffhavenSellSword;
 import com.github.laxika.magicalvibes.cards.b.BloodPrice;
 import com.github.laxika.magicalvibes.cards.n.NimanaSkydancer;
@@ -8,9 +9,12 @@ import com.github.laxika.magicalvibes.cards.s.SpareSupplies;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -307,5 +311,84 @@ class InscriptionOfRuinTest extends BaseCardTest {
 
     private void addMana(int amount) {
         harness.addMana(player1, ManaColor.BLACK, amount);
+    }
+
+    @Nested
+    @DisplayName("Cast by cascade")
+    @CardUsed({BloodbraidElf.class})
+    class CastByCascade {
+
+        @Test
+        @DisplayName("It may be kicked as its modes are chosen, and kicked it chooses several modes")
+        void kickedChoosesSeveralModes() {
+            harness.setHand(player2, new ArrayList<>(List.of(new CliffhavenSellSword(), new CliffhavenSellSword())));
+            Permanent destroyed = harness.addToBattlefieldAndReturn(player2, new CliffhavenSellSword());
+            cascadeIntoInscription(4);
+
+            harness.handleMayAbilityChosen(player1, true);
+            harness.handleListChoice(player1, "Target opponent discards two cards");
+            harness.handleListChoice(player1, "Destroy target creature with mana value 3 or less");
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.handlePermanentChosen(player1, destroyed.getId());
+
+            assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Inscription of Ruin")
+                    && entry.isKicked());
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+            harness.passBothPriorities();
+            harness.handleCardChosen(player2, 0);
+            harness.handleCardChosen(player2, 0);
+
+            assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+            assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(destroyed);
+        }
+
+        @Test
+        @DisplayName("Kicked, it may choose no modes")
+        void kickedMayChooseNoModes() {
+            Permanent creature = harness.addToBattlefieldAndReturn(player2, new CliffhavenSellSword());
+            cascadeIntoInscription(4);
+
+            harness.handleMayAbilityChosen(player1, true);
+            harness.handleListChoice(player1, ChooseOneEffect.FINISH_MODE_SELECTION);
+
+            assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Inscription of Ruin")
+                    && entry.isKicked());
+            harness.passBothPriorities();
+
+            harness.assertInGraveyard(player1, "Inscription of Ruin");
+            assertThat(gd.playerBattlefields.get(player2.getId())).contains(creature);
+        }
+
+        @Test
+        @DisplayName("Not kicked, it chooses only one mode")
+        void unkickedChoosesOneMode() {
+            harness.addToBattlefieldAndReturn(player2, new CliffhavenSellSword());
+            cascadeIntoInscription(4);
+
+            harness.handleMayAbilityChosen(player1, false);
+
+            assertThat(harness.promptText(player1)).isEqualTo("Inscription of Ruin - Choose one.");
+            assertThat(harness.optionLabels(player1)).doesNotContain(ChooseOneEffect.FINISH_MODE_SELECTION);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(4);
+        }
+
+        @Test
+        @DisplayName("Without the mana for its kicker, it isn't offered the kicker")
+        void unpayableKickerIsNotOffered() {
+            harness.addToBattlefieldAndReturn(player2, new CliffhavenSellSword());
+            cascadeIntoInscription(3);
+
+            assertThat(harness.promptText(player1)).isEqualTo("Inscription of Ruin - Choose one.");
+        }
+
+        private void cascadeIntoInscription(int blackMana) {
+            harness.setLibrary(player1, List.of(new InscriptionOfRuin()));
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+            harness.addMana(player1, ManaColor.BLACK, blackMana);
+            harness.passBothPriorities();
+            harness.handleCardChosen(player1, 0);
+        }
     }
 }
