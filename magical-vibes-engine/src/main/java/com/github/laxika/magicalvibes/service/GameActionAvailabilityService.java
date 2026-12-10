@@ -1120,7 +1120,7 @@ public class GameActionAvailabilityService {
         if (gameData.baseManaCostOf(card) == null) {
             // Card with no mana cost but has alternate cost (e.g. some future cards)
             return (castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card)
-                    || castingCostService.canPayAlternateHandCast(gameData, playerId, card)
+                    || castingCostService.canPayAlternateHandCast(gameData, playerId, card, pool)
                     || castingCostService.canPaySharedColorDiscardAlternativeCostFromBattlefield(gameData, playerId, card)
                     || castingCostService.canPayCollectEvidenceAlternativeCost(gameData, playerId, card)
                     || castingCostService.canAffordWebSlingingCost(
@@ -1442,8 +1442,8 @@ public class GameActionAvailabilityService {
         if (card.getCastingOption(AdventureCast.class).isPresent()) {
             return false;
         }
-        return castingCostService.canPayAlternateHandCast(gameData, playerId, card)
-                || canPayHandAlternativeCostWithTargetingReduction(gameData, playerId, card);
+        return castingCostService.canPayAlternateHandCast(gameData, playerId, card, pool)
+                || canPayHandAlternativeCostWithTargetingReduction(gameData, playerId, card, pool);
     }
 
     /**
@@ -1451,9 +1451,10 @@ public class GameActionAvailabilityService {
      * bestow cost, affordable through the battlefield's {@code ModifyCostForTargetingEffect} reductions, which apply to
      * an alternative cost too (CR 118.9d): Killian, Ink Duelist taking {2} off Baleful Mastery's {1}{B} or off a bestow
      * cost. A bestow cast's targets are those of the Aura spell it becomes (CR 702.103b). Casting checks the chosen
-     * targets again.
+     * targets again. The mana is paid from {@code pool}.
      */
-    private boolean canPayHandAlternativeCostWithTargetingReduction(GameData gameData, UUID playerId, Card card) {
+    private boolean canPayHandAlternativeCostWithTargetingReduction(GameData gameData, UUID playerId, Card card,
+                                                                    ManaPool pool) {
         if (!castingCostService.hasTargetingSpellCostReduction(gameData, playerId)) {
             return false;
         }
@@ -1464,7 +1465,7 @@ public class GameActionAvailabilityService {
                     gameData, card, playerId, List.of()), targets -> {
                 int reduction = castingCostService.getTargetingSpellCostReduction(gameData, playerId, card, targets);
                 return reduction > 0 && alternativeCosts.stream().anyMatch(cost ->
-                        castingCostService.canPayHandAlternativeCost(gameData, playerId, card, cost, -reduction));
+                        castingCostService.canPayHandAlternativeCost(gameData, playerId, card, cost, -reduction, pool));
             });
         }
         if (card.getCastingOption(BestowCast.class).isEmpty()) {
@@ -1474,7 +1475,7 @@ public class GameActionAvailabilityService {
         return anyTargetChoice(auraSpell, validTargetService.computeValidTargetsForSpell(
                 gameData, auraSpell, playerId, List.of()), targets -> {
             int reduction = castingCostService.getTargetingSpellCostReduction(gameData, playerId, auraSpell, targets);
-            return reduction > 0 && castingCostService.canPayBestowCost(gameData, playerId, card, -reduction);
+            return reduction > 0 && castingCostService.canPayBestowCost(gameData, playerId, card, -reduction, pool);
         });
     }
 

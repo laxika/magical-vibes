@@ -2208,12 +2208,20 @@ public class CastingCostService {
      * sacrifices, taps, mana), or, when it has none, its Adventure or bestow cost can.
      */
     public boolean canPayAlternateHandCast(GameData gameData, UUID playerId, Card card) {
+        return canPayAlternateHandCast(gameData, playerId, card, gameData.playerManaPools.get(playerId));
+    }
+
+    /**
+     * {@link #canPayAlternateHandCast(GameData, UUID, Card)} paying the mana from {@code pool} instead of the caster's
+     * mana pool, such as a pool that also holds the mana the caster's untapped sources make.
+     */
+    public boolean canPayAlternateHandCast(GameData gameData, UUID playerId, Card card, ManaPool pool) {
         if (gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.WARP)) {
             return true;
         }
         List<HandAlternativeCost> costs = gameQueryService.handAlternativeCosts(gameData, playerId, card, null);
         if (!costs.isEmpty()) {
-            return costs.stream().anyMatch(cost -> canPayHandAlternativeCost(gameData, playerId, card, cost));
+            return costs.stream().anyMatch(cost -> canPayHandAlternativeCost(gameData, playerId, card, cost, 0, pool));
         }
         var adventureCast = card.getCastingOption(AdventureCast.class);
         if (adventureCast.isPresent()) {
@@ -2221,10 +2229,10 @@ public class CastingCostService {
             return adventureCast.get().getCost(ManaCastingCost.class)
                     .map(cost -> applyColoredManaCostReductions(gameData, playerId, adventureFace,
                             new ManaCost(cost.manaCost())).canPay(
-                            gameData.playerManaPools.get(playerId), getCastCostModifier(gameData, playerId, adventureFace)))
+                            pool, getCastCostModifier(gameData, playerId, adventureFace)))
                     .orElse(false);
         }
-        return canPayBestowCost(gameData, playerId, card, 0);
+        return canPayBestowCost(gameData, playerId, card, 0, pool);
     }
 
     /**
@@ -2233,10 +2241,16 @@ public class CastingCostService {
      * modifiers make (CR 118.9d). False when the card has no bestow cost.
      */
     public boolean canPayBestowCost(GameData gameData, UUID playerId, Card card, int additionalGenericCost) {
+        return canPayBestowCost(gameData, playerId, card, additionalGenericCost, gameData.playerManaPools.get(playerId));
+    }
+
+    /** {@link #canPayBestowCost(GameData, UUID, Card, int)} paying the mana from {@code pool}. */
+    public boolean canPayBestowCost(GameData gameData, UUID playerId, Card card, int additionalGenericCost,
+                                    ManaPool pool) {
         return card.getCastingOption(BestowCast.class)
                 .flatMap(bestowCast -> bestowCast.getCost(ManaCastingCost.class))
                 .map(cost -> applyColoredManaCostReductions(gameData, playerId, card,
-                        new ManaCost(cost.manaCost())).canPay(gameData.playerManaPools.get(playerId),
+                        new ManaCost(cost.manaCost())).canPay(pool,
                         getCastCostModifier(gameData, playerId, card) + additionalGenericCost))
                 .orElse(false);
     }
@@ -2256,15 +2270,43 @@ public class CastingCostService {
      */
     public boolean canPayHandAlternativeCost(GameData gameData, UUID playerId, Card card, HandAlternativeCost cost,
                                              int additionalGenericCost) {
-        return canPayAlternateHandCast(gameData, playerId, card, cost.cast(), cost.isPrinted(), additionalGenericCost);
+        return canPayHandAlternativeCost(gameData, playerId, card, cost, additionalGenericCost,
+                gameData.playerManaPools.get(playerId));
+    }
+
+    /**
+     * Whether {@code cost}'s mana, with {@code additionalGenericCost} more generic mana, can be paid from {@code pool}
+     * instead of the caster's mana pool, such as a pool that also holds the mana the caster's untapped sources make.
+     */
+    public boolean canPayHandAlternativeCost(GameData gameData, UUID playerId, Card card, HandAlternativeCost cost,
+                                             int additionalGenericCost, ManaPool pool) {
+        return canPayAlternateHandCast(gameData, playerId, card, cost.cast(), cost.isPrinted(), additionalGenericCost,
+                pool);
+    }
+
+    /**
+     * The generic mana a hand alternative cost without a mana component pays (CR 118.9d): the spell's cost
+     * increases, and {@code additionalGenericCost} more (a chosen target's tax or reduction). Zero or less pays nothing.
+     * A cost that exiles cards from hand reads the spell's cast cost modifiers; any other reads the modifiers of an
+     * alternative cost.
+     */
+    public int handAlternativeCostWithoutManaIncrease(GameData gameData, UUID playerId, Card card,
+                                                      AlternateHandCast altCast, int xValue,
+                                                      int additionalGenericCost) {
+        int modifier = altCast.getCost(ExileCardsFromHandCastingCost.class).isPresent()
+                ? getCastCostModifier(gameData, playerId, card, xValue)
+                : getAlternateHandCastCostModifier(gameData, playerId, card, altCast.blitz());
+        return modifier + additionalGenericCost;
     }
 
     /**
      * {@code printed} says whether {@code altCast} is the card's printed alternative cost, the one whose face-down
-     * (morph) or plot cost modifiers apply. {@code additionalGenericCost} is added to the generic mana the cast pays.
+     * (morph) or plot cost modifiers apply. {@code additionalGenericCost} is added to the generic mana the cast pays
+     * from {@code pool}.
      */
     private boolean canPayAlternateHandCast(GameData gameData, UUID playerId, Card card,
-                                             AlternateHandCast altCast, boolean printed, int additionalGenericCost) {
+                                             AlternateHandCast altCast, boolean printed, int additionalGenericCost,
+                                             ManaPool pool) {
         if (altCast.sneak() && (gameData.currentStep != TurnStep.DECLARE_BLOCKERS
                 || !playerId.equals(gameData.activePlayerId))) {
             return false;
@@ -2337,13 +2379,6 @@ public class CastingCostService {
                             || matchesExileFromHandCostCard(gameData, c, exileHandCost.get().predicate()))
                     .count();
             if (matchingCount < exileHandCost.get().count()) return false;
-            // CR 118.9d: the spell's cost increases still apply to this alternative cost, and the cast pays them
-            // from the pool (Pyrokinesis on an opponent's turn under Defense Grid costs {3}).
-            if (altCast.getCost(ManaCastingCost.class).isEmpty()
-                    && !new ManaCost("{0}").canPay(gameData.playerManaPools.get(playerId),
-                            getCastCostModifier(gameData, playerId, card) + additionalGenericCost)) {
-                return false;
-            }
         }
 
         List<DiscardCardCastingCost> discardHandCosts = altCast.getCosts(DiscardCardCastingCost.class);
@@ -2384,7 +2419,6 @@ public class CastingCostService {
 
         var manaCost = altCast.getCost(ManaCastingCost.class);
         if (manaCost.isPresent()) {
-            ManaPool pool = gameData.playerManaPools.get(playerId);
             ManaCost printedAlternativeCost = new ManaCost(alternateHandCastManaCost(
                     gameData, playerId, card, altCast, manaCost.get().manaCost()));
             boolean plot = printed && card.getKeywords().contains(Keyword.PLOT);
@@ -2420,11 +2454,11 @@ public class CastingCostService {
             if (!(manaCost.get().treasureManaOnly()
                     ? pool.canPayWithTreasureMana(cost, additionalCost)
                     : cost.canPay(pool, additionalCost))) return false;
-        } else if (altCast.costs().isEmpty()) {
-            // CR 118.9d: a free alternative cost still pays the cost increases that apply to the spell.
-            int freeCastIncrease = getAlternateHandCastCostModifier(gameData, playerId, card, altCast.blitz())
-                    + additionalGenericCost;
-            if (!new ManaCost("{0}").canPay(gameData.playerManaPools.get(playerId), freeCastIncrease)) return false;
+        } else if (!new ManaCost("{0}").canPay(pool, handAlternativeCostWithoutManaIncrease(
+                gameData, playerId, card, altCast, 0, additionalGenericCost))) {
+            // CR 118.9d: an alternative cost without mana (Pyrokinesis's exiled card, Fireblast's sacrifice) still pays
+            // the spell's cost increases.
+            return false;
         }
 
         return true;

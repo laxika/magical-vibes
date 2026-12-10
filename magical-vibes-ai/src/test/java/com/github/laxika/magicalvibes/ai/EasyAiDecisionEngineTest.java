@@ -111,6 +111,7 @@ import com.github.laxika.magicalvibes.cards.t.TwiceUponATimeUnlikelyMeeting;
 import com.github.laxika.magicalvibes.cards.t.TolarianScholar;
 import com.github.laxika.magicalvibes.cards.t.ToralfGodOfFury;
 import com.github.laxika.magicalvibes.cards.t.TorgaarFamineIncarnate;
+import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.cards.t.TorrentOfSouls;
 import com.github.laxika.magicalvibes.cards.t.TroveOfTemptation;
 import com.github.laxika.magicalvibes.cards.u.Unbury;
@@ -3518,6 +3519,29 @@ class EasyAiDecisionEngineTest {
             assertThat(testGd.stack.getFirst().getCard()).isSameAs(pyrokinesis);
             assertThat(testGd.getPlayerExiledCards(aiTestPlayer.getId())).containsExactly(redCard);
             assertThat(testGd.playerManaPools.get(aiTestPlayer.getId()).get(ManaColor.RED)).isZero();
+        }
+
+        @Test
+        @DisplayName("Easy AI taps a land for the cost increase its hand-exile alternate cost still pays")
+        void tapsLandForCostIncreaseOnAlternateCost() {
+            giveAiPriorityLocal();
+            Permanent target = testHarness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+            target.setSummoningSick(false);
+            testHarness.addToBattlefield(human, new ThaliaGuardianOfThraben());
+            Permanent mountain = new Permanent(new Mountain());
+            mountain.setSummoningSick(false);
+            testGd.playerBattlefields.get(aiTestPlayer.getId()).add(mountain);
+            Pyrokinesis pyrokinesis = new Pyrokinesis();
+            LightningBolt redCard = new LightningBolt();
+            testHarness.setHand(aiTestPlayer, List.of(pyrokinesis, redCard));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).hasSize(1);
+            assertThat(testGd.stack.getFirst().getCard()).isSameAs(pyrokinesis);
+            assertThat(testGd.getPlayerExiledCards(aiTestPlayer.getId())).containsExactly(redCard);
+            assertThat(mountain.isTapped()).isTrue();
+            assertThat(testGd.playerManaPools.get(aiTestPlayer.getId()).getTotalAllMana()).isZero();
         }
 
         @Test

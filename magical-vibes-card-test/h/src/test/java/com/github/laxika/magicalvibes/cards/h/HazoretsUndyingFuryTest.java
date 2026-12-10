@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.cards.m.MinionMissile;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SoulsOfTheLost;
+import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -40,14 +41,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({HazoretsUndyingFury.class, AvatarOfMight.class, BorrowedGrace.class, CollectiveBrutality.class,
         CollectiveEffort.class, Forest.class, GloriousAnthem.class, GrizzlyBears.class, HollowOne.class, Plains.class, Shock.class,
         InvasionOfZendikar.class, BoneShards.class, MinionMissile.class, SoulsOfTheLost.class,
-        FinalPayment.class, BitterTriumph.class, EatenAlive.class, LightningAxe.class, BogslithersEmbrace.class, FeedTheCycle.class})
+        FinalPayment.class, BitterTriumph.class, EatenAlive.class, LightningAxe.class, BogslithersEmbrace.class, FeedTheCycle.class,
+        ThaliaGuardianOfThraben.class})
 class HazoretsUndyingFuryTest extends BaseCardTest {
 
     @Nested
     @CardUsed({HazoretsUndyingFury.class, AvatarOfMight.class, BorrowedGrace.class, CollectiveBrutality.class,
             CollectiveEffort.class, Forest.class, GloriousAnthem.class, GrizzlyBears.class, HollowOne.class, Shock.class,
             InvasionOfZendikar.class, BoneShards.class, MinionMissile.class, SoulsOfTheLost.class,
-        FinalPayment.class, BitterTriumph.class, EatenAlive.class, LightningAxe.class, BogslithersEmbrace.class, FeedTheCycle.class})
+        FinalPayment.class, BitterTriumph.class, EatenAlive.class, LightningAxe.class, BogslithersEmbrace.class, FeedTheCycle.class,
+        ThaliaGuardianOfThraben.class})
     @DisplayName("Shuffle, exile the top four, may cast spells with mana value 5 or less")
     class ExileAndCast {
 
@@ -209,6 +212,28 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             gd.playerManaPools.get(player1.getId()).clear();
             harness.addMana(player1, ManaColor.WHITE, 1);
             harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            harness.handleMultipleCardsChosen(player1, List.of(grace.getId()));
+            harness.handleListChoice(player1, "Creatures you control get +2/+0 until end of turn");
+            harness.handleListChoice(player1, "Creatures you control get +0/+2 until end of turn");
+
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+            harness.passBothPriorities();
+            assertThat(gqs.getEffectivePower(gd, bears)).isEqualTo(4);
+            assertThat(gqs.getEffectiveToughness(gd, bears)).isEqualTo(4);
+        }
+
+        @Test
+        @DisplayName("A free spell's cost increase is paid once, not again with its escalate mana")
+        void paysCostIncreaseOnceWithEscalateManaOfAFreeSpell() {
+            BorrowedGrace grace = new BorrowedGrace();
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+            cast(List.of(grace));
+            gd.playerManaPools.get(player1.getId()).clear();
+            harness.addMana(player1, ManaColor.WHITE, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
 
             harness.handleMultipleCardsChosen(player1, List.of(grace.getId()));
             harness.handleListChoice(player1, "Creatures you control get +2/+0 until end of turn");

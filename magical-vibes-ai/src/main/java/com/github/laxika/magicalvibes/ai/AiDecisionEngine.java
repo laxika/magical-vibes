@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
+import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -2629,22 +2630,46 @@ public abstract class AiDecisionEngine {
     /**
      * Returns whether an alternate hand cost should replace the printed mana cost for this cast.
      * The current request format carries the selected hand card in its discard index field. The
-     * chosen targets' {@code targetingTax} applies to the alternative cost as well (CR 118.9d).
+     * alternative cost still pays the spell's cost increases and the chosen targets'
+     * {@code targetingTax} (CR 118.9d), from the pool and the mana the AI's untapped sources make.
      */
     protected boolean shouldUseAlternateHandCast(GameData gameData, Card card, Integer xValue,
                                                  int targetingTax) {
         AlternateHandCast alternate = card.getCastingOption(AlternateHandCast.class).orElse(null);
         if (alternate == null
                 || !isAlternateHandCastSupportedByAi(alternate)
-                || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, aiPlayer.getId(), card)
-                || !castingCostService.canPayHandAlternativeCost(gameData, aiPlayer.getId(), card,
-                        HandAlternativeCost.printed(alternate), targetingTax)) {
+                || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, aiPlayer.getId(), card)) {
             return false;
         }
         ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
-        return !canPayPrintedManaCost(gameData, card, virtualPool, xValue, targetingTax);
+        return castingCostService.canPayHandAlternativeCost(gameData, aiPlayer.getId(), card,
+                HandAlternativeCost.printed(alternate), targetingTax, virtualPool)
+                && !canPayPrintedManaCost(gameData, card, virtualPool, xValue, targetingTax);
     }
 
+    /**
+     * Taps mana sources for the generic mana the card's alternate hand cost, which has no mana
+     * component, still pays: the spell's cost increases and the chosen targets'
+     * {@code targetingTax} (CR 118.9d). Returns whether a mana ability opened a decision window.
+     */
+    private boolean tapManaForAlternateHandCast(GameData gameData, Card card, int targetingTax,
+                                                Set<UUID> excludedPermanentIds) {
+        AlternateHandCast alternate = card.getCastingOption(AlternateHandCast.class).orElseThrow();
+        int increase = castingCostService.handAlternativeCostWithoutManaIncrease(
+                gameData, aiPlayer.getId(), card, alternate, 0, targetingTax);
+        if (increase <= 0) {
+            return false;
+        }
+        int stackSizeBeforePayment = gameData.stack.size();
+        manaManager.tapLandsForCostExcluding(gameData, aiPlayer.getId(), new ManaCost("{0}"), increase,
+                manaTapAction(), false, excludedPermanentIds);
+        return paymentOpenedDecisionWindow(gameData, stackSizeBeforePayment);
+    }
+
+    /**
+     * The alternate hand costs the AI encodes: one that exiles a single card from hand or reveals
+     * one, with no mana component and no permanent to sacrifice, tap, return or take counters from.
+     */
     private boolean isAlternateHandCastSupportedByAi(AlternateHandCast alternate) {
         ExileCardsFromHandCastingCost exileCost = alternate.getCost(ExileCardsFromHandCastingCost.class).orElse(null);
         RevealCardsFromHandCastingCost revealCost = alternate.getCost(RevealCardsFromHandCastingCost.class).orElse(null);
@@ -2654,7 +2679,8 @@ public abstract class AiDecisionEngine {
         if (exileCost != null && (exileCost.count() != 1 || exileCost.manaValueEqualsX())) {
             return false;
         }
-        return alternate.getCost(SacrificePermanentsCost.class).isEmpty()
+        return alternate.getCost(ManaCastingCost.class).isEmpty()
+                && alternate.getCost(SacrificePermanentsCost.class).isEmpty()
                 && alternate.getCost(TapUntappedPermanentsCost.class).isEmpty()
                 && alternate.getCost(ReturnPermanentsCost.class).isEmpty()
                 && alternate.getCost(RemoveCountersFromControlledCreaturesCastingCost.class).isEmpty();
@@ -4432,7 +4458,7 @@ public abstract class AiDecisionEngine {
     protected boolean tapManaForSpell(GameData gameData, Card card, Integer xValue,
                                       int targetingTax, int delveReduction) {
         if (shouldUseAlternateHandCast(gameData, card, xValue, targetingTax)) {
-            return false;
+            return tapManaForAlternateHandCast(gameData, card, targetingTax, Set.of());
         }
         String manaCost = manaCostForSpell(gameData, card, xValue);
         if (manaCost == null) return false;
@@ -4538,7 +4564,7 @@ public abstract class AiDecisionEngine {
                                       int targetingTax, int delveReduction, int costReduction,
                                       Set<UUID> excludedPermanentIds) {
         if (shouldUseAlternateHandCast(gameData, card, xValue, targetingTax)) {
-            return false;
+            return tapManaForAlternateHandCast(gameData, card, targetingTax, excludedPermanentIds);
         }
         String manaCost = manaCostForSpell(gameData, card, xValue);
         if (manaCost == null) return false;
