@@ -36,30 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 88. Inspirit, Flagship Vessel misses its station thresholds and targets too narrowly
-
-**Status:** open · **Found:** 2026-12-02, refactors entry 16 P6 (choose-one-for-a-target fold)
-
-**Failing tests:**
-- None yet. `InspiritFlagshipVesselTest` asserts the too-narrow target and fires the trigger at 0 charge counters.
-
-**What the rules require.** Oracle (EOC 2): "1+ | At the beginning of combat on your turn, put your choice of a
-+1/+1 counter or two charge counters on up to one other target artifact. 8+ | Flying". The card instead lets you
-target only artifacts you control, fires the combat trigger with no charge counters, and never becomes an 8+
-artifact creature with flying.
-
-**Why it's large.** It isn't; it is one card, but its test has to be rewritten against the Oracle text.
-
-**Prompt to start it:**
-
-```
-Review EOC 2 Inspirit, Flagship Vessel (/review-card EOC 2): give its combat trigger the 1+ station threshold, let
-it target any other artifact ("up to one other target artifact", not only yours), add the 8+ flying artifact-creature
-threshold the way the other Spacecraft do, and rewrite InspiritFlagshipVesselTest against the Oracle text.
-```
-
----
-
 ## 89. Mastermind's Acquisition lets you choose nothing from outside the game
 
 **Status:** open · **Found:** 2026-12-02, refactors entry 16 C5 (next-draw replacement fold)

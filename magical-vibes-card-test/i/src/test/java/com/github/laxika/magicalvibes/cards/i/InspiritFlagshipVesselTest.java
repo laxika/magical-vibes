@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.i;
 
-import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -22,7 +23,8 @@ class InspiritFlagshipVesselTest extends BaseCardTest {
     @DisplayName("Station adds charge counters equal to the tapped creature's power")
     void stationAddsChargeCounters() {
         Permanent vessel = harness.addToBattlefieldAndReturn(player1, new InspiritFlagshipVessel());
-        Permanent creature = addCreatureReady(player1);
+        Permanent creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        creature.setSummoningSick(false);
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -32,49 +34,110 @@ class InspiritFlagshipVesselTest extends BaseCardTest {
         assertThat(vessel.getCounterCount(CounterType.CHARGE)).isEqualTo(2);
     }
 
-    @Test
-    @DisplayName("The beginning-of-combat modal puts a +1/+1 counter on another artifact")
-    void putsPlusOneCounterOnTargetArtifact() {
-        addVesselAndArtifact();
-        Permanent artifact = gd.playerBattlefields.get(player1.getId()).get(1);
+    @Nested
+    @DisplayName("1+ beginning-of-combat counters")
+    class CombatTrigger {
 
-        advanceToBeginningOfCombat(player1);
-        harness.handlePermanentChosen(player1, artifact.getId());
-        harness.passBothPriorities();
-        harness.handleListChoice(player1, "Put a +1/+1 counter on it");
+        @Test
+        @DisplayName("Puts a +1/+1 counter on another artifact you control")
+        void putsPlusOneCounterOnOwnArtifact() {
+            addVessel(1);
+            Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
 
-        assertThat(artifact.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-        assertThat(artifact.getCounterCount(CounterType.CHARGE)).isZero();
+            advanceToBeginningOfCombat(player1);
+            harness.handlePermanentChosen(player1, artifact.getId());
+            harness.passBothPriorities();
+            harness.handleListChoice(player1, "Put a +1/+1 counter on it");
+
+            assertThat(artifact.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+            assertThat(artifact.getCounterCount(CounterType.CHARGE)).isZero();
+        }
+
+        @Test
+        @DisplayName("Can put two charge counters on an artifact an opponent controls")
+        void putsChargeCountersOnOpposingArtifact() {
+            addVessel(1);
+            Permanent opposingArtifact = harness.addToBattlefieldAndReturn(player2, new Millstone());
+
+            advanceToBeginningOfCombat(player1);
+            harness.handlePermanentChosen(player1, opposingArtifact.getId());
+            harness.passBothPriorities();
+            harness.handleListChoice(player1, "Put two charge counters on it");
+
+            assertThat(opposingArtifact.getCounterCount(CounterType.CHARGE)).isEqualTo(2);
+            assertThat(opposingArtifact.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        }
+
+        @Test
+        @DisplayName("Choosing no target asks for no mode and puts no counters")
+        void noTargetAsksForNoMode() {
+            Permanent vessel = addVessel(1);
+            Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
+
+            advanceToBeginningOfCombat(player1);
+            harness.handlePermanentChosen(player1, player1.getId());
+            harness.passBothPriorities();
+
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            assertThat(artifact.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+            assertThat(artifact.getCounterCount(CounterType.CHARGE)).isZero();
+            assertThat(vessel.getCounterCount(CounterType.CHARGE)).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("Cannot target Inspirit itself or a non-artifact")
+        void cannotTargetItselfOrNonArtifact() {
+            Permanent vessel = addVessel(1);
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.addToBattlefieldAndReturn(player1, new Millstone());
+
+            advanceToBeginningOfCombat(player1);
+
+            assertThatThrownBy(() -> harness.handlePermanentChosen(player1, vessel.getId()))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> harness.handlePermanentChosen(player1, bears.getId()))
+                    .isInstanceOf(IllegalStateException.class);
+        }
+
+        @Test
+        @DisplayName("Does not trigger without a charge counter")
+        void doesNotTriggerWithoutChargeCounters() {
+            addVessel(0);
+            Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Millstone());
+
+            advanceToBeginningOfCombat(player1);
+
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            assertThat(gd.stack).isEmpty();
+            assertThat(artifact.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+            assertThat(artifact.getCounterCount(CounterType.CHARGE)).isZero();
+        }
+
+        @Test
+        @DisplayName("Does not trigger on an opponent's turn")
+        void doesNotTriggerOnOpponentsTurn() {
+            addVessel(1);
+            harness.addToBattlefieldAndReturn(player1, new Millstone());
+
+            advanceToBeginningOfCombat(player2);
+
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            assertThat(gd.stack).isEmpty();
+        }
     }
 
     @Test
-    @DisplayName("The beginning-of-combat modal can put two charge counters on another artifact")
-    void putsChargeCountersOnTargetArtifact() {
-        addVesselAndArtifact();
-        Permanent artifact = gd.playerBattlefields.get(player1.getId()).get(1);
+    @DisplayName("Becomes an artifact creature with flying only at eight or more charge counters")
+    void eightPlusThresholdMakesFlyingCreature() {
+        Permanent vessel = addVessel(7);
 
-        advanceToBeginningOfCombat(player1);
-        harness.handlePermanentChosen(player1, artifact.getId());
-        harness.passBothPriorities();
-        harness.handleListChoice(player1, "Put two charge counters on it");
+        assertThat(gqs.isCreature(gd, vessel)).isFalse();
+        assertThat(gqs.hasKeyword(gd, vessel, Keyword.FLYING)).isFalse();
 
-        assertThat(artifact.getCounterCount(CounterType.CHARGE)).isEqualTo(2);
-        assertThat(artifact.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-    }
+        vessel.setCounterCount(CounterType.CHARGE, 8);
 
-    @Test
-    @DisplayName("Choosing no target for the beginning-of-combat modal asks for no mode and puts no counters")
-    void noTargetAsksForNoMode() {
-        addVesselAndArtifact();
-        Permanent artifact = gd.playerBattlefields.get(player1.getId()).get(1);
-
-        advanceToBeginningOfCombat(player1);
-        harness.handlePermanentChosen(player1, player1.getId());
-        harness.passBothPriorities();
-
-        assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(artifact.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-        assertThat(artifact.getCounterCount(CounterType.CHARGE)).isZero();
+        assertThat(gqs.isCreature(gd, vessel)).isTrue();
+        assertThat(gqs.hasKeyword(gd, vessel, Keyword.FLYING)).isTrue();
     }
 
     @Test
@@ -92,29 +155,10 @@ class InspiritFlagshipVesselTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, opposingArtifact, Keyword.INDESTRUCTIBLE)).isFalse();
     }
 
-    @Test
-    @DisplayName("The beginning-of-combat target must be another artifact you control")
-    void targetMustBeAnotherControlledArtifact() {
+    private Permanent addVessel(int chargeCounters) {
         Permanent vessel = harness.addToBattlefieldAndReturn(player1, new InspiritFlagshipVessel());
-        Permanent opposingArtifact = harness.addToBattlefieldAndReturn(player2, new Millstone());
-
-        advanceToBeginningOfCombat(player1);
-
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, vessel.getId()))
-                .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, opposingArtifact.getId()))
-                .isInstanceOf(IllegalStateException.class);
-    }
-
-    private Permanent addCreatureReady(Player player) {
-        Permanent creature = harness.addToBattlefieldAndReturn(player, new GrizzlyBears());
-        creature.setSummoningSick(false);
-        return creature;
-    }
-
-    private void addVesselAndArtifact() {
-        harness.addToBattlefieldAndReturn(player1, new InspiritFlagshipVessel());
-        harness.addToBattlefieldAndReturn(player1, new Millstone());
+        vessel.setCounterCount(CounterType.CHARGE, chargeCounters);
+        return vessel;
     }
 
     private void advanceToBeginningOfCombat(Player activePlayer) {
