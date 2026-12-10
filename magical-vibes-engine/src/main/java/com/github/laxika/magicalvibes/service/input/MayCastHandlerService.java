@@ -57,6 +57,7 @@ import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalServic
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
@@ -95,6 +96,8 @@ public class MayCastHandlerService {
     private com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService graveyardTargetingService;
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.battlefield.DepartureService departureService;
+    @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
+    private FreeCastCostAnnouncementSupport freeCastCostAnnouncementSupport;
 
     /**
      * CR 601.2h and CR 616.1: before an accepted "you may cast it" pays any cost, asks the death replacement
@@ -469,6 +472,7 @@ public class MayCastHandlerService {
         List<Card> deck = gameData.playerDecks.get(libraryOwnerId);
 
         if (!accepted) {
+            FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToPlay.getId());
             switch (notPlayedDestination) {
                 case HAND -> putTopCardIntoHand(gameData, libraryOwnerId, deck, cardToPlay, playerName,
                         publiclyRevealed);
@@ -536,6 +540,14 @@ public class MayCastHandlerService {
                         new ArrayList<>(modes.keySet()), "Choose a mode for " + cardToPlay.getName() + "."));
                 return;
             }
+            // Its kicker and the way it pays an "[A] or [B]" additional cost are announced before its target
+            // (CR 601.2b), while it stays on top; each answer plays it again. Its target choice asks for one target.
+            if (!targetedWithoutLegalTarget(gameData, player, cardToPlay)
+                    && freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), cardToPlay,
+                    cardToPlay.getId(), Zone.LIBRARY, new PayFreeCastCostIncreaseEffect.LibraryTopCast(ability,
+                            notPlayedDestination, publiclyRevealed), true)) {
+                return;
+            }
             if (!payLibraryTopCostIncreases(gameData, player, cardToPlay, ability, notPlayedDestination,
                     publiclyRevealed)) {
                 return;
@@ -565,15 +577,17 @@ public class MayCastHandlerService {
                     || cardToPlay.hasType(CardType.ARTIFACT)
                     || cardToPlay.hasType(CardType.ENCHANTMENT)
                     || cardToPlay.hasType(CardType.PLANESWALKER);
-            List<CardEffect> spellEffects = isPermanentSpell
-                    ? new ArrayList<CardEffect>(cardToPlay.getCastingCosts())
-                    : new ArrayList<>(cardToPlay.getCastingCostsAndSpellEffects());
+            List<CardEffect> spellEffects = freeCastCostAnnouncementSupport.announcedEffects(gameData,
+                    player.getId(), cardToPlay, cardToPlay.getId(), isPermanentSpell
+                            ? new ArrayList<CardEffect>(cardToPlay.getCastingCosts())
+                            : cardToPlay.getCastingCostsAndSpellEffects());
 
             if (EffectResolution.needsTarget(cardToPlay) || EffectResolution.needsSpellTarget(cardToPlay)) {
                 // Targeted spell — need to choose target before putting on stack
                 List<UUID> validTargets = buildValidSpellTargets(gameData, cardToPlay, spellEffects, player.getId());
 
                 if (validTargets.isEmpty()) {
+                    FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToPlay.getId());
                     switch (notPlayedDestination) {
                         case HAND -> {
                             gameData.addCardToHand(libraryOwnerId, cardToPlay);
@@ -662,11 +676,22 @@ public class MayCastHandlerService {
             return true;
         }
         if (payment == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
+            FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, card.getId());
             gameLogService.append(gameData, GameLog.cardThen(card, COST_INCREASE_NOT_PAYABLE));
             handlePlayFromLibraryOrExileChoice(gameData, player, false, ability, notPlayedDestination,
                     publiclyRevealed);
         }
         return false;
+    }
+
+    /**
+     * Goes on with the library-top play {@link #handlePlayFromLibraryOrExileChoice} paused to announce its kicker or
+     * the way it pays an "[A] or [B]" additional cost (CR 601.2b).
+     */
+    public void resumeLibraryTopCastAfterAnnouncement(GameData gameData, Player player,
+                                                      PayFreeCastCostIncreaseEffect.LibraryTopCast cast) {
+        handlePlayFromLibraryOrExileChoice(gameData, player, true, cast.ability(), cast.notPlayedDestination(),
+                cast.publiclyRevealed());
     }
 
     /**
@@ -766,7 +791,20 @@ public class MayCastHandlerService {
                 : new ArrayList<>(card.getCastingCostsAndSpellEffects());
 
         boolean targeted = EffectResolution.needsTarget(card) || EffectResolution.needsSpellTarget(card);
-        if (!targeted || !buildValidSpellTargets(gameData, card, spellEffects, player.getId()).isEmpty()) {
+        boolean castable = !targeted || !buildValidSpellTargets(gameData, card, spellEffects, player.getId()).isEmpty();
+        // Its kicker and the way it pays an "[A] or [B]" additional cost are announced before its target (CR 601.2b);
+        // each answer casts it again. Only a cast that pays its costs (no cards to put on the bottom) announces them,
+        // and its target choice asks for one target.
+        if (castable && cardsToBottom == null) {
+            if (freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), card, card.getId(),
+                    Zone.LIBRARY, new PayFreeCastCostIncreaseEffect.RevealedCast(ownerId, null, deferCompletion),
+                    true)) {
+                return;
+            }
+            spellEffects = freeCastCostAnnouncementSupport.announcedEffects(gameData, player.getId(), card,
+                    card.getId(), spellEffects);
+        }
+        if (castable) {
             // Its total cost is its cost increases (CR 601.2f), paid once nothing else can stop the cast, from the
             // pool or after a question during which mana abilities may be activated (CR 601.2g); a targeted spell's
             // are paid after its targets are chosen (CR 601.2c), which the target choice asks for.
@@ -816,6 +854,9 @@ public class MayCastHandlerService {
             if (!ownerId.equals(player.getId())) {
                 revealedEntry.setOwnerIdOverride(ownerId);
             }
+            if (cardsToBottom == null && exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, revealedEntry)) {
+                return;
+            }
             gameData.stack.add(revealedEntry);
 
             gameData.recordSpellCast(player.getId(), card);
@@ -851,8 +892,18 @@ public class MayCastHandlerService {
         abandonRevealedCast(gameData, card, cast.ownerId(), cast.cardsToBottom(), false);
     }
 
+    /**
+     * Goes on with the revealed cast {@link #castRevealedCardWithoutPaying} paused to announce its kicker or the way
+     * it pays an "[A] or [B]" additional cost (CR 601.2b); the paused caller has ended its input.
+     */
+    public void resumeRevealedCastAfterAnnouncement(GameData gameData, Player player, Card card,
+                                                    PayFreeCastCostIncreaseEffect.RevealedCast cast) {
+        castRevealedCardWithoutPaying(gameData, player, card, cast.ownerId(), cast.cardsToBottom(), false);
+    }
+
     private void abandonRevealedCast(GameData gameData, Card card, UUID ownerId, List<Card> cardsToBottom,
                                      boolean deferCompletion) {
+        FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, card.getId());
         if (cardsToBottom == null) {
             graveyardService.addCardToGraveyard(gameData, ownerId, card, Zone.LIBRARY);
             gameLogService.append(gameData, GameLog.cardThen(card,
@@ -1058,6 +1109,7 @@ public class MayCastHandlerService {
         String playerName = player.getUsername();
 
         if (!accepted) {
+            FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToCast.getId());
             gameLogService.append(gameData, GameLog.textCardText(
                     playerName + " declines to cast ", cardToCast, " from the graveyard."));
             finishGraveyardCast(gameData);
@@ -1202,15 +1254,28 @@ public class MayCastHandlerService {
         boolean needsTarget = modal != null
                 ? EffectResolution.needsTarget(spellEffects, List.of(), false, false)
                 : EffectResolution.needsTarget(spellCard);
-        if (needsTarget || EffectResolution.needsSpellTarget(spellEffects)) {
-            List<UUID> validTargets = buildValidSpellTargets(gameData, spellCard, spellEffects, player.getId(),
-                    modal != null ? chosenMode : xValue, false);
-            if (validTargets.isEmpty()) {
-                gameLogService.append(gameData, GameLog.cardThen(cardToCast, " has no valid targets."));
-                finishGraveyardCast(gameData);
+        boolean targetedCast = needsTarget || EffectResolution.needsSpellTarget(spellEffects);
+        List<UUID> validTargets = targetedCast ? buildValidSpellTargets(gameData, spellCard, spellEffects,
+                player.getId(), modal != null ? chosenMode : xValue, false) : List.of();
+        if (targetedCast && validTargets.isEmpty()) {
+            FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToCast.getId());
+            gameLogService.append(gameData, GameLog.cardThen(cardToCast, " has no valid targets."));
+            finishGraveyardCast(gameData);
+            return;
+        }
+        // A free cast announces its kicker and the way it pays an "[A] or [B]" additional cost before its target
+        // (CR 601.2b), each answer casting it again; a modal one's are its mode's. Its target choice asks for one
+        // target.
+        if (castEffect.withoutPayingManaCost() && modal == null) {
+            if (freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), spellCard,
+                    cardToCast.getId(), Zone.GRAVEYARD, new PayFreeCastCostIncreaseEffect.GraveyardCardCast(ability,
+                            castEffect, chosenX, chosenMode), true)) {
                 return;
             }
-
+            spellEffects = freeCastCostAnnouncementSupport.announcedEffects(gameData, player.getId(), spellCard,
+                    cardToCast.getId(), spellEffects);
+        }
+        if (targetedCast) {
             // Without paying its mana cost, the total cost is still its cost increases (CR 601.2f).
             if (castEffect.withoutPayingManaCost() && tieredManaCost.isEmpty()
                     && !payGraveyardCostIncrease(gameData, player, spellCard, cardToCast.getId(),
@@ -1416,6 +1481,15 @@ public class MayCastHandlerService {
         }
     }
 
+    /**
+     * Goes on with a graveyard cast paused to announce its kicker or the way it pays an "[A] or [B]" additional cost
+     * (CR 601.2b).
+     */
+    public void resumeGraveyardCastAfterAnnouncement(GameData gameData, Player player,
+                                                     PayFreeCastCostIncreaseEffect.PausedCast paused) {
+        resumeGraveyardCastAfterCostIncreaseDecision(gameData, player, paused, true);
+    }
+
     public void handleCastFromSpecificGraveyardChoice(GameData gameData, Player player, boolean accepted,
                                                       PendingMayAbility ability, UUID graveyardOwnerId) {
         handlePlayFromGraveyardChoice(gameData, player, accepted, ability, null,
@@ -1431,7 +1505,7 @@ public class MayCastHandlerService {
         String playerName = player.getUsername();
 
         if (!accepted) {
-            
+            FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToPlay.getId());
             gameLogService.append(gameData, GameLog.textCardText(playerName + " declines to play " , cardToPlay, "."));
             log.info("Game {} - {} declines to play {} from graveyard", gameData.id, playerName, cardToPlay.getName());
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -1503,6 +1577,14 @@ public class MayCastHandlerService {
         // (CR 601.2f, 601.2g); a targeted spell with no legal target pays nothing, and one with a legal target pays
         // after its target is chosen (CR 601.2c).
         boolean targeted = EffectResolution.needsTarget(cardToPlay) || EffectResolution.needsSpellTarget(cardToPlay);
+        // Its kicker and the way it pays an "[A] or [B]" additional cost are announced before its target (CR 601.2b);
+        // each answer plays it again. Its target choice asks for one target.
+        if (!cardToPlay.hasType(CardType.LAND) && !targetedWithoutLegalTarget(gameData, player, cardToPlay)
+                && freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), cardToPlay,
+                cardToPlay.getId(), Zone.GRAVEYARD, new PayFreeCastCostIncreaseEffect.GraveyardPlay(ability, filter,
+                        expectedGraveyardOwnerId, exileInsteadOfGraveyard, allowLand), true)) {
+            return;
+        }
         if (!cardToPlay.hasType(CardType.LAND) && !targetedWithoutLegalTarget(gameData, player, cardToPlay)
                 && !payGraveyardCostIncrease(gameData, player, cardToPlay, targeted ? cardToPlay.getId() : null,
                 new PayFreeCastCostIncreaseEffect.GraveyardPlay(ability, filter, expectedGraveyardOwnerId,
@@ -1555,14 +1637,16 @@ public class MayCastHandlerService {
                 || cardToPlay.hasType(CardType.ENCHANTMENT)
                 || cardToPlay.hasType(CardType.PLANESWALKER)
                 || cardToPlay.hasType(CardType.BATTLE);
-        List<CardEffect> spellEffects = isPermanentSpell
-                ? new ArrayList<>(cardToPlay.getCastingCosts())
-                : new ArrayList<>(cardToPlay.getCastingCostsAndSpellEffects());
+        List<CardEffect> spellEffects = freeCastCostAnnouncementSupport.announcedEffects(gameData, player.getId(),
+                cardToPlay, cardToPlay.getId(), isPermanentSpell
+                        ? new ArrayList<CardEffect>(cardToPlay.getCastingCosts())
+                        : cardToPlay.getCastingCostsAndSpellEffects());
 
         if (EffectResolution.needsTarget(cardToPlay) || EffectResolution.needsSpellTarget(cardToPlay)) {
             List<UUID> validTargets = buildValidSpellTargets(gameData, cardToPlay, spellEffects, player.getId());
 
             if (validTargets.isEmpty()) {
+                FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToPlay.getId());
                 // No valid targets — card goes back to owner's graveyard.
                 graveyardService.addCardToGraveyard(gameData, graveyardOwnerId, cardToPlay);
                 gameLogService.append(gameData, GameLog.cardThen(cardToPlay, " has no valid targets."));

@@ -2099,6 +2099,32 @@ public class GameService {
         }
     }
 
+    /**
+     * As {@link #playCardFromExile(GameData, Player, UUID, Integer, UUID, List, List, List, boolean, CastCostChoices)},
+     * with every chosen target of a multi-target spell (CR 601.2c).
+     */
+    public void playCardFromExile(GameData gameData, Player player, UUID exileCardId, Integer xValue,
+                                  UUID targetId, List<UUID> targetIds, List<UUID> exileCounterCostPermanentIds,
+                                  List<UUID> convokeCreatureIds, List<UUID> waterbendPermanentIds,
+                                  boolean waterbendPaid, CastCostChoices costChoices) {
+        Player actionPlayer = player;
+        if (runAsActionIfNeeded(gameData,
+                () -> playCardFromExile(gameData, actionPlayer, exileCardId, xValue, targetId, targetIds,
+                        exileCounterCostPermanentIds, convokeCreatureIds, waterbendPermanentIds,
+                        waterbendPaid, costChoices))) return;
+        synchronized (gameData) {
+            requireNotControlledByAnotherPlayer(gameData, player);
+            player = resolveActingPlayer(gameData, player);
+            requirePriority(gameData, player);
+            spellCastingService.playCardFromExile(gameData, player, exileCardId, xValue, targetId,
+                    targetIds != null ? targetIds : List.of(),
+                    exileCounterCostPermanentIds != null ? exileCounterCostPermanentIds : List.of(),
+                    convokeCreatureIds != null ? convokeCreatureIds : List.of(),
+                    waterbendPermanentIds != null ? waterbendPermanentIds : List.of(), waterbendPaid,
+                    costChoices != null ? costChoices : CastCostChoices.NONE);
+        }
+    }
+
     public void playCardFromExileWithTargets(GameData gameData, Player player, UUID exileCardId, Integer xValue,
                                              UUID targetId, List<UUID> targetIds,
                                              List<UUID> exileCounterCostPermanentIds,

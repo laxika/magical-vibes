@@ -286,6 +286,38 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
+    @DisplayName("A kicked cast from library top routes with the kicker announced in its cost choices")
+    void kickedFromLibraryTopRoutesWithTheKicker() {
+        UUID targetId = UUID.randomUUID();
+        PlayCardRequest request = new PlayCardRequest(0, null, targetId, null, null, null, null,
+                null, null, null, null, null, null, true, true, null, null, null, null, null);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCardFromLibraryTop(eq(gameData), eq(player), isNull(), eq(targetId),
+                eq(List.of()), eq(List.of()), eq(false), eq(false), isNull(),
+                eq(new CastCostChoices(null, List.of(), List.of(), null, false, true)));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A kicked cast from exile with several targets routes with the targets and the kicker")
+    void kickedFromExileWithTargetsRoutesWithTargetsAndKicker() {
+        UUID exileCardId = UUID.randomUUID();
+        UUID landId = UUID.randomUUID();
+        List<UUID> targetIds = List.of(UUID.randomUUID(), UUID.randomUUID());
+        PlayCardRequest request = new PlayCardRequest(0, null, null, null, targetIds, null, null,
+                landId, null, exileCardId, null, null, null, true, null, null, null, null, null, null);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCardFromExile(eq(gameData), eq(player), eq(exileCardId), isNull(), isNull(),
+                eq(targetIds), eq(List.of()), eq(List.of()), eq(List.of()), eq(false),
+                eq(new CastCostChoices(landId, List.of(), List.of(), null, false, true)));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
     @DisplayName("Cast from exile routes to playCardFromExile")
     void fromExileRoutes() {
         UUID exileCardId = UUID.randomUUID();

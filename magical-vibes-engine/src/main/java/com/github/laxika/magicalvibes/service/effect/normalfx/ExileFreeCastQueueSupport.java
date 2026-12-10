@@ -1724,8 +1724,7 @@ public class ExileFreeCastQueueSupport {
 
     /** Forgets what a queued card that isn't cast announced, its kicker answer included. */
     private static void forgetUncastAnnouncement(GameData gameData, UUID cardId) {
-        forgetAnnouncement(gameData, cardId);
-        gameData.freeCastKickerDecidedIds.remove(cardId);
+        FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardId);
     }
 
     private void finishFreeCastProcess(GameData gameData) {

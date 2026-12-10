@@ -5399,11 +5399,11 @@ public class LibraryChoiceHandlerService
         boolean asAdventure = isAdventurer(chosenCard) && faces.equals(Set.of(SpellFace.ADVENTURE));
         Card face = asAdventure ? adventureFace(chosenCard) : chosenCard;
         // Its kicker and the way it pays an "[A] or [B]" additional cost are announced first (CR 601.2b); a modal
-        // spell's are its modes'.
+        // spell's are its modes'. Its target choice asks for one target, so a kicker adding targets isn't offered.
         if (origin instanceof PayFreeCastCostIncreaseEffect.LibraryCast library
                 && legalModalOptions(gameData, face, player.getId(), spellManaValueLimit, faces, sourceZone) == null
                 && freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), face,
-                chosenCard.getId(), sourceZone, library)) {
+                chosenCard.getId(), sourceZone, library, true)) {
             return;
         }
         // Its total cost is its cost increases (CR 601.2f), paid once nothing else can stop the cast, from the pool or

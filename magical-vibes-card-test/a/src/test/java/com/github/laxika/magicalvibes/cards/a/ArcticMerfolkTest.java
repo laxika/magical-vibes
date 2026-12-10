@@ -1,12 +1,19 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.f.ForsakenCity;
+import com.github.laxika.magicalvibes.cards.w.WildEvocation;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -129,5 +136,53 @@ class ArcticMerfolkTest extends BaseCardTest {
         assertThat(findPermanent(player1, "Arctic Merfolk")
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Nested
+    @DisplayName("Kicked outside the hand")
+    @CardUsed({ArcticMerfolk.class, AncientSpider.class, WildEvocation.class})
+    class KickedOutsideTheHand {
+
+        @Test
+        @DisplayName("A \"cast it if able\" cast from the hand offers its kicker and returns the chosen creature")
+        void handCastIfAbleOffersTheKicker() {
+            Permanent spider = harness.addToBattlefieldAndReturn(player1, new AncientSpider());
+            harness.addToBattlefield(player1, new WildEvocation());
+            harness.setHand(player1, List.of(new ArcticMerfolk()));
+            advanceToUpkeep(player1);
+            harness.passBothPriorities();
+
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+            harness.handleMayAbilityChosen(player1, true);
+            harness.handlePermanentChosen(player1, spider.getId());
+            harness.passBothPriorities();
+
+            harness.assertInHand(player1, "Ancient Spider");
+            assertThat(findPermanent(player1, "Arctic Merfolk").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                    .isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("Cast from exile with a play permission, it is kicked by returning a creature")
+        void castFromExileIsKickedByReturningACreature() {
+            Permanent spider = harness.addToBattlefieldAndReturn(player1, new AncientSpider());
+            ArcticMerfolk merfolk = new ArcticMerfolk();
+            harness.setExile(player1, List.of(merfolk));
+            gd.grantExilePlayPermission(merfolk.getId(), player1.getId(), Duration.PERMANENT);
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+            harness.addMana(player1, ManaColor.BLUE, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, null,
+                    null, null, null, null, spider.getId(), null, merfolk.getId(), null, null, null,
+                    true, null, null, null, null, null, null));
+            harness.passBothPriorities();
+
+            harness.assertInHand(player1, "Ancient Spider");
+            assertThat(findPermanent(player1, "Arctic Merfolk").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                    .isEqualTo(1);
+        }
     }
 }

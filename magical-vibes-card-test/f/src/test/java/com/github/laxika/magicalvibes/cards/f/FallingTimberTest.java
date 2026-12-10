@@ -9,7 +9,10 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -204,6 +207,54 @@ class FallingTimberTest extends BaseCardTest {
             harness.assertInGraveyard(player1, "Meteor Crater");
             assertThat(gd.stack.getLast().getCard()).isInstanceOf(FallingTimber.class);
             assertThat(gd.stack.getLast().isKicked()).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("Kicked from exile")
+    @CardUsed({FallingTimber.class, AlphaKavu.class, MeteorCrater.class})
+    class KickedFromExile {
+
+        @Test
+        @DisplayName("Cast with a play permission, it is kicked by sacrificing a land and takes two targets")
+        void castFromExileIsKickedBySacrificingALand() {
+            Permanent land = harness.addToBattlefieldAndReturn(player1, new MeteorCrater());
+            Permanent firstTarget = addCreatureReady(player2, new AlphaKavu());
+            Permanent secondTarget = addCreatureReady(player2, new AlphaKavu());
+            FallingTimber fallingTimber = new FallingTimber();
+            harness.setExile(player1, List.of(fallingTimber));
+            gd.grantExilePlayPermission(fallingTimber.getId(), player1.getId(), Duration.PERMANENT);
+            addBaseMana();
+
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, null, null,
+                    List.of(firstTarget.getId(), secondTarget.getId()), null, null, land.getId(), null,
+                    fallingTimber.getId(), null, null, null, true, null, null, null, null, null, null));
+            harness.passBothPriorities();
+            declareAttackers(player2, List.of(0, 1));
+            resolveCombat(player2);
+
+            assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
+            harness.assertInGraveyard(player1, "Meteor Crater");
+        }
+
+        @Test
+        @DisplayName("Cast with a play permission and kicked, it can't be cast with only one target")
+        void kickedCastFromExileNeedsTwoTargets() {
+            Permanent land = harness.addToBattlefieldAndReturn(player1, new MeteorCrater());
+            Permanent target = addCreatureReady(player2, new AlphaKavu());
+            addCreatureReady(player2, new AlphaKavu());
+            FallingTimber fallingTimber = new FallingTimber();
+            harness.setExile(player1, List.of(fallingTimber));
+            gd.grantExilePlayPermission(fallingTimber.getId(), player1.getId(), Duration.PERMANENT);
+            addBaseMana();
+
+            assertThatThrownBy(() -> new PlayCardRequestDispatchService(gs).dispatch(gd, player1,
+                    new PlayCardRequest(0, null, target.getId(), null, null, null, null, land.getId(), null,
+                            fallingTimber.getId(), null, null, null, true, null, null, null, null, null, null)))
+                    .isInstanceOf(IllegalStateException.class);
+
+            harness.assertOnBattlefield(player1, "Meteor Crater");
+            assertThat(gd.findExiledCard(fallingTimber.getId())).isNotNull();
         }
     }
 }

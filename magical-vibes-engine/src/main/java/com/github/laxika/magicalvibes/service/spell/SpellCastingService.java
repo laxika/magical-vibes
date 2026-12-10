@@ -194,6 +194,7 @@ import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristicsService;
 import com.github.laxika.magicalvibes.service.effect.WaterbendPaymentService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PerpetuallyBecomeCreatureEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
@@ -11973,9 +11974,21 @@ public class SpellCastingService {
                                   UUID targetId, List<UUID> exileCounterCostPermanentIds,
                                   List<UUID> convokeCreatureIds, List<UUID> waterbendPermanentIds,
                                   boolean waterbendPaid, CastCostChoices costChoices) {
+        playCardFromExile(gameData, player, exileCardId, xValue, targetId, List.of(), exileCounterCostPermanentIds,
+                convokeCreatureIds, waterbendPermanentIds, waterbendPaid, costChoices);
+    }
+
+    /**
+     * As {@link #playCardFromExile(GameData, Player, UUID, Integer, UUID, List, List, List, boolean, CastCostChoices)},
+     * with every chosen target of a multi-target spell (CR 601.2c).
+     */
+    public void playCardFromExile(GameData gameData, Player player, UUID exileCardId, Integer xValue,
+                                  UUID targetId, List<UUID> targetIds, List<UUID> exileCounterCostPermanentIds,
+                                  List<UUID> convokeCreatureIds, List<UUID> waterbendPermanentIds,
+                                  boolean waterbendPaid, CastCostChoices costChoices) {
         playCardFromExileInternal(gameData, player, exileCardId, xValue, targetId,
                 exileCounterCostPermanentIds, convokeCreatureIds, waterbendPermanentIds, waterbendPaid,
-                List.of(), false, true, false, false, false, null, false, List.of(), costChoices);
+                targetIds, false, true, false, false, false, null, false, List.of(), costChoices);
     }
 
     /** Casts a card from exile with every chosen target of a multi-target spell (CR 601.2c). */
@@ -12314,6 +12327,20 @@ public class SpellCastingService {
         if (exilePaysOtherAlternative) {
             additionalSpellCostService.validateAll(gameData, player, card, additionalCosts, exileCostSelection);
         }
+        KickerEffect announcedKicker = validateAnnouncedKicker(gameData, player, card, costChoices, true);
+        if (announcedKicker != null && FreeCastCostAnnouncementSupport.kickerChangesTargetGroups(card)) {
+            // The kicked spell's targets are held to its kicked target groups (CR 601.2c), before anything is paid
+            // (CR 601.2h).
+            if (targetIds.isEmpty() && targetId != null) {
+                targetIds = List.of(targetId);
+            }
+            if (EffectResolution.needsSpellTarget(card.getCastingCostsAndSpellEffects())) {
+                targetLegalityService.validateMultiSpellTargetsOnStack(gameData, card, targetIds, playerId, true);
+            } else {
+                targetLegalityService.validateMultiSpellTargets(gameData, card, targetIds, playerId, effectiveXValue,
+                        true);
+            }
+        }
         boolean supportedAdditionalDiscardCost = additionalCosts.discardCost() != null
                 && !EffectResolution.needsTarget(card)
                 && !EffectResolution.needsSpellTarget(card.getCastingCostsAndSpellEffects())
@@ -12479,6 +12506,26 @@ public class SpellCastingService {
                     : gameData.baseManaCostOf(card) != null ? gameData.baseManaCostOf(card) : "{0}")
                     + exileManaAlternative.manaCost();
         }
+        if (announcedKicker != null && announcedKicker.hasManaCost() && !playWithoutPaying) {
+            if (waterbendCast || castForForetell || manaValueLifeAlternative || useManaValueLifeAlternative
+                    || sourceManaValueLifeAlternative) {
+                throw new IllegalStateException("Paying " + card.getName()
+                        + "'s kicker with this cost is not supported from this zone");
+            }
+            flashforwardManaCost = withAnnouncedKickerMana(flashforwardManaCost != null ? flashforwardManaCost
+                    : gameData.baseManaCostOf(card) != null ? gameData.baseManaCostOf(card) : "{0}", announcedKicker);
+        }
+        if (announcedKicker != null && announcedKicker.hasManaCost() && playWithoutPaying) {
+            // Without its mana cost, the total cost is its cost increases, an "[A] or [B]" mana alternative and the
+            // kicker (CR 601.2f), all checked before the increases are paid (CR 601.2h).
+            ManaCost freeTotal = new ManaCost(withAnnouncedKickerMana(
+                    exileManaAlternative != null ? "{0}" + exileManaAlternative.manaCost() : "{0}", announcedKicker));
+            int costIncrease = Math.max(0, castingCostService.getCastCostModifier(gameData, playerId, card,
+                    effectiveXValue, gameData.exileCastZone(card.getId())));
+            if (!freeTotal.canPayWithAdditionalGenericCost(gameData.playerManaPools.get(playerId), 0, costIncrease)) {
+                throw new IllegalStateException("Not enough mana to pay the kicker cost");
+            }
+        }
 
         if (useManaValueLifeAlternative
                 && (gameData.getLife(playerId) < gameData.manaValueOf(card)
@@ -12541,11 +12588,15 @@ public class SpellCastingService {
                 : !flashforwardCast && castForForetell ? gameData.foretoldCardCosts.get(exileCardId)
                 : flashforwardManaCost != null ? new ManaCost(flashforwardManaCost)
                 : gameData.baseManaCostOf(card) != null ? new ManaCost(gameData.baseManaCostOf(card)) : null;
-        askCastCostSacrificesFirst(gameData, player, resolutionCast, castStart,
-                exilePaysOtherAlternative && exileCostSelection.sacrificePermanentId() != null
-                        && sacrificesItsNamedPermanent(exileChosenAlternative)
-                        ? Set.of(exileCostSelection.sacrificePermanentId()) : Set.of(),
-                (paysExileManaValueLife && gameData.manaValueOf(card) > 0 ? 1 : 0)
+        Set<UUID> exileCastSacrificeIds = new java.util.LinkedHashSet<>(
+                announcedKickerSacrificeIds(announcedKicker, costChoices));
+        if (exilePaysOtherAlternative && exileCostSelection.sacrificePermanentId() != null
+                && sacrificesItsNamedPermanent(exileChosenAlternative)) {
+            exileCastSacrificeIds.add(exileCostSelection.sacrificePermanentId());
+        }
+        askCastCostSacrificesFirst(gameData, player, resolutionCast, castStart, exileCastSacrificeIds,
+                announcedKickerLifePayments(announcedKicker)
+                        + (paysExileManaValueLife && gameData.manaValueOf(card) > 0 ? 1 : 0)
                         + (exileManaCost != null && phyrexianLifePayment(gameData, playerId, exileManaCost, null,
                         effectiveXValue, castingCostService.getCastCostModifier(gameData, playerId, card)) > 0
                         ? 1 : 0));
@@ -12570,6 +12621,9 @@ public class SpellCastingService {
                 payFreeExileCastCostIncrease(gameData, playerId, card, effectiveXValue);
                 if (exileManaAlternative != null) {
                     payAdditionalManaAfterBase(gameData, player, card, exileManaAlternative, null);
+                }
+                if (announcedKicker != null && announcedKicker.hasManaCost()) {
+                    payAdditionalManaAfterBase(gameData, player, card, new PayManaCost(announcedKicker.cost()), null);
                 }
                 // Cast without paying its mana cost — no payment.
             } else if (manaValueLifeAlternative || useManaValueLifeAlternative || sourceManaValueLifeAlternative) {
@@ -12657,6 +12711,7 @@ public class SpellCastingService {
             restoreExileRestrictedMana(pool, exileCardId, exactExileOnly, exileSpellOnly, promotedPool);
         }
 
+        payAnnouncedKickerOtherCosts(gameData, player, card, announcedKicker, costChoices);
         int stackBeforeCounterCost = gameData.stack.size();
         payExileCounterCost(gameData, player, card, additionalCounterCost, exileCounterCostPermanentIds,
                 chosenCounterTypes);
@@ -12717,9 +12772,11 @@ public class SpellCastingService {
         }
 
         if (!targetIds.isEmpty() && EffectResolution.needsSpellTarget(effectsToResolve)) {
-            targetLegalityService.validateMultiSpellTargetsOnStack(gameData, card, targetIds, playerId);
+            targetLegalityService.validateMultiSpellTargetsOnStack(gameData, card, targetIds, playerId,
+                    announcedKicker != null);
         } else if (!targetIds.isEmpty()) {
-            targetLegalityService.validateMultiSpellTargets(gameData, card, targetIds, playerId, effectiveXValue);
+            targetLegalityService.validateMultiSpellTargets(gameData, card, targetIds, playerId, effectiveXValue,
+                    announcedKicker != null);
         } else if (targetId != null && EffectResolution.needsSpellTarget(effectsToResolve)) {
             targetLegalityService.validateSpellTargetOnStack(gameData, targetId, card.getTargetFilter(), playerId);
         } else if (targetId != null && needsExileTargeting && targetIsExiledCard) {
@@ -12809,6 +12866,7 @@ public class SpellCastingService {
         stackEntry.setCastWithFlashforward(flashforwardCast);
         stackEntry.setCopy(copy || preparedSpellCopy);
         stackEntry.setCastCopy(copy || preparedSpellCopy);
+        stackEntry.setKicked(announcedKicker != null);
         stackEntry.setManaSpentToCast(gameData.getSpellCastManaSpent(card.getId()));
         stackEntry.setColorsSpentToCast(gameData.getSpellCastColorsSpent(card.getId()));
         boolean controlledMount = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
@@ -13729,6 +13787,11 @@ public class SpellCastingService {
                 }
             }
         }
+        // A kicked cast's target choice is its one target, so a kicker adding targets is refused (CR 601.2c).
+        KickerEffect announcedKicker = validateAnnouncedKicker(gameData, player, card, costChoices, false);
+        if (announcedKicker != null) {
+            additionalLibraryManaCost = withAnnouncedKickerMana(additionalLibraryManaCost, announcedKicker);
+        }
         castingCostService.validateTopLibraryAdditionalCosts(
                 gameData, playerId, card, topLibraryAdditionalCosts, topLibrarySacrificeIds);
         int additionalCounterCost = !freeTopPlay && !useManaValueLifeAlternative
@@ -13759,7 +13822,9 @@ public class SpellCastingService {
         if (libraryTopForageFoodId != null) {
             topLibrarySacrificedIds.add(libraryTopForageFoodId);
         }
-        int topLibraryLifePayments = (useManaValueLifeAlternative && gameData.manaValueOf(card) > 0 ? 1 : 0)
+        topLibrarySacrificedIds.addAll(announcedKickerSacrificeIds(announcedKicker, costChoices));
+        int topLibraryLifePayments = announcedKickerLifePayments(announcedKicker)
+                + (useManaValueLifeAlternative && gameData.manaValueOf(card) > 0 ? 1 : 0)
                 + (libraryTopLifeCost != null && libraryTopLifeCost.fixedAmount() > 0 ? 1 : 0)
                 + (!freeTopPlay && !useManaValueLifeAlternative && !castFaceDown && gameData.baseManaCostOf(card) != null
                         && phyrexianLifePayment(gameData, playerId, gameData.baseManaCostOf(card) + additionalLibraryManaCost,
@@ -13795,6 +13860,7 @@ public class SpellCastingService {
                 castingPermissionService.markTopLibraryCastPermissionUsed(gameData, playerId, card);
             }
         }
+        payAnnouncedKickerOtherCosts(gameData, player, card, announcedKicker, costChoices);
         payTopLibraryAdditionalCosts(gameData, player, card, topLibraryAdditionalCosts, topLibrarySacrificeIds);
         if (libraryTopLifeCost != null) {
             payLifeCost(gameData, player, card, libraryTopLifeCost);
@@ -13850,6 +13916,7 @@ public class SpellCastingService {
         }
         stackEntry.setPhyrexianManaPaidWithLife(phyrexianManaPaidWithLife);
         stackEntry.setAlternateCost(castFaceDown);
+        stackEntry.setKicked(announcedKicker != null);
         stampCastDuringMainPhase(gameData, stackEntry, playerId);
         gameData.stack.add(stackEntry);
 
@@ -16333,6 +16400,108 @@ public class SpellCastingService {
         additionalSpellCostService.validateMultipleSacrificeCost(gameData, player, card,
                 SacrificePermanentCost.of(kickerEffect.sacrificeCount(), kickerEffect.sacrificePredicate()),
                 sacrificePermanentIds);
+    }
+
+    /**
+     * The kicker a cast from exile or from the top of a library announces through {@code costChoices} (CR 601.2b,
+     * 702.33a), validated before anything is paid (CR 601.2h); null when the cast isn't kicked. Its mana is paid with
+     * the spell's mana cost, as part of the total cost (CR 601.2f); its other costs are named with the fields a hand
+     * cast's kicker uses and paid by {@link #payAnnouncedKickerOtherCosts}. A kicker with {X}, a non-mana kicker beside
+     * other additional costs naming objects through the same fields, and a kicker adding targets the cast can't carry
+     * (CR 601.2c) are refused.
+     *
+     * @param carriesKickedTargetGroups whether the cast can choose the targets a kicked target group asks for
+     */
+    private KickerEffect validateAnnouncedKicker(GameData gameData, Player player, Card card,
+                                                 CastCostChoices costChoices, boolean carriesKickedTargetGroups) {
+        if (!costChoices.kicked()) {
+            return null;
+        }
+        KickerEffect kicker = findKickerEffect(card);
+        if (kicker == null) {
+            throw new IllegalStateException(card.getName() + " has no kicker");
+        }
+        if (kicker.hasManaCost() && new ManaCost(kicker.cost()).hasX()) {
+            throw new IllegalStateException("A kicker with {X} can't be paid from this zone");
+        }
+        if (FreeCastCostAnnouncementSupport.kickerChangesEffectTargets(card)
+                || !carriesKickedTargetGroups && FreeCastCostAnnouncementSupport.kickerChangesTargetGroups(card)) {
+            throw new IllegalStateException("The targets " + card.getName()
+                    + "'s kicker adds can't be chosen from this zone");
+        }
+        boolean nonManaKicker = !FreeCastCostAnnouncementSupport.nonManaKickerCosts(kicker).isEmpty();
+        if (nonManaKicker && !card.getCastingCosts().isEmpty()) {
+            throw new IllegalStateException("Paying " + card.getName()
+                    + "'s kicker beside its other additional costs is not supported from this zone");
+        }
+        if (kicker.hasLifeCost()) {
+            additionalSpellCostService.validatePayLifeCost(gameData, player, card, kicker.lifeCost());
+        }
+        if (kicker.hasForageCost()) {
+            additionalSpellCostService.validateForageCost(gameData, player, card, kicker.forageCost(),
+                    new AdditionalSpellCostService.CostSelection(costChoices.sacrificePermanentId(),
+                            costChoices.exileGraveyardCardIndices(), null, null, 0, -1,
+                            costChoices.sacrificePermanentIds()), -1);
+        }
+        if (kicker.hasSacrificeCost()) {
+            validateKickerSacrificeCost(gameData, player, card, kicker, costChoices.sacrificePermanentId(),
+                    costChoices.sacrificePermanentIds());
+        }
+        if (kicker.hasTapCost()) {
+            additionalSpellCostService.validateSingleTapCost(gameData, player, card, kicker.tapPredicate(),
+                    costChoices.sacrificePermanentId());
+        }
+        if (kicker.hasReturnCost()) {
+            additionalSpellCostService.validateReturnPermanentToHandCost(gameData, player, card,
+                    new ReturnPermanentToHandCost(kicker.returnPredicate()), costChoices.sacrificePermanentId());
+        }
+        if (kicker.hasDiscardCost()) {
+            additionalSpellCostService.validateDiscardCost(gameData, player, card,
+                    new DiscardCardTypeCost(kicker.discardPredicate(), kicker.discardDescription()),
+                    costChoices.discardHandCardIndex(), -1);
+        }
+        return kicker;
+    }
+
+    /** The permanents an announced {@code kicker} sacrifices, asked about before anything is paid (CR 616.1). */
+    private static Set<UUID> announcedKickerSacrificeIds(KickerEffect kicker, CastCostChoices costChoices) {
+        if (kicker == null) {
+            return Set.of();
+        }
+        Set<UUID> ids = new java.util.LinkedHashSet<>();
+        if (kicker.hasSacrificeCost()) {
+            if (kicker.sacrificeCount() == 1 && costChoices.sacrificePermanentId() != null) {
+                ids.add(costChoices.sacrificePermanentId());
+            } else {
+                ids.addAll(costChoices.sacrificePermanentIds());
+            }
+        }
+        if (kicker.hasForageCost() && costChoices.sacrificePermanentId() != null
+                && costChoices.exileGraveyardCardIndices().isEmpty()) {
+            ids.add(costChoices.sacrificePermanentId());
+        }
+        return ids;
+    }
+
+    /** The life payments an announced {@code kicker} makes, asked about before anything is paid (CR 616.1). */
+    private static int announcedKickerLifePayments(KickerEffect kicker) {
+        return kicker != null && kicker.hasLifeCost() && kicker.lifeCost().fixedAmount() > 0 ? 1 : 0;
+    }
+
+    /** The mana cost {@code baseCost} with an announced {@code kicker}'s mana added, as one total cost (CR 601.2f). */
+    private static String withAnnouncedKickerMana(String baseCost, KickerEffect kicker) {
+        return kicker == null || !kicker.hasManaCost() ? baseCost : baseCost + kicker.cost();
+    }
+
+    /** Pays an announced kicker's costs other than its mana, after the total mana cost (CR 601.2h). */
+    private void payAnnouncedKickerOtherCosts(GameData gameData, Player player, Card card, KickerEffect kicker,
+                                              CastCostChoices costChoices) {
+        if (kicker == null || FreeCastCostAnnouncementSupport.nonManaKickerCosts(kicker).isEmpty()) {
+            return;
+        }
+        payKickerCost(gameData, player, card, kicker.withoutManaCost(), costChoices.sacrificePermanentId(),
+                costChoices.discardHandCardIndex(), costChoices.sacrificePermanentIds(),
+                costChoices.exileGraveyardCardIndices(), -1, null, 0);
     }
 
     private void payKickerCost(GameData gameData, Player player, Card card, KickerEffect kickerEffect,

@@ -3,12 +3,22 @@ package com.github.laxika.magicalvibes.cards.b;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.z.ZiatorasEnvoy;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -129,5 +139,94 @@ class BurstLightningTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
+    }
+
+    @Nested
+    @DisplayName("Kicked outside the hand")
+    @CardUsed({BurstLightning.class, HillGiant.class, ZiatorasEnvoy.class, FutureSight.class})
+    class KickedOutsideTheHand {
+
+        @Test
+        @DisplayName("A free cast from the top of the library by a may-play trigger offers its kicker before its target")
+        void libraryTopMayCastOffersTheKicker() {
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+            harness.setLibrary(player1, List.of(new BurstLightning()));
+            addCreatureReady(player1, new ZiatorasEnvoy()).setAttacking(true);
+            resolveCombat();
+            harness.addMana(player1, ManaColor.COLORLESS, 4);
+            harness.passBothPriorities();
+            harness.handleMayAbilityChosen(player1, true);
+
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+            assertThat(harness.promptText(player1)).contains("kicker");
+            harness.handleMayAbilityChosen(player1, true);
+            harness.handlePermanentChosen(player1, giant.getId());
+            harness.passBothPriorities();
+
+            harness.assertNotOnBattlefield(player2, "Hill Giant");
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("Cast from the top of the library with Future Sight, it is kicked by paying {4} more")
+        void castFromLibraryTopIsKicked() {
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+            prepareLibraryTopCast();
+            harness.addMana(player1, ManaColor.RED, 5);
+
+            dispatchKicked(giant.getId(), null);
+
+            assertThat(gd.stack.getLast().isKicked()).isTrue();
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+            harness.passBothPriorities();
+            harness.assertNotOnBattlefield(player2, "Hill Giant");
+        }
+
+        @Test
+        @DisplayName("Cast from the top of the library, a kicker it can't pay is refused before anything is paid")
+        void unpayableKickerFromLibraryTopIsRefused() {
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+            prepareLibraryTopCast();
+            harness.addMana(player1, ManaColor.RED, 4);
+
+            assertThatThrownBy(() -> dispatchKicked(giant.getId(), null))
+                    .isInstanceOf(IllegalStateException.class);
+
+            assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isInstanceOf(BurstLightning.class);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(4);
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Cast from exile with a play permission, it is kicked by paying {4} more")
+        void castFromExileIsKicked() {
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+            BurstLightning burstLightning = new BurstLightning();
+            harness.setExile(player1, List.of(burstLightning));
+            gd.grantExilePlayPermission(burstLightning.getId(), player1.getId(), Duration.PERMANENT);
+            harness.forceActivePlayer(player1);
+            harness.addMana(player1, ManaColor.RED, 5);
+
+            dispatchKicked(giant.getId(), burstLightning.getId());
+
+            assertThat(gd.stack.getLast().isKicked()).isTrue();
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+            harness.passBothPriorities();
+            harness.assertNotOnBattlefield(player2, "Hill Giant");
+        }
+
+        private void prepareLibraryTopCast() {
+            harness.addToBattlefield(player1, new FutureSight());
+            harness.setLibrary(player1, List.of(new BurstLightning()));
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+        }
+
+        private void dispatchKicked(UUID targetId, UUID exileCardId) {
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, targetId,
+                    null, null, null, null, null, null, exileCardId, null, null, null,
+                    true, exileCardId == null ? true : null, null, null, null, null, null));
+        }
     }
 }

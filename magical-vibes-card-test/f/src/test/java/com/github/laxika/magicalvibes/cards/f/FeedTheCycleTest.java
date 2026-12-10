@@ -1,7 +1,10 @@
 package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
+import com.github.laxika.magicalvibes.cards.d.DaringWaverider;
 import com.github.laxika.magicalvibes.cards.d.DjinnOfWishes;
+import com.github.laxika.magicalvibes.cards.w.WildEvocation;
+import com.github.laxika.magicalvibes.cards.z.ZiatorasEnvoy;
 import com.github.laxika.magicalvibes.cards.r.RalCracklingWit;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -231,7 +234,8 @@ class FeedTheCycleTest extends BaseCardTest {
 
     @Nested
     @DisplayName("Cast without paying its mana cost")
-    @CardUsed({FeedTheCycle.class, SeasonedWarrenguard.class, BloodbraidElf.class, DjinnOfWishes.class})
+    @CardUsed({FeedTheCycle.class, SeasonedWarrenguard.class, BloodbraidElf.class, DjinnOfWishes.class,
+            ZiatorasEnvoy.class, DaringWaverider.class, WildEvocation.class})
     class FreeCast {
 
         @Test
@@ -288,6 +292,84 @@ class FeedTheCycleTest extends BaseCardTest {
 
             assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContainAnyElementsOf(graveyard);
             assertThat(gd.getPlayerExiledCards(player1.getId())).containsAll(graveyard);
+            assertThat(gd.playerBattlefields.get(player2.getId())).noneMatch(p -> p.getId().equals(target.getId()));
+        }
+
+        @Test
+        @DisplayName("A free cast from the top of the library by a may-play trigger asks how to pay before its target")
+        void libraryTopMayCastAsksHowToPayBeforeItsTarget() {
+            Permanent food = addFoodToken(player1);
+            Permanent target = harness.addToBattlefieldAndReturn(player2, new SeasonedWarrenguard());
+            List<Card> graveyard = List.of(new SeasonedWarrenguard(), new SeasonedWarrenguard(),
+                    new SeasonedWarrenguard());
+            harness.setGraveyard(player1, graveyard);
+            harness.setLibrary(player1, List.of(new FeedTheCycle()));
+            addCreatureReady(player1, new ZiatorasEnvoy()).setAttacking(true);
+            resolveCombat();
+            harness.passBothPriorities();
+            harness.handleMayAbilityChosen(player1, true);
+
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
+            assertThat(harness.optionLabels(player1)).containsExactly("Forage: sacrifice a Food",
+                    "Forage: exile 3 cards from your graveyard");
+            harness.handleListChoice(player1, "Forage: sacrifice a Food");
+            harness.handlePermanentChosen(player1, target.getId());
+            harness.handlePermanentChosen(player1, food.getId());
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(p -> p.getId().equals(food.getId()));
+            assertThat(gd.playerBattlefields.get(player2.getId())).noneMatch(p -> p.getId().equals(target.getId()));
+            assertThat(gd.playerGraveyards.get(player1.getId())).containsAll(graveyard);
+        }
+
+        @Test
+        @DisplayName("A free cast from the graveyard asks how to pay before its target and exiles three other cards")
+        void graveyardCastAsksHowToPayBeforeItsTarget() {
+            addFoodToken(player1);
+            Permanent target = harness.addToBattlefieldAndReturn(player2, new SeasonedWarrenguard());
+            FeedTheCycle feedTheCycle = new FeedTheCycle();
+            List<Card> others = List.of(new SeasonedWarrenguard(), new SeasonedWarrenguard(),
+                    new SeasonedWarrenguard());
+            List<Card> graveyard = new java.util.ArrayList<>(others);
+            graveyard.add(feedTheCycle);
+            harness.setGraveyard(player1, graveyard);
+            harness.setHand(player1, List.of(new DaringWaverider()));
+            harness.addMana(player1, ManaColor.BLUE, 6);
+            harness.castCreature(player1, 0);
+            harness.passBothPriorities();
+            harness.handleMultipleCardsChosen(player1, List.of(feedTheCycle.getId()));
+            harness.passBothPriorities();
+            harness.handleMayAbilityChosen(player1, true);
+
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
+            harness.handleListChoice(player1, "Forage: exile 3 cards from your graveyard");
+            harness.handlePermanentChosen(player1, target.getId());
+            harness.handleMultipleCardsChosen(player1, others.stream().map(Card::getId).toList());
+            harness.passBothPriorities();
+
+            assertThat(gd.getPlayerExiledCards(player1.getId())).containsAll(others);
+            assertThat(gd.playerBattlefields.get(player2.getId())).noneMatch(p -> p.getId().equals(target.getId()));
+        }
+
+        @Test
+        @DisplayName("A \"cast it if able\" cast from the hand asks how to pay before its target")
+        void handCastIfAbleAsksHowToPayBeforeItsTarget() {
+            Permanent food = addFoodToken(player1);
+            Permanent target = harness.addToBattlefieldAndReturn(player2, new SeasonedWarrenguard());
+            harness.setGraveyard(player1, List.of(new SeasonedWarrenguard(), new SeasonedWarrenguard(),
+                    new SeasonedWarrenguard()));
+            harness.addToBattlefield(player1, new WildEvocation());
+            harness.setHand(player1, List.of(new FeedTheCycle()));
+            advanceToUpkeep(player1);
+            harness.passBothPriorities();
+
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
+            harness.handleListChoice(player1, "Forage: sacrifice a Food");
+            harness.handlePermanentChosen(player1, target.getId());
+            harness.handlePermanentChosen(player1, food.getId());
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(p -> p.getId().equals(food.getId()));
             assertThat(gd.playerBattlefields.get(player2.getId())).noneMatch(p -> p.getId().equals(target.getId()));
         }
     }

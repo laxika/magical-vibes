@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -62,6 +61,9 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
     @Autowired
     @Lazy
     private LibraryChoiceHandlerService libraryChoiceHandlerService;
+    @Autowired
+    @Lazy
+    private FreeCastCostAnnouncementSupport freeCastCostAnnouncementSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -110,7 +112,19 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
         }
     }
 
+    /**
+     * Goes on with a hand cast paused to announce its kicker or the way it pays an "[A] or [B]" additional cost
+     * (CR 601.2b), then ends through the input epilogue.
+     */
+    public void resumeAfterAnnouncement(GameData gameData, Player caster, Card card) {
+        castFromHand(gameData, caster, card);
+        if (!gameData.interaction.isAwaitingInput()) {
+            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        }
+    }
+
     private void logUnpaidCostIncrease(GameData gameData, Card card, String playerName) {
+        FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, card.getId());
         gameLogService.append(gameData, GameLog.builder().card(card)
                 .text(" can't be cast: its cost increase isn't paid. It stays in " + playerName + "'s hand.")
                 .build());
@@ -139,16 +153,24 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
             return;
         }
         StackEntryType spellType = exileCastTargetSupport.mapCardTypeToSpellType(card);
-        List<CardEffect> spellEffects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
         boolean targeted = EffectResolution.needsTarget(card) || EffectResolution.needsSpellTarget(card);
         List<UUID> validTargets = targeted
                 ? libraryChoiceHandlerService.legalTargetsForCastWithoutPaying(gameData, casterId, card)
                 : List.of();
         if (targeted && validTargets.isEmpty()) {
+            FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, card.getId());
             gameLogService.append(gameData, GameLog.builder().card(card)
                     .text(" has no valid targets and stays in " + playerName + "'s hand.").build());
             return;
         }
+        // Its kicker and the way it pays an "[A] or [B]" additional cost are announced before its target (CR 601.2b);
+        // each answer casts it again. Its target choice asks for one target.
+        if (freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, casterId, card, card.getId(), Zone.HAND,
+                new PayFreeCastCostIncreaseEffect.HandCast(), true)) {
+            return;
+        }
+        List<CardEffect> spellEffects = freeCastCostAnnouncementSupport.announcedEffects(gameData, casterId, card,
+                card.getId(), card.getCastingCostsAndSpellEffects());
         // A targeted spell's cost increases are paid after its targets are chosen (CR 601.2c, 601.2g): when the pool
         // can't pay them, the target choice asks, and the card stays in the hand until then.
         FreeCastCostIncreaseSupport.Payment payment = targeted

@@ -150,7 +150,14 @@ public class PlayCardRequestDispatchService {
                 return;
             }
             CastCostChoices costChoices = costChoices(request);
-            if (!costChoices.isEmpty()) {
+            if (!costChoices.isEmpty() && !listOrEmpty(request.targetIds()).isEmpty()) {
+                gameService.playCardFromExile(gameData, player, request.fromExileCardId(), request.xValue(),
+                        request.targetId(), listOrEmpty(request.targetIds()),
+                        listOrEmpty(request.exileCounterCostPermanentIds()),
+                        listOrEmpty(request.convokeCreatureIds()),
+                        listOrEmpty(request.additionalCostSacrificePermanentIds()), waterbendPaid(request),
+                        costChoices);
+            } else if (!costChoices.isEmpty()) {
                 gameService.playCardFromExile(gameData, player, request.fromExileCardId(), request.xValue(),
                         request.targetId(), listOrEmpty(request.exileCounterCostPermanentIds()),
                         listOrEmpty(request.convokeCreatureIds()),
@@ -276,13 +283,14 @@ public class PlayCardRequestDispatchService {
     }
 
     /**
-     * The objects a cast from exile or from the top of a library names to pay its additional costs, read from the
-     * fields a cast from hand names them with, so both announce an "[A] or [B]" alternative alike (CR 601.2b).
+     * The objects a cast from exile or from the top of a library names to pay its additional costs, and whether it is
+     * kicked, read from the fields a cast from hand names them with, so both announce an "[A] or [B]" alternative and
+     * a kicker alike (CR 601.2b).
      */
     private static CastCostChoices costChoices(PlayCardRequest request) {
         return new CastCostChoices(request.sacrificePermanentId(), request.alternateCostSacrificePermanentIds(),
                 request.exileGraveyardCardIndices(), request.discardHandCardIndex(),
-                Boolean.TRUE.equals(request.payLifeForAdditionalCost()));
+                Boolean.TRUE.equals(request.payLifeForAdditionalCost()), Boolean.TRUE.equals(request.kicked()));
     }
 
     private static <T> List<T> listOrEmpty(List<T> list) {

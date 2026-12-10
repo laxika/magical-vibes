@@ -36,45 +36,47 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 83. Some free-cast flows don't announce their costs, and paid exile and library-top casts can't kick
+## 83. Split, copy and modal free casts don't announce their costs, and some kicked casts are refused
 
 **Status:** open · **Found:** 2026-11-27, rules-fixes run FC-4 (refactors-to-do.md entry 18, lines N5, O86, O90 and O91); moved
-here 2026-11-28 by the owner; edited down 2026-12-09, when the free-cast queue, the single exile free cast and the library
-search casts started announcing their kicker and "[A] or [B]" way before their targets, every free cast started paying
-graveyard-exile, forage, life and multi-sacrifice costs, and exile and library-top casts took tap, blight, graveyard-exile and
-forage alternatives
+here 2026-11-28 by the owner; edited down 2026-12-09 (the free-cast queue, single exile cast and library search casts) and
+2026-12-10, when the hand "cast it if able", library-top may-play, revealed (Scrycast), graveyard cast and graveyard play flows
+started announcing their kicker and "[A] or [B]" way before their targets, and paid exile and library-top casts took a kicker
+(`CastCostChoices.kicked`)
 
 **Failing tests:**
-- None yet. Add: Feed the Cycle cast free by a revealed-card or library-top may-cast (`MayCastHandlerService`), from a
-  graveyard, and by a "cast it if able" hand cast (`CastCardWithoutPayingManaCostIfAbleEffectHandler`) asks how to pay before
-  its target; Falling Timber cast free by those flows offers its sacrifice-a-land kicker and asks for its second target; Falling
-  Timber cast from the top of the library with Future Sight and from exile with a play permission is kicked by sacrificing a
-  land.
+- None yet. Add: a split card cast free (`SplitCardCastSupport`) whose half has kicker or an "[A] or [B]" cost asks before its
+  targets; Feed the Cycle cast by Thrumming Stone's ripple pays its forage; a modal spell with a non-escalate additional cost
+  is cast by cascade; Dwarven Landslide cast from the top of the library with Future Sight is kicked with two targets.
 
 **What the rules require.** CR 601.2b: as a spell is cast, its caster announces which additional and kicker costs they intend to
-pay, before targets are chosen (CR 601.2c); CR 702.33a: kicker follows 601.2b and 601.2f–h. What's left:
-- The free casts of `MayCastHandlerService` (revealed card, library-top card, graveyard cast and play),
-  `CastCardWithoutPayingManaCostIfAbleEffectHandler`, `SplitCardCastSupport` and the copy casts
-  (`CopyImprintedCardAndMayCastCopyHandler`, `ParadigmCastSupport`) don't call
-  `FreeCastCostAnnouncementSupport.asksBeforeTargets`: they ask the "[A] or [B]" way after their targets
-  (`ExileFreeCastQueueSupport.askHowToPay`) and offer no kicker.
+pay, before targets are chosen (CR 601.2c, which also makes a kicked spell require the targets its kicker adds); CR 702.33a:
+kicker follows 601.2b and 601.2f–h. What's left:
+- `SplitCardCastSupport` and the copy casts (`CopyImprintedCardAndMayCastCopyHandler`, `ParadigmCastSupport`) don't call
+  `FreeCastCostAnnouncementSupport.asksBeforeTargets`; a modal spell cast from a graveyard or the top of a library
+  (`MayCastHandlerService`, its mode chosen first) doesn't either.
+- A ripple cast that puts the other revealed cards on the bottom (`castRevealedCardWithoutPaying` with `cardsToBottom`) pays no
+  additional cost at all: the bottom reorder would be lost if the payment paused.
 - The free-cast queue still skips a modal spell with an additional cost other than escalate.
-- A paid cast from exile or from the top of a library pays no kicker: the dispatch doesn't forward `kicked`, and neither cast
-  path pays one.
+- Paid casts refuse what they can't carry yet (`SpellCastingService.validateAnnouncedKicker`): a library-top cast whose kicker
+  adds targets (the request has one `targetId`), a kicker with {X}, a non-mana kicker beside other additional costs (both name
+  objects through the same fields), and an exile kicker paid beside foretell, waterbend or a mana-value-life alternative. A
+  paid graveyard cast (`CastCardEffect` paying mana) offers no kicker.
+- The flows whose target prompt takes one target don't offer a kicker that adds targets; that waits for entry 92.
 
 **Why it's large.** Each remaining flow needs its own `PausedCast` resume in `FreeCastCostAnnouncementSupport.resume` and must
-read `announcedEffects` where it builds its spell effects; the paid kicker needs the hand cast's kicker validation and payment in
-both non-hand cast paths. The AI answers the questions already (may question, first option, cheapest graveyard cards).
+read `announcedEffects` where it builds its spell effects; the paid kicker needs target lists for library-top casts. The AI
+answers the questions already (may question, first option, cheapest graveyard cards).
 
 **Prompt to start it:**
 
 ```
-Do missing-features-to-do.md entry 83: make the remaining free-cast flows announce their kicker and "[A] or [B]" way before
-their targets, and let paid exile and library-top casts pay a kicker. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
-FreeCastCostAnnouncementSupport (asksBeforeTargets, announcedEffects, resume), how ExileFreeCastQueueSupport.castNextFromQueue,
-ExileFreeCastSupport.castSelectedFace and LibraryChoiceHandlerService.castCardWithoutPaying use it, and the flows the entry
-names. Verify CR 601.2b, 601.2c and 702.33a with get_rule and the cards' Oracle text with get_card. Start with failing tests for
-the cards the entry names. Run only the touched test classes by FQCN. Don't commit.
+Do missing-features-to-do.md entry 83: make split, copy and modal free casts announce their kicker and "[A] or [B]" way before
+their targets, let a ripple cast with cards to bottom pay its costs, let the free-cast queue cast modal spells with
+non-escalate additional costs, and lift the paid-kicker refusals in SpellCastingService.validateAnnouncedKicker. Read AGENTS.md
+and agent-docs/ARCHITECTURE.md first, then FreeCastCostAnnouncementSupport (asksBeforeTargets, announcedEffects, resume) and
+how MayCastHandlerService and CastCardWithoutPayingManaCostIfAbleEffectHandler use it. Verify CR 601.2b, 601.2c and 702.33a
+with get_rule. Start with failing tests for the cards the entry names. Run only the touched test classes by FQCN. Don't commit.
 ```
 
 ---
@@ -326,7 +328,11 @@ Don't commit.
 **What the rules require.** A spell cast from a graveyard or the top of a library is cast normally: its controller
 chooses every target its text (or chosen mode) asks for (CR 601.2c — verify with get_rule). `MayCastHandlerService`'s
 graveyard and library-top free-cast paths ask for a single target, so a mode like "one or two target creatures"
-(Abzan Charm's counters mode) can only pick one creature and puts both counters on it.
+(Abzan Charm's counters mode) can only pick one creature and puts both counters on it. The same single-target prompts
+(`LibraryCastSpellTarget`, `HandCastSpellTarget`, `GraveyardCastSpellTarget`) are why these free casts, the hand "cast it if
+able" cast and the library search casts don't offer a kicker that adds targets: they call
+`FreeCastCostAnnouncementSupport.asksBeforeTargets` with `oneTargetOnly`. Once a flow asks every target, pass `false` there and
+add a test that Falling Timber cast free by it offers its sacrifice-a-land kicker and asks for its second target.
 
 **Prompt to start it:**
 
@@ -905,7 +911,8 @@ zone the spell is cast from and whatever alternative cost is paid. Hand casts no
 - Casts from exile and from the top of a library: their card views now carry `additionalCostAlternatives`
   (`GameViewProjectionFactory.withAdditionalCostAlternatives`) and the server reads the hand cast's cost fields for them
   (`CastCostChoices`), but `TargetingChoiceService.castingCard` returns only hand, opponent-hand and command-zone cards, so
-  the client never offers the chooser for them and a human pays the mana alternative.
+  the client never offers the chooser for them and a human pays the mana alternative. Nor does it offer their kicker:
+  `playCard`'s kicker prompt is reached only from a hand card, though the server now takes `kicked` for both casts.
 
 **Why it's large.** Not large: give the acting player's command-zone views the same field, and route the alternative-cost
 sends through the chooser before they are sent.

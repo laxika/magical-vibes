@@ -95,6 +95,8 @@ class MayCastHandlerServiceTest {
     @Mock private com.github.laxika.magicalvibes.service.GameActionAvailabilityService gameActionAvailabilityService;
     @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     @Mock private FreeCastCostIncreaseSupport freeCastCostIncreaseSupport;
+    @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport
+            freeCastCostAnnouncementSupport;
 
     @InjectMocks
     private MayCastHandlerService svc;
@@ -129,6 +131,10 @@ class MayCastHandlerServiceTest {
                 svc, "exileFreeCastQueueSupport", exileFreeCastQueueSupport);
         org.springframework.test.util.ReflectionTestUtils.setField(
                 svc, "freeCastCostIncreaseSupport", freeCastCostIncreaseSupport);
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                svc, "freeCastCostAnnouncementSupport", freeCastCostAnnouncementSupport);
+        lenient().when(freeCastCostAnnouncementSupport.announcedEffects(any(), any(), any(), any(), any()))
+                .thenAnswer(invocation -> new ArrayList<>(invocation.<List<?>>getArgument(4)));
         lenient().when(freeCastCostIncreaseSupport.payOrAsk(any(), any(), any(), any(), any(), any()))
                 .thenReturn(FreeCastCostIncreaseSupport.Payment.PAID);
         lenient().when(freeCastCostIncreaseSupport.payOrDefer(any(), any(), any(), any(), any(), any()))
@@ -435,6 +441,23 @@ class MayCastHandlerServiceTest {
 
             assertThat(gd.stack).isEmpty();
             assertThat(gd.playerDecks.get(PLAYER1_ID)).containsExactly(card);
+            verify(inputCompletionService, never()).processMayAbilitiesThenAutoPass(gd);
+        }
+
+        @Test
+        @DisplayName("A play that asks its kicker or how to pay first stops there, the card on top and nothing paid")
+        void announcementPausesThePlay() {
+            Card card = createSorcery("Kicked Spell");
+            gd.playerDecks.get(PLAYER1_ID).add(card);
+            PendingMayAbility ability = abilityFor(card);
+            when(freeCastCostAnnouncementSupport.asksBeforeTargets(eq(gd), eq(PLAYER1_ID), eq(card),
+                    eq(card.getId()), eq(Zone.LIBRARY), any(), eq(true))).thenReturn(true);
+
+            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerDecks.get(PLAYER1_ID)).containsExactly(card);
+            verify(freeCastCostIncreaseSupport, never()).payOrAsk(any(), any(), any(), any(), any(), any());
             verify(inputCompletionService, never()).processMayAbilitiesThenAutoPass(gd);
         }
 
@@ -784,6 +807,25 @@ class MayCastHandlerServiceTest {
             assertThat(gd.stack.getFirst().getCard()).isEqualTo(card);
             verify(spellEvents).cast(gd, card, PLAYER1_ID, false);
             verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+        }
+
+        @Test
+        @DisplayName("A free cast that asks its kicker or how to pay first stops there, the card still in the graveyard")
+        void announcementPausesTheCast() {
+            allowGraveyardCasting();
+            Card card = createSorcery("Divination");
+            card.addSpellEffect(new DrawCardEffect(2));
+            PendingMayAbility ability = abilityFor(card);
+            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
+            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
+            when(freeCastCostAnnouncementSupport.asksBeforeTargets(eq(gd), eq(PLAYER1_ID), eq(card),
+                    eq(card.getId()), eq(Zone.GRAVEYARD), any(), eq(true))).thenReturn(true);
+
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree());
+
+            verify(permanentRemovalService, never()).removeCardFromGraveyardById(any(), any());
+            assertThat(gd.stack).isEmpty();
+            verify(inputCompletionService, never()).processMayAbilitiesThenAutoPass(gd);
         }
 
         @Test

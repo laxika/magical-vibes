@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaCost;
@@ -29,10 +30,12 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
+import com.github.laxika.magicalvibes.service.input.MayCastHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -71,6 +74,12 @@ public class FreeCastCostAnnouncementSupport {
     @Autowired
     @Lazy
     private LibraryChoiceHandlerService libraryChoiceHandlerService;
+    @Autowired
+    @Lazy
+    private MayCastHandlerService mayCastHandlerService;
+    @Autowired
+    @Lazy
+    private CastCardWithoutPayingManaCostIfAbleEffectHandler castCardWithoutPayingManaCostIfAbleEffectHandler;
 
     public FreeCastCostAnnouncementSupport(AdditionalSpellCostService additionalSpellCostService,
                                            GameQueryService gameQueryService,
@@ -151,8 +160,21 @@ public class FreeCastCostAnnouncementSupport {
      */
     public boolean asksBeforeTargets(GameData gameData, UUID playerId, Card card, UUID cardId, Zone zone,
                                      PayFreeCastCostIncreaseEffect.PausedCast resume) {
+        return asksBeforeTargets(gameData, playerId, card, cardId, zone, resume, false);
+    }
+
+    /**
+     * As {@link #asksBeforeTargets(GameData, UUID, Card, UUID, Zone, PayFreeCastCostIncreaseEffect.PausedCast)}, for
+     * a cast flow whose target choice asks for only one target: it doesn't offer a kicker that changes the spell's
+     * targets ({@link #kickerChangesTargets}), since a kicked spell must get the targets its kicker adds (CR 601.2c).
+     *
+     * @param oneTargetOnly whether the flow asks for only one target
+     */
+    public boolean asksBeforeTargets(GameData gameData, UUID playerId, Card card, UUID cardId, Zone zone,
+                                     PayFreeCastCostIncreaseEffect.PausedCast resume, boolean oneTargetOnly) {
         KickerEffect kicker = kicker(card);
         if (kicker != null && !gameData.freeCastKickerDecidedIds.contains(cardId)
+                && !(oneTargetOnly && kickerChangesTargets(card))
                 && kickerPayable(gameData, playerId, card, kicker)) {
             PendingMayAbility offer = new PendingMayAbility(card, playerId,
                     List.of(new MayPayKickerForFreeCastEffect(zone, resume)),
@@ -298,6 +320,41 @@ public class FreeCastCostAnnouncementSupport {
                 additionalSpellCostService.alternativeSatisfiable(gameData, playerId, card, cost, true));
     }
 
+    /**
+     * Whether kicking {@code card} changes the targets it is cast with (CR 601.2c): a target group with other bounds
+     * or another filter when kicked, or spell effects that need a target only kicked or only unkicked.
+     */
+    public static boolean kickerChangesTargets(Card card) {
+        return kickerChangesTargetGroups(card) || kickerChangesEffectTargets(card);
+    }
+
+    /** Whether one of {@code card}'s target groups has other bounds or another filter when it is kicked. */
+    public static boolean kickerChangesTargetGroups(Card card) {
+        return card.getTargetGroups().stream().anyMatch(group -> group.getMinTargets() != group.getKickedMinTargets()
+                || group.getMaxTargets() != group.getKickedMaxTargets()
+                || !Objects.equals(group.getFilter(), group.getKickedFilter()));
+    }
+
+    /** Whether {@code card}'s spell effects need a target only when kicked, or only when not kicked. */
+    public static boolean kickerChangesEffectTargets(Card card) {
+        List<CardEffect> effects = card.getCastingCostsAndSpellEffects();
+        return EffectResolution.needsTarget(EffectResolution.resolveEffects(effects, true, null), List.of(),
+                card.isAuraThatRequiresAttachment(), card.isEnchantPlayer())
+                != EffectResolution.needsTarget(EffectResolution.resolveEffects(effects, false, null), List.of(),
+                card.isAuraThatRequiresAttachment(), card.isEnchantPlayer());
+    }
+
+    /**
+     * Forgets what the free cast of the card with id {@code cardId} announced, its kicker answer included, once the
+     * card isn't cast after all (CR 601.2b).
+     */
+    public static void forgetAnnouncement(GameData gameData, UUID cardId) {
+        gameData.freeCastAnnouncedCostWays.remove(cardId);
+        gameData.freeCastKickedIds.remove(cardId);
+        gameData.freeCastKickerDecidedIds.remove(cardId);
+        gameData.freeCastCostsLeftToPay.remove(cardId);
+    }
+
     /** {@code card}'s kicker, or null. */
     public static KickerEffect kicker(Card card) {
         return card.getStaticEffects().stream().filter(KickerEffect.class::isInstance).map(KickerEffect.class::cast)
@@ -337,6 +394,16 @@ public class FreeCastCostAnnouncementSupport {
                     exileFreeCastSupport.resumeAfterKickerDecision(gameData, player, cardId, exile.offer());
             case PayFreeCastCostIncreaseEffect.LibraryCast library ->
                     libraryChoiceHandlerService.resumeAfterAnnouncement(gameData, player, card, zone, library);
+            case PayFreeCastCostIncreaseEffect.HandCast ignored ->
+                    castCardWithoutPayingManaCostIfAbleEffectHandler.resumeAfterAnnouncement(gameData, player, card);
+            case PayFreeCastCostIncreaseEffect.LibraryTopCast top ->
+                    mayCastHandlerService.resumeLibraryTopCastAfterAnnouncement(gameData, player, top);
+            case PayFreeCastCostIncreaseEffect.RevealedCast revealed ->
+                    mayCastHandlerService.resumeRevealedCastAfterAnnouncement(gameData, player, card, revealed);
+            case PayFreeCastCostIncreaseEffect.GraveyardCardCast graveyard ->
+                    mayCastHandlerService.resumeGraveyardCastAfterAnnouncement(gameData, player, graveyard);
+            case PayFreeCastCostIncreaseEffect.GraveyardPlay graveyard ->
+                    mayCastHandlerService.resumeGraveyardCastAfterAnnouncement(gameData, player, graveyard);
             default -> throw new IllegalStateException("A free cast that announces nothing: " + resume);
         }
     }
