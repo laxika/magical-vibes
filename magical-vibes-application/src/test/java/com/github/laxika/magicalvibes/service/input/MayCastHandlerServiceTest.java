@@ -133,6 +133,15 @@ class MayCastHandlerServiceTest {
                 svc, "freeCastCostIncreaseSupport", freeCastCostIncreaseSupport);
         org.springframework.test.util.ReflectionTestUtils.setField(
                 svc, "freeCastCostAnnouncementSupport", freeCastCostAnnouncementSupport);
+        // The real target collector over the mocked legality checks: a spell those take as one target keeps its
+        // cast's own one-target choice.
+        com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport =
+                new com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport(
+                        gameQueryService, targetLegalityService);
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                freeCastTargetSupport, "playerInputService", playerInputService);
+        org.springframework.test.util.ReflectionTestUtils.setField(
+                svc, "freeCastTargetSupport", freeCastTargetSupport);
         lenient().when(freeCastCostAnnouncementSupport.announcedEffects(any(), any(), any(), any(), any()))
                 .thenAnswer(invocation -> new ArrayList<>(invocation.<List<?>>getArgument(4)));
         lenient().when(freeCastCostIncreaseSupport.payOrAsk(any(), any(), any(), any(), any(), any()))
@@ -451,7 +460,7 @@ class MayCastHandlerServiceTest {
             gd.playerDecks.get(PLAYER1_ID).add(card);
             PendingMayAbility ability = abilityFor(card);
             when(freeCastCostAnnouncementSupport.asksBeforeTargets(eq(gd), eq(PLAYER1_ID), eq(card),
-                    eq(card.getId()), eq(Zone.LIBRARY), any(), eq(true))).thenReturn(true);
+                    eq(card.getId()), eq(Zone.LIBRARY), any())).thenReturn(true);
 
             svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
 
@@ -819,7 +828,7 @@ class MayCastHandlerServiceTest {
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
             when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
             when(freeCastCostAnnouncementSupport.asksBeforeTargets(eq(gd), eq(PLAYER1_ID), eq(card),
-                    eq(card.getId()), eq(Zone.GRAVEYARD), any(), eq(true))).thenReturn(true);
+                    eq(card.getId()), eq(Zone.GRAVEYARD), any())).thenReturn(true);
 
             svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree());
 

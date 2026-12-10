@@ -460,27 +460,49 @@ public sealed interface ChoiceContext {
     }
 
     /**
-     * Chooses the mode of a modal spell played from the top of a library without paying its mana cost (Djinn of
-     * Wishes). The card stays on top until its cost increases are paid, after the mode and its targets
-     * (CR 601.2b, 601.2c, 601.2g); {@code cast} is the play, answered as declined when they aren't.
+     * Chooses the next mode of a modal spell played from the top of a library without paying its mana cost (Djinn of
+     * Wishes), one at a time (CR 601.2b, 700.2): {@code modes} the modes offered next by label, {@code chosenModes}
+     * those chosen so far, up to {@code maximumChoices}, and {@code mayStop} whether the caster may stop now. The card
+     * stays on top until its cost increases are paid, after the modes and their targets (CR 601.2b, 601.2c, 601.2g);
+     * {@code cast} is the play, answered as declined when they aren't.
      */
     record LibraryFreeCastModeChoice(UUID cardId, Map<String, Integer> modes,
-                                     PayFreeCastCostIncreaseEffect.LibraryTopCast cast) implements ChoiceContext {
+                                     PayFreeCastCostIncreaseEffect.LibraryTopCast cast,
+                                     List<Integer> chosenModes, int maximumChoices, boolean mayStop)
+            implements ChoiceContext {
+        /** The first mode choice of a spell that chooses one mode. */
+        public LibraryFreeCastModeChoice(UUID cardId, Map<String, Integer> modes,
+                                         PayFreeCastCostIncreaseEffect.LibraryTopCast cast) {
+            this(cardId, modes, cast, List.of(), 1, false);
+        }
+
         public LibraryFreeCastModeChoice {
             modes = Map.copyOf(modes);
+            chosenModes = List.copyOf(chosenModes);
             Objects.requireNonNull(cast, "cast");
         }
     }
 
     /**
-     * Chooses the mode of a modal spell cast from a graveyard during resolution (Quistis Trepe). {@code castEffect}
-     * is the graveyard-cast permission being used and {@code chosenX} the X already announced for the cast, if any.
+     * Chooses the next mode of a modal spell cast from a graveyard during resolution (Quistis Trepe), one at a time
+     * (CR 601.2b, 700.2): {@code modes} the modes offered next by label, {@code chosenModes} those chosen so far, up
+     * to {@code maximumChoices}, and {@code mayStop} whether the caster may stop now. {@code castEffect} is the
+     * graveyard-cast permission being used and {@code chosenX} the X already announced for the cast, if any.
      */
     record GraveyardCastModeChoice(PendingMayAbility ability,
                                    CastCardEffect castEffect,
-                                   Integer chosenX, Map<String, Integer> modes) implements ChoiceContext {
+                                   Integer chosenX, Map<String, Integer> modes,
+                                   List<Integer> chosenModes, int maximumChoices, boolean mayStop)
+            implements ChoiceContext {
+        /** The first mode choice of a spell that chooses one mode. */
+        public GraveyardCastModeChoice(PendingMayAbility ability, CastCardEffect castEffect, Integer chosenX,
+                                       Map<String, Integer> modes) {
+            this(ability, castEffect, chosenX, modes, List.of(), 1, false);
+        }
+
         public GraveyardCastModeChoice {
             modes = Map.copyOf(modes);
+            chosenModes = List.copyOf(chosenModes);
         }
     }
 
@@ -2541,15 +2563,29 @@ public sealed interface ChoiceContext {
     }
 
     /**
-     * The mode choice of a modal spell being cast by an effect (a free cast). {@code sourceZone} is the zone the card
-     * is cast from, carried here until the spell is put onto the stack, whose entry and cast triggers then use it.
-     * {@code freeCast} is the free cast whose cost increases are paid once the mode and its targets are chosen
+     * The modes of a modal spell being cast by an effect (a free cast), chosen one at a time (CR 601.2b, 700.2):
+     * {@code effect} is the spell's modal as the caster chooses from it, {@code modeIndices} the modes offered next,
+     * {@code chosenModeIndices} those chosen so far, up to {@code maximumChoices}; with {@code requiredOrAllModes} the
+     * caster stops only at the number specified or at every mode (entwine, CR 702.42a). {@code sourceZone} is the zone
+     * the card is cast from, carried here until the spell is put onto the stack, whose entry and cast triggers then use
+     * it. {@code freeCast} is the free cast whose cost increases are paid once the modes and their targets are chosen
      * (CR 601.2b, 601.2c, 601.2g), answered as declined when they aren't; null for a cast whose mana cost is paid.
      */
     record LibraryCastModeChoice(Card cardToCast, UUID controllerId, ChooseOneEffect effect,
                                  StackEntryType spellType, List<Integer> modeIndices,
                                  Integer discoverValue, Zone sourceZone,
-                                 PayFreeCastCostIncreaseEffect.PausedCast freeCast) implements ChoiceContext {
+                                 PayFreeCastCostIncreaseEffect.PausedCast freeCast,
+                                 List<Integer> chosenModeIndices, int maximumChoices,
+                                 boolean requiredOrAllModes) implements ChoiceContext {
+
+        /** The first mode choice of a spell that chooses the number of modes its modal specifies. */
+        public LibraryCastModeChoice(Card cardToCast, UUID controllerId, ChooseOneEffect effect,
+                                     StackEntryType spellType, List<Integer> modeIndices,
+                                     Integer discoverValue, Zone sourceZone,
+                                     PayFreeCastCostIncreaseEffect.PausedCast freeCast) {
+            this(cardToCast, controllerId, effect, spellType, modeIndices, discoverValue, sourceZone, freeCast,
+                    List.of(), effect.choicesMax(), false);
+        }
 
         public LibraryCastModeChoice(Card cardToCast, UUID controllerId, ChooseOneEffect effect,
                                      StackEntryType spellType, List<Integer> modeIndices,
@@ -2559,6 +2595,20 @@ public sealed interface ChoiceContext {
 
         public LibraryCastModeChoice {
             modeIndices = List.copyOf(modeIndices);
+            chosenModeIndices = List.copyOf(chosenModeIndices);
+        }
+
+        /** Whether the caster may stop choosing after {@code chosenModes} modes. */
+        public boolean mayStopAt(int chosenModes) {
+            return chosenModes >= effect.choicesRequired()
+                    && (!requiredOrAllModes || chosenModes == effect.choicesRequired()
+                    || chosenModes >= maximumChoices);
+        }
+
+        /** This choice after {@code chosen}, offering {@code offered} next. */
+        public LibraryCastModeChoice next(List<Integer> chosen, List<Integer> offered) {
+            return new LibraryCastModeChoice(cardToCast, controllerId, effect, spellType, offered, discoverValue,
+                    sourceZone, freeCast, chosen, maximumChoices, requiredOrAllModes);
         }
 
         public LibraryCastModeChoice(Card cardToCast, UUID controllerId, ChooseOneEffect effect,

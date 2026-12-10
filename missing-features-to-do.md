@@ -36,44 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 92. Graveyard and library-top free casts ask for only one target
-
-**Status:** open · **Found:** 2026-12-03, refactors entry 16 R3 (Quistis Trepe mode fix)
-
-**Failing tests:** none yet.
-
-**What the rules require.** A spell cast from a graveyard or the top of a library is cast normally: its controller
-chooses every target its text (or chosen mode) asks for (CR 601.2c — verify with get_rule). `MayCastHandlerService`'s
-graveyard and library-top free-cast paths ask for a single target, so a mode like "one or two target creatures"
-(Abzan Charm's counters mode) can only pick one creature and puts both counters on it. The same single-target prompts
-(`LibraryCastSpellTarget`, `HandCastSpellTarget`, `GraveyardCastSpellTarget`) are why these free casts, the hand "cast it if
-able" cast and the library search casts don't offer a kicker that adds targets: they call
-`FreeCastCostAnnouncementSupport.asksBeforeTargets` with `oneTargetOnly`. Once a flow asks every target, pass `false` there and
-add a test that Falling Timber cast free by it offers its sacrifice-a-land kicker and asks for its second target.
-
-The same single-target flows (`LibraryChoiceHandlerService`'s library and discover casts, `MayCastHandlerService`'s graveyard
-cast) choose only one mode of a modal spell, and the library flows cast only "choose one" modal spells
-(`LibraryChoiceHandlerService.legalModalOptions`, `MayCastHandlerService.singleChoiceModal`): a second mode is a second
-target. Once they ask every target, let them choose
-several modes as the free-cast queue does (`ExileFreeCastQueueSupport.legalNextModeIndices`), with the queue's questions
-before the modes: a kicker the mode count depends on (`FreeCastCostAnnouncementSupport.asksKickerBeforeModes`, the
-Inscriptions), an optional cost that chooses every mode (`asksOptionalCostBeforeModes`, Pyrrhic Strike), and spree, tiered
-and escalate mana (`ExileFreeCastQueueSupport.pricedModeCosts`, `MayPayModeManaForFreeCastEffect`). Add a test that
-Inscription of Ruin cast by Geological Appraiser's discover may be kicked and then choose two modes.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 92: let MayCastHandlerService's graveyard and library-top free casts choose
-every target the spell or its chosen mode needs (several targets, "one or two", "up to N"), the same way a hand cast
-does (CR 601.2c — verify with get_rule), then let those flows and the library search casts choose several modes with
-the free-cast queue's mode questions. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then casting-stack.md.
-Write a failing card test first (Quistis Trepe casting Abzan Charm's counters mode onto two creatures), then reuse
-the hand cast's target flow. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 93. Hand alternative costs ignore target-dependent cost changes
 
 **Status:** open · **Found:** 2026-12-03, refactors entry 16 C26 (one targeting cost reader)
@@ -688,6 +650,41 @@ library-top and graveyard cast routes. Read AGENTS.md and agent-docs/ARCHITECTUR
 PlayCardRequestDispatchService, TargetingChoiceService (continuePlayCard, confirmModes, pendingModalXValue) and
 AiDecisionEngine (announcedModalXValue, paidXValue, prepareModalSpellCast). Verify CR 601.2b with get_rule. Add engine,
 AI and frontend tests. Run only touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 114. Exile free casts can't stop a "one or two" or "up to N" target group early
+
+**Status:** open · **Found:** 2026-12-10, doing entry 92 (every target for graveyard and library free casts)
+
+**Failing tests:**
+- None yet. Add a test that Abzan Charm's counters mode cast from exile by the free-cast queue (Improvisation Capstone)
+  with two creatures on the battlefield may take only one of them and put both counters on it.
+
+**What the rules require.** CR 601.2c: for a variable number of targets the caster announces how many before choosing
+them. The graveyard, library and hand free casts now ask such a group as one pick of min..max (`FreeCastTargetSupport`).
+The exile flows still walk target slots one at a time and ask the next slot whenever a candidate exists
+(`PermanentChoiceSpellHandlerService.handleMultiTargetExileCast`, `ExileResolutionCastSupport.completeTarget`), so a
+"one or two target creatures" spell cast from exile takes two whenever two are legal. The Paradigm and imprinted-copy
+casts (`ParadigmCastSupport`, `CopyImprintedCardAndMayCastCopyHandler`) still pass `oneTargetOnly` to
+`FreeCastCostAnnouncementSupport.asksBeforeTargets`, so they offer no kicker that adds targets. Separately,
+`FreeCastCostAnnouncementSupport.kickerPayableWithManaCost` ignores a permission to spend mana as though it were any type
+(Quistis Trepe), so such a graveyard cast isn't offered a kicker its pool could pay that way.
+
+**Why it's large.** Every `ExileCastSpellTarget` completion branch (resolution casts, reduced and paid casts, copies,
+Adventures) builds its stack entry from the slot-by-slot list; moving them onto `FreeCastTargetSupport` means giving that
+context a completion in `completeFreeCastTargets` and keeping each branch's zone and cost handling.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 114: let the exile free casts (the free-cast queue, paid exile resolution casts,
+Paradigm and imprinted copies) choose a variable-count target group as one pick of min..max through
+FreeCastTargetSupport, and offer them a kicker that adds targets; make kickerPayableWithManaCost read the cast's
+any-mana-type permission. Verify CR 601.2c with get_rule. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
+casting-stack.md. Write a failing card test first (Abzan Charm's counters mode cast from exile onto one of two
+creatures). Run only the touched test classes by FQCN. Don't commit.
 ```
 
 ---

@@ -176,6 +176,8 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
                     .handleHandCastSpellTarget(gameData, chosenId, choice);
             case PermanentChoiceContext.GraveyardCastSpellTarget choice -> permanentChoiceSpellHandlerService
                     .handleGraveyardCastSpellTarget(gameData, chosenId, choice);
+            case PermanentChoiceContext.FreeCastTargets choice -> permanentChoiceSpellHandlerService
+                    .completeFreeCastTargets(gameData, choice);
             default -> throw new IllegalStateException("Not a free-cast target choice: " + afterTargets.targetChoice());
         }
     }

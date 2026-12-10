@@ -4,8 +4,10 @@ import com.github.laxika.magicalvibes.cards.a.Abrade;
 import com.github.laxika.magicalvibes.cards.b.BrazenBlademaster;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.i.InscriptionOfRuin;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -17,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({GeologicalAppraiser.class, Forest.class, GrizzlyBears.class, HillGiant.class,
-        BrazenBlademaster.class, Abrade.class})
+        BrazenBlademaster.class, Abrade.class, InscriptionOfRuin.class})
 class GeologicalAppraiserTest extends BaseCardTest {
 
     @Test
@@ -127,6 +129,51 @@ class GeologicalAppraiserTest extends BaseCardTest {
 
         assertThat(gd.playerHands.get(player1.getId())).contains(discovered);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A discovered spell may be kicked before its modes, then choose two modes and take both targets")
+    void discoveredInscriptionMayBeKickedAndChooseTwoModes() {
+        InscriptionOfRuin inscription = new InscriptionOfRuin();
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player2, List.of(new Forest(), new Forest()));
+        castAppraiser(List.of(inscription));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+
+        harness.handleCardChosen(player1, 0);
+        assertThat(harness.promptText(player1)).contains("kicker");
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Target opponent discards two cards");
+        harness.handleListChoice(player1, "Destroy target creature with mana value 3 or less");
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handlePermanentChosen(player1, bears.getId());
+        assertThat(gd.stack.getLast().getTargetIds()).containsExactly(player2.getId(), bears.getId());
+        harness.passBothPriorities();
+        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 0);
+
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A discovered spell that isn't kicked chooses only one mode")
+    void discoveredInscriptionNotKickedChoosesOneMode() {
+        InscriptionOfRuin inscription = new InscriptionOfRuin();
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player2, List.of(new Forest(), new Forest()));
+        castAppraiser(List.of(inscription));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+
+        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, "Destroy target creature with mana value 3 or less");
+        harness.handlePermanentChosen(player1, bears.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
     }
 
     private void castAppraiser(List<com.github.laxika.magicalvibes.model.Card> library) {

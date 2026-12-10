@@ -40,6 +40,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -84,6 +85,9 @@ public class PermanentChoiceSpellHandlerService {
     @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport
             freeCastCostIncreaseSupport;
+    @Autowired
+    @Lazy
+    private FreeCastTargetSupport freeCastTargetSupport;
 
     public PermanentChoiceSpellHandlerService(GameQueryService gameQueryService,
                                               GraveyardService graveyardService,
@@ -249,18 +253,84 @@ public class PermanentChoiceSpellHandlerService {
     }
 
     public void handleLibraryCastSpellTarget(GameData gameData, UUID permanentId, PermanentChoiceContext.LibraryCastSpellTarget lct) {
-        Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-        boolean isPlayerTarget = gameData.playerIds.contains(permanentId);
-        boolean isSpellTarget = isValidSpellTarget(gameData, lct.cardToCast(), lct.spellEffects(), permanentId,
-                lct.controllerId(), 0);
+        completeLibraryCast(gameData, permanentId, null, lct);
+    }
+
+    /**
+     * Completes the target choice of a spell an effect casts that takes more than one target, with every target
+     * chosen ({@link FreeCastTargetSupport}): the cast's own target choice is completed with the whole list.
+     */
+    public void completeFreeCastTargets(GameData gameData, PermanentChoiceContext.FreeCastTargets targets) {
+        switch (targets.castChoice()) {
+            case PermanentChoiceContext.LibraryCastSpellTarget lct -> completeLibraryCast(gameData, null, targets, lct);
+            case PermanentChoiceContext.GraveyardCastSpellTarget gct ->
+                    completeGraveyardCast(gameData, null, targets, gct);
+            case PermanentChoiceContext.HandCastSpellTarget hct -> completeHandCast(gameData, null, targets, hct);
+            default -> throw new IllegalStateException("Not a free-cast target choice: " + targets.castChoice());
+        }
+    }
+
+    /** Takes the next target of a free cast that takes more than one, chosen one at a time. */
+    public void handleFreeCastTarget(GameData gameData, UUID targetId, PermanentChoiceContext.FreeCastTargets targets) {
+        freeCastTargetSupport.answerTarget(gameData, targetId, targets);
+    }
+
+    /** Whether the targets chosen for a free cast are still legal together, as a hand cast's would be (CR 601.2c). */
+    private boolean freeCastTargetsLegal(GameData gameData, Card spellCard,
+                                         PermanentChoiceContext.FreeCastTargets targets) {
+        try {
+            targetLegalityService.validateMultiSpellTargets(gameData, spellCard, targets.chosenTargets(),
+                    targets.controllerId(), targets.xValue(), targets.kicked(), targets.spellEffects(),
+                    targets.groupSizes());
+            return true;
+        } catch (IllegalStateException illegal) {
+            return false;
+        }
+    }
+
+    /** The stack entry of a free cast that takes {@code targets}, each group's size recorded with them. */
+    private static StackEntry multiTargetEntry(StackEntryType spellType, Card card, UUID controllerId, String name,
+                                               List<CardEffect> spellEffects, int xValue,
+                                               PermanentChoiceContext.FreeCastTargets targets) {
+        StackEntry entry = new StackEntry(spellType, card, controllerId, name, new ArrayList<>(spellEffects), xValue,
+                targets.chosenTargets());
+        entry.setTargetGroupSizes(targets.groupSizes());
+        return entry;
+    }
+
+    /** The targets of a free cast as the log names them. */
+    private GameText targetNames(GameData gameData, List<UUID> targetIds) {
+        GameText.Builder names = GameText.builder();
+        for (int i = 0; i < targetIds.size(); i++) {
+            names.text(i == 0 ? "" : ", ").append(getTargetDisplayName(gameData, targetIds.get(i)));
+        }
+        return names.build();
+    }
+
+    /**
+     * Completes a library or outside-the-game cast's target choice: with {@code permanentId}, its one target; with
+     * {@code targets}, every target of a spell that takes more.
+     */
+    private void completeLibraryCast(GameData gameData, UUID permanentId,
+                                     PermanentChoiceContext.FreeCastTargets targets,
+                                     PermanentChoiceContext.LibraryCastSpellTarget lct) {
+        boolean multiTarget = targets != null;
+        Permanent target = multiTarget ? null : gameQueryService.findPermanentById(gameData, permanentId);
+        boolean isPlayerTarget = !multiTarget && gameData.playerIds.contains(permanentId);
+        boolean isSpellTarget = !multiTarget && isValidSpellTarget(gameData, lct.cardToCast(), lct.spellEffects(),
+                permanentId, lct.controllerId(), 0);
         boolean chosenBeforePayment = gameData.freeCastTargetsChosenBeforePayment.remove(lct.cardToCast().getId());
 
-        if (chosenBeforePayment || target != null || isPlayerTarget || isSpellTarget) {
+        if (chosenBeforePayment || target != null || isPlayerTarget || isSpellTarget
+                || multiTarget && freeCastTargetsLegal(gameData, lct.cardToCast(), targets)) {
             if (freeCastCostIncreaseSupport.askAfterTargets(gameData, lct.controllerId(), lct.cardToCast(),
-                    lct.cardToCast().getId(), lct, permanentId)) {
+                    lct.cardToCast().getId(), multiTarget ? targets : lct, permanentId)) {
                 return;
             }
-            StackEntry entry = new StackEntry(
+            StackEntry entry = multiTarget
+                    ? multiTargetEntry(lct.spellType(), lct.cardToCast(), lct.controllerId(),
+                            lct.cardToCast().getName(), lct.spellEffects(), 0, targets)
+                    : new StackEntry(
                     lct.spellType(),
                     lct.cardToCast(),
                     lct.controllerId(),
@@ -292,7 +362,8 @@ public class PermanentChoiceSpellHandlerService {
             gameData.recordSpellCast(lct.controllerId(), lct.cardToCast());
             gameData.priorityPassedBy.clear();
 
-            GameText targetName = isPlayerTarget
+            GameText targetName = multiTarget ? targetNames(gameData, targets.chosenTargets())
+                    : isPlayerTarget
                     ? GameText.plain(gameData.playerIdToName.get(permanentId))
                     : isSpellTarget || target == null ? getTargetDisplayName(gameData, permanentId)
                     : GameText.of(FaceDownVisibility.ref(gameData, target));
@@ -757,11 +828,22 @@ public class PermanentChoiceSpellHandlerService {
     }
 
     public void handleGraveyardCastSpellTarget(GameData gameData, UUID permanentId, PermanentChoiceContext.GraveyardCastSpellTarget gct) {
-        Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-        boolean isPlayerTarget = gameData.playerIds.contains(permanentId);
+        completeGraveyardCast(gameData, permanentId, null, gct);
+    }
+
+    /**
+     * Completes a graveyard cast's target choice: with {@code permanentId}, its one target; with {@code targets},
+     * every target of a spell that takes more.
+     */
+    private void completeGraveyardCast(GameData gameData, UUID permanentId,
+                                       PermanentChoiceContext.FreeCastTargets targets,
+                                       PermanentChoiceContext.GraveyardCastSpellTarget gct) {
+        boolean multiTarget = targets != null;
+        Permanent target = multiTarget ? null : gameQueryService.findPermanentById(gameData, permanentId);
+        boolean isPlayerTarget = !multiTarget && gameData.playerIds.contains(permanentId);
         Card spellCard = gct.castWithAdventure() ? gct.cardToCast().getBackFaceCard() : gct.cardToCast();
 
-        Card graveyardTarget = gameQueryService.findCardInGraveyardById(gameData, permanentId);
+        Card graveyardTarget = multiTarget ? null : gameQueryService.findCardInGraveyardById(gameData, permanentId);
         boolean isGraveyardTarget = graveyardTarget != null && gct.spellEffects().stream()
                 .anyMatch(effect -> effect.targetSpec().admits(
                         com.github.laxika.magicalvibes.model.effect.TargetPredicate.Kind.GRAVEYARD_CARD));
@@ -773,12 +855,13 @@ public class PermanentChoiceSpellHandlerService {
                 isGraveyardTarget = false;
             }
         }
-        boolean isSpellTarget = !isGraveyardTarget && isValidSpellTarget(
+        boolean isSpellTarget = !multiTarget && !isGraveyardTarget && isValidSpellTarget(
                 gameData, spellCard, gct.spellEffects(), permanentId, gct.controllerId(), gct.xValue());
         boolean chosenBeforePayment = gameData.freeCastTargetsChosenBeforePayment.remove(gct.cardToCast().getId());
-        if (chosenBeforePayment || target != null || isPlayerTarget || isGraveyardTarget || isSpellTarget) {
+        if (chosenBeforePayment || target != null || isPlayerTarget || isGraveyardTarget || isSpellTarget
+                || multiTarget && freeCastTargetsLegal(gameData, spellCard, targets)) {
             if (freeCastCostIncreaseSupport.askAfterTargets(gameData, gct.controllerId(), spellCard,
-                    gct.cardToCast().getId(), gct, permanentId)) {
+                    gct.cardToCast().getId(), multiTarget ? targets : gct, permanentId)) {
                 return;
             }
             String tieredManaCost = gct.tieredManaCost() == null ? "" : gct.tieredManaCost();
@@ -803,7 +886,10 @@ public class PermanentChoiceSpellHandlerService {
                 gameData.clearSpellCastManaSpent(spellCard.getId());
                 gameData.addSpellCastManaSpent(gct.cardToCast().getId(), manaSpent);
             }
-            StackEntry entry = new StackEntry(
+            StackEntry entry = multiTarget
+                    ? multiTargetEntry(gct.spellType(), gct.cardToCast(), gct.controllerId(), spellCard.getName(),
+                            gct.spellEffects(), gct.xValue(), targets)
+                    : new StackEntry(
                     gct.spellType(),
                     gct.cardToCast(),
                     gct.controllerId(),
@@ -849,7 +935,8 @@ public class PermanentChoiceSpellHandlerService {
             }
             gameData.priorityPassedBy.clear();
 
-            GameText targetName = isPlayerTarget
+            GameText targetName = multiTarget ? targetNames(gameData, targets.chosenTargets())
+                    : isPlayerTarget
                     ? GameText.plain(gameData.playerIdToName.get(permanentId))
                     : isGraveyardTarget ? GameText.plain(graveyardTarget.getName())
                     : isSpellTarget || target == null ? getTargetDisplayName(gameData, permanentId)
@@ -876,7 +963,18 @@ public class PermanentChoiceSpellHandlerService {
     }
 
     public void handleHandCastSpellTarget(GameData gameData, UUID permanentId, PermanentChoiceContext.HandCastSpellTarget hct) {
-        if (gameData.wordOfCommandCardId != null
+        completeHandCast(gameData, permanentId, null, hct);
+    }
+
+    /**
+     * Completes a hand or command-zone cast's target choice: with {@code permanentId}, its one target; with
+     * {@code targets}, every target of a spell that takes more.
+     */
+    private void completeHandCast(GameData gameData, UUID permanentId,
+                                  PermanentChoiceContext.FreeCastTargets targets,
+                                  PermanentChoiceContext.HandCastSpellTarget hct) {
+        boolean multiTarget = targets != null;
+        if (!multiTarget && gameData.wordOfCommandCardId != null
                 && gameData.wordOfCommandCardId.equals(hct.cardToCast().getId())
                 && gameData.wordOfCommandControlledPlayerId != null
                 && gameData.wordOfCommandControlledPlayerId.equals(hct.controllerId())) {
@@ -884,9 +982,9 @@ public class PermanentChoiceSpellHandlerService {
             return;
         }
 
-        Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-        Card graveyardTarget = gameQueryService.findCardInGraveyardById(gameData, permanentId);
-        boolean isPlayerTarget = gameData.playerIds.contains(permanentId);
+        Permanent target = multiTarget ? null : gameQueryService.findPermanentById(gameData, permanentId);
+        Card graveyardTarget = multiTarget ? null : gameQueryService.findCardInGraveyardById(gameData, permanentId);
+        boolean isPlayerTarget = !multiTarget && gameData.playerIds.contains(permanentId);
         boolean isPermanentOrPlayerTarget = (target != null || isPlayerTarget)
                 && targetLegalityService.checkSpellTargeting(
                         gameData, hct.cardToCast(), permanentId, null, hct.controllerId(),
@@ -905,16 +1003,17 @@ public class PermanentChoiceSpellHandlerService {
                 isGraveyardTarget = false;
             }
         }
-        boolean isSpellTarget = isValidSpellTarget(gameData, hct.cardToCast(), hct.spellEffects(), permanentId,
-                hct.controllerId(), hct.xValue());
+        boolean isSpellTarget = !multiTarget && isValidSpellTarget(gameData, hct.cardToCast(), hct.spellEffects(),
+                permanentId, hct.controllerId(), hct.xValue());
         boolean chosenBeforePayment = gameData.freeCastTargetsChosenBeforePayment.remove(hct.cardToCast().getId());
 
-        if (chosenBeforePayment || isPermanentOrPlayerTarget || isGraveyardTarget || isSpellTarget) {
+        if (chosenBeforePayment || isPermanentOrPlayerTarget || isGraveyardTarget || isSpellTarget
+                || multiTarget && freeCastTargetsLegal(gameData, hct.cardToCast(), targets)) {
             if (freeCastCostIncreaseSupport.askAfterTargets(gameData, hct.controllerId(), hct.cardToCast(),
-                    hct.cardToCast().getId(), hct, permanentId)) {
+                    hct.cardToCast().getId(), multiTarget ? targets : hct, permanentId)) {
                 return;
             }
-            var distribution = hct.spellEffects().stream()
+            var distribution = multiTarget ? null : hct.spellEffects().stream()
                     .filter(com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect.class::isInstance)
                     .map(com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect.class::cast)
                     .filter(effect -> effect.mode() == com.github.laxika.magicalvibes.model.effect.DivisionMode.CHOSEN)
@@ -926,12 +1025,15 @@ public class PermanentChoiceSpellHandlerService {
                 completeHandCastDistribution(gameData, hct, List.of(permanentId), Map.of(permanentId, total));
                 return;
             }
-            Map<UUID, Integer> damageAssignments = hct.castForMadnessCost()
+            Map<UUID, Integer> damageAssignments = !multiTarget && hct.castForMadnessCost()
                     && EffectResolution.needsDamageDistribution(hct.spellEffects())
                     ? Map.of(permanentId, dealDividedDamageSupport.damageAssignedToSingleTarget(
                             gameData, hct.spellEffects(), hct.controllerId(), hct.xValue(), true))
                     : null;
-            StackEntry entry = new StackEntry(
+            StackEntry entry = multiTarget
+                    ? multiTargetEntry(hct.spellType(), hct.cardToCast(), hct.controllerId(),
+                            hct.cardToCast().getName(), hct.spellEffects(), hct.xValue(), targets)
+                    : new StackEntry(
                     hct.spellType(),
                     hct.cardToCast(),
                     hct.controllerId(),
@@ -958,7 +1060,8 @@ public class PermanentChoiceSpellHandlerService {
             }
             gameData.priorityPassedBy.clear();
 
-            GameText targetName = isPlayerTarget
+            GameText targetName = multiTarget ? targetNames(gameData, targets.chosenTargets())
+                    : isPlayerTarget
                     ? GameText.plain(gameData.playerIdToName.get(permanentId))
                     : isGraveyardTarget ? GameText.plain(graveyardTarget.getName())
                     : isSpellTarget || target == null ? getTargetDisplayName(gameData, permanentId)

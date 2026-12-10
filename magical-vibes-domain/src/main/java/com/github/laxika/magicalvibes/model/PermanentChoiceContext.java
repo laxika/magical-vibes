@@ -1173,6 +1173,44 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
+    /**
+     * The next target of a spell an effect casts that takes more than one target (CR 601.2c), chosen one at a time in
+     * its target groups' order: {@code castChoice} is that cast's own one-target choice ({@link LibraryCastSpellTarget},
+     * {@link GraveyardCastSpellTarget}, {@link HandCastSpellTarget}), completed with every target once they are all
+     * chosen. {@code chosenTargets} holds the targets chosen so far and {@code groupSizes} how many each finished
+     * group took, by group index; {@code xValue} and {@code kicked} are the cast's, which bound its groups.
+     */
+    record FreeCastTargets(PermanentChoiceContext castChoice, Card card, UUID controllerId,
+                           List<CardEffect> spellEffects, int xValue, boolean kicked,
+                           List<UUID> chosenTargets, List<Integer> groupSizes) implements PermanentChoiceContext {
+        public FreeCastTargets {
+            spellEffects = List.copyOf(spellEffects);
+            chosenTargets = List.copyOf(chosenTargets);
+            groupSizes = List.copyOf(groupSizes);
+        }
+
+        /** This choice with {@code targets} added to the group being chosen. */
+        public FreeCastTargets withTargets(List<UUID> targets) {
+            List<UUID> chosen = new java.util.ArrayList<>(chosenTargets);
+            chosen.addAll(targets);
+            return new FreeCastTargets(castChoice, card, controllerId, spellEffects, xValue, kicked, chosen,
+                    groupSizes);
+        }
+
+        /** This choice with the group being chosen finished at {@code size} targets. */
+        public FreeCastTargets withGroupFinished(int size) {
+            List<Integer> sizes = new java.util.ArrayList<>(groupSizes);
+            sizes.add(size);
+            return new FreeCastTargets(castChoice, card, controllerId, spellEffects, xValue, kicked, chosenTargets,
+                    sizes);
+        }
+
+        /** How many targets the group being chosen has taken so far. */
+        public int chosenInGroup() {
+            return chosenTargets.size() - groupSizes.stream().mapToInt(Integer::intValue).sum();
+        }
+    }
+
     record SacrificeArtifactForDividedDamage(UUID controllerId, Card sourceCard, Map<UUID, Integer> damageAssignments) implements PermanentChoiceContext {}
 
     record ExileCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects, StackEntryType spellType,

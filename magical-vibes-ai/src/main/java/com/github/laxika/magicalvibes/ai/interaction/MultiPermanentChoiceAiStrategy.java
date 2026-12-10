@@ -25,7 +25,7 @@ import java.util.UUID;
  * per graveyard falls back to the first offered card of each graveyard. Exact-count untap choices fill any remaining mandatory slots from the
  * valid permanents. Power-limited keep choices use the permanents' effective power and never
  * submit a selection above the limit. A "for each player, target permanent that player controls" trigger takes
- * exactly one valid permanent of every player.
+ * exactly one valid permanent of every player. A free cast's target group gets at least its least number of targets.
  */
 @Slf4j
 class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.MultiPermanentChoice> {
@@ -119,8 +119,35 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
             }
         }
 
+        if (interaction.context() instanceof MultiPermanentChoiceContext.FreeCastTargetGroup group) {
+            chosen = atLeast(chosen, group.minTargets(), validPermanentIds, validPlayerIds, validCardIds);
+        }
+
         log.info("AI: Choosing {} permanents or players in game {}", chosen.size(), ctx.gameId());
         ctx.gameActions().answerInteraction(new InteractionAnswer.PermanentsChosen(chosen));
+    }
+
+    /**
+     * {@code chosen} filled up to {@code minimum} from the offered permanents, players and cards in turn: a free
+     * cast's target group the engine refuses with fewer targets than its least number.
+     */
+    private static List<UUID> atLeast(List<UUID> chosen, int minimum, List<UUID> validPermanentIds,
+                                      List<UUID> validPlayerIds, List<UUID> validCardIds) {
+        List<UUID> filled = new ArrayList<>(chosen);
+        for (List<UUID> offered : java.util.Arrays.asList(validPermanentIds, validPlayerIds, validCardIds)) {
+            if (offered == null) {
+                continue;
+            }
+            for (UUID id : offered) {
+                if (filled.size() >= minimum) {
+                    return List.copyOf(filled);
+                }
+                if (!filled.contains(id)) {
+                    filled.add(id);
+                }
+            }
+        }
+        return List.copyOf(filled);
     }
 
     /**

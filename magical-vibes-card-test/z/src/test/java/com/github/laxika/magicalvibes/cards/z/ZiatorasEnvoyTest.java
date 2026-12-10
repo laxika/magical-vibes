@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.b.BigScore;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.InscriptionOfRuin;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +20,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ZiatorasEnvoy.class, AirElemental.class, ColossalDreadmaw.class, Forest.class, BigScore.class})
+@CardUsed({ZiatorasEnvoy.class, AirElemental.class, ColossalDreadmaw.class, Forest.class, BigScore.class,
+        InscriptionOfRuin.class, GrizzlyBears.class})
 class ZiatorasEnvoyTest extends BaseCardTest {
 
     @Test
@@ -193,6 +196,34 @@ class ZiatorasEnvoyTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Ziatora's Envoy");
         harness.assertNotInGraveyard(player1, "Ziatora's Envoy");
+    }
+
+    @Test
+    @DisplayName("A modal spell played from the top may be kicked before its modes, then choose two modes")
+    void kickedModalSpellFromTheTopChoosesTwoModes() {
+        harness.setLibrary(player1, List.of(new InscriptionOfRuin()));
+        harness.setHand(player2, List.of(new Forest(), new Forest()));
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        addAttackingEnvoy();
+
+        resolveCombatAndTrigger();
+        harness.addMana(player1, ManaColor.BLACK, 4);
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(harness.promptText(player1)).contains("kicker");
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Target opponent discards two cards");
+        harness.handleListChoice(player1, "Destroy target creature with mana value 3 or less");
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        assertThat(gd.stack.getLast().getTargetIds()).containsExactly(player2.getId(), bears.getId());
+        assertThat(gd.stack.getLast().isKicked()).isTrue();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 0);
+
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
     }
 
     private Permanent addAttackingEnvoy() {

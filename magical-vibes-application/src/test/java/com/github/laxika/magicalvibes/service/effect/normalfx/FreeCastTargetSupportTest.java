@@ -1,0 +1,263 @@
+package com.github.laxika.magicalvibes.service.effect.normalfx;
+
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.input.PermanentChoiceSpellHandlerService;
+import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.service.target.TargetLegalityService.TargetGroupBounds;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Supplier;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class FreeCastTargetSupportTest {
+
+    private static final UUID PLAYER1_ID = UUID.randomUUID();
+    private static final UUID PLAYER2_ID = UUID.randomUUID();
+
+    @Mock private GameQueryService gameQueryService;
+    @Mock private TargetLegalityService targetLegalityService;
+    @Mock private PlayerInputService playerInputService;
+    @Mock private PermanentChoiceSpellHandlerService permanentChoiceSpellHandlerService;
+
+    private FreeCastTargetSupport support;
+    private GameData gd;
+    private Permanent firstCreature;
+    private Permanent secondCreature;
+
+    @BeforeEach
+    void setUp() {
+        support = new FreeCastTargetSupport(gameQueryService, targetLegalityService);
+        ReflectionTestUtils.setField(support, "playerInputService", playerInputService);
+        ReflectionTestUtils.setField(support, "permanentChoiceSpellHandlerService", permanentChoiceSpellHandlerService);
+
+        gd = new GameData(UUID.randomUUID(), "test-game", PLAYER1_ID, "Alice");
+        gd.playerIds.addAll(List.of(PLAYER1_ID, PLAYER2_ID));
+        gd.orderedPlayerIds.addAll(List.of(PLAYER1_ID, PLAYER2_ID));
+        gd.playerGraveyards.put(PLAYER1_ID, new ArrayList<>());
+        gd.playerGraveyards.put(PLAYER2_ID, new ArrayList<>());
+        firstCreature = new Permanent(creatureCard("First"));
+        secondCreature = new Permanent(creatureCard("Second"));
+        gd.playerBattlefields.put(PLAYER1_ID, new ArrayList<>(List.of(firstCreature)));
+        gd.playerBattlefields.put(PLAYER2_ID, new ArrayList<>(List.of(secondCreature)));
+
+        lenient().when(gameQueryService.withQueryScope(eq(gd), any()))
+                .thenAnswer(invocation -> invocation.<Supplier<?>>getArgument(1).get());
+        lenient().when(gameQueryService.choosablePermanentIds(eq(gd), any()))
+                .thenAnswer(invocation -> new ArrayList<>(invocation.<java.util.Collection<UUID>>getArgument(1)));
+        lenient().when(gameQueryService.findPermanentById(eq(gd), any())).thenAnswer(invocation -> {
+            UUID id = invocation.getArgument(1);
+            return id.equals(firstCreature.getId()) ? firstCreature
+                    : id.equals(secondCreature.getId()) ? secondCreature : null;
+        });
+        // Only the creatures are legal targets, each at most once.
+        Set<UUID> creatures = Set.of(firstCreature.getId(), secondCreature.getId());
+        lenient().when(targetLegalityService.allowsTargetsChosenSoFar(eq(gd), any(), anyList(), anyList(), any(),
+                anyInt(), anyBoolean(), anyList())).thenAnswer(invocation -> {
+            List<UUID> targets = invocation.getArgument(2);
+            return creatures.containsAll(targets) && new HashSet<>(targets).size() == targets.size();
+        });
+    }
+
+    @Nested
+    @DisplayName("A spell that takes one target")
+    class OneTarget {
+
+        @Test
+        @DisplayName("keeps its cast's own one-target choice")
+        void keepsItsOwnChoice() {
+            Card sorcery = spell(CardType.SORCERY);
+            bounds(sorcery, new TargetGroupBounds(0, 1, 1));
+            PermanentChoiceContext castChoice = castChoice(sorcery);
+            List<UUID> candidates = List.of(firstCreature.getId());
+
+            assertThat(support.castableTargets(gd, sorcery, List.of(), PLAYER1_ID, 0, false, candidates))
+                    .isSameAs(candidates);
+            support.begin(gd, PLAYER1_ID, castChoice, sorcery, List.of(), 0, false, candidates, "Choose.");
+
+            assertThat(gd.interaction.permanentChoiceContext()).isEqualTo(castChoice);
+            verify(playerInputService).beginPermanentChoice(gd, PLAYER1_ID, candidates, "Choose.");
+        }
+
+        @Test
+        @DisplayName("is how a permanent spell is asked, whatever its abilities' target groups")
+        void permanentSpellTakesOneTarget() {
+            Card creature = creatureCard("Creature");
+
+            assertThat(support.takesSeveralTargets(gd, creature, PLAYER1_ID, 0, false)).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("A group of a fixed number of targets")
+    class FixedGroup {
+
+        @Test
+        @DisplayName("is asked one target at a time and completes the cast with every target")
+        void asksOneAtATime() {
+            Card instant = spell(CardType.INSTANT);
+            bounds(instant, new TargetGroupBounds(0, 2, 2));
+            PermanentChoiceContext castChoice = castChoice(instant);
+
+            support.begin(gd, PLAYER1_ID, castChoice, instant, List.of(), 0, true, List.of(), "Choose.");
+
+            PermanentChoiceContext.FreeCastTargets first = askedTargets();
+            verify(playerInputService).beginPermanentChoice(eq(gd), eq(PLAYER1_ID),
+                    eq(List.of(firstCreature.getId(), secondCreature.getId())), eq("Choose a target for Spell."));
+            support.answerTarget(gd, firstCreature.getId(), first);
+            verify(playerInputService).beginPermanentChoice(eq(gd), eq(PLAYER1_ID),
+                    eq(List.of(secondCreature.getId())), eq("Choose a target for Spell."));
+            support.answerTarget(gd, secondCreature.getId(), askedTargets());
+
+            ArgumentCaptor<PermanentChoiceContext.FreeCastTargets> done =
+                    ArgumentCaptor.forClass(PermanentChoiceContext.FreeCastTargets.class);
+            verify(permanentChoiceSpellHandlerService).completeFreeCastTargets(eq(gd), done.capture());
+            assertThat(done.getValue().castChoice()).isEqualTo(castChoice);
+            assertThat(done.getValue().chosenTargets()).containsExactly(firstCreature.getId(), secondCreature.getId());
+            assertThat(done.getValue().groupSizes()).containsExactly(2);
+            assertThat(done.getValue().kicked()).isTrue();
+        }
+
+        @Test
+        @DisplayName("that can't be given its targets leaves the spell without castable targets")
+        void tooFewTargetsMeansNoCast() {
+            Card instant = spell(CardType.INSTANT);
+            bounds(instant, new TargetGroupBounds(0, 3, 3));
+
+            assertThat(support.castableTargets(gd, instant, List.of(), PLAYER1_ID, 0, false,
+                    List.of(firstCreature.getId()))).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("A group whose number of targets may vary")
+    class VariableGroup {
+
+        @Test
+        @DisplayName("is asked as one choice of between its least and most targets")
+        void asksTheWholeGroup() {
+            Card sorcery = spell(CardType.SORCERY);
+            bounds(sorcery, new TargetGroupBounds(0, 1, 2));
+
+            support.begin(gd, PLAYER1_ID, castChoice(sorcery), sorcery, List.of(), 0, false, List.of(),
+                    "Choose.");
+
+            ArgumentCaptor<MultiPermanentChoiceContext> context =
+                    ArgumentCaptor.forClass(MultiPermanentChoiceContext.class);
+            verify(playerInputService).beginMultiPermanentOrPlayerChoice(eq(gd), eq(PLAYER1_ID),
+                    eq(List.of(firstCreature.getId(), secondCreature.getId())), eq(List.of()), eq(List.of()),
+                    eq(2), context.capture(), eq("Choose 1 to 2 targets for Spell."));
+            assertThat(context.getValue()).isInstanceOf(MultiPermanentChoiceContext.FreeCastTargetGroup.class);
+            assertThat(((MultiPermanentChoiceContext.FreeCastTargetGroup) context.getValue()).minTargets())
+                    .isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("refuses an answer with fewer targets than its least number")
+        void refusesTooFewTargets() {
+            MultiPermanentChoiceContext.FreeCastTargetGroup group = group(1);
+
+            assertThatThrownBy(() -> support.validateGroupAnswer(gd, group, List.of()))
+                    .isInstanceOf(IllegalStateException.class);
+        }
+
+        @Test
+        @DisplayName("refuses targets that can't be chosen together")
+        void refusesIllegalTargets() {
+            MultiPermanentChoiceContext.FreeCastTargetGroup group = group(1);
+
+            assertThatThrownBy(() -> support.validateGroupAnswer(gd, group,
+                    List.of(firstCreature.getId(), PLAYER2_ID)))
+                    .isInstanceOf(IllegalStateException.class);
+        }
+
+        @Test
+        @DisplayName("completes the cast with the targets chosen and the group's size")
+        void completesWithTheGroup() {
+            MultiPermanentChoiceContext.FreeCastTargetGroup group = group(1);
+
+            support.validateGroupAnswer(gd, group, List.of(secondCreature.getId()));
+            support.answerGroup(gd, group, List.of(secondCreature.getId()));
+
+            ArgumentCaptor<PermanentChoiceContext.FreeCastTargets> done =
+                    ArgumentCaptor.forClass(PermanentChoiceContext.FreeCastTargets.class);
+            verify(permanentChoiceSpellHandlerService).completeFreeCastTargets(eq(gd), done.capture());
+            assertThat(done.getValue().chosenTargets()).containsExactly(secondCreature.getId());
+            assertThat(done.getValue().groupSizes()).containsExactly(1);
+            verify(playerInputService, never()).beginPermanentChoice(any(), any(), anyList(), any(String.class));
+        }
+
+        private MultiPermanentChoiceContext.FreeCastTargetGroup group(int minTargets) {
+            Card sorcery = spell(CardType.SORCERY);
+            bounds(sorcery, new TargetGroupBounds(0, 1, 2));
+            return new MultiPermanentChoiceContext.FreeCastTargetGroup(new PermanentChoiceContext.FreeCastTargets(
+                    castChoice(sorcery), sorcery, PLAYER1_ID, List.of(), 0, false, List.of(), List.of()),
+                    minTargets);
+        }
+    }
+
+    private PermanentChoiceContext.FreeCastTargets askedTargets() {
+        PermanentChoiceContext context = gd.interaction.permanentChoiceContext();
+        assertThat(context).isInstanceOf(PermanentChoiceContext.FreeCastTargets.class);
+        return (PermanentChoiceContext.FreeCastTargets) context;
+    }
+
+    private void bounds(Card card, TargetGroupBounds... groups) {
+        lenient().when(targetLegalityService.spellTargetGroupBounds(eq(gd), eq(card), any(), anyInt(), anyBoolean()))
+                .thenReturn(List.of(groups));
+    }
+
+    private static PermanentChoiceContext castChoice(Card card) {
+        return new PermanentChoiceContext.LibraryCastSpellTarget(card, PLAYER1_ID, List.of(),
+                StackEntryType.SORCERY_SPELL);
+    }
+
+    private static Card spell(CardType type) {
+        Card card = new Card();
+        card.setName("Spell");
+        card.setType(type);
+        return card;
+    }
+
+    private static Card creatureCard(String name) {
+        Card card = new Card();
+        card.setName(name);
+        card.setType(CardType.CREATURE);
+        card.setPower(2);
+        card.setToughness(2);
+        return card;
+    }
+}

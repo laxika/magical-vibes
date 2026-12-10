@@ -95,6 +95,9 @@ public class MultiPermanentChoiceHandlerService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.combat.CombatDamageService combatDamageService;
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport;
     private final MayCastHandlerService mayCastHandlerService;
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
@@ -295,6 +298,9 @@ public class MultiPermanentChoiceHandlerService {
         if (context instanceof MultiPermanentChoiceContext.AttackTriggerTargets attackTarget
                 && permanentIds.size() < attackTarget.minTargets()) {
             throw new IllegalStateException("Too few targets selected");
+        }
+        if (context instanceof MultiPermanentChoiceContext.FreeCastTargetGroup freeCastGroup) {
+            freeCastTargetSupport.validateGroupAnswer(gameData, freeCastGroup, permanentIds);
         }
         if ((context instanceof MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice
                 || context instanceof MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice
@@ -593,6 +599,8 @@ public class MultiPermanentChoiceHandlerService {
             handlePutAttackingCreaturesOnLibrary(gameData, permanentIds, multiPermanentChoice.validIds(), ctx);
         } else if (context instanceof MultiPermanentChoiceContext.PutPermanentsOnTopOfOwnersLibraries ctx) {
             putMatchingPermanentsOnTopOfOwnersLibrariesEffectHandler.completeChoice(gameData, permanentIds, ctx);
+        } else if (context instanceof MultiPermanentChoiceContext.FreeCastTargetGroup ctx) {
+            freeCastTargetSupport.answerGroup(gameData, ctx, permanentIds);
         } else if (context instanceof MultiPermanentChoiceContext.TargetsAfterOpponentModeChoice ctx) {
             handleTargetsAfterOpponentModeChoice(gameData, playerId, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.TapChosenPermanents ctx) {

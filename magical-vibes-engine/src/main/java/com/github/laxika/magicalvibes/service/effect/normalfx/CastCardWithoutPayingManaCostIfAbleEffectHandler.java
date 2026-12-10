@@ -64,6 +64,9 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
     @Autowired
     @Lazy
     private FreeCastCostAnnouncementSupport freeCastCostAnnouncementSupport;
+    @Autowired
+    @Lazy
+    private FreeCastTargetSupport freeCastTargetSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -163,14 +166,26 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
                     .text(" has no valid targets and stays in " + playerName + "'s hand.").build());
             return;
         }
-        // Its kicker and the way it pays an "[A] or [B]" additional cost are announced before its target (CR 601.2b);
-        // each answer casts it again. Its target choice asks for one target.
+        // Its kicker and the way it pays an "[A] or [B]" additional cost are announced before its targets
+        // (CR 601.2b); each answer casts it again.
         if (freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, casterId, card, card.getId(), Zone.HAND,
-                new PayFreeCastCostIncreaseEffect.HandCast(), true)) {
+                new PayFreeCastCostIncreaseEffect.HandCast())) {
             return;
         }
         List<CardEffect> spellEffects = freeCastCostAnnouncementSupport.announcedEffects(gameData, casterId, card,
                 card.getId(), card.getCastingCostsAndSpellEffects());
+        boolean kicked = gameData.freeCastKickedIds.contains(card.getId());
+        if (targeted) {
+            // It chooses every target it takes (CR 601.2c), the kicker's too.
+            validTargets = freeCastTargetSupport.castableTargets(gameData, card, spellEffects, casterId, 0, kicked,
+                    validTargets);
+            if (validTargets.isEmpty()) {
+                FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, card.getId());
+                gameLogService.append(gameData, GameLog.builder().card(card)
+                        .text(" has no valid targets and stays in " + playerName + "'s hand.").build());
+                return;
+            }
+        }
         // A targeted spell's cost increases are paid after its targets are chosen (CR 601.2c, 601.2g): when the pool
         // can't pay them, the target choice asks, and the card stays in the hand until then.
         FreeCastCostIncreaseSupport.Payment payment = targeted
@@ -189,10 +204,9 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
             hand.remove(cardIndex);
         }
         if (targeted) {
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.HandCastSpellTarget(card, casterId, spellEffects, spellType));
-            playerInputService.beginPermanentChoice(gameData, casterId, validTargets,
-                    "Choose a target for " + card.getName() + ".");
+            freeCastTargetSupport.begin(gameData, casterId,
+                    new PermanentChoiceContext.HandCastSpellTarget(card, casterId, spellEffects, spellType),
+                    card, spellEffects, 0, kicked, validTargets, "Choose a target for " + card.getName() + ".");
             gameLogService.append(gameData, GameLog.builder().text(playerName + " casts ").card(card)
                     .text(" without paying its mana cost — choosing target.").build());
             return;

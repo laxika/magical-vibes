@@ -1320,15 +1320,29 @@ public class PlayerInputService {
             com.github.laxika.magicalvibes.model.effect.ChooseOneEffect effect, StackEntryType spellType,
             List<Integer> modeIndices, Integer discoverValue, Zone sourceZone,
             com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect.PausedCast freeCast) {
-        ChoiceContext.LibraryCastModeChoice ctx = new ChoiceContext.LibraryCastModeChoice(
-                cardToCast, controllerId, effect, spellType, modeIndices, discoverValue, sourceZone, freeCast);
-        List<String> optionLabels = effect.options().stream()
-                .map(com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption::label)
-                .toList();
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                controllerId, null, null, ctx, optionLabels, cardToCast.getName() + " — Choose one."));
+        beginLibraryCastModeChoice(gameData, new ChoiceContext.LibraryCastModeChoice(
+                cardToCast, controllerId, effect, spellType, modeIndices, discoverValue, sourceZone, freeCast));
+    }
 
-        String playerName = gameData.playerIdToName.get(controllerId);
+    /**
+     * Asks for the next mode of a spell cast by an effect ({@link ChoiceContext.LibraryCastModeChoice}): one of the
+     * modes {@code choice} offers, by label, or, once the caster may stop, to finish choosing.
+     */
+    public void beginLibraryCastModeChoice(GameData gameData, ChoiceContext.LibraryCastModeChoice choice) {
+        com.github.laxika.magicalvibes.model.effect.ChooseOneEffect effect = choice.effect();
+        List<String> optionLabels = new ArrayList<>(choice.modeIndices().stream()
+                .map(index -> effect.options().get(index).label())
+                .toList());
+        boolean severalModes = choice.maximumChoices() > 1;
+        if (severalModes && choice.mayStopAt(choice.chosenModeIndices().size())) {
+            optionLabels.add(com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.FINISH_MODE_SELECTION);
+        }
+        Card cardToCast = choice.cardToCast();
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
+                choice.controllerId(), null, null, choice, optionLabels,
+                cardToCast.getName() + (severalModes ? " — Choose a mode." : " — Choose one.")));
+
+        String playerName = gameData.playerIdToName.get(choice.controllerId());
         log.info("Game {} - Awaiting {} to choose a cast mode for {}", gameData.id, playerName,
                 cardToCast.getName());
     }

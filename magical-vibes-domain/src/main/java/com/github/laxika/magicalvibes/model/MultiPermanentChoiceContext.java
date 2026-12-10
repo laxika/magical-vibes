@@ -40,6 +40,14 @@ public sealed interface MultiPermanentChoiceContext {
     }
 
 
+    /**
+     * Chooses every target of one target group of a spell an effect casts whose number of targets may vary ("one or
+     * two target creatures", "up to N"): between {@code minTargets} and the choice's maximum, announced with them
+     * (CR 601.2c). {@code progress} is the cast's target choice so far, its other groups chosen one target at a time.
+     */
+    record FreeCastTargetGroup(PermanentChoiceContext.FreeCastTargets progress, int minTargets)
+            implements MultiPermanentChoiceContext {}
+
     /** Selects an optional group of player targets without reserving the controller as a decline sentinel. */
     record EtbPlayerTargetGroup(PermanentChoiceContext.ETBTokenMultiTargetTrigger pending)
             implements MultiPermanentChoiceContext {}

@@ -2253,6 +2253,58 @@ public class TargetLegalityService {
         });
     }
 
+    /** How many targets one target group of a spell being cast takes: between {@code min} and {@code max}. */
+    public record TargetGroupBounds(int groupIndex, int min, int max) {
+    }
+
+    /**
+     * The number of targets each of {@code card}'s target groups takes as it is cast with {@code xValue} and
+     * {@code kicked} (CR 601.2c), in group order: a group bound to X takes at most X, a kicker's group its kicked
+     * count, a gift group its count without the gift.
+     */
+    public List<TargetGroupBounds> spellTargetGroupBounds(GameData gameData, Card card, UUID controllerId,
+                                                          int xValue, boolean kicked) {
+        return card.getTargetGroups().stream()
+                .map(group -> {
+                    int min = xScaledMinTargets(group, kicked ? group.getKickedMinTargets() : group.getMinTargets(),
+                            xValue);
+                    int max = effectiveGroupMaxTargets(gameData, card, controllerId, null, group, xValue, kicked);
+                    return new TargetGroupBounds(group.getIndex(), Math.min(min, max), max);
+                })
+                .toList();
+    }
+
+    /**
+     * Whether {@code targetIds}, the first targets chosen for {@code card} as it is cast, can stand as they are: each
+     * legal at its position, laid out over the groups by {@code targetGroupSizes} (indexed by group; the last group
+     * still being chosen, the groups after it empty), different where they must be (CR 601.2c, 115.3), and meeting
+     * the pairwise constraints between them. Counts aren't judged: more targets may follow.
+     */
+    public boolean allowsTargetsChosenSoFar(GameData gameData, Card card, List<UUID> targetIds,
+                                            List<Integer> targetGroupSizes, UUID controllerId, int xValue,
+                                            boolean kicked, List<CardEffect> selectedEffects) {
+        List<TargetGroup> targetGroups = spellTargetGroups(card, 0, selectedEffects, false);
+        List<Integer> sizes = new ArrayList<>(targetGroupSizes);
+        while (sizes.size() < card.getTargetGroups().size()) {
+            sizes.add(0);
+        }
+        return passes(gameData, () -> {
+            SpellTargetLayout layout = spellTargetLayout(card, targetGroups, targetIds.size(), controllerId, xValue,
+                    kicked, 0, selectedEffects, sizes, false);
+            if (layout.perPositionGroups().size() != targetIds.size()) {
+                throw new IllegalStateException("Target group sizes do not match the target list");
+            }
+            for (int i = 0; i < targetIds.size(); i++) {
+                validateSpellTargetLayoutPosition(gameData, card, layout, i, targetIds.get(i));
+            }
+            validateMultiTargetCount(targetIds, 0, Integer.MAX_VALUE, targetGroups, card.isAllowSharedTargets(),
+                    false, sizes);
+            if (constraintPairs(card.getMultiTargetConstraint()) != ConstraintPairs.NONE) {
+                validateMultiTargetConstraint(gameData, card.getMultiTargetConstraint(), targetIds);
+            }
+        });
+    }
+
     /** Validates the permanent target groups that follow a separately stored primary target. */
     public void validateMixedSpellAndPermanentTargets(GameData gameData, Card card, List<UUID> targetIds,
                                                        UUID controllerId, int xValue) {

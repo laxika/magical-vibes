@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.q;
 import com.github.laxika.magicalvibes.cards.a.AbzanCharm;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
+import com.github.laxika.magicalvibes.cards.i.InscriptionOfRuin;
 import com.github.laxika.magicalvibes.cards.f.Fireball;
 import com.github.laxika.magicalvibes.cards.f.FireMagic;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -19,9 +20,10 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({QuistisTrepe.class, Shock.class, GrizzlyBears.class, Fireball.class, FireMagic.class,
-        HillGiant.class, AbzanCharm.class})
+        HillGiant.class, AbzanCharm.class, InscriptionOfRuin.class})
 class QuistisTrepeTest extends BaseCardTest {
 
     @Test
@@ -249,12 +251,84 @@ class QuistisTrepeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 6);
 
         castFromGraveyardWithMode(charm, "Distribute two +1/+1 counters");
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .anyMatch(card -> card.getId().equals(charm.getId()));
+    }
+
+    @Test
+    @DisplayName("A \"one or two target creatures\" mode cast from the graveyard may take two targets")
+    void oneOrTwoTargetModeTakesTwoTargets() {
+        AbzanCharm charm = new AbzanCharm();
+        harness.setGraveyard(player1, List.of(charm));
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        harness.setHand(player1, List.of(new QuistisTrepe()));
+        harness.addMana(player1, ManaColor.BLUE, 6);
+
+        castFromGraveyardWithMode(charm, "Distribute two +1/+1 counters");
+        PendingInteraction.MultiPermanentChoice targets =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(targets.maxCount()).isEqualTo(2);
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId(), giant.getId()));
+        harness.passBothPriorities();
+
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(giant.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .anyMatch(card -> card.getId().equals(charm.getId()));
+    }
+
+    @Test
+    @DisplayName("A \"one or two target creatures\" mode cast from the graveyard needs at least one target")
+    void oneOrTwoTargetModeNeedsATarget() {
+        AbzanCharm charm = new AbzanCharm();
+        harness.setGraveyard(player1, List.of(charm));
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new QuistisTrepe()));
+        harness.addMana(player1, ManaColor.BLUE, 6);
+
+        castFromGraveyardWithMode(charm, "Distribute two +1/+1 counters");
+
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNotNull();
+    }
+
+    @Test
+    @DisplayName("A modal spell cast from the graveyard may be kicked before its modes, then choose two modes")
+    void kickedModalSpellFromTheGraveyardChoosesTwoModes() {
+        InscriptionOfRuin inscription = new InscriptionOfRuin();
+        harness.setGraveyard(player2, List.of(inscription));
+        harness.setHand(player2, List.of(new GrizzlyBears(), new GrizzlyBears()));
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new QuistisTrepe()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.BLACK, 7);
+        harness.handleMultipleCardsChosen(player1, List.of(inscription.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(harness.promptText(player1)).contains("kicker");
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Target opponent discards two cards");
+        harness.handleListChoice(player1, "Destroy target creature with mana value 3 or less");
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        assertThat(gd.stack.getLast().isKicked()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 0);
+
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
     }
 
     private void castFromGraveyardWithMode(Card spell, String modeLabel) {

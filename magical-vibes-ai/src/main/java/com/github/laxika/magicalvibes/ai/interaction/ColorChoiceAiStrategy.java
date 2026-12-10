@@ -112,6 +112,21 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             return;
         }
 
+        boolean freeCastModesChosen = context instanceof ChoiceContext.LibraryCastModeChoice modeChoice
+                && !modeChoice.chosenModeIndices().isEmpty()
+                && modeChoice.chosenModeIndices().size() >= modeChoice.effect().choicesRequired()
+                || context instanceof ChoiceContext.GraveyardCastModeChoice graveyard
+                && !graveyard.chosenModes().isEmpty() && graveyard.mayStop()
+                || context instanceof ChoiceContext.LibraryFreeCastModeChoice libraryTop
+                && !libraryTop.chosenModes().isEmpty() && libraryTop.mayStop();
+        if (freeCastModesChosen && interaction.keys().contains(
+                com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.FINISH_MODE_SELECTION)) {
+            // A free-cast modal spell with a mode chosen, and as many as it must choose, stops there.
+            log.info("AI: Finishing free-cast mode choice in game {}", gameId);
+            answerWith(ctx, interaction, com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.FINISH_MODE_SELECTION);
+            return;
+        }
+
         if (context instanceof ChoiceContext.ChooseModeChoice
                 || context instanceof ChoiceContext.StackedModalTriggerModeChoice
                 || context instanceof ChoiceContext.LibraryCastModeChoice

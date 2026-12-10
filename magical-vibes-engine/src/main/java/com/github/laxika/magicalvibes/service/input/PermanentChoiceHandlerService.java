@@ -682,6 +682,8 @@ public class PermanentChoiceHandlerService {
             spellHandler.handleGraveyardCastSpellTarget(gameData, permanentId, gct);
         } else if (context instanceof PermanentChoiceContext.HandCastSpellTarget hct) {
             spellHandler.handleHandCastSpellTarget(gameData, permanentId, hct);
+        } else if (context instanceof PermanentChoiceContext.FreeCastTargets freeCastTargets) {
+            spellHandler.handleFreeCastTarget(gameData, permanentId, freeCastTargets);
         } else if (context instanceof PermanentChoiceContext.OpponentChosenSpellTarget opponentTarget) {
             spellHandler.handleOpponentChosenSpellTarget(gameData, permanentId, opponentTarget);
         } else if (context instanceof PermanentChoiceContext.OpponentChosenSpellTargets opponentTargets) {

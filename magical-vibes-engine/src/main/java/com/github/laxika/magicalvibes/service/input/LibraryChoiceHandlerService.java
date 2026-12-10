@@ -70,6 +70,8 @@ import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect.IfNotCast;
+import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport;
 import com.github.laxika.magicalvibes.model.effect.OpponentMayReturnExiledCardOrDrawEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -219,6 +221,10 @@ public class LibraryChoiceHandlerService
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport
             freeCastCostAnnouncementSupport;
+    @Autowired @Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport;
+    @Autowired @Lazy
+    private com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService additionalSpellCostService;
 
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport exileFreeCastSupport;
@@ -4969,7 +4975,8 @@ public class LibraryChoiceHandlerService
      * (Wild Evocation): permanents, players, spells on the stack and graveyard cards it can target.
      */
     public List<UUID> legalTargetsForCastWithoutPaying(GameData gameData, UUID controllerId, Card card) {
-        return computeCastWithoutPayingTargets(gameData, card, controllerId);
+        return freeCastTargetSupport.castableTargets(gameData, card, card.getCastingCostsAndSpellEffects(),
+                controllerId, 0, false, computeCastWithoutPayingTargets(gameData, card, controllerId));
     }
 
     private List<UUID> computeCastWithoutPayingTargets(GameData gameData, Card card,
@@ -5023,56 +5030,89 @@ public class LibraryChoiceHandlerService
     /**
      * As above, among the modes that cast one of {@code faces} (empty for any): a modal double-faced card's first mode
      * casts its front face and its second its back face, each judged by that face's mana value and by whether that
-     * face may be cast from {@code sourceZone} (CR 712.8c, 601.3).
+     * face may be cast from {@code sourceZone} (CR 712.8c, 601.3). The spell chooses as many modes as it specifies, or
+     * more with its kicker, an escalate cost or an optional cost that chooses every mode announced
+     * ({@link ExileFreeCastQueueSupport#modeCount}); null when it isn't modal or has no legal first mode.
      */
     private LegalModalOptions legalModalOptions(GameData gameData, Card card, UUID controllerId,
                                                 int spellManaValueLimit, Set<SpellFace> faces, Zone sourceZone) {
         ChooseOneEffect modal = spellModal(card);
-        if (modal == null || modal.choicesRequired() != 1 || modal.choicesMax() != 1) {
+        if (modal == null) {
             return null;
         }
-
-        List<ChooseOneEffect.ChooseOneOption> legalOptions = new ArrayList<>();
-        List<Integer> modeIndices = new ArrayList<>();
-        for (int modeIndex = 0; modeIndex < modal.options().size(); modeIndex++) {
-            // These cards are cast from a library or exile, never a hand, so a split card can't be fused.
-            if (SplitCardCastSupport.isFusedMode(card, modeIndex)
-                    || castingPermissionService.isSplitModeForbiddenByName(gameData, controllerId, card, modeIndex)) {
-                continue;
-            }
-            boolean backFaceMode = card.isModalDoubleFaced() && card.getBackFaceCard() != null && modeIndex == 1;
-            if (card.isModalDoubleFaced() && !allows(faces, backFaceMode ? SpellFace.BACK_FACE : SpellFace.CARD)) {
-                continue;
-            }
-            if (card.isModalDoubleFaced() && card.getBackFaceCard() != null && !faceMayBeCast(gameData, controllerId,
-                    backFaceMode ? card.createRuntimeCopyWithFace(card.getBackFaceCard()) : card, sourceZone)) {
-                continue;
-            }
-            ChooseOneEffect.ChooseOneOption option = modal.options().get(modeIndex);
-            Card evaluationCard = card.createRuntimeCopy();
-            List<CardEffect> effects = new ArrayList<>(evaluationCard.getCastingCostsAndSpellEffects());
-            spellCastingService.prepareModalSpellCast(evaluationCard, effects, modeIndex);
-            int modeManaValue = backFaceMode ? card.getBackFaceCard().getManaValue() : gameData.manaValueOf(evaluationCard);
-            if (modeManaValue > spellManaValueLimit) {
-                continue;
-            }
-            boolean needsTarget = EffectResolution.needsSpellCastTarget(
-                    effects, evaluationCard.isAuraThatRequiresAttachment(), evaluationCard.isEnchantPlayer());
-            if (!needsTarget || !computeCastWithoutPayingTargets(gameData, evaluationCard, effects, controllerId).isEmpty()) {
-                legalOptions.add(option);
-                modeIndices.add(modeIndex);
-            }
-        }
-
-        if (legalOptions.isEmpty()) {
+        ExileFreeCastQueueSupport.ModeCount count = exileFreeCastQueueSupport.modeCount(gameData, controllerId, card,
+                card.getId(), modal);
+        if (count == null) {
             return null;
         }
+        List<Integer> modeIndices = legalNextModes(gameData, card, controllerId, count.modeChoice(), List.of(),
+                count.maximumChoices(), spellManaValueLimit, faces, sourceZone);
+        if (modeIndices.isEmpty()) {
+            return null;
+        }
+        return new LegalModalOptions(count.modeChoice(), modeIndices, count.maximumChoices(),
+                count.requiredOrAllModes());
+    }
 
-        return new LegalModalOptions(
-                new ChooseOneEffect(legalOptions, modal.optional(), modal.choicesRequired(), modal.choicesMax(),
-                        modal.allModesWhenOptionalCostPaid(), modal.modesMayRepeat(),
-                        modal.choicesMaxCondition()),
-                modeIndices);
+    /** As below, for the free cast {@code freeCast} (null for a paid cast), which says what the spell may be. */
+    private List<Integer> legalNextModes(GameData gameData, Card card, UUID controllerId, ChooseOneEffect modeChoice,
+                                         List<Integer> chosenModes, int maximumChoices,
+                                         PayFreeCastCostIncreaseEffect.PausedCast freeCast, Zone sourceZone) {
+        PayFreeCastCostIncreaseEffect.LibraryCast library =
+                freeCast instanceof PayFreeCastCostIncreaseEffect.LibraryCast cast ? cast : null;
+        return legalNextModes(gameData, card, controllerId, modeChoice, chosenModes, maximumChoices,
+                library == null ? Integer.MAX_VALUE : library.spellManaValueLimit(),
+                library == null ? Set.of() : library.faces(), sourceZone);
+    }
+
+    /**
+     * The modes {@code card}, cast from {@code sourceZone}, may choose next after {@code chosenModes}
+     * ({@link ExileFreeCastQueueSupport#legalNextModeIndices}): no fused split mode (it isn't cast from a hand), no
+     * mode casting a face it may not be cast as, and a selection within {@code spellManaValueLimit} (a split card's
+     * half judged alone, CR 709.3a) whose targets can all be chosen (CR 601.2c).
+     */
+    private List<Integer> legalNextModes(GameData gameData, Card card, UUID controllerId, ChooseOneEffect modeChoice,
+                                         List<Integer> chosenModes, int maximumChoices, int spellManaValueLimit,
+                                         Set<SpellFace> faces, Zone sourceZone) {
+        boolean doubleFaced = card.isModalDoubleFaced() && card.getBackFaceCard() != null;
+        return exileFreeCastQueueSupport.legalNextModeIndices(gameData, card, controllerId, modeChoice, chosenModes,
+                maximumChoices,
+                modeIndex -> {
+                    if (SplitCardCastSupport.isFusedMode(card, modeIndex)
+                            || castingPermissionService.isSplitModeForbiddenByName(gameData, controllerId, card,
+                            modeIndex)) {
+                        return false;
+                    }
+                    boolean backFaceMode = doubleFaced && modeIndex == 1;
+                    if (card.isModalDoubleFaced()
+                            && !allows(faces, backFaceMode ? SpellFace.BACK_FACE : SpellFace.CARD)) {
+                        return false;
+                    }
+                    return !doubleFaced || faceMayBeCast(gameData, controllerId,
+                            backFaceMode ? card.createRuntimeCopyWithFace(card.getBackFaceCard()) : card, sourceZone);
+                },
+                selection -> {
+                    ExileFreeCastQueueSupport.PreparedModalCast prepared;
+                    try {
+                        prepared = exileFreeCastQueueSupport.prepareModalCast(gameData, card, controllerId,
+                                modeChoice, selection, false, maximumChoices);
+                    } catch (IllegalStateException | IllegalArgumentException illegal) {
+                        return false;
+                    }
+                    boolean backFace = doubleFaced && selection.equals(List.of(1));
+                    int manaValue = gameData.manaValueOf(backFace ? card.getBackFaceCard() : prepared.card());
+                    if (manaValue > spellManaValueLimit) {
+                        return false;
+                    }
+                    if (backFace || !EffectResolution.needsSpellCastTarget(prepared.effects(),
+                            prepared.card().isAuraThatRequiresAttachment(), prepared.card().isEnchantPlayer())) {
+                        return true;
+                    }
+                    return !freeCastTargetSupport.castableTargets(gameData, prepared.card(), prepared.effects(),
+                            controllerId, 0, gameData.freeCastKickedIds.contains(card.getId()),
+                            computeCastWithoutPayingTargets(gameData, prepared.card(), prepared.effects(),
+                                    controllerId)).isEmpty();
+                });
     }
 
     public void handleLibraryCastModeChoice(GameData gameData, Player player, String chosenLabel,
@@ -5081,54 +5121,107 @@ public class LibraryChoiceHandlerService
     }
 
     /**
-     * Completes a free cast's mode choice and casts the spell with that mode. A free cast's cost increases are paid now
-     * (CR 601.2b, 601.2f, 601.2g), judged for the face the mode casts: a mode that needs a target defers a payment the
-     * pool can't make to its target choice ({@link FreeCastCostIncreaseSupport#payOrDefer}); any other asks before the
-     * spell is put onto the stack ({@link PayFreeCastCostIncreaseEffect.AfterModes}), whose payment completes the mode
-     * choice again with {@code afterPayment} set.
+     * Takes the next answer to a cast's mode choice: a mode adds it, and while more modes may be chosen the next is
+     * asked (CR 601.2b, 700.2); finishing, the last mode the spell may choose, or no further legal mode casts the spell
+     * with the modes chosen. A free cast then announces the mana its modes cost when its pool can't pay it, then its
+     * kicker and the way it pays an "[A] or [B]" cost, each answer completing the mode choice again
+     * ({@link PayFreeCastCostIncreaseEffect.AfterModes}); its additional costs, its modes' spree, tiered and escalate
+     * costs among them, are paid after its targets ({@link ExileFreeCastQueueSupport#pricedModeCosts}). Its cost
+     * increases are paid now (CR 601.2b, 601.2f, 601.2g), judged for the face the modes cast: a selection that needs a
+     * target defers a payment the pool can't make to its target choice ({@link FreeCastCostIncreaseSupport#payOrDefer});
+     * any other asks before the spell is put onto the stack, whose payment completes the mode choice again with
+     * {@code afterPayment} set.
      *
-     * @param afterPayment whether the mode choice is completed again after its cost-increase payment, so the mode
-     *                     isn't logged twice
+     * @param afterPayment whether the mode choice is completed again after a payment or an announcement, so the modes
+     *                     aren't logged twice
      */
     public void handleLibraryCastModeChoice(GameData gameData, Player player, String chosenLabel,
                                             ChoiceContext.LibraryCastModeChoice ctx, boolean afterPayment) {
-        int selectedOptionIndex = -1;
-        for (int i = 0; i < ctx.effect().options().size(); i++) {
-            if (ctx.effect().options().get(i).label().equals(chosenLabel)) {
-                selectedOptionIndex = i;
-                break;
+        List<Integer> chosenModes = new ArrayList<>(ctx.chosenModeIndices());
+        if (ChooseOneEffect.FINISH_MODE_SELECTION.equals(chosenLabel)) {
+            if (!ctx.mayStopAt(chosenModes.size())) {
+                throw new IllegalArgumentException("Not enough modes chosen");
+            }
+        } else {
+            Integer modeIndex = ctx.modeIndices().stream()
+                    .filter(index -> ctx.effect().options().get(index).label().equals(chosenLabel))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("Invalid mode: " + chosenLabel));
+            chosenModes.add(modeIndex);
+            if (chosenModes.size() < ctx.maximumChoices()) {
+                List<Integer> nextModes = legalNextModes(gameData, ctx.cardToCast(), ctx.controllerId(),
+                        ctx.effect(), chosenModes, ctx.maximumChoices(), ctx.freeCast(), ctx.sourceZone());
+                if (!nextModes.isEmpty()) {
+                    gameData.interaction.clearAwaitingInput();
+                    playerInputService.beginLibraryCastModeChoice(gameData, ctx.next(chosenModes, nextModes));
+                    return;
+                }
+                if (!ctx.mayStopAt(chosenModes.size())) {
+                    throw new IllegalStateException("No legal mode remains for " + ctx.cardToCast().getName());
+                }
             }
         }
-        if (selectedOptionIndex < 0) {
-            throw new IllegalArgumentException("Invalid mode: " + chosenLabel);
-        }
 
-        int modeIndex = ctx.modeIndices().get(selectedOptionIndex);
-        Card card = ctx.cardToCast();
-        List<CardEffect> spellEffects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
-        int effectiveXValue = spellCastingService.prepareModalSpellCast(card, spellEffects, modeIndex);
+        Card physicalCard = ctx.cardToCast();
+        ExileFreeCastQueueSupport.PreparedModalCast prepared = exileFreeCastQueueSupport.prepareModalCast(gameData,
+                physicalCard, ctx.controllerId(), ctx.effect(), chosenModes, false, ctx.maximumChoices());
+        Card card = prepared.card();
+        List<CardEffect> spellEffects = new ArrayList<>(prepared.effects());
+        int effectiveXValue = prepared.effectiveXValue();
         StackEntryType spellType = ctx.spellType();
         // A modal double-faced card cast by its back face (encoded as 1, as in the hand cast path) is
         // cast as that face, so the back face's spell and permanent are the ones that get created.
-        if (card.isModalDoubleFaced() && card.getBackFaceCard() != null && effectiveXValue == 1) {
-            card = card.getBackFaceCard();
+        if (physicalCard.isModalDoubleFaced() && physicalCard.getBackFaceCard() != null && effectiveXValue == 1) {
+            card = physicalCard.getBackFaceCard();
             spellEffects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
             spellType = mapCardTypeToSpellType(card);
             effectiveXValue = 0;
+        } else {
+            if (ctx.freeCast() != null) {
+                if (exileFreeCastQueueSupport.offersModeMana(gameData, ctx, physicalCard, ctx.controllerId(),
+                        chosenModes, chosenLabel)
+                        || freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, ctx.controllerId(),
+                        physicalCard, physicalCard.getId(), ctx.sourceZone(),
+                        new PayFreeCastCostIncreaseEffect.AfterModes(ctx.freeCast(), ctx, chosenLabel))) {
+                    gameData.interaction.clearAwaitingInput();
+                    return;
+                }
+            }
+            // Its additional costs were taken out as its modes were prepared; what its modes and announcements ask
+            // for is paid after its targets (CR 601.2h).
+            List<CardEffect> costs = ExileFreeCastQueueSupport.pricedModeCosts(physicalCard.getCastingCosts(),
+                    gameData.freeCastModeManaPaidIds.contains(physicalCard.getId()) ? List.of() : chosenModes);
+            if (!FreeCastCostAnnouncementSupport.optionalAllModesCostPaid(gameData, physicalCard,
+                    physicalCard.getId())) {
+                costs.remove(FreeCastCostAnnouncementSupport.optionalAllModesCost(physicalCard));
+            }
+            List<CardEffect> withCosts = new ArrayList<>(freeCastCostAnnouncementSupport.announcedEffects(gameData,
+                    ctx.controllerId(), physicalCard, physicalCard.getId(), costs));
+            withCosts.addAll(spellEffects);
+            spellEffects = withCosts;
+            if (chosenModes.size() > 1
+                    && additionalSpellCostService.peek(gameData, ctx.controllerId(), card).hasEscalate()) {
+                gameData.freeCastEscalateModeCounts.put(card.getId(), chosenModes.size());
+            }
         }
         gameData.interaction.clearAwaitingInput();
 
         if (!afterPayment) {
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " chooses \"" + chosenLabel + "\" for ", card, "."));
+            List<String> labels = chosenModes.stream().map(index -> ctx.effect().options().get(index).label())
+                    .toList();
+            gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " chooses "
+                    + (labels.size() == 1 ? "\"" + labels.getFirst() + "\"" : labels.toString()) + " for ", card,
+                    "."));
         }
 
         PayFreeCastCostIncreaseEffect.PausedCast freeCast = ctx.freeCast();
         boolean needsTarget = EffectResolution.needsSpellCastTarget(
                 spellEffects, card.isAuraThatRequiresAttachment(), card.isEnchantPlayer());
         if (needsTarget) {
-            List<UUID> validTargets = computeCastWithoutPayingTargets(gameData, card, spellEffects,
-                    ctx.controllerId());
+            boolean kicked = gameData.freeCastKickedIds.contains(card.getId());
+            List<UUID> validTargets = freeCastTargetSupport.castableTargets(gameData, card, spellEffects,
+                    ctx.controllerId(), 0, kicked,
+                    computeCastWithoutPayingTargets(gameData, card, spellEffects, ctx.controllerId()));
             if (validTargets.isEmpty()) {
                 throw new IllegalStateException("No legal target remains for " + card.getName()
                         + " after choosing a mode");
@@ -5139,12 +5232,11 @@ public class LibraryChoiceHandlerService
                 return;
             }
 
-            gameData.interaction.setPermanentChoiceContext(
+            freeCastTargetSupport.begin(gameData, ctx.controllerId(),
                     new PermanentChoiceContext.LibraryCastSpellTarget(card, ctx.controllerId(), spellEffects,
                             spellType, null, ctx.discoverValue(),
-                            searchedCardOwnerOverride(gameData, card, ctx.controllerId()), ctx.sourceZone()));
-            playerInputService.beginPermanentChoice(gameData, ctx.controllerId(), validTargets,
-                    "Choose a target for " + card.getName() + ".");
+                            searchedCardOwnerOverride(gameData, card, ctx.controllerId()), ctx.sourceZone()),
+                    card, spellEffects, 0, kicked, validTargets, "Choose a target for " + card.getName() + ".");
 
             gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " casts ", card,
                     " without paying its mana cost — choosing target."));
@@ -5165,6 +5257,9 @@ public class LibraryChoiceHandlerService
         );
         modalSpell.setSourceZone(ctx.sourceZone());
         modalSpell.setOwnerIdOverride(searchedCardOwnerOverride(gameData, card, ctx.controllerId()));
+        if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, modalSpell)) {
+            return;
+        }
         gameData.stack.add(modalSpell);
         gameData.recordSpellCast(ctx.controllerId(), card);
         gameData.priorityPassedBy.clear();
@@ -5195,8 +5290,10 @@ public class LibraryChoiceHandlerService
         LegalModalOptions modalOptions = legalModalOptions(gameData, cardToCast, controllerId);
         if (modalOptions != null) {
             Card runtimeCard = cardToCast.createRuntimeCopy();
-            playerInputService.beginLibraryCastModeChoice(gameData, controllerId, runtimeCard,
-                    modalOptions.effect(), spellType, modalOptions.modeIndices());
+            playerInputService.beginLibraryCastModeChoice(gameData, new ChoiceContext.LibraryCastModeChoice(
+                    runtimeCard, controllerId, modalOptions.effect(), spellType, modalOptions.modeIndices(), null,
+                    Zone.LIBRARY, null, List.of(), modalOptions.maximumChoices(),
+                    modalOptions.requiredOrAllModes()));
             gameLogService.append(gameData, GameLog.textCardText(
                     playerName + " casts ", runtimeCard, " by paying " + manaCost + " — choosing mode."));
             return;
@@ -5206,18 +5303,19 @@ public class LibraryChoiceHandlerService
                 ? List.of()
                 : new ArrayList<>(cardToCast.getCastingCostsAndSpellEffects());
         if (EffectResolution.needsTarget(cardToCast) || EffectResolution.needsSpellTarget(cardToCast)) {
-            List<UUID> validTargets = computeCastWithoutPayingTargets(
-                    gameData, cardToCast, spellEffects, controllerId);
+            List<UUID> validTargets = freeCastTargetSupport.castableTargets(gameData, cardToCast, spellEffects,
+                    controllerId, 0, false,
+                    computeCastWithoutPayingTargets(gameData, cardToCast, spellEffects, controllerId));
             if (validTargets.isEmpty()) {
                 deck.addFirst(cardToCast);
                 gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                         " has no legal targets and stays on top of the library."));
                 return;
             }
-            gameData.interaction.setPermanentChoiceContext(
+            freeCastTargetSupport.begin(gameData, controllerId,
                     new PermanentChoiceContext.LibraryCastSpellTarget(
-                            cardToCast, controllerId, spellEffects, spellType));
-            playerInputService.beginPermanentChoice(gameData, controllerId, validTargets,
+                            cardToCast, controllerId, spellEffects, spellType),
+                    cardToCast, spellEffects, 0, false, validTargets,
                     "Choose a target for " + cardToCast.getName() + ".");
             gameLogService.append(gameData, GameLog.textCardText(
                     playerName + " casts ", cardToCast,
@@ -5327,7 +5425,7 @@ public class LibraryChoiceHandlerService
         boolean legalChoices = spellModal(card) != null
                 ? legalModalOptions(gameData, card, controllerId, spellManaValueLimit, faces, sourceZone) != null
                 : !(EffectResolution.needsTarget(card) || EffectResolution.needsSpellTarget(card))
-                || !computeCastWithoutPayingTargets(gameData, card, controllerId).isEmpty();
+                || !legalTargetsForCastWithoutPaying(gameData, controllerId, card).isEmpty();
         if (!legalChoices) {
             return " has no legal targets, so it can't be cast";
         }
@@ -5405,11 +5503,11 @@ public class LibraryChoiceHandlerService
         boolean asAdventure = isAdventurer(chosenCard) && faces.equals(Set.of(SpellFace.ADVENTURE));
         Card face = asAdventure ? adventureFace(chosenCard) : chosenCard;
         // Its kicker and the way it pays an "[A] or [B]" additional cost are announced first (CR 601.2b); a modal
-        // spell's are its modes'. Its target choice asks for one target, so a kicker adding targets isn't offered.
+        // spell's are its modes'.
         if (origin instanceof PayFreeCastCostIncreaseEffect.LibraryCast library
                 && legalModalOptions(gameData, face, player.getId(), spellManaValueLimit, faces, sourceZone) == null
                 && freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), face,
-                chosenCard.getId(), sourceZone, library, true)) {
+                chosenCard.getId(), sourceZone, library)) {
             return;
         }
         // Its total cost is its cost increases (CR 601.2f), paid once nothing else can stop the cast, from the pool or
@@ -5453,9 +5551,20 @@ public class LibraryChoiceHandlerService
         LegalModalOptions modalOptions = legalModalOptions(gameData, castCard, playerId, spellManaValueLimit, faces,
                 sourceZone);
         if (modalOptions != null) {
+            // A kicker its number of modes depends on and an optional cost that chooses every mode are announced
+            // before its modes (CR 601.2b); each answer casts it again.
+            if (origin instanceof PayFreeCastCostIncreaseEffect.LibraryCast library
+                    && (freeCastCostAnnouncementSupport.asksKickerBeforeModes(gameData, playerId, castCard,
+                    chosenCard.getId(), sourceZone, library)
+                    || freeCastCostAnnouncementSupport.asksOptionalCostBeforeModes(gameData, playerId, castCard,
+                    chosenCard.getId(), sourceZone, library))) {
+                return;
+            }
             Card runtimeCard = castCard.createRuntimeCopy();
-            playerInputService.beginLibraryCastModeChoice(gameData, playerId, runtimeCard,
-                    modalOptions.effect(), spellType, modalOptions.modeIndices(), discoverValue, sourceZone, origin);
+            playerInputService.beginLibraryCastModeChoice(gameData, new ChoiceContext.LibraryCastModeChoice(
+                    runtimeCard, playerId, modalOptions.effect(), spellType, modalOptions.modeIndices(),
+                    discoverValue, sourceZone, origin, List.of(), modalOptions.maximumChoices(),
+                    modalOptions.requiredOrAllModes()));
             gameLogService.append(gameData, GameLog.textCardText(playerName + " casts ", runtimeCard,
                     " without paying its mana cost — choosing mode."));
             log.info("Game {} - {} casts {} without paying mana, choosing mode",
@@ -5467,19 +5576,22 @@ public class LibraryChoiceHandlerService
                 chosenCard.getId(), castCard.getCastingCostsAndSpellEffects());
 
         if (EffectResolution.needsTarget(castCard) || EffectResolution.needsSpellTarget(castCard)) {
-            List<UUID> validTargets = computeCastWithoutPayingTargets(gameData, castCard, playerId);
+            // It chooses every target it takes (CR 601.2c), the kicker's too.
+            boolean kicked = gameData.freeCastKickedIds.contains(chosenCard.getId());
+            List<UUID> validTargets = freeCastTargetSupport.castableTargets(gameData, castCard, spellEffects,
+                    playerId, 0, kicked, computeCastWithoutPayingTargets(gameData, castCard, playerId));
 
             if (validTargets.isEmpty()) {
                 throw new IllegalStateException("Uncastable card reached castCardWithoutPaying: "
                         + castCard.getName() + " — callers must check canCastWithoutPaying first");
             }
 
-            gameData.interaction.setPermanentChoiceContext(
+            freeCastTargetSupport.begin(gameData, playerId,
                     new PermanentChoiceContext.LibraryCastSpellTarget(
                             castCard, playerId, spellEffects, spellType, null, discoverValue,
                             searchedCardOwnerOverride(gameData, castCard, playerId), sourceZone,
-                            asAdventure ? chosenCard : null));
-            playerInputService.beginPermanentChoice(gameData, playerId, validTargets,
+                            asAdventure ? chosenCard : null),
+                    castCard, spellEffects, 0, kicked, validTargets,
                     "Choose a target for " + castCard.getName() + ".");
 
             gameLogService.append(gameData, GameLog.textCardText(playerName + " casts ",
@@ -5544,6 +5656,23 @@ public class LibraryChoiceHandlerService
      * Goes on with the search cast {@link #castCardWithoutPaying} paused to announce its kicker or the way it pays an
      * "[A] or [B]" additional cost (CR 601.2b), {@code card} the face it casts.
      */
+    /**
+     * Answers the payment of the mana a free cast's chosen modes cost, offered after its modes
+     * ({@link ExileFreeCastQueueSupport#offersModeMana}): paid, the mode choice is completed again; otherwise the card
+     * isn't cast and goes where the effect puts a card it doesn't cast.
+     */
+    public void completeModeManaOffer(GameData gameData, Player player, PendingMayAbility ability,
+                                      ChoiceContext.LibraryCastModeChoice choice, String chosenLabel,
+                                      boolean accepted) {
+        if (exileFreeCastQueueSupport.payModeMana(gameData, player, ability, accepted)) {
+            handleLibraryCastModeChoice(gameData, player, chosenLabel, choice, true);
+            return;
+        }
+        FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, choice.cardToCast().getId());
+        gameData.spellsGrantedHasteOnEntry.remove(choice.cardToCast().getId());
+        abandonUnpaidFreeCast(gameData, player, choice.cardToCast(), choice.freeCast());
+    }
+
     public void resumeAfterAnnouncement(GameData gameData, Player player, Card card, Zone sourceZone,
                                         PayFreeCastCostIncreaseEffect.LibraryCast cast) {
         castCardWithoutPaying(gameData, player, cast.physicalCard() != null ? cast.physicalCard() : card,
@@ -5699,5 +5828,10 @@ public class LibraryChoiceHandlerService
         };
     }
 
-    private record LegalModalOptions(ChooseOneEffect effect, List<Integer> modeIndices) {}
+    /**
+     * A modal spell's mode choice as it begins: {@code effect} the modal the caster chooses from, {@code modeIndices}
+     * the modes legal first, and how many it may choose.
+     */
+    private record LegalModalOptions(ChooseOneEffect effect, List<Integer> modeIndices, int maximumChoices,
+                                     boolean requiredOrAllModes) {}
 }

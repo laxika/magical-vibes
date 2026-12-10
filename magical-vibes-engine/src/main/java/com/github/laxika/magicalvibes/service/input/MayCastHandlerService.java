@@ -37,7 +37,6 @@ import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect
 import com.github.laxika.magicalvibes.model.effect.PlayTargetCardFromGraveyardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
-import com.github.laxika.magicalvibes.model.effect.TieredManaCost;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
@@ -46,6 +45,7 @@ import com.github.laxika.magicalvibes.service.cast.ConvokePaymentSupport;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
@@ -98,6 +98,8 @@ public class MayCastHandlerService {
     private com.github.laxika.magicalvibes.service.battlefield.DepartureService departureService;
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
     private FreeCastCostAnnouncementSupport freeCastCostAnnouncementSupport;
+    @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport;
 
     /**
      * CR 601.2h and CR 616.1: before an accepted "you may cast it" pays any cost, asks the death replacement
@@ -281,35 +283,65 @@ public class MayCastHandlerService {
     }
 
     /**
-     * Completes the mode choice of the library's top card being played without paying its mana cost
-     * ({@code LibraryFreeCastModeChoice}) and casts it with that mode. Its cost increases are paid now, judged for that
-     * mode (CR 601.2b, 601.2f, 601.2g): a mode that needs a target defers a payment the pool can't make to its target
-     * choice, the card staying on top until then; any other asks before the spell is put onto the stack
-     * ({@link PayFreeCastCostIncreaseEffect.AfterModes}), whose payment completes the mode choice again. A mode whose
-     * target is gone, or a cost increase that can't be paid, leaves the card unplayed (CR 601.2c, 601.2h).
+     * Takes the next answer to the mode choice of the library's top card being played without paying its mana cost
+     * ({@code LibraryFreeCastModeChoice}): a mode adds it and, while more may be chosen, the next is asked
+     * (CR 601.2b, 700.2); finishing, the last mode, or no further legal mode casts it with the modes chosen. It then
+     * announces the mana its modes cost when its pool can't pay it, its kicker and the way it pays an "[A] or [B]"
+     * cost, each answer completing the mode choice again ({@link PayFreeCastCostIncreaseEffect.AfterModes}); what they
+     * cost is paid after its targets. Its cost increases are paid now, judged for those modes (CR 601.2b, 601.2f,
+     * 601.2g): a selection that needs a target defers a payment the pool can't make to its target choice, the card
+     * staying on top until then; any other asks before the spell is put onto the stack, whose payment completes the
+     * mode choice again. Modes whose targets are gone, or a cost increase that can't be paid, leave the card unplayed
+     * (CR 601.2c, 601.2h).
      */
     public void completeLibraryFreeCastModeChoice(GameData gameData, Player player, String choice,
                                                   ChoiceContext.LibraryFreeCastModeChoice context) {
-        Integer mode = context.modes().get(choice);
-        if (mode == null) throw new IllegalStateException("Invalid mode choice");
-        gameData.interaction.clearAwaitingInput();
+        List<Integer> chosenModes = nextModes(choice, context.modes(), context.chosenModes(), context.mayStop());
         PayFreeCastCostIncreaseEffect.LibraryTopCast top = context.cast();
         UUID libraryOwnerId = player.getId();
         List<Card> deck = gameData.playerDecks.get(libraryOwnerId);
         if (deck.isEmpty() || !deck.getFirst().getId().equals(context.cardId())) {
+            gameData.interaction.clearAwaitingInput();
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
-        Card card = deck.getFirst().createRuntimeCopy();
-        // Its kicker and the way it pays an "[A] or [B]" additional cost are announced after its mode and before its
-        // target (CR 601.2b); each answer completes the mode choice again. Its target choice asks for one target.
-        if (freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), card, context.cardId(),
-                Zone.LIBRARY, new PayFreeCastCostIncreaseEffect.AfterModes(top, context, choice), true)) {
+        Card physicalCard = deck.getFirst();
+        ExileFreeCastQueueSupport.ModeCount count = freeCastModeCount(gameData, player.getId(), physicalCard,
+                casterModal(physicalCard));
+        if (chosenModes.size() > context.chosenModes().size() && chosenModes.size() < context.maximumChoices()) {
+            List<Integer> offered = legalNextModes(gameData, player.getId(), physicalCard, count, chosenModes);
+            if (!offered.isEmpty()) {
+                gameData.interaction.clearAwaitingInput();
+                interactionHandlerRegistry.begin(gameData, modeQuestion(player.getId(), physicalCard, count,
+                        chosenModes, offered, new ChoiceContext.LibraryFreeCastModeChoice(context.cardId(),
+                                modeLabels(count, offered), top, chosenModes, count.maximumChoices(),
+                                mayStopAt(count, chosenModes.size()))));
+                return;
+            }
+        }
+        gameData.interaction.clearAwaitingInput();
+        // The mana its modes cost, its kicker and the way it pays an "[A] or [B]" additional cost are announced after
+        // its modes and before its targets (CR 601.2b); each answer completes the mode choice again.
+        if (exileFreeCastQueueSupport.offersModeMana(gameData, context, physicalCard, player.getId(), chosenModes,
+                choice)
+                || freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), physicalCard,
+                context.cardId(), Zone.LIBRARY, new PayFreeCastCostIncreaseEffect.AfterModes(top, context, choice))) {
             return;
         }
+        ExileFreeCastQueueSupport.PreparedModalCast prepared;
+        try {
+            prepared = exileFreeCastQueueSupport.prepareModalCast(gameData, physicalCard, player.getId(),
+                    count.modeChoice(), chosenModes, false, count.maximumChoices());
+        } catch (IllegalStateException | IllegalArgumentException illegalModes) {
+            FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, context.cardId());
+            leaveLibraryTopUnplayed(gameData, player, physicalCard, top, " can't be cast with the chosen modes.");
+            return;
+        }
+        Card card = prepared.card();
         List<CardEffect> chosenEffects = new ArrayList<>(freeCastCostAnnouncementSupport.announcedEffects(gameData,
-                player.getId(), card, context.cardId(), card.getCastingCostsAndSpellEffects()));
-        spellCastingService.prepareModalSpellCast(gameData, player.getId(), card, chosenEffects, mode, false);
+                player.getId(), physicalCard, context.cardId(), pricedCostsPaid(gameData, physicalCard, chosenModes)));
+        chosenEffects.addAll(prepared.effects());
+        int mode = modeEncoding(casterModal(physicalCard), chosenModes);
         List<CardEffect> spellEffects = permanentSpell(card) ? List.of() : chosenEffects;
         String playerName = player.getUsername();
         StackEntryType spellType = mapCardTypeToSpellType(card);
@@ -317,8 +349,12 @@ public class MayCastHandlerService {
         // The mode's effects replace the modal in chosenEffects, not on the card (prepareModalSpellCast).
         if (EffectResolution.needsSpellCastTarget(chosenEffects, card.isAuraThatRequiresAttachment(),
                 card.isEnchantPlayer())) {
-            List<UUID> validTargets = buildValidSpellTargets(gameData, card, spellEffects, player.getId(), mode, false);
+            boolean kicked = gameData.freeCastKickedIds.contains(card.getId());
+            List<UUID> validTargets = freeCastTargetSupport.castableTargets(gameData, card, spellEffects,
+                    player.getId(), 0, kicked,
+                    buildValidSpellTargets(gameData, card, spellEffects, player.getId(), mode, false));
             if (validTargets.isEmpty()) {
+                FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, card.getId());
                 leaveLibraryTopUnplayed(gameData, player, card, top, " has no valid targets.");
                 return;
             }
@@ -331,10 +367,9 @@ public class MayCastHandlerService {
             if (payment == FreeCastCostIncreaseSupport.Payment.PAID) {
                 deck.removeFirst();
             }
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.LibraryCastSpellTarget(card, player.getId(), spellEffects, spellType));
-            playerInputService.beginPermanentChoice(gameData, player.getId(), validTargets,
-                    "Choose a target for " + card.getName() + ".");
+            freeCastTargetSupport.begin(gameData, player.getId(),
+                    new PermanentChoiceContext.LibraryCastSpellTarget(card, player.getId(), spellEffects, spellType),
+                    card, spellEffects, 0, kicked, validTargets, "Choose a target for " + card.getName() + ".");
             gameLogService.append(gameData, GameLog.textCardText(playerName + " casts ", card,
                     " without paying its mana cost — choosing target."));
             log.info("Game {} - {} casts {} from library, choosing target", gameData.id, playerName, card.getName());
@@ -370,6 +405,23 @@ public class MayCastHandlerService {
     }
 
     /**
+     * Answers the payment of the mana the modes chosen for the library's top card cost, offered after its modes
+     * ({@link ExileFreeCastQueueSupport#offersModeMana}): paid, the mode choice is completed again; otherwise the card
+     * isn't played.
+     */
+    public void completeLibraryTopModeManaOffer(GameData gameData, Player player, PendingMayAbility ability,
+                                                ChoiceContext.LibraryFreeCastModeChoice choice, String chosenLabel,
+                                                boolean accepted) {
+        if (exileFreeCastQueueSupport.payModeMana(gameData, player, ability, accepted)) {
+            completeLibraryFreeCastModeChoice(gameData, player, chosenLabel, choice);
+            return;
+        }
+        FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, choice.cardId());
+        leaveLibraryTopUnplayed(gameData, player, ability.sourceCard(), choice.cast(),
+                " isn't cast: the mana for its modes wasn't paid.");
+    }
+
+    /**
      * The library's top card that can't be cast isn't played: it goes where the effect puts a card that isn't played.
      *
      * @param reason why, as the log puts it after the card's name
@@ -382,33 +434,20 @@ public class MayCastHandlerService {
     }
 
     /**
-     * The modes, by label, that {@code card}, a single-choice modal spell cast from a library or a graveyard, may be
-     * cast with: not restricted to its owner's hand, and legal, a legal target existing for each target the mode
-     * requires (CR 700.2a, 601.2c).
+     * {@code card}'s additional costs a free cast of the modes {@code chosenModes} pays after its targets: the mana
+     * its chosen spree or tiered modes ask for unless their payment was already offered and made
+     * ({@link ExileFreeCastQueueSupport#pricedModeCosts}), never escalate (these flows choose no extra mode for it), and
+     * an optional cost that chooses every mode only when its payment was announced.
      */
-    private Map<String, Integer> castableModes(GameData gameData, UUID playerId, Card card, ChooseOneEffect modal) {
-        Map<String, Integer> modes = new LinkedHashMap<>();
-        for (int mode = 0; mode < modal.options().size(); mode++) {
-            if (modal.options().get(mode).handOnly() || !modeCanBeChosen(gameData, playerId, card, mode)) continue;
-            modes.put(modal.options().get(mode).label(), mode);
+    private static List<CardEffect> pricedCostsPaid(GameData gameData, Card card, List<Integer> chosenModes) {
+        List<CardEffect> costs = ExileFreeCastQueueSupport.pricedModeCosts(card.getCastingCosts().stream()
+                        .filter(cost -> !(cost instanceof com.github.laxika.magicalvibes.model.effect.EscalateCost))
+                        .toList(),
+                gameData.freeCastModeManaPaidIds.contains(card.getId()) ? List.of() : chosenModes);
+        if (!FreeCastCostAnnouncementSupport.optionalAllModesCostPaid(gameData, card, card.getId())) {
+            costs.remove(FreeCastCostAnnouncementSupport.optionalAllModesCost(card));
         }
-        return modes;
-    }
-
-    /** Whether {@code card} cast with {@code mode} is a legal choice, judged on a trial copy (CR 700.2a). */
-    private boolean modeCanBeChosen(GameData gameData, UUID playerId, Card card, int mode) {
-        Card trial = card.createRuntimeCopy();
-        List<CardEffect> effects = new ArrayList<>(trial.getCastingCostsAndSpellEffects());
-        try {
-            spellCastingService.prepareModalSpellCast(gameData, playerId, trial, effects, mode, false);
-        } catch (IllegalStateException | IllegalArgumentException illegalMode) {
-            return false;
-        }
-        return !EffectResolution.needsSpellCastTarget(effects, trial.isAuraThatRequiresAttachment(),
-                trial.isEnchantPlayer())
-                || !buildValidSpellTargets(gameData, trial, permanentSpell(trial) ? List.of() : effects, playerId,
-                mode, false)
-                .isEmpty();
+        return costs;
     }
 
     /**
@@ -423,11 +462,23 @@ public class MayCastHandlerService {
                 .map(CardEffect.class::cast).toList();
     }
 
-    private static ChooseOneEffect singleChoiceModal(Card card) {
+    /** {@code card}'s modal whose modes its caster chooses, or null. */
+    private static ChooseOneEffect casterModal(Card card) {
         return card.getSpellEffects().stream()
                 .filter(ChooseOneEffect::isCastersModal).map(ChooseOneEffect.class::cast)
-                .filter(modal -> modal.choicesRequired() == 1 && !modal.modesMayRepeat())
                 .findFirst().orElse(null);
+    }
+
+    /**
+     * {@code card}'s additional costs a free cast pays after its targets whatever its modes ({@link #modeIndependentCosts}),
+     * with an optional cost that chooses every mode only when its payment was announced.
+     */
+    private static List<CardEffect> modeIndependentCostsPaid(GameData gameData, Card card) {
+        List<CardEffect> costs = new ArrayList<>(modeIndependentCosts(card));
+        if (!FreeCastCostAnnouncementSupport.optionalAllModesCostPaid(gameData, card, card.getId())) {
+            costs.remove(FreeCastCostAnnouncementSupport.optionalAllModesCost(card));
+        }
+        return costs;
     }
 
     /**
@@ -542,12 +593,23 @@ public class MayCastHandlerService {
         } else {
             // CR 601.2b: a modal spell's mode is chosen as it is cast, before its cost increases are paid
             // (completeLibraryFreeCastModeChoice); the card stays on top until then.
-            ChooseOneEffect modal = singleChoiceModal(cardToPlay);
+            ChooseOneEffect modal = casterModal(cardToPlay);
             if (modal != null) {
                 PayFreeCastCostIncreaseEffect.LibraryTopCast top = new PayFreeCastCostIncreaseEffect.LibraryTopCast(
                         ability, notPlayedDestination, publiclyRevealed);
-                Map<String, Integer> modes = castableModes(gameData, player.getId(), cardToPlay, modal);
-                if (modes.isEmpty()) {
+                // A kicker its number of modes depends on and an optional cost that chooses every mode are announced
+                // before its modes (CR 601.2b); each answer plays it again.
+                if (freeCastCostAnnouncementSupport.asksKickerBeforeModes(gameData, player.getId(), cardToPlay,
+                        cardToPlay.getId(), Zone.LIBRARY, top)
+                        || freeCastCostAnnouncementSupport.asksOptionalCostBeforeModes(gameData, player.getId(),
+                        cardToPlay, cardToPlay.getId(), Zone.LIBRARY, top)) {
+                    return;
+                }
+                ExileFreeCastQueueSupport.ModeCount count = freeCastModeCount(gameData, player.getId(), cardToPlay,
+                        modal);
+                List<Integer> offered = legalNextModes(gameData, player.getId(), cardToPlay, count, List.of());
+                if (offered.isEmpty()) {
+                    FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToPlay.getId());
                     leaveLibraryTopUnplayed(gameData, player, cardToPlay, top,
                             " has no mode that can be chosen, so it can't be cast.");
                     return;
@@ -563,18 +625,18 @@ public class MayCastHandlerService {
                             " can't be cast: its additional cost can't be paid.");
                     return;
                 }
-                interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                        player.getId(), null, null,
-                        new ChoiceContext.LibraryFreeCastModeChoice(cardToPlay.getId(), modes, top),
-                        new ArrayList<>(modes.keySet()), "Choose a mode for " + cardToPlay.getName() + "."));
+                interactionHandlerRegistry.begin(gameData, modeQuestion(player.getId(), cardToPlay, count, List.of(),
+                        offered, new ChoiceContext.LibraryFreeCastModeChoice(cardToPlay.getId(),
+                                modeLabels(count, offered), top, List.of(), count.maximumChoices(),
+                                mayStopAt(count, 0))));
                 return;
             }
-            // Its kicker and the way it pays an "[A] or [B]" additional cost are announced before its target
-            // (CR 601.2b), while it stays on top; each answer plays it again. Its target choice asks for one target.
+            // Its kicker and the way it pays an "[A] or [B]" additional cost are announced before its targets
+            // (CR 601.2b), while it stays on top; each answer plays it again.
             if (!targetedWithoutLegalTarget(gameData, player, cardToPlay)
                     && freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), cardToPlay,
                     cardToPlay.getId(), Zone.LIBRARY, new PayFreeCastCostIncreaseEffect.LibraryTopCast(ability,
-                            notPlayedDestination, publiclyRevealed), true)) {
+                            notPlayedDestination, publiclyRevealed))) {
                 return;
             }
             if (!payLibraryTopCostIncreases(gameData, player, cardToPlay, ability, notPlayedDestination,
@@ -612,8 +674,11 @@ public class MayCastHandlerService {
                             : cardToPlay.getCastingCostsAndSpellEffects());
 
             if (EffectResolution.needsTarget(cardToPlay) || EffectResolution.needsSpellTarget(cardToPlay)) {
-                // Targeted spell — need to choose target before putting on stack
-                List<UUID> validTargets = buildValidSpellTargets(gameData, cardToPlay, spellEffects, player.getId());
+                // Targeted spell — it chooses every target it takes before it is put on the stack (CR 601.2c)
+                boolean kicked = gameData.freeCastKickedIds.contains(cardToPlay.getId());
+                List<UUID> validTargets = freeCastTargetSupport.castableTargets(gameData, cardToPlay, spellEffects,
+                        player.getId(), 0, kicked,
+                        buildValidSpellTargets(gameData, cardToPlay, spellEffects, player.getId()));
 
                 if (validTargets.isEmpty()) {
                     FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToPlay.getId());
@@ -642,9 +707,10 @@ public class MayCastHandlerService {
                         }
                     }
                 } else {
-                    gameData.interaction.setPermanentChoiceContext(
-                            new PermanentChoiceContext.LibraryCastSpellTarget(cardToPlay, player.getId(), spellEffects, spellType));
-                    playerInputService.beginPermanentChoice(gameData, player.getId(), validTargets,
+                    freeCastTargetSupport.begin(gameData, player.getId(),
+                            new PermanentChoiceContext.LibraryCastSpellTarget(cardToPlay, player.getId(), spellEffects,
+                                    spellType),
+                            cardToPlay, spellEffects, 0, kicked, validTargets,
                             "Choose a target for " + cardToPlay.getName() + ".");
 
                     
@@ -821,12 +887,12 @@ public class MayCastHandlerService {
 
         boolean targeted = EffectResolution.needsTarget(card) || EffectResolution.needsSpellTarget(card);
         boolean castable = !targeted || !buildValidSpellTargets(gameData, card, spellEffects, player.getId()).isEmpty();
-        // Its kicker and the way it pays an "[A] or [B]" additional cost are announced before its target (CR 601.2b);
-        // each answer casts it again. Its target choice asks for one target.
+        // Its kicker and the way it pays an "[A] or [B]" additional cost are announced before its targets
+        // (CR 601.2b); each answer casts it again.
         if (castable) {
             if (freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), card, card.getId(),
                     Zone.LIBRARY, new PayFreeCastCostIncreaseEffect.RevealedCast(ownerId, cardsToBottom,
-                            deferCompletion), true)) {
+                            deferCompletion))) {
                 return;
             }
             spellEffects = freeCastCostAnnouncementSupport.announcedEffects(gameData, player.getId(), card,
@@ -853,8 +919,11 @@ public class MayCastHandlerService {
         }
 
         if (targeted) {
-            List<UUID> validTargets = buildValidSpellTargets(gameData, card, spellEffects, player.getId());
+            boolean kicked = gameData.freeCastKickedIds.contains(card.getId());
+            List<UUID> validTargets = freeCastTargetSupport.castableTargets(gameData, card, spellEffects,
+                    player.getId(), 0, kicked, buildValidSpellTargets(gameData, card, spellEffects, player.getId()));
             if (validTargets.isEmpty()) {
+                FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, card.getId());
                 if (cardsToBottom == null) {
                     graveyardService.addCardToGraveyard(gameData, ownerId, card, Zone.LIBRARY);
                     gameLogService.append(gameData, GameLog.cardThen(card,
@@ -866,12 +935,11 @@ public class MayCastHandlerService {
                 }
                 log.info("Game {} - {} revealed free cast has no legal targets", gameData.id, card.getName());
             } else {
-                gameData.interaction.setPermanentChoiceContext(
+                freeCastTargetSupport.begin(gameData, player.getId(),
                         new PermanentChoiceContext.LibraryCastSpellTarget(
                                 card, player.getId(), spellEffects, spellType, cardsToBottom, null,
-                                ownerId.equals(player.getId()) ? null : ownerId));
-                playerInputService.beginPermanentChoice(gameData, player.getId(), validTargets,
-                        "Choose a target for " + card.getName() + ".");
+                                ownerId.equals(player.getId()) ? null : ownerId),
+                        card, spellEffects, 0, kicked, validTargets, "Choose a target for " + card.getName() + ".");
                 gameLogService.append(gameData, GameLog.textCardText(playerName + " casts ", card,
                         " without paying its mana cost — choosing target."));
                 return;
@@ -1116,14 +1184,142 @@ public class MayCastHandlerService {
         handleCastCardFromGraveyardChoice(gameData, player, accepted, ability, castEffect, chosenX, null);
     }
 
-    /** Completes the mode choice begun by {@link #handleCastCardFromGraveyardChoice} and continues the cast. */
+    /**
+     * Takes the next answer to the mode choice begun by {@link #handleCastCardFromGraveyardChoice}: a mode adds it and,
+     * while more may be chosen, the next is asked (CR 601.2b, 700.2); finishing, the last mode, or no further legal
+     * mode continues the cast with the modes chosen.
+     */
     public void completeGraveyardCastModeChoice(GameData gameData, Player player, String choice,
                                                 ChoiceContext.GraveyardCastModeChoice context) {
-        Integer mode = context.modes().get(choice);
-        if (mode == null) throw new IllegalStateException("Invalid mode choice");
+        List<Integer> chosenModes = nextModes(choice, context.modes(), context.chosenModes(), context.mayStop());
+        Card card = context.ability().sourceCard();
+        if (chosenModes.size() > context.chosenModes().size() && chosenModes.size() < context.maximumChoices()) {
+            ExileFreeCastQueueSupport.ModeCount count = freeCastModeCount(gameData, player.getId(), card,
+                    casterModal(card));
+            List<Integer> offered = legalNextModes(gameData, player.getId(), card, count, chosenModes);
+            if (!offered.isEmpty()) {
+                gameData.interaction.clearAwaitingInput();
+                interactionHandlerRegistry.begin(gameData, modeQuestion(player.getId(), card, count, chosenModes,
+                        offered, new ChoiceContext.GraveyardCastModeChoice(context.ability(), context.castEffect(),
+                                context.chosenX(), modeLabels(count, offered), chosenModes,
+                                count.maximumChoices(), mayStopAt(count, chosenModes.size()))));
+                return;
+            }
+        }
         gameData.interaction.clearAwaitingInput();
         handleCastCardFromGraveyardChoice(gameData, player, true, context.ability(), context.castEffect(),
-                context.chosenX(), mode);
+                context.chosenX(), chosenModes);
+    }
+
+    /**
+     * The modes chosen once {@code choice} answers a mode question: {@code chosenModes} with the mode it names, or as
+     * they are when it finishes choosing, which only a question that let the caster stop offers.
+     */
+    private static List<Integer> nextModes(String choice, Map<String, Integer> modes, List<Integer> chosenModes,
+                                           boolean mayStop) {
+        if (ChooseOneEffect.FINISH_MODE_SELECTION.equals(choice)) {
+            if (!mayStop) {
+                throw new IllegalStateException("Not enough modes chosen");
+            }
+            return List.copyOf(chosenModes);
+        }
+        Integer mode = modes.get(choice);
+        if (mode == null) throw new IllegalStateException("Invalid mode choice");
+        List<Integer> chosen = new ArrayList<>(chosenModes);
+        chosen.add(mode);
+        return chosen;
+    }
+
+    /**
+     * How many modes a free cast of {@code card}'s modal chooses ({@link ExileFreeCastQueueSupport#modeCount}): its
+     * kicker and an optional cost that chooses every mode were announced before its modes. These flows pay no
+     * escalate cost, so an escalate spell chooses the number its modal specifies; so does one whose other
+     * additional costs the free-cast queue couldn't pay, which its flow judges itself.
+     */
+    private ExileFreeCastQueueSupport.ModeCount freeCastModeCount(GameData gameData, UUID playerId, Card card,
+                                                                  ChooseOneEffect modal) {
+        ExileFreeCastQueueSupport.ModeCount count = exileFreeCastQueueSupport.modeCount(gameData, playerId, card,
+                card.getId(), modal);
+        if (count == null || additionalSpellCostService.peek(gameData, playerId, card).hasEscalate()) {
+            return new ExileFreeCastQueueSupport.ModeCount(modal, modal.choicesRequired(), false);
+        }
+        return count;
+    }
+
+    /**
+     * The modes {@code card}, cast from a library or a graveyard, may choose next after {@code chosenModes}
+     * ({@link ExileFreeCastQueueSupport#legalNextModeIndices}): not one restricted to its owner's hand, and a selection
+     * whose targets can all be chosen (CR 700.2a, 601.2c).
+     */
+    private List<Integer> legalNextModes(GameData gameData, UUID playerId, Card card,
+                                         ExileFreeCastQueueSupport.ModeCount count, List<Integer> chosenModes) {
+        ChooseOneEffect modeChoice = count.modeChoice();
+        return exileFreeCastQueueSupport.legalNextModeIndices(gameData, card, playerId, modeChoice, chosenModes,
+                count.maximumChoices(),
+                mode -> !modeChoice.options().get(mode).handOnly() && !SplitCardCastSupport.isFusedMode(card, mode),
+                selection -> {
+                    ExileFreeCastQueueSupport.PreparedModalCast prepared;
+                    try {
+                        prepared = exileFreeCastQueueSupport.prepareModalCast(gameData, card, playerId, modeChoice,
+                                selection, false, count.maximumChoices());
+                    } catch (IllegalStateException | IllegalArgumentException illegalModes) {
+                        return false;
+                    }
+                    Card trial = prepared.card();
+                    List<CardEffect> effects = permanentSpell(trial) ? List.of() : prepared.effects();
+                    if (!EffectResolution.needsSpellCastTarget(prepared.effects(),
+                            trial.isAuraThatRequiresAttachment(), trial.isEnchantPlayer())) {
+                        return true;
+                    }
+                    return !freeCastTargetSupport.castableTargets(gameData, trial, effects, playerId, 0,
+                            gameData.freeCastKickedIds.contains(card.getId()),
+                            buildValidSpellTargets(gameData, trial, effects, playerId,
+                                    modeEncoding(casterModal(card), selection), false)).isEmpty();
+                });
+    }
+
+    /** Whether a free cast choosing {@code count}'s modes may stop after {@code chosen} modes. */
+    private static boolean mayStopAt(ExileFreeCastQueueSupport.ModeCount count, int chosen) {
+        return chosen >= count.modeChoice().choicesRequired()
+                && (!count.requiredOrAllModes() || chosen == count.modeChoice().choicesRequired()
+                || chosen >= count.maximumChoices());
+    }
+
+    /** The modes {@code offered}, by label. */
+    private static Map<String, Integer> modeLabels(ExileFreeCastQueueSupport.ModeCount count, List<Integer> offered) {
+        Map<String, Integer> labels = new LinkedHashMap<>();
+        offered.forEach(mode -> labels.put(count.modeChoice().options().get(mode).label(), mode));
+        return labels;
+    }
+
+    /**
+     * The question asking for {@code card}'s next mode with {@code context}: the modes it offers and, once the caster
+     * may stop choosing more than one, finishing.
+     */
+    private static PendingInteraction.ColorChoice modeQuestion(UUID playerId, Card card,
+                                                               ExileFreeCastQueueSupport.ModeCount count,
+                                                               List<Integer> chosenModes, List<Integer> offered,
+                                                               ChoiceContext context) {
+        List<String> options = new ArrayList<>(modeLabels(count, offered).keySet());
+        if (count.maximumChoices() > 1 && mayStopAt(count, chosenModes.size())) {
+            options.add(ChooseOneEffect.FINISH_MODE_SELECTION);
+        }
+        return new PendingInteraction.ColorChoice(playerId, null, null, context, options,
+                "Choose a mode for " + card.getName() + ".");
+    }
+
+    /**
+     * {@code modes} as the mode encoding the card's own modal reads (its X for a modal spell), which target filters
+     * judging the cast read; the first mode when the modal can't encode them.
+     */
+    private static int modeEncoding(ChooseOneEffect modal, List<Integer> modes) {
+        int[] indices = modes.stream().mapToInt(Integer::intValue).toArray();
+        try {
+            return modal.modesMayRepeat() ? modal.encodeRepeatedSelection(indices)
+                    : ChooseOneEffect.encodeModeSelection(modal.choicesRequired(), modal.choicesMax(), indices);
+        } catch (IllegalArgumentException | IllegalStateException unencodable) {
+            return modes.isEmpty() ? 0 : modes.getFirst();
+        }
     }
 
     /**
@@ -1133,7 +1329,7 @@ public class MayCastHandlerService {
      */
     private void handleCastCardFromGraveyardChoice(
             GameData gameData, Player player, boolean accepted, PendingMayAbility ability,
-            CastCardEffect castEffect, Integer chosenX, Integer chosenMode) {
+            CastCardEffect castEffect, Integer chosenX, List<Integer> chosenModes) {
         Card cardToCast = ability.sourceCard();
         String playerName = player.getUsername();
 
@@ -1232,20 +1428,34 @@ public class MayCastHandlerService {
             return;
         }
         int xValue = chosenX == null ? 0 : chosenX;
-        ChooseOneEffect modal = castAsAdventure ? null : singleChoiceModal(spellCard);
-        if (modal != null && chosenMode == null) {
-            Map<String, Integer> modes = castableModes(gameData, player.getId(), spellCard, modal);
-            if (modes.isEmpty()) {
+        ChooseOneEffect modal = castAsAdventure ? null : casterModal(spellCard);
+        ExileFreeCastQueueSupport.ModeCount modeCount = null;
+        if (modal != null) {
+            // A kicker its number of modes depends on and an optional cost that chooses every mode are announced
+            // before its modes (CR 601.2b); each answer casts it again.
+            PayFreeCastCostIncreaseEffect.GraveyardCardCast beforeModes =
+                    new PayFreeCastCostIncreaseEffect.GraveyardCardCast(ability, castEffect, chosenX, null);
+            if (chosenModes == null && (freeCastCostAnnouncementSupport.asksKickerBeforeModes(gameData,
+                    player.getId(), spellCard, cardToCast.getId(), Zone.GRAVEYARD, beforeModes)
+                    || freeCastCostAnnouncementSupport.asksOptionalCostBeforeModes(gameData, player.getId(),
+                    spellCard, cardToCast.getId(), Zone.GRAVEYARD, beforeModes))) {
+                return;
+            }
+            modeCount = freeCastModeCount(gameData, player.getId(), spellCard, modal);
+        }
+        if (modal != null && chosenModes == null) {
+            List<Integer> offered = legalNextModes(gameData, player.getId(), spellCard, modeCount, List.of());
+            if (offered.isEmpty()) {
+                FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToCast.getId());
                 gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                         " has no mode that can be chosen and remains in the graveyard."));
                 finishGraveyardCast(gameData);
                 return;
             }
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                    player.getId(), null, null,
-                    new ChoiceContext.GraveyardCastModeChoice(ability, castEffect, chosenX, modes),
-                    new ArrayList<>(modes.keySet()),
-                    "Choose a mode for " + spellCard.getName() + "."));
+            interactionHandlerRegistry.begin(gameData, modeQuestion(player.getId(), spellCard, modeCount, List.of(),
+                    offered, new ChoiceContext.GraveyardCastModeChoice(ability, castEffect, chosenX,
+                            modeLabels(modeCount, offered), List.of(), modeCount.maximumChoices(),
+                            mayStopAt(modeCount, 0))));
             return;
         }
         StackEntryType spellType = mapCardTypeToSpellType(spellCard);
@@ -1259,22 +1469,26 @@ public class MayCastHandlerService {
                 : new ArrayList<>(spellCard.getCastingCostsAndSpellEffects());
         String tieredManaCost = "";
         if (modal != null) {
-            Card modalCard = cardToCast.createRuntimeCopy();
+            ExileFreeCastQueueSupport.PreparedModalCast prepared;
             try {
-                spellCastingService.prepareModalSpellCast(
-                        gameData, player.getId(), modalCard, spellEffects, chosenMode, false);
-            } catch (IllegalStateException ex) {
+                prepared = exileFreeCastQueueSupport.prepareModalCast(gameData, cardToCast, player.getId(),
+                        modeCount.modeChoice(), chosenModes, false, modeCount.maximumChoices());
+            } catch (IllegalStateException | IllegalArgumentException ex) {
+                FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToCast.getId());
                 gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                         " can't be cast with the chosen mode and remains in the graveyard."));
                 finishGraveyardCast(gameData);
                 return;
             }
-            TieredManaCost tiers = spellEffects.stream().filter(TieredManaCost.class::isInstance)
-                    .map(TieredManaCost.class::cast).findFirst().orElse(null);
-            tieredManaCost = additionalSpellCostService.tieredManaSuffix(tiers, chosenMode);
-            spellEffects.removeIf(TieredManaCost.class::isInstance);
-            cardToCast = modalCard;
-            spellCard = modalCard;
+            // Its additional costs are paid after its targets; the mana its modes cost (a tier, spree modes) is an
+            // additional cost paid with its mana, even when its mana cost isn't paid (CR 702.172a, 702.183a).
+            spellEffects = modeIndependentCostsPaid(gameData, cardToCast);
+            if (!isPermanentSpell) {
+                spellEffects.addAll(prepared.effects());
+            }
+            tieredManaCost = ExileFreeCastQueueSupport.modeCostMana(cardToCast.getCastingCosts(), chosenModes);
+            cardToCast = prepared.card();
+            spellCard = prepared.card();
         }
         boolean exileInsteadOfGraveyard = predicateEvaluationService.matchesCardPredicate(
                 spellCard, castEffect.exileInsteadOfGraveyardFilter(), spellCard.getId(), gameData,
@@ -1285,24 +1499,35 @@ public class MayCastHandlerService {
                 : EffectResolution.needsTarget(spellCard);
         boolean targetedCast = needsTarget || EffectResolution.needsSpellTarget(spellEffects);
         List<UUID> validTargets = targetedCast ? buildValidSpellTargets(gameData, spellCard, spellEffects,
-                player.getId(), modal != null ? chosenMode : xValue, false) : List.of();
+                player.getId(), modal != null ? modeEncoding(modal, chosenModes) : xValue, false) : List.of();
         if (targetedCast && validTargets.isEmpty()) {
             FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToCast.getId());
             gameLogService.append(gameData, GameLog.cardThen(cardToCast, " has no valid targets."));
             finishGraveyardCast(gameData);
             return;
         }
-        // The cast announces its kicker and the way it pays an "[A] or [B]" additional cost before its target
+        // The cast announces its kicker and the way it pays an "[A] or [B]" additional cost before its targets
         // (CR 601.2b), each answer casting it again; a modal one announces them after its mode, which the answer keeps.
-        // Its target choice asks for one target. A cast that pays its mana cost pays a kicker's mana with it, as one
-        // total cost (CR 601.2f).
+        // A cast that pays its mana cost pays a kicker's mana with it, as one total cost (CR 601.2f).
         if (freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), spellCard,
                 cardToCast.getId(), Zone.GRAVEYARD, new PayFreeCastCostIncreaseEffect.GraveyardCardCast(ability,
-                        castEffect, chosenX, chosenMode), true)) {
+                        castEffect, chosenX, chosenModes))) {
             return;
         }
         spellEffects = freeCastCostAnnouncementSupport.announcedEffects(gameData, player.getId(), spellCard,
                 cardToCast.getId(), spellEffects);
+        boolean kicked = gameData.freeCastKickedIds.contains(cardToCast.getId());
+        if (targetedCast) {
+            // It chooses every target it takes (CR 601.2c), the kicker's too.
+            validTargets = freeCastTargetSupport.castableTargets(gameData, spellCard, spellEffects, player.getId(),
+                    xValue, kicked, validTargets);
+            if (validTargets.isEmpty()) {
+                FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToCast.getId());
+                gameLogService.append(gameData, GameLog.cardThen(cardToCast, " has no valid targets."));
+                finishGraveyardCast(gameData);
+                return;
+            }
+        }
         com.github.laxika.magicalvibes.model.effect.KickerEffect kicker =
                 FreeCastCostAnnouncementSupport.kicker(spellCard);
         if (!castEffect.withoutPayingManaCost() && kicker != null && kicker.hasManaCost()
@@ -1314,20 +1539,20 @@ public class MayCastHandlerService {
             // Without paying its mana cost, the total cost is still its cost increases (CR 601.2f).
             if (castEffect.withoutPayingManaCost() && tieredManaCost.isEmpty()
                     && !payGraveyardCostIncrease(gameData, player, spellCard, cardToCast.getId(),
-                    new PayFreeCastCostIncreaseEffect.GraveyardCardCast(ability, castEffect, chosenX, chosenMode))) {
+                    new PayFreeCastCostIncreaseEffect.GraveyardCardCast(ability, castEffect, chosenX, chosenModes))) {
                 return;
             }
             if (!paysAfterTargets(gameData, cardToCast.getId())) {
                 permanentRemovalService.removeCardFromGraveyardById(gameData, cardToCast.getId());
             }
-            gameData.interaction.setPermanentChoiceContext(
+            freeCastTargetSupport.begin(gameData, player.getId(),
                     new PermanentChoiceContext.GraveyardCastSpellTarget(
                             cardToCast, player.getId(), spellEffects, spellType,
                             exileInsteadOfGraveyard, castEffect.withoutPayingManaCost(), graveyardOwnerId,
                             false, castEffect.anyManaType(), castEffect.copies(),
                             castAsAdventure, castEffect.afterSuccessfulCastEffect(),
-                            ability.sourcePermanentId(), xValue, tieredManaCost));
-            playerInputService.beginPermanentChoice(gameData, player.getId(), validTargets,
+                            ability.sourcePermanentId(), xValue, tieredManaCost),
+                    spellCard, spellEffects, xValue, kicked, validTargets,
                     "Choose a target for " + cardToCast.getName() + ".");
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " is being cast from the graveyard, choosing a target."));
@@ -1348,7 +1573,7 @@ public class MayCastHandlerService {
                 return;
             }
         } else if (!payGraveyardCostIncrease(gameData, player, spellCard,
-                new PayFreeCastCostIncreaseEffect.GraveyardCardCast(ability, castEffect, chosenX, chosenMode))) {
+                new PayFreeCastCostIncreaseEffect.GraveyardCardCast(ability, castEffect, chosenX, chosenModes))) {
             // Without paying its mana cost, the total cost is still its cost increases (CR 601.2f).
             return;
         }
@@ -1509,7 +1734,7 @@ public class MayCastHandlerService {
                                                              boolean paid) {
         switch (paused) {
             case PayFreeCastCostIncreaseEffect.GraveyardCardCast cast -> handleCastCardFromGraveyardChoice(gameData,
-                    player, paid, cast.ability(), cast.castEffect(), cast.chosenX(), cast.chosenMode());
+                    player, paid, cast.ability(), cast.castEffect(), cast.chosenX(), cast.chosenModes());
             case PayFreeCastCostIncreaseEffect.GraveyardPlay play -> handlePlayFromGraveyardChoice(gameData, player,
                     paid, play.ability(), play.filter(), play.graveyardOwnerId(), play.exileInsteadOfGraveyard(),
                     play.allowLand());
@@ -1613,12 +1838,12 @@ public class MayCastHandlerService {
         // (CR 601.2f, 601.2g); a targeted spell with no legal target pays nothing, and one with a legal target pays
         // after its target is chosen (CR 601.2c).
         boolean targeted = EffectResolution.needsTarget(cardToPlay) || EffectResolution.needsSpellTarget(cardToPlay);
-        // Its kicker and the way it pays an "[A] or [B]" additional cost are announced before its target (CR 601.2b);
-        // each answer plays it again. Its target choice asks for one target.
+        // Its kicker and the way it pays an "[A] or [B]" additional cost are announced before its targets
+        // (CR 601.2b); each answer plays it again.
         if (!cardToPlay.hasType(CardType.LAND) && !targetedWithoutLegalTarget(gameData, player, cardToPlay)
                 && freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), cardToPlay,
                 cardToPlay.getId(), Zone.GRAVEYARD, new PayFreeCastCostIncreaseEffect.GraveyardPlay(ability, filter,
-                        expectedGraveyardOwnerId, exileInsteadOfGraveyard, allowLand), true)) {
+                        expectedGraveyardOwnerId, exileInsteadOfGraveyard, allowLand))) {
             return;
         }
         if (!cardToPlay.hasType(CardType.LAND) && !targetedWithoutLegalTarget(gameData, player, cardToPlay)
@@ -1679,22 +1904,28 @@ public class MayCastHandlerService {
                         : cardToPlay.getCastingCostsAndSpellEffects());
 
         if (EffectResolution.needsTarget(cardToPlay) || EffectResolution.needsSpellTarget(cardToPlay)) {
-            List<UUID> validTargets = buildValidSpellTargets(gameData, cardToPlay, spellEffects, player.getId());
+            // It chooses every target it takes (CR 601.2c).
+            boolean kicked = gameData.freeCastKickedIds.contains(cardToPlay.getId());
+            List<UUID> validTargets = freeCastTargetSupport.castableTargets(gameData, cardToPlay, spellEffects,
+                    player.getId(), 0, kicked,
+                    buildValidSpellTargets(gameData, cardToPlay, spellEffects, player.getId()));
 
             if (validTargets.isEmpty()) {
                 FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToPlay.getId());
-                // No valid targets — card goes back to owner's graveyard.
-                graveyardService.addCardToGraveyard(gameData, graveyardOwnerId, cardToPlay);
+                // No valid targets — card stays in, or goes back to, its owner's graveyard.
+                if (gameData.freeCastCostIncreasesAfterTargets.remove(cardToPlay.getId()) == null) {
+                    graveyardService.addCardToGraveyard(gameData, graveyardOwnerId, cardToPlay);
+                }
                 gameLogService.append(gameData, GameLog.cardThen(cardToPlay, " has no valid targets."));
                 log.info("Game {} - {} play-from-graveyard has no valid targets", gameData.id, cardToPlay.getName());
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
                 return;
             }
 
-            gameData.interaction.setPermanentChoiceContext(
+            freeCastTargetSupport.begin(gameData, player.getId(),
                     new PermanentChoiceContext.GraveyardCastSpellTarget(cardToPlay, player.getId(), spellEffects,
-                            spellType, exileInsteadOfGraveyard, true, graveyardOwnerId));
-            playerInputService.beginPermanentChoice(gameData, player.getId(), validTargets,
+                            spellType, exileInsteadOfGraveyard, true, graveyardOwnerId),
+                    cardToPlay, spellEffects, 0, kicked, validTargets,
                     "Choose a target for " + cardToPlay.getName() + ".");
 
             gameLogService.append(gameData, GameLog.playerPlays(playerName, cardToPlay,
@@ -2394,7 +2625,8 @@ public class MayCastHandlerService {
                 : new ArrayList<>(cardToCast.getCastingCostsAndSpellEffects());
 
         if (EffectResolution.needsTarget(cardToCast) || EffectResolution.needsSpellTarget(cardToCast)) {
-            List<UUID> validTargets = buildValidSpellTargets(gameData, cardToCast, spellEffects);
+            List<UUID> validTargets = freeCastTargetSupport.castableTargets(gameData, cardToCast, spellEffects,
+                    player.getId(), 0, false, buildValidSpellTargets(gameData, cardToCast, spellEffects));
             if (validTargets.isEmpty()) {
                 gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                         " has no valid targets and stays outside the game."));
@@ -2409,11 +2641,11 @@ public class MayCastHandlerService {
             }
             sideboard.remove(cardIndex);
             gameData.spendPlayFromOutsideGame(cardToCast.getId());
-            gameData.interaction.setPermanentChoiceContext(
+            freeCastTargetSupport.begin(gameData, player.getId(),
                     new PermanentChoiceContext.LibraryCastSpellTarget(
                             cardToCast, player.getId(), spellEffects, spellType, null, null,
-                            sideboardOwnerId));
-            playerInputService.beginPermanentChoice(gameData, player.getId(), validTargets,
+                            sideboardOwnerId),
+                    cardToCast, spellEffects, 0, false, validTargets,
                     "Choose a target for " + cardToCast.getName() + ".");
             gameLogService.append(gameData, GameLog.textCardText(
                     playerName + " casts ", cardToCast, " without paying its mana cost — choosing target."));
@@ -3094,8 +3326,10 @@ public class MayCastHandlerService {
         if (!zeroDividedDamage && !zeroOptionalTargets && (!isPermanentSpell || card.isAura())
                 && (EffectResolution.needsTarget(card) || EffectResolution.needsSpellTarget(card))) {
             boolean castForMadnessCost = "madness".equals(costLabel);
-            List<UUID> validTargets = buildValidSpellTargets(gameData, card, spellEffects, player.getId(),
-                    xValue, castForMadnessCost);
+            // It chooses every target it takes (CR 601.2c).
+            List<UUID> validTargets = freeCastTargetSupport.castableTargets(gameData, card, spellEffects, playerId,
+                    xValue, false, buildValidSpellTargets(gameData, card, spellEffects, player.getId(),
+                            xValue, castForMadnessCost));
 
             if (validTargets.isEmpty()) {
                 // No valid targets — card goes to its owner's graveyard
@@ -3160,9 +3394,8 @@ public class MayCastHandlerService {
                                 + card.getName() + ".");
                 return;
             }
-            gameData.interaction.setPermanentChoiceContext(spellCast);
-            playerInputService.beginPermanentChoice(gameData, playerId, validTargets,
-                    "Choose a target for " + card.getName() + ".");
+            freeCastTargetSupport.begin(gameData, playerId, spellCast, card, spellEffects, xValue, false,
+                    validTargets, "Choose a target for " + card.getName() + ".");
 
             gameLogService.append(gameData,
                     GameLog.textCardText(playerName + " casts ", card, costPhrase + " — choosing target."));

@@ -2,13 +2,16 @@ package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.c.Cancel;
+import com.github.laxika.magicalvibes.cards.f.FallingTimber;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IncendiarySabotage;
+import com.github.laxika.magicalvibes.cards.m.MeteorCrater;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -19,8 +22,40 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({TorrentialGearhulk.class, Shock.class, CounselOfTheSoratami.class,
-        GrizzlyBears.class, Cancel.class, IncendiarySabotage.class})
+        GrizzlyBears.class, Cancel.class, IncendiarySabotage.class, FallingTimber.class, MeteorCrater.class})
 class TorrentialGearhulkTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("A kicker that adds a target is offered, and the kicked spell asks for its second target")
+    void kickerThatAddsATargetAsksForTheSecondTarget() {
+        FallingTimber fallingTimber = new FallingTimber();
+        harness.setGraveyard(player1, List.of(fallingTimber));
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new MeteorCrater());
+        Permanent firstBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent secondBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new TorrentialGearhulk()));
+        harness.addMana(player1, ManaColor.BLUE, 6);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(fallingTimber.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(harness.promptText(player1)).contains("kicker");
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, firstBears.getId());
+        PendingInteraction.PermanentChoice secondTarget =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(secondTarget.validIds()).contains(secondBears.getId()).doesNotContain(firstBears.getId());
+        harness.handlePermanentChosen(player1, secondBears.getId());
+        harness.handlePermanentChosen(player1, land.getId());
+
+        StackEntry timber = gd.stack.getLast();
+        assertThat(timber.getCard().getId()).isEqualTo(fallingTimber.getId());
+        assertThat(timber.getTargetIds()).containsExactly(firstBears.getId(), secondBears.getId());
+        assertThat(timber.isKicked()).isTrue();
+        harness.assertInGraveyard(player1, "Meteor Crater");
+    }
 
     @Test
     @DisplayName("ETB targets only an instant from your graveyard")

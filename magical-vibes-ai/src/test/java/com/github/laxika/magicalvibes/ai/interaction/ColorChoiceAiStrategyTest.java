@@ -281,6 +281,30 @@ class ColorChoiceAiStrategyTest {
     }
 
     @Test
+    @DisplayName("Library free-cast modal choice stops once it has the modes it must choose")
+    void answersLibraryFreeCastModalChoiceWithDoneAfterRequiredMode() throws Exception {
+        ChooseOneEffect effect = ChooseOneEffect.oneOrMore(List.of(
+                new ChooseOneEffect.ChooseOneOption("first mode", List.of()),
+                new ChooseOneEffect.ChooseOneOption("second mode", List.of())));
+        PendingInteraction.ColorChoice interaction = new PendingInteraction.ColorChoice(
+                aiPlayerId,
+                null,
+                null,
+                new ChoiceContext.LibraryCastModeChoice(null, aiPlayerId, effect, StackEntryType.SORCERY_SPELL,
+                        List.of(1), null, Zone.LIBRARY, null, List.of(0), 2, false),
+                List.of("second mode", ChooseOneEffect.FINISH_MODE_SELECTION),
+                "Choose a mode.");
+
+        strategy.answer(interaction, new AiInteractionContext(
+                gameData, gameData.id, aiPlayerId, gameQueryService, gameActions));
+
+        ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
+        verify(gameActions).answerInteraction(captor.capture());
+        assertThat(captor.getValue()).isEqualTo(
+                new InteractionAnswer.ListOptionChosen(ChooseOneEffect.FINISH_MODE_SELECTION));
+    }
+
+    @Test
     @DisplayName("Card name choice answers with an offered name")
     void answersCardNameChoiceWithOfferedName() throws Exception {
         UUID opponentId = UUID.randomUUID();

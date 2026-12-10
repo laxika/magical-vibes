@@ -499,6 +499,23 @@ class MultiPermanentChoiceAiStrategyTest {
         assertChosen(List.of(aiLand.getId(), opponentFirst.getId()));
     }
 
+    @Test
+    @DisplayName("A free cast's target group gets at least its least number of targets")
+    void freeCastTargetGroupReachesItsMinimum() throws Exception {
+        Permanent opposing = creature("Opposing", 2);
+        Permanent own = creature("Own", 1);
+        gameData.playerBattlefields.get(opponentId).add(opposing);
+        gameData.playerBattlefields.get(aiPlayerId).add(own);
+        PermanentChoiceContext.FreeCastTargets progress = new PermanentChoiceContext.FreeCastTargets(null, null,
+                aiPlayerId, List.of(), 0, false, List.of(), List.of());
+
+        strategy.answer(new PendingInteraction.MultiPermanentChoice(aiPlayerId,
+                List.of(opposing.getId(), own.getId()), List.of(), 2,
+                new MultiPermanentChoiceContext.FreeCastTargetGroup(progress, 2), "Choose 2 targets."), context());
+
+        assertChosen(List.of(opposing.getId(), own.getId()));
+    }
+
     private void assertChosen(List<UUID> expectedIds) throws Exception {
         ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(captor.capture());

@@ -72,6 +72,9 @@ public class FreeCastCostAnnouncementSupport {
 
     @Autowired
     @Lazy
+    private FreeCastTargetSupport freeCastTargetSupport;
+    @Autowired
+    @Lazy
     private PlayerInputService playerInputService;
     @Autowired
     @Lazy
@@ -185,6 +188,7 @@ public class FreeCastCostAnnouncementSupport {
      * As {@link #asksBeforeTargets(GameData, UUID, Card, UUID, Zone, PayFreeCastCostIncreaseEffect.PausedCast)}, for
      * a cast flow whose target choice asks for only one target: it doesn't offer a kicker that changes the spell's
      * targets ({@link #kickerChangesTargets}), since a kicked spell must get the targets its kicker adds (CR 601.2c).
+     * Any flow offers such a kicker only when the kicked spell's targets can all be chosen.
      *
      * @param oneTargetOnly whether the flow asks for only one target
      */
@@ -193,7 +197,8 @@ public class FreeCastCostAnnouncementSupport {
         KickerEffect kicker = kicker(card);
         boolean paysManaCost = paysKickerManaWithManaCost(resume);
         if (kicker != null && !gameData.freeCastKickerDecidedIds.contains(cardId)
-                && !(oneTargetOnly && kickerChangesTargets(card))
+                && !(kickerChangesTargets(card) && (oneTargetOnly
+                        || !freeCastTargetSupport.kickedTargetsExist(gameData, card, playerId)))
                 && !kickerChangesModeCount(card)
                 && (paysManaCost ? kickerPayableWithManaCost(gameData, playerId, card, kicker)
                 : kickerPayable(gameData, playerId, card, kicker))) {
@@ -218,18 +223,21 @@ public class FreeCastCostAnnouncementSupport {
      * Before a free modal spell's modes are chosen: offers its kicker when the number of modes it may choose depends on
      * it ("If this spell was kicked, choose any number instead", {@link #kickerChangesModeCount}), so the modes can
      * follow the answer. The caster announces both as the spell is cast (CR 601.2b); the mode choice then reads the
-     * answer ({@link GameData#freeCastKickedIds}). Another modal spell's kicker is asked after its modes.
+     * answer ({@link GameData#freeCastKickedIds}). Another modal spell's kicker is asked after its modes. A cast that
+     * pays its mana cost pays the kicker's mana with it (CR 601.2f).
      *
      * @return whether the offer was made; its answer enters the cast flow again as {@code resume} says
      */
     public boolean asksKickerBeforeModes(GameData gameData, UUID playerId, Card card, UUID cardId, Zone zone,
                                          PayFreeCastCostIncreaseEffect.PausedCast resume) {
         KickerEffect kicker = kicker(card);
+        boolean paysManaCost = paysKickerManaWithManaCost(resume);
         if (kicker == null || !kickerChangesModeCount(card) || gameData.freeCastKickerDecidedIds.contains(cardId)
-                || !kickerPayable(gameData, playerId, card, kicker)) {
+                || !(paysManaCost ? kickerPayableWithManaCost(gameData, playerId, card, kicker)
+                : kickerPayable(gameData, playerId, card, kicker))) {
             return false;
         }
-        offerKicker(gameData, playerId, card, cardId, zone, resume, kicker, false);
+        offerKicker(gameData, playerId, card, cardId, zone, resume, kicker, paysManaCost);
         return true;
     }
 
@@ -353,9 +361,13 @@ public class FreeCastCostAnnouncementSupport {
 
     /**
      * {@code kicker}'s mana as the free cast of the card with id {@code cardId} announced it: its {X} the X announced
-     * ({@link GameData#freeCastKickerXValues}), 0 before one is.
+     * ({@link GameData#freeCastKickerXValues}), 0 before one is; empty for a kicker without mana ("Kicker—Sacrifice a
+     * land").
      */
     public static String announcedKickerMana(GameData gameData, KickerEffect kicker, UUID cardId) {
+        if (!kicker.hasManaCost()) {
+            return "";
+        }
         return kicker.cost().replace("{X}", "{" + gameData.freeCastKickerXValues.getOrDefault(cardId, 0) + "}");
     }
 
@@ -665,6 +677,9 @@ public class FreeCastCostAnnouncementSupport {
             case ChoiceContext.LibraryFreeCastModeChoice choice ->
                     mayCastHandlerService.completeLibraryFreeCastModeChoice(gameData, player, paused.chosenLabel(),
                             choice);
+            case ChoiceContext.LibraryCastModeChoice choice ->
+                    libraryChoiceHandlerService.handleLibraryCastModeChoice(gameData, player, paused.chosenLabel(),
+                            choice, true);
             default -> throw new IllegalStateException("A mode choice that announces nothing: " + paused.modeChoice());
         }
     }
