@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.a.AbandonAttachments;
+import com.github.laxika.magicalvibes.cards.b.BurstLightning;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.f.FatedFirepower;
 import com.github.laxika.magicalvibes.cards.f.ForecastingFortuneTeller;
@@ -9,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JetsBrainwashing;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -16,6 +18,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -24,7 +27,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({HamaTheBloodbender.class, Divination.class, GrizzlyBears.class, Swamp.class,
-        AbandonAttachments.class, ForecastingFortuneTeller.class, GranGran.class, JetsBrainwashing.class, FatedFirepower.class})
+        AbandonAttachments.class, ForecastingFortuneTeller.class, GranGran.class, JetsBrainwashing.class, FatedFirepower.class,
+        BurstLightning.class})
 class HamaTheBloodbenderTest extends BaseCardTest {
 
     @Test
@@ -79,6 +83,47 @@ class HamaTheBloodbenderTest extends BaseCardTest {
         assertThat(thirdContributor.isTapped()).isTrue();
         assertThat(gd.findExiledCard(exiledCard.getId())).isNull();
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(exiledCard);
+    }
+
+    @Test
+    @DisplayName("Cast by waterbending, its kicker's mana is paid with mana beside the creatures tapped to waterbend")
+    void kickerIsPaidWithManaBesideWaterbending() {
+        Permanent hama = addCreatureReady(player1, new HamaTheBloodbender());
+        Permanent contributor = addCreatureReady(player1, new GrizzlyBears());
+        Card exiledCard = new BurstLightning();
+        gd.addToExile(player2.getId(), exiledCard, hama.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        castKickedByWaterbending(exiledCard, contributor);
+
+        assertThat(contributor.isTapped()).isTrue();
+        assertThat(gd.stack.getLast().isKicked()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        harness.passBothPriorities();
+        harness.assertLife(player2, 16);
+    }
+
+    @Test
+    @DisplayName("Cast by waterbending without the mana for its kicker, it is refused before anything is paid")
+    void unpayableKickerBesideWaterbendingIsRefused() {
+        Permanent hama = addCreatureReady(player1, new HamaTheBloodbender());
+        Permanent contributor = addCreatureReady(player1, new GrizzlyBears());
+        Card exiledCard = new BurstLightning();
+        gd.addToExile(player2.getId(), exiledCard, hama.getId());
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        assertThatThrownBy(() -> castKickedByWaterbending(exiledCard, contributor))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(contributor.isTapped()).isFalse();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(3);
+        assertThat(gd.findExiledCard(exiledCard.getId())).isNotNull();
+    }
+
+    private void castKickedByWaterbending(Card exiledCard, Permanent contributor) {
+        harness.ensurePriority(player1);
+        gs.playCardFromExile(gd, player1, exiledCard.getId(), null, player2.getId(), List.of(), List.of(),
+                List.of(contributor.getId()), true, new CastCostChoices(null, List.of(), List.of(), null, false, true));
     }
 
     @Test

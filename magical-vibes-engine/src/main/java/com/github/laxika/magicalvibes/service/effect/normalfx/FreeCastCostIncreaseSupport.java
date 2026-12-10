@@ -194,4 +194,17 @@ public class FreeCastCostIncreaseSupport {
         return pool != null && cost.canPay(pool, 0)
                 || cost.canPay(potentialManaService.buildVirtualManaPool(gameData, casterId), 0);
     }
+
+    /**
+     * The greatest X for which the caster can pay {@code cost}, a mana cost with {X} offered during a free cast (a
+     * kicker with {X}), from the pool or with the mana their untapped sources could make (CR 601.2g); below 0 when
+     * not even X = 0 can be paid.
+     */
+    public int maxXPayableWithManaAbilities(GameData gameData, UUID casterId, ManaCost cost) {
+        ManaPool pool = gameData.playerManaPools.get(casterId);
+        int fromPool = pool != null && cost.canPay(pool, 0) ? cost.calculateMaxX(pool) : -1;
+        ManaPool potential = potentialManaService.buildVirtualManaPool(gameData, casterId);
+        int withAbilities = cost.canPay(potential, 0) ? cost.calculateMaxX(potential) : -1;
+        return Math.max(fromPool, withAbilities);
+    }
 }

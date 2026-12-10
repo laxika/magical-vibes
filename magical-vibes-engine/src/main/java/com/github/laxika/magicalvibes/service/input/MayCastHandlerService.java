@@ -1307,7 +1307,8 @@ public class MayCastHandlerService {
                 FreeCastCostAnnouncementSupport.kicker(spellCard);
         if (!castEffect.withoutPayingManaCost() && kicker != null && kicker.hasManaCost()
                 && gameData.freeCastKickedIds.contains(cardToCast.getId())) {
-            tieredManaCost = tieredManaCost + kicker.cost();
+            tieredManaCost = tieredManaCost
+                    + FreeCastCostAnnouncementSupport.announcedKickerMana(gameData, kicker, cardToCast.getId());
         }
         if (targetedCast) {
             // Without paying its mana cost, the total cost is still its cost increases (CR 601.2f).

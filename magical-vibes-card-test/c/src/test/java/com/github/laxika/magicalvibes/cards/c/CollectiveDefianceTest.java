@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.g.GarrukRelentless;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.TamiyoCollectorOfTales;
@@ -8,6 +10,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -228,5 +231,33 @@ class CollectiveDefianceTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);
+    }
+
+    @Test
+    @CardUsed({BloodbraidElf.class, Mountain.class})
+    @DisplayName("Cast by cascade, its escalate mana is asked for when the pool can't pay it, and a land may be tapped")
+    void cascadeCastPaysEscalateWithAManaAbility() {
+        harness.addToBattlefield(player1, new Mountain());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(new CollectiveDefiance()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.handleListChoice(player1, "Collective Defiance deals 4 damage to target creature");
+        harness.handleListChoice(player1,
+                "Target player discards all the cards in their hand, then draws that many cards");
+        assertThat(harness.promptText(player1)).startsWith("Pay {1} for the modes chosen");
+        harness.tapPermanent(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
     }
 }

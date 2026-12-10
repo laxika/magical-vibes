@@ -2048,6 +2048,18 @@ public class GameData {
     public final Set<UUID> freeCastKickedIds = ConcurrentHashMap.newKeySet();
 
     /**
+     * Free-cast modal spells, by the id of the card being cast, whose chosen modes' mana (spree, tiered, escalate) was
+     * paid as it was offered, with mana abilities the caster activated then (CR 601.2g): the cast pays it no more.
+     */
+    public final Set<UUID> freeCastModeManaPaidIds = ConcurrentHashMap.newKeySet();
+
+    /**
+     * The X a free cast in progress announced for its kicker with {X} (CR 601.2b), by the id of the card being cast:
+     * its kicker is offered for that X, and the spell enters the stack with it.
+     */
+    public final Map<UUID, Integer> freeCastKickerXValues = new ConcurrentHashMap<>();
+
+    /**
      * How the free cast in progress of a card, by its id, announced it pays its "[A] or [B]" additional cost (CR 601.2b):
      * the label of the way its caster chose before its targets. A forage's way is read again as it is paid.
      */
@@ -2066,6 +2078,27 @@ public class GameData {
      * its additional costs.
      */
     public final Map<UUID, RevealedCardsToBottom> freeCastRevealedCardsToBottom = new ConcurrentHashMap<>();
+
+    /**
+     * What follows a queued copy's cast as part of the ability that offered it, by the copy's id ("You may cast the
+     * copy. If you do, you lose 2 life", Kaervek the Punisher; "if you do, convert Soundwave"): marked once the queue
+     * casts the copy, and done as the queue finishes (CR 608.2c). A copy that isn't cast is forgotten.
+     */
+    public final Map<UUID, CopyCastRider> freeCastCopyRiders = new ConcurrentHashMap<>();
+
+    /**
+     * The "if you do" part of the ability that offered the cast of {@code copy}: {@code lifeLoss} lost by
+     * {@code controllerId} and {@code afterCastEffect} done for {@code sourcePermanentId}, once {@code cast}.
+     */
+    public record CopyCastRider(UUID controllerId, Card copy, int lifeLoss,
+                                com.github.laxika.magicalvibes.model.effect.CardEffect afterCastEffect,
+                                UUID sourcePermanentId, boolean cast) {
+
+        /** This rider, its copy having been cast. */
+        public CopyCastRider casted() {
+            return new CopyCastRider(controllerId, copy, lifeLoss, afterCastEffect, sourcePermanentId, true);
+        }
+    }
 
     /** Revealed cards held outside every zone that go on the bottom of {@code ownerId}'s library. */
     public record RevealedCardsToBottom(UUID ownerId, java.util.List<Card> cards) {
@@ -11443,10 +11476,13 @@ public class GameData {
         copy.freeCastCostIncreasesAfterTargets.putAll(this.freeCastCostIncreasesAfterTargets);
         copy.freeCastTargetsChosenBeforePayment.addAll(this.freeCastTargetsChosenBeforePayment);
         copy.freeCastKickedIds.addAll(this.freeCastKickedIds);
+        copy.freeCastKickerXValues.putAll(this.freeCastKickerXValues);
+        copy.freeCastModeManaPaidIds.addAll(this.freeCastModeManaPaidIds);
         copy.freeCastAnnouncedCostWays.putAll(this.freeCastAnnouncedCostWays);
         this.freeCastCostsLeftToPay.forEach((cardId, costs) ->
                 copy.freeCastCostsLeftToPay.put(cardId, java.util.List.copyOf(costs)));
         copy.freeCastRevealedCardsToBottom.putAll(this.freeCastRevealedCardsToBottom);
+        copy.freeCastCopyRiders.putAll(this.freeCastCopyRiders);
         copy.freeCastEscalateModeCounts.putAll(this.freeCastEscalateModeCounts);
         copy.deferredExileBottomSourceIds.addAll(this.deferredExileBottomSourceIds);
         copy.pendingFreeCastLandPlayIds.addAll(this.pendingFreeCastLandPlayIds);

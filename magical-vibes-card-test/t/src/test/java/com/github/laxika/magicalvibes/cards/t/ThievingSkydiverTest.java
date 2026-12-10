@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GildedLotus;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
@@ -237,6 +238,71 @@ class ThievingSkydiverTest extends BaseCardTest {
             new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, xValue,
                     null, null, null, null, null, null, null, skydiver.getId(),
                     null, null, null, kicked, null, null, null, null, null, null));
+        }
+    }
+
+    @Nested
+    @DisplayName("Cast by cascade")
+    @CardUsed({BloodbraidElf.class})
+    class CastByCascade {
+
+        @Test
+        @DisplayName("Its kicker's X is announced, then paid, and the kicked creature steals an artifact up to X")
+        void kickedForAnnouncedX() {
+            Permanent equipment = harness.addToBattlefieldAndReturn(player2, new LeoninScimitar());
+            cascadeIntoSkydiver(2);
+
+            assertThat(harness.optionLabels(player1)).containsExactly(
+                    "Don't pay the kicker", "1", "2");
+            harness.handleListChoice(player1, "2");
+
+            assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Thieving Skydiver")
+                    && entry.isKicked() && entry.getXValue() == 2);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+            harness.passBothPriorities();
+            harness.handlePermanentChosen(player1, equipment.getId());
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(player1.getId())).contains(equipment);
+        }
+
+        @Test
+        @DisplayName("Not paying its kicker, it is cast unkicked and steals nothing")
+        void declinedKickerStealsNothing() {
+            Permanent equipment = harness.addToBattlefieldAndReturn(player2, new LeoninScimitar());
+            cascadeIntoSkydiver(2);
+
+            harness.handleListChoice(player1, "Don't pay the kicker");
+
+            assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Thieving Skydiver")
+                    && !entry.isKicked());
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(2);
+            harness.passBothPriorities();
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(player2.getId())).contains(equipment);
+        }
+
+        @Test
+        @DisplayName("Without mana for X = 1, its kicker isn't offered")
+        void kickerNotOfferedWithoutMana() {
+            harness.addToBattlefieldAndReturn(player2, new LeoninScimitar());
+            cascadeIntoSkydiver(0);
+
+            assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Thieving Skydiver")
+                    && !entry.isKicked());
+        }
+
+        private void cascadeIntoSkydiver(int colorlessMana) {
+            harness.setLibrary(player1, List.of(new ThievingSkydiver()));
+            harness.forceActivePlayer(player1);
+            harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.PRECOMBAT_MAIN);
+            harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+            if (colorlessMana > 0) {
+                harness.addMana(player1, ManaColor.COLORLESS, colorlessMana);
+            }
+            harness.passBothPriorities();
+            harness.handleCardChosen(player1, 0);
         }
     }
 }

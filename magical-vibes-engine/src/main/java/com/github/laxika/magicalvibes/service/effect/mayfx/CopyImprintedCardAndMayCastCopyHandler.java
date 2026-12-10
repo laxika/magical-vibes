@@ -217,9 +217,9 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
                 : !firstCandidates.isEmpty());
         // A free cast announces its kicker and the way it pays an "[A] or [B]" additional cost before its targets
         // (CR 601.2b); each answer casts the copy again. Its targets are chosen one at a time, and an untargeted copy
-        // that announced either is cast by the free-cast queue, which pays them, unless something follows its cast.
-        boolean announces = effect.withoutPayingManaCost() && hasLegalTargets
-                && (targeted || effect.lifeLossOnCast() == 0 && effect.afterSuccessfulCastEffect() == null);
+        // that announced either is cast by the free-cast queue, which pays them; what follows its cast is done once
+        // the queue has cast it (GameData#freeCastCopyRiders, CR 608.2c).
+        boolean announces = effect.withoutPayingManaCost() && hasLegalTargets;
         if (announces) {
             if (freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), copy, copy.getId(),
                     Zone.EXILE, new PayFreeCastCostIncreaseEffect.CopyCast(ability, xValue), true)) {
@@ -227,7 +227,7 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
             }
             if (!targeted && (gameData.freeCastKickedIds.contains(copy.getId())
                     || gameData.freeCastAnnouncedCostWays.containsKey(copy.getId()))) {
-                exileFreeCastQueueSupport.queueCopiesForFreeCast(gameData, player.getId(), List.of(copy.getId()));
+                queueWithRider(gameData, player, ability, effect, copy);
                 return;
             }
             spellEffects = new ArrayList<>(freeCastCostAnnouncementSupport.announcedEffects(gameData, player.getId(),
@@ -256,12 +256,11 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
                     ability.sourcePermanentId(), effect.afterSuccessfulCastEffect());
             applyLifeLoss(gameData, player, copy, effect.lifeLossOnCast());
         } catch (IllegalStateException ex) {
-            if (effect.withoutPayingManaCost() && effect.lifeLossOnCast() == 0
-                    && effect.afterSuccessfulCastEffect() == null
+            if (effect.withoutPayingManaCost()
                     && ex.getMessage() != null && ex.getMessage().contains("additional cast cost is not supported")) {
                 // The exile cast cannot pay this additional cost; the free-cast queue asks the caster to
                 // choose how to pay it (Demand Answers' discard or sacrifice).
-                exileFreeCastQueueSupport.queueCopiesForFreeCast(gameData, player.getId(), List.of(copy.getId()));
+                queueWithRider(gameData, player, ability, effect, copy);
                 return;
             }
             gameData.removeFromExile(copy.getId());
@@ -269,6 +268,19 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
                     " can't be cast and ceases to exist."));
         }
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+    }
+
+    /**
+     * Hands the untargeted copy to the free-cast queue, which pays its additional costs, with what follows its cast
+     * ("if you do, you lose N life"; "if you do, [effect]"), done once the queue has cast it (CR 608.2c).
+     */
+    private void queueWithRider(GameData gameData, Player player, PendingMayAbility ability,
+                                CopyImprintedCardAndMayCastCopyEffect effect, Card copy) {
+        if (effect.lifeLossOnCast() > 0 || effect.afterSuccessfulCastEffect() != null) {
+            gameData.freeCastCopyRiders.put(copy.getId(), new GameData.CopyCastRider(player.getId(), copy,
+                    effect.lifeLossOnCast(), effect.afterSuccessfulCastEffect(), ability.sourcePermanentId(), false));
+        }
+        exileFreeCastQueueSupport.queueCopiesForFreeCast(gameData, player.getId(), List.of(copy.getId()));
     }
 
     /**

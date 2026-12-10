@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingFreeCastLifeLoss;
+import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -23,6 +24,7 @@ import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatur
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.MayPayModeManaForFreeCastEffect;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.EscalateCost;
@@ -397,6 +399,13 @@ public class ExileFreeCastQueueSupport {
             int maximumChoices = additionalCosts.hasEscalate()
                     ? maxEscalateModes(gameData, playerId, cardToCast, additionalCosts, modal)
                     : modal.effectiveChoicesMax(additionalModes);
+            if (modal.allModesWhenOptionalCostPaid()) {
+                // Its optional cost, announced before its modes, chooses every mode; unpaid, it chooses the number
+                // specified (CR 601.2b).
+                boolean paid = FreeCastCostAnnouncementSupport.optionalAllModesCostPaid(gameData, cardToCast, cardId);
+                maximumChoices = paid ? modal.options().size() : modal.choicesRequired();
+                modeChoice = paid ? modal.withChoiceCount(maximumChoices, maximumChoices) : modal;
+            }
             boolean requiredOrAllModes = additionalCosts.hasEscalate()
                     && additionalCosts.escalateCost().kind() == EscalateCost.Kind.ENTWINE;
             if (modeChoice.choicesRequired() > maximumChoices) {
@@ -511,6 +520,10 @@ public class ExileFreeCastQueueSupport {
                     gameData, player, context, chosenModeIndices);
             return;
         }
+        if (offersModeMana(gameData, context, chosenModeIndices, chosenLabel)) {
+            return;
+        }
+        boolean modeManaPaid = gameData.freeCastModeManaPaidIds.contains(context.cardToCast().getId());
         PreparedModalCast prepared = prepareModalCast(
                 gameData, context.cardToCast(), context.controllerId(), context.effect(), chosenModeIndices);
         Card castCard = prepared.card();
@@ -535,9 +548,14 @@ public class ExileFreeCastQueueSupport {
             }
             // Its additional costs were taken out as its modes were prepared; what it announced is paid after its
             // targets (CR 601.2h).
+            List<CardEffect> announcedCosts = pricedModeCosts(context.cardToCast().getCastingCosts(),
+                    modeManaPaid ? List.of() : chosenModeIndices);
+            if (!FreeCastCostAnnouncementSupport.optionalAllModesCostPaid(gameData, context.cardToCast(),
+                    context.cardToCast().getId())) {
+                announcedCosts.remove(FreeCastCostAnnouncementSupport.optionalAllModesCost(context.cardToCast()));
+            }
             List<CardEffect> withCosts = new ArrayList<>(freeCastCostAnnouncementSupport.announcedEffects(gameData,
-                    context.controllerId(), context.cardToCast(), context.cardToCast().getId(),
-                    pricedModeCosts(context.cardToCast().getCastingCosts(), chosenModeIndices)));
+                    context.controllerId(), context.cardToCast(), context.cardToCast().getId(), announcedCosts));
             withCosts.addAll(castEffects);
             castEffects = withCosts;
         }
@@ -554,6 +572,66 @@ public class ExileFreeCastQueueSupport {
                 player.getUsername() + " chooses " + labels + " for ", castCard, "."));
         castPreparedSpell(gameData, context.controllerId(), context.cardToCast(), castCard,
                 castEffects, castSpellType, context.copy(), castXValue);
+    }
+
+    /**
+     * The mana the chosen modes of the queued modal spell cost (spree, tiered, mana escalate, CR 702.172a, 702.183a,
+     * 702.120a): offered for payment when the caster's pool can't pay it, during which mana abilities may be activated
+     * (CR 601.2g); its answer completes the mode choice again ({@link #completeModeManaOffer}).
+     *
+     * @return whether the payment was offered
+     */
+    private boolean offersModeMana(GameData gameData, ChoiceContext.ExileFreeCastModeChoice context,
+                                   List<Integer> chosenModeIndices, String chosenLabel) {
+        Card card = context.cardToCast();
+        UUID cardId = card.getId();
+        String mana = modeMana(gameData, context.controllerId(), card, chosenModeIndices);
+        if (mana.isEmpty() || gameData.freeCastModeManaPaidIds.contains(cardId)
+                || spellCastingService.canPayFreeCastAdditionalMana(gameData, context.controllerId(), card, mana)) {
+            return false;
+        }
+        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, context.controllerId(),
+                List.of(new MayPayModeManaForFreeCastEffect(context, chosenLabel)),
+                com.github.laxika.magicalvibes.model.text.GameText.builder()
+                        .text("Pay " + mana + " for the modes chosen for ")
+                        .ref(com.github.laxika.magicalvibes.service.FaceDownVisibility.ref(gameData, card))
+                        .text("?")
+                        .build(), cardId, mana));
+        if (!gameData.interaction.isAwaitingInput()) {
+            playerInputService.processNextMayAbility(gameData);
+        }
+        return true;
+    }
+
+    /**
+     * Answers the payment {@link #offersModeMana} offered: paid from the pool, the mode choice is completed again and
+     * the cast pays the mana no more; otherwise the card isn't cast and the queue goes on.
+     */
+    public void completeModeManaOffer(GameData gameData, Player player, PendingMayAbility ability,
+                                      MayPayModeManaForFreeCastEffect offer, boolean accepted) {
+        ChoiceContext.ExileFreeCastModeChoice context = offer.modeChoice();
+        com.github.laxika.magicalvibes.model.ManaPool pool = gameData.playerManaPools.get(player.getId());
+        com.github.laxika.magicalvibes.model.ManaCost cost =
+                new com.github.laxika.magicalvibes.model.ManaCost(ability.manaCost());
+        if (!accepted || pool == null || !cost.canPay(pool, 0)) {
+            skipCardWithUnsupportedCost(gameData, context.controllerId(), context.cardToCast(), context.copy());
+            return;
+        }
+        cost.pay(pool, 0);
+        gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " pays " + ability.manaCost()
+                + " for the modes chosen for ", context.cardToCast(), "."));
+        gameData.freeCastModeManaPaidIds.add(context.cardToCast().getId());
+        handleModeChoice(gameData, player, offer.chosenLabel(), context);
+    }
+
+    /** The mana the modes {@code chosenModeIndices} of {@code card} cost: spree, tiered and mana escalate. */
+    private String modeMana(GameData gameData, UUID playerId, Card card, List<Integer> chosenModeIndices) {
+        String mana = modeCostMana(card.getCastingCosts(), chosenModeIndices);
+        EscalateCost escalate = additionalSpellCostService.peek(gameData, playerId, card).escalateCost();
+        if (escalate != null && escalate.manaCost() != null && chosenModeIndices.size() > 1) {
+            mana = mana + additionalSpellCostService.escalateManaSuffix(card, escalate, chosenModeIndices.size());
+        }
+        return mana;
     }
 
     private List<Integer> legalNextModeIndices(GameData gameData, Card card, UUID controllerId,
@@ -578,8 +656,10 @@ public class ExileFreeCastQueueSupport {
             trial.add(modeIndex);
             // A spree or tiered mode's cost is an additional cost, paid even without the mana cost (CR 702.172a,
             // 702.183a).
-            if (!spellCastingService.canPayFreeCastAdditionalMana(gameData, controllerId, card,
-                    modeCostMana(card.getCastingCosts(), trial))) {
+            String trialMana = modeCostMana(card.getCastingCosts(), trial);
+            if (!spellCastingService.canPayFreeCastAdditionalMana(gameData, controllerId, card, trialMana)
+                    && !freeCastCostIncreaseSupport.manaPayableWithManaAbilities(gameData, controllerId,
+                    new com.github.laxika.magicalvibes.model.ManaCost(trialMana))) {
                 continue;
             }
             if (trial.size() < modal.choicesRequired()
@@ -782,6 +862,7 @@ public class ExileFreeCastQueueSupport {
         gameLogService.append(gameData, GameLog.textCardText(gameData.playerIdToName.get(playerId) + " casts ",
                 physicalCard, " without paying its mana cost."));
         spellEvents.cast(gameData, entry.getCard(), playerId, Zone.EXILE);
+        gameData.freeCastCopyRiders.computeIfPresent(physicalCard.getId(), (id, rider) -> rider.casted());
         if (asCopy && spellweaverVoluteSupport.handleSuccessfulCopyCast(gameData, physicalCard.getId())) {
             return;
         }
@@ -860,14 +941,23 @@ public class ExileFreeCastQueueSupport {
         return false;
     }
 
-    /** The spell is kicked when its kicker was accepted as it was announced, for its card or the physical card. */
+    /**
+     * The spell is kicked when its kicker was accepted as it was announced, for its card or the physical card, and a
+     * kicker with {X} gives it the X announced (CR 601.2b).
+     */
     private static void markAnnouncedKicker(GameData gameData, StackEntry entry) {
         boolean kicked = gameData.freeCastKickedIds.remove(entry.getCard().getId());
+        Integer kickerX = gameData.freeCastKickerXValues.remove(entry.getCard().getId());
         if (entry.getPhysicalCard() != null) {
             kicked |= gameData.freeCastKickedIds.remove(entry.getPhysicalCard().getId());
+            Integer physicalX = gameData.freeCastKickerXValues.remove(entry.getPhysicalCard().getId());
+            kickerX = kickerX != null ? kickerX : physicalX;
         }
         if (kicked) {
             entry.setKicked(true);
+        }
+        if (kickerX != null && entry.isKicked()) {
+            entry.setXValue(kickerX);
         }
     }
 
@@ -907,8 +997,10 @@ public class ExileFreeCastQueueSupport {
 
     /** Forgets what the free cast of {@code cardId} announced, once it is cast or isn't (CR 601.2b). */
     private static void forgetAnnouncement(GameData gameData, UUID cardId) {
+        gameData.freeCastModeManaPaidIds.remove(cardId);
         gameData.freeCastAnnouncedCostWays.remove(cardId);
         gameData.freeCastKickedIds.remove(cardId);
+        gameData.freeCastKickerXValues.remove(cardId);
         gameData.freeCastCostsLeftToPay.remove(cardId);
     }
 
@@ -1125,17 +1217,19 @@ public class ExileFreeCastQueueSupport {
 
     /**
      * Whether the queue can cast the modal {@code card} with its additional costs other than escalate: none of them
-     * is an optional cost that chooses every mode or comes beside escalate, and the caster could pay each now through
-     * {@link #beginSacrificeCostIfNeeded} (CR 118.3, 601.2h). A spree or tiered cost is judged by the modes it would
-     * be paid for ({@link #legalNextModeIndices}).
+     * comes beside escalate, and the caster could pay each now through {@link #beginSacrificeCostIfNeeded} (CR 118.3,
+     * 601.2h). A spree or tiered cost is judged by the modes it would be paid for ({@link #legalNextModeIndices}), and
+     * an optional cost that chooses every mode is asked before the modes
+     * ({@link FreeCastCostAnnouncementSupport#asksOptionalCostBeforeModes}).
      */
     private boolean modalCostsPayable(GameData gameData, UUID playerId, Card card, ChooseOneEffect modal,
                                       AdditionalSpellCostService.ExtractedCosts costs) {
-        if (costs.hasEscalate() || modal.allModesWhenOptionalCostPaid()) {
+        if (costs.hasEscalate()) {
             return false;
         }
         List<CardEffect> otherCosts = new ArrayList<>(card.getCastingCosts());
         otherCosts.removeIf(ExileFreeCastQueueSupport::isModePricedCost);
+        otherCosts.remove(FreeCastCostAnnouncementSupport.optionalAllModesCost(card));
         return preparedEffectsPayable(gameData, playerId, card, otherCosts);
     }
 
@@ -1251,7 +1345,10 @@ public class ExileFreeCastQueueSupport {
             return gameData.playerHands.getOrDefault(playerId, List.of()).size() >= payments;
         }
         if (cost.manaCost() != null) {
-            return spellCastingService.canPayFreeCastEscalateMana(gameData, playerId, card, cost, modes);
+            return spellCastingService.canPayFreeCastEscalateMana(gameData, playerId, card, cost, modes)
+                    || freeCastCostIncreaseSupport.manaPayableWithManaAbilities(gameData, playerId,
+                    new com.github.laxika.magicalvibes.model.ManaCost(
+                            additionalSpellCostService.escalateManaSuffix(card, cost, modes)));
         }
         return escalatePermanentCandidates(gameData, playerId, cost).size()
                 >= cost.permanentsPerPayment() * payments;
@@ -1283,7 +1380,10 @@ public class ExileFreeCastQueueSupport {
         }
         int payments = additionalSpellCostService.escalatePayments(card, escalateCost, modes);
         if (escalateCost.manaCost() != null) {
-            spellCastingService.payFreeCastEscalateMana(gameData, entry, escalateCost, modes);
+            // Its mana was paid as it was offered when the pool couldn't pay it (offersModeMana).
+            if (!gameData.freeCastModeManaPaidIds.remove(card.getId())) {
+                spellCastingService.payFreeCastEscalateMana(gameData, entry, escalateCost, modes);
+            }
             return false;
         }
         if (escalateCost.discards()) {
@@ -1570,6 +1670,11 @@ public class ExileFreeCastQueueSupport {
         if (revealed != null) {
             rippleFreeCastSupport.beginBottomReorder(gameData, revealed.ownerId(), revealed.cards());
         }
+        gameData.freeCastCopyRiders.computeIfPresent(entry.getCard().getId(), (id, rider) -> rider.casted());
+        if (entry.getPhysicalCard() != null) {
+            gameData.freeCastCopyRiders.computeIfPresent(entry.getPhysicalCard().getId(),
+                    (id, rider) -> rider.casted());
+        }
         if (entry.isCopy() && spellweaverVoluteSupport.handleSuccessfulCopyCast(
                 gameData, entry.getCard().getId())) return;
         castNextFromQueue(gameData, playerId);
@@ -1621,8 +1726,18 @@ public class ExileFreeCastQueueSupport {
         if (!castableFromExile(gameData, playerId, face) || !hasLegalModeOrTarget(gameData, playerId, face)) {
             return false;
         }
-        if (face.getCastingCostsAndSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)) {
-            return freeCastCostAnnouncementSupport.asksKickerBeforeModes(gameData, playerId, face, cardId,
+        ChooseOneEffect modal = face.getCastingCostsAndSpellEffects().stream().filter(ChooseOneEffect::isCastersModal)
+                .map(ChooseOneEffect.class::cast).findFirst().orElse(null);
+        if (modal != null) {
+            if (freeCastCostAnnouncementSupport.asksKickerBeforeModes(gameData, playerId, face, cardId,
+                    gameData.exileCastZone(cardId), new PayFreeCastCostIncreaseEffect.QueueCast())) {
+                return true;
+            }
+            // Its optional cost that chooses every mode is offered only when every mode could be chosen (CR 601.2c).
+            List<Integer> everyMode = java.util.stream.IntStream.range(0, modal.options().size()).boxed().toList();
+            return isLegalModalSelection(gameData, face.createRuntimeCopy(), playerId, modal, everyMode,
+                    modal.options().size())
+                    && freeCastCostAnnouncementSupport.asksOptionalCostBeforeModes(gameData, playerId, face, cardId,
                     gameData.exileCastZone(cardId), new PayFreeCastCostIncreaseEffect.QueueCast());
         }
         return freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, playerId, face, cardId,
@@ -1876,6 +1991,20 @@ public class ExileFreeCastQueueSupport {
         gameData.pendingFreeCastLifeLosses.clear();
         Map<UUID, Integer> losses = new LinkedHashMap<>();
         String sourceName = null;
+        Map<UUID, GameData.CopyCastRider> riders = new LinkedHashMap<>(gameData.freeCastCopyRiders);
+        gameData.freeCastCopyRiders.clear();
+        for (GameData.CopyCastRider rider : riders.values()) {
+            if (!rider.cast()) {
+                continue;
+            }
+            // "If you do" follows the cast as part of the ability that offered it (CR 608.2c).
+            exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, rider.copy(), rider.controllerId(),
+                    rider.sourcePermanentId(), rider.afterCastEffect());
+            if (rider.lifeLoss() > 0) {
+                losses.merge(rider.controllerId(), rider.lifeLoss(), Integer::sum);
+                sourceName = rider.copy().getName();
+            }
+        }
         for (PendingFreeCastLifeLoss loss : pending) {
             if (gameData.findExiledCard(loss.cardId()) == null) {
                 // The spell's mana value, as the face it was cast as (CR 202.3, 712.8c, 716.3a), not the card's.

@@ -289,6 +289,46 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps the X a free cast announced for its kicker, independently")
+    void deepCopyKeepsFreeCastKickerXIndependent() {
+        UUID cardId = UUID.randomUUID();
+        gd.freeCastKickerXValues.put(cardId, 2);
+
+        GameData copy = gd.simulationCopy();
+        assertThat(copy.freeCastKickerXValues).containsEntry(cardId, 2);
+        copy.freeCastKickerXValues.remove(cardId);
+
+        assertThat(gd.freeCastKickerXValues).containsEntry(cardId, 2);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps the free casts whose modes' mana was paid, independently")
+    void deepCopyKeepsModeManaPaidIdsIndependent() {
+        UUID cardId = UUID.randomUUID();
+        gd.freeCastModeManaPaidIds.add(cardId);
+
+        GameData copy = gd.simulationCopy();
+        assertThat(copy.freeCastModeManaPaidIds).contains(cardId);
+        copy.freeCastModeManaPaidIds.remove(cardId);
+
+        assertThat(gd.freeCastModeManaPaidIds).contains(cardId);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps what follows a queued copy's cast, independently")
+    void deepCopyKeepsCopyCastRidersIndependent() {
+        UUID copyId = UUID.randomUUID();
+        gd.freeCastCopyRiders.put(copyId, new GameData.CopyCastRider(player1.getId(), new GrizzlyBears(), 2, null, null, false));
+
+        GameData copy = gd.simulationCopy();
+        assertThat(copy.freeCastCopyRiders.get(copyId).lifeLoss()).isEqualTo(2);
+        copy.freeCastCopyRiders.put(copyId, copy.freeCastCopyRiders.get(copyId).casted());
+        copy.freeCastCopyRiders.remove(copyId);
+
+        assertThat(gd.freeCastCopyRiders.get(copyId).cast()).isFalse();
+    }
+
+    @Test
     @DisplayName("Deep copy keeps the damage shields in force and reduces them independently")
     void deepCopyKeepsShieldsInForce() {
         UUID playerId = UUID.randomUUID();

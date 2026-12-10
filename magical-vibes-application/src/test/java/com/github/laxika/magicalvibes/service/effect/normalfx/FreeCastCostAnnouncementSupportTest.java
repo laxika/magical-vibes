@@ -5,11 +5,15 @@ import com.github.laxika.magicalvibes.cards.b.BurstLightning;
 import com.github.laxika.magicalvibes.cards.d.DwarvenLandslide;
 import com.github.laxika.magicalvibes.cards.d.DesperatePlea;
 import com.github.laxika.magicalvibes.cards.f.FallingTimber;
+import com.github.laxika.magicalvibes.cards.f.FinalShowdown;
 import com.github.laxika.magicalvibes.cards.i.InscriptionOfRuin;
+import com.github.laxika.magicalvibes.cards.p.PyrrhicStrike;
 import com.github.laxika.magicalvibes.cards.t.ThievingSkydiver;
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
@@ -125,6 +129,65 @@ class FreeCastCostAnnouncementSupportTest {
             PendingMayAbility ability = new PendingMayAbility(new BurstLightning(), UUID.randomUUID(),
                     List.of(castEffect), GameText.plain("Cast it?"));
             return new PayFreeCastCostIncreaseEffect.GraveyardCardCast(ability, castEffect, null, null);
+        }
+    }
+
+    @Nested
+    @DisplayName("An optional additional cost whose payment chooses every mode")
+    class OptionalAllModesCost {
+
+        @Test
+        @DisplayName("Pyrrhic Strike's optional blight is the cost that chooses both modes")
+        void pyrrhicStrikeHasOne() {
+            assertThat(FreeCastCostAnnouncementSupport.optionalAllModesCost(new PyrrhicStrike())).isNotNull();
+        }
+
+        @Test
+        @DisplayName("A spree spell has none")
+        void spreeSpellHasNone() {
+            assertThat(FreeCastCostAnnouncementSupport.optionalAllModesCost(new FinalShowdown())).isNull();
+        }
+
+        @Test
+        @DisplayName("It counts as paid only when its pay answer was announced")
+        void paidOnlyWhenAnnounced() {
+            PyrrhicStrike strike = new PyrrhicStrike();
+            GameData gameData = new GameData(UUID.randomUUID(), "Game", UUID.randomUUID(), "Alice");
+
+            assertThat(FreeCastCostAnnouncementSupport.optionalAllModesCostPaid(gameData, strike, strike.getId()))
+                    .isFalse();
+            gameData.freeCastAnnouncedCostWays.put(strike.getId(), FreeCastCostAnnouncementSupport.optionalCostLabel(
+                    FreeCastCostAnnouncementSupport.optionalAllModesCost(strike)));
+            assertThat(FreeCastCostAnnouncementSupport.optionalAllModesCostPaid(gameData, strike, strike.getId()))
+                    .isTrue();
+            gameData.freeCastAnnouncedCostWays.put(strike.getId(), FreeCastCostAnnouncementSupport.DECLINE_OPTIONAL_COST);
+            assertThat(FreeCastCostAnnouncementSupport.optionalAllModesCostPaid(gameData, strike, strike.getId()))
+                    .isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("A kicker's mana as a free cast announced it")
+    class AnnouncedKickerMana {
+
+        @Test
+        @DisplayName("A kicker with {X} costs the X announced")
+        void xIsTheAnnouncedValue() {
+            GameData gameData = new GameData(UUID.randomUUID(), "Game", UUID.randomUUID(), "Alice");
+            UUID cardId = UUID.randomUUID();
+            gameData.freeCastKickerXValues.put(cardId, 3);
+
+            assertThat(FreeCastCostAnnouncementSupport.announcedKickerMana(gameData, new KickerEffect("{X}{G}"),
+                    cardId)).isEqualTo("{3}{G}");
+        }
+
+        @Test
+        @DisplayName("A kicker without {X} costs its printed mana")
+        void fixedKickerIsUnchanged() {
+            GameData gameData = new GameData(UUID.randomUUID(), "Game", UUID.randomUUID(), "Alice");
+
+            assertThat(FreeCastCostAnnouncementSupport.announcedKickerMana(gameData, new KickerEffect("{4}"),
+                    UUID.randomUUID())).isEqualTo("{4}");
         }
     }
 }

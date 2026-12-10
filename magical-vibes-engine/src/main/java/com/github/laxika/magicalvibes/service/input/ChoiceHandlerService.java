@@ -866,6 +866,11 @@ public class ChoiceHandlerService {
             freeCastCostAnnouncementSupportProvider.getObject().completeCostWayChoice(gameData, player, colorName, ctx);
             return;
         }
+        if (colorChoice.context() instanceof ChoiceContext.FreeCastKickerXChoice ctx) {
+            if (!colorChoice.keys().contains(colorName)) throw new IllegalStateException("Invalid kicker choice");
+            freeCastCostAnnouncementSupportProvider.getObject().completeKickerXChoice(gameData, player, colorName, ctx);
+            return;
+        }
         if (colorChoice.context() instanceof ChoiceContext.FreeCastAdditionalCostChoice ctx) {
             if (!colorChoice.keys().contains(colorName)) throw new IllegalStateException("Invalid additional cost choice");
             exileFreeCastQueueSupport.completeAdditionalCostChoice(gameData, colorName, ctx);

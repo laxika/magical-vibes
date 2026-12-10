@@ -34,3 +34,18 @@ with one target sacrificed its land, then was refused for having too few targets
 `SpellCastingService.playCardFromExileInternalOnce` the target checks (`validateMultiSpellTargets`, `validateSpellTargeting`,
 `validateSpellTargetOnStack`) run after the mana payment, `payExileCounterCost` and `payAdditionalCosts`, so a refused target
 keeps whatever was paid. A kicked cast whose kicker adds targets is now checked before payment; every other cast isn't.
+
+## 3. The free-cast queue doesn't offer Collective Defiance's opponent mode after its creature mode
+
+**Status:** open · **Found:** 2026-12-10, doing missing-features-to-do.md entry 83: Collective Defiance cast by Bloodbraid
+Elf's cascade, with Grizzly Bears on the opponent's side, offered "deals 3 damage to target opponent or planeswalker" on its
+first mode prompt but not after "deals 4 damage to target creature" was chosen; the discard mode was still offered
+
+**Failing tests:**
+- None yet. Add to `CollectiveDefianceTest`: cast by cascade with a Mountain to pay escalate, choosing the creature mode then
+  the opponent mode deals 4 to the creature and 3 to the opponent.
+
+**What the rules require.** CR 700.2a and 601.2c: the caster may choose any modes whose targets can all be chosen; the
+creature and the opponent are each legal for their own mode. `ExileFreeCastQueueSupport.legalNextModeIndices` asks
+`isLegalModalSelection`, whose `exileCastTargetSupport.hasLegalTargetSet` refuses the pair. Sure of the prompt, not of the
+cause.

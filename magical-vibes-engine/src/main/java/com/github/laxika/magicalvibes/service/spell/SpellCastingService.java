@@ -12521,14 +12521,20 @@ public class SpellCastingService {
                     : gameData.baseManaCostOf(card) != null ? gameData.baseManaCostOf(card) : "{0}")
                     + exileManaAlternative.manaCost();
         }
+        // A kicker paid beside an alternative cost adds its mana to that cost (CR 118.9d, 601.2f): to the foretell
+        // cost, or paid with mana beside a waterbend cost, which tapping can't pay (CR 701.67b), or beside life.
+        String alternativeKickerMana = "";
         if (announcedKicker != null && announcedKicker.hasManaCost() && !playWithoutPaying) {
             if (waterbendCast || castForForetell || manaValueLifeAlternative || useManaValueLifeAlternative
                     || sourceManaValueLifeAlternative) {
-                throw new IllegalStateException("Paying " + card.getName()
-                        + "'s kicker with this cost is not supported from this zone");
+                alternativeKickerMana = withAnnouncedKickerMana("", announcedKicker, effectiveXValue);
+                validateAlternativeCostKickerMana(gameData, playerId, card, exileCardId, effectiveXValue,
+                        alternativeKickerMana, waterbendCast, castForForetell, waterbendPermanentIds);
+            } else {
+                flashforwardManaCost = withAnnouncedKickerMana(flashforwardManaCost != null ? flashforwardManaCost
+                        : gameData.baseManaCostOf(card) != null ? gameData.baseManaCostOf(card) : "{0}",
+                        announcedKicker);
             }
-            flashforwardManaCost = withAnnouncedKickerMana(flashforwardManaCost != null ? flashforwardManaCost
-                    : gameData.baseManaCostOf(card) != null ? gameData.baseManaCostOf(card) : "{0}", announcedKicker);
         }
         if (announcedKicker != null && announcedKicker.hasManaCost() && playWithoutPaying) {
             // Without its mana cost, the total cost is its cost increases, an "[A] or [B]" mana alternative and the
@@ -12632,6 +12638,9 @@ public class SpellCastingService {
             if (waterbendCast) {
                 int waterbendAmount = Math.max(0, gameData.manaValueOf(card)
                         + castingCostService.getCastCostModifier(gameData, playerId, card, 0, Zone.EXILE));
+                if (!alternativeKickerMana.isEmpty()) {
+                    payAdditionalManaAfterBase(gameData, player, card, new PayManaCost(alternativeKickerMana), null);
+                }
                 waterbendPaymentService.pay(gameData, playerId, waterbendAmount, card, waterbendPermanentIds);
             } else if (playWithoutPaying) {
                 payFreeExileCastCostIncrease(gameData, playerId, card, effectiveXValue);
@@ -12648,7 +12657,7 @@ public class SpellCastingService {
                 payFreeExileCastCostIncrease(gameData, playerId, card, effectiveXValue);
                 payFreeCastManaPortion(gameData, playerId, card, effectiveXValue,
                         castingCostService.getTargetingSpellCostModifier(gameData, playerId, card, targetId, targetIds),
-                        "", true);
+                        alternativeKickerMana, true);
                 payLifeForExileAlternative(gameData, player, card);
             } else if (!flashforwardCast && castForForetell) {
                 ManaCost cost = gameData.foretoldCardCosts.get(exileCardId);
@@ -12662,6 +12671,9 @@ public class SpellCastingService {
                 }
                 if (cost == null) {
                     throw new IllegalStateException("Foretell cost is unavailable");
+                }
+                if (!alternativeKickerMana.isEmpty()) {
+                    cost = new ManaCost(cost.toManaCostString() + alternativeKickerMana);
                 }
                 cost = castingCostService.applyColoredManaCostReductions(gameData, playerId, foretellFace, cost);
                 ManaPool.ForetellPaymentState paymentState = pool.beginForetellPayment();
@@ -16482,8 +16494,8 @@ public class SpellCastingService {
      * the spell's mana cost, as part of the total cost (CR 601.2f); its other costs are named with the fields a hand
      * cast's kicker uses and paid by {@link #payAnnouncedKickerOtherCosts}. A kicker with {X} is paid only by a cast
      * that announces that X as the cast's X (the spell's own mana cost having none, CR 601.2b); a non-mana kicker
-     * beside other additional costs naming objects through the same fields, and a kicker whose spell effects need a
-     * target only kicked or only unkicked, are refused. The targets a kicked target group adds are checked by the
+     * beside other additional costs naming objects through the same fields (no printed card has one), and a kicker
+     * whose spell effects need a target only kicked or only unkicked, are refused. The targets a kicked target group adds are checked by the
      * caller (CR 601.2c).
      *
      * @param announcesKickerX whether the cast pays its kicker's {X} with the X it announces
@@ -16538,6 +16550,43 @@ public class SpellCastingService {
                     costChoices.discardHandCardIndex(), -1);
         }
         return kicker;
+    }
+
+    /**
+     * Checks, before anything is paid (CR 601.2h), that the caster can pay an announced kicker's {@code kickerMana}
+     * beside the alternative cost an exile cast pays: with the foretell cost as one cost, with mana beside a waterbend
+     * cost whose generic mana the untapped artifacts and creatures may pay (CR 701.67b), or with mana beside life.
+     */
+    private void validateAlternativeCostKickerMana(GameData gameData, UUID playerId, Card card, UUID exileCardId,
+                                                   int effectiveXValue, String kickerMana, boolean waterbendCast,
+                                                   boolean castForForetell, List<UUID> waterbendPermanentIds) {
+        ManaPool pool = gameData.playerManaPools.get(playerId);
+        if (castForForetell) {
+            ManaCost foretold = gameData.foretoldCardCosts.get(exileCardId);
+            int increase = Math.max(0, castingCostService.getCastCostModifier(gameData, playerId, card,
+                    effectiveXValue, Zone.EXILE));
+            if (foretold == null || !new ManaCost(foretold.toManaCostString() + kickerMana)
+                    .canPayWithAdditionalGenericCost(pool, 0, increase)) {
+                throw new IllegalStateException("Not enough mana to pay the kicker cost");
+            }
+            return;
+        }
+        if (waterbendCast) {
+            ManaCost kicker = new ManaCost(kickerMana);
+            int waterbendAmount = Math.max(0, gameData.manaValueOf(card)
+                    + castingCostService.getCastCostModifier(gameData, playerId, card, 0, Zone.EXILE));
+            int taps = waterbendPermanentIds.isEmpty()
+                    ? waterbendPaymentService.untappedArtifactsAndCreatures(gameData, playerId).size()
+                    : waterbendPermanentIds.size();
+            if (pool == null || !kicker.canPay(pool)
+                    || pool.getTotal() - kicker.getManaValue() + taps < waterbendAmount) {
+                throw new IllegalStateException("Not enough mana to pay the kicker cost");
+            }
+            return;
+        }
+        payFreeCastManaPortion(gameData, playerId, card, effectiveXValue,
+                Math.max(0, castingCostService.getCastCostModifier(gameData, playerId, card, effectiveXValue,
+                        Zone.EXILE)), kickerMana, false);
     }
 
     /** The permanents an announced {@code kicker} sacrifices, asked about before anything is paid (CR 616.1). */

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -9,10 +10,12 @@ import com.github.laxika.magicalvibes.cards.s.ScatheZombies;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -226,5 +229,70 @@ class PyrrhicStrikeTest extends BaseCardTest {
 
         assertThat(costCreature.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+    }
+
+    @Nested
+    @DisplayName("Cast by cascade")
+    @CardUsed({BloodbraidElf.class})
+    class CastByCascade {
+
+        @Test
+        @DisplayName("Blighting 2 as it is cast, it chooses both modes")
+        void blightedChoosesBothModes() {
+            Permanent blighted = addCreatureReady(player1, new HillGiant());
+            Permanent artifact = addCreatureReady(player2, new Ornithopter());
+            Permanent creature = addCreatureReady(player2, new HillGiant());
+            cascadeIntoStrike();
+
+            harness.handleListChoice(player1, "Pay the additional cost: put counters on a creature you control");
+            assertThat(harness.optionLabels(player1)).doesNotContain(ChooseOneEffect.FINISH_MODE_SELECTION);
+            harness.handleListChoice(player1, "Destroy target artifact or enchantment");
+            harness.handleListChoice(player1, "Destroy target creature with mana value 3 or greater");
+            harness.handlePermanentChosen(player1, artifact.getId());
+            harness.handlePermanentChosen(player1, creature.getId());
+            harness.handlePermanentChosen(player1, blighted.getId());
+
+            assertThat(blighted.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(artifact, creature);
+        }
+
+        @Test
+        @DisplayName("Not blighting, it chooses only one mode and puts no counters")
+        void unblightedChoosesOneMode() {
+            Permanent giant = addCreatureReady(player1, new HillGiant());
+            Permanent artifact = addCreatureReady(player2, new Ornithopter());
+            Permanent creature = addCreatureReady(player2, new HillGiant());
+            cascadeIntoStrike();
+
+            harness.handleListChoice(player1, "Don't pay the additional cost");
+            harness.handleListChoice(player1, "Destroy target artifact or enchantment");
+            harness.handlePermanentChosen(player1, artifact.getId());
+
+            assertThat(giant.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(artifact).contains(creature);
+        }
+
+        @Test
+        @DisplayName("With only one mode castable, it isn't asked to blight")
+        void blightNotOfferedWhenOneModeHasNoTarget() {
+            addCreatureReady(player1, new GrizzlyBears());
+            addCreatureReady(player2, new Ornithopter());
+            cascadeIntoStrike();
+
+            assertThat(harness.optionLabels(player1)).containsExactly("Destroy target artifact or enchantment");
+        }
+
+        private void cascadeIntoStrike() {
+            harness.setLibrary(player1, List.of(new PyrrhicStrike()));
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+            harness.passBothPriorities();
+            harness.handleCardChosen(player1, 0);
+        }
     }
 }

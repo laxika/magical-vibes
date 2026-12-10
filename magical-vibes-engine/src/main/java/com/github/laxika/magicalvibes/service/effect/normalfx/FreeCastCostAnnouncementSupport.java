@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPayKickerForFreeCastEffect;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
+import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
@@ -55,6 +56,12 @@ public class FreeCastCostAnnouncementSupport {
 
     /** The forage way that sacrifices a Food (CR 701.61a). */
     public static final String FORAGE_FOOD = "Forage: sacrifice a Food";
+
+    /** The answer to a kicker's X question that doesn't pay the kicker. */
+    public static final String DECLINE_KICKER = "Don't pay the kicker";
+
+    /** The answer that doesn't pay an optional additional cost whose payment chooses every mode. */
+    public static final String DECLINE_OPTIONAL_COST = "Don't pay the additional cost";
 
     private final AdditionalSpellCostService additionalSpellCostService;
     private final GameQueryService gameQueryService;
@@ -226,16 +233,35 @@ public class FreeCastCostAnnouncementSupport {
         return true;
     }
 
+    /**
+     * Offers {@code kicker}. A kicker with {X} first has its X announced (CR 601.2b): the caster chooses X, from the
+     * card's minimum to the most they could pay, or not to pay the kicker ({@link #completeKickerXChoice}); the offer
+     * is then for the kicker with that X.
+     */
     private void offerKicker(GameData gameData, UUID playerId, Card card, UUID cardId, Zone zone,
                              PayFreeCastCostIncreaseEffect.PausedCast resume, KickerEffect kicker,
                              boolean paysManaCost) {
+        if (kickerHasX(kicker) && !gameData.freeCastKickerXValues.containsKey(cardId)) {
+            int minimum = Math.max(0, card.getMinimumXValue());
+            int maximum = maxKickerX(gameData, playerId, card, kicker, paysManaCost);
+            List<String> options = new ArrayList<>();
+            options.add(DECLINE_KICKER);
+            for (int x = minimum; x <= maximum; x++) {
+                options.add(String.valueOf(x));
+            }
+            interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(playerId, null, null,
+                    new ChoiceContext.FreeCastKickerXChoice(playerId, cardId, card, zone, resume), options,
+                    "Choose X for the kicker cost (" + kickerWords(kicker, kicker.cost()) + "), or don't pay it."));
+            return;
+        }
+        String mana = announcedKickerMana(gameData, kicker, cardId);
         PendingMayAbility offer = new PendingMayAbility(card, playerId,
                 List.of(new MayPayKickerForFreeCastEffect(zone, resume)),
                 GameText.builder()
-                        .text("Pay the kicker cost (" + kickerWords(kicker) + ") for ")
+                        .text("Pay the kicker cost (" + kickerWords(kicker, mana) + ") for ")
                         .ref(FaceDownVisibility.ref(gameData, card))
                         .text("?")
-                        .build(), cardId, kicker.hasManaCost() && !paysManaCost ? kicker.cost() : null);
+                        .build(), cardId, kicker.hasManaCost() && !paysManaCost ? mana : null);
         gameData.pendingMayAbilities.addFirst(offer);
         if (!gameData.interaction.isAwaitingInput()) {
             playerInputService.processNextMayAbility(gameData);
@@ -251,11 +277,55 @@ public class FreeCastCostAnnouncementSupport {
         UUID cardId = ability.targetCardId();
         gameData.freeCastKickerDecidedIds.add(cardId);
         KickerEffect kicker = kicker(ability.sourceCard());
-        if (accepted && kicker != null
-                && (paysKickerManaWithManaCost(offer.resume()) || payKickerMana(gameData, player, kicker))) {
+        if (accepted && kicker != null && (paysKickerManaWithManaCost(offer.resume())
+                || payKickerMana(gameData, player, kicker, announcedKickerMana(gameData, kicker, cardId)))) {
             gameData.freeCastKickedIds.add(cardId);
+        } else {
+            gameData.freeCastKickerXValues.remove(cardId);
         }
         resume(gameData, player, cardId, ability.sourceCard(), offer.zone(), offer.resume());
+    }
+
+    /**
+     * Answers the X question {@link #offerKicker} asked for a kicker with {X}: not paying it goes on with the cast
+     * unkicked; an X is kept for the spell ({@link GameData#freeCastKickerXValues}) and its kicker paid now from the
+     * pool when it can be, else offered for that X, during which mana abilities may be activated (CR 601.2g). A cast
+     * that pays its mana cost pays the kicker with it (CR 601.2f).
+     */
+    public void completeKickerXChoice(GameData gameData, Player player, String choice,
+                                      ChoiceContext.FreeCastKickerXChoice context) {
+        if (!player.getId().equals(context.playerId())) {
+            throw new IllegalStateException("Not your choice");
+        }
+        gameData.interaction.clearAwaitingInput();
+        UUID cardId = context.cardId();
+        KickerEffect kicker = kicker(context.card());
+        if (DECLINE_KICKER.equals(choice) || kicker == null) {
+            gameData.freeCastKickerDecidedIds.add(cardId);
+            resume(gameData, player, cardId, context.card(), context.zone(), context.resume());
+            return;
+        }
+        int xValue;
+        try {
+            xValue = Integer.parseInt(choice);
+        } catch (NumberFormatException invalid) {
+            throw new IllegalArgumentException("Invalid value for X: " + choice);
+        }
+        gameData.freeCastKickerXValues.put(cardId, xValue);
+        ManaPool pool = gameData.playerManaPools.get(player.getId());
+        boolean paysManaCost = paysKickerManaWithManaCost(context.resume());
+        if (paysManaCost || nonManaKickerCosts(kicker).isEmpty() && pool != null
+                && new ManaCost(announcedKickerMana(gameData, kicker, cardId)).canPay(pool, 0)) {
+            gameData.freeCastKickerDecidedIds.add(cardId);
+            if (paysManaCost
+                    || payKickerMana(gameData, player, kicker, announcedKickerMana(gameData, kicker, cardId))) {
+                gameData.freeCastKickedIds.add(cardId);
+            }
+            resume(gameData, player, cardId, context.card(), context.zone(), context.resume());
+            return;
+        }
+        offerKicker(gameData, player.getId(), context.card(), cardId, context.zone(), context.resume(), kicker,
+                false);
     }
 
     /**
@@ -263,26 +333,101 @@ public class FreeCastCostAnnouncementSupport {
      * spell is kicked.
      */
     public boolean payKickerMana(GameData gameData, Player player, KickerEffect kicker) {
+        return payKickerMana(gameData, player, kicker, kicker.cost());
+    }
+
+    /** As {@link #payKickerMana(GameData, Player, KickerEffect)}, paying {@code mana}, the kicker's announced mana. */
+    private boolean payKickerMana(GameData gameData, Player player, KickerEffect kicker, String mana) {
         if (!kicker.hasManaCost()) {
             return true;
         }
         ManaPool pool = gameData.playerManaPools.get(player.getId());
-        ManaCost cost = new ManaCost(kicker.cost());
+        ManaCost cost = new ManaCost(mana);
         if (pool == null || !cost.canPay(pool, 0)) {
             return false;
         }
         cost.pay(pool, 0);
-        gameLogService.append(gameData, GameLog.text(player.getUsername() + " pays the kicker cost " + kicker.cost()
-                + "."));
+        gameLogService.append(gameData, GameLog.text(player.getUsername() + " pays the kicker cost " + mana + "."));
         return true;
+    }
+
+    /**
+     * {@code kicker}'s mana as the free cast of the card with id {@code cardId} announced it: its {X} the X announced
+     * ({@link GameData#freeCastKickerXValues}), 0 before one is.
+     */
+    public static String announcedKickerMana(GameData gameData, KickerEffect kicker, UUID cardId) {
+        return kicker.cost().replace("{X}", "{" + gameData.freeCastKickerXValues.getOrDefault(cardId, 0) + "}");
+    }
+
+    private static boolean kickerHasX(KickerEffect kicker) {
+        return kicker.hasManaCost() && new ManaCost(kicker.cost()).hasX();
+    }
+
+    /** The greatest X the caster could pay for {@code kicker}, with the spell's mana cost when it pays it. */
+    private int maxKickerX(GameData gameData, UUID playerId, Card card, KickerEffect kicker, boolean paysManaCost) {
+        String spellCost = paysManaCost ? gameData.baseManaCostOf(card) : null;
+        return freeCastCostIncreaseSupport.maxXPayableWithManaAbilities(gameData, playerId,
+                new ManaCost((spellCost == null ? "" : spellCost) + kicker.cost()));
+    }
+
+    /**
+     * Before a free modal spell's modes are chosen: asks whether it pays its optional additional cost whose payment
+     * chooses every mode ("you may blight 2 ... If this spell's additional cost was paid, choose both instead", Pyrrhic
+     * Strike), when its caster could pay it, so the modes can follow the answer (CR 601.2b). The answer is kept as the
+     * cast's announced way ({@link GameData#freeCastAnnouncedCostWays}) and read by {@link #optionalAllModesCostPaid}.
+     *
+     * @return whether the question was asked; its answer enters the cast flow again as {@code resume} says
+     */
+    public boolean asksOptionalCostBeforeModes(GameData gameData, UUID playerId, Card card, UUID cardId, Zone zone,
+                                               PayFreeCastCostIncreaseEffect.PausedCast resume) {
+        PutCounterOnControlledCreatureCost cost = optionalAllModesCost(card);
+        if (cost == null || gameData.freeCastAnnouncedCostWays.containsKey(cardId)
+                || !additionalSpellCostService.alternativeSatisfiable(gameData, playerId, card,
+                new PutCounterOnControlledCreatureCost(cost.counterType(), cost.amount(), false), true)) {
+            return false;
+        }
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(playerId, null, null,
+                new ChoiceContext.FreeCastCostWayChoice(playerId, cardId, card, zone, resume),
+                List.of(optionalCostLabel(cost), DECLINE_OPTIONAL_COST),
+                "Pay the optional additional cost? If you do, choose every mode."));
+        return true;
+    }
+
+    /**
+     * {@code card}'s optional additional cost whose payment makes the spell choose every mode (Pyrrhic Strike's
+     * blight), or null.
+     */
+    public static PutCounterOnControlledCreatureCost optionalAllModesCost(Card card) {
+        boolean allModesWhenPaid = card.getSpellEffects().stream().filter(ChooseOneEffect::isCastersModal)
+                .map(ChooseOneEffect.class::cast).anyMatch(ChooseOneEffect::allModesWhenOptionalCostPaid);
+        if (!allModesWhenPaid) {
+            return null;
+        }
+        return card.getCastingCosts().stream()
+                .filter(cost -> cost instanceof PutCounterOnControlledCreatureCost put && put.optional())
+                .map(PutCounterOnControlledCreatureCost.class::cast).findFirst().orElse(null);
+    }
+
+    /** Whether the free cast of the card with id {@code cardId} announced paying {@code card}'s optional cost. */
+    public static boolean optionalAllModesCostPaid(GameData gameData, Card card, UUID cardId) {
+        PutCounterOnControlledCreatureCost cost = optionalAllModesCost(card);
+        return cost != null && optionalCostLabel(cost).equals(gameData.freeCastAnnouncedCostWays.get(cardId));
+    }
+
+    /** The answer that pays {@code cost}, an optional additional cost. */
+    public static String optionalCostLabel(CostEffect cost) {
+        return "Pay the additional cost: " + AdditionalSpellCostService.alternativeWords(cost);
     }
 
     /** Answers the way question {@link #asksBeforeTargets} asked, and the cast goes on. */
     public void completeCostWayChoice(GameData gameData, Player player, String label,
                                       ChoiceContext.FreeCastCostWayChoice context) {
         AnyOfCost anyOf = soleAnyOfCost(context.card());
-        if (anyOf == null || payableWays(gameData, player.getId(), context.card(), anyOf).stream()
-                .noneMatch(way -> way.label().equals(label))) {
+        PutCounterOnControlledCreatureCost optional = optionalAllModesCost(context.card());
+        boolean optionalAnswer = optional != null
+                && (label.equals(optionalCostLabel(optional)) || label.equals(DECLINE_OPTIONAL_COST));
+        if (!optionalAnswer && (anyOf == null || payableWays(gameData, player.getId(), context.card(), anyOf)
+                .stream().noneMatch(way -> way.label().equals(label)))) {
             throw new IllegalStateException("Not a way to pay the additional cost: " + label);
         }
         gameData.interaction.clearAwaitingInput();
@@ -347,12 +492,16 @@ public class FreeCastCostAnnouncementSupport {
     /**
      * Whether {@code card}'s caster could pay {@code kicker} during its free cast: its mana from the pool or with mana
      * abilities while the offer is asked (CR 601.2g), and each other cost with what they have now (CR 118.3). A kicker
-     * with an {X} isn't offered.
+     * with {X} is payable for the card's least X; one whose X must be paid with mana of a color isn't offered.
      */
     public boolean kickerPayable(GameData gameData, UUID playerId, Card card, KickerEffect kicker) {
         if (kicker.hasManaCost()) {
-            ManaCost cost = new ManaCost(kicker.cost());
-            if (cost.hasX() || !freeCastCostIncreaseSupport.manaPayableWithManaAbilities(gameData, playerId, cost)) {
+            if (kickerHasX(kicker) && (kicker.hasXColorRestriction()
+                    || maxKickerX(gameData, playerId, card, kicker, false) < Math.max(0, card.getMinimumXValue()))) {
+                return false;
+            }
+            if (!kickerHasX(kicker) && !freeCastCostIncreaseSupport.manaPayableWithManaAbilities(gameData, playerId,
+                    new ManaCost(kicker.cost()))) {
                 return false;
             }
         }
@@ -372,14 +521,19 @@ public class FreeCastCostAnnouncementSupport {
     /**
      * Whether {@code card}'s caster could pay {@code kicker} during a cast that pays its mana cost: the spell's mana
      * cost (X as 0) and the kicker's mana together, with mana abilities (CR 601.2g), and each other cost now
-     * (CR 118.3). A kicker with an {X} isn't offered.
+     * (CR 118.3). A kicker with {X} is payable for the card's least X, unless the spell's mana cost has an X of its
+     * own or the kicker's X must be paid with mana of a color.
      */
     public boolean kickerPayableWithManaCost(GameData gameData, UUID playerId, Card card, KickerEffect kicker) {
         if (kicker.hasManaCost()) {
-            ManaCost kickerCost = new ManaCost(kicker.cost());
             String spellCost = gameData.baseManaCostOf(card);
+            if (kickerHasX(kicker) && (kicker.hasXColorRestriction()
+                    || spellCost != null && new ManaCost(spellCost).hasX()
+                    || maxKickerX(gameData, playerId, card, kicker, true) < Math.max(0, card.getMinimumXValue()))) {
+                return false;
+            }
             ManaCost total = new ManaCost((spellCost == null ? "" : spellCost) + kicker.cost());
-            if (kickerCost.hasX() || !freeCastCostIncreaseSupport.manaPayableWithManaAbilities(gameData, playerId,
+            if (!kickerHasX(kicker) && !freeCastCostIncreaseSupport.manaPayableWithManaAbilities(gameData, playerId,
                     total)) {
                 return false;
             }
@@ -437,6 +591,8 @@ public class FreeCastCostAnnouncementSupport {
     public static void forgetAnnouncement(GameData gameData, UUID cardId) {
         gameData.freeCastAnnouncedCostWays.remove(cardId);
         gameData.freeCastKickedIds.remove(cardId);
+        gameData.freeCastKickerXValues.remove(cardId);
+        gameData.freeCastModeManaPaidIds.remove(cardId);
         gameData.freeCastKickerDecidedIds.remove(cardId);
         gameData.freeCastCostsLeftToPay.remove(cardId);
     }
@@ -454,10 +610,10 @@ public class FreeCastCostAnnouncementSupport {
                 ? anyOf : null;
     }
 
-    private static String kickerWords(KickerEffect kicker) {
+    private static String kickerWords(KickerEffect kicker, String mana) {
         List<String> parts = new ArrayList<>();
         if (kicker.hasManaCost()) {
-            parts.add(kicker.cost());
+            parts.add(mana);
         }
         for (CostEffect cost : nonManaKickerCosts(kicker)) {
             parts.add(switch (cost) {

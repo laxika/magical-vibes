@@ -20,7 +20,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({SoundwaveSonicSpy.class, SoundwaveSuperiorCaptain.class, GrizzlyBears.class, Shock.class,
-        LightningStrike.class, Sleep.class})
+        LightningStrike.class, Sleep.class, SaprolingMigration.class})
 class SoundwaveSonicSpyTest extends BaseCardTest {
 
     @Test
@@ -111,6 +111,54 @@ class SoundwaveSonicSpyTest extends BaseCardTest {
         resolveAllTriggers();
         harness.assertLife(player2, 15);
         assertThat(gd.findExiledCard(spell.getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("An untargeted copy may be kicked, and casting it still converts Soundwave")
+    void kickedUntargetedCopyConvertsSoundwave() {
+        Permanent soundwave = harness.addToBattlefieldAndReturn(player1, new SoundwaveSonicSpy());
+        SaprolingMigration spell = new SaprolingMigration();
+        harness.setGraveyard(player2, List.of(spell));
+        Permanent token = addBearTokenReady();
+        declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(token)));
+        resolveCombat();
+        harness.handleMultipleCardsChosen(player1, List.of(spell.getId()));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(harness.promptText(player1)).startsWith("Pay the kicker cost ({4})");
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(soundwave.isTransformed()).isTrue();
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Saproling Migration")
+                && entry.isKicked());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        resolveAllTriggers();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().getName().equals("Saproling")).hasSize(4);
+    }
+
+    @Test
+    @DisplayName("Declining the kicker of an untargeted copy casts it unkicked and converts Soundwave")
+    void unkickedUntargetedCopyConvertsSoundwave() {
+        Permanent soundwave = harness.addToBattlefieldAndReturn(player1, new SoundwaveSonicSpy());
+        SaprolingMigration spell = new SaprolingMigration();
+        harness.setGraveyard(player2, List.of(spell));
+        Permanent token = addBearTokenReady();
+        declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(token)));
+        resolveCombat();
+        harness.handleMultipleCardsChosen(player1, List.of(spell.getId()));
+        harness.addMana(player1, ManaColor.GREEN, 4);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(soundwave.isTransformed()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(4);
+        resolveAllTriggers();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().getName().equals("Saproling")).hasSize(2);
     }
 
     @Test

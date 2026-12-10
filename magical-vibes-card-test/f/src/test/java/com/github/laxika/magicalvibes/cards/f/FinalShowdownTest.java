@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -146,7 +147,7 @@ class FinalShowdownTest extends BaseCardTest {
 
     @Nested
     @DisplayName("Cast by cascade")
-    @CardUsed({BloodbraidElf.class})
+    @CardUsed({BloodbraidElf.class, Plains.class})
     class CastByCascade {
 
         @Test
@@ -176,12 +177,55 @@ class FinalShowdownTest extends BaseCardTest {
                     .contains("All creatures lose all abilities until end of turn");
         }
 
+        @Test
+        @DisplayName("When the pool can't pay the chosen modes, their mana is asked for and lands may be tapped for it")
+        void modeManaIsPaidWithManaAbilities() {
+            for (int i = 0; i < 6; i++) {
+                harness.addToBattlefield(player1, new Plains());
+            }
+            addCreatureReady(player2, new GrizzlyBears());
+            cascadeIntoFinalShowdown(0);
+
+            harness.handleListChoice(player1, "All creatures lose all abilities until end of turn");
+            harness.handleListChoice(player1, "Destroy all creatures");
+            assertThat(harness.promptText(player1)).startsWith("Pay {1}{3}{W}{W} for the modes chosen");
+            for (int i = 0; i < 6; i++) {
+                harness.tapPermanent(player1, i);
+            }
+            harness.handleMayAbilityChosen(player1, true);
+
+            assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Final Showdown"));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Not paying the chosen modes' mana, it isn't cast")
+        void decliningModeManaCastsNothing() {
+            for (int i = 0; i < 6; i++) {
+                harness.addToBattlefield(player1, new Plains());
+            }
+            addCreatureReady(player2, new GrizzlyBears());
+            cascadeIntoFinalShowdown(0);
+
+            harness.handleListChoice(player1, "All creatures lose all abilities until end of turn");
+            harness.handleListChoice(player1, "Destroy all creatures");
+            harness.handleMayAbilityChosen(player1, false);
+
+            assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Final Showdown"));
+            assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(1);
+        }
+
         private void cascadeIntoFinalShowdown(int whiteMana) {
             harness.setLibrary(player1, List.of(new FinalShowdown()));
             harness.forceActivePlayer(player1);
             harness.forceStep(TurnStep.PRECOMBAT_MAIN);
             harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
-            harness.addMana(player1, ManaColor.WHITE, whiteMana);
+            if (whiteMana > 0) {
+                harness.addMana(player1, ManaColor.WHITE, whiteMana);
+            }
             harness.passBothPriorities();
             harness.handleCardChosen(player1, 0);
         }

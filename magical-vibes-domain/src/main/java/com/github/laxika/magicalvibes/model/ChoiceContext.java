@@ -102,6 +102,15 @@ public sealed interface ChoiceContext {
                                  com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect.PausedCast resume)
             implements ChoiceContext {}
 
+    /**
+     * Announces the X of a kicker with {X} a spell cast during a resolution may pay, or that it isn't kicked, before its
+     * targets are chosen (CR 601.2b): {@code card} is the face cast from {@code zone}, the answer is kept by
+     * {@code cardId} and the cast goes on as {@code resume} says.
+     */
+    record FreeCastKickerXChoice(UUID playerId, UUID cardId, Card card, Zone zone,
+                                 com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect.PausedCast resume)
+            implements ChoiceContext {}
+
     /** Chooses whether to discard or pay mana for a prepared spell cast without its mana cost. */
     record FreeCastAdditionalCostChoice(StackEntry entry) implements ChoiceContext {
         public FreeCastAdditionalCostChoice {

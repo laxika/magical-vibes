@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.z.ZiatorasEnvoy;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -211,6 +212,27 @@ class BurstLightningTest extends BaseCardTest {
 
             assertThat(gd.stack.getLast().isKicked()).isTrue();
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+            harness.passBothPriorities();
+            harness.assertNotOnBattlefield(player2, "Hill Giant");
+        }
+
+        @Test
+        @DisplayName("Cast from exile by paying life equal to its mana value, its kicker's mana is paid beside the life")
+        void castFromExileForLifeIsKicked() {
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+            BurstLightning burstLightning = new BurstLightning();
+            harness.setExile(player1, List.of(burstLightning));
+            gd.grantExilePlayPermission(burstLightning.getId(),
+                    new ExilePlayPermissionEffect(player1.getId()).withForLifeEqualToManaValue(true), null,
+                    player1.getId(), Duration.PERMANENT);
+            harness.forceActivePlayer(player1);
+            harness.addMana(player1, ManaColor.RED, 4);
+
+            dispatchKicked(giant.getId(), burstLightning.getId());
+
+            assertThat(gd.stack.getLast().isKicked()).isTrue();
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+            harness.assertLife(player1, 19);
             harness.passBothPriorities();
             harness.assertNotOnBattlefield(player2, "Hill Giant");
         }
