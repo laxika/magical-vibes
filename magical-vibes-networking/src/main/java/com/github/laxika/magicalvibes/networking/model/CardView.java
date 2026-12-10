@@ -19,6 +19,8 @@ import java.util.UUID;
  * a {@code new CardView(...)} call. Hand-copied constructor calls silently drop any component added
  * later — the same drift hazard {@code agent-docs/ARCHITECTURE.md} calls out for cast dispatch.
  *
+ * @param modalChoicesEqualX set on a "choose X" modal (Doomsday Confluence), whose number of chosen modes is its X
+ *                           (CR 601.2b): the client sends that count as the request's {@code modalXValue}.
  * @param colorIdentity display-only, and unlike {@link #colors} never touched by a layered colour
  *                      effect. It exists so the client can tint a land's frame, since a land is
  *                      colourless under CR 202.2 and so ships an empty {@link #colors}.
@@ -104,6 +106,7 @@ public record CardView(
         int modalChoicesMax,
         boolean modalOptional,
         boolean modalModesMayRepeat,
+        boolean modalChoicesEqualX,
         List<ModalOptionView> modalOptions,
         int exileCastCounterCost,
         boolean hasFlashforward,

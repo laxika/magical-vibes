@@ -1069,6 +1069,33 @@ public class GameService {
                          CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType,
                          boolean waterbendPaid, Boolean payLifeForAdditionalCost,
                          UUID chosenAdditionalCostObjectId) {
+        playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
+                convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
+                alternateCostSacrificePermanentIds, exileGraveyardCardIndices,
+                kicked, discardHandCardIndex, discardHandCardIndices, imposedSacrificePermanentIds,
+                additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
+                beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices,
+                beholdChosenSubtype, chosenCreatureType, waterbendPaid, payLifeForAdditionalCost,
+                chosenAdditionalCostObjectId, null);
+    }
+
+    /**
+     * The fullest cast entry point. {@code modalXValue} is the X announced for a modal spell with {@code {X}} in its
+     * cost, whose mode selection {@code xValue} carries instead (CR 601.2b); {@code null} announces none.
+     */
+    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
+                         Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
+                         List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId,
+                         Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices,
+                         boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
+                         List<UUID> imposedSacrificePermanentIds,
+                         List<UUID> additionalCostSacrificePermanentIds,
+                         List<String> repeatedAdditionalCosts, boolean buyback,
+                         UUID beholdPermanentId, Integer beholdHandCardIndex,
+                         List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices,
+                         CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType,
+                         boolean waterbendPaid, Boolean payLifeForAdditionalCost,
+                         UUID chosenAdditionalCostObjectId, Integer modalXValue) {
         Player actionPlayer = player;
         if (runAsActionIfNeeded(gameData,
                 () -> playCard(gameData, actionPlayer, cardIndex, xValue, targetId, damageAssignments,
@@ -1079,7 +1106,7 @@ public class GameService {
                         additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
                         beholdPermanentId, beholdHandCardIndex, beholdPermanentIds,
                         beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType, waterbendPaid,
-                        payLifeForAdditionalCost, chosenAdditionalCostObjectId))) return;
+                        payLifeForAdditionalCost, chosenAdditionalCostObjectId, modalXValue))) return;
         synchronized (gameData) {
             requireNotControlledByAnotherPlayer(gameData, player);
             player = resolveActingPlayer(gameData, player);
@@ -1088,7 +1115,7 @@ public class GameService {
                     targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId,
                     phyrexianLifeCount, alternateCostSacrificePermanentIds,
                     exileGraveyardCardIndices, kicked, discardHandCardIndex, discardHandCardIndices,
-                    null, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds,
+                    modalXValue, imposedSacrificePermanentIds, additionalCostSacrificePermanentIds,
                     repeatedAdditionalCosts, buyback, beholdPermanentId, beholdHandCardIndex,
                     beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType,
                     waterbendPaid, payLifeForAdditionalCost, chosenAdditionalCostObjectId);

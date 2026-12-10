@@ -72,6 +72,9 @@ public class PlayCardRequestDispatchService {
                     () -> dispatch(gameData, player, request.withoutAlternativeCost()));
             return;
         }
+        if (request.modalXValue() != null && !isMainCastRoute(gameData, player, request)) {
+            throw new IllegalArgumentException("Only a cast from hand for its mana cost announces X for a modal spell");
+        }
         if (Boolean.TRUE.equals(request.foretell())) {
             gameService.foretellCard(gameData, player, request.cardIndex());
             return;
@@ -286,7 +289,7 @@ public class PlayCardRequestDispatchService {
                     request.beholdPermanentId(), request.beholdHandCardIndex(),
                     listOrEmpty(request.beholdPermanentIds()), listOrEmpty(request.beholdHandCardIndices()),
                     chosenBeholdType, null, waterbendPaid(request), request.payLifeForAdditionalCost(),
-                    request.chosenAdditionalCostObjectId());
+                    request.chosenAdditionalCostObjectId(), request.modalXValue());
             return;
         }
         gameService.playCard(gameData, player, request.cardIndex(), request.xValue(), request.targetId(),
@@ -301,7 +304,24 @@ public class PlayCardRequestDispatchService {
                 Boolean.TRUE.equals(request.buyback()), request.beholdPermanentId(), request.beholdHandCardIndex(),
                 listOrEmpty(request.beholdPermanentIds()), listOrEmpty(request.beholdHandCardIndices()),
                 chosenBeholdType, chosenCreatureType, waterbendPaid(request),
-                request.payLifeForAdditionalCost(), request.chosenAdditionalCostObjectId());
+                request.payLifeForAdditionalCost(), request.chosenAdditionalCostObjectId(), request.modalXValue());
+    }
+
+    /**
+     * Whether the request reaches one of the two {@code playCard} calls at the end of {@link #dispatch} — the only
+     * route that announces a modal spell's X ({@link PlayCardRequest#modalXValue()}). Every zone, Adventure,
+     * face-down and alternative-cost route above them leaves it out, so a request naming one is refused rather than
+     * cast with its X silently dropped.
+     */
+    private static boolean isMainCastRoute(GameData gameData, Player player, PlayCardRequest request) {
+        return !Boolean.TRUE.equals(request.foretell()) && !Boolean.TRUE.equals(request.adventure())
+                && !Boolean.TRUE.equals(request.fromLibraryTop()) && !Boolean.TRUE.equals(request.flashback())
+                && request.fromExileCardId() == null && !Boolean.TRUE.equals(request.alternateCost())
+                && !Boolean.TRUE.equals(request.morph())
+                && !isPlotAlternateCast(gameData, player, request) && !isWarpAlternateCast(gameData, player, request)
+                && listOrEmpty(request.casualtyCreatureIds()).isEmpty()
+                && !Boolean.TRUE.equals(request.giftPromised())
+                && request.sharedColorDiscardHandCardIndex() == null;
     }
 
     /**

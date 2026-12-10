@@ -228,6 +228,8 @@ export interface Card {
   modalChoicesMax: number;
   modalOptional: boolean;
   modalModesMayRepeat?: boolean;
+  /** "Choose X" modal (Doomsday Confluence): the number of chosen modes is the spell's X, sent as `modalXValue`. */
+  modalChoicesEqualX?: boolean;
   modalOptions: ModalOptionView[] | null;
   /** Additional counters to remove when casting this card from a non-hand zone. */
   exileCastCounterCost: number;

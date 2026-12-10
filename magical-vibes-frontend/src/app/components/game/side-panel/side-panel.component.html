@@ -549,7 +549,9 @@
       <div class="side-prompt prompt-targeting">
         <span class="side-prompt-text">
           {{ choice.targeting.modeCardName }} &mdash; choose
-          @if (choice.targeting.modeChoicesRequired === 0) {
+          @if (choice.targeting.modeChoicesEqualX) {
+            X (each mode chosen adds 1 to X; X = {{ choice.targeting.modeSelectedIndices.length }})
+          } @else if (choice.targeting.modeChoicesRequired === 0) {
             up to {{ choice.targeting.modeChoicesMax }}
           } @else if (choice.targeting.modeChoicesRequired === choice.targeting.modeChoicesMax) {
             {{ choice.targeting.modeChoicesRequired === 1 ? (choice.targeting.modeOptional ? 'up to one' : 'one') : (choice.targeting.modeChoicesRequired === 2 ? 'two' : choice.targeting.modeChoicesRequired) }}

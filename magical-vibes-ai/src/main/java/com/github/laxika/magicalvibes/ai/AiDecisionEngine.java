@@ -2950,7 +2950,8 @@ public abstract class AiDecisionEngine {
                 null, selection.permanentId(), selection.handCardIndex(), null, null, null,
                 chosenAdditionalCostCreatureType == null ? null : chosenAdditionalCostCreatureType.name(), null,
                 chosenCreatureType == null ? null : chosenCreatureType.name(), null, null,
-                payLifeForManaReductions(gameData, card), null, null, null, chosenAdditionalCostObjectId);
+                payLifeForManaReductions(gameData, card), null, null, null, chosenAdditionalCostObjectId)
+                .withModalXValue(announcedModalXValue(card, xValue));
     }
 
     /**
@@ -3687,12 +3688,28 @@ public abstract class AiDecisionEngine {
 
     /**
      * The X a cast pays mana for. A caster's-modal spell's play request carries its mode selection
-     * in the {@code xValue} slot and the engine announces X = 0 for it, so a mode encoding (which is
-     * negative for "choose one or more" and multi-mode selections) must never be paid as X — paying
-     * it would under-tap an {X} modal spell such as Drown in Dreams and get the cast refused.
+     * in the {@code xValue} slot, so a mode encoding (which is negative for "choose one or more" and
+     * multi-mode selections) must never be paid as X — paying it would under-tap an {X} modal spell
+     * such as Drown in Dreams and get the cast refused. Such a spell pays the X its request announces
+     * ({@link #announcedModalXValue}), and X = 0 when it announces none.
      */
     protected Integer paidXValue(Card card, Integer xValue) {
+        Integer announcedX = announcedModalXValue(card, xValue);
+        if (announcedX != null) {
+            return announcedX;
+        }
         return xValue != null && findChooseOneEffect(card) != null ? Integer.valueOf(0) : xValue;
+    }
+
+    /**
+     * The X the AI announces beside {@code modeEncoding} for a "choose X" modal spell (Doomsday
+     * Confluence), which is the number of modes chosen (CR 601.2b), or {@code null} for every other
+     * cast, which announces no modal X.
+     */
+    protected Integer announcedModalXValue(Card card, Integer modeEncoding) {
+        ChooseOneEffect modal = findChooseOneEffect(card);
+        return modeEncoding != null && modal != null && modal.choicesEqualModalXValue()
+                ? modal.decodeModeIndices(modeEncoding).size() : null;
     }
 
     /** Returns a selected modal option's own total cost, or null for ordinary modals. */
@@ -3881,7 +3898,9 @@ public abstract class AiDecisionEngine {
     protected boolean hasValidModalMode(GameData gameData, Card card) {
         ChooseOneEffect coe = findChooseOneEffect(card);
         if (coe == null) return true;
-        if (coe.choicesEqualModalXValue()) return false;
+        if (coe.choicesEqualModalXValue()) {
+            return !chooseXModalModes(gameData, card, coe).isEmpty();
+        }
 
         for (int i = 0; i < coe.options().size(); i++) {
             if (isModalModeValid(gameData, card, i, coe.options().get(i))) {
@@ -3893,16 +3912,17 @@ public abstract class AiDecisionEngine {
 
     /**
      * For a ChooseOneEffect card, selects the first valid non-spell mode and
-     * finds a target if needed. Returns null if the card is not modal, if no
-     * valid mode exists, or if the number of modes equals the paid X ("choose X",
-     * Doomsday Confluence): a play request carries the mode selection where X would
-     * go, so it cannot also announce the X that the engine requires the selection
-     * to match, and the engine refuses every such request.
+     * finds a target if needed. Returns null if the card is not modal or if no
+     * valid mode exists. A "choose X" modal (Doomsday Confluence) is planned by
+     * {@link #prepareChooseXModalCast}.
      */
     protected ModalCastPlan prepareModalSpellCast(GameData gameData, Card card) {
         ChooseOneEffect coe = findChooseOneEffect(card);
-        if (coe == null || coe.choicesEqualModalXValue()) return null;
+        if (coe == null) return null;
         ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
+        if (coe.choicesEqualModalXValue()) {
+            return prepareChooseXModalCast(gameData, card, coe, virtualPool);
+        }
 
         // Fixed choose-N (e.g. choose two): pick the first N valid modes. Every chosen mode that
         // targets a permanent or player declares its own target slot, in mode order, so those
@@ -3995,6 +4015,55 @@ public abstract class AiDecisionEngine {
             return new ModalCastPlan(encoded, null);
         }
         return null;
+    }
+
+    /**
+     * Plans a "choose X" modal spell (Doomsday Confluence), whose number of modes must equal its X
+     * (CR 601.2b): X is the largest the AI can pay, at least 1, and the modes cycle through those
+     * that need no target, in card-text order, repeating only when the spell lets a mode repeat.
+     * The request announces that X beside the mode selection ({@link #announcedModalXValue}) and
+     * every payment site pays it ({@link #paidXValue}). Returns null when no X of at least 1 is affordable or no such mode exists.
+     */
+    private ModalCastPlan prepareChooseXModalCast(GameData gameData, Card card, ChooseOneEffect coe,
+                                                  ManaPool virtualPool) {
+        List<Integer> modes = chooseXModalModes(gameData, card, coe);
+        if (modes.isEmpty()) {
+            return null;
+        }
+        int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
+        int maxX = manaManager.calculateMaxAffordableX(gameData, card, virtualPool, costModifier);
+        maxX = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, maxX);
+        maxX = Math.min(maxX, coe.allowRepeatedModes() ? coe.choicesMax() : modes.size());
+        for (int x = maxX; x >= Math.max(1, coe.choicesRequired()); x--) {
+            int[] modeIndices = new int[x];
+            for (int i = 0; i < x; i++) {
+                modeIndices[i] = modes.get(i % modes.size());
+            }
+            try {
+                return new ModalCastPlan(coe.encodeRepeatedSelection(modeIndices), null);
+            } catch (IllegalArgumentException tooManyModes) {
+                // The selection doesn't fit the mode encoding; try one mode (and one X) fewer.
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The modes a "choose X" modal spell may pick: those valid now that take no target, since each
+     * repetition of a targeted mode would need targets of its own.
+     */
+    private List<Integer> chooseXModalModes(GameData gameData, Card card, ChooseOneEffect coe) {
+        List<Integer> modes = new ArrayList<>();
+        for (int i = 0; i < coe.options().size(); i++) {
+            ChooseOneEffect.ChooseOneOption option = coe.options().get(i);
+            if (isModalModeValid(gameData, card, i, option)
+                    && !modeAdmitsTarget(option, TargetPredicate.Kind.PERMANENT)
+                    && !modeAdmitsTarget(option, TargetPredicate.Kind.PLAYER)
+                    && !modeAdmitsTarget(option, TargetPredicate.Kind.GRAVEYARD_CARD)) {
+                modes.add(i);
+            }
+        }
+        return modes;
     }
 
     private Map<UUID, Integer> buildModalDamageAssignments(

@@ -3491,9 +3491,9 @@ class RandomAiDecisionEngineTest {
     }
 
     @Test
-    @DisplayName("Doesn't try to cast Doomsday Confluence, whose X a play request can't announce")
+    @DisplayName("Casts Doomsday Confluence announcing an X equal to its number of modes and pays both X")
     @CardUsed({DoomsdayConfluence.class, Swamp.class})
-    void skipsChooseXModesSpell() {
+    void castsChooseXModesSpell() {
         GameTestHarness harness = new GameTestHarness();
         harness.skipMulligan();
         GameData gameData = harness.getGameData();
@@ -3513,9 +3513,12 @@ class RandomAiDecisionEngineTest {
             engine.handleEvent(AiDecisionKind.GAME_STATE);
 
             assertThat(watcher.drainFailures()).isEmpty();
-            assertThat(gameData.stack).isEmpty();
-            assertThat(gameData.playerHands.get(aiPlayer.getId())).containsExactly(doomsdayConfluence);
-            assertThat(gameData.playerBattlefields.get(aiPlayer.getId())).noneMatch(Permanent::isTapped);
+            assertThat(gameData.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(doomsdayConfluence.getId()));
+            // {X}{X}{B} with four Swamps: X = 1, so three Swamps pay for it.
+            assertThat(gameData.playerBattlefields.get(aiPlayer.getId()))
+                    .filteredOn(Permanent::isTapped)
+                    .hasSize(3);
         } finally {
             watcher.uninstall();
         }

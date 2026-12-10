@@ -36,40 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 87. A play request can't announce X for a "choose X" modal spell
-
-**Status:** open · **Found:** 2026-12-01, Random AI fuzz failure on Doomsday Confluence
-
-**Failing tests:**
-- None. The AIs now skip such spells (`AiDecisionEngine.prepareModalSpellCast` returns null for
-  `ChooseOneEffect.choicesEqualModalXValue()`); once the request can carry X, replace the four
-  "choose-X-modes" skip tests in `Easy/Medium/Hard/RandomAiDecisionEngineTest` with cast tests.
-
-**What the rules require.** CR 601.2b: the caster announces the mode choice and, for an {X} in the mana
-cost, the value of X. Doomsday Confluence ("Choose X. You may choose the same mode more than once.") needs
-both. The engine supports this only through `GameService.playModalXCard`, which the test harness uses.
-`PlayCardRequest` has a single `xValue` slot, and the AI and client put the mode selection there, so
-`PlayCardRequestDispatchService` never passes a modal X. `SpellCastingService.validateModalXSelection` then
-rejects every cast ("This modal spell requires a paid X value"). Neither a human nor the AI can cast the card.
-
-**Why it's large.** It adds a field to `PlayCardRequest` and its dispatch, a frontend chooser for X plus
-repeated modes, and AI planning that picks X and X modes and pays X at every mana-payment site
-(`paidXValue` currently pays X = 0 for every caster's modal).
-
-**Prompt to start it:**
-
-```
-In magical-vibes, let a play request announce X for a "choose X" modal spell (ChooseOneEffect with
-choicesEqualModalXValue, e.g. Doomsday Confluence) as CR 601.2b requires. Add a modal-X field to
-PlayCardRequest, route it in PlayCardRequestDispatchService to the cast path GameService.playModalXCard
-uses, add a frontend chooser for X and the repeated modes, and teach AiDecisionEngine to plan X modes,
-send X and pay for it (paidXValue). Then remove the choicesEqualModalXValue skip in
-prepareModalSpellCast/hasValidModalMode and turn the "choose-X-modes" skip tests in the
-Easy/Medium/Hard/Random AI tests into cast tests.
-```
-
----
-
 ## 88. Inspirit, Flagship Vessel misses its station thresholds and targets too narrowly
 
 **Status:** open · **Found:** 2026-12-02, refactors entry 16 P6 (choose-one-for-a-target fold)
@@ -789,6 +755,41 @@ zone, for casts from exile and from the top of a library, and for casts paying a
 GameViewProjectionFactory.commanderView, AdditionalSpellCostService.castCostAlternatives and validateDiscardCost, and
 TargetingChoiceService (continuePlayCard, beginCostAlternativeChoice, choosePayAlternateCost). Verify CR 601.2b and 601.2f
 with get_rule. Add engine and frontend tests. Run only touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 113. A client or AI cast of an ordinary {X} modal spell announces X = 0
+
+**Status:** open · **Found:** 2026-12-10, doing entry 87 (the request's modal X for "choose X" spells)
+
+**Failing tests:**
+- None yet. Add frontend tests: casting Alabaster Potion or Heliod's Intervention from hand asks for X after the mode and
+  sends it as `modalXValue`; add AI tests that the Easy/Medium/Hard AIs cast such a spell with X of at least 1 and pay it.
+
+**What the rules require.** CR 601.2b: the caster announces the mode and, for an {X} in the mana cost, the value of X.
+`PlayCardRequest.modalXValue` now carries X beside the mode selection in `xValue`, and the hand route of
+`PlayCardRequestDispatchService` passes it to the cast. Only a "choose X" modal (Doomsday Confluence) sends it, though:
+- `TargetingChoiceService.continuePlayCard` opens the mode picker and returns before the X prompt, so a human casts any
+  other {X} modal spell (Alabaster Potion, Heliod's Intervention, Expansion // Explosion's Expansion, Klauth's Will,
+  Reality Spasm, Profane Command) with X = 0.
+- `AiDecisionEngine.announcedModalXValue` announces X only for "choose X", and `paidXValue` pays X = 0 for the rest.
+- `PlayCardRequestDispatchService` refuses a modal X on every route but a cast from hand for its mana cost (exile, library
+  top, graveyard, Adventure, alternative costs), because those `GameService` calls take no modal X.
+
+**Why it's large.** The client needs an X prompt after the modes that also feeds X-scaled targets (Heliod's
+Intervention's "X target artifacts and/or enchantments"); the AI needs to plan X per mode; and the zone routes need the
+field threaded through their `GameService`/`SpellCastingService` calls.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 113: let the client and the AIs announce X for ordinary {X} modal spells (Alabaster
+Potion, Heliod's Intervention, Profane Command) through PlayCardRequest.modalXValue, and accept a modal X on the exile,
+library-top and graveyard cast routes. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
+PlayCardRequestDispatchService, TargetingChoiceService (continuePlayCard, confirmModes, pendingModalXValue) and
+AiDecisionEngine (announcedModalXValue, paidXValue, prepareModalSpellCast). Verify CR 601.2b with get_rule. Add engine,
+AI and frontend tests. Run only touched test classes by FQCN. Don't commit.
 ```
 
 ---

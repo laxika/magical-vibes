@@ -158,6 +158,22 @@ class CardViewFactoryTest {
                 .containsExactly(false, false, true);
     }
 
+    @Test
+    @DisplayName("A \"choose X\" modal is marked as one whose number of modes is its X")
+    void chooseXModalIsMarkedAsModesEqualX() {
+        Card chooseX = card("Doomsday Confluence", CardType.SORCERY);
+        chooseX.addSpellEffect(ChooseOneEffect.withRepeatedModesForX(List.of(
+                new ChooseOneEffect.ChooseOneOption("Draw", new DrawCardEffect(1)),
+                new ChooseOneEffect.ChooseOneOption("Draw again", new DrawCardEffect(1)))));
+        Card chooseTwo = card("Cryptic Command", CardType.INSTANT);
+        chooseTwo.addSpellEffect(new ChooseOneEffect(List.of(
+                new ChooseOneEffect.ChooseOneOption("Draw", new DrawCardEffect(1)),
+                new ChooseOneEffect.ChooseOneOption("Draw again", new DrawCardEffect(1))), 2));
+
+        assertThat(factory.create(chooseX).modalChoicesEqualX()).isTrue();
+        assertThat(factory.create(chooseTwo).modalChoicesEqualX()).isFalse();
+    }
+
     private static OracleData splitHalf(String name, String manaCost) {
         return new OracleData(name, CardType.INSTANT, Set.of(), manaCost, null, List.of(), List.of(),
                 Set.of(), List.of(), "", null, null, Set.of(), null, null, null);

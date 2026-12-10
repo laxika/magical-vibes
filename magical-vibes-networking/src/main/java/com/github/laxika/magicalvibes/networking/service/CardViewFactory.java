@@ -366,6 +366,7 @@ public class CardViewFactory {
                 modalEffect != null ? modalEffect.choicesMax() : 0,
                 modalEffect != null && modalEffect.optional(),
                 modalEffect != null && modalEffect.modesMayRepeat(),
+                modalEffect != null && modalEffect.choicesEqualModalXValue(),
                 modalOptions,
                 0,
                 hasFlashforward,

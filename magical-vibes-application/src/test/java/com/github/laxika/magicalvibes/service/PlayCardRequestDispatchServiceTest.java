@@ -60,7 +60,7 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).playCard(eq(gameData), eq(player), eq(3), isNull(), isNull(), isNull(),
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(List.of()),
                 eq(false), isNull(), isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(),
-                eq(false), isNull(), isNull());
+                eq(false), isNull(), isNull(), isNull());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -96,7 +96,7 @@ class PlayCardRequestDispatchServiceTest {
                 eq(List.of(9, 10)), eq(List.of(imposedSacrifice)), eq(List.of(multiSacrifice)),
                 eq(List.of("{1}{G}")), eq(true), eq(beholdPermanent), eq(11),
                 eq(List.of(multiBeholdPermanent)), eq(List.of(12, 13)), eq(CardSubtype.ELF),
-                eq(CardSubtype.GOBLIN), eq(true), eq(true), isNull());
+                eq(CardSubtype.GOBLIN), eq(true), eq(true), isNull(), isNull());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -112,7 +112,52 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(List.of()),
                 eq(false), isNull(), isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(),
-                eq(false), isNull(), isNull());
+                eq(false), isNull(), isNull(), isNull());
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A modal spell's announced X is passed to playCard beside its mode selection")
+    void modalXValuePassedThrough() {
+        dispatchService.dispatch(gameData, player, plainCast(2).withModalXValue(3));
+
+        verify(gameService).playCard(eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(List.of()),
+                eq(false), isNull(), isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(),
+                eq(false), isNull(), isNull(), eq(3));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A modal spell's announced X is passed through a commander cast to playCard")
+    void modalXValuePassedThroughCommanderCast() {
+        UUID commandCardId = UUID.randomUUID();
+        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, commandCardId).withModalXValue(2);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        ArgumentCaptor<Runnable> cast = ArgumentCaptor.forClass(Runnable.class);
+        verify(gameService).castCommander(eq(gameData), eq(player), eq(commandCardId), cast.capture());
+        cast.getValue().run();
+        verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(List.of()),
+                eq(false), isNull(), isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(),
+                eq(false), isNull(), isNull(), eq(2));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A modal X announced for a flashback cast is refused, since that route can't carry it")
+    void modalXValueRefusedForFlashback() {
+        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null,
+                null, null, null, null, true, null, null, null, null, null, null, null, null)
+                .withModalXValue(1);
+
+        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, request))
+                .isInstanceOf(IllegalArgumentException.class);
         verifyNoMoreInteractions(gameService);
     }
 

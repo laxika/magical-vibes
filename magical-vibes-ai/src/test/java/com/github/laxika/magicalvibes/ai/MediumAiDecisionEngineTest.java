@@ -2621,8 +2621,8 @@ class MediumAiDecisionEngineTest {
     }
 
     /**
-     * A "choose X" spell ("Choose X. You may choose the same mode more than once."): the engine
-     * requires an announced X matching the number of chosen modes, which a play request can't carry.
+     * A "choose X" spell ("Choose X. You may choose the same mode more than once."): the cast
+     * announces an X that must equal the number of chosen modes (CR 601.2b).
      */
     private Card chooseXModesSpell() {
         Card card = new Card();
@@ -2637,8 +2637,8 @@ class MediumAiDecisionEngineTest {
     }
 
     @Test
-    @DisplayName("Medium AI doesn't cast a choose-X-modes spell it can't announce X for")
-    void skipsChooseXModesSpell() {
+    @DisplayName("Medium AI casts a choose-X-modes spell with the largest X it can pay and that many modes")
+    void castsChooseXModesSpell() {
         giveAiPriority();
         giveAiSwamps(4);
         Card spell = chooseXModesSpell();
@@ -2646,9 +2646,12 @@ class MediumAiDecisionEngineTest {
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
-        assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerHands.get(aiPlayer.getId())).containsExactly(spell);
-        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).noneMatch(Permanent::isTapped);
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(spell.getId()));
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).allMatch(Permanent::isTapped);
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(aiPlayer.getId())).hasSize(1);
+        assertThat(gd.getLife(aiPlayer.getId())).isEqualTo(22);
     }
 
     @Test

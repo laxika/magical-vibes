@@ -140,6 +140,7 @@ export class TargetingChoiceService {
     this.pendingBuybackDiscardHandIndices = null;
     this.pendingBuyback = false;
     // Modal mode picker
+    this.pendingModalXValue = null;
     this.choosingMode = false;
     this.modeCardIndex = -1;
     this.modeCardName = '';
@@ -148,6 +149,7 @@ export class TargetingChoiceService {
     this.modeChoicesMax = 1;
     this.modeOptional = false;
     this.modeModesMayRepeat = false;
+    this.modeChoicesEqualX = false;
     this.modeSelectedIndices = [];
     this.modeFromOwnHand = true;
     this.pendingModalTargeting = false;
@@ -320,7 +322,11 @@ export class TargetingChoiceService {
   modeChoicesMax = 1;
   modeOptional = false;
   modeModesMayRepeat = false;
+  /** "Choose X" modal: the number of modes selected is the X the cast announces (CR 601.2b). */
+  modeChoicesEqualX = false;
   modeSelectedIndices: number[] = [];
+  /** The X a modal spell's cast announces beside its mode selection, sent as `modalXValue`; null when it announces none. */
+  private pendingModalXValue: number | null = null;
   /** Whether the card is cast from its owner's hand, the only place hand-only modes such as fuse are offered. */
   modeFromOwnHand = true;
   modeForAbility = false;
@@ -840,6 +846,7 @@ export class TargetingChoiceService {
       this.modeChoicesMax = card.modalChoicesMax > 0 ? card.modalChoicesMax : card.modalChoicesRequired;
       this.modeOptional = card.modalOptional;
       this.modeModesMayRepeat = card.modalModesMayRepeat === true;
+      this.modeChoicesEqualX = card.modalChoicesEqualX === true;
       this.modeSelectedIndices = [];
       this.modeFromOwnHand = !this.pendingCommandCardId && !this.pendingHandOwnerId;
       return;
@@ -1240,6 +1247,7 @@ export class TargetingChoiceService {
     const abilityIndex = this.modeAbilityIndex;
     const chosen = this.modeSelectedIndices.map(i => this.modeOptions[i]);
     const encoded = this.encodeModeSelection(this.modeSelectedIndices);
+    this.pendingModalXValue = this.modeChoicesEqualX && !modeForAbility ? this.modeSelectedIndices.length : null;
     this.resetModeState();
 
     if (modeForAbility) {
@@ -1310,6 +1318,7 @@ export class TargetingChoiceService {
   }
 
   cancelModes(): void {
+    this.pendingModalXValue = null;
     this.pendingCommandCardId = null;
     this.pendingHandOwnerId = null;
     this.resetModeState();
@@ -1335,6 +1344,7 @@ export class TargetingChoiceService {
     this.modeChoicesMax = 1;
     this.modeOptional = false;
     this.modeModesMayRepeat = false;
+    this.modeChoicesEqualX = false;
     this.modeSelectedIndices = [];
     this.modeFromOwnHand = true;
     this.modeForAbility = false;
@@ -1749,6 +1759,7 @@ export class TargetingChoiceService {
       this.modeChoicesMax = card.modalChoicesMax > 0 ? card.modalChoicesMax : card.modalChoicesRequired;
       this.modeOptional = card.modalOptional;
       this.modeModesMayRepeat = card.modalModesMayRepeat === true;
+      this.modeChoicesEqualX = card.modalChoicesEqualX === true;
       this.modeSelectedIndices = [];
       this.modeFromOwnHand = false;
       return;
@@ -1978,6 +1989,10 @@ export class TargetingChoiceService {
       msg.sacrificePermanentId = this.pendingAdditionalSacrificePermanentId;
       this.pendingAdditionalSacrificePermanentId = null;
     }
+    if (this.pendingModalXValue != null) {
+      msg.modalXValue = this.pendingModalXValue;
+      this.pendingModalXValue = null;
+    }
     if (costAlternative) {
       this.addCostAlternative(msg, costAlternative);
     }
@@ -2039,10 +2054,12 @@ export class TargetingChoiceService {
     const card = g?.hand?.[msg.cardIndex];
     if (!card) return false;
 
-    const hasX = card.manaCost?.includes('{X}') ?? false;
-    // msg.xValue doubles as the modal-mode encoding for non-X cards — only treat it as
-    // generic mana when the card really has {X} in its cost.
-    const xGeneric = hasX && typeof msg.xValue === 'number' && msg.xValue > 0 ? msg.xValue : 0;
+    const xSymbols = (card.manaCost?.match(/\{X\}/g) ?? []).length;
+    // A modal spell's msg.xValue is its mode encoding, never X: its X is msg.modalXValue, if it
+    // announces one. Only a card with {X} in its cost pays X as generic mana, once per {X}.
+    const isModal = card.modalChoicesMax > 0 && (card.modalOptions?.length ?? 0) > 0;
+    const announcedX = isModal ? msg.modalXValue : msg.xValue;
+    const xGeneric = xSymbols > 0 && typeof announcedX === 'number' && announcedX > 0 ? announcedX * xSymbols : 0;
     // The server's strict playability already prices in every cost modifier for the base
     // cost, so a client-side pool check is only needed for what strict playability doesn't
     // know: the announced X and a confirmed kicker. Checking the base cost here too would
@@ -2722,6 +2739,7 @@ export class TargetingChoiceService {
     this.pendingHandOwnerId = null;
     this.resetTargetingState();
     this.pendingModalTargeting = false;
+    this.pendingModalXValue = null;
     this.pendingGraveyardCastDiscardHandIndex = null;
     this.pendingGraveyardCastExileIndices = [];
     this.pendingPhyrexianLifeCount = null;

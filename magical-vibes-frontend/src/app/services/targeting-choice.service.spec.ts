@@ -988,3 +988,80 @@ describe('TargetingChoiceService graveyard cast permission choice', () => {
     expect(service.castPermissionOptions).toEqual([]);
   });
 });
+
+describe('TargetingChoiceService "choose X" modal spell', () => {
+  const option = (label: string) =>
+    ({ label, needsTarget: false, needsSpellTarget: false, targetCount: 0, manaCost: null, handOnly: false });
+
+  function doomsdayConfluence(): Card {
+    return { id: 'doomsday', name: 'Doomsday Confluence', type: 'SORCERY', manaCost: '{X}{X}{B}', keywords: [],
+      activatedAbilities: [], modalChoicesRequired: 0, modalChoicesMax: 2147483647, modalOptional: false,
+      modalModesMayRepeat: true, modalChoicesEqualX: true,
+      modalOptions: [option('Sacrifice'), option('Dalek'), option('Discard')] } as unknown as Card;
+  }
+
+  function xChooseOne(): Card {
+    return { id: 'potion', name: 'Alabaster Potion', type: 'INSTANT', manaCost: '{X}{W}{W}', keywords: [],
+      activatedAbilities: [], modalChoicesRequired: 1, modalChoicesMax: 1, modalOptional: false,
+      modalOptions: [option('Gain X life'), option('Prevent X damage')] } as unknown as Card;
+  }
+
+  function castService(card: Card, manaPool: Record<string, number>) {
+    const game: WritableSignal<Game> = signal({ ...gameWithPriority(), manaPool, hand: [card] } as unknown as Game);
+    const sent: any[] = [];
+    const ws = { currentUser: { userId: ME }, send: (message: any) => sent.push(message) } as unknown as WebsocketService;
+    const service = new TargetingChoiceService(ws);
+    service.init(game, () => [], () => [], () => 0, () => true);
+    const casts = () => sent.filter(message => message.type === MessageType.PLAY_CARD);
+    return { service, game, casts };
+  }
+
+  it('announces the number of chosen modes as X beside the repeated mode selection', () => {
+    const { service, casts } = castService(doomsdayConfluence(), { B: 5 });
+    service.playCard(0, () => true);
+    expect(service.modeChoicesEqualX).toBe(true);
+
+    service.toggleMode(1);
+    service.toggleMode(1);
+    service.confirmModes();
+
+    // Repeated-mode encoding: -(((1 * 4) + 2) * 4 + 2) for "Dalek, Dalek" among three modes.
+    expect(casts()).toEqual([expect.objectContaining({ cardIndex: 0, xValue: -26, modalXValue: 2 })]);
+  });
+
+  it('holds the cast back until the pool covers each {X} at the announced X', () => {
+    const { service, game, casts } = castService(doomsdayConfluence(), { B: 4 });
+    service.playCard(0, () => true);
+    service.toggleMode(0);
+    service.toggleMode(2);
+    service.confirmModes();
+
+    expect(service.payingForCast).toBe(true);
+    expect(casts()).toEqual([]);
+
+    game.set({ ...game(), manaPool: { B: 5 } } as Game);
+    service.onGameStateUpdate();
+    expect(casts()).toEqual([expect.objectContaining({ modalXValue: 2 })]);
+  });
+
+  it("announces no modal X for an ordinary {X} modal spell and doesn't pay its mode index as X", () => {
+    const { service, casts } = castService(xChooseOne(), { W: 2 });
+    service.playCard(0, () => true);
+    expect(service.modeChoicesEqualX).toBe(false);
+
+    service.toggleMode(1);
+    service.confirmModes();
+
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0]).toMatchObject({ cardIndex: 0, xValue: 1 });
+    expect(casts()[0].modalXValue).toBeUndefined();
+  });
+
+  it('announces X = 0 when no mode is chosen', () => {
+    const { service, casts } = castService(doomsdayConfluence(), { B: 1 });
+    service.playCard(0, () => true);
+    service.confirmModes();
+
+    expect(casts()).toEqual([expect.objectContaining({ xValue: -1, modalXValue: 0 })]);
+  });
+});
