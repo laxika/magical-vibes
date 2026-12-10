@@ -165,6 +165,34 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
+    @DisplayName("A named graveyard cast permission is announced around the graveyard cast, which is dispatched without it")
+    void namedCastPermissionIsAnnouncedAroundTheGraveyardCast() {
+        dispatchService.dispatch(gameData, player, namingCastPermission(1, true, "emblem"));
+
+        ArgumentCaptor<Runnable> cast = ArgumentCaptor.forClass(Runnable.class);
+        verify(gameService).castThroughGraveyardPermission(eq(gameData), eq("emblem"), cast.capture());
+        cast.getValue().run();
+        verify(gameService).playFlashbackSpell(eq(gameData), eq(player), eq(1), isNull(), isNull(),
+                eq(List.of()), isNull(), isNull(), eq(List.of()), isNull(), isNull(),
+                eq(List.of()), isNull(), eq(List.of()), eq(List.of()), isNull(), eq(List.of()));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A named graveyard cast permission is refused for a cast that isn't from a graveyard")
+    void namedCastPermissionIsRefusedOutsideTheGraveyard() {
+        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, namingCastPermission(0, null, "emblem")))
+                .isInstanceOf(IllegalArgumentException.class);
+        verifyNoMoreInteractions(gameService);
+    }
+
+    /** A request naming the graveyard cast permission {@code castPermissionId}; every other field unset. */
+    private static PlayCardRequest namingCastPermission(int cardIndex, Boolean flashback, String castPermissionId) {
+        return new PlayCardRequest(cardIndex, null, null, null, null, null, null, null, null, null, null, flashback,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, castPermissionId);
+    }
+
+    @Test
     @DisplayName("Flashback cast passes retrace discard and tap payments through")
     void flashbackPassesRetraceAndTapPayments() {
         UUID targetId = UUID.randomUUID();

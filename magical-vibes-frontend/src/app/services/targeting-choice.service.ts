@@ -1,7 +1,7 @@
 import { Injectable, Signal, signal } from '@angular/core';
 import {
   WebsocketService, Game, MessageType, DelayedTriggerPayment, Card, Permanent, StackEntry, ActivatedAbilityView,
-  ValidTargetsResponse, ModalOptionView, AlternativeCostView, AdditionalCostAlternativeView,
+  ValidTargetsResponse, ModalOptionView, AlternativeCostView, AdditionalCostAlternativeView, CastPermissionView,
   AdditionalCostAlternativeKind
 } from './websocket.service';
 import { isPermanentArtifact, isPermanentCreature } from '../components/game/battlefield.utils';
@@ -52,6 +52,8 @@ export class TargetingChoiceService {
     this.pendingHandOwnerId = null;
     this.pendingAlternativeCostId = null;
     this.alternativeCostOptions = [];
+    this.pendingCastPermissionId = null;
+    this.cancelCastPermissionChoice();
     // Ability picker
     this.choosingAbility = false;
     this.abilityChoicePermanentIndex = -1;
@@ -455,6 +457,13 @@ export class TargetingChoiceService {
   choosingAlternateCost = false;
   /** The card's alternative costs to choose among, when it has more than one. */
   alternativeCostOptions: AlternativeCostView[] = [];
+  /** The ways the graveyard card being cast can be cast, offered for the player to name one. */
+  castPermissionOptions: CastPermissionView[] = [];
+  castPermissionCardName = '';
+  /** Continues the graveyard cast once a permission is chosen among {@link castPermissionOptions}. */
+  private castPermissionContinuation: (() => void) | null = null;
+  /** The id of the graveyard cast permission chosen, sent with the graveyard cast. */
+  private pendingCastPermissionId: string | null = null;
   /** The id of the alternative cost chosen among {@link alternativeCostOptions}, sent with the cast. */
   private pendingAlternativeCostId: string | null = null;
   selectingAlternateCostCreatures = false;
@@ -1629,7 +1638,40 @@ export class TargetingChoiceService {
       message.alternativeCostId = this.pendingAlternativeCostId;
       this.pendingAlternativeCostId = null;
     }
+    if (this.pendingCastPermissionId && message.type === MessageType.PLAY_CARD && message.flashback) {
+      message.castPermissionId = this.pendingCastPermissionId;
+      this.pendingCastPermissionId = null;
+    }
     this.websocketService.send(message);
+  }
+
+  /**
+   * Offers the ways {@code card} in the graveyard can be cast; once the player names one, {@code continueCast} goes
+   * on with the cast, which is sent naming it.
+   */
+  startCastPermissionChoice(card: Card, continueCast: () => void): void {
+    this.pendingCastPermissionId = null;
+    this.castPermissionOptions = card.castPermissions ?? [];
+    this.castPermissionCardName = card.name;
+    this.castPermissionContinuation = continueCast;
+  }
+
+  chooseCastPermission(option: CastPermissionView): void {
+    const continueCast = this.castPermissionContinuation;
+    this.cancelCastPermissionChoice();
+    this.pendingCastPermissionId = option.id;
+    continueCast?.();
+  }
+
+  cancelCastPermissionChoice(): void {
+    this.castPermissionOptions = [];
+    this.castPermissionCardName = '';
+    this.castPermissionContinuation = null;
+  }
+
+  /** Casts the graveyard card at {@code graveyardIndex} with nothing more to choose. */
+  playFromGraveyard(graveyardIndex: number): void {
+    this.sendMessage({ type: MessageType.PLAY_CARD, cardIndex: graveyardIndex, targetId: null, flashback: true });
   }
   startCommanderPlay(card: Card): void {
     if (!card.id) return;

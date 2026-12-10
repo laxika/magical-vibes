@@ -938,6 +938,18 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps the graveyard cast permission announced for the cast in progress")
+    void deepCopyPreservesAnnouncedCastPermission() {
+        gd.announcedCastPermissionId = "emblem";
+
+        GameData copy = gd.simulationCopy();
+        copy.announcedCastPermissionId = null;
+
+        assertThat(gd.simulationCopy().announcedCastPermissionId).isEqualTo("emblem");
+        assertThat(gd.announcedCastPermissionId).isEqualTo("emblem");
+    }
+
+    @Test
     @DisplayName("Deep copy keeps perpetually granted graveyard abilities, and the copy's grants stay its own")
     void deepCopyPreservesPerpetualGraveyardAbilityGrantsIndependently() {
         Card card = new GrizzlyBears();

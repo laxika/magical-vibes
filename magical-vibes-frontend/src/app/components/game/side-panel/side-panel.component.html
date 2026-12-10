@@ -289,6 +289,18 @@
       </div>
     }
 
+    @if (choice.targeting.castPermissionOptions.length > 1) {
+      <div class="side-prompt prompt-targeting">
+        <span class="side-prompt-text">Cast {{ choice.targeting.castPermissionCardName }} from the graveyard &mdash; choose how:</span>
+        <div class="side-prompt-buttons side-prompt-buttons-stacked">
+          @for (option of choice.targeting.castPermissionOptions; track option.id) {
+            <button class="btn-side-prompt" (click)="choice.targeting.chooseCastPermission(option)">{{ option.label }}@if (option.manaCost) { {{ option.manaCost }}}</button>
+          }
+          <button class="btn-side-prompt" (click)="choice.targeting.cancelCastPermissionChoice()">Cancel</button>
+        </div>
+      </div>
+    }
+
     @if (choice.targeting.choosingAlternateCost) {
       <div class="side-prompt prompt-targeting">
         <span class="side-prompt-text">Cast {{ choice.targeting.alternateCostCardName }} &mdash; choose how to pay:</span>

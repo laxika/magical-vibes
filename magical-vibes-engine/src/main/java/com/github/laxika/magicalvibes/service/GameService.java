@@ -1993,6 +1993,24 @@ public class GameService {
         }
     }
 
+    /**
+     * Runs {@code cast}, any graveyard cast call, announcing that it uses the graveyard cast permission with the id
+     * {@code castPermissionId} ({@code CastingPermissionService.graveyardCastPermissions}): the player chooses which
+     * permission or alternative cost the spell is cast with (CR 601.2b), and only one alternative cost applies
+     * (CR 118.9a).
+     */
+    public void castThroughGraveyardPermission(GameData gameData, String castPermissionId, Runnable cast) {
+        if (runAsActionIfNeeded(gameData, () -> castThroughGraveyardPermission(gameData, castPermissionId, cast))) return;
+        synchronized (gameData) {
+            if (gameData.announcedCastPermissionId != null) {
+                throw new IllegalStateException("Already casting through a graveyard cast permission");
+            }
+            gameData.announcedCastPermissionId = Objects.requireNonNull(castPermissionId, "castPermissionId");
+            try { cast.run(); }
+            finally { gameData.announcedCastPermissionId = null; }
+        }
+    }
+
     public void castCommander(GameData gameData, Player player, UUID cardId, Runnable cast) {
         if (runAsActionIfNeeded(gameData, () -> castCommander(gameData, player, cardId, cast))) return;
         synchronized (gameData) {

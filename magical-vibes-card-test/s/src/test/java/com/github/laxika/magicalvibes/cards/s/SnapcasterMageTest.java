@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.a.AncientGrudge;
 import com.github.laxika.magicalvibes.cards.b.BumpInTheNight;
 import com.github.laxika.magicalvibes.cards.c.Conflagrate;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.w.Whetstone;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -23,7 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 
-@CardUsed({SnapcasterMage.class, Shock.class, GrizzlyBears.class, AncientGrudge.class, BumpInTheNight.class, Conflagrate.class})
+@CardUsed({SnapcasterMage.class, Shock.class, GrizzlyBears.class, AncientGrudge.class, BumpInTheNight.class, Conflagrate.class,
+        Whetstone.class})
 class SnapcasterMageTest extends BaseCardTest {
 
     
@@ -92,6 +94,28 @@ class SnapcasterMageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(creature.getMarkedDamage()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The caster may cast a card with its own flashback through the granted flashback, paying its mana cost")
+    void casterMayChooseTheGrantedFlashbackOverThePrintedOne() {
+        AncientGrudge grudge = new AncientGrudge();
+        Permanent artifact = harness.addToBattlefieldAndReturn(player2, new Whetstone());
+        harness.setGraveyard(player1, List.of(grudge));
+        harness.castFromHand(player1, new SnapcasterMage(), "{1}{U}");
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(grudge.getId()));
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.castFromGraveyardThrough("granted-flashback",
+                () -> harness.castFromGraveyardTargeting(player1, 0, artifact.getId()));
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(artifact);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(grudge);
     }
 
     @Test

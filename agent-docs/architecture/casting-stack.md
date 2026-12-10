@@ -55,6 +55,11 @@ A hand card's alternative costs (printed, perpetual, granted by a permanent) are
 Owner: `GameQueryService.handAlternativeCosts`, `SpellCastingService.chooseHandAlternativeCost`, `StackEntry.isAlternateCost` (`grantedAlternativeCost`).
 Why: the engine picked by affordability, so some costs a card had could never be chosen.
 
+### A graveyard cast names the permission it uses (CR 601.2b, 118.9a)
+The ways a graveyard card can be cast (its flashback, a grant, an emblem, a permission) are one list of kind ids that the view and the cast path read; a request names one (`castPermissionId`, announced by `GameService.castThroughGraveyardPermission`), which turns off every other way and the stand-in guesses; one that names none falls back through them in list order.
+Owner: `CastingPermissionService.graveyardCastPermissions`, `SpellCastingService.playFlashbackSpellFromLocationOnce`, `GraveyardCastPermission`.
+Why: the engine picked for the caster, so a payable printed flashback hid the other permissions.
+
 ### "Mana of any type" pays {C}; "as though any color" doesn't (CR 118.14, 107.4c)
 A permission to spend mana on a spell carries its wording as `AnyManaSpending`; payment pays every symbol as generic for `ANY_TYPE` and converts only colored symbols for `AS_THOUGH_ANY_COLOR`; castability readers ask `ManaCost.canPayWithSpending`.
 Owner: `CastingPermissionService.anyManaSpending`, `SpellCastingService` (non-hand, exile and graveyard payments).

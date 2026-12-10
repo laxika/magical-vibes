@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.model.CastPermissionView;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import com.github.laxika.magicalvibes.model.CounterType;
 
 @CardUsed({JayaBallard.class, KeldonRaider.class, ShivanFire.class, WarlordsFury.class, ThinkTwice.class})
@@ -271,5 +273,106 @@ class JayaBallardTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(spell);
+    }
+
+    @Test
+    @DisplayName("The caster may cast through the emblem for the mana cost even when the printed flashback cost can be paid")
+    void casterMayChooseTheEmblemOverAPayableFlashbackCost() {
+        createEmblem();
+        ThinkTwice spell = new ThinkTwice();
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new KeldonRaider(), new KeldonRaider()));
+        harness.setGraveyard(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castFromGraveyardThrough(player1, 0, "emblem");
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.isCastWithFlashback()).isFalse());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(spell);
+    }
+
+    @Test
+    @DisplayName("The caster may cast with the printed flashback cost even with the emblem")
+    void casterMayChooseThePrintedFlashbackOverTheEmblem() {
+        createEmblem();
+        ThinkTwice spell = new ThinkTwice();
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new KeldonRaider(), new KeldonRaider()));
+        harness.setGraveyard(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castFromGraveyardThrough(player1, 0, "flashback");
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.isCastWithFlashback()).isTrue());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A named permission that doesn't let the card be cast is refused and nothing is paid")
+    void permissionThatDoesNotApplyIsRefused() {
+        createEmblem();
+        ThinkTwice spell = new ThinkTwice();
+        harness.setGraveyard(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> harness.castFromGraveyardThrough(player1, 0, "retrace"))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> harness.castFromGraveyardThrough(player1, 0, "no-such-permission"))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
+        assertThat(gd.announcedCastPermissionId).isNull();
+    }
+
+    @Test
+    @DisplayName("A cast can't announce a second graveyard cast permission while one is announced")
+    void secondAnnouncementIsRefused() {
+        createEmblem();
+        harness.setGraveyard(player1, List.of(new ThinkTwice()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> harness.castFromGraveyardThrough("emblem",
+                () -> harness.castFromGraveyardThrough(player1, 0, "flashback")))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.announcedCastPermissionId).isNull();
+    }
+
+    @Test
+    @DisplayName("The graveyard view offers the printed flashback and the emblem with what each pays")
+    void graveyardViewOffersFlashbackAndEmblem() {
+        createEmblem();
+        harness.setGraveyard(player1, List.of(new ThinkTwice(), new WarlordsFury()));
+
+        var graveyard = harness.publishedGameState(player1).graveyards()
+                .get(gd.orderedPlayerIds.indexOf(player1.getId()));
+
+        assertThat(graveyard.get(0).castPermissions())
+                .extracting(CastPermissionView::id, CastPermissionView::manaCost)
+                .containsExactly(tuple("flashback", "{2}{U}"), tuple("emblem", "{1}{U}"));
+        assertThat(graveyard.get(1).castPermissions()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The opponent's view of the graveyard offers no cast permissions")
+    void opponentsGraveyardViewOffersNoPermissions() {
+        createEmblem();
+        harness.setGraveyard(player1, List.of(new ThinkTwice()));
+
+        var graveyard = harness.publishedGameState(player2).graveyards()
+                .get(gd.orderedPlayerIds.indexOf(player1.getId()));
+
+        assertThat(graveyard.getFirst().castPermissions()).isEmpty();
     }
 }

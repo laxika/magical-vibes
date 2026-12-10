@@ -253,6 +253,9 @@ export interface Card {
   /** On a card in the viewer's hand: every alternative cost it can be cast for (printed, perpetual,
    *  granted by a permanent), each sent back as {@code alternativeCostId} to name the one paid. */
   alternativeCosts?: AlternativeCostView[];
+  /** The ways a card in the viewer's graveyard can be cast, when there is more than one to choose among, each sent
+   *  back as {@code castPermissionId} to name the one used. */
+  castPermissions?: CastPermissionView[];
   /** On a card in the viewer's hand: the ways to pay its "[A] or [B]" additional cast cost (not a
    *  life-or-mana one), in Oracle order, each with what can pay it now. */
   additionalCostAlternatives?: AdditionalCostAlternativeView[];
@@ -280,6 +283,13 @@ export interface AdditionalCostAlternativeView {
   /** How many permanents or cards it takes. */
   count: number;
   /** The mana a mana alternative adds to the spell's cost. */
+  manaCost: string | null;
+}
+
+/** One way a card in the viewer's graveyard can be cast: flashback, an emblem's permission, retrace, … */
+export interface CastPermissionView {
+  id: string;
+  label: string;
   manaCost: string | null;
 }
 

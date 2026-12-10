@@ -826,6 +826,19 @@ public class GameTestHarness {
         gameService.playFlashbackSpell(gameData, player, graveyardCardIndex, null, null);
     }
 
+    /**
+     * Casts the graveyard card at {@code graveyardCardIndex} through the graveyard cast permission with the id
+     * {@code castPermissionId} ({@code GraveyardCastPermission.id()}, CR 601.2b, 118.9a).
+     */
+    public void castFromGraveyardThrough(Player player, int graveyardCardIndex, String castPermissionId) {
+        castFromGraveyardThrough(castPermissionId, () -> castFromGraveyard(player, graveyardCardIndex));
+    }
+
+    /** Runs {@code cast}, a graveyard cast, announcing that it uses the permission with the id {@code castPermissionId}. */
+    public void castFromGraveyardThrough(String castPermissionId, Runnable cast) {
+        gameService.castThroughGraveyardPermission(gameData, castPermissionId, cast);
+    }
+
     public void castFromGraveyardWithDiscards(Player player, int graveyardCardIndex,
                                               int firstDiscardHandCardIndex,
                                               List<Integer> additionalDiscardHandCardIndices) {

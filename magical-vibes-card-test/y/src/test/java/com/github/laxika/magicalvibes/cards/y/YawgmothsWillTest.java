@@ -160,6 +160,50 @@ class YawgmothsWillTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The caster may cast a card with flashback with its flashback cost instead")
+    void casterMayChooseFlashbackOverTheNormalCost() {
+        Firebolt firebolt = new Firebolt();
+        harness.setHand(player1, List.of(new YawgmothsWill()));
+        harness.setGraveyard(player1, List.of(firebolt));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castAndResolveSorcery(player1, 0, List.of());
+        harness.addMana(player1, ManaColor.RED, 5);
+        harness.castFromGraveyardThrough("flashback",
+                () -> harness.castFromGraveyardTargeting(player1, 0, player2.getId()));
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.isCastWithFlashback()).isTrue());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.passBothPriorities();
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(firebolt);
+    }
+
+    @Test
+    @DisplayName("The caster may cast a disturb card for its mana cost even when the disturb cost can be paid")
+    void casterMayChooseTheNormalCostOverAPayableDisturbCost() {
+        harness.setHand(player1, List.of(new YawgmothsWill()));
+        harness.setGraveyard(player1, List.of(new LunarchVeteran()));
+        harness.addMana(player1, ManaColor.BLACK, 3);
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castAndResolveSorcery(player1, 0, List.of());
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.castFromGraveyardThrough(player1, 0, "play-permission");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Lunarch Veteran");
+        harness.assertNotOnBattlefield(player1, "Luminous Phantom");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("Casts a creature from the graveyard for its normal cost")
     void castsCreatureForNormalCost() {
         GoblinRaider raider = new GoblinRaider();

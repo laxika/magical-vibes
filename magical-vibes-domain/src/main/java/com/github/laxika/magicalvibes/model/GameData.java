@@ -2519,7 +2519,8 @@ public class GameData {
      * A spell cast from a graveyard (flashback, escape, a graveyard-cast permission, an Adventure, ...) stopped once its
      * costs were validated and before any of them was paid, so that a permanent it sacrifices as a cost could have its
      * death replacement chosen first (CR 616.1, CR 601.2h): the cast request to make again once every answer is in.
-     * Plain data: the card by id in {@code graveyardOwnerId}'s graveyard, permanents by id.
+     * Plain data: the card by id in {@code graveyardOwnerId}'s graveyard, permanents by id. {@code castPermissionId} is
+     * the graveyard cast permission the cast announced ({@link #announcedCastPermissionId}), or {@code null}.
      */
     public record GraveyardCastReplay(Player player, UUID graveyardOwnerId, UUID castCardId, Integer xValue,
                                       UUID targetId, java.util.List<UUID> targetIds,
@@ -2529,7 +2530,8 @@ public class GameData {
                                       Map<UUID, Integer> damageAssignments, java.util.List<UUID> beholdPermanentIds,
                                       java.util.List<Integer> beholdHandCardIndices,
                                       java.util.List<Integer> discardHandCardIndices,
-                                      java.util.List<UUID> convokeCreatureIds, Integer sharedColorDiscardHandCardIndex)
+                                      java.util.List<UUID> convokeCreatureIds, Integer sharedColorDiscardHandCardIndex,
+                                      String castPermissionId)
             implements DeathReplacementChoiceReplay {
     }
 
@@ -8510,6 +8512,11 @@ public class GameData {
      */
     public String announcedAlternativeCostId;
     /**
+     * While set, the graveyard cast in progress uses the permission with this {@link GraveyardCastPermission#id()}:
+     * the one its caster announced (CR 601.2b, 118.9a). Set only around a cast request.
+     */
+    public String announcedCastPermissionId;
+    /**
      * The cards a hand cast or land play by {@code playerId} takes its card from: the player's command zone during
      * a commander cast, another player's hand during a foreign-hand play, otherwise the player's own hand. The hand
      * cast and land-play paths read the card through this and never through {@link #playerHands}, so one cast path
@@ -10229,6 +10236,7 @@ public class GameData {
         copy.foreignHandPlayPlayerId = this.foreignHandPlayPlayerId;
         copy.foreignHandOwnerId = this.foreignHandOwnerId;
         copy.announcedAlternativeCostId = this.announcedAlternativeCostId;
+        copy.announcedCastPermissionId = this.announcedCastPermissionId;
         copy.pendingCombatDamageFirstStrikePhase = this.pendingCombatDamageFirstStrikePhase;
         copy.pendingCombatDamageFirstestStrikePhase = this.pendingCombatDamageFirstestStrikePhase;
         copy.startingPlayerId = this.startingPlayerId;

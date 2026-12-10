@@ -175,6 +175,7 @@ public class CardViewFactory {
                 .handActivatedAbilities(List.of())
                 .exileActivatedAbilities(List.of())
                 .alternativeCosts(List.of())
+                .castPermissions(List.of())
                 .additionalCreatureTypeChoices(List.of())
                 .build();
     }
@@ -376,7 +377,7 @@ public class CardViewFactory {
                 additionalSacrificeCreature,
                 collectEvidenceAlternativeCost != null,
                 collectEvidenceAlternativeCost != null ? collectEvidenceAlternativeCost.minimumManaValue() : 0,
-                prepareSpellView, false, null, List.of(), List.of());
+                prepareSpellView, false, null, List.of(), List.of(), List.of());
     }
 
     /**

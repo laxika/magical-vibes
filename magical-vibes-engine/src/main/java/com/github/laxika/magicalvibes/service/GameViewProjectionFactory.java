@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.FlashforwardCast;
 import com.github.laxika.magicalvibes.model.ForetellCast;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
+import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -45,6 +46,7 @@ import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternative
 import com.github.laxika.magicalvibes.networking.model.AlternativeCostView;
 import com.github.laxika.magicalvibes.service.effect.cost.CastCostAlternative;
 import com.github.laxika.magicalvibes.networking.model.CardView;
+import com.github.laxika.magicalvibes.networking.model.CastPermissionView;
 import com.github.laxika.magicalvibes.networking.model.DelayedTriggerPaymentView;
 import com.github.laxika.magicalvibes.networking.model.MessageType;
 import com.github.laxika.magicalvibes.networking.model.ModifierLineView;
@@ -521,6 +523,24 @@ public class GameViewProjectionFactory {
                 .toList();
     }
 
+    /**
+     * {@code view} of {@code card} in its viewer's graveyard with the ways the viewer may cast it, for them to name the
+     * one they use (CR 601.2b, 118.9a), when there is more than one to choose among.
+     */
+    private CardView withGraveyardCastPermissions(GameData data, UUID viewerId, Card card, CardView view) {
+        List<GraveyardCastPermission> permissions =
+                castingPermissionService.graveyardCastPermissions(data, viewerId, card);
+        if (permissions.size() < 2) {
+            return view;
+        }
+        return view.toBuilder()
+                .castPermissions(permissions.stream()
+                        .map(permission -> new CastPermissionView(permission.id(), permission.label(),
+                                permission.manaCost()))
+                        .toList())
+                .build();
+    }
+
     List<List<CardView>> getGraveyardViews(GameData data) {
         return getGraveyardViews(data, null);
     }
@@ -550,10 +570,12 @@ public class GameViewProjectionFactory {
                                 ? targetedPermission.additionalGraveyardExileCount() > 0 ? "other cards" : null
                                 : filteredPermission.map(permission -> permission.permission().additionalGraveyardExileLabel())
                                         .orElse(null);
-                        return withPerpetualCharacteristics(data, c, cardViewFactory.createForGraveyard(c, cardGranted,
-                                gameQueryService.computeGrantedGraveyardAbilitiesForOwnedCard(data, pid, c),
+                        CardView view = withPerpetualCharacteristics(data, c, cardViewFactory.createForGraveyard(c,
+                                cardGranted, gameQueryService.computeGrantedGraveyardAbilitiesForOwnedCard(data, pid, c),
                                 graveyardAbilitiesLost,
                                 graveyardCastExileCount, graveyardCastExileLabel));
+                        return viewerId != null && viewerId.equals(pid)
+                                ? withGraveyardCastPermissions(data, pid, c, view) : view;
                     }).toList()
                     : new ArrayList<>());
         }

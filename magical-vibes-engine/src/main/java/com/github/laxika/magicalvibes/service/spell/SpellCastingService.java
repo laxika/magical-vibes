@@ -42,6 +42,7 @@ import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
+import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.HarmonizeCast;
 import com.github.laxika.magicalvibes.model.JumpStartCast;
@@ -10265,7 +10266,8 @@ public class SpellCastingService {
                     sacrificePermanentId, immutableCopy(additionalCostSacrificePermanentIds),
                     immutableCopy(damageAssignments), immutableCopy(beholdPermanentIds),
                     immutableCopy(beholdHandCardIndices), immutableCopy(discardHandCardIndices),
-                    immutableCopy(convokeCreatureIds), sharedColorDiscardHandCardIndex);
+                    immutableCopy(convokeCreatureIds), sharedColorDiscardHandCardIndex,
+                    gameData.announcedCastPermissionId);
             mutationCoordinator.invalidateAllPlayerViews(gameData);
         } finally {
             if (previousCopyRiderHoldBack != null) {
@@ -10276,7 +10278,8 @@ public class SpellCastingService {
 
     /**
      * Casts again the graveyard spell {@link #askCastCostSacrificesFirst} stopped, once every death replacement it
-     * asked about is chosen; its sacrifices consume the answers. The card is found again in its owner's graveyard.
+     * asked about is chosen; its sacrifices consume the answers. The card is found again in its owner's graveyard, and
+     * the cast announces again the graveyard cast permission it named.
      */
     public void completeGraveyardCastAfterCostSacrificeAnswers(GameData gameData, GameData.GraveyardCastReplay replay) {
         List<Card> graveyard = gameData.playerGraveyards.get(replay.graveyardOwnerId());
@@ -10290,13 +10293,39 @@ public class SpellCastingService {
         if (index < 0) {
             throw new IllegalStateException("The stopped spell is no longer in the graveyard it was cast from");
         }
-        playFlashbackSpellFromLocation(gameData, replay.player(), graveyard, index, replay.xValue(),
-                replay.targetId(), replay.targetIds(), replay.exileGraveyardCardIndices(),
-                replay.chosenGraveyardType(), replay.tapPermanentIds(), replay.retraceDiscardHandCardIndex(),
-                replay.sacrificePermanentId(), replay.additionalCostSacrificePermanentIds(),
-                replay.damageAssignments(), replay.beholdPermanentIds(), replay.beholdHandCardIndices(),
-                replay.discardHandCardIndices(), replay.convokeCreatureIds(),
-                replay.sharedColorDiscardHandCardIndex());
+        String previousAnnouncement = gameData.announcedCastPermissionId;
+        gameData.announcedCastPermissionId = replay.castPermissionId();
+        try {
+            playFlashbackSpellFromLocation(gameData, replay.player(), graveyard, index, replay.xValue(),
+                    replay.targetId(), replay.targetIds(), replay.exileGraveyardCardIndices(),
+                    replay.chosenGraveyardType(), replay.tapPermanentIds(), replay.retraceDiscardHandCardIndex(),
+                    replay.sacrificePermanentId(), replay.additionalCostSacrificePermanentIds(),
+                    replay.damageAssignments(), replay.beholdPermanentIds(), replay.beholdHandCardIndices(),
+                    replay.discardHandCardIndices(), replay.convokeCreatureIds(),
+                    replay.sharedColorDiscardHandCardIndex());
+        } finally {
+            gameData.announcedCastPermissionId = previousAnnouncement;
+        }
+    }
+
+    /**
+     * The kind of graveyard cast permission the cast in progress announced ({@code GameData.announcedCastPermissionId}),
+     * or {@code null} when it names none and falls back through them. A named permission must be one that lets
+     * {@code playerId} cast {@code card} from the graveyard now (CR 601.2b, 118.9a).
+     */
+    private GraveyardCastPermission.Kind announcedGraveyardCastPermission(GameData gameData, UUID playerId,
+                                                                          Card card) {
+        String announcedId = gameData.announcedCastPermissionId;
+        if (announcedId == null) {
+            return null;
+        }
+        GraveyardCastPermission.Kind kind = GraveyardCastPermission.Kind.fromId(announcedId)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown graveyard cast permission: " + announcedId));
+        if (castingPermissionService.graveyardCastPermissions(gameData, playerId, card).stream()
+                .noneMatch(permission -> permission.kind() == kind)) {
+            throw new IllegalStateException("That permission doesn't let this card be cast from the graveyard");
+        }
+        return kind;
     }
 
     private void playFlashbackSpellFromLocationOnce(GameData gameData, Player player, List<Card> graveyard,
@@ -10365,7 +10394,10 @@ public class SpellCastingService {
                 : graveyardModalBackFace
                 ? physicalGraveyardCard.createRuntimeCopyWithFace(physicalGraveyardCard.getBackFaceCard())
                 : physicalGraveyardCard;
-        if (card.effectiveFlashbackCast().isEmpty()
+        GraveyardCastPermission.Kind announcedPermission = announcedGraveyardCastPermission(gameData, playerId, card);
+        Predicate<GraveyardCastPermission.Kind> allows = kind -> announcedPermission == null
+                || announcedPermission == kind;
+        if (announcedPermission == null && card.effectiveFlashbackCast().isEmpty()
                 && card.getCastingOption(AdventureCast.class).isPresent()
                 && (castingPermissionService.hasGrantedGraveyardAdventureCastPermission(gameData, card, playerId)
                 || card.getBackFaceCard() != null
@@ -10399,8 +10431,10 @@ public class SpellCastingService {
         }
         // Aftermath splits: FlashbackCast lives on the back face; effects/type come from that half,
         // but the physical parent card stays on the stack so exile disposition moves the whole card.
-        var flashbackOpt = graveyardAbilitiesSuppressed
-                || castingPermissionService.hasGraveyardPlayPermissionOtherThanOtherGraveyardGrant(
+        // A cast that names its permission (CR 601.2b) uses that one; otherwise the engine falls back through them.
+        var flashbackOpt = graveyardAbilitiesSuppressed || !allows.test(GraveyardCastPermission.Kind.FLASHBACK)
+                || announcedPermission == null
+                && castingPermissionService.hasGraveyardPlayPermissionOtherThanOtherGraveyardGrant(
                 gameData, card, playerId)
                 ? Optional.<FlashbackCast>empty()
                 : card.effectiveFlashbackCast();
@@ -10408,55 +10442,58 @@ public class SpellCastingService {
                 && !castingPermissionService.canUseFlashback(gameData, playerId, flashbackOpt.get())) {
             flashbackOpt = Optional.empty();
         }
-        // A graveyard-cast permission that uses the normal mana cost (Bösium Strip) stands in for
-        // flashback when the flashback mana cost can't be paid.
-        if (flashbackOpt.isPresent()
-                && castingPermissionService.canCastTopInstantOrSorceryFromGraveyard(gameData, playerId, card)) {
-            Optional<ManaCastingCost> flashbackManaCost = flashbackOpt.get().getCost(ManaCastingCost.class);
-            if (flashbackManaCost.isPresent() && !new ManaCost(flashbackManaCost.get().manaCost())
-                    .canPayFlashbackFromGraveyard(gameData.playerManaPools.get(playerId), 0)) {
+        // Without a named permission, a cheaper or chosen one stands in for an unpayable printed flashback.
+        if (announcedPermission == null) {
+            // A graveyard-cast permission that uses the normal mana cost (Bösium Strip) stands in for
+            // flashback when the flashback mana cost can't be paid.
+            if (flashbackOpt.isPresent()
+                    && castingPermissionService.canCastTopInstantOrSorceryFromGraveyard(gameData, playerId, card)) {
+                Optional<ManaCastingCost> flashbackManaCost = flashbackOpt.get().getCost(ManaCastingCost.class);
+                if (flashbackManaCost.isPresent() && !new ManaCost(flashbackManaCost.get().manaCost())
+                        .canPayFlashbackFromGraveyard(gameData.playerManaPools.get(playerId), 0)) {
+                    flashbackOpt = Optional.empty();
+                }
+            }
+            // A filtered graveyard-cast permission (Kess, Dissident Mage) casts the card for its normal mana cost,
+            // so it stands in for flashback when the flashback mana cost can't be paid.
+            if (flashbackOpt.isPresent()
+                    && castingPermissionService.findFilteredGraveyardPermission(gameData, playerId, card).isPresent()) {
+                Optional<ManaCastingCost> flashbackManaCost = flashbackOpt.get().getCost(ManaCastingCost.class);
+                if (flashbackManaCost.isPresent() && !new ManaCost(flashbackManaCost.get().manaCost())
+                        .canPayFlashbackFromGraveyard(gameData.playerManaPools.get(playerId), 0)) {
+                    flashbackOpt = Optional.empty();
+                }
+            }
+            // A flashback grant (Iroh, Grand Lotus) gives its own cost in addition to the printed one; it
+            // stands in for the printed flashback cost when only the granted cost can be paid.
+            if (flashbackOpt.isPresent()
+                    && castingPermissionService.findGrantedFlashback(gameData, playerId, card).isPresent()) {
+                Optional<ManaCastingCost> printedFlashbackManaCost = flashbackOpt.get().getCost(ManaCastingCost.class);
+                if (printedFlashbackManaCost.isPresent() && !new ManaCost(printedFlashbackManaCost.get().manaCost())
+                        .canPayFlashbackFromGraveyard(gameData.playerManaPools.get(playerId), 0)) {
+                    flashbackOpt = Optional.empty();
+                }
+            }
+            // A flashback granted until end of turn (Lost in Memories) uses the card's mana cost, so it
+            // stands in for the printed flashback cost when that cost (mana or life) can't be paid.
+            if (flashbackOpt.isPresent() && gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.FLASHBACK)
+                    && castingCostService.grantedFlashbackStandsInForPrinted(
+                    gameData, playerId, card, flashbackOpt.get())) {
                 flashbackOpt = Optional.empty();
             }
-        }
-        // A filtered graveyard-cast permission (Kess, Dissident Mage) casts the card for its normal mana cost,
-        // so it stands in for flashback when the flashback mana cost can't be paid.
-        if (flashbackOpt.isPresent()
-                && castingPermissionService.findFilteredGraveyardPermission(gameData, playerId, card).isPresent()) {
-            Optional<ManaCastingCost> flashbackManaCost = flashbackOpt.get().getCost(ManaCastingCost.class);
-            if (flashbackManaCost.isPresent() && !new ManaCost(flashbackManaCost.get().manaCost())
-                    .canPayFlashbackFromGraveyard(gameData.playerManaPools.get(playerId), 0)) {
+            // Declining to pay the printed flashback's discard cost chooses the granted flashback instead,
+            // whose cost is just the card's mana cost (Snapcaster Mage on Conflagrate).
+            if (flashbackOpt.isPresent() && gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.FLASHBACK)
+                    && effectiveXValue > 0 && discardHandCardIndices.isEmpty()
+                    && flashbackOpt.get().getCost(DiscardXCardsCastingCost.class).isPresent()) {
                 flashbackOpt = Optional.empty();
             }
-        }
-        // A flashback grant (Iroh, Grand Lotus) gives its own cost in addition to the printed one; it
-        // stands in for the printed flashback cost when only the granted cost can be paid.
-        if (flashbackOpt.isPresent()
-                && castingPermissionService.findGrantedFlashback(gameData, playerId, card).isPresent()) {
-            Optional<ManaCastingCost> printedFlashbackManaCost = flashbackOpt.get().getCost(ManaCastingCost.class);
-            if (printedFlashbackManaCost.isPresent() && !new ManaCost(printedFlashbackManaCost.get().manaCost())
-                    .canPayFlashbackFromGraveyard(gameData.playerManaPools.get(playerId), 0)) {
+            // Choosing retrace (granted by an emblem, e.g. Wrenn and Six) over a printed flashback cost is
+            // the caster's choice of one alternative cost from the graveyard (CR 601.2b).
+            if (flashbackOpt.isPresent() && retraceDiscardHandCardIndex != null
+                    && hasSpellCastingAbilityGrantForCard(gameData, playerId, card, Keyword.RETRACE, Zone.GRAVEYARD)) {
                 flashbackOpt = Optional.empty();
             }
-        }
-        // A flashback granted until end of turn (Lost in Memories) uses the card's mana cost, so it
-        // stands in for the printed flashback cost when that cost (mana or life) can't be paid.
-        if (flashbackOpt.isPresent() && gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.FLASHBACK)
-                && castingCostService.grantedFlashbackStandsInForPrinted(
-                gameData, playerId, card, flashbackOpt.get())) {
-            flashbackOpt = Optional.empty();
-        }
-        // Declining to pay the printed flashback's discard cost chooses the granted flashback instead,
-        // whose cost is just the card's mana cost (Snapcaster Mage on Conflagrate).
-        if (flashbackOpt.isPresent() && gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.FLASHBACK)
-                && effectiveXValue > 0 && discardHandCardIndices.isEmpty()
-                && flashbackOpt.get().getCost(DiscardXCardsCastingCost.class).isPresent()) {
-            flashbackOpt = Optional.empty();
-        }
-        // Choosing retrace (granted by an emblem, e.g. Wrenn and Six) over a printed flashback cost is
-        // the caster's choice of one alternative cost from the graveyard (CR 601.2b).
-        if (flashbackOpt.isPresent() && retraceDiscardHandCardIndex != null
-                && hasSpellCastingAbilityGrantForCard(gameData, playerId, card, Keyword.RETRACE, Zone.GRAVEYARD)) {
-            flashbackOpt = Optional.empty();
         }
         Card castHalf = flashbackOpt.isPresent() ? card.graveyardCastHalf() : card;
         var disturbOpt = graveyardAbilitiesSuppressed
@@ -10464,7 +10501,7 @@ public class SpellCastingService {
                 : card.getCastingOption(DisturbCast.class);
         // Disturb is an alternative cost the caster chooses. With a graveyard-play permission (Yawgmoth's Will)
         // the front face can instead be cast for its normal cost, which applies when the disturb cost can't be paid.
-        if (disturbOpt.isPresent() && flashbackOpt.isEmpty()
+        if (announcedPermission == null && disturbOpt.isPresent() && flashbackOpt.isEmpty()
                 && castingPermissionService.hasGraveyardPlayPermission(gameData, card, playerId)
                 && disturbOpt.get().getCost(ManaCastingCost.class)
                 .map(c -> !new ManaCost(c.manaCost()).canPay(gameData.playerManaPools.get(playerId), 0))
@@ -10480,28 +10517,36 @@ public class SpellCastingService {
         var harmonizeOpt = graveyardAbilitiesSuppressed
                 ? Optional.<HarmonizeCast>empty()
                 : card.getCastingOption(HarmonizeCast.class);
-        boolean isDisturb = disturbOpt.isPresent() && flashbackOpt.isEmpty();
+        boolean isDisturb = allows.test(GraveyardCastPermission.Kind.DISTURB) && disturbOpt.isPresent() && flashbackOpt.isEmpty();
         Optional<FlashbackCast> grantedFlashbackOption = flashbackOpt.isEmpty() && !isDisturb
+                ? announcedPermission == GraveyardCastPermission.Kind.STATIC_FLASHBACK || announcedPermission == GraveyardCastPermission.Kind.EMBLEM
+                ? castingPermissionService.findGrantedFlashback(gameData, playerId, card,
+                        announcedPermission == GraveyardCastPermission.Kind.EMBLEM)
+                : announcedPermission == null
                 ? castingPermissionService.findGrantedFlashback(gameData, playerId, card)
+                : Optional.<FlashbackCast>empty()
                 : Optional.empty();
-        boolean grantedHarmonize = !graveyardAbilitiesSuppressed
+        boolean grantedHarmonize = !graveyardAbilitiesSuppressed && allows.test(GraveyardCastPermission.Kind.HARMONIZE)
                 && harmonizeOpt.isEmpty() && flashbackOpt.isEmpty() && !isDisturb
                 && gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.HARMONIZE);
-        boolean isHarmonize = (harmonizeOpt.isPresent() && flashbackOpt.isEmpty() && !isDisturb) || grantedHarmonize;
-        boolean isJumpStart = !graveyardAbilitiesSuppressed
+        boolean isHarmonize = allows.test(GraveyardCastPermission.Kind.HARMONIZE)
+                && (harmonizeOpt.isPresent() && flashbackOpt.isEmpty() && !isDisturb || grantedHarmonize);
+        boolean isJumpStart = !graveyardAbilitiesSuppressed && allows.test(GraveyardCastPermission.Kind.JUMP_START)
                 && (card.getCastingOption(JumpStartCast.class).isPresent()
                 || hasSpellCastingAbilityGrantForCard(gameData, playerId, card, Keyword.JUMP_START, Zone.GRAVEYARD)
                 || gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.JUMP_START))
                 && flashbackOpt.isEmpty() && !isDisturb && !isHarmonize
-                && !castingPermissionService.hasGraveyardPlayPermission(gameData, card, playerId)
-                && !castingPermissionService.hasGrantedGraveyardCardCastPermission(gameData, card, playerId);
-        boolean isRetrace = !graveyardAbilitiesSuppressed
+                && (announcedPermission != null
+                || !castingPermissionService.hasGraveyardPlayPermission(gameData, card, playerId)
+                && !castingPermissionService.hasGrantedGraveyardCardCastPermission(gameData, card, playerId));
+        boolean isRetrace = !graveyardAbilitiesSuppressed && allows.test(GraveyardCastPermission.Kind.RETRACE)
                 && (card.getCastingOption(Retrace.class).isPresent()
                 || hasSpellCastingAbilityGrantForCard(gameData, playerId, card, Keyword.RETRACE, Zone.GRAVEYARD)
                 || castingPermissionService.hasGrantedRetrace(gameData, playerId, card))
                 && flashbackOpt.isEmpty() && !isDisturb && !isHarmonize && !isJumpStart;
         boolean grantedFlashback = (!graveyardAbilitiesSuppressed
                 || gameData.hasFlashbackGrantDespiteLostAbilities(card.getId()))
+                && allows.test(GraveyardCastPermission.Kind.GRANTED_FLASHBACK)
                 && flashbackOpt.isEmpty()
                 && !isDisturb
                 && !isHarmonize
@@ -10510,9 +10555,10 @@ public class SpellCastingService {
                 && flashbackOpt.isEmpty() && !isDisturb && !grantedFlashback
                 && !isHarmonize
                 && grantedFlashbackOption.isPresent();
-        boolean emblemOnlyFlashback = emblemFlashback
-                && castingPermissionService.isFlashbackGrantedOnlyByEmblem(gameData, playerId, card);
-        boolean grantedGraveyardCardCast = flashbackOpt.isEmpty()
+        boolean emblemOnlyFlashback = emblemFlashback && (announcedPermission == null
+                ? castingPermissionService.isFlashbackGrantedOnlyByEmblem(gameData, playerId, card)
+                : announcedPermission == GraveyardCastPermission.Kind.EMBLEM);
+        boolean grantedGraveyardCardCast = allows.test(GraveyardCastPermission.Kind.CARD_PERMISSION) && flashbackOpt.isEmpty()
                 && !isDisturb
                 && !isHarmonize
                 && !grantedFlashback
@@ -10524,7 +10570,7 @@ public class SpellCastingService {
         List<GameData.GraveyardCardCastPermission> grantedGraveyardCardCastGrants = grantedGraveyardCardCast
                 ? gameData.graveyardCardCastGrants(card.getId())
                 : List.of();
-        boolean isGrantedGraveyardPlay = flashbackOpt.isEmpty()
+        boolean isGrantedGraveyardPlay = allows.test(GraveyardCastPermission.Kind.PLAY_PERMISSION) && flashbackOpt.isEmpty()
                 && !isDisturb
                 && !isHarmonize
                 && !grantedFlashback
@@ -10547,16 +10593,16 @@ public class SpellCastingService {
                 .map(GraveyardCast::alternateManaCost)
                 .map(manaCost -> !new ManaCost(manaCost).canPay(gameData.playerManaPools.get(playerId), 0))
                 .orElse(false);
-        boolean usesNormalGraveyardPermission = (exileGraveyardCardIndices == null
-                || grantedEscapeStandsInForPrintedEscape)
+        boolean usesNormalGraveyardPermission = announcedPermission == null
+                && (exileGraveyardCardIndices == null || grantedEscapeStandsInForPrintedEscape)
                 && availableFilteredPermission.isPresent();
-        boolean isGraveyardCast = !usesNormalGraveyardPermission
+        boolean isGraveyardCast = !usesNormalGraveyardPermission && allows.test(GraveyardCastPermission.Kind.GRAVEYARD_CAST)
                 && graveyardCastOpt.isPresent() && flashbackOpt.isEmpty()
                 && !isDisturb
                 && !isHarmonize
                 && !grantedFlashback && !emblemFlashback && !grantedGraveyardCardCast
                 && !isGrantedGraveyardPlay
-                && !(chosenGraveyardType != null && castingPermissionService
+                && !(announcedPermission == null && chosenGraveyardType != null && castingPermissionService
                         .findGraveyardCastSourcePermanentId(gameData, playerId, card).isPresent())
                 && castingPermissionService.isGraveyardCastAvailable(gameData, playerId, card, graveyardCastOpt.get())
                 && !castsWithoutChoosingGraveyardExileCost(gameData, playerId, card, graveyardCastOpt.get(),
@@ -10572,7 +10618,8 @@ public class SpellCastingService {
         // Check if this card is castable via a Muldrotha-style static graveyard permanent cast effect
         boolean isGrantedGraveyardCast = false;
         Optional<UUID> graveyardCastSourceId = Optional.empty();
-        if (flashbackOpt.isEmpty() && !isDisturb && !isHarmonize && !grantedFlashback && !emblemFlashback && !grantedGraveyardCardCast
+        if (allows.test(GraveyardCastPermission.Kind.PERMANENT_CAST)
+                && flashbackOpt.isEmpty() && !isDisturb && !isHarmonize && !grantedFlashback && !emblemFlashback && !grantedGraveyardCardCast
                 && !isGrantedGraveyardPlay && !isGraveyardCast) {
             graveyardCastSourceId = castingPermissionService.findGraveyardCastSourcePermanentId(gameData, playerId, card);
             isGrantedGraveyardCast = graveyardCastSourceId.isPresent();
@@ -10580,7 +10627,7 @@ public class SpellCastingService {
 
         // Abandoned Sarcophagus: cast spells with cycling from graveyard (any number, normal cost)
         Optional<CastingPermissionService.FilteredGraveyardPermission> filteredGraveyardPermission =
-                flashbackOpt.isEmpty() && !isDisturb && !isHarmonize
+                allows.test(GraveyardCastPermission.Kind.FILTERED_PERMISSION) && flashbackOpt.isEmpty() && !isDisturb && !isHarmonize
                         && !grantedFlashback && !emblemFlashback && !grantedGraveyardCardCast
                         && !isGrantedGraveyardPlay && !isGraveyardCast && !isGrantedGraveyardCast
                         ? availableFilteredPermission
@@ -10593,7 +10640,8 @@ public class SpellCastingService {
         boolean isGrantedCyclingGraveyardCast = filteredGraveyardPermission.isPresent();
 
         // Bösium Strip: cast the top instant/sorcery of your graveyard until end of turn
-        boolean isMayCastTopInstantOrSorcery = flashbackOpt.isEmpty() && !isDisturb && !isHarmonize
+        boolean isMayCastTopInstantOrSorcery = allows.test(GraveyardCastPermission.Kind.TOP_OF_GRAVEYARD)
+                && flashbackOpt.isEmpty() && !isDisturb && !isHarmonize
                 && !grantedFlashback && !emblemFlashback && !grantedGraveyardCardCast
                 && !isGrantedGraveyardPlay && !isGraveyardCast && !isGrantedGraveyardCast
                 && !isGrantedCyclingGraveyardCast && !isJumpStart && !isRetrace

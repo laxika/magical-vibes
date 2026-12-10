@@ -36,40 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 84. A graveyard cast request can't name which cast permission to use
-
-**Status:** open · **Found:** 2026-11-27 and 2026-11-28, rules-fixes runs PP-1 and MC-2d (refactors-to-do.md entry 18, lines
-O47 and N80); moved here 2026-11-28 by the owner
-
-**Failing tests:**
-- None yet. Add: with Jaya Ballard's emblem, a graveyard card whose printed flashback cost can be paid can be cast through the
-  emblem for its mana cost instead.
-
-**What the rules require.** CR 601.2b and 118.9a: the caster announces which alternative cost they apply, and only one can be
-applied. The engine picks for them here:
-- N80: with Jaya Ballard's emblem, a card whose printed flashback cost can be paid is always cast with flashback, because the
-  graveyard request has no way to ask for the emblem's cast. The emblem casting for the mana cost, not with flashback, is
-  already right and pinned (P3).
-
-A hand cast already names its alternative cost (`PlayCardRequest.alternativeCostId`, announced by
-`GameService.castForAlternativeCost`, listed by `GameQueryService.handAlternativeCosts`); O47 was fixed that way.
-
-**Why it's large.** A request field naming the chosen cost or permission has to be threaded through the about 14
-`playFlashbackSpell` overloads of `GameService` and `SpellCastingService`, `GameData.GraveyardCastReplay`,
-`PlayCardRequestDispatchService`, the websocket message, the frontend's cast flow and the AI.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 84: a graveyard cast request that names the cast permission the caster chose. Read
-AGENTS.md and agent-docs/ARCHITECTURE.md first, then how a hand cast names its alternative cost
-(GameService.castForAlternativeCost, GameQueryService.handAlternativeCosts), the playFlashbackSpell
-overloads in GameService and SpellCastingService, GameData.GraveyardCastReplay and PlayCardRequestDispatchService. Verify CR
-601.2b and 118.9a with get_rule. Propose the request field, the view data the client needs to offer the choice, and the AI's
-pick, and show me before changing the protocol. Start with a failing test for Jaya Ballard's emblem. Run only the touched
-test classes by FQCN. Don't commit.
-```
-
 ## 85. An exile play permission can't cast an Adventure
 
 **Status:** open · **Found:** 2026-11-27, rules-fixes runs CP-1 and FC-4 (refactors-to-do.md entry 18, line N77, with N11 and

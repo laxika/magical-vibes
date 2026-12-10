@@ -913,3 +913,48 @@ describe('TargetingChoiceService "any player may activate" abilities on another 
     expect(service.payingForAbility).toBe(false);
   });
 });
+
+describe('TargetingChoiceService graveyard cast permission choice', () => {
+  const thinkTwice = {
+    id: 'think-twice', name: 'Think Twice', type: 'INSTANT', manaCost: '{1}{U}', keywords: [], activatedAbilities: [],
+    castPermissions: [
+      { id: 'flashback', label: 'Flashback', manaCost: '{2}{U}' },
+      { id: 'emblem', label: 'Emblem', manaCost: '{1}{U}' },
+    ],
+  } as unknown as Card;
+
+  function graveyardService() {
+    const sent: any[] = [];
+    const ws = { currentUser: { userId: ME }, send: (message: any) => sent.push(message) } as unknown as WebsocketService;
+    const service = new TargetingChoiceService(ws);
+    service.init(signal(gameWithPriority()), () => [], () => [], () => 5);
+    return { service, sent };
+  }
+
+  it('offers every way the graveyard card can be cast', () => {
+    const { service } = graveyardService();
+    service.startCastPermissionChoice(thinkTwice, () => service.playFromGraveyard(0));
+    expect(service.castPermissionOptions.map(option => option.id)).toEqual(['flashback', 'emblem']);
+    expect(service.castPermissionCardName).toBe('Think Twice');
+  });
+
+  it('names the chosen permission with the graveyard cast, and only with that cast', () => {
+    const { service, sent } = graveyardService();
+    service.startCastPermissionChoice(thinkTwice, () => service.playFromGraveyard(0));
+    service.chooseCastPermission(service.castPermissionOptions[1]);
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, flashback: true,
+      castPermissionId: 'emblem' });
+    expect(service.castPermissionOptions).toEqual([]);
+
+    service.playFromGraveyard(0);
+    expect(sent[sent.length - 1].castPermissionId).toBeUndefined();
+  });
+
+  it('sends nothing when the choice is cancelled', () => {
+    const { service, sent } = graveyardService();
+    service.startCastPermissionChoice(thinkTwice, () => service.playFromGraveyard(0));
+    service.cancelCastPermissionChoice();
+    expect(sent).toEqual([]);
+    expect(service.castPermissionOptions).toEqual([]);
+  });
+});

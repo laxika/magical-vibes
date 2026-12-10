@@ -702,15 +702,22 @@ export class GameComponent implements OnInit, OnDestroy {
   }
 
   playFlashback(index: number): void {
-    if (this.isFlashbackPlayable(index)) {
-      const card = this.myGraveyard[index];
-      if (card?.needsTarget || card?.additionalBeholdFlashbackOnly || card?.graveyardCastRequiresDiscard
-          || (card?.graveyardCastExileCount ?? 0) > 0 || card?.graveyardCastRequiresPermanentExile
-          || card?.hasHarmonize) {
-        this.choice.targeting.startFlashbackTargeting(index, card);
-      } else {
-        this.websocketService.send({ type: MessageType.PLAY_CARD, cardIndex: index, targetId: null, flashback: true });
-      }
+    if (!this.isFlashbackPlayable(index)) return;
+    const card = this.myGraveyard[index];
+    if ((card?.castPermissions?.length ?? 0) > 1) {
+      this.choice.targeting.startCastPermissionChoice(card, () => this.castFromGraveyard(index, card));
+      return;
+    }
+    this.castFromGraveyard(index, card);
+  }
+
+  private castFromGraveyard(index: number, card: Card | undefined): void {
+    if (card?.needsTarget || card?.additionalBeholdFlashbackOnly || card?.graveyardCastRequiresDiscard
+        || (card?.graveyardCastExileCount ?? 0) > 0 || card?.graveyardCastRequiresPermanentExile
+        || card?.hasHarmonize) {
+      this.choice.targeting.startFlashbackTargeting(index, card!);
+    } else {
+      this.choice.targeting.playFromGraveyard(index);
     }
   }
 

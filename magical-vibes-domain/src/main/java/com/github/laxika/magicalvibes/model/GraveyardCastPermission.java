@@ -1,0 +1,86 @@
+package com.github.laxika.magicalvibes.model;
+
+import java.util.Arrays;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * One way a card can be cast from a graveyard, under the identity a cast request names it by: the player announces which
+ * permission or alternative cost they use as the spell is cast (CR 601.2b), and only one alternative cost can be applied
+ * (CR 118.9a). The id is the {@link Kind}'s, so it stays the same while the card stays in the graveyard.
+ *
+ * @param kind     what lets the card be cast
+ * @param manaCost the mana cost this way pays before cost changes, or {@code null} when it pays none or decides it as
+ *                 the cast is made
+ */
+public record GraveyardCastPermission(Kind kind, String manaCost) {
+
+    /** What lets a card be cast from a graveyard, in the order a cast that names none falls back through them. */
+    public enum Kind {
+        /** The card's own flashback (CR 702.34a), an aftermath half's included. */
+        FLASHBACK("flashback", "Flashback"),
+        /** The card's disturb, casting its back face (CR 702.146a). */
+        DISTURB("disturb", "Disturb"),
+        /** Harmonize, printed or granted (CR 702.180a). */
+        HARMONIZE("harmonize", "Harmonize"),
+        /** Jump-start, printed or granted (CR 702.133a). */
+        JUMP_START("jump-start", "Jump-start"),
+        /** Retrace, printed or granted (CR 702.81a). */
+        RETRACE("retrace", "Retrace"),
+        /** Flashback granted to this card by an effect (Snapcaster Mage, Lost in Memories). */
+        GRANTED_FLASHBACK("granted-flashback", "Granted flashback"),
+        /** Flashback a permanent or plane grants the cards in a graveyard, with its own cost. */
+        STATIC_FLASHBACK("static-flashback", "Flashback"),
+        /** An emblem's "you may cast ... from your graveyard", for the card's mana cost. */
+        EMBLEM("emblem", "Emblem"),
+        /** A permission an effect gave this one card. */
+        CARD_PERMISSION("card-permission", "Permission"),
+        /** "You may play cards from your graveyard" (Yawgmoth's Will). */
+        PLAY_PERMISSION("play-permission", "Play from graveyard"),
+        /** The card's own graveyard cast: escape, mayhem, "you may cast this card from your graveyard". */
+        GRAVEYARD_CAST("graveyard-cast", "Graveyard cast"),
+        /** A permanent's "cast a permanent spell of each type from your graveyard" (Muldrotha). */
+        PERMANENT_CAST("permanent-cast", "Permanent cast"),
+        /** A permanent's filtered "once each turn, you may cast ... from your graveyard" (Lurrus, Kess). */
+        FILTERED_PERMISSION("filtered-permission", "Permission"),
+        /** "You may cast the top instant or sorcery card of your graveyard" (Bösium Strip). */
+        TOP_OF_GRAVEYARD("top-of-graveyard", "Top of graveyard");
+
+        private final String id;
+        private final String label;
+
+        Kind(String id, String label) {
+            this.id = id;
+            this.label = label;
+        }
+
+        /** The identity a cast request names this kind by. */
+        public String id() {
+            return id;
+        }
+
+        /** A short name for this way of casting, for the player choosing among them. */
+        public String label() {
+            return label;
+        }
+
+        /** The kind named {@code id}, or empty when no kind has it. */
+        public static Optional<Kind> fromId(String id) {
+            return Arrays.stream(values()).filter(kind -> kind.id.equals(id)).findFirst();
+        }
+    }
+
+    public GraveyardCastPermission {
+        Objects.requireNonNull(kind, "kind");
+    }
+
+    /** The identity a cast request names this permission by. */
+    public String id() {
+        return kind.id();
+    }
+
+    /** A short name for this permission, for the player choosing among them. */
+    public String label() {
+        return kind.label();
+    }
+}

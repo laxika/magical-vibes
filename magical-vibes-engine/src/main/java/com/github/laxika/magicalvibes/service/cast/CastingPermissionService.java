@@ -28,6 +28,12 @@ import com.github.laxika.magicalvibes.model.ExileAccessScope;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
+import com.github.laxika.magicalvibes.model.ManaCastingCost;
+import com.github.laxika.magicalvibes.model.CastingOption;
+import com.github.laxika.magicalvibes.model.JumpStartCast;
+import com.github.laxika.magicalvibes.model.HarmonizeCast;
+import com.github.laxika.magicalvibes.model.DisturbCast;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
@@ -2084,14 +2090,103 @@ public class CastingPermissionService {
     }
 
     public Optional<FlashbackCast> findGrantedFlashback(GameData gameData, UUID playerId, Card card) {
+        Optional<FlashbackCast> fromStatic = findGrantedFlashback(gameData, playerId, card, false);
+        return fromStatic.isPresent() ? fromStatic : findGrantedFlashback(gameData, playerId, card, true);
+    }
+
+    /**
+     * The flashback {@code card} in {@code playerId}'s graveyard has from an emblem of theirs when {@code fromEmblem},
+     * else from a permanent or plane: {@link #findGrantedFlashback(GameData, UUID, Card)} restricted to one source.
+     */
+    public Optional<FlashbackCast> findGrantedFlashback(GameData gameData, UUID playerId, Card card,
+                                                        boolean fromEmblem) {
         if (!isCastableSpellCard(card)) {
             return Optional.empty();
         }
         if (!playerId.equals(gameQueryService.findGraveyardOwnerById(gameData, card.getId()))) {
             return Optional.empty();
         }
-        Optional<FlashbackCast> fromStatic = findStaticGrantedFlashback(gameData, playerId, card);
-        return fromStatic.isPresent() ? fromStatic : findEmblemGrantedFlashback(gameData, playerId, card);
+        return fromEmblem ? findEmblemGrantedFlashback(gameData, playerId, card)
+                : findStaticGrantedFlashback(gameData, playerId, card);
+    }
+
+    /**
+     * Every way {@code playerId} may cast {@code card} from a graveyard right now, each under the id a cast request
+     * names it by (CR 601.2b, 118.9a), in the order a cast that names none falls back through them. It lists what lets
+     * the card be cast, not whether its cost can be paid or the timing allows it: the cast checks those.
+     */
+    public List<GraveyardCastPermission> graveyardCastPermissions(GameData gameData, UUID playerId, Card card) {
+        if (card == null || card.hasType(CardType.LAND)) {
+            return List.of();
+        }
+        boolean abilitiesLost = gameQueryService.graveyardCardsHaveLostAllAbilities(gameData);
+        String manaCost = gameData.baseManaCostOf(card);
+        List<GraveyardCastPermission> permissions = new ArrayList<>();
+        if (!abilitiesLost) {
+            card.effectiveFlashbackCast()
+                    .filter(flashback -> canUseFlashback(gameData, playerId, flashback))
+                    .ifPresent(flashback -> permissions.add(new GraveyardCastPermission(
+                            GraveyardCastPermission.Kind.FLASHBACK, manaCostOf(flashback))));
+            card.getCastingOption(DisturbCast.class).ifPresent(disturb -> permissions.add(
+                    new GraveyardCastPermission(GraveyardCastPermission.Kind.DISTURB, manaCostOf(disturb))));
+            Optional<HarmonizeCast> harmonize = card.getCastingOption(HarmonizeCast.class);
+            if (harmonize.isPresent()
+                    || gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.HARMONIZE)) {
+                permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.HARMONIZE,
+                        harmonize.map(this::manaCostOf).orElse(null)));
+            }
+            if (card.getCastingOption(JumpStartCast.class).isPresent()
+                    || gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.JUMP_START,
+                    Zone.GRAVEYARD)
+                    || gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.JUMP_START)) {
+                permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.JUMP_START, manaCost));
+            }
+            if (card.getCastingOption(Retrace.class).isPresent()
+                    || gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.RETRACE,
+                    Zone.GRAVEYARD)
+                    || hasGrantedRetrace(gameData, playerId, card)) {
+                permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.RETRACE, manaCost));
+            }
+        }
+        if ((!abilitiesLost || gameData.hasFlashbackGrantDespiteLostAbilities(card.getId()))
+                && gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.FLASHBACK)) {
+            permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.GRANTED_FLASHBACK, manaCost));
+        }
+        if (!abilitiesLost) {
+            findGrantedFlashback(gameData, playerId, card, false).ifPresent(flashback -> permissions.add(
+                    new GraveyardCastPermission(GraveyardCastPermission.Kind.STATIC_FLASHBACK, manaCostOf(flashback))));
+            if (findGrantedFlashback(gameData, playerId, card, true).isPresent()) {
+                permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.EMBLEM, manaCost));
+            }
+        }
+        if (hasGrantedGraveyardCardCastPermission(gameData, card, playerId)) {
+            permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.CARD_PERMISSION, manaCost));
+        }
+        if (hasGraveyardPlayPermission(gameData, card, playerId)) {
+            permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.PLAY_PERMISSION, manaCost));
+        }
+        if (!abilitiesLost) {
+            card.getCastingOption(GraveyardCast.class)
+                    .or(() -> findMayhemCastOption(gameData, playerId, card))
+                    .filter(graveyardCast -> isGraveyardCastAvailable(gameData, playerId, card, graveyardCast))
+                    .ifPresent(graveyardCast -> permissions.add(new GraveyardCastPermission(
+                            GraveyardCastPermission.Kind.GRAVEYARD_CAST,
+                            graveyardCast.alternateManaCost() != null ? graveyardCast.alternateManaCost() : manaCost)));
+        }
+        if (findGraveyardCastSourcePermanentId(gameData, playerId, card).isPresent()) {
+            permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.PERMANENT_CAST, manaCost));
+        }
+        if (findFilteredGraveyardPermission(gameData, playerId, card).isPresent()) {
+            permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.FILTERED_PERMISSION, manaCost));
+        }
+        if (canCastTopInstantOrSorceryFromGraveyard(gameData, playerId, card)) {
+            permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.TOP_OF_GRAVEYARD, manaCost));
+        }
+        return List.copyOf(permissions);
+    }
+
+    private String manaCostOf(CastingOption option) {
+        return option.getCost(ManaCastingCost.class).map(ManaCastingCost::manaCost).orElse(null);
     }
 
     /**
