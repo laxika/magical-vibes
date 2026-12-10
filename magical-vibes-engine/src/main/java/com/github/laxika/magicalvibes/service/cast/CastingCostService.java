@@ -2238,15 +2238,25 @@ public class CastingCostService {
      * availability (prowl's combat damage, a condition such as freerunning's, sneak's step) and each of its parts.
      */
     public boolean canPayHandAlternativeCost(GameData gameData, UUID playerId, Card card, HandAlternativeCost cost) {
-        return canPayAlternateHandCast(gameData, playerId, card, cost.cast(), cost.isPrinted());
+        return canPayHandAlternativeCost(gameData, playerId, card, cost, 0);
+    }
+
+    /**
+     * Whether {@code playerId} can pay {@code cost} with {@code additionalGenericCost} more generic mana (negative:
+     * less), such as the change a chosen target's {@link ModifyCostForTargetingEffect} modifiers make, which applies
+     * to an alternative cost too (CR 118.9d).
+     */
+    public boolean canPayHandAlternativeCost(GameData gameData, UUID playerId, Card card, HandAlternativeCost cost,
+                                             int additionalGenericCost) {
+        return canPayAlternateHandCast(gameData, playerId, card, cost.cast(), cost.isPrinted(), additionalGenericCost);
     }
 
     /**
      * {@code printed} says whether {@code altCast} is the card's printed alternative cost, the one whose face-down
-     * (morph) or plot cost modifiers apply.
+     * (morph) or plot cost modifiers apply. {@code additionalGenericCost} is added to the generic mana the cast pays.
      */
     private boolean canPayAlternateHandCast(GameData gameData, UUID playerId, Card card,
-                                             AlternateHandCast altCast, boolean printed) {
+                                             AlternateHandCast altCast, boolean printed, int additionalGenericCost) {
         if (altCast.sneak() && (gameData.currentStep != TurnStep.DECLARE_BLOCKERS
                 || !playerId.equals(gameData.activePlayerId))) {
             return false;
@@ -2323,7 +2333,7 @@ public class CastingCostService {
             // from the pool (Pyrokinesis on an opponent's turn under Defense Grid costs {3}).
             if (altCast.getCost(ManaCastingCost.class).isEmpty()
                     && !new ManaCost("{0}").canPay(gameData.playerManaPools.get(playerId),
-                            getCastCostModifier(gameData, playerId, card))) {
+                            getCastCostModifier(gameData, playerId, card) + additionalGenericCost)) {
                 return false;
             }
         }
@@ -2375,7 +2385,8 @@ public class CastingCostService {
                     : applyColoredManaCostReductions(gameData, playerId, card, printedAlternativeCost);
             if (altCast.reduceManaBySacrificedManaCost() && sacCost.isPresent() && battlefield != null
                     && sacCost.get().count() == 1) {
-                int reducedCostModifier = getAlternateHandCastCostModifier(gameData, playerId, card, altCast.blitz());
+                int reducedCostModifier = getAlternateHandCastCostModifier(gameData, playerId, card, altCast.blitz())
+                        + additionalGenericCost;
                 return battlefield.stream()
                         .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, sacCost.get().filter()))
                         .map(p -> manaCostOf(gameData, p))
@@ -2392,18 +2403,19 @@ public class CastingCostService {
                         .max()
                         .orElse(0);
             }
-            int additionalCost = printed && card.getMorphCost() != null
+            int additionalCost = additionalGenericCost + (printed && card.getMorphCost() != null
                     ? getCastCostModifierForFaceDownSpell(gameData, playerId, card)
                     : plot
                     ? getPlotCostModifier(gameData, playerId, card)
                     : -emergeReduction + getAlternateHandCastCostModifier(
-                            gameData, playerId, card, altCast.blitz());
+                            gameData, playerId, card, altCast.blitz()));
             if (!(manaCost.get().treasureManaOnly()
                     ? pool.canPayWithTreasureMana(cost, additionalCost)
                     : cost.canPay(pool, additionalCost))) return false;
         } else if (altCast.costs().isEmpty()) {
             // CR 118.9d: a free alternative cost still pays the cost increases that apply to the spell.
-            int freeCastIncrease = getAlternateHandCastCostModifier(gameData, playerId, card, altCast.blitz());
+            int freeCastIncrease = getAlternateHandCastCostModifier(gameData, playerId, card, altCast.blitz())
+                    + additionalGenericCost;
             if (!new ManaCost("{0}").canPay(gameData.playerManaPools.get(playerId), freeCastIncrease)) return false;
         }
 

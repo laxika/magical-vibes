@@ -4762,6 +4762,16 @@ public class SpellCastingService {
                 .ifPresent(effect -> validateGraveyardReturnTargets(
                         gameData, playerId, card, effect, kicked && findKickerEffect(card) != null, giftPromised));
 
+        // Compute targeting tax from effects like Kopala, Warden of Waves and Kaervek's Torch. It changes whichever
+        // cost is paid, an alternative cost included (CR 601.2f), so the alternative cost's checks below read it too.
+        // A divided-damage spell announces its targets through the damage assignment.
+        List<UUID> targetingCostTargetIds = targetIds.isEmpty() && targetId == null
+                && damageAssignments != null && !damageAssignments.isEmpty()
+                ? List.copyOf(damageAssignments.keySet()) : targetIds;
+        int targetingTax = castingCostService.getTargetingSpellCostModifier(
+                gameData, playerId, card, targetId, targetingCostTargetIds)
+                + castingCostService.getTargetingStackEntryTax(gameData, targetId, targetingCostTargetIds);
+
         // Validate alternate casting cost if used (e.g. Demon of Death's Gate)
         if (usingAlternateCost) {
             if (usingWebSlingingCost) {
@@ -4905,7 +4915,8 @@ public class SpellCastingService {
                 validateExileFromHandAlternateCost(gameData, playerId, card, exileHandCost.get(),
                         discardHandCardIndex, discardHandCardIndices, handCostIndex, effectiveXValue);
                 payFreeCastManaPortion(gameData, playerId, card, effectiveXValue,
-                        castingCostService.getCastCostModifier(gameData, playerId, card, effectiveXValue), "", false);
+                        castingCostService.getCastCostModifier(gameData, playerId, card, effectiveXValue)
+                                + targetingTax, "", false);
             }
 
             validateAlternateDiscardCosts(gameData, playerId, card, alternateDiscardCosts,
@@ -4931,7 +4942,8 @@ public class SpellCastingService {
             var manaCost = altCast.getCost(ManaCastingCost.class);
             if (manaCost.isEmpty() && altCast.costs().isEmpty()) {
                 payFreeCastManaPortion(gameData, playerId, card, effectiveXValue,
-                        castingCostService.getAlternateHandCastCostModifier(gameData, playerId, card, altCast.blitz()),
+                        castingCostService.getAlternateHandCastCostModifier(gameData, playerId, card, altCast.blitz())
+                                + targetingTax,
                         "", false);
             }
             if (manaCost.isPresent()) {
@@ -4962,8 +4974,9 @@ public class SpellCastingService {
                         ? castingCostService.getCastCostModifierForFaceDownSpell(gameData, playerId, card) : 0;
                 // A face-down morph cast is priced once, as a face-down spell (faceDownCostReduction); the alternate-cost
                 // modifier would apply the real card's reductions on top of it.
-                int alternateCostModifier = card.getMorphCost() != null ? 0
-                        : castingCostService.getAlternateHandCastCostModifier(gameData, playerId, card, altCast.blitz());
+                int alternateCostModifier = (card.getMorphCost() != null ? 0
+                        : castingCostService.getAlternateHandCastCostModifier(gameData, playerId, card, altCast.blitz()))
+                        + targetingTax;
                 ManaPool.FaceDownSpellsOrTurnFaceUpManaState restrictedMana = card.getMorphCost() != null
                         ? pool.promoteFaceDownSpellsOrTurnFaceUpMana() : null;
                 boolean canPay;
@@ -4971,7 +4984,7 @@ public class SpellCastingService {
                     canPay = altCast.reduceManaBySacrificedManaCost()
                             ? manaCost.get().treasureManaOnly()
                                     ? pool.canPayWithTreasureManaAfterReduction(cost, sacrificedManaCost)
-                                    : cost.canPayAfterReduction(pool, sacrificedManaCost)
+                                    : cost.canPayAfterReduction(pool, sacrificedManaCost, alternateCostModifier)
                             : manaCost.get().treasureManaOnly()
                                     ? pool.canPayWithTreasureMana(cost, alternateCostXArgument(cost, effectiveXValue,
                                             computeEmergeManaReduction(gameData, altCast, alternateCostSacrificePermanentIds))
@@ -5006,14 +5019,6 @@ public class SpellCastingService {
             }
         }
 
-        // Compute targeting tax from effects like Kopala, Warden of Waves and Kaervek's Torch
-        // A divided-damage spell announces its targets through the damage assignment.
-        List<UUID> targetingCostTargetIds = targetIds.isEmpty() && targetId == null
-                && damageAssignments != null && !damageAssignments.isEmpty()
-                ? List.copyOf(damageAssignments.keySet()) : targetIds;
-        int targetingTax = castingCostService.getTargetingSpellCostModifier(
-                gameData, playerId, card, targetId, targetingCostTargetIds)
-                + castingCostService.getTargetingStackEntryTax(gameData, targetId, targetingCostTargetIds);
         int targetingLifeTax = castingCostService.getTargetingLifeTax(
                 gameData, playerId, targetId, targetingCostTargetIds);
         if (usingSharedColorDiscardAlternativeCost) {
@@ -6101,10 +6106,11 @@ public class SpellCastingService {
                             alternateCostSacrificePermanentIds,
                             hasDiscardHandAlternateCost ? alternateDiscardHandCardIndex : discardHandCardIndex,
                             hasDiscardHandAlternateCost ? alternateDiscardHandCardIndices : discardHandCardIndices,
-                            exileGraveyardCardIndices, handCostIndex, manaCostX);
+                            exileGraveyardCardIndices, handCostIndex, manaCostX, targetingTax);
                 }
                 if (!usingWebSlingingCost && !usingSharedColorDiscardAlternativeCost) {
-                    payEscalateManaOnly(gameData, playerId, card, escalateManaSuffix, targetingTax);
+                    payEscalateManaOnly(gameData, playerId, card, escalateManaSuffix,
+                            usingCollectEvidenceAlternativeCost ? targetingTax : 0);
                 }
             } else {
                 try {
@@ -6516,10 +6522,11 @@ public class SpellCastingService {
                             alternateCostSacrificePermanentIds,
                             hasDiscardHandAlternateCost ? alternateDiscardHandCardIndex : discardHandCardIndex,
                             hasDiscardHandAlternateCost ? alternateDiscardHandCardIndices : discardHandCardIndices,
-                            exileGraveyardCardIndices, handCostIndex, resolvedXValue);
+                            exileGraveyardCardIndices, handCostIndex, resolvedXValue, targetingTax);
                 }
                 if (!usingWebSlingingCost && !usingSharedColorDiscardAlternativeCost) {
-                    payEscalateManaOnly(gameData, playerId, card, escalateManaSuffix, targetingTax);
+                    payEscalateManaOnly(gameData, playerId, card, escalateManaSuffix,
+                            usingCollectEvidenceAlternativeCost ? targetingTax : 0);
                 }
             } else {
                 int spellCostReduction = targetSubtypeCostReduction + sacrificeCostReduction + counterCostReduction
@@ -18145,13 +18152,14 @@ public class SpellCastingService {
                                             AlternateHandCast alternateHandCast,
                                             List<UUID> sacrificePermanentIds,
                                             Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
-                                            List<Integer> exileGraveyardCardIndices, int spellCardIndex, int xValue) {
+                                            List<Integer> exileGraveyardCardIndices, int spellCardIndex, int xValue,
+                                            int targetingTax) {
         Integer returnedCreatureManaValue = webSlingingReturnedCreatureManaValue(
                 gameData, player.getId(), card, sacrificePermanentIds);
         gameData.addSpellCastManaSpent(card.getId(),
                 computeAlternateCastingManaPayment(gameData, player, card, alternateHandCast, sacrificePermanentIds,
                         discardHandCardIndex, discardHandCardIndices, exileGraveyardCardIndices,
-                        spellCardIndex, xValue));
+                        spellCardIndex, xValue, targetingTax));
         return returnedCreatureManaValue;
     }
 
@@ -18359,15 +18367,17 @@ public class SpellCastingService {
                                                    AlternateHandCast altCast, List<UUID> sacrificePermanentIds,
                                                    Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
                                                    List<Integer> exileGraveyardCardIndices, int spellCardIndex,
-                                                   int xValue) {
+                                                   int xValue, int targetingTax) {
         if (altCast == null) {
             throw new IllegalStateException("Card does not have an alternate casting cost");
         }
         UUID playerId = player.getId();
         // A face-down morph cast is priced once, as a face-down spell (faceDownCostReduction); the alternate-cost
-        // modifier would apply the real card's reductions on top of it.
-        int alternateCostModifier = card.getMorphCost() != null ? 0
-                : castingCostService.getAlternateHandCastCostModifier(gameData, playerId, card, altCast.blitz());
+        // modifier would apply the real card's reductions on top of it. The chosen targets' cost changes apply to the
+        // alternative cost too (CR 601.2f).
+        int alternateCostModifier = (card.getMorphCost() != null ? 0
+                : castingCostService.getAlternateHandCastCostModifier(gameData, playerId, card, altCast.blitz()))
+                + targetingTax;
         int faceDownCostModifier = card.getMorphCost() == null ? 0
                 : castingCostService.getCastCostModifier(gameData, playerId, card, xValue, true);
 
@@ -18468,7 +18478,7 @@ public class SpellCastingService {
                         gameData.id, player.getUsername(), toExile.getName());
             }
             payFreeCastManaPortion(gameData, playerId, card, xValue,
-                    castingCostService.getCastCostModifier(gameData, playerId, card, xValue), "", true);
+                    castingCostService.getCastCostModifier(gameData, playerId, card, xValue) + targetingTax, "", true);
         }
 
         List<AlternateDiscardSelection> discardSelections = validateAlternateDiscardCosts(

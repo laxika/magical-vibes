@@ -75,6 +75,11 @@ An equip or activation reduction lowers the activation cost with its increases (
 Owner: `AbilityActivationService.getActivatedAbilityAdditionalGenericCost`.
 Why: a reduction capped at the printed generic cost left a tax unreduced.
 
+### A spell's targeting cost changes apply to whichever cost it pays (CR 601.2f, 118.9d)
+A chosen target's reductions and taxes (`ModifyCostForTargetingEffect`, subtype and stack-entry taxes) change a hand alternative cost, bestow and web-slinging as they change the mana cost; the playability preview tries each legal target against the alternative costs too.
+Owner: `CastingCostService.getTargetingSpellCostModifier` (the cast's `targetingTax`), `GameActionAvailabilityService.canPayHandAlternativeCostWithTargetingReduction`.
+Why: the hand alternative-cost path never read them, so Killian didn't reduce Baleful Mastery's {1}{B} and Kopala didn't tax it.
+
 ### Sacrificed-to-activate excludes mana abilities
 `StackEntry.sacrificedCardIds` holds the chosen permanents, the source and the granting Equipment only.
 Owner: `ActivatedAbilityExecutionService`.

@@ -36,31 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 93. Hand alternative costs ignore target-dependent cost changes
-
-**Status:** open · **Found:** 2026-12-03, refactors entry 16 C26 (one targeting cost reader)
-
-**Failing tests:** none yet.
-
-**What the rules require.** The total cost is the mana cost or alternative cost plus all cost increases, minus all
-cost reductions (CR 601.2f), so a "spells that target …" reduction or tax applies to an alternative cost too
-(Killian, Ink Duelist's ruling: it can reduce alternative costs). Since C26, `CastingCostService.targetingCostChange`
-applies to bestow, escalate and web-slinging payments. A hand alternative cost (Baleful Mastery's {1}{B}) is checked
-and paid in `SpellCastingService.playCardInternalImpl` / `computeAlternateCastingManaPayment`, which never read it:
-Killian doesn't reduce it and a targeting tax (Kopala) isn't charged on it.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 93: make the hand alternative-cost path (SpellCastingService.playCardInternalImpl,
-computeAlternateCastingManaPayment and the playability preview) apply CastingCostService.targetingCostChange like
-the bestow path does (CR 601.2f — verify with get_rule). Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
-casting-stack.md. Write failing card tests first (Killian reducing Baleful Mastery's alternative cost; Kopala taxing
-it), then fix. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 94. Eye of Doom's doom counters are put by its controller, not by each chooser
 
 **Status:** open · **Found:** 2026-12-03, refactors entry 16 C34 (per-chooser CHOOSE step)

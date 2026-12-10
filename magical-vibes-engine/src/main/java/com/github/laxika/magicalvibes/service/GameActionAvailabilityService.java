@@ -25,6 +25,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
+import java.util.function.Predicate;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 
 /**
@@ -1441,7 +1442,31 @@ public class GameActionAvailabilityService {
         if (card.getCastingOption(AdventureCast.class).isPresent()) {
             return false;
         }
-        return castingCostService.canPayAlternateHandCast(gameData, playerId, card);
+        return castingCostService.canPayAlternateHandCast(gameData, playerId, card)
+                || canPayHandAlternativeCostWithTargetingReduction(gameData, playerId, card);
+    }
+
+    /**
+     * Whether a legal target choice makes one of {@code card}'s alternative costs from hand affordable through the
+     * battlefield's {@code ModifyCostForTargetingEffect} reductions, which apply to an alternative cost too (CR 118.9d):
+     * Killian, Ink Duelist taking {2} off Baleful Mastery's {1}{B}. Casting checks the chosen targets again.
+     */
+    private boolean canPayHandAlternativeCostWithTargetingReduction(GameData gameData, UUID playerId, Card card) {
+        if (!castingCostService.hasTargetingSpellCostReduction(gameData, playerId)) {
+            return false;
+        }
+        List<HandAlternativeCost> alternativeCosts = gameQueryService.handAlternativeCosts(gameData, playerId, card,
+                null);
+        if (alternativeCosts.isEmpty()) {
+            return false;
+        }
+        ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForSpell(
+                gameData, card, playerId, List.of());
+        return anyTargetChoice(card, validTargets, targets -> {
+            int reduction = castingCostService.getTargetingSpellCostReduction(gameData, playerId, card, targets);
+            return reduction > 0 && alternativeCosts.stream().anyMatch(cost ->
+                    castingCostService.canPayHandAlternativeCost(gameData, playerId, card, cost, -reduction));
+        });
     }
 
     /**
@@ -1457,12 +1482,9 @@ public class GameActionAvailabilityService {
                                                     ManaPool paymentPool, int additionalCost) {
         ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForSpell(
                 gameData, card, playerId, List.of());
-        List<UUID> candidates = validTargets == null ? List.of() : targetCandidates(validTargets);
-        for (UUID candidate : candidates) {
-            if (affordableWithTargets(gameData, playerId, card, cost, paymentPool, additionalCost, List.of(candidate),
-                    true)) {
-                return true;
-            }
+        if (anyTargetChoice(card, validTargets, targets ->
+                affordableWithTargets(gameData, playerId, card, cost, paymentPool, additionalCost, targets, true))) {
+            return true;
         }
         if (card.getMaxTargets() > 1 && castingCostService.hasTargetBasedCastCostReduction(card)) {
             List<UUID> permanentIds = new ArrayList<>();
@@ -1472,6 +1494,21 @@ public class GameActionAvailabilityService {
                         List.of(permanentId), false)) {
                     return true;
                 }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Whether {@code test} holds for some target choice of {@code card}: each single listed legal target, or as many
+     * distinct ones as the spell may choose (repeating them when it may target one object more than once).
+     */
+    private static boolean anyTargetChoice(Card card, ValidTargetsResponse validTargets,
+                                           Predicate<List<UUID>> test) {
+        List<UUID> candidates = validTargets == null ? List.of() : targetCandidates(validTargets);
+        for (UUID candidate : candidates) {
+            if (test.test(List.of(candidate))) {
+                return true;
             }
         }
         if (candidates.isEmpty()) {
@@ -1486,7 +1523,7 @@ public class GameActionAvailabilityService {
         for (int i = 0; i < maximumTargetCount; i++) {
             targetSet.add(candidates.get(i % candidates.size()));
         }
-        return affordableWithTargets(gameData, playerId, card, cost, paymentPool, additionalCost, targetSet, true);
+        return test.test(targetSet);
     }
 
     /**

@@ -2,12 +2,16 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.j.JungleDelver;
+import com.github.laxika.magicalvibes.cards.k.KillianInkDuelist;
+import com.github.laxika.magicalvibes.cards.k.KopalaWardenOfWaves;
 import com.github.laxika.magicalvibes.cards.n.NicolBolasPlaneswalker;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -18,7 +22,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BalefulMastery.class, Forest.class, GrizzlyBears.class, NicolBolasPlaneswalker.class})
+@CardUsed({BalefulMastery.class, Forest.class, GrizzlyBears.class, NicolBolasPlaneswalker.class,
+        KillianInkDuelist.class, KopalaWardenOfWaves.class, JungleDelver.class})
 class BalefulMasteryTest extends BaseCardTest {
 
     @Test
@@ -150,6 +155,60 @@ class BalefulMasteryTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player3.getId())).hasSize(1);
         assertThat(gd.playerHands.get(player2.getId())).hasSize(player2HandSize);
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(target.getCard());
+    }
+
+    @Test
+    @DisplayName("A reduction for spells that target a creature lowers the alternative cost: {1}{B} costs only {B}")
+    void targetingReductionLowersAlternativeCost() {
+        harness.addToBattlefield(player1, new KillianInkDuelist());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setLibrary(player2, List.of(new Forest()));
+        harness.setHand(player1, List.of(new BalefulMastery()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.castInstantWithAlternateCost(player1, 0, target.getId(), List.of());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.passBothPriorities();
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(target.getCard());
+    }
+
+    @Test
+    @DisplayName("A targeting reduction lets the alternative cost show as castable with only {B}")
+    void targetingReductionMakesAlternativeCostPlayable() {
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new BalefulMastery()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        GameActionAvailabilityService availability = harness.getGameActionAvailabilityService();
+
+        assertThat(availability.getPlayableCardIndices(gd, player1.getId())).doesNotContain(0);
+
+        harness.addToBattlefield(player1, new KillianInkDuelist());
+
+        assertThat(availability.getPlayableCardIndices(gd, player1.getId())).contains(0);
+    }
+
+    @Test
+    @DisplayName("A tax on spells that target a Merfolk is added to the alternative cost")
+    void targetingTaxIncreasesAlternativeCost() {
+        harness.addToBattlefield(player2, new KopalaWardenOfWaves());
+        Permanent merfolk = harness.addToBattlefieldAndReturn(player2, new JungleDelver());
+        harness.setLibrary(player2, List.of(new Forest()));
+        harness.setHand(player1, List.of(new BalefulMastery()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.castInstantWithAlternateCost(player1, 0, merfolk.getId(), List.of()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castInstantWithAlternateCost(player1, 0, merfolk.getId(), List.of());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 
     private void addNormalMana() {

@@ -2165,5 +2165,16 @@ class CastingCostServiceTest {
 
             assertThat(svc.canPayAlternateHandCast(gd, player1Id, card)).isFalse();
         }
+
+        @Test
+        @DisplayName("A generic change such as a chosen target's reduction or tax applies to the alternative cost")
+        void genericChangeAppliesToAlternativeCost() {
+            gd.playerManaPools.get(player1Id).add(ManaColor.RED, 4);
+
+            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, printedFive)).isFalse();
+            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, printedFive, -1)).isTrue();
+            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, perpetualRed, 3)).isTrue();
+            assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, perpetualRed, 4)).isFalse();
+        }
     }
 }
