@@ -1249,10 +1249,6 @@ public class AmountEvaluationService {
             return ctx.controllerId() == null ? 0
                     : results.outcome(StepKind.CHOOSE).amountByPlayer().getOrDefault(ctx.controllerId(), 0);
         }
-        if (thisWay.stat() == AmountThisWay.Stat.TIMES_CHOSEN) {
-            return ctx.sourcePermanent() == null ? 0
-                    : results.outcome(StepKind.CHOOSE).timesChosen(ctx.sourcePermanent().getId());
-        }
         if (thisWay.stat() == AmountThisWay.Stat.MOST_BY_A_PLAYER) {
             return results.outcome(thisWay.kind()).amountByPlayer().values().stream()
                     .mapToInt(Integer::intValue).max().orElse(0);
@@ -1365,7 +1361,7 @@ public class AmountEvaluationService {
                 case TOUGHNESS -> result.lastKnownToughness();
                 case MANA_VALUE -> result.lastKnownManaValue();
                 case COLORS -> lastKnownColorCount(lastKnown);
-                case STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN, NOT_PAID_FOR -> 0;
+                case STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, NOT_PAID_FOR -> 0;
             };
             total = combine(greatest, total, value == null ? 0 : value);
         }
@@ -1403,7 +1399,7 @@ public class AmountEvaluationService {
             case POWER -> gameQueryService.getEffectiveCardPower(gameData, card);
             case TOUGHNESS -> gameQueryService.getEffectiveCardToughness(gameData, card);
             case MANA_VALUE -> gameData.manaValueOf(card);
-            case AMOUNT, DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN,
+            case AMOUNT, DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER,
                  NOT_PAID_FOR -> 0;
         };
         return value == null ? 0 : value;
@@ -1482,7 +1478,7 @@ public class AmountEvaluationService {
                 case TOUGHNESS -> gameQueryService.getEffectiveCardToughness(gameData, card);
                 case MANA_VALUE -> gameData.manaValueOf(card);
                 case AMOUNT -> 1;
-                case DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN, NOT_PAID_FOR -> 0;
+                case DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, NOT_PAID_FOR -> 0;
             };
             total = combine(thisWay.aggregate() == AmountThisWay.Aggregate.GREATEST, total,
                     value == null ? 0 : value);
@@ -1524,7 +1520,7 @@ public class AmountEvaluationService {
                     case POWER -> recorded.power();
                     case TOUGHNESS -> recorded.toughness();
                     case MANA_VALUE -> recorded.manaValue();
-                    case AMOUNT, DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN, NOT_PAID_FOR -> 0;
+                    case AMOUNT, DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, NOT_PAID_FOR -> 0;
                 };
             } else if (entry.getLastKnownPermanentPowers().containsKey(id)) {
                 Card lastKnown = entry.lastKnownPermanentCard(id);
@@ -1532,7 +1528,7 @@ public class AmountEvaluationService {
                     case POWER -> entry.getLastKnownPermanentPowers().get(id);
                     case TOUGHNESS -> entry.getLastKnownPermanentToughnesses().get(id);
                     case MANA_VALUE -> lastKnown == null ? null : gameData.manaValueOf(lastKnown);
-                    case AMOUNT, DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN, NOT_PAID_FOR -> 0;
+                    case AMOUNT, DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, NOT_PAID_FOR -> 0;
                 };
             } else {
                 Card card = gameQueryService.findCardById(gameData, id);
@@ -1540,7 +1536,7 @@ public class AmountEvaluationService {
                     case POWER -> gameQueryService.getEffectiveCardPower(gameData, card);
                     case TOUGHNESS -> gameQueryService.getEffectiveCardToughness(gameData, card);
                     case MANA_VALUE -> gameData.manaValueOf(card);
-                    case AMOUNT, DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN, NOT_PAID_FOR -> 0;
+                    case AMOUNT, DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, NOT_PAID_FOR -> 0;
                 };
             }
             total = combine(greatest, total, value == null ? 0 : value);
@@ -1559,7 +1555,7 @@ public class AmountEvaluationService {
             case TOUGHNESS -> gameQueryService.isCreature(gameData, permanent)
                     ? gameQueryService.getEffectiveToughness(gameData, permanent) : 0;
             case MANA_VALUE -> gameData.manaValueOf(permanent.getCard());
-            case AMOUNT, DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, TIMES_CHOSEN, NOT_PAID_FOR -> 0;
+            case AMOUNT, DIED, COLORS, STILL_EXILED, FROM_HAND, IN_GRAVEYARD, MOST_BY_A_PLAYER, NOT_PAID_FOR -> 0;
         };
     }
 

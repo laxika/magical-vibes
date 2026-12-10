@@ -2486,7 +2486,8 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             if (context instanceof ChoiceContext.CounterReplacementOrder order) {
                 return withContext(new ChoiceContext.CounterReplacementOrder(new StackEntry(order.entry()),
                         order.targetId(), order.count(), order.remaining(), order.effect(),
-                        order.subsequentTargets(), order.originalCount(), order.placed()));
+                        order.subsequentTargets(), order.originalCount(), order.placed(), order.placerId(),
+                        order.subsequentChoices()));
             }
             if (context instanceof ChoiceContext.FreeCastAdditionalCostChoice costChoice) {
                 return withContext(new ChoiceContext.FreeCastAdditionalCostChoice(costChoice.entry()));

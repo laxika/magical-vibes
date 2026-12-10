@@ -329,20 +329,6 @@ public record StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds
         return choices.stream().filter(choice -> objectId.equals(choice.objectId())).map(Choice::chooserId).toList();
     }
 
-    /**
-     * How many times {@code objectId} was chosen in this choice step ("each player ... puts a doom counter on it": a
-     * permanent two players chose gets two): its choices when several players chose, else 1 when the step chose it.
-     */
-    public int timesChosen(UUID objectId) {
-        if (objectId == null) {
-            return 0;
-        }
-        if (choices.isEmpty()) {
-            return objectIds.contains(objectId) ? 1 : 0;
-        }
-        return (int) choices.stream().filter(choice -> objectId.equals(choice.objectId())).count();
-    }
-
     /** How many of this vote step's votes are for {@code choice} ("for each [option] vote"). */
     public int votesFor(String choice) {
         return (int) votes.stream().filter(vote -> vote.choice().equals(choice)).count();

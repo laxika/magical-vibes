@@ -163,11 +163,6 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
          */
         MOST_BY_A_PLAYER,
         /**
-         * How many times a choice step chose the permanent the amount is evaluated against
-         * ({@code StepOutcome.timesChosen}): each player who chose it once.
-         */
-        TIMES_CHOSEN,
-        /**
          * How many of the permanents a choice of which to pay for asked the amount's controller about that they didn't
          * pay for ({@code ChoosePermanentsEffect.PaidFor}), counted as they were asked: one that left while they paid
          * still counts.
@@ -238,10 +233,6 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
         }
         if (stat == Stat.NOT_PAID_FOR && (kind != StepKind.CHOOSE || yours || filter != null || cardFilter != null)) {
             throw new IllegalArgumentException("Only a choice of which to pay for counts what wasn't paid for: "
-                    + kind);
-        }
-        if (stat == Stat.TIMES_CHOSEN && (kind != StepKind.CHOOSE || yours || cardFilter != null)) {
-            throw new IllegalArgumentException("Only a choice step counts how many times a permanent was chosen: "
                     + kind);
         }
         if (negativeKept && stat != Stat.POWER && stat != Stat.TOUGHNESS) {
@@ -555,14 +546,6 @@ public record AmountThisWay(StepKind kind, Stat stat, PermanentPredicate filter,
         return new AmountThisWay(StepKind.NOTE);
     }
 
-    /**
-     * "Each player chooses a nonland permanent and puts a doom counter on it": how many times the most recent choice
-     * step chose the permanent the amount is evaluated against, once for each player who chose it (Eye of Doom: a
-     * permanent two players chose gets two). Read by a verb that evaluates its amount for each permanent it names.
-     */
-    public static AmountThisWay timesChosen() {
-        return new AmountThisWay(StepKind.CHOOSE, Stat.TIMES_CHOSEN);
-    }
 
     /**
      * "For each [object] they didn't pay for" after a choice of which to pay for ({@code ChoosePermanentsEffect

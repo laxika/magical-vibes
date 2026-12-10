@@ -160,7 +160,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `.eachChoosesUpToOneOfEach` with `Each.ofSubtypes(...)` / `Each.ofCardTypes(...)`, `.offeringEachOnce()`: Global Ruin, Planar Overlay, Stick
   Together, Cataclysm; `.inFullOrNotAtAll()`, a cost paid in full or not at all, CR 118.12, 118.3: Fugitive of the Judoon, entry 16 C122; "for each player, you choose ... that player controls" `.oneOfEachForEach`: Tragic Arrogance), then the verb over
   `thisWay(CHOOSE)` (the step keeps who chose what, `StepOutcome.choices`: a counter per choice, a permanent two chose
-  getting two, is `AmountThisWay.timesChosen()`, Eye of Doom; "damage to each opponent equal to the power of the creature
+  getting two, each put by its chooser, is `PutCountersEffect(thisWay(CHOOSE), kind).placedByEachChooser()`, Eye of Doom; "damage to each opponent equal to the power of the creature
   they exiled" `DealDamageEffect.eachEvaluatedFor(AmountThisWay.exiledPower().controlledByYou(), eachOpponent())` after
   the exile, Ol Rin's Searing Light; "each player gains control of / creates a token copy of the creature they chose", each
   object to its own chooser, is the verb's player as `itsChooser()`: `GainControlOfTargetEffect...gainedBy(itsChooser())`, one
@@ -266,7 +266,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 **The verb records** (each run's Findings in git have the detail):
 
 - `PutCountersEffect` (run Counters): `onSelf(kind[, int | DynamicAmount])`, `onSelfCountingTargetPlayer(kind, amount)`,
-  `onSelfWithTargetPermanent(kind)`, `placedByEachController()`, over any subject (`createdThisResolution()`, `returnedThisResolution()`,
+  `onSelfWithTargetPermanent(kind)`, `placedByEachController()`, `placedByEachChooser()`, over any subject (`createdThisResolution()`, `returnedThisResolution()`,
   `thisWay(kind)`). One placement: counter events, the CR 616.1 order, PUT_COUNTERS, the source snapshot refreshed; the mana-ability
   path places it inline. A source-relative amount after a token or return step is noted first (`NoteAmountEffect`). Run C2: the
   mass forms `onEachYouControl` / `onEach` / `onEachTargetPlayerControls` (any set subject); a set's amount once against the source

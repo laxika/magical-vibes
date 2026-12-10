@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FogBank;
 import com.github.laxika.magicalvibes.cards.d.DarksteelIngot;
+import com.github.laxika.magicalvibes.cards.v.VorinclexMonstrousRaider;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -14,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({EyeOfDoom.class, Forest.class, FogBank.class, DarksteelIngot.class})
+@CardUsed({EyeOfDoom.class, Forest.class, FogBank.class, DarksteelIngot.class, VorinclexMonstrousRaider.class})
 class EyeOfDoomTest extends BaseCardTest {
 
     @Test
@@ -88,6 +89,34 @@ class EyeOfDoomTest extends BaseCardTest {
         assertThat(chosen.getCounterCount(CounterType.DOOM)).isEqualTo(2);
         assertThat(other.getCounterCount(CounterType.DOOM)).isZero();
         assertThat(findPermanent(player1, "Eye of Doom").getCounterCount(CounterType.DOOM)).isZero();
+    }
+
+    @Test
+    @DisplayName("Each player puts the counter on what they chose, so a replacement reading who puts it sees that player")
+    void eachChooserPutsTheCounterOnWhatTheyChose() {
+        harness.addToBattlefield(player2, new VorinclexMonstrousRaider());
+        Permanent player1Choice = harness.addToBattlefieldAndReturn(player1, new FogBank());
+        Permanent player2Choice = harness.addToBattlefieldAndReturn(player2, new FogBank());
+        castEye();
+
+        harness.handlePermanentChosen(player1, player1Choice.getId());
+        harness.handlePermanentChosen(player2, player2Choice.getId());
+
+        assertThat(player1Choice.getCounterCount(CounterType.DOOM)).isZero();
+        assertThat(player2Choice.getCounterCount(CounterType.DOOM)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A permanent both players choose gets each player's counter as that player puts it")
+    void permanentBothChooseGetsEachCounterAsItsChooserPutsIt() {
+        harness.addToBattlefield(player2, new VorinclexMonstrousRaider());
+        Permanent chosen = harness.addToBattlefieldAndReturn(player1, new FogBank());
+        castEye();
+
+        harness.handlePermanentChosen(player1, chosen.getId());
+        harness.handlePermanentChosen(player2, chosen.getId());
+
+        assertThat(chosen.getCounterCount(CounterType.DOOM)).isEqualTo(2);
     }
 
     @Test

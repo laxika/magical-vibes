@@ -51,8 +51,8 @@ import java.util.UUID;
  *
  * <p>A CHOOSE step that pauses at its end on the choice: {@code Subjects.thisWay(StepKind.CHOOSE)} is what was chosen,
  * each once, for the steps after it; of several players' choices the step also keeps who chose what, so
- * {@code AmountThisWay.timesChosen()} reads how many of them chose a permanent ("each player chooses a nonland permanent
- * and puts a doom counter on it"). A source whose choice is {@link #keptAs} a linked choice also keeps the one it chose
+ * {@code PutCountersEffect.placedByEachChooser()} has each put a counter on what they chose ("each player chooses a
+ * nonland permanent and puts a doom counter on it"). A source whose choice is {@link #keptAs} a linked choice also keeps the one it chose
  * ("when the chosen creature leaves the battlefield"). One {@link #keptApart} is read as {@code thisWay(CHOOSE_APART)}
  * after a second choice of the same resolution ("choose a creature you control and an opponent").
  *

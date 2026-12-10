@@ -407,8 +407,8 @@ class ChoosePermanentsEffectHandlerTest {
 
             var outcome = entry.getResolutionResults().outcome(StepKind.CHOOSE);
             assertThat(outcome.objectIds()).containsExactly(theirs.getId());
-            assertThat(outcome.timesChosen(theirs.getId())).isEqualTo(2);
-            assertThat(outcome.timesChosen(yours.getId())).isZero();
+            assertThat(outcome.whoChose(theirs.getId(), controllerId)).containsExactly(controllerId, opponentId);
+            assertThat(outcome.whoChose(yours.getId(), controllerId)).isEmpty();
         }
 
         @Test

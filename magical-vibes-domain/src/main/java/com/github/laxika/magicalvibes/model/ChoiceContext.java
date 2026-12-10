@@ -234,18 +234,22 @@ public sealed interface ChoiceContext {
     }
 
     /**
-     * Retains counter placement while the affected permanent's controller orders replacements. {@code placed} are the
-     * placements the effect already made, one batch with those still to come (CR 603.2c).
+     * Retains counter placement while the affected permanent's controller orders replacements. {@code placerId} is the
+     * player who puts the waiting placement's counters. What follows it is {@code subsequentTargets}, or, for counters
+     * each chooser puts on what they chose, {@code subsequentChoices}. {@code placed} are the placements the effect
+     * already made, one batch with those still to come (CR 603.2c).
      */
     record CounterReplacementOrder(StackEntry entry, UUID targetId, int count,
                                    List<CounterReplacement> remaining,
                                    com.github.laxika.magicalvibes.model.effect.PutCountersEffect effect,
                                    List<UUID> subsequentTargets, int originalCount,
-                                   List<CounterPlacement> placed) implements ChoiceContext {
+                                   List<CounterPlacement> placed, UUID placerId,
+                                   List<StepOutcome.Choice> subsequentChoices) implements ChoiceContext {
         public CounterReplacementOrder {
             remaining = List.copyOf(remaining);
             subsequentTargets = List.copyOf(subsequentTargets);
             placed = placed == null ? List.of() : List.copyOf(placed);
+            subsequentChoices = subsequentChoices == null ? List.of() : List.copyOf(subsequentChoices);
         }
     }
 

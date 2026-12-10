@@ -27,9 +27,12 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -42,6 +45,8 @@ import org.springframework.stereotype.Component;
  *   <li>another non-target subject → the permanents {@code SubjectResolutionService} names (non-targeting); a set
  *       ("each creature you control") gets one amount, worked out against the source (CR 608.2h), unless the effect
  *       works it out for each permanent;</li>
+ *   <li>counters each chooser puts → one placement for each choice of the resolution's choice step, by the player
+ *       who made it, on what they chose, so a permanent two players chose gets one from each;</li>
  *   <li>a non-null {@code predicate} → resolution-time choice among the controller's matching
  *       permanents (non-targeting);</li>
  *   <li>otherwise a targeting effect, resolving {@code StackEntry.targetsForEffect} — the
@@ -126,6 +131,9 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
     private boolean putCounters(GameData gameData, StackEntry entry, PutCountersEffect e,
                                 List<ChoiceContext.CounterPlacement> batch) {
         CardEffect effect = e;
+        if (e.placer() == PutCountersEffect.Placer.EACH_CHOOSER) {
+            return placeForChoices(gameData, entry, e, choicesToPlace(gameData, entry, e), batch);
+        }
         if (e.subject() instanceof PermanentSubject.Source) {
             return resolveSource(gameData, entry, e, batch);
         }
@@ -160,6 +168,42 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
             return false;
         }
         return resolveTargets(gameData, entry, List.of(entry.getTargetId()), e, count, batch);
+    }
+
+    /**
+     * The choices of the resolution's choice step whose permanent the effect's subject names, in the order they were
+     * made; a step one player made alone records no choices, so each permanent it chose is the effect controller's.
+     */
+    private List<StepOutcome.Choice> choicesToPlace(GameData gameData, StackEntry entry, PutCountersEffect e) {
+        Set<UUID> named = subjectResolutionService.permanents(gameData, entry, e, e.subject()).stream()
+                .map(Permanent::getId).collect(Collectors.toSet());
+        StepOutcome chosen = entry.getResolutionResults().outcome(StepKind.CHOOSE);
+        List<StepOutcome.Choice> choices = chosen.choices().isEmpty()
+                ? chosen.objectIds().stream().map(id -> new StepOutcome.Choice(entry.getControllerId(), id)).toList()
+                : chosen.choices();
+        return choices.stream().filter(choice -> named.contains(choice.objectId())).toList();
+    }
+
+    /**
+     * Each chooser puts the effect's amount, worked out against the permanent, on what they chose; {@code true} when a
+     * placement waits for a replacement order.
+     */
+    private boolean placeForChoices(GameData gameData, StackEntry entry, PutCountersEffect e,
+                                    List<StepOutcome.Choice> choices, List<ChoiceContext.CounterPlacement> batch) {
+        for (int i = 0; i < choices.size(); i++) {
+            StepOutcome.Choice choice = choices.get(i);
+            Permanent permanent = gameQueryService.findPermanentById(gameData, choice.objectId());
+            if (permanent == null) {
+                continue;
+            }
+            int count = amountEvaluationService.evaluate(gameData, e.amount(),
+                    AmountContext.forStackEntry(entry, permanent));
+            if (placeOnTarget(gameData, entry, permanent.getId(), e, count, choice.chooserId(), List.of(),
+                    choices.subList(i + 1, choices.size()), false, batch)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The effect's amount worked out against its source as it is, else as it last existed (CR 608.2h). */
@@ -250,7 +294,7 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
             int count = amountEvaluationService.evaluate(gameData, e.amount(),
                     AmountContext.forStackEntry(entry, permanent));
             List<UUID> later = named.subList(i + 1, named.size()).stream().map(Permanent::getId).toList();
-            if (placeOnTarget(gameData, entry, permanent.getId(), e, count, later, false, batch)) {
+            if (placeOnTarget(gameData, entry, permanent.getId(), e, count, null, later, List.of(), false, batch)) {
                 return true;
             }
         }
@@ -261,18 +305,23 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
     private boolean resolveTargets(GameData gameData, StackEntry entry, List<UUID> targets,
                                    PutCountersEffect effect, int count, List<ChoiceContext.CounterPlacement> batch) {
         for (int i = 0; i < targets.size(); i++) {
-            if (placeOnTarget(gameData, entry, targets.get(i), effect, count,
-                    targets.subList(i + 1, targets.size()), false, batch)) {
+            if (placeOnTarget(gameData, entry, targets.get(i), effect, count, null,
+                    targets.subList(i + 1, targets.size()), List.of(), false, batch)) {
                 return true;
             }
         }
         return false;
     }
 
+    /**
+     * Places {@code count} on {@code targetId}, put by {@code placerId}, or, when {@code null}, by the player the
+     * effect names ({@link #placerOf}). What follows it, {@code subsequentTargets} or {@code subsequentChoices}, goes on
+     * after a replacement order it waits for. Returns {@code true} when it waits.
+     */
     private boolean placeOnTarget(GameData gameData, StackEntry entry, UUID targetId,
-                                   PutCountersEffect e, int count,
-                                   List<UUID> subsequentTargets, boolean replacementsApplied,
-                                   List<ChoiceContext.CounterPlacement> batch) {
+                                   PutCountersEffect e, int count, UUID placerId,
+                                   List<UUID> subsequentTargets, List<StepOutcome.Choice> subsequentChoices,
+                                   boolean replacementsApplied, List<ChoiceContext.CounterPlacement> batch) {
         Permanent target = gameQueryService.findPermanentById(gameData, targetId);
         if (target == null) {
             return false; // Partially resolves — skip removed targets.
@@ -291,14 +340,17 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
         boolean counterBlocked = gameQueryService.cantHaveCounters(gameData, target)
                 || (e.counterType() == CounterType.MINUS_ONE_MINUS_ONE
                 && gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, target));
-        UUID placerId = placerOf(gameData, entry, e, target);
+        if (placerId == null) {
+            placerId = placerOf(gameData, entry, e, target);
+        }
 
         if (!counterBlocked && !replacementsApplied && count > 0) {
             var modifiers = gameQueryService.counterReplacementsFor(gameData, target, e.counterType(),
                     placerId, false);
             if (gameQueryService.counterReplacementOrderMatters(gameData, e.counterType(), count, modifiers)) {
                 beginReplacementChoice(gameData, new ChoiceContext.CounterReplacementOrder(
-                        entry, targetId, count, modifiers, e, subsequentTargets, count, batch));
+                        entry, targetId, count, modifiers, e, subsequentTargets, count, batch, placerId,
+                        subsequentChoices));
                 return true;
             }
         }
@@ -333,7 +385,7 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
      */
     private UUID placerOf(GameData gameData, StackEntry entry, PutCountersEffect e,
                           Permanent target) {
-        if (e.eachControllerPlaces()) {
+        if (e.placer() == PutCountersEffect.Placer.EACH_CONTROLLER) {
             UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
             if (controllerId != null) {
                 return controllerId;
@@ -362,19 +414,23 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
         if (count > 0 && gameQueryService.counterReplacementOrderMatters(gameData, type, count, remaining)) {
             beginReplacementChoice(gameData, new ChoiceContext.CounterReplacementOrder(order.entry(),
                     order.targetId(), count, remaining, order.effect(), order.subsequentTargets(),
-                    order.originalCount(), order.placed()));
+                    order.originalCount(), order.placed(), order.placerId(), order.subsequentChoices()));
             return;
         }
         for (var replacement : remaining) {
             count = gameQueryService.applyCounterReplacement(gameData, type, count, replacement);
         }
-        List<UUID> rest = new ArrayList<>(List.of(order.targetId()));
+        Set<UUID> rest = new LinkedHashSet<>(List.of(order.targetId()));
         rest.addAll(order.subsequentTargets());
-        Map<UUID, Integer> before = permanentCounterSupport.counterCounts(gameData, rest, type);
+        order.subsequentChoices().forEach(choice -> rest.add(choice.objectId()));
+        Map<UUID, Integer> before = permanentCounterSupport.counterCounts(gameData, List.copyOf(rest), type);
         List<ChoiceContext.CounterPlacement> batch = new ArrayList<>(order.placed());
-        placeOnTarget(gameData, order.entry(), order.targetId(), order.effect(), count, List.of(), true, batch);
+        placeOnTarget(gameData, order.entry(), order.targetId(), order.effect(), count, order.placerId(), List.of(),
+                List.of(), true, batch);
         boolean waiting;
-        if (order.effect().subject() instanceof PermanentSubject.Target || oneAmountForSet(order.effect())) {
+        if (order.effect().placer() == PutCountersEffect.Placer.EACH_CHOOSER) {
+            waiting = placeForChoices(gameData, order.entry(), order.effect(), order.subsequentChoices(), batch);
+        } else if (order.effect().subject() instanceof PermanentSubject.Target || oneAmountForSet(order.effect())) {
             // A target's or a set's count was worked out once, before the placement waited.
             waiting = resolveTargets(gameData, order.entry(), order.subsequentTargets(), order.effect(),
                     order.originalCount(), batch);

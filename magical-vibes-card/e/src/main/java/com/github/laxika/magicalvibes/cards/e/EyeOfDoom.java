@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
@@ -24,14 +23,14 @@ public class EyeOfDoom extends Card {
 
     public EyeOfDoom() {
         // Each player in APNAP order chooses any nonland permanent, knowing the earlier choices, then the counters are
-        // put on all of them at once; a permanent two players chose gets one from each (its rulings).
+        // put on all of them at once; a permanent two players chose gets one from each (its rulings). Each player puts
+        // the counter on what they chose.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 ChoosePermanentsEffect.eachChoosesOneOf(Subjects.eachPlayer(),
                         Subjects.controlledBy(Subjects.eachPlayer(),
                                 new PermanentNotPredicate(new PermanentIsLandPredicate())),
                         "a nonland permanent to put a doom counter on"),
-                new PutCountersEffect(Subjects.thisWay(StepKind.CHOOSE), CounterType.DOOM,
-                        AmountThisWay.timesChosen()));
+                new PutCountersEffect(Subjects.thisWay(StepKind.CHOOSE), CounterType.DOOM).placedByEachChooser());
 
         addActivatedAbility(new ActivatedAbility(
                 true,

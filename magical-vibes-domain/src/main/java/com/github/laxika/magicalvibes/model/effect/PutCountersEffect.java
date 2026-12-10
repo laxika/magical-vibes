@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -52,11 +53,10 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * control" trigger once for the effect, each counter replacement still ordered per permanent by its controller
  * (CR 616.1).</p>
  *
- * <p>The effect's controller puts the counters, unless {@code eachControllerPlaces}: then each
- * permanent's controller puts them on it ({@link #placedByEachController()}: "target player puts a +1/+1 counter on
- * each creature they control", "each opponent may put a +1/+1 counter on each creature they control"), so the
- * replacements and triggers that ask who puts them ("if you would put", "if an opponent would put") see that
- * player.</p>
+ * <p>{@code placer} is who puts the counters, so the replacements and triggers that ask who puts them ("if you would
+ * put", "if an opponent would put") see that player: the effect's controller ({@link Placer#CONTROLLER}), each
+ * permanent's controller on it ({@link #placedByEachController()}) or each player who chose a permanent on what they
+ * chose ({@link #placedByEachChooser()}).</p>
  *
  * <p>On {@link Subjects#source()} the effect keeps the self-targeting marker of an ability about its own source
  * (an activated ability's target is its source), unless the ability declares a target the counters don't go on:
@@ -71,15 +71,44 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
                                                 PermanentPredicate resolutionCondition,
                                                 boolean optionalTarget,
                                                 PermanentSubject subject,
-                                                boolean eachControllerPlaces,
+                                                Placer placer,
                                                 boolean targetsPlayer,
                                                 boolean declaresPermanentTarget,
                                                 boolean amountForEachRecipient)
         implements CardEffect {
 
+    /** Who puts the counters an effect puts. */
+    public enum Placer {
+        /** The effect's controller. */
+        CONTROLLER,
+        /**
+         * Each permanent's controller, on that permanent ("target player puts a +1/+1 counter on each creature they
+         * control", "each opponent may put a +1/+1 counter on each creature they control").
+         */
+        EACH_CONTROLLER,
+        /**
+         * Each player who chose in the resolution's choice step, on what they chose, one placement per choice ("each
+         * player chooses a nonland permanent and puts a doom counter on it": a permanent two players chose gets a
+         * placement from each).
+         */
+        EACH_CHOOSER
+    }
+
     public PutCountersEffect {
         if (subject == null) {
             subject = Subjects.target();
+        }
+        if (placer == null) {
+            placer = Placer.CONTROLLER;
+        }
+        if (placer == Placer.EACH_CONTROLLER && subject instanceof PermanentSubject.Target) {
+            throw new IllegalArgumentException("Counters put by each controller name their permanents without a "
+                    + "target");
+        }
+        if (placer == Placer.EACH_CHOOSER
+                && !(subject instanceof PermanentSubject.ThisWay thisWay && thisWay.kind() == StepKind.CHOOSE)) {
+            throw new IllegalArgumentException("Counters put by each chooser go on what was chosen this way: "
+                    + subject);
         }
         if (amountForEachRecipient && !subject.isSet()) {
             throw new IllegalArgumentException("Only a set's amount is worked out for each of its permanents: "
@@ -104,11 +133,11 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
                              PermanentPredicate resolutionCondition,
                              boolean optionalTarget,
                              PermanentSubject subject,
-                             boolean eachControllerPlaces,
+                             Placer placer,
                              boolean targetsPlayer,
                              boolean declaresPermanentTarget) {
         this(counterType, amount, predicate, targetPredicate, regenerateIfSurvives, resolutionCondition,
-                optionalTarget, subject, eachControllerPlaces, targetsPlayer, declaresPermanentTarget, false);
+                optionalTarget, subject, placer, targetsPlayer, declaresPermanentTarget, false);
     }
 
     /** A counter effect that declares no target besides its subject's. */
@@ -119,9 +148,9 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
                              PermanentPredicate resolutionCondition,
                              boolean optionalTarget,
                              PermanentSubject subject,
-                             boolean eachControllerPlaces) {
+                             Placer placer) {
         this(counterType, amount, predicate, targetPredicate, regenerateIfSurvives, resolutionCondition,
-                optionalTarget, subject, eachControllerPlaces, false, false);
+                optionalTarget, subject, placer, false, false);
     }
 
     /** A counter effect whose counters the effect's controller puts. */
@@ -133,7 +162,7 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
                                              boolean optionalTarget,
                                              PermanentSubject subject) {
         this(counterType, amount, predicate, targetPredicate, regenerateIfSurvives, resolutionCondition,
-                optionalTarget, subject, false);
+                optionalTarget, subject, Placer.CONTROLLER);
     }
 
     /** The full constructor of a target or resolution-time-choice counter effect. */
@@ -224,8 +253,8 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
      * loyalty counter on this for each card in target opponent's hand").
      */
     public static PutCountersEffect onSelfCountingTargetPlayer(CounterType counterType, DynamicAmount amount) {
-        return new PutCountersEffect(counterType, amount, null, null, false, null, false, Subjects.source(), false,
-                true, false);
+        return new PutCountersEffect(counterType, amount, null, null, false, null, false, Subjects.source(),
+                Placer.CONTROLLER, true, false);
     }
 
     /**
@@ -234,7 +263,7 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
      */
     public static PutCountersEffect onSelfWithTargetPermanent(CounterType counterType) {
         return new PutCountersEffect(counterType, new Fixed(1), null, null, false, null, false, Subjects.source(),
-                false, false, true);
+                Placer.CONTROLLER, false, true);
     }
 
     /** Targeting effect for "put counters on up to one target permanent" triggered abilities. */
@@ -320,14 +349,14 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
      */
     public PutCountersEffect withCounterType(CounterType kind) {
         return new PutCountersEffect(kind, amount, predicate, targetPredicate,
-                regenerateIfSurvives, resolutionCondition, optionalTarget, subject, eachControllerPlaces,
+                regenerateIfSurvives, resolutionCondition, optionalTarget, subject, placer,
                 targetsPlayer, declaresPermanentTarget, amountForEachRecipient);
     }
 
     /** This effect on the permanent {@code subject} names, everything else kept. */
     public PutCountersEffect withSubject(PermanentSubject subject) {
         return new PutCountersEffect(counterType, amount, predicate, targetPredicate,
-                regenerateIfSurvives, resolutionCondition, optionalTarget, subject, eachControllerPlaces,
+                regenerateIfSurvives, resolutionCondition, optionalTarget, subject, placer,
                 targetsPlayer, declaresPermanentTarget, amountForEachRecipient);
     }
 
@@ -336,11 +365,21 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
      * each creature they control"), for a non-target subject.
      */
     public PutCountersEffect placedByEachController() {
-        if (subject instanceof PermanentSubject.Target) {
-            throw new IllegalArgumentException("Counters put by each controller name their permanents without a target");
-        }
+        return withPlacer(Placer.EACH_CONTROLLER);
+    }
+
+    /**
+     * This effect, on {@code Subjects.thisWay(StepKind.CHOOSE)}, with each player who chose putting {@code amount} on
+     * what they chose, once for each choice ("each player chooses a nonland permanent and puts a doom counter on
+     * it"), {@code amount} worked out against that permanent.
+     */
+    public PutCountersEffect placedByEachChooser() {
+        return withPlacer(Placer.EACH_CHOOSER);
+    }
+
+    private PutCountersEffect withPlacer(Placer placer) {
         return new PutCountersEffect(counterType, amount, predicate, targetPredicate,
-                regenerateIfSurvives, resolutionCondition, optionalTarget, subject, true, targetsPlayer,
+                regenerateIfSurvives, resolutionCondition, optionalTarget, subject, placer, targetsPlayer,
                 declaresPermanentTarget, amountForEachRecipient);
     }
 
@@ -350,7 +389,7 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
      */
     public PutCountersEffect evaluatedForEach() {
         return new PutCountersEffect(counterType, amount, predicate, targetPredicate,
-                regenerateIfSurvives, resolutionCondition, optionalTarget, subject, eachControllerPlaces, targetsPlayer,
+                regenerateIfSurvives, resolutionCondition, optionalTarget, subject, placer, targetsPlayer,
                 declaresPermanentTarget, true);
     }
 
