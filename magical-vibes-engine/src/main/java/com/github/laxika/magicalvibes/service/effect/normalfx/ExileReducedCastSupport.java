@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.SplitCardCast;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ExilePlayCostModifier;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -18,6 +20,7 @@ import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithCostRedu
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -25,7 +28,9 @@ import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
@@ -92,28 +97,74 @@ public class ExileReducedCastSupport {
     /** Resumes a reduced-cost cast after the controller chose the value of X for the spell. */
     public void resumeCastWithX(GameData gameData, Player player, UUID exileCardId,
                                 int genericCostReduction, int chosenX) {
-        castFromExileWithCostReduction(gameData, player, exileCardId, genericCostReduction, false, chosenX);
+        castFromExileWithCostReduction(gameData, player, exileCardId, genericCostReduction, false, chosenX, null);
+    }
+
+    /** Casts the exiled card as the face its controller chose ({@link ChoiceContext.ExileReducedCastFaceChoice}). */
+    public void completeFaceChoice(GameData gameData, Player player, String choice,
+                                   ChoiceContext.ExileReducedCastFaceChoice context) {
+        Boolean adventure = context.faces().get(choice);
+        if (adventure == null) {
+            throw new IllegalStateException("Invalid spell face choice");
+        }
+        gameData.interaction.clearAwaitingInput();
+        castFromExileWithCostReduction(gameData, player, context.cardId(), context.genericCostReduction(),
+                context.putOnBottomOfOwnersLibraryInsteadOfGraveyard(), null, adventure);
     }
 
     private void castFromExileWithCostReduction(GameData gameData, Player player, UUID exileCardId,
                                                 int genericCostReduction,
                                                 boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
                                                 Integer chosenX) {
+        castFromExileWithCostReduction(gameData, player, exileCardId, genericCostReduction,
+                putOnBottomOfOwnersLibraryInsteadOfGraveyard, chosenX, null);
+    }
+
+    /**
+     * @param asAdventure whether an adventurer card is cast as its Adventure, or {@code null} when not chosen yet:
+     *                    each face is judged by its own characteristics (CR 716.3a); with both castable the controller
+     *                    chooses (CR 716.3), with one that one is cast
+     */
+    private void castFromExileWithCostReduction(GameData gameData, Player player, UUID exileCardId,
+                                                int genericCostReduction,
+                                                boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
+                                                Integer chosenX, Boolean asAdventure) {
         ExiledCardEntry exiledEntry = gameData.findExiledCard(exileCardId);
         if (exiledEntry == null) {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
 
-        Card card = exiledEntry.card();
+        Card physicalCard = exiledEntry.card();
         UUID playerId = player.getId();
-        if (!exileFreeCastQueueSupport.castableFromExile(gameData, playerId, card)) {
-            gameLogService.append(gameData, GameLog.cardThen(card, " cannot be cast right now and stays exiled."));
+        Card adventure = CastingPermissionService.adventureSpellCharacteristics(physicalCard);
+        boolean cardCastable = !physicalCard.hasType(CardType.LAND)
+                && exileFreeCastQueueSupport.castableFromExile(gameData, playerId, physicalCard);
+        boolean adventureCastable = adventure != null
+                && exileFreeCastQueueSupport.castableFromExile(gameData, playerId, adventure);
+        if (asAdventure == null) {
+            if (cardCastable && adventureCastable) {
+                Map<String, Boolean> faces = new LinkedHashMap<>();
+                faces.put("Cast " + physicalCard.getName(), false);
+                faces.put("Cast " + adventure.getName(), true);
+                interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(playerId, null, null,
+                        new ChoiceContext.ExileReducedCastFaceChoice(exileCardId, genericCostReduction,
+                                putOnBottomOfOwnersLibraryInsteadOfGraveyard, faces),
+                        new ArrayList<>(faces.keySet()), "Choose which spell to cast."));
+                return;
+            }
+            asAdventure = !cardCastable && adventureCastable;
+        }
+        if (asAdventure ? !adventureCastable : !cardCastable) {
+            gameLogService.append(gameData, GameLog.cardThen(physicalCard,
+                    " cannot be cast right now and stays exiled."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
+        // The face cast: an Adventure's characteristics decide its targets, X and costs (CR 716.3a).
+        Card card = asAdventure ? adventure : physicalCard;
         installCostReduction(gameData, exileCardId, playerId, genericCostReduction);
-        if (SplitCardCastSupport.isSplitCard(card)) {
+        if (!asAdventure && SplitCardCastSupport.isSplitCard(card)) {
             SplitCardCast.ExileCast exileCast = SplitCardCast.ExileCast.ofCard()
                     .puttingOnLibraryBottom(putOnBottomOfOwnersLibraryInsteadOfGraveyard);
             if (!splitCardCastSupport.beginFromExile(gameData, playerId, card, true, exileCast,
@@ -139,10 +190,12 @@ public class ExileReducedCastSupport {
 
             List<CardEffect> spellEffects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
             StackEntryType spellType = exileCastTargetSupport.mapCardTypeToSpellType(card);
+            // An Adventure carries its card, which goes on the stack (CR 716.3b).
             gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ExileCastSpellTarget(
                     card, playerId, spellEffects, spellType, false, List.of(), genericCostReduction,
                     putOnBottomOfOwnersLibraryInsteadOfGraveyard, 0,
-                    putOnBottomOfOwnersLibraryInsteadOfGraveyard));
+                    putOnBottomOfOwnersLibraryInsteadOfGraveyard, false, null, null, 0,
+                    asAdventure ? physicalCard : null));
             playerInputService.beginPermanentChoice(gameData, playerId, candidates,
                     "Choose a target for " + card.getName() + ".");
             return;
@@ -155,7 +208,8 @@ public class ExileReducedCastSupport {
         }
         try {
             spellCastingService.playCardFromExileAsResolutionCast(gameData, player, exileCardId,
-                    chosenX == null ? 0 : chosenX, (UUID) null, false, putOnBottomOfOwnersLibraryInsteadOfGraveyard);
+                    chosenX == null ? 0 : chosenX, null, List.of(), putOnBottomOfOwnersLibraryInsteadOfGraveyard,
+                    asAdventure);
         } catch (IllegalStateException ex) {
             gameData.setExilePlayCostModifier(exileCardId, null);
             log.info("Game {} - {} could not pay the {} for {}", gameData.id,

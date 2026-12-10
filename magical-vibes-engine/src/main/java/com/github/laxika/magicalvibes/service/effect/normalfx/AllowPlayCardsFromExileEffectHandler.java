@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -78,11 +79,13 @@ public class AllowPlayCardsFromExileEffectHandler implements NormalEffectHandler
         Set<UUID> graveyardIds = new LinkedHashSet<>();
         for (SubjectResolutionService.LocatedCard located
                 : subjectResolutionService.locatedCards(gameData, entry, permission, cards)) {
-            if (permission.castOnly() && located.card().hasType(CardType.LAND)) {
+            if (permission.castOnly() && !CastingPermissionService.castPermissionReaches(located.card())) {
                 continue;
             }
             if (located.zone() == Zone.GRAVEYARD && permission.graveyardToo()) {
-                graveyardIds.add(located.card().getId());
+                if (!permission.castOnly() || !located.card().hasType(CardType.LAND)) {
+                    graveyardIds.add(located.card().getId());
+                }
                 continue;
             }
             if (located.zone() != Zone.EXILE) {
@@ -118,6 +121,11 @@ public class AllowPlayCardsFromExileEffectHandler implements NormalEffectHandler
             if (permission.playCondition() != null) {
                 gameData.updateExilePlayPermission(cardId,
                         granted -> granted.withCondition(permission.playCondition()));
+            }
+            if (permission.castOnly() && located.card().hasType(CardType.LAND)) {
+                // A land card's Adventure may be cast; the land isn't played (CR 305.9, 601.3e).
+                gameData.updateExilePlayPermission(cardId, granted -> granted.withSpellFilter(
+                        CastingPermissionService.castOnlySpellFilter(located.card(), granted.spellFilter())));
             }
         }
         UUID groupId = null;

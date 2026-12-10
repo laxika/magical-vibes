@@ -700,7 +700,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - `AllowPlayCardsFromExileEffect` over a `CardSubject` (`thisTurn`, `untilEndOfYourNextTurn`, `whileExiled`, `whileYouControlSource`, `whileSourceRemains`,
   `untilYourNextEndStep`, `untilYourNextTurn`, `alsoCardsExiledLaterThisTurn()` (CR 611.2c); `playableByOwner()` (the owner's
   clock), `playableByEachOwnerOnYourClock()` (the owner holds it, the duration counts your turns: Rocco, Memory Vessel, entry 16
-  C31), `mayOnlyCast()` (no land card), `playableOnlyIf`, `withAnyManaType` / `withManaAsThoughAnyColor`, `withoutPayingManaCost`,
+  C31), `mayOnlyCast()` (no land card, save to cast its Adventure), `playableOnlyIf`, `withAnyManaType` / `withManaAsThoughAnyColor`, `withoutPayingManaCost`,
   `exilingInsteadOfGraveyard`, `withPlayLimit(n)` for "you may play one of those cards": the granted permissions are one
   quota group, a play through another permission using none; `alsoFromGraveyard()` with `mayOnlyCast()` for "until end of turn,
   you may cast a spell from among those cards" of milled cards, a card found in a graveyard getting a this-turn cast permission

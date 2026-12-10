@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.testutil;
 import com.github.laxika.magicalvibes.cards.CardCatalog;
 import com.github.laxika.magicalvibes.cards.RandomDeckGenerator;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.DevourEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -946,6 +947,17 @@ public class GameTestHarness {
         castWithDeclaredEtbTargets(player, exiledCard(exileCardId), true, targetId, null, 0, false,
                 (castTargetId, castTargetIds) ->
                         gameService.playCardFromExile(gameData, player, exileCardId, null, castTargetId));
+    }
+
+    /** Casts the exiled adventurer card as its Adventure, targeting {@code targetId} when it has a target. */
+    public void castAdventureFromExile(Player player, UUID exileCardId, UUID targetId) {
+        ensurePriority(player);
+        gameService.playCardFromExile(gameData, player, exileCardId, null, targetId, List.of(), List.of(), List.of(),
+                List.of(), false, CastCostChoices.NONE, true);
+    }
+
+    public void castAdventureFromExile(Player player, UUID exileCardId) {
+        castAdventureFromExile(player, exileCardId, null);
     }
 
     private Card exiledCard(UUID exileCardId) {

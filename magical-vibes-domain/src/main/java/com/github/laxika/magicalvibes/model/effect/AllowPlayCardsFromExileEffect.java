@@ -41,7 +41,8 @@ import java.util.Objects;
  * @param ownersOnYourClock      with {@code ownerPlays}, "until your next end step, each player may play the card they
  *                               exiled this way" (Rocco, Memory Vessel): each card's owner holds its permission while
  *                               the duration still counts the effect controller's turns and end steps
- * @param castOnly               "you may cast that card": a land card gets no permission (Hurl Through Hell's ruling)
+ * @param castOnly               "you may cast that card": a land card gets no permission (Hurl Through Hell's ruling),
+ *                               except one with an Adventure, whose permission casts only that Adventure (CR 305.9)
  * @param warped                 the cards were exiled by warp's delayed triggered ability ({@link #afterWarp}): each
  *                               is a warped card for as long as it stays in that exile (CR 702.185a)
  * @param playLimit              "you may play one of those cards": the cards' permissions share that many plays in all,
@@ -222,7 +223,7 @@ public record AllowPlayCardsFromExileEffect(CardSubject cards, Duration duration
                 graveyardToo);
     }
 
-    /** "You may cast that card": a land card gets no permission. */
+    /** "You may cast that card": a land card gets no permission, save to cast a land card's Adventure. */
     public AllowPlayCardsFromExileEffect mayOnlyCast() {
         return new AllowPlayCardsFromExileEffect(cards, duration, freeCast, anyManaType, exileInsteadOfGraveyard,
                 playCondition, ownerPlays, laterExiles, asThoughAnyColor, ownersOnYourClock, true, warped, playLimit,

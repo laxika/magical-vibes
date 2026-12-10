@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.Stomp;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BonecrusherGiant.class, Stomp.class, Shock.class, GrizzlyBears.class, LoxodonWarhammer.class})
 class BonecrusherGiantTest extends BaseCardTest {
@@ -71,6 +73,48 @@ class BonecrusherGiantTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Bonecrusher Giant");
         assertThat(gd.findExiledCard(card.getId())).isNull();
+    }
+
+    @Test
+    @DisplayName("Stomp's own exile permission casts the Giant but not Stomp again")
+    void adventureExilePermissionDoesNotCastTheAdventure() {
+        BonecrusherGiant card = new BonecrusherGiant();
+        harness.setHand(player1, List.of(card));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAdventure(player1, 0, player2.getId());
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.castAdventureFromExile(player1, card.getId(), player2.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(harness.publishedGameState(player1).playableExileCards())
+                .singleElement()
+                .satisfies(view -> assertThat(view.castAsAdventure()).isFalse());
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Another effect's permission to play the exiled Giant may cast it as Stomp")
+    void otherExilePermissionCastsStomp() {
+        BonecrusherGiant card = new BonecrusherGiant();
+        harness.setExile(player1, List.of(card));
+        gd.grantExilePlayPermission(card.getId(), player1.getId(), Duration.PERMANENT);
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThat(harness.publishedGameState(player1).playableExileCards())
+                .anySatisfy(view -> {
+                    assertThat(view.castAsAdventure()).isTrue();
+                    assertThat(view.name()).isEqualTo("Stomp");
+                });
+        harness.castAdventureFromExile(player1, card.getId(), player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
+        assertThat(gd.damageCantBePreventedThisTurn()).isTrue();
+        assertThat(gd.findExiledCard(card.getId())).isNotNull();
     }
 
     @Test

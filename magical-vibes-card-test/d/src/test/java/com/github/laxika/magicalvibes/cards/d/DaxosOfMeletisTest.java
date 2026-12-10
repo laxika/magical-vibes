@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.l.LindblumIndustrialRegency;
+import com.github.laxika.magicalvibes.cards.m.MageSiege;
 import com.github.laxika.magicalvibes.cards.m.MatterReshaper;
 import com.github.laxika.magicalvibes.cards.n.NessianCourser;
 import com.github.laxika.magicalvibes.cards.t.TravelingPhilosopher;
@@ -21,7 +23,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({DaxosOfMeletis.class, Forest.class, TravelingPhilosopher.class, NessianCourser.class})
+@CardUsed({DaxosOfMeletis.class, Forest.class, TravelingPhilosopher.class, NessianCourser.class,
+        LindblumIndustrialRegency.class, MageSiege.class})
 class DaxosOfMeletisTest extends BaseCardTest {
 
     @Test
@@ -76,6 +79,28 @@ class DaxosOfMeletisTest extends BaseCardTest {
         harness.assertLife(player1, 20);
         assertThatThrownBy(() -> harness.castFromExile(player1, topCard.getId()))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("A town exiled by the trigger can be cast as its Adventure with mana of any color, not played")
+    void castsTownsAdventureWithManaOfAnyColor() {
+        addAttackingDaxos(player1);
+        Card town = new LindblumIndustrialRegency();
+        harness.setLibrary(player2, List.of(town, new TravelingPhilosopher()));
+
+        resolveCombatAndTrigger();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, town.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.addMana(player1, ManaColor.WHITE, 3);
+        harness.castAdventureFromExile(player1, town.getId());
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Wizard")).hasSize(1);
+        assertThat(gd.findExiledCard(town.getId())).isNotNull();
     }
 
     @Test

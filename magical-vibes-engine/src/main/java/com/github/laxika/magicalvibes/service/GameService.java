@@ -2125,11 +2125,23 @@ public class GameService {
                                   UUID targetId, List<UUID> targetIds, List<UUID> exileCounterCostPermanentIds,
                                   List<UUID> convokeCreatureIds, List<UUID> waterbendPermanentIds,
                                   boolean waterbendPaid, CastCostChoices costChoices) {
+        playCardFromExile(gameData, player, exileCardId, xValue, targetId, targetIds, exileCounterCostPermanentIds,
+                convokeCreatureIds, waterbendPermanentIds, waterbendPaid, costChoices, false);
+    }
+
+    /**
+     * As {@link #playCardFromExile(GameData, Player, UUID, Integer, UUID, List, List, List, List, boolean,
+     * CastCostChoices)}, casting an adventurer card as its Adventure when {@code castAsAdventure} is set (CR 716.3).
+     */
+    public void playCardFromExile(GameData gameData, Player player, UUID exileCardId, Integer xValue,
+                                  UUID targetId, List<UUID> targetIds, List<UUID> exileCounterCostPermanentIds,
+                                  List<UUID> convokeCreatureIds, List<UUID> waterbendPermanentIds,
+                                  boolean waterbendPaid, CastCostChoices costChoices, boolean castAsAdventure) {
         Player actionPlayer = player;
         if (runAsActionIfNeeded(gameData,
                 () -> playCardFromExile(gameData, actionPlayer, exileCardId, xValue, targetId, targetIds,
                         exileCounterCostPermanentIds, convokeCreatureIds, waterbendPermanentIds,
-                        waterbendPaid, costChoices))) return;
+                        waterbendPaid, costChoices, castAsAdventure))) return;
         synchronized (gameData) {
             requireNotControlledByAnotherPlayer(gameData, player);
             player = resolveActingPlayer(gameData, player);
@@ -2139,7 +2151,7 @@ public class GameService {
                     exileCounterCostPermanentIds != null ? exileCounterCostPermanentIds : List.of(),
                     convokeCreatureIds != null ? convokeCreatureIds : List.of(),
                     waterbendPermanentIds != null ? waterbendPermanentIds : List.of(), waterbendPaid,
-                    costChoices != null ? costChoices : CastCostChoices.NONE);
+                    costChoices != null ? costChoices : CastCostChoices.NONE, castAsAdventure);
         }
     }
 

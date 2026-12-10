@@ -22,7 +22,8 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
  *
  * @param library     whose library: each player it names exiles from their own, in APNAP order; {@code targetPlayer()}
  *                    declares the (harmful) player target
- * @param castOnly    "you may cast that card": a land card gets no permission (Ragavan, Daxos)
+ * @param castOnly    "you may cast that card": a land card gets no permission (Ragavan, Daxos), except one with an
+ *                    Adventure, whose permission casts only that Adventure (CR 305.9, 601.3e)
  * @param anyManaType "and mana of any type can be spent to cast that spell" (or, with {@code asThoughAnyColor}, "you
  *                    may spend mana as though it were mana of any color"): for each card exiled this way that can be
  *                    cast (a nonland card, or a land card's Adventure), for as long as the permission lasts
@@ -186,7 +187,7 @@ public record ExileTopCardMayPlayThisTurnEffect(
                 player, permissionCondition, castFilter, playLimit, chooseOne, asThoughAnyColor);
     }
 
-    /** "You may cast that card": no permission for a land card. */
+    /** "You may cast that card": no permission for a land card, save to cast a land card's Adventure. */
     public ExileTopCardMayPlayThisTurnEffect mayOnlyCast() {
         return new ExileTopCardMayPlayThisTurnEffect(count, withoutPayingManaCost, freeCastFilter,
                 duringTurnsLoreCounterPutOnSource, library, true, anyManaType, duration, faceDown, forLife,

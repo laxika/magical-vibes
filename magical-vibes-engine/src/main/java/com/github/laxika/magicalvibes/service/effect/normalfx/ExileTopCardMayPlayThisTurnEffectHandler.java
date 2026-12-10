@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEf
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -140,9 +141,12 @@ public class ExileTopCardMayPlayThisTurnEffectHandler implements NormalEffectHan
                 }
                 // Play permission for the effect's duration ("you may cast": not for a land card).
                 gameData.grantExilePlayPermission(topCard.getId(), holderId, duration);
-                if (exileEffect.castFilter() != null) {
+                CardPredicate spellFilter = exileEffect.castOnly()
+                        ? CastingPermissionService.castOnlySpellFilter(topCard, exileEffect.castFilter())
+                        : exileEffect.castFilter();
+                if (spellFilter != null) {
                     gameData.updateExilePlayPermission(topCard.getId(),
-                            granted -> granted.withSpellFilter(exileEffect.castFilter()));
+                            granted -> granted.withSpellFilter(spellFilter));
                 }
                 if (exileEffect.duringTurnsLoreCounterPutOnSource() && source != null) {
                     gameData.grantExilePlayPermissionRenewalOnLoreCounter(topCard.getId(), source.getId(), holderId);
@@ -183,12 +187,13 @@ public class ExileTopCardMayPlayThisTurnEffectHandler implements NormalEffectHan
 
     /**
      * Whether an exiled card gets the permission: with a cast filter, when it can be cast as a matching spell (its
-     * front face, a modal double-faced card's back face, or its Adventure); "you may cast": not a land card.
+     * front face, a modal double-faced card's back face, or its Adventure); "you may cast": a nonland card, or a land
+     * card with an Adventure, which may then be cast only as its Adventure.
      */
     private boolean permits(GameData gameData, ExileTopCardMayPlayThisTurnEffect exileEffect, Card card) {
         CardPredicate castFilter = exileEffect.castFilter();
         if (castFilter == null) {
-            return !exileEffect.castOnly() || !card.hasType(CardType.LAND);
+            return !exileEffect.castOnly() || CastingPermissionService.castPermissionReaches(card);
         }
         if (predicateEvaluationService.matchesCardPredicate(card, castFilter, null, gameData)) {
             return true;

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -13,6 +14,8 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -197,6 +200,25 @@ class AllowPlayCardsFromExileEffectHandlerTest {
         handler.resolve(gd, entry, effect);
 
         assertThat(gd.exilePlayPermission(found.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A cast-only permission skips a plain land and lets a land card with an Adventure cast only nonland spells")
+    void castOnlyPermitsALandCardsAdventureOnly() {
+        Card land = card("Land", CardType.LAND);
+        Card town = card("Town", CardType.LAND);
+        Card adventure = card("Adventure", CardType.INSTANT);
+        town.setBackFaceCard(adventure);
+        town.addCastingOption(new AdventureCast("{2}{R}"));
+        exile(land, town);
+        var effect = AllowPlayCardsFromExileEffect.thisTurn(Subjects.cardsThisWay(StepKind.EXILE)).mayOnlyCast();
+        locate(effect, new LocatedCard(land, Zone.EXILE, opponentId), new LocatedCard(town, Zone.EXILE, opponentId));
+
+        handler.resolve(gd, entry(effect), effect);
+
+        assertThat(gd.exilePlayPermission(land.getId())).isEmpty();
+        assertThat(gd.exilePlayPermission(town.getId()).map(ExilePlayPermissionEffect::spellFilter))
+                .contains(new CardNotPredicate(new CardTypePredicate(CardType.LAND)));
     }
 
     private void locate(AllowPlayCardsFromExileEffect effect, LocatedCard... cards) {

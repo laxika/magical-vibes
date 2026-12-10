@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LindblumIndustrialRegency;
+import com.github.laxika.magicalvibes.cards.m.MageSiege;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,8 +18,10 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({RagavanNimblePilferer.class, GrizzlyBears.class, Forest.class})
+@CardUsed({RagavanNimblePilferer.class, GrizzlyBears.class, Forest.class, LindblumIndustrialRegency.class,
+        MageSiege.class})
 class RagavanNimblePilfererTest extends BaseCardTest {
 
     @Test
@@ -176,6 +180,78 @@ class RagavanNimblePilfererTest extends BaseCardTest {
         assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(topCard.getId());
         assertThat(gd.exilePlayCardsWithDuration(Duration.UNTIL_END_OF_TURN)).doesNotContain(topCard.getId());
     }
+    @Test
+    @DisplayName("A town exiled by the trigger can be cast as its Adventure but not played as a land")
+    void castsTownsAdventureButCannotPlayTheLand() {
+        addAttackingRagavan();
+        Card town = new LindblumIndustrialRegency();
+        town.setOwnerId(player2.getId());
+        harness.setLibrary(player2, List.of(town));
+        resolveCombatAndTrigger();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThatThrownBy(() -> harness.castFromExile(player1, town.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAdventureFromExile(player1, town.getId());
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Wizard")).hasSize(1);
+        assertThat(gd.findExiledCard(town.getId())).isNotNull();
+        assertThat(gd.exilePlayPermissionHolder(town.getId())).isEqualTo(player1.getId());
+        assertThat(gd.landsPlayedThisTurn.getOrDefault(player1.getId(), 0)).isZero();
+    }
+
+    @Test
+    @DisplayName("A town exiled by the trigger is offered to its caster only as its Adventure")
+    void offersTownOnlyAsItsAdventure() {
+        addAttackingRagavan();
+        Card town = new LindblumIndustrialRegency();
+        town.setOwnerId(player2.getId());
+        harness.setLibrary(player2, List.of(town));
+        resolveCombatAndTrigger();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        assertThat(harness.publishedGameState(player1).playableExileCards())
+                .singleElement()
+                .satisfies(view -> {
+                    assertThat(view.castAsAdventure()).isTrue();
+                    assertThat(view.id()).isEqualTo(town.getId());
+                    assertThat(view.name()).isEqualTo("Mage Siege");
+                });
+    }
+
+    @Test
+    @DisplayName("After its Adventure resolves, the town may be played as a land but not cast as its Adventure again")
+    void townOnAnAdventureIsPlayableOnlyAsALand() {
+        addAttackingRagavan();
+        Card town = new LindblumIndustrialRegency();
+        town.setOwnerId(player2.getId());
+        harness.setLibrary(player2, List.of(town));
+        resolveCombatAndTrigger();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castAdventureFromExile(player1, town.getId());
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        assertThat(harness.publishedGameState(player1).playableExileCards())
+                .singleElement()
+                .satisfies(view -> assertThat(view.castAsAdventure()).isFalse());
+        assertThatThrownBy(() -> harness.castAdventureFromExile(player1, town.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.castFromExile(player1, town.getId());
+
+        harness.assertOnBattlefield(player1, "Lindblum, Industrial Regency");
+    }
+
     private Permanent addAttackingRagavan() {
         Permanent ragavan = addCreatureReady(player1, new RagavanNimblePilferer());
         ragavan.setAttacking(true);

@@ -236,6 +236,10 @@ public class ChoiceHandlerService {
             exileFreeCastQueueSupport;
 
     @Autowired @Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.ExileReducedCastSupport
+            exileReducedCastSupport;
+
+    @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport
             splitCardCastSupport;
 
@@ -855,6 +859,10 @@ public class ChoiceHandlerService {
         }
         if (colorChoice.context() instanceof ChoiceContext.LibraryFreeCastFaceChoice ctx) {
             libraryChoiceHandlerService.completeFaceChoice(gameData, player, colorName, ctx);
+            return;
+        }
+        if (colorChoice.context() instanceof ChoiceContext.ExileReducedCastFaceChoice ctx) {
+            exileReducedCastSupport.completeFaceChoice(gameData, player, colorName, ctx);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.FreeCastQueueFaceChoice ctx) {

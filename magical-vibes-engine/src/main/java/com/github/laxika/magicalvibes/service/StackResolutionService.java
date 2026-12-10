@@ -39,6 +39,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlEnchantedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.FlashCastWithCleanupSacrificeEffect;
 import com.github.laxika.magicalvibes.model.effect.NumberChoiceEffect;
@@ -1764,7 +1765,10 @@ public class StackResolutionService {
             }
         } else if (entry.isCastWithAdventure()) {
             gameData.addToExile(ownerId, physicalCard);
-            gameData.grantExilePlayPermission(physicalCard.getId(), entry.getControllerId(), Duration.PERMANENT);
+            // That player may play it, but not cast it as an Adventure this way (CR 716.3d).
+            gameData.grantExilePlayPermission(physicalCard.getId(),
+                    new ExilePlayPermissionEffect(entry.getControllerId()).withNotAsAdventure(true), null,
+                    entry.getControllerId(), Duration.PERMANENT);
             gameLogService.append(gameData, GameLog.cardThen(physicalCard,
                     " is exiled with permission to cast its creature face."));
         } else if (entry.isReturnToHandAfterResolving() && exileSpellEffect == null) {

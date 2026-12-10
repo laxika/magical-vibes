@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.Stomp;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -22,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({LukkaCoppercoatOutcast.class, LukkaBoundToRuin.class, GrizzlyBears.class,
-        Shock.class, Forest.class, ColossalDreadmaw.class})
+        Shock.class, Forest.class, ColossalDreadmaw.class, BonecrusherGiant.class, Stomp.class})
 class LukkaCoppercoatOutcastTest extends BaseCardTest {
 
     @Test
@@ -45,6 +47,24 @@ class LukkaCoppercoatOutcastTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.findExiledCard(shock.getId())).isNotNull();
         assertThat(gd.findExiledCard(forest.getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("+1 lets an exiled adventurer creature card be cast as its Adventure")
+    void plusOneLetsAnAdventurerCardBeCastAsItsAdventure() {
+        addReadyLukka(player1, 5);
+        Card giant = new BonecrusherGiant();
+        setLibrary(giant, new Forest(), new Shock());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.addMana(player1, com.github.laxika.magicalvibes.model.ManaColor.RED, 2);
+        harness.castAdventureFromExile(player1, giant.getId(), player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
+        assertThat(gd.findExiledCard(giant.getId())).isNotNull();
+        assertThat(gd.exilePlayPermissionHolder(giant.getId())).isEqualTo(player1.getId());
     }
 
     @Test

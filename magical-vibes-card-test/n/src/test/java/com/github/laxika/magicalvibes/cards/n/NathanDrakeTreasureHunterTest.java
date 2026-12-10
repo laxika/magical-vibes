@@ -1,8 +1,12 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LindblumIndustrialRegency;
+import com.github.laxika.magicalvibes.cards.m.MageSiege;
 import com.github.laxika.magicalvibes.cards.p.PyriteSpellbomb;
+import com.github.laxika.magicalvibes.cards.s.Stomp;
 import com.github.laxika.magicalvibes.cards.t.ThoughtKnotSeer;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
 import com.github.laxika.magicalvibes.cards.z.ZofShade;
@@ -22,7 +26,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({NathanDrakeTreasureHunter.class, Divination.class, GrizzlyBears.class, ZofShade.class,
-        TurnToFrog.class, ThoughtKnotSeer.class, PyriteSpellbomb.class})
+        TurnToFrog.class, ThoughtKnotSeer.class, PyriteSpellbomb.class, LindblumIndustrialRegency.class,
+        MageSiege.class, BonecrusherGiant.class, Stomp.class})
 class NathanDrakeTreasureHunterTest extends BaseCardTest {
 
     @Test
@@ -81,6 +86,51 @@ class NathanDrakeTreasureHunterTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
         assertThat(gd.stack).anySatisfy(entry ->
                 assertThat(entry.getCard().getId()).isEqualTo(opposingSpell.getId()));
+    }
+
+    @Test
+    @DisplayName("an exiled town is offered and cast as its Adventure")
+    void castsExiledTownAsItsAdventure() {
+        addCreatureReady(player1, new NathanDrakeTreasureHunter());
+        Card town = new LindblumIndustrialRegency();
+        town.setOwnerId(player2.getId());
+        harness.setLibrary(player1, List.of());
+        harness.setLibrary(player2, List.of(town));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(town.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        assertThat(findPermanents(player1, "Wizard")).hasSize(1);
+        assertThat(gd.findExiledCard(town.getId())).isNotNull();
+        harness.assertNotOnBattlefield(player1, "Lindblum, Industrial Regency");
+    }
+
+    @Test
+    @DisplayName("an exiled adventurer creature card may be cast as its Adventure")
+    void castsExiledAdventurerCardAsItsAdventure() {
+        addCreatureReady(player1, new NathanDrakeTreasureHunter());
+        Card giant = new BonecrusherGiant();
+        giant.setOwnerId(player2.getId());
+        harness.setLibrary(player1, List.of());
+        harness.setLibrary(player2, List.of(giant));
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(giant.getId()));
+        assertThat(harness.optionLabels(player1)).containsExactly("Cast Bonecrusher Giant", "Cast Stomp");
+        harness.handleListChoice(player1, "Cast Stomp");
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        // Stomp's 2 damage, then Nathan Drake's 3 combat damage.
+        harness.assertLife(player2, 15);
+        assertThat(gd.findExiledCard(giant.getId())).isNotNull();
+        assertThat(gd.exilePlayPermissionHolder(giant.getId())).isEqualTo(player1.getId());
     }
 
     @Test

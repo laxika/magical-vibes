@@ -506,6 +506,36 @@ describe('TargetingChoiceService library-top casting', () => {
   });
 });
 
+describe('TargetingChoiceService exile casting', () => {
+  function exileService() {
+    const sent: any[] = [];
+    const ws = { currentUser: { userId: ME }, send: (message: any) => sent.push(message) } as unknown as WebsocketService;
+    const service = new TargetingChoiceService(ws);
+    service.init(signal(gameWithPriority()), () => [], () => [], () => 0);
+    return { service, sent };
+  }
+
+  function exiledEntry(castAsAdventure?: boolean): Card {
+    return { id: 'town', name: castAsAdventure ? 'Mage Siege' : 'Grizzly Bears', type: 'INSTANT', manaCost: '{2}{R}',
+      keywords: [], activatedAbilities: [], castAsAdventure } as unknown as Card;
+  }
+
+  it('sends an exile Adventure entry as an Adventure cast of that exiled card', () => {
+    const { service, sent } = exileService();
+    service.startExilePlay(exiledEntry(true));
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, fromExileCardId: 'town',
+      adventure: true });
+  });
+
+  it('sends a plain exile entry without the Adventure flag, and forgets the flag after an Adventure cast', () => {
+    const { service, sent } = exileService();
+    service.startExilePlay(exiledEntry(true));
+    service.startExilePlay(exiledEntry());
+    expect(sent[sent.length - 1].fromExileCardId).toBe('town');
+    expect(sent[sent.length - 1].adventure).toBeUndefined();
+  });
+});
+
 describe('TargetingChoiceService alternative cost choice', () => {
   const option = (id: string, label: string, manaCost: string) => ({ id, label, manaCost, lifePayment: 0,
     sacrificeCount: 0, tapCount: 0, returnCount: 0, exileHandCount: 0, exileHandLabel: null,

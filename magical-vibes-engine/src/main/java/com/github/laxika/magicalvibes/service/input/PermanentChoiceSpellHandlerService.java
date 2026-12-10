@@ -388,10 +388,16 @@ public class PermanentChoiceSpellHandlerService {
             }
             if (ect.resolutionCast() || ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard()) {
                 try {
-                    spellCastingService.playCardFromExileAsResolutionCast(gameData,
-                            new Player(ect.controllerId(), gameData.playerIdToName.get(ect.controllerId())),
-                            ect.cardToCast().getId(), ect.xValue(), permanentId, ect.copy(),
-                            ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard());
+                    Player caster = new Player(ect.controllerId(), gameData.playerIdToName.get(ect.controllerId()));
+                    if (castsAdventure(ect)) {
+                        spellCastingService.playCardFromExileAsResolutionCast(gameData, caster,
+                                ect.cardToCast().getId(), ect.xValue(), permanentId, List.of(),
+                                ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard(), true);
+                    } else {
+                        spellCastingService.playCardFromExileAsResolutionCast(gameData, caster,
+                                ect.cardToCast().getId(), ect.xValue(), permanentId, ect.copy(),
+                                ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard());
+                    }
                     exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, ect.cardToCast(), ect.controllerId(),
                             ect.sourcePermanentId(), ect.afterSuccessfulCastEffect());
                     // "If you do, you lose N life" follows the cast as a step of its own (CR 608.2c, CR 616.1).
@@ -418,7 +424,10 @@ public class PermanentChoiceSpellHandlerService {
             if (ect.genericCostReduction() > 0 || ect.payManaCost()) {
                 try {
                     Player player = new Player(ect.controllerId(), gameData.playerIdToName.get(ect.controllerId()));
-                    if (ect.payManaCost()) {
+                    if (castsAdventure(ect)) {
+                        spellCastingService.playCardFromExileAsResolutionCast(gameData, player,
+                                ect.cardToCast().getId(), ect.xValue(), permanentId, List.of(), false, true);
+                    } else if (ect.payManaCost()) {
                         spellCastingService.playCardFromExileAsResolutionCast(gameData, player,
                             ect.cardToCast().getId(), ect.xValue(), permanentId, ect.copy());
                     } else {
@@ -469,10 +478,7 @@ public class PermanentChoiceSpellHandlerService {
                 kickedFreeCast |= gameData.freeCastKickedIds.remove(ect.physicalCard().getId());
             }
             entry.setKicked(kickedFreeCast);
-            entry.setCastWithAdventure(ect.physicalCard() != null
-                    && ect.physicalCard().getCastingOption(com.github.laxika.magicalvibes.model.AdventureCast.class).isPresent()
-                    && ect.physicalCard().getBackFaceCard() != null
-                    && ect.physicalCard().getBackFaceCard().getName().equals(ect.cardToCast().getName()));
+            entry.setCastWithAdventure(castsAdventure(ect));
             entry.setCastTransformed(ExileFreeCastSupport.castsTransformedBackFace(ect.physicalCard(), ect.cardToCast()));
             entry.setSourceZone(Zone.EXILE);
             var exiledEntry = gameData.findExiledCard(entry.getPhysicalCard().getId());
@@ -539,6 +545,15 @@ public class PermanentChoiceSpellHandlerService {
         resumeAfterExileCast(gameData, ect.controllerId());
     }
 
+    /** Whether the exile cast {@code ect} completes casts its adventurer card as its Adventure (CR 716.3). */
+    private static boolean castsAdventure(PermanentChoiceContext.ExileCastSpellTarget ect) {
+        return ect.physicalCard() != null
+                && ect.physicalCard().getCastingOption(com.github.laxika.magicalvibes.model.AdventureCast.class)
+                .isPresent()
+                && ect.physicalCard().getBackFaceCard() != null
+                && ect.physicalCard().getBackFaceCard().getName().equals(ect.cardToCast().getName());
+    }
+
     public void handlePaidExileCastSpellTarget(GameData gameData, UUID permanentId,
                                                PermanentChoiceContext.PaidExileCastSpellTarget context) {
         exileResolutionCastSupport.completeTarget(gameData, permanentId, context);
@@ -598,6 +613,28 @@ public class PermanentChoiceSpellHandlerService {
         gameData.freeCastTargetsChosenBeforePayment.remove(card.getId());
         if (freeCastCostIncreaseSupport.askAfterTargets(gameData, ect.controllerId(), card, card.getId(), ect,
                 permanentId)) {
+            return;
+        }
+        if (castsAdventure(ect) && (ect.resolutionCast() || ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard()
+                || ect.genericCostReduction() > 0 || ect.payManaCost())) {
+            // A paid cast of an Adventure: its card goes on the stack with the Adventure's targets (CR 716.3b).
+            try {
+                spellCastingService.playCardFromExileAsResolutionCast(gameData,
+                        new Player(ect.controllerId(), gameData.playerIdToName.get(ect.controllerId())),
+                        card.getId(), ect.xValue(), null, chosen, ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard(),
+                        true);
+                if (ect.resolutionCast()) {
+                    exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, card, ect.controllerId(),
+                            ect.sourcePermanentId(), ect.afterSuccessfulCastEffect());
+                    lifeSupport.loseLifeAsStepOfParkedResolution(gameData,
+                            Map.of(ect.controllerId(), ect.lifeLossAfterCast()), card.getName());
+                }
+            } catch (IllegalStateException ex) {
+                gameData.setExilePlayCostModifier(card.getId(), null);
+                log.info("Game {} - multi-target exile cast of the Adventure {} could not be completed",
+                        gameData.id, card.getName());
+            }
+            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
         if (ect.resolutionCast()) {

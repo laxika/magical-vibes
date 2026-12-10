@@ -854,6 +854,8 @@ public class GameViewProjectionFactory {
         }
 
         ManaPool pool = gameData.playerManaPools.get(playerId);
+        // The Adventures that may be cast, listed after the cards (CR 716.3).
+        List<CardView> adventures = new ArrayList<>();
 
         for (Card card : exiledCards) {
             ManaPool cardPool = pool;
@@ -939,8 +941,21 @@ public class GameViewProjectionFactory {
                 continue;
             }
 
+            CardView adventureView = playableExileAdventureView(gameData, playerId, card, exiledEntry, pool,
+                    castableFromExileWithSource, anyManaTypeIds, cantCastDueToAttackExile, restrictedSpellTypes,
+                    forbiddenCardNames, isActivePlayer, isMainPhase, stackEmpty);
+            if (adventureView != null) {
+                adventures.add(adventureView);
+            }
+
             if (card.hasType(CardType.LAND)) {
-                if (isActivePlayer && isMainPhase && landsPlayed < gameQueryService.getMaxLandsThisTurn(gameData, playerId) && stackEmpty
+                // A "you may cast that card" permission casts a land card's Adventure, never plays the land.
+                boolean landPlayPermitted = fromOutsideGame || foretellPermission
+                        || castableFromExileWithSource.contains(card.getId())
+                        || castingPermissionService.exilePlayPermissionAdmits(
+                        gameData, playerId, card.getId(), card, false);
+                if (landPlayPermitted
+                        && isActivePlayer && isMainPhase && landsPlayed < gameQueryService.getMaxLandsThisTurn(gameData, playerId) && stackEmpty
                         && !gameData.isRestricted(playerId, PlayerRestriction.Kind.PLAY_LANDS)
                         && !castingPermissionService.isLandPlayRestricted(gameData, playerId)
                         && !castingPermissionService.isLandPlayForbiddenByChosenName(gameData, card)) {
@@ -1044,7 +1059,69 @@ public class GameViewProjectionFactory {
             }
         }
 
+        playable.addAll(adventures);
         return playable;
+    }
+
+    /**
+     * The Adventure of the exiled adventurer card {@code card} as a playable entry ({@code castAsAdventure}) when a
+     * permission to play or cast that card lets the player cast it as its Adventure now, else {@code null}. Only the
+     * Adventure's characteristics decide (CR 716.3a, 601.3e); the permission the Adventure gave as it exiled itself
+     * doesn't count (CR 716.3d), and a foretell or flashforward cost is the card's, not the Adventure's.
+     */
+    private CardView playableExileAdventureView(GameData gameData, UUID playerId, Card card, ExiledCardEntry exiledEntry,
+                                                ManaPool pool, Set<UUID> castableFromExileWithSource,
+                                                Set<UUID> anyManaTypeIds, boolean cantCastDueToAttackExile,
+                                                Set<CardType> restrictedSpellTypes, Set<String> forbiddenCardNames,
+                                                boolean isActivePlayer, boolean isMainPhase, boolean stackEmpty) {
+        Card adventure = exiledEntry == null ? null : CastingPermissionService.adventureSpellCharacteristics(card);
+        if (adventure == null || cantCastDueToAttackExile || gameData.baseManaCostOf(adventure) == null) {
+            return null;
+        }
+        UUID cardId = card.getId();
+        if (!castableFromExileWithSource.contains(cardId)
+                && !castingPermissionService.exilePlayPermissionAdmits(gameData, playerId, cardId, adventure, true)) {
+            return null;
+        }
+        if (castingPermissionService.isSpellLimitReached(gameData, playerId, adventure)
+                || !gameQueryService.canCastSpellFromZone(gameData, adventure, Zone.EXILE, playerId)
+                || castingPermissionService.isSpellRestricted(gameData, playerId, adventure, restrictedSpellTypes,
+                forbiddenCardNames)
+                || castingPermissionService.isNoncreatureSpellCastRestricted(gameData, playerId, adventure)
+                || castingPermissionService.isSpellRestrictedByResolvedFilter(gameData, playerId, adventure)
+                || castingPermissionService.isAdditionalNonartifactSpellRestricted(gameData, playerId, adventure)
+                || !castingPermissionService.canCastWithTiming(gameData, playerId, adventure, isActivePlayer,
+                isMainPhase, stackEmpty)) {
+            return null;
+        }
+        boolean free = gameData.exilePlayWithoutPayingManaCost(cardId)
+                || castingPermissionService.hasFreeCastFromExiledWithSource(gameData, playerId, cardId);
+        boolean forLife = (castingPermissionService.hasExilePlayForLifeEqualToManaValuePermission(
+                gameData, playerId, cardId)
+                || castingPermissionService.hasManaValueLifeAlternativeFromExiledWithSource(gameData, playerId, cardId))
+                && gameData.getLife(playerId) >= gameData.manaValueOf(adventure)
+                && gameQueryService.canPlayerLoseLife(gameData, playerId)
+                && gameQueryService.canPayLifeForCosts(gameData);
+        if (!free && !forLife) {
+            ManaPool spellPool = new ManaPool(pool);
+            spellPool.promoteExiledSpellOnlyMana();
+            spellPool.promoteNoncreatureSpellOnlyMana();
+            ManaCost cost = castingCostService.applyColoredManaCostReductions(
+                    gameData, playerId, adventure, new ManaCost(gameData.baseManaCostOf(adventure)));
+            int additionalCost = castingCostService.getCastCostModifier(gameData, playerId, adventure, 0, Zone.EXILE);
+            boolean canAfford = anyManaTypeIds.contains(cardId)
+                    ? cost.canPayWithSpending(spellPool, additionalCost,
+                    castingPermissionService.anyManaSpending(gameData, playerId, cardId))
+                    : cost.canPay(spellPool, additionalCost);
+            if (!canAfford) {
+                return null;
+            }
+        }
+        CardView view = withAdditionalCostAlternatives(gameData, playerId, adventure,
+                cardViewFactory.create(adventure).toBuilder().castAsAdventure(true).build());
+        int counterCost = castingPermissionService.findAdditionalCounterCostFromSource(
+                gameData, playerId, cardId).orElse(0);
+        return counterCost == 0 ? view : view.toBuilder().exileCastCounterCost(counterCost).build();
     }
 
     private boolean canActivateExileAbilityNow(GameData gameData, UUID playerId, Card card, ManaPool pool,

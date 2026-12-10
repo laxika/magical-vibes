@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.AdventureCast;
+import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.Card;
@@ -1738,7 +1739,7 @@ class SpellCastingServiceTest {
             Card land = createLand("Exiled Plains");
             gd.addToExile(player1Id, land);
             gd.grantExilePlayPermission(land.getId(), player1Id, Duration.PERMANENT);
-            when(castingPermissionService.hasExilePlayPermission(gd, player1Id, land.getId())).thenReturn(true);
+            when(castingPermissionService.exilePlayPermissionAdmits(gd, player1Id, land.getId(), land, false)).thenReturn(true);
 
             svc.playCardFromExile(gd, player1, land.getId(), 0, null);
 
@@ -1785,7 +1786,7 @@ class SpellCastingServiceTest {
             Card creature = createCreature("Exiled Bear", "{1}{G}");
             gd.addToExile(player1Id, creature);
             gd.grantExilePlayPermission(creature.getId(), player1Id, Duration.PERMANENT);
-            when(castingPermissionService.hasExilePlayPermission(gd, player1Id, creature.getId())).thenReturn(true);
+            when(castingPermissionService.exilePlayPermissionAdmits(gd, player1Id, creature.getId(), creature, false)).thenReturn(true);
             addMana(player1Id, ManaColor.GREEN, 2);
 
             svc.playCardFromExile(gd, player1, creature.getId(), 0, null);
@@ -1805,12 +1806,36 @@ class SpellCastingServiceTest {
         }
 
         @Test
+        @DisplayName("An exiled adventurer card cast as its Adventure goes on the stack as the card, paying the Adventure's cost")
+        void adventureFromExileGoesOnStackAsTheCard() {
+            Card creature = createCreature("Exiled Giant", "{2}{R}");
+            creature.setBackFaceCard(createInstant("Little Stomp", "{R}"));
+            creature.addCastingOption(new AdventureCast("{R}"));
+            gd.addToExile(player1Id, creature);
+            gd.grantExilePlayPermission(creature.getId(), player1Id, Duration.PERMANENT);
+            when(castingPermissionService.exilePlayPermissionAdmits(eq(gd), eq(player1Id), eq(creature.getId()),
+                    argThat(face -> "Little Stomp".equals(face.getName())), eq(true))).thenReturn(true);
+            addMana(player1Id, ManaColor.RED, 1);
+
+            svc.playCardFromExile(gd, player1, creature.getId(), 0, null, List.of(), List.of(), List.of(),
+                    List.of(), false, CastCostChoices.NONE, true);
+
+            StackEntry entry = gd.stack.getLast();
+            assertThat(entry.getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);
+            assertThat(entry.getCard()).isSameAs(creature);
+            assertThat(entry.getDescription()).isEqualTo("Little Stomp");
+            assertThat(entry.isCastWithAdventure()).isTrue();
+            assertThat(gd.getPlayerExiledCards(player1Id)).isEmpty();
+            assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
+        }
+
+        @Test
         @DisplayName("Free-play card from exile goes on stack without paying its mana cost")
         void freeCardFromExileGoesOnStackWithoutPayingMana() {
             Card creature = createCreature("Free Bear", "{4}{G}{G}");
             gd.addToExile(player1Id, creature);
             gd.grantExilePlayPermission(creature.getId(), player1Id, Duration.PERMANENT);
-            when(castingPermissionService.hasExilePlayPermission(gd, player1Id, creature.getId())).thenReturn(true);
+            when(castingPermissionService.exilePlayPermissionAdmits(gd, player1Id, creature.getId(), creature, false)).thenReturn(true);
             gd.setExilePlayWithoutPayingManaCost(creature.getId(), true);
             // Player has no mana at all — the play must still succeed.
 
@@ -1830,7 +1855,7 @@ class SpellCastingServiceTest {
             Card creature = createCreature("Exiled Bear", "{G}");
             gd.addToExile(player1Id, creature);
             gd.grantExilePlayPermission(creature.getId(), player1Id, Duration.PERMANENT);
-            when(castingPermissionService.hasExilePlayPermission(gd, player1Id, creature.getId())).thenReturn(true);
+            when(castingPermissionService.exilePlayPermissionAdmits(gd, player1Id, creature.getId(), creature, false)).thenReturn(true);
             addMana(player1Id, ManaColor.GREEN, 1);
             int before = gd.getSpellsCastThisTurnCount(player1Id);
 

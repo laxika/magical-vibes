@@ -269,6 +269,37 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
+    @DisplayName("Adventure cast from exile routes to playCardFromExile as an Adventure")
+    void adventureFromExileRoutes() {
+        UUID exileCardId = UUID.randomUUID();
+        UUID targetId = UUID.randomUUID();
+        PlayCardRequest request = new PlayCardRequest(0, null, targetId, null, null, null, null,
+                null, null, exileCardId, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                true, null);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCardFromExile(eq(gameData), eq(player), eq(exileCardId), isNull(), eq(targetId),
+                eq(List.of()), eq(List.of()), eq(List.of()), eq(List.of()), eq(false),
+                eq(new CastCostChoices(null, List.of(), List.of(), null, false, false)), eq(true));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("An Adventure cast from exile naming another source is refused")
+    void adventureFromExileWithAnotherSourceIsRefused() {
+        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, true,
+                null, null, UUID.randomUUID(), null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                true, null);
+
+        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, request))
+                .isInstanceOf(IllegalArgumentException.class);
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
     @DisplayName("Cast from a named library top routes to playCardFromLibraryTop with that library's owner")
     void fromNamedLibraryTopRoutesWithLibraryOwner() {
         UUID libraryOwnerId = UUID.randomUUID();

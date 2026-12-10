@@ -2433,7 +2433,8 @@ public class GameData {
                                   boolean waterbendPaid, java.util.List<UUID> targetIds, boolean autoPass,
                                   boolean copy, boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
                                   boolean flashforwardCast, Zone sourceZoneOverride, boolean fromBattlefield,
-                                  java.util.List<CounterType> chosenCounterTypes, CastCostChoices costChoices)
+                                  java.util.List<CounterType> chosenCounterTypes, CastCostChoices costChoices,
+                                  boolean castAsAdventure)
             implements DeathReplacementChoiceReplay {
     }
 

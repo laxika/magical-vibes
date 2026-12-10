@@ -12045,9 +12045,21 @@ public class SpellCastingService {
                                   UUID targetId, List<UUID> targetIds, List<UUID> exileCounterCostPermanentIds,
                                   List<UUID> convokeCreatureIds, List<UUID> waterbendPermanentIds,
                                   boolean waterbendPaid, CastCostChoices costChoices) {
+        playCardFromExile(gameData, player, exileCardId, xValue, targetId, targetIds, exileCounterCostPermanentIds,
+                convokeCreatureIds, waterbendPermanentIds, waterbendPaid, costChoices, false);
+    }
+
+    /**
+     * As {@link #playCardFromExile(GameData, Player, UUID, Integer, UUID, List, List, List, List, boolean,
+     * CastCostChoices)}, casting an adventurer card as its Adventure when {@code castAsAdventure} is set (CR 716.3).
+     */
+    public void playCardFromExile(GameData gameData, Player player, UUID exileCardId, Integer xValue,
+                                  UUID targetId, List<UUID> targetIds, List<UUID> exileCounterCostPermanentIds,
+                                  List<UUID> convokeCreatureIds, List<UUID> waterbendPermanentIds,
+                                  boolean waterbendPaid, CastCostChoices costChoices, boolean castAsAdventure) {
         playCardFromExileInternal(gameData, player, exileCardId, xValue, targetId,
                 exileCounterCostPermanentIds, convokeCreatureIds, waterbendPermanentIds, waterbendPaid,
-                targetIds, false, true, false, false, false, null, false, List.of(), costChoices);
+                targetIds, false, true, false, false, false, null, false, List.of(), costChoices, castAsAdventure);
     }
 
     /** Casts a card from exile with every chosen target of a multi-target spell (CR 601.2c). */
@@ -12098,6 +12110,20 @@ public class SpellCastingService {
                                                   Integer xValue, List<UUID> targetIds, boolean copy) {
         playCardFromExileInternal(gameData, player, exileCardId, xValue, null,
                 List.of(), List.of(), List.of(), false, targetIds, true, false, copy, false);
+    }
+
+    /**
+     * Casts an exiled card during a resolution, paying its costs, with {@code targetId} or the several
+     * {@code targetIds} it targets; as its Adventure when {@code castAsAdventure} is set (CR 716.3, 716.3a).
+     */
+    public void playCardFromExileAsResolutionCast(GameData gameData, Player player, UUID exileCardId,
+                                                  Integer xValue, UUID targetId, List<UUID> targetIds,
+                                                  boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
+                                                  boolean castAsAdventure) {
+        playCardFromExileInternal(gameData, player, exileCardId, xValue, targetId, List.of(), List.of(), List.of(),
+                false, targetIds == null ? List.of() : targetIds, true, false, false,
+                putOnBottomOfOwnersLibraryInsteadOfGraveyard, false, null, false, List.of(), CastCostChoices.NONE,
+                castAsAdventure);
     }
 
     private void playCardFromExileInternal(GameData gameData, Player player, UUID exileCardId, Integer xValue,
@@ -12156,17 +12182,37 @@ public class SpellCastingService {
                                            boolean flashforwardCast,
                                            Zone sourceZoneOverride, boolean fromBattlefield, List<CounterType> chosenCounterTypes,
                                            CastCostChoices costChoices) {
+        playCardFromExileInternal(gameData, player, exileCardId, xValue, targetId, exileCounterCostPermanentIds,
+                convokeCreatureIds, waterbendPermanentIds, waterbendPaid, targetIds, resolutionCast, autoPass, copy,
+                putOnBottomOfOwnersLibraryInsteadOfGraveyard, flashforwardCast, sourceZoneOverride, fromBattlefield,
+                chosenCounterTypes, costChoices, false);
+    }
+
+    /**
+     * @param castAsAdventure the adventurer card is cast as its Adventure: only the Adventure's characteristics decide
+     *                        whether, when and for what it may be cast (CR 716.3, 716.3a, 601.3e)
+     */
+    private void playCardFromExileInternal(GameData gameData, Player player, UUID exileCardId, Integer xValue,
+                                           UUID targetId, List<UUID> exileCounterCostPermanentIds,
+                                           List<UUID> convokeCreatureIds, List<UUID> waterbendPermanentIds,
+                                           boolean waterbendPaid, List<UUID> targetIds,
+                                           boolean resolutionCast, boolean autoPass,
+                                           boolean copy,
+                                           boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
+                                           boolean flashforwardCast,
+                                           Zone sourceZoneOverride, boolean fromBattlefield, List<CounterType> chosenCounterTypes,
+                                           CastCostChoices costChoices, boolean castAsAdventure) {
         try {
             playCardFromExileInternalOnce(gameData, player, exileCardId, xValue, targetId,
                     exileCounterCostPermanentIds, convokeCreatureIds, waterbendPermanentIds, waterbendPaid, targetIds,
                     resolutionCast, autoPass, copy, putOnBottomOfOwnersLibraryInsteadOfGraveyard, flashforwardCast,
-                    sourceZoneOverride, fromBattlefield, chosenCounterTypes, costChoices);
+                    sourceZoneOverride, fromBattlefield, chosenCounterTypes, costChoices, castAsAdventure);
         } catch (CastStoppedForCostSacrificeAnswers stopped) {
             gameData.pendingDeathReplacementChoiceReplay = new GameData.ExileCastReplay(player, exileCardId, xValue,
                     targetId, immutableCopy(exileCounterCostPermanentIds), immutableCopy(convokeCreatureIds),
                     immutableCopy(waterbendPermanentIds), waterbendPaid, immutableCopy(targetIds), autoPass, copy,
                     putOnBottomOfOwnersLibraryInsteadOfGraveyard, flashforwardCast, sourceZoneOverride,
-                    fromBattlefield, immutableCopy(chosenCounterTypes), costChoices);
+                    fromBattlefield, immutableCopy(chosenCounterTypes), costChoices, castAsAdventure);
             mutationCoordinator.invalidateAllPlayerViews(gameData);
         }
     }
@@ -12181,7 +12227,7 @@ public class SpellCastingService {
                 replay.waterbendPermanentIds(), replay.waterbendPaid(), replay.targetIds(), false, replay.autoPass(),
                 replay.copy(), replay.putOnBottomOfOwnersLibraryInsteadOfGraveyard(), replay.flashforwardCast(),
                 replay.sourceZoneOverride(), replay.fromBattlefield(), replay.chosenCounterTypes(),
-                replay.costChoices());
+                replay.costChoices(), replay.castAsAdventure());
     }
 
     private void playCardFromExileInternalOnce(GameData gameData, Player player, UUID exileCardId, Integer xValue,
@@ -12194,7 +12240,7 @@ public class SpellCastingService {
                                                boolean flashforwardCast,
                                                Zone sourceZoneOverride, boolean fromBattlefield,
                                                List<CounterType> chosenCounterTypes,
-                                               CastCostChoices costChoices) {
+                                               CastCostChoices costChoices, boolean castAsAdventure) {
         CastStartState castStart = CastStartState.of(gameData, player.getId());
         if (costChoices == null) costChoices = CastCostChoices.NONE;
         int effectiveXValue = xValue != null ? xValue : 0;
@@ -12237,6 +12283,18 @@ public class SpellCastingService {
         // but they must still be cast as copies so they cease to exist after resolving rather than
         // going to a graveyard or becoming a permanent card.
         copy = copy || gameData.discordCopySourcePermanents.containsKey(exileCardId);
+        Card physicalCard = card;
+        if (castAsAdventure) {
+            if (copy || fromBattlefield) {
+                throw new IllegalStateException("This spell can't be cast as an Adventure from here");
+            }
+            // Cast as an Adventure, only the Adventure's characteristics are evaluated to see whether, when and for
+            // what it may be cast (CR 716.3a, 601.3e); the card itself goes on the stack.
+            card = CastingPermissionService.adventureSpellCharacteristics(physicalCard);
+            if (card == null) {
+                throw new IllegalStateException("Card does not have a castable Adventure face");
+            }
+        }
         if (targetIds.isEmpty() && targetId != null
                 && card.getTargetGroups().stream().anyMatch(TargetGroup::isXScaled)) {
             // "Up to X target creatures": the single supplied target is validated as a group of targets so
@@ -12269,13 +12327,10 @@ public class SpellCastingService {
                         card, castingPermissionService.getForbiddenCardNames(gameData, playerId))) {
             throw new IllegalStateException("Card is not playable");
         }
-        boolean directExilePlayPermission = castingPermissionService.hasExilePlayPermission(
-                gameData, playerId, exileCardId);
-        CardPredicate exileSpellFilter = gameData.exilePlayPermission(exileCardId).map(ExilePlayPermissionEffect::spellFilter).orElse(null);
-        if (directExilePlayPermission && exileSpellFilter != null
-                && !predicateEvaluationService.matchesCardPredicate(card, exileSpellFilter, null, gameData, playerId)) {
-            directExilePlayPermission = false;
-        }
+        // Its spell filter judges the face cast; an Adventure's own exile permission can't cast it as an Adventure
+        // (CR 716.3d).
+        boolean directExilePlayPermission = castingPermissionService.exilePlayPermissionAdmits(
+                gameData, playerId, exileCardId, card, castAsAdventure);
         OptionalInt sourceCounterCost = castingPermissionService.findAdditionalCounterCostFromSource(
                 gameData, playerId, exileCardId);
         boolean sourceFreeCast = castingPermissionService.hasFreeCastFromExiledWithSource(
@@ -12302,7 +12357,8 @@ public class SpellCastingService {
         // Read before the card leaves exile, which forgets how many turns each player had taken at foretell.
         Map<UUID, Integer> foretellTurnsTakenAtExile =
                 gameData.foretoldCardTurnsTaken.getOrDefault(exileCardId, Map.of());
-        boolean castForForetell = !flashforwardCast && gameData.foretoldCardIds.contains(exileCardId)
+        // A foretold card is cast for its foretell cost, which its Adventure doesn't have.
+        boolean castForForetell = !flashforwardCast && !castAsAdventure && gameData.foretoldCardIds.contains(exileCardId)
                 && playerId.equals(exiledEntry.ownerId())
                 && gameData.turnNumber > exiledEntry.exiledTurnNumber();
         if (!resolutionCast && gameData.plottedCardIds.contains(exileCardId)
@@ -12530,7 +12586,7 @@ public class SpellCastingService {
                     exileCardId, xValue, targetId, exileCounterCostPermanentIds, convokeCreatureIds,
                     waterbendPermanentIds, waterbendPaid, targetIds, resolutionCast, autoPass, copy,
                     putOnBottomOfOwnersLibraryInsteadOfGraveyard, flashforwardCast, sourceZoneOverride,
-                    fromBattlefield, chosenCounterTypes);
+                    fromBattlefield, chosenCounterTypes, castAsAdventure);
             if (beginExileCounterTypeChoice(gameData, player, counterChoice)) return;
         }
 
@@ -12887,33 +12943,38 @@ public class SpellCastingService {
         }
 
 
+        if (castAsAdventure) {
+            card.freeze();
+        }
+        // An Adventure spell is the card itself on the stack, with only the Adventure's characteristics (CR 716.3b).
+        Card stackCard = castAsAdventure ? physicalCard : card;
         StackEntry stackEntry;
         if (!targetIds.isEmpty()) {
             stackEntry = new StackEntry(
-                    entryType, card, playerId, card.getName(),
+                    entryType, stackCard, playerId, card.getName(),
                     effectsToResolve, effectiveXValue, targetIds
             );
         } else if (EffectResolution.needsSpellTarget(effectsToResolve) && targetId != null) {
             stackEntry = new StackEntry(
-                    entryType, card, playerId, card.getName(),
+                    entryType, stackCard, playerId, card.getName(),
                     effectsToResolve, effectiveXValue, targetId,
                     null, Map.of(), Zone.STACK, List.of(), List.of()
             );
         } else if (needsExileTargeting && targetIsExiledCard) {
             stackEntry = new StackEntry(
-                    entryType, card, playerId, card.getName(),
+                    entryType, stackCard, playerId, card.getName(),
                     effectsToResolve, effectiveXValue, targetId, null,
                     Map.of(), Zone.EXILE, List.of(), List.of()
             );
         } else if (needsSingleGraveyardTargeting || needsGraveyardEffectTargeting) {
             stackEntry = new StackEntry(
-                    entryType, card, playerId, card.getName(),
+                    entryType, stackCard, playerId, card.getName(),
                     effectsToResolve, effectiveXValue, targetId, null,
                     Map.of(), Zone.GRAVEYARD, List.of(), List.of()
             );
         } else {
             stackEntry = new StackEntry(
-                    entryType, card, playerId, card.getName(),
+                    entryType, stackCard, playerId, card.getName(),
                     effectsToResolve, effectiveXValue, targetId, null
             );
         }
@@ -12921,6 +12982,7 @@ public class SpellCastingService {
                 .flatMap(List::stream)
                 .anyMatch(permanent -> exileCardId.equals(permanent.getPreparedSpellCardId()));
         stackEntry.setSourceZone(sourceZone);
+        stackEntry.setCastWithAdventure(castAsAdventure);
         if (sourceEntryCounterType.isPresent() && card.hasType(CardType.CREATURE)) {
             stackEntry.addEnteringCounters(sourceEntryCounterType.get(), 1);
         }
@@ -13384,7 +13446,7 @@ public class SpellCastingService {
                 cast.exileCardId(), cast.xValue(), cast.targetId(), cast.counterPermanentIds(),
                 cast.convokeCreatureIds(), cast.waterbendPermanentIds(), cast.waterbendPaid(), cast.targetIds(),
                 cast.resolutionCast(), cast.autoPass(), cast.copy(), cast.putOnBottom(), cast.flashforwardCast(),
-                cast.sourceZoneOverride(), cast.fromBattlefield(), chosen);
+                cast.sourceZoneOverride(), cast.fromBattlefield(), chosen, cast.castAsAdventure());
     }
 
     public void completeExileCounterTypeChoice(GameData gameData, Player player,
@@ -13400,7 +13462,7 @@ public class SpellCastingService {
                 cast.counterPermanentIds(), cast.convokeCreatureIds(), cast.waterbendPermanentIds(),
                 cast.waterbendPaid(), cast.targetIds(), cast.resolutionCast(), cast.autoPass(), cast.copy(),
                 cast.putOnBottom(), cast.flashforwardCast(), cast.sourceZoneOverride(), cast.fromBattlefield(),
-                cast.chosenTypes(), null);
+                cast.chosenTypes(), null, cast.castAsAdventure());
     }
 
     /**

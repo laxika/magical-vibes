@@ -55,7 +55,7 @@ public sealed interface ChoiceContext {
                                       List<UUID> targetIds, boolean resolutionCast, boolean autoPass,
                                       boolean copy, boolean putOnBottom, boolean flashforwardCast,
                                       Zone sourceZoneOverride, boolean fromBattlefield,
-                                      List<CounterType> chosenTypes) implements ChoiceContext {
+                                      List<CounterType> chosenTypes, boolean castAsAdventure) implements ChoiceContext {
         public ExileCastCounterTypeChoice {
             counterPermanentIds = List.copyOf(counterPermanentIds);
             convokeCreatureIds = List.copyOf(convokeCreatureIds);
@@ -405,6 +405,19 @@ public sealed interface ChoiceContext {
                                   boolean grantHaste, boolean returnToHandIfUnable,
                                   boolean suspendHaste, boolean completeInput) implements ChoiceContext {
         public ExileFreeCastFaceChoice {
+            faces = Map.copyOf(faces);
+        }
+    }
+
+    /**
+     * Chooses whether an exiled adventurer card a resolving "you may cast it" lets its controller cast, paying its
+     * costs, is cast as the card or as its Adventure (CR 716.3), both being castable. {@code faces} maps each label to
+     * whether it is the Adventure; the other components carry the cast it continues.
+     */
+    record ExileReducedCastFaceChoice(UUID cardId, int genericCostReduction,
+                                      boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
+                                      Map<String, Boolean> faces) implements ChoiceContext {
+        public ExileReducedCastFaceChoice {
             faces = Map.copyOf(faces);
         }
     }

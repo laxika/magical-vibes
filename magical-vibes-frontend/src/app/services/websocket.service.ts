@@ -244,8 +244,8 @@ export interface Card {
   /** SOS "Prepared": the spell printed inset on a prepare card's front face. Null for every other
    *  card. Not a face you flip to — the front face stays and this is drawn alongside it. */
   prepareSpell: Card | null;
-  /** A playable library-top entry that casts the adventurer card as its Adventure; the view
-   *  carries the Adventure's characteristics. */
+  /** A playable library-top or exile entry that casts the adventurer card as its Adventure; the view
+   *  carries the Adventure's characteristics under the card's id, and the cast is sent with `adventure`. */
   castAsAdventure?: boolean;
   /** On a playable library-top entry: the player whose library the card is on top of, sent back
    *  as {@code libraryOwnerId} so the server plays the top card of that library. */

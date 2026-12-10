@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfEachPlayersLibraryAndMayCastSpellsEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.ArrayList;
 import java.util.List;
@@ -71,7 +72,8 @@ public class ExileTopCardOfEachPlayersLibraryAndMayCastSpellsEffectHandler
 
     private static boolean isCastableSpell(Card card) {
         if (card.hasType(CardType.LAND)) {
-            return false;
+            // A land card with an Adventure may be cast as its Adventure (CR 601.3e).
+            return CastingPermissionService.castPermissionReaches(card);
         }
         if (card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY)) {
             return true;

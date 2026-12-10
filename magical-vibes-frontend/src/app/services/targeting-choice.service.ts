@@ -171,6 +171,7 @@ export class TargetingChoiceService {
     // Exile / library-top casting
     this.pendingFromExileCardId = null;
     this.pendingFromExileFlashforward = false;
+    this.pendingFromExileAdventure = false;
     this.pendingFromLibraryTop = false;
     this.pendingLibraryTopAdventure = false;
     this.pendingLibraryTopOwnerId = null;
@@ -443,6 +444,8 @@ export class TargetingChoiceService {
   // --- Exile / library-top casting state ---
   private pendingFromExileCardId: string | null = null;
   private pendingFromExileFlashforward = false;
+  /** The pending exile cast casts the card as its Adventure (a playable exile entry with castAsAdventure). */
+  private pendingFromExileAdventure = false;
   private pendingFromLibraryTop = false;
   private pendingLibraryTopAdventure = false;
   private pendingLibraryTopOwnerId: string | null = null;
@@ -1315,6 +1318,7 @@ export class TargetingChoiceService {
     this.pendingBuyback = false;
     this.pendingFromExileCardId = null;
     this.pendingFromExileFlashforward = false;
+    this.pendingFromExileAdventure = false;
     this.pendingFromLibraryTop = false;
     this.pendingLibraryTopAdventure = false;
     this.pendingLibraryTopOwnerId = null;
@@ -1679,6 +1683,7 @@ export class TargetingChoiceService {
     this.pendingHandOwnerId = null;
     this.pendingFromExileCardId = null;
     this.pendingFromExileFlashforward = false;
+    this.pendingFromExileAdventure = false;
     this.pendingFromLibraryTop = false;
     this.pendingLibraryTopAdventure = false;
     this.pendingLibraryTopOwnerId = null;
@@ -1689,6 +1694,7 @@ export class TargetingChoiceService {
     this.pendingCommandCardId = null;
     this.pendingFromExileCardId = null;
     this.pendingFromExileFlashforward = false;
+    this.pendingFromExileAdventure = false;
     this.pendingFromLibraryTop = false;
     this.pendingLibraryTopAdventure = false;
     this.pendingLibraryTopOwnerId = null;
@@ -1701,6 +1707,7 @@ export class TargetingChoiceService {
     if (!card.id) return;
     this.pendingFromExileCardId = card.id;
     this.pendingFromExileFlashforward = card.hasFlashforward === true;
+    this.pendingFromExileAdventure = card.castAsAdventure === true;
     this.pendingFromLibraryTop = false;
     this.pendingLibraryTopAdventure = false;
     this.pendingLibraryTopOwnerId = null;
@@ -1713,6 +1720,7 @@ export class TargetingChoiceService {
     this.pendingHandOwnerId = null;
     this.pendingFromExileCardId = null;
     this.pendingFromExileFlashforward = false;
+    this.pendingFromExileAdventure = false;
     this.pendingFromLibraryTop = true;
     this.pendingLibraryTopAdventure = card.castAsAdventure === true;
     this.pendingLibraryTopOwnerId = card.libraryOwnerId ?? null;
@@ -1924,8 +1932,10 @@ export class TargetingChoiceService {
     if (this.pendingFromExileCardId != null) {
       msg.fromExileCardId = this.pendingFromExileCardId;
       if (this.pendingFromExileFlashforward) msg.alternateCost = true;
+      if (this.pendingFromExileAdventure) msg.adventure = true;
       this.pendingFromExileCardId = null;
       this.pendingFromExileFlashforward = false;
+      this.pendingFromExileAdventure = false;
     }
     if (this.pendingFromLibraryTop) {
       msg.fromLibraryTop = true;
@@ -2457,6 +2467,7 @@ export class TargetingChoiceService {
     this.pendingPhyrexianLifeCount = null;
     this.pendingFromExileCardId = null;
     this.pendingFromExileFlashforward = false;
+    this.pendingFromExileAdventure = false;
     this.pendingFromLibraryTop = false;
     this.pendingLibraryTopAdventure = false;
     this.pendingLibraryTopOwnerId = null;
@@ -2697,6 +2708,7 @@ export class TargetingChoiceService {
     this.pendingGraveyardCastExilePermanentId = null;
     this.pendingFromExileCardId = null;
     this.pendingFromExileFlashforward = false;
+    this.pendingFromExileAdventure = false;
     this.pendingFromLibraryTop = false;
     this.pendingLibraryTopAdventure = false;
     this.pendingLibraryTopOwnerId = null;
@@ -2765,6 +2777,7 @@ export class TargetingChoiceService {
     this.spellTargetSelectedIds = [];
     this.pendingFromExileCardId = null;
     this.pendingFromExileFlashforward = false;
+    this.pendingFromExileAdventure = false;
     this.pendingFromLibraryTop = false;
     this.pendingLibraryTopAdventure = false;
     this.pendingLibraryTopOwnerId = null;
@@ -3735,6 +3748,7 @@ export class TargetingChoiceService {
     this.pendingZoneCard = null;
     this.pendingFromExileCardId = null;
     this.pendingFromExileFlashforward = false;
+    this.pendingFromExileAdventure = false;
   }
 
   // ========== Tap / ability activation ==========

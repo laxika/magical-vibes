@@ -86,7 +86,10 @@ import com.github.laxika.magicalvibes.model.effect.SpellsWithChosenNameCantBeCas
 import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
 import com.github.laxika.magicalvibes.model.effect.UbaMaskDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.WardOfBonesEffect;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -2548,6 +2551,27 @@ public class CastingPermissionService {
         return card.createRuntimeCopyWithFace(adventure);
     }
 
+    /**
+     * Whether a "you may cast that card" permission reaches {@code card}: a nonland card, or a land card with an
+     * Adventure, which may be cast as its Adventure (CR 601.3e) though the land can't be cast (CR 305.9).
+     */
+    public static boolean castPermissionReaches(Card card) {
+        return !card.hasType(CardType.LAND) || adventureSpellCharacteristics(card) != null;
+    }
+
+    /**
+     * The spell filter of a "you may cast that card" permission granted on {@code card}, which also carries
+     * {@code filter} (or none): on a land card it permits only nonland spells, so its Adventure may be cast but the
+     * land not played (CR 305.9).
+     */
+    public static CardPredicate castOnlySpellFilter(Card card, CardPredicate filter) {
+        if (!card.hasType(CardType.LAND)) {
+            return filter;
+        }
+        CardPredicate nonland = new CardNotPredicate(new CardTypePredicate(CardType.LAND));
+        return filter == null ? nonland : new CardAllOfPredicate(List.of(filter, nonland));
+    }
+
     /** Returns whether an adventurer card may be cast as its Adventure from the top of the library. */
     public boolean canCastFromTopOfLibraryAsAdventure(GameData gameData, UUID playerId, Card card) {
         Card adventure = adventureSpellCharacteristics(card);
@@ -2989,6 +3013,30 @@ public class CastingPermissionService {
         Condition condition = permission.condition();
         return condition == null || conditionEvaluationService.isMet(
                 gameData, condition, ConditionContext.forCasting(playerId));
+    }
+
+    /**
+     * Whether the player's own permission to play the exiled card {@code cardId}
+     * ({@link #hasExilePlayPermission}) lets it be played as {@code face}: the card, or as its Adventure when
+     * {@code asAdventure} is set. A permission that casts only some spells admits only a face that is one
+     * ({@link ExilePlayPermissionEffect#spellFilter()}), and the one an Adventure gives as it exiles itself never
+     * casts it as an Adventure (CR 716.3d).
+     */
+    public boolean exilePlayPermissionAdmits(GameData gameData, UUID playerId, UUID cardId, Card face,
+                                             boolean asAdventure) {
+        if (!hasExilePlayPermission(gameData, playerId, cardId)) {
+            return false;
+        }
+        ExilePlayPermissionEffect permission = gameData.exilePlayPermission(cardId).orElse(null);
+        if (permission == null) {
+            return true;
+        }
+        if (asAdventure && permission.notAsAdventure()) {
+            return false;
+        }
+        return permission.spellFilter() == null
+                || predicateEvaluationService.matchesCardPredicate(face, permission.spellFilter(), null, gameData,
+                playerId);
     }
 
     /** Returns whether the player's temporary exile permission also offers the mana-value life alternative. */

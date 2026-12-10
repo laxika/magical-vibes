@@ -36,38 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 85. An exile play permission can't cast an Adventure
-
-**Status:** open · **Found:** 2026-11-27, rules-fixes runs CP-1 and FC-4 (refactors-to-do.md entry 18, line N77, with N11 and
-N12's rest); moved here 2026-11-28 by the owner
-
-**Failing tests:**
-- None yet. Add: Ragavan's or Daxos's "you may cast that card" on an exiled land card with an Adventure (one of the FIN towns)
-  lets its Adventure be cast but not the land be played; Nathan Drake, Treasure Hunter's exile cast can cast an Adventure;
-  an adventurer creature card exiled by Lukka, Coppercoat Outcast's +1 can be cast as its Adventure (its ruling).
-
-**What the rules require.** CR 716.3: as a player plays an adventurer card, they choose whether to play it normally or as an
-Adventure, and CR 716.3a: only the Adventure's characteristics are evaluated to see if it can be cast. The FIN towns' rulings let
-a "you may cast that card" effect cast the Adventure. No exile cast path does: `playCardFromExile` casts the card itself, the
-dispatch's `adventure` flag goes to the hand path, and `ExileReducedCastSupport.castFromExileWithNormalCostDuringResolution`
-also casts only the card. So `ExileTopCardMayPlayThisTurnEffect`'s `castOnly` gives such a land card no permission, and the
-permission can't be given without also letting the land be played.
-
-**Why it's large.** Every exile cast path (plain permission, reduced cost, free cast during resolution) needs an Adventure
-branch, and the request and the client have to say which half is cast.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 85: let an exile play or cast permission cast an adventurer card as an Adventure. Read
-AGENTS.md and agent-docs/ARCHITECTURE.md first, then playCardFromExile, the adventure flag in PlayCardRequestDispatchService,
-ExileReducedCastSupport.castFromExileWithNormalCostDuringResolution and ExileTopCardMayPlayThisTurnEffect. Verify CR 716.3 and
-716.3a with get_rule and the FIN towns' rulings with get_rulings. Start with failing tests (Ragavan or Daxos on a town, Nathan
-Drake, Treasure Hunter). Show me any protocol change first. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 86. Ability borrowers in a dependency loop aren't applied in timestamp order
 
 **Status:** open · **Found:** 2026-11-27, rules-fixes run LY-5 (refactors-to-do.md entry 18, line L11); moved here 2026-11-28 by

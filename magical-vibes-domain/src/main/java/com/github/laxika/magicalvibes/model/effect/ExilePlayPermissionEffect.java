@@ -31,12 +31,26 @@ import java.util.UUID;
  * @param untilAnotherCard        it lasts until its source exiles another card with the same ability
  * @param asThoughAnyColor        with {@code anyManaType}, the "as though it were mana of any color" wording: a {C}
  *                                symbol is still paid only with colorless mana (CR 107.4c)
+ * @param notAsAdventure          the card may be played only with its normal characteristics, never cast as its
+ *                                Adventure: the permission an Adventure spell gives as it exiles itself (CR 716.3d).
+ *                                Any other permission to cast the card may cast its Adventure (CR 601.3e).
  */
 public record ExilePlayPermissionEffect(UUID holderId, Condition condition, CardPredicate spellFilter,
                                         boolean anyManaType, boolean withoutPayingManaCost,
                                         ExilePlayCostModifier costModifier, boolean forLifeEqualToManaValue,
                                         boolean entersTapped, UUID groupId, UUID staticSourcePermanentId,
-                                        boolean untilAnotherCard, boolean asThoughAnyColor) implements CardEffect {
+                                        boolean untilAnotherCard, boolean asThoughAnyColor,
+                                        boolean notAsAdventure) implements CardEffect {
+
+    public ExilePlayPermissionEffect(UUID holderId, Condition condition, CardPredicate spellFilter,
+                                     boolean anyManaType, boolean withoutPayingManaCost,
+                                     ExilePlayCostModifier costModifier, boolean forLifeEqualToManaValue,
+                                     boolean entersTapped, UUID groupId, UUID staticSourcePermanentId,
+                                     boolean untilAnotherCard, boolean asThoughAnyColor) {
+        this(holderId, condition, spellFilter, anyManaType, withoutPayingManaCost, costModifier,
+                forLifeEqualToManaValue, entersTapped, groupId, staticSourcePermanentId, untilAnotherCard,
+                asThoughAnyColor, false);
+    }
 
     public ExilePlayPermissionEffect(UUID holderId, Condition condition, CardPredicate spellFilter,
                                      boolean anyManaType, boolean withoutPayingManaCost,
@@ -55,13 +69,13 @@ public record ExilePlayPermissionEffect(UUID holderId, Condition condition, Card
     public ExilePlayPermissionEffect withCondition(Condition value) {
         return new ExilePlayPermissionEffect(holderId, value, spellFilter, anyManaType, withoutPayingManaCost,
                 costModifier, forLifeEqualToManaValue, entersTapped, groupId, staticSourcePermanentId,
-                untilAnotherCard, asThoughAnyColor);
+                untilAnotherCard, asThoughAnyColor, notAsAdventure);
     }
 
     public ExilePlayPermissionEffect withSpellFilter(CardPredicate value) {
         return new ExilePlayPermissionEffect(holderId, condition, value, anyManaType, withoutPayingManaCost,
                 costModifier, forLifeEqualToManaValue, entersTapped, groupId, staticSourcePermanentId,
-                untilAnotherCard, asThoughAnyColor);
+                untilAnotherCard, asThoughAnyColor, notAsAdventure);
     }
 
     /** Mana of any type may be spent to cast the card ({@code value}), or no longer. */
@@ -73,7 +87,7 @@ public record ExilePlayPermissionEffect(UUID holderId, Condition condition, Card
     public ExilePlayPermissionEffect withManaSpending(AnyManaSpending spending) {
         return new ExilePlayPermissionEffect(holderId, condition, spellFilter, spending.isAny(), withoutPayingManaCost,
                 costModifier, forLifeEqualToManaValue, entersTapped, groupId, staticSourcePermanentId,
-                untilAnotherCard, spending == AnyManaSpending.AS_THOUGH_ANY_COLOR);
+                untilAnotherCard, spending == AnyManaSpending.AS_THOUGH_ANY_COLOR, notAsAdventure);
     }
 
     /** How mana may be spent to cast the card. */
@@ -84,37 +98,44 @@ public record ExilePlayPermissionEffect(UUID holderId, Condition condition, Card
     public ExilePlayPermissionEffect withWithoutPayingManaCost(boolean value) {
         return new ExilePlayPermissionEffect(holderId, condition, spellFilter, anyManaType, value,
                 costModifier, forLifeEqualToManaValue, entersTapped, groupId, staticSourcePermanentId,
-                untilAnotherCard, asThoughAnyColor);
+                untilAnotherCard, asThoughAnyColor, notAsAdventure);
     }
 
     public ExilePlayPermissionEffect withCostModifier(ExilePlayCostModifier value) {
         return new ExilePlayPermissionEffect(holderId, condition, spellFilter, anyManaType, withoutPayingManaCost,
-                value, forLifeEqualToManaValue, entersTapped, groupId, staticSourcePermanentId, untilAnotherCard, asThoughAnyColor);
+                value, forLifeEqualToManaValue, entersTapped, groupId, staticSourcePermanentId, untilAnotherCard, asThoughAnyColor, notAsAdventure);
     }
 
     public ExilePlayPermissionEffect withForLifeEqualToManaValue(boolean value) {
         return new ExilePlayPermissionEffect(holderId, condition, spellFilter, anyManaType, withoutPayingManaCost,
-                costModifier, value, entersTapped, groupId, staticSourcePermanentId, untilAnotherCard, asThoughAnyColor);
+                costModifier, value, entersTapped, groupId, staticSourcePermanentId, untilAnotherCard, asThoughAnyColor, notAsAdventure);
     }
 
     public ExilePlayPermissionEffect withEntersTapped(boolean value) {
         return new ExilePlayPermissionEffect(holderId, condition, spellFilter, anyManaType, withoutPayingManaCost,
-                costModifier, forLifeEqualToManaValue, value, groupId, staticSourcePermanentId, untilAnotherCard, asThoughAnyColor);
+                costModifier, forLifeEqualToManaValue, value, groupId, staticSourcePermanentId, untilAnotherCard, asThoughAnyColor, notAsAdventure);
     }
 
     public ExilePlayPermissionEffect withGroupId(UUID value) {
         return new ExilePlayPermissionEffect(holderId, condition, spellFilter, anyManaType, withoutPayingManaCost,
                 costModifier, forLifeEqualToManaValue, entersTapped, value, staticSourcePermanentId,
-                untilAnotherCard, asThoughAnyColor);
+                untilAnotherCard, asThoughAnyColor, notAsAdventure);
     }
 
     public ExilePlayPermissionEffect withStaticSourcePermanentId(UUID value) {
         return new ExilePlayPermissionEffect(holderId, condition, spellFilter, anyManaType, withoutPayingManaCost,
-                costModifier, forLifeEqualToManaValue, entersTapped, groupId, value, untilAnotherCard, asThoughAnyColor);
+                costModifier, forLifeEqualToManaValue, entersTapped, groupId, value, untilAnotherCard, asThoughAnyColor, notAsAdventure);
+    }
+
+    /** The card may be played only with its normal characteristics, not cast as its Adventure (CR 716.3d). */
+    public ExilePlayPermissionEffect withNotAsAdventure(boolean value) {
+        return new ExilePlayPermissionEffect(holderId, condition, spellFilter, anyManaType, withoutPayingManaCost,
+                costModifier, forLifeEqualToManaValue, entersTapped, groupId, staticSourcePermanentId, untilAnotherCard,
+                asThoughAnyColor, value);
     }
 
     public ExilePlayPermissionEffect withUntilAnotherCard(boolean value) {
         return new ExilePlayPermissionEffect(holderId, condition, spellFilter, anyManaType, withoutPayingManaCost,
-                costModifier, forLifeEqualToManaValue, entersTapped, groupId, staticSourcePermanentId, value, asThoughAnyColor);
+                costModifier, forLifeEqualToManaValue, entersTapped, groupId, staticSourcePermanentId, value, asThoughAnyColor, notAsAdventure);
     }
 }

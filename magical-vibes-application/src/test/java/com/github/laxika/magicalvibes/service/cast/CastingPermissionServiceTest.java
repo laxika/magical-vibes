@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.effect.LimitControllerToOneMoreSpell
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -46,8 +47,10 @@ import com.github.laxika.magicalvibes.model.condition.SourceHasChosenMode;
 import com.github.laxika.magicalvibes.model.condition.SourceAttackedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.Morbid;
 import com.github.laxika.magicalvibes.model.condition.MaxSpeed;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardIsHistoricPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
@@ -1373,6 +1376,83 @@ class CastingPermissionServiceTest {
             spell.setType(CardType.SORCERY);
 
             assertThat(svc.canPlayLandDuringResolution(gd, player1Id, spell)).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("Exile permissions and Adventures")
+    class ExilePermissionsAndAdventures {
+
+        private Card adventurerLand() {
+            Card adventure = new Card();
+            adventure.setType(CardType.INSTANT);
+            Card land = new Card();
+            land.setType(CardType.LAND);
+            land.setBackFaceCard(adventure);
+            land.addCastingOption(new AdventureCast("{2}{R}"));
+            return land;
+        }
+
+        @Test
+        @DisplayName("A cast permission reaches a nonland card and a land card with an Adventure, not a plain land")
+        void castPermissionReachesNonlandAndAdventurerLand() {
+            Card spell = new Card();
+            spell.setType(CardType.SORCERY);
+            Card land = new Card();
+            land.setType(CardType.LAND);
+
+            assertThat(CastingPermissionService.castPermissionReaches(spell)).isTrue();
+            assertThat(CastingPermissionService.castPermissionReaches(land)).isFalse();
+            assertThat(CastingPermissionService.castPermissionReaches(adventurerLand())).isTrue();
+        }
+
+        @Test
+        @DisplayName("A cast permission on a land card casts only nonland spells, keeping its own filter")
+        void castOnlySpellFilterExcludesTheLand() {
+            Card spell = new Card();
+            spell.setType(CardType.SORCERY);
+            CardPredicate filter = new CardTypePredicate(CardType.INSTANT);
+            CardPredicate nonland = new CardNotPredicate(new CardTypePredicate(CardType.LAND));
+
+            assertThat(CastingPermissionService.castOnlySpellFilter(spell, filter)).isEqualTo(filter);
+            assertThat(CastingPermissionService.castOnlySpellFilter(spell, null)).isNull();
+            assertThat(CastingPermissionService.castOnlySpellFilter(adventurerLand(), null)).isEqualTo(nonland);
+            assertThat(CastingPermissionService.castOnlySpellFilter(adventurerLand(), filter))
+                    .isEqualTo(new CardAllOfPredicate(List.of(filter, nonland)));
+        }
+
+        @Test
+        @DisplayName("An Adventure's own exile permission plays the card but never casts it as its Adventure")
+        void notAsAdventurePermissionRefusesTheAdventure() {
+            Card card = adventurerLand();
+            gd.addToExile(player1Id, card);
+            gd.grantExilePlayPermission(card.getId(),
+                    new ExilePlayPermissionEffect(player1Id).withNotAsAdventure(true), null, player1Id,
+                    Duration.PERMANENT);
+            Card adventure = CastingPermissionService.adventureSpellCharacteristics(card);
+
+            assertThat(svc.exilePlayPermissionAdmits(gd, player1Id, card.getId(), card, false)).isTrue();
+            assertThat(svc.exilePlayPermissionAdmits(gd, player1Id, card.getId(), adventure, true)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A permission's spell filter judges the face cast")
+        void spellFilterJudgesTheFaceCast() {
+            Card card = adventurerLand();
+            gd.addToExile(player1Id, card);
+            CardPredicate nonland = new CardNotPredicate(new CardTypePredicate(CardType.LAND));
+            gd.grantExilePlayPermission(card.getId(),
+                    new ExilePlayPermissionEffect(player1Id).withSpellFilter(nonland), null, player1Id,
+                    Duration.PERMANENT);
+            Card adventure = CastingPermissionService.adventureSpellCharacteristics(card);
+            when(predicateEvaluationService.matchesCardPredicate(card, nonland, null, gd, player1Id))
+                    .thenReturn(false);
+            when(predicateEvaluationService.matchesCardPredicate(adventure, nonland, null, gd, player1Id))
+                    .thenReturn(true);
+
+            assertThat(svc.exilePlayPermissionAdmits(gd, player1Id, card.getId(), card, false)).isFalse();
+            assertThat(svc.exilePlayPermissionAdmits(gd, player1Id, card.getId(), adventure, true)).isTrue();
+            assertThat(svc.exilePlayPermissionAdmits(gd, player2Id, card.getId(), adventure, true)).isFalse();
         }
     }
 }

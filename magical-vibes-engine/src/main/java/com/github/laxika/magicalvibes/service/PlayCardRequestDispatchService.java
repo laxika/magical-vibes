@@ -76,6 +76,20 @@ public class PlayCardRequestDispatchService {
             gameService.foretellCard(gameData, player, request.cardIndex());
             return;
         }
+        if (Boolean.TRUE.equals(request.adventure()) && request.fromExileCardId() != null) {
+            // An exile play or cast permission may cast an adventurer card as its Adventure (CR 716.3, 601.3e).
+            if (Boolean.TRUE.equals(request.fromLibraryTop()) || Boolean.TRUE.equals(request.fromGraveyard())
+                    || Boolean.TRUE.equals(request.flashback()) || Boolean.TRUE.equals(request.alternateCost())
+                    || Boolean.TRUE.equals(request.morph())) {
+                throw new IllegalArgumentException("Conflicting Adventure casting source");
+            }
+            gameService.playCardFromExile(gameData, player, request.fromExileCardId(), request.xValue(),
+                    request.targetId(), listOrEmpty(request.targetIds()),
+                    listOrEmpty(request.exileCounterCostPermanentIds()), listOrEmpty(request.convokeCreatureIds()),
+                    listOrEmpty(request.additionalCostSacrificePermanentIds()), waterbendPaid(request),
+                    costChoices(request), true);
+            return;
+        }
         if (Boolean.TRUE.equals(request.adventure()) && !Boolean.TRUE.equals(request.fromLibraryTop())) {
             gameService.playCardWithAdventure(gameData, player, request.cardIndex(), request.xValue(),
                     request.targetId(), request.damageAssignments(), listOrEmpty(request.targetIds()),
