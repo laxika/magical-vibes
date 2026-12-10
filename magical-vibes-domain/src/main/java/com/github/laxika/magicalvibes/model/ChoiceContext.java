@@ -423,6 +423,19 @@ public sealed interface ChoiceContext {
     }
 
     /**
+     * Chooses whether an exiled adventurer card a resolving "you may cast that card. If you don't, X" lets its
+     * controller cast for its mana cost ({@code CastCardEffect.ifNotCast}) is cast as the card or as its Adventure
+     * (CR 716.3), both being castable. {@code faces} maps each label to whether it is the Adventure;
+     * {@code ifNotCastEffect} resolves next if the cast can't be finished.
+     */
+    record PaidExileCastFaceChoice(UUID cardId, CardEffect ifNotCastEffect,
+                                   Map<String, Boolean> faces) implements ChoiceContext {
+        public PaidExileCastFaceChoice {
+            faces = Map.copyOf(faces);
+        }
+    }
+
+    /**
      * Chooses whether the free-cast queue's first card, an adventurer card both of whose faces the effect allows, is
      * cast as the card or as its Adventure (CR 716.3). {@code faces} maps each label to whether it is the Adventure.
      */

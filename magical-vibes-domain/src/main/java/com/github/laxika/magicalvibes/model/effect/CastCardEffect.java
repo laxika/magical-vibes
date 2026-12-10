@@ -364,8 +364,10 @@ public record CastCardEffect(
      * the cards {@link #cards} names in exile are offered for their mana cost (the caster pays the spell's costs, CR
      * 601.2h, casting it during the resolution, CR 608.2g), and {@code effect} resolves next as part of this ability when
      * no card was cast: none was named or castable (a land can't be cast, CR 305.9), the cast was declined, or it
-     * couldn't be finished (no legal target, a cost that couldn't be paid). One card is offered, the first nonland
-     * one the subject names in exile that matches {@link #filter}; a named card elsewhere than exile is not offered.
+     * couldn't be finished (no legal target, a cost that couldn't be paid). One card is offered, the first one the
+     * subject names in exile that {@link #filter} admits as a nonland card or by its Adventure's characteristics; an
+     * adventurer card may be cast as its Adventure, a land card's included (CR 716.3a), the caster choosing when both
+     * faces can be cast (CR 716.3). A named card elsewhere than exile is not offered.
      */
     public CastCardEffect ifNotCast(CardEffect effect) {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,

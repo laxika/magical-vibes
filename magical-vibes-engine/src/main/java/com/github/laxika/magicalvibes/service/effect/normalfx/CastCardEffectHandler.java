@@ -61,6 +61,9 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
     @Autowired
     @Lazy
     private LibraryChoiceHandlerService libraryChoiceHandlerService;
+    @Autowired
+    @Lazy
+    private ExileResolutionCastSupport exileResolutionCastSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -307,17 +310,17 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * "You may cast it. If you don't, X": the first nonland card the subject names in exile that matches the bound
-     * filter is offered for its mana cost ({@code ExileResolutionCastSupport} casts it on acceptance, CR 608.2g); with
-     * none, X is put next in this resolution at once.
+     * "You may cast it. If you don't, X": the first card the subject names in exile that the bound filter lets be cast,
+     * as a nonland card or as its Adventure (a land card's included, CR 716.3a), is offered for its mana cost
+     * ({@code ExileResolutionCastSupport} casts it on acceptance, CR 608.2g); with none, X is put next in this
+     * resolution at once.
      */
     private void offerPaidCastFromExile(GameData gameData, StackEntry entry, CastCardEffect effect, UUID casterId) {
         Card offered = subjectResolutionService.locatedCards(gameData, entry, effect, effect.cards()).stream()
                 .filter(located -> located.zone() == Zone.EXILE)
                 .map(SubjectResolutionService.LocatedCard::card)
-                .filter(card -> !card.hasType(CardType.LAND)
-                        && predicateEvaluationService.matchesCardPredicate(card, effect.filter(),
-                        entry.getCard().getId(), gameData))
+                .filter(card -> exileResolutionCastSupport.offers(gameData, entry.getCard().getId(),
+                        effect.filter(), card))
                 .findFirst()
                 .orElse(null);
         if (offered == null) {

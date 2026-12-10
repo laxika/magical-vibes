@@ -1089,7 +1089,9 @@ public class SpellTriggers {
             return spellCard;
         }
         Card physical = spellEntry.getPhysicalCard() != null ? spellEntry.getPhysicalCard() : spellCard;
-        return physical.getBackFaceCard() != null ? physical.getBackFaceCard() : spellCard;
+        // The face's characteristics on the card itself, so its owner ("a spell you don't own") and id stay the card's.
+        return physical.getBackFaceCard() != null
+                ? physical.createRuntimeCopyWithFace(physical.getBackFaceCard()) : spellCard;
     }
 
     private static Card spellOnStackWithChosenX(GameData gameData, Card spellCard, Integer chosenX) {

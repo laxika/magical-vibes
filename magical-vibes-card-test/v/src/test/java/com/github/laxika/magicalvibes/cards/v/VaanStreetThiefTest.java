@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -184,23 +183,48 @@ class VaanStreetThiefTest extends BaseCardTest {
     }
 
     @Test
-    @Disabled("A land card's Adventure (CR 716.3a) can't be cast from exile for its mana cost during a resolution yet")
     @CardUsed({ZanarkandAncientMetropolis.class})
-    @DisplayName("An exiled land with an Adventure offers its nonland Adventure for casting")
+    @DisplayName("An exiled land with an Adventure can be cast as its Adventure for the Adventure's mana cost")
     void landAdventureCanBeCast() {
+        Permanent vaan = addCreatureReady(player1, new VaanStreetThief());
+        vaan.setAttacking(true);
+        harness.addToBattlefield(player1, new Forest());
+        Card topCard = new ZanarkandAncientMetropolis();
+        topCard.setOwnerId(player2.getId());
+        harness.setLibrary(player2, List.of(topCard));
+
+        resolveCombatAndTrigger();
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        List<Permanent> heroes = findPermanents(player1, "Hero");
+        assertThat(heroes).hasSize(1);
+        assertThat(heroes.getFirst().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(findPermanents(player1, "Treasure")).isEmpty();
+        assertThat(findPermanents(player1, "Zanarkand, Ancient Metropolis")).isEmpty();
+        assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
+        assertThat(vaan.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({ZanarkandAncientMetropolis.class})
+    @DisplayName("Accepting a land's Adventure without its mana leaves the card exiled and creates a Treasure")
+    void landAdventureWithoutManaCreatesTreasure() {
         addCreatureReady(player1, new VaanStreetThief()).setAttacking(true);
         Card topCard = new ZanarkandAncientMetropolis();
         topCard.setOwnerId(player2.getId());
         harness.setLibrary(player2, List.of(topCard));
 
-        resolveCombat();
+        resolveCombatAndTrigger();
         harness.addMana(player1, ManaColor.GREEN, 2);
-        harness.addMana(player1, ManaColor.COLORLESS, 4);
-        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
-        assertThat(findPermanents(player1, "Treasure")).isEmpty();
-        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        assertThat(findPermanents(player1, "Hero")).isEmpty();
+        assertThat(findPermanents(player1, "Treasure")).hasSize(1);
     }
 
     private Permanent addAttackingScout() {

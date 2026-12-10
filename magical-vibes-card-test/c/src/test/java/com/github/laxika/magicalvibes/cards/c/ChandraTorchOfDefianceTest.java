@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.g.GladecoverScout;
 import com.github.laxika.magicalvibes.cards.g.GorillaWarCry;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -18,6 +19,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import com.github.laxika.magicalvibes.cards.t.TeferiTimeRaveler;
+import com.github.laxika.magicalvibes.cards.z.ZanarkandAncientMetropolis;
 
 import java.util.List;
 
@@ -215,6 +217,58 @@ class ChandraTorchOfDefianceTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(creature);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
+    }
+
+    @Test
+    @CardUsed({BonecrusherGiant.class})
+    @DisplayName("First +1 lets an exiled creature card with an Adventure be cast as its Adventure, chosen by the caster")
+    void firstPlusOneCastsAdventureOfChosenFace() {
+        addReadyChandra(player1, 4);
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        Card giant = new BonecrusherGiant();
+        harness.setLibrary(player1, List.of(giant));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        PendingInteraction.ColorChoice faces = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(faces).isNotNull();
+        assertThat(faces.options()).containsExactly("Cast Bonecrusher Giant", "Cast Stomp");
+        harness.handleListChoice(player1, "Cast Stomp");
+        harness.handlePermanentChosen(player1, bears.getId());
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player2, "Grizzly Bears")).isEmpty();
+        assertThat(findPermanents(player1, "Bonecrusher Giant")).isEmpty();
+        assertThat(gd.findExiledCard(giant.getId())).isNotNull();
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({ZanarkandAncientMetropolis.class})
+    @DisplayName("First +1 casts an exiled land's Adventure for its mana cost and does not deal damage")
+    void firstPlusOneCastsLandsAdventure() {
+        addReadyChandra(player1, 4);
+        Card zanarkand = new ZanarkandAncientMetropolis();
+        harness.setLibrary(player1, List.of(zanarkand));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Hero")).hasSize(1);
+        assertThat(findPermanents(player1, "Zanarkand, Ancient Metropolis")).isEmpty();
+        assertThat(gd.findExiledCard(zanarkand.getId())).isNotNull();
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore);
     }
 
     @Test

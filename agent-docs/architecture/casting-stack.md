@@ -31,7 +31,7 @@ Why: Johann, Apprentice Sorcerer allows a creature card's Adventure; no free alt
 
 ### Any exile permission may cast an Adventure, save the Adventure's own (CR 716.3d, 601.3e, 305.9)
 An exile cast names the Adventure (`castAsAdventure`, the request's `adventure`); a permission's spell filter judges that face, and the one an Adventure gives as it exiles itself (`ExilePlayPermissionEffect.notAsAdventure`) never casts it. A "you may cast" permission on a land card with an Adventure casts only nonland spells.
-Owner: `CastingPermissionService.exilePlayPermissionAdmits`, `castOnlySpellFilter`; `ExileReducedCastSupport` for paid resolution casts.
+Owner: `CastingPermissionService.exilePlayPermissionAdmits`, `castOnlySpellFilter`; `ExileReducedCastSupport` and `ExileResolutionCastSupport` ("if you don't") for paid resolution casts.
 Why: Ragavan on a FIN town casts its Adventure without playing the land; Lukka's ruling casts a creature card's Adventure.
 
 ### An effect's cast judges only the face cast (CR 716.3a, 712.8b, 712.8c, 709.3a)

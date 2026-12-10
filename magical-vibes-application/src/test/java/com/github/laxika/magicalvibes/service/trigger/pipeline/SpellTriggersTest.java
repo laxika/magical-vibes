@@ -1223,6 +1223,30 @@ class SpellTriggersTest {
         }
 
         @Test
+        @DisplayName("judges a spell cast as an Adventure by the Adventure's characteristics with its card's owner")
+        void judgesAdventureSpellWithItsCardsOwner() {
+            Permanent perm = createPermanent("Vaan, Street Thief");
+            var effect = authored(SpellFilter.ANY, List.of(PutCountersEffect.onSelf(CounterType.PLUS_ONE_PLUS_ONE)));
+            Card adventurer = createCard("Bonecrusher Giant");
+            adventurer.setOwnerId(player2Id);
+            adventurer.setBackFaceCard(createInstant("Stomp"));
+            StackEntry spell = new StackEntry(StackEntryType.INSTANT_SPELL, adventurer, player1Id, "Stomp", List.of());
+            spell.setCastWithAdventure(true);
+            gd.stack.add(spell);
+            var ctx = new SpellEvent.Cast(adventurer, player1Id, Zone.EXILE, null);
+
+            when(predicateEvaluationService.matchesCardPredicate(
+                    argThat(card -> card != null && "Stomp".equals(card.getName())
+                            && player2Id.equals(card.getOwnerId()) && adventurer.getId().equals(card.getId())),
+                    eq(null), eq(perm.getOriginalCard().getId()), any(), eq(player1Id), isNull(), isNull(), any()))
+                    .thenReturn(true);
+
+            boolean result = sut.collectCastAbility(match(perm, player1Id, effect), effect, ctx, true);
+
+            assertThat(result).isTrue();
+        }
+
+        @Test
         @DisplayName("queues targeting triggered ability for its target choice")
         void putsTargetingTriggeredAbilityIntoPendingQueue() {
             Permanent perm = createPermanent("Guttersnipe");
