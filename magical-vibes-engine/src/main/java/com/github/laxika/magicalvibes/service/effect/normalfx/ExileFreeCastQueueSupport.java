@@ -100,6 +100,9 @@ public class ExileFreeCastQueueSupport {
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
     private FreeCastCostIncreaseSupport freeCastCostIncreaseSupport;
+    @org.springframework.beans.factory.annotation.Autowired
+    @Lazy
+    private RippleFreeCastSupport rippleFreeCastSupport;
 
     // @Lazy mirrors ExileFreeCastSupport: breaks the cycle back through the input services.
     public ExileFreeCastQueueSupport(GameLogService gameLogService,
@@ -376,7 +379,8 @@ public class ExileFreeCastQueueSupport {
                 additionalSpellCostService.peek(gameData, playerId, cardToCast);
 
         if (modal != null) {
-            if (additionalCosts.hasNonEscalateCost()) {
+            if (additionalCosts.hasNonEscalateCost()
+                    && !modalCostsPayable(gameData, playerId, cardToCast, modal, additionalCosts)) {
                 skipCardWithUnsupportedCost(gameData, playerId, card, asCopy);
                 return;
             }
@@ -440,7 +444,7 @@ public class ExileFreeCastQueueSupport {
                         + " modes or every mode");
             }
             gameData.interaction.clearAwaitingInput();
-            finishModalCast(gameData, player, context, chosenModeIndices);
+            finishModalCast(gameData, player, context, chosenModeIndices, chosenLabel);
             return;
         }
 
@@ -458,7 +462,7 @@ public class ExileFreeCastQueueSupport {
         gameData.interaction.clearAwaitingInput();
 
         if (chosenModeIndices.size() >= context.maximumChoices()) {
-            finishModalCast(gameData, player, context, chosenModeIndices);
+            finishModalCast(gameData, player, context, chosenModeIndices, chosenLabel);
             return;
         }
 
@@ -469,7 +473,7 @@ public class ExileFreeCastQueueSupport {
             if (!context.mayStopAt(chosenModeIndices.size())) {
                 skipCardWithoutLegalMode(gameData, context.controllerId(), context.cardToCast(), context.copy());
             } else {
-                finishModalCast(gameData, player, context, chosenModeIndices);
+                finishModalCast(gameData, player, context, chosenModeIndices, chosenLabel);
             }
             return;
         }
@@ -480,9 +484,17 @@ public class ExileFreeCastQueueSupport {
                 context.requiredOrAllModes());
     }
 
+    /**
+     * Casts the queued modal spell with its modes chosen. A free cast announces the way it pays an "[A] or [B]"
+     * additional cost after its modes and before its targets (CR 601.2b), each answer completing the last mode choice
+     * again ({@link PayFreeCastCostIncreaseEffect.AfterModes}); its additional costs other than escalate are then paid
+     * after its targets, as any queued spell's ({@link #beginSacrificeCostIfNeeded}).
+     *
+     * @param chosenLabel the answer that completed the mode choice
+     */
     private void finishModalCast(GameData gameData, Player player,
                                  ChoiceContext.ExileFreeCastModeChoice context,
-                                 List<Integer> chosenModeIndices) {
+                                 List<Integer> chosenModeIndices, String chosenLabel) {
         if (context.payManaCost()) {
             outsideGameNormalCostCastSupport.castPreparedModalCard(
                     gameData, player, context, chosenModeIndices);
@@ -502,6 +514,21 @@ public class ExileFreeCastQueueSupport {
             castEffects = new ArrayList<>(backFace.getCastingCostsAndSpellEffects());
             castSpellType = exileCastTargetSupport.mapCardTypeToSpellType(backFace);
             castXValue = 0;
+        } else if (!additionalSpellCostService.peek(gameData, context.controllerId(), castCard).hasEscalate()) {
+            if (freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, context.controllerId(),
+                    context.cardToCast(), context.cardToCast().getId(),
+                    gameData.exileCastZone(context.cardToCast().getId()),
+                    new PayFreeCastCostIncreaseEffect.AfterModes(new PayFreeCastCostIncreaseEffect.QueueCast(),
+                            context, chosenLabel))) {
+                return;
+            }
+            // Its additional costs were taken out as its modes were prepared; what it announced is paid after its
+            // targets (CR 601.2h).
+            List<CardEffect> withCosts = new ArrayList<>(freeCastCostAnnouncementSupport.announcedEffects(gameData,
+                    context.controllerId(), context.cardToCast(), context.cardToCast().getId(),
+                    new ArrayList<>(context.cardToCast().getCastingCosts())));
+            withCosts.addAll(castEffects);
+            castEffects = withCosts;
         }
         spendManaValueBudget(gameData, gameData.manaValueOf(castCard));
         if (chosenModeIndices.size() > 1
@@ -769,6 +796,32 @@ public class ExileFreeCastQueueSupport {
      * @return whether the cast paused for a choice; otherwise every cost it could pay is paid
      */
     public boolean beginSacrificeCostIfNeeded(GameData gameData, StackEntry entry) {
+        return beginCosts(gameData, entry);
+    }
+
+    /**
+     * As {@link #beginSacrificeCostIfNeeded(GameData, StackEntry)}, for a cast of a revealed card after which the other
+     * revealed cards not cast go on the bottom of {@code ownerId}'s library (ripple, CR 702.60a). When the cast pauses
+     * to pay a cost, they wait in {@link GameData#freeCastRevealedCardsToBottom} and go there once it is cast
+     * ({@link #completeCastAfterDiscard}); otherwise the caller puts them there.
+     *
+     * @param cardsToBottom the revealed cards not cast, or null when there are none to put there
+     */
+    public boolean beginSacrificeCostIfNeeded(GameData gameData, StackEntry entry, UUID ownerId,
+                                              List<Card> cardsToBottom) {
+        UUID cardId = entry.getCard().getId();
+        if (cardsToBottom != null) {
+            gameData.freeCastRevealedCardsToBottom.put(cardId,
+                    new GameData.RevealedCardsToBottom(ownerId, cardsToBottom));
+        }
+        boolean paused = beginCosts(gameData, entry);
+        if (!paused) {
+            gameData.freeCastRevealedCardsToBottom.remove(cardId);
+        }
+        return paused;
+    }
+
+    private boolean beginCosts(GameData gameData, StackEntry entry) {
         markAnnouncedKicker(gameData, entry);
         Integer escalateModes = gameData.freeCastEscalateModeCounts.remove(entry.getCard().getId());
         if (escalateModes != null) {
@@ -1030,6 +1083,40 @@ public class ExileFreeCastQueueSupport {
             return true;
         }
         return costs.stream().allMatch(cost -> preparedCostPayable(gameData, playerId, card, cost));
+    }
+
+    /**
+     * Whether the queue could cast the exiled {@code card} now as a modal spell that may choose more than one mode,
+     * which only the queue's mode choice can cast: it may be cast from exile, its additional costs can be paid, and
+     * it has a legal mode, with a legal target for a mode that needs one (CR 601.2b, 601.2c).
+     */
+    public boolean canCastMultiModeSpell(GameData gameData, UUID playerId, Card card) {
+        ChooseOneEffect modal = card.getCastingCostsAndSpellEffects().stream()
+                .filter(ChooseOneEffect::isCastersModal).map(ChooseOneEffect.class::cast).findFirst().orElse(null);
+        if (modal == null || modal.choicesMax() <= 1 || !castableFromExile(gameData, playerId, card)) {
+            return false;
+        }
+        AdditionalSpellCostService.ExtractedCosts costs = additionalSpellCostService.peek(gameData, playerId, card);
+        if (costs.hasNonEscalateCost() && !modalCostsPayable(gameData, playerId, card, modal, costs)) {
+            return false;
+        }
+        int maximumChoices = costs.hasEscalate() ? maxEscalateModes(gameData, playerId, card, costs, modal)
+                : modal.choicesMax();
+        return modal.choicesRequired() <= maximumChoices && hasLegalModeOrTarget(gameData, playerId, card);
+    }
+
+    /**
+     * Whether the queue can cast the modal {@code card} with its additional costs other than escalate: none of them
+     * depends on the modes (spree, tiered, an optional cost that chooses every mode) or comes beside escalate, and the
+     * caster could pay each now through {@link #beginSacrificeCostIfNeeded} (CR 118.3, 601.2h).
+     */
+    private boolean modalCostsPayable(GameData gameData, UUID playerId, Card card, ChooseOneEffect modal,
+                                      AdditionalSpellCostService.ExtractedCosts costs) {
+        if (costs.hasEscalate() || costs.spreeAdditionalManaCost() != null || costs.tieredManaCost() != null
+                || modal.allModesWhenOptionalCostPaid()) {
+            return false;
+        }
+        return preparedEffectsPayable(gameData, playerId, card, new ArrayList<>(card.getCastingCosts()));
     }
 
     private boolean preparedCostPayable(GameData gameData, UUID playerId, Card card, CostEffect cost) {
@@ -1404,6 +1491,10 @@ public class ExileFreeCastQueueSupport {
         spellEvents.cast(gameData, entry.getCard(), playerId,
                 entry.getSourceZone() != null ? entry.getSourceZone() : Zone.HAND, null);
         gameData.putSpellCastCostTriggersOnStack();
+        GameData.RevealedCardsToBottom revealed = gameData.freeCastRevealedCardsToBottom.remove(entry.getCard().getId());
+        if (revealed != null) {
+            rippleFreeCastSupport.beginBottomReorder(gameData, revealed.ownerId(), revealed.cards());
+        }
         if (entry.isCopy() && spellweaverVoluteSupport.handleSuccessfulCopyCast(
                 gameData, entry.getCard().getId())) return;
         castNextFromQueue(gameData, playerId);

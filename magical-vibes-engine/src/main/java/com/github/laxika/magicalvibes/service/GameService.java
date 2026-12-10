@@ -2209,9 +2209,21 @@ public class GameService {
                                        List<UUID> counterCostPermanentIds,
                                        List<UUID> additionalCostSacrificePermanentIds, boolean castFaceDown,
                                        boolean castAsAdventure, UUID libraryOwnerId, CastCostChoices costChoices) {
+        playCardFromLibraryTop(gameData, player, xValue, targetId, List.of(), counterCostPermanentIds,
+                additionalCostSacrificePermanentIds, castFaceDown, castAsAdventure, libraryOwnerId, costChoices);
+    }
+
+    /**
+     * As {@link #playCardFromLibraryTop(GameData, Player, Integer, UUID, List, List, boolean, boolean, UUID,
+     * CastCostChoices)}, with {@code targetIds} every chosen target of a spell with several targets (CR 601.2c).
+     */
+    public void playCardFromLibraryTop(GameData gameData, Player player, Integer xValue, UUID targetId,
+                                       List<UUID> targetIds, List<UUID> counterCostPermanentIds,
+                                       List<UUID> additionalCostSacrificePermanentIds, boolean castFaceDown,
+                                       boolean castAsAdventure, UUID libraryOwnerId, CastCostChoices costChoices) {
         Player actionPlayer = player;
         if (runAsActionIfNeeded(gameData,
-                () -> playCardFromLibraryTop(gameData, actionPlayer, xValue, targetId,
+                () -> playCardFromLibraryTop(gameData, actionPlayer, xValue, targetId, targetIds,
                         counterCostPermanentIds, additionalCostSacrificePermanentIds, castFaceDown,
                         castAsAdventure, libraryOwnerId, costChoices))) return;
         synchronized (gameData) {
@@ -2219,6 +2231,7 @@ public class GameService {
             player = resolveActingPlayer(gameData, player);
             requirePriority(gameData, player);
             spellCastingService.playCardFromLibraryTop(gameData, player, xValue, targetId,
+                    targetIds != null ? targetIds : List.of(),
                     counterCostPermanentIds != null ? counterCostPermanentIds : List.of(),
                     additionalCostSacrificePermanentIds != null ? additionalCostSacrificePermanentIds : List.of(),
                     castFaceDown, castAsAdventure, libraryOwnerId,

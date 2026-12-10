@@ -12327,7 +12327,7 @@ public class SpellCastingService {
         if (exilePaysOtherAlternative) {
             additionalSpellCostService.validateAll(gameData, player, card, additionalCosts, exileCostSelection);
         }
-        KickerEffect announcedKicker = validateAnnouncedKicker(gameData, player, card, costChoices, true);
+        KickerEffect announcedKicker = validateAnnouncedKicker(gameData, player, card, costChoices, false);
         if (announcedKicker != null && FreeCastCostAnnouncementSupport.kickerChangesTargetGroups(card)) {
             // The kicked spell's targets are held to its kicked target groups (CR 601.2c), before anything is paid
             // (CR 601.2h).
@@ -13422,14 +13422,30 @@ public class SpellCastingService {
                                        CastCostChoices costChoices) {
         playCardFromLibraryTop(gameData, player, xValue, targetId, counterCostPermanentIds,
                 additionalCostSacrificePermanentIds, castFaceDown, castAsAdventure, requestedLibraryOwnerId,
-                costChoices, List.of());
+                costChoices, List.of(), List.of());
+    }
+
+    /**
+     * As {@link #playCardFromLibraryTop(GameData, Player, Integer, UUID, List, List, boolean, boolean, UUID,
+     * CastCostChoices)}, with {@code targetIds} every chosen target of a spell with several targets (CR 601.2c), such
+     * as the targets a kicked target group adds.
+     */
+    public void playCardFromLibraryTop(GameData gameData, Player player, Integer xValue, UUID targetId,
+                                       List<UUID> targetIds, List<UUID> counterCostPermanentIds,
+                                       List<UUID> additionalCostSacrificePermanentIds, boolean castFaceDown,
+                                       boolean castAsAdventure, UUID requestedLibraryOwnerId,
+                                       CastCostChoices costChoices) {
+        playCardFromLibraryTop(gameData, player, xValue, targetId, counterCostPermanentIds,
+                additionalCostSacrificePermanentIds, castFaceDown, castAsAdventure, requestedLibraryOwnerId,
+                costChoices, List.of(), targetIds);
     }
 
     private void playCardFromLibraryTop(GameData gameData, Player player, Integer xValue, UUID targetId,
                                         List<UUID> counterCostPermanentIds,
                                         List<UUID> additionalCostSacrificePermanentIds, boolean castFaceDown,
                                         boolean castAsAdventure, UUID requestedLibraryOwnerId,
-                                        CastCostChoices costChoices, List<CounterType> chosenCounterTypes) {
+                                        CastCostChoices costChoices, List<CounterType> chosenCounterTypes,
+                                        List<UUID> targetIds) {
         UUID libraryOwnerId = castingPermissionService.resolveLibraryTopOwner(
                 gameData, player.getId(), requestedLibraryOwnerId);
         List<Card> library = libraryOwnerId == null ? null : gameData.playerDecks.get(libraryOwnerId);
@@ -13437,7 +13453,7 @@ public class SpellCastingService {
         GameData.LibraryTopCastReplay request = new GameData.LibraryTopCastReplay(player, xValue,
                 targetId, immutableCopy(counterCostPermanentIds),
                 immutableCopy(additionalCostSacrificePermanentIds), castFaceDown, castAsAdventure, topCardId,
-                libraryOwnerId, costChoices, chosenCounterTypes);
+                libraryOwnerId, costChoices, chosenCounterTypes, immutableCopy(targetIds));
         try {
             playCardFromLibraryTopOnce(gameData, player, xValue, targetId, counterCostPermanentIds,
                     additionalCostSacrificePermanentIds, castFaceDown, castAsAdventure, libraryOwnerId,
@@ -13479,7 +13495,7 @@ public class SpellCastingService {
         playCardFromLibraryTop(gameData, replay.player(), replay.xValue(), replay.targetId(),
                 replay.counterCostPermanentIds(), replay.additionalCostSacrificePermanentIds(),
                 replay.castFaceDown(), replay.castAsAdventure(), libraryOwnerId, replay.costChoices(),
-                chosenCounterTypes);
+                chosenCounterTypes, replay.targetIds());
     }
 
     /**
@@ -13553,7 +13569,8 @@ public class SpellCastingService {
         if (card.isCastOnlyFromGraveyard()) {
             throw new IllegalStateException("Card cannot be cast from library");
         }
-        rejectEnterTheBattlefieldTargets(card, targetId, List.of());
+        List<UUID> targetIds = request.targetIds();
+        rejectEnterTheBattlefieldTargets(card, targetId, targetIds);
         boolean freeTopPlay = !castFaceDown && castingPermissionService.hasLibraryTopCardFreePlayPermission(gameData, playerId, card);
         if (card.hasType(CardType.LAND)) {
             if (gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.LIBRARY)) {
@@ -13675,8 +13692,24 @@ public class SpellCastingService {
 
         effectiveXValue = freeTopPlay || useManaValueLifeAlternative
                 ? 0 : resolveCastTimeXValue(gameData, card, playerId, effectiveXValue);
-        validateXValueCap(gameData, card, playerId, effectiveXValue);
-        if (!castFaceDown && !isModalSpell(card)) {
+        // A card whose only {X} is in its kicker has no X to hold to its minimum unless it is kicked.
+        validateXValueCap(gameData, card, playerId, effectiveXValue, costChoices.kicked()
+                || gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX()
+                || findKickerEffect(card) == null);
+        if (!targetIds.isEmpty()) {
+            // Several targets, such as those a kicked target group adds, are held to the target groups of the spell
+            // as it is announced (CR 601.2c).
+            if (castFaceDown || isModalSpell(card)) {
+                throw new IllegalStateException("This spell can't be cast with several targets from the library");
+            }
+            if (EffectResolution.needsSpellTarget(card.getCastingCostsAndSpellEffects())) {
+                targetLegalityService.validateMultiSpellTargetsOnStack(gameData, card, targetIds, playerId,
+                        costChoices.kicked());
+            } else {
+                targetLegalityService.validateMultiSpellTargets(gameData, card, targetIds, playerId,
+                        effectiveXValue, costChoices.kicked());
+            }
+        } else if (!castFaceDown && !isModalSpell(card)) {
             if (EffectResolution.needsSpellTarget(card.getCastingCostsAndSpellEffects())) {
                 if (targetId != null) {
                     targetLegalityService.validateSpellTargetOnStack(
@@ -13745,9 +13778,15 @@ public class SpellCastingService {
         if (additionalCosts.chooseXValueCost() != null) {
             additionalSpellCostService.validateChooseXValueCost(card, additionalCosts.chooseXValueCost(), effectiveXValue);
         }
+        // A kicker whose other costs name a permanent names it with the request's sacrificed permanent, which then
+        // pays no other cost (validateAnnouncedKicker refuses such a kicker beside other additional costs).
+        KickerEffect requestKicker = costChoices.kicked() ? findKickerEffect(card) : null;
+        boolean kickerNamesPermanent = requestKicker != null
+                && !FreeCastCostAnnouncementSupport.nonManaKickerCosts(requestKicker).isEmpty();
         List<UUID> topLibrarySacrificeIds = additionalCostSacrificePermanentIds != null
                 && !additionalCostSacrificePermanentIds.isEmpty() ? additionalCostSacrificePermanentIds
-                : costChoices.sacrificePermanentId() != null ? List.of(costChoices.sacrificePermanentId()) : List.of();
+                : costChoices.sacrificePermanentId() != null && !kickerNamesPermanent
+                ? List.of(costChoices.sacrificePermanentId()) : List.of();
         List<CastingCost> topLibraryAdditionalCosts = new ArrayList<>(usesNormalTopLibraryPermission
                 ? castingPermissionService.findTopLibraryAdditionalCosts(gameData, playerId, card)
                 : List.of());
@@ -13787,8 +13826,15 @@ public class SpellCastingService {
                 }
             }
         }
-        // A kicked cast's target choice is its one target, so a kicker adding targets is refused (CR 601.2c).
-        KickerEffect announcedKicker = validateAnnouncedKicker(gameData, player, card, costChoices, false);
+        KickerEffect announcedKicker = validateAnnouncedKicker(gameData, player, card, costChoices,
+                !freeTopPlay && !useManaValueLifeAlternative && !castFaceDown);
+        if (announcedKicker != null && targetIds.isEmpty()
+                && FreeCastCostAnnouncementSupport.kickerChangesTargetGroups(card)) {
+            // A kicked spell gets the targets its kicker adds (CR 601.2c): one target is held to its kicked target
+            // groups, before anything is paid (CR 601.2h).
+            targetLegalityService.validateMultiSpellTargets(gameData, card,
+                    targetId == null ? List.of() : List.of(targetId), playerId, effectiveXValue, true);
+        }
         if (announcedKicker != null) {
             additionalLibraryManaCost = withAnnouncedKickerMana(additionalLibraryManaCost, announcedKicker);
         }
@@ -13808,7 +13854,7 @@ public class SpellCastingService {
                         request.xValue(), request.targetId(), request.counterCostPermanentIds(),
                         request.additionalCostSacrificePermanentIds(), request.castFaceDown(),
                         request.castAsAdventure(), request.castCardId(), request.libraryOwnerId(),
-                        request.costChoices(), step.chosen());
+                        request.costChoices(), step.chosen(), request.targetIds());
                 interactionHandlerRegistry.begin(gameData, new com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice(
                         playerId, null, null,
                         new com.github.laxika.magicalvibes.model.ChoiceContext.LibraryTopCastCounterTypeChoice(next),
@@ -13900,7 +13946,10 @@ public class SpellCastingService {
             card.freeze();
         }
         // A target spell is an object that is not on the battlefield (CR 115.2): the entry records the stack as its zone.
-        StackEntry stackEntry = EffectResolution.needsSpellTarget(effectsToResolve) && targetId != null
+        StackEntry stackEntry = !targetIds.isEmpty()
+                ? new StackEntry(entryType, castAsAdventure ? physicalCard : card, playerId, card.getName(),
+                effectsToResolve, effectiveXValue, targetIds)
+                : EffectResolution.needsSpellTarget(effectsToResolve) && targetId != null
                 ? new StackEntry(entryType, castFaceDown || castAsAdventure ? physicalCard : card, playerId,
                 card.getName(), effectsToResolve, effectiveXValue, targetId, null, Map.of(), Zone.STACK, List.of(),
                 List.of())
@@ -16406,14 +16455,16 @@ public class SpellCastingService {
      * The kicker a cast from exile or from the top of a library announces through {@code costChoices} (CR 601.2b,
      * 702.33a), validated before anything is paid (CR 601.2h); null when the cast isn't kicked. Its mana is paid with
      * the spell's mana cost, as part of the total cost (CR 601.2f); its other costs are named with the fields a hand
-     * cast's kicker uses and paid by {@link #payAnnouncedKickerOtherCosts}. A kicker with {X}, a non-mana kicker beside
-     * other additional costs naming objects through the same fields, and a kicker adding targets the cast can't carry
-     * (CR 601.2c) are refused.
+     * cast's kicker uses and paid by {@link #payAnnouncedKickerOtherCosts}. A kicker with {X} is paid only by a cast
+     * that announces that X as the cast's X (the spell's own mana cost having none, CR 601.2b); a non-mana kicker
+     * beside other additional costs naming objects through the same fields, and a kicker whose spell effects need a
+     * target only kicked or only unkicked, are refused. The targets a kicked target group adds are checked by the
+     * caller (CR 601.2c).
      *
-     * @param carriesKickedTargetGroups whether the cast can choose the targets a kicked target group asks for
+     * @param announcesKickerX whether the cast pays its kicker's {X} with the X it announces
      */
     private KickerEffect validateAnnouncedKicker(GameData gameData, Player player, Card card,
-                                                 CastCostChoices costChoices, boolean carriesKickedTargetGroups) {
+                                                 CastCostChoices costChoices, boolean announcesKickerX) {
         if (!costChoices.kicked()) {
             return null;
         }
@@ -16421,11 +16472,12 @@ public class SpellCastingService {
         if (kicker == null) {
             throw new IllegalStateException(card.getName() + " has no kicker");
         }
-        if (kicker.hasManaCost() && new ManaCost(kicker.cost()).hasX()) {
+        if (kicker.hasManaCost() && new ManaCost(kicker.cost()).hasX() && (!announcesKickerX
+                || kicker.hasXColorRestriction()
+                || gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX())) {
             throw new IllegalStateException("A kicker with {X} can't be paid from this zone");
         }
-        if (FreeCastCostAnnouncementSupport.kickerChangesEffectTargets(card)
-                || !carriesKickedTargetGroups && FreeCastCostAnnouncementSupport.kickerChangesTargetGroups(card)) {
+        if (FreeCastCostAnnouncementSupport.kickerChangesEffectTargets(card)) {
             throw new IllegalStateException("The targets " + card.getName()
                     + "'s kicker adds can't be chosen from this zone");
         }

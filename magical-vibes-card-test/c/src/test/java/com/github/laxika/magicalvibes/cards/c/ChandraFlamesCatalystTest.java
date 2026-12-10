@@ -1,15 +1,18 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.b.BurstLightning;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -158,6 +161,52 @@ class ChandraFlamesCatalystTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed({BurstLightning.class})
+    @DisplayName("−2 offers a kicker before the target and pays it with the spell's mana cost")
+    void minusTwoCastPaysTheKickerWithTheManaCost() {
+        addReadyChandra(4);
+        BurstLightning burstLightning = new BurstLightning();
+        harness.setGraveyard(player1, List.of(burstLightning));
+        harness.addMana(player1, ManaColor.RED, 5);
+
+        harness.activateAbility(player1, 0, 1, null, burstLightning.getId(), Zone.GRAVEYARD);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(harness.promptText(player1)).contains("kicker");
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(5);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player2.getId());
+
+        assertThat(gd.stack.getLast().isKicked()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
+        harness.passBothPriorities();
+        harness.assertLife(player2, 16);
+    }
+
+    @Test
+    @CardUsed({BurstLightning.class})
+    @DisplayName("−2 with the kicker declined pays only the spell's mana cost")
+    void minusTwoCastWithTheKickerDeclined() {
+        addReadyChandra(4);
+        BurstLightning burstLightning = new BurstLightning();
+        harness.setGraveyard(player1, List.of(burstLightning));
+        harness.addMana(player1, ManaColor.RED, 5);
+
+        harness.activateAbility(player1, 0, 1, null, burstLightning.getId(), Zone.GRAVEYARD);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMayAbilityChosen(player1, false);
+        harness.handlePermanentChosen(player1, player2.getId());
+
+        assertThat(gd.stack.getLast().isKicked()).isFalse();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(4);
+        harness.passBothPriorities();
+        harness.assertLife(player2, 18);
     }
 
     private Permanent addReadyChandra(int loyalty) {

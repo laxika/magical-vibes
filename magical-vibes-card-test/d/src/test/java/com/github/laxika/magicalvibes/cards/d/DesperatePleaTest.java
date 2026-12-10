@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.m.Mortivore;
 import com.github.laxika.magicalvibes.model.Card;
@@ -132,6 +135,47 @@ class DesperatePleaTest extends BaseCardTest {
         assertThatThrownBy(() -> cast(new int[]{1, 2},
                 List.of(first.getId(), returned.getId(), second.getId()), sacrifice.getId()))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @CardUsed({BloodbraidElf.class})
+    @DisplayName("A cascade cast chooses its mode and target, then sacrifices a creature to pay its additional cost")
+    void cascadeCastSacrificesACreature() {
+        Permanent sacrifice = addCreatureReady(player1, new GrizzlyBears());
+        Permanent target = addCreatureReady(player2, new HillGiant());
+        harness.setLibrary(player1, List.of(new DesperatePlea()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.handleListChoice(player1, "Destroy target creature");
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.handlePermanentChosen(player1, sacrifice.getId());
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Desperate Plea"));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(sacrifice.getCard());
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
+    }
+
+    @Test
+    @CardUsed({BloodbraidElf.class})
+    @DisplayName("A cascade cast with no creature to sacrifice isn't cast, and the card goes on the bottom")
+    void cascadeCastWithoutACreatureToSacrificeIsNotCast() {
+        Permanent target = addCreatureReady(player2, new HillGiant());
+        DesperatePlea plea = new DesperatePlea();
+        harness.setLibrary(player1, List.of(plea));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Desperate Plea"));
+        assertThat(gd.playerDecks.get(player1.getId())).contains(plea);
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
     }
 
     private void cast(int[] modes, List<java.util.UUID> targetIds, java.util.UUID sacrificeId) {

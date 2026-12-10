@@ -4491,10 +4491,16 @@ public class LibraryChoiceHandlerService
             deck.removeIf(card -> sourceCardIds.contains(card.getId()));
         }
 
+        boolean castByQueue = !sourceCards.isEmpty() && exiledSourceIds.size() == sourceCards.size()
+                && !grantHaste && !sacrificeAtEndStep && !restToExile;
+        // The free-cast queue casts a modal spell that chooses more than one mode, which a cast from the library
+        // can't.
         boolean chosenCardCastable = cardIndex == -1 || cardIndex < -1 || cardIndex >= searchCards.size()
-                || canCastWithoutPaying(gameData, player.getId(), searchCards.get(cardIndex), spellManaValueLimit);
-        if (!sourceCards.isEmpty() && exiledSourceIds.size() == sourceCards.size()
-                && !grantHaste && !sacrificeAtEndStep && !restToExile && chosenCardCastable) {
+                || canCastWithoutPaying(gameData, player.getId(), searchCards.get(cardIndex), spellManaValueLimit)
+                || castByQueue && gameData.manaValueOf(searchCards.get(cardIndex)) <= spellManaValueLimit
+                && exileFreeCastQueueSupport.canCastMultiModeSpell(gameData, player.getId(),
+                searchCards.get(cardIndex));
+        if (castByQueue && chosenCardCastable) {
             if (cardIndex == -1 && !canFailToFind) {
                 throw new IllegalStateException("Cannot fail to find with an unrestricted search");
             }

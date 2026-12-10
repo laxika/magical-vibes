@@ -2061,6 +2061,20 @@ public class GameData {
             freeCastCostsLeftToPay = new ConcurrentHashMap<>();
 
     /**
+     * The revealed cards a free cast puts on the bottom of their owner's library once it is cast (ripple's "then put
+     * all revealed cards not cast on the bottom", CR 702.60a), by the id of the card being cast, while the cast pays
+     * its additional costs.
+     */
+    public final Map<UUID, RevealedCardsToBottom> freeCastRevealedCardsToBottom = new ConcurrentHashMap<>();
+
+    /** Revealed cards held outside every zone that go on the bottom of {@code ownerId}'s library. */
+    public record RevealedCardsToBottom(UUID ownerId, java.util.List<Card> cards) {
+        public RevealedCardsToBottom {
+            cards = java.util.List.copyOf(cards);
+        }
+    }
+
+    /**
      * Number of modes chosen for a queued free cast of an escalate spell, keyed by the id of the card
      * being cast, when more than one mode was chosen; its escalate cost is paid once targets are chosen.
      */
@@ -2491,17 +2505,20 @@ public class GameData {
      * so that a permanent it sacrifices as a cost could have its death replacement chosen first (CR 616.1,
      * CR 601.2h): the cast request to make again once every answer is in, while {@code castCardId} is still the top
      * card of {@code libraryOwnerId}'s library. {@code chosenCounterTypes} are the kinds already chosen for its
-     * counter-removal cost, one per entry of {@code counterCostPermanentIds} in order.
+     * counter-removal cost, one per entry of {@code counterCostPermanentIds} in order. {@code targetIds} are every
+     * chosen target of a spell with several targets (CR 601.2c), empty when {@code targetId} is its one target.
      */
     public record LibraryTopCastReplay(Player player, Integer xValue, UUID targetId,
                                        java.util.List<UUID> counterCostPermanentIds,
                                        java.util.List<UUID> additionalCostSacrificePermanentIds, boolean castFaceDown,
                                        boolean castAsAdventure, UUID castCardId, UUID libraryOwnerId,
-                                       CastCostChoices costChoices, java.util.List<CounterType> chosenCounterTypes)
+                                       CastCostChoices costChoices, java.util.List<CounterType> chosenCounterTypes,
+                                       java.util.List<UUID> targetIds)
             implements DeathReplacementChoiceReplay {
         public LibraryTopCastReplay {
             costChoices = costChoices == null ? CastCostChoices.NONE : costChoices;
             chosenCounterTypes = chosenCounterTypes == null ? java.util.List.of() : java.util.List.copyOf(chosenCounterTypes);
+            targetIds = targetIds == null ? java.util.List.of() : java.util.List.copyOf(targetIds);
         }
     }
 
@@ -11429,6 +11446,7 @@ public class GameData {
         copy.freeCastAnnouncedCostWays.putAll(this.freeCastAnnouncedCostWays);
         this.freeCastCostsLeftToPay.forEach((cardId, costs) ->
                 copy.freeCastCostsLeftToPay.put(cardId, java.util.List.copyOf(costs)));
+        copy.freeCastRevealedCardsToBottom.putAll(this.freeCastRevealedCardsToBottom);
         copy.freeCastEscalateModeCounts.putAll(this.freeCastEscalateModeCounts);
         copy.deferredExileBottomSourceIds.addAll(this.deferredExileBottomSourceIds);
         copy.pendingFreeCastLandPlayIds.addAll(this.pendingFreeCastLandPlayIds);

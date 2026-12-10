@@ -301,7 +301,14 @@ public class MayCastHandlerService {
             return;
         }
         Card card = deck.getFirst().createRuntimeCopy();
-        List<CardEffect> chosenEffects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
+        // Its kicker and the way it pays an "[A] or [B]" additional cost are announced after its mode and before its
+        // target (CR 601.2b); each answer completes the mode choice again. Its target choice asks for one target.
+        if (freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), card, context.cardId(),
+                Zone.LIBRARY, new PayFreeCastCostIncreaseEffect.AfterModes(top, context, choice), true)) {
+            return;
+        }
+        List<CardEffect> chosenEffects = new ArrayList<>(freeCastCostAnnouncementSupport.announcedEffects(gameData,
+                player.getId(), card, context.cardId(), card.getCastingCostsAndSpellEffects()));
         spellCastingService.prepareModalSpellCast(gameData, player.getId(), card, chosenEffects, mode, false);
         List<CardEffect> spellEffects = permanentSpell(card) ? List.of() : chosenEffects;
         String playerName = player.getUsername();
@@ -348,6 +355,10 @@ public class MayCastHandlerService {
                 spellEffects, 0, (UUID) null, null);
         freeCast.setSourceZone(Zone.LIBRARY);
         freeCast.setOwnerIdOverride(libraryOwnerId);
+        // Its additional costs are paid now (CR 601.2h), one after another.
+        if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, freeCast)) {
+            return;
+        }
         gameData.stack.add(freeCast);
         gameData.recordSpellCast(player.getId(), card);
         gameData.priorityPassedBy.clear();
@@ -398,6 +409,18 @@ public class MayCastHandlerService {
                 || !buildValidSpellTargets(gameData, trial, permanentSpell(trial) ? List.of() : effects, playerId,
                 mode, false)
                 .isEmpty();
+    }
+
+    /**
+     * {@code card}'s additional costs that don't depend on the modes chosen: every one but escalate, spree and tiered
+     * costs, which are priced by mode.
+     */
+    private static List<CardEffect> modeIndependentCosts(Card card) {
+        return card.getCastingCosts().stream()
+                .filter(cost -> !(cost instanceof com.github.laxika.magicalvibes.model.effect.EscalateCost)
+                        && !(cost instanceof com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost)
+                        && !(cost instanceof com.github.laxika.magicalvibes.model.effect.TieredManaCost))
+                .map(CardEffect.class::cast).toList();
     }
 
     private static ChooseOneEffect singleChoiceModal(Card card) {
@@ -532,6 +555,12 @@ public class MayCastHandlerService {
                 if (!freeCastCostIncreaseSupport.payableWithManaAbilities(gameData, player.getId(), cardToPlay,
                         Zone.LIBRARY)) {
                     leaveLibraryTopUnplayed(gameData, player, cardToPlay, top, COST_INCREASE_NOT_PAYABLE);
+                    return;
+                }
+                if (!exileFreeCastQueueSupport.preparedEffectsPayable(gameData, player.getId(), cardToPlay,
+                        modeIndependentCosts(cardToPlay))) {
+                    leaveLibraryTopUnplayed(gameData, player, cardToPlay, top,
+                            " can't be cast: its additional cost can't be paid.");
                     return;
                 }
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
@@ -793,12 +822,11 @@ public class MayCastHandlerService {
         boolean targeted = EffectResolution.needsTarget(card) || EffectResolution.needsSpellTarget(card);
         boolean castable = !targeted || !buildValidSpellTargets(gameData, card, spellEffects, player.getId()).isEmpty();
         // Its kicker and the way it pays an "[A] or [B]" additional cost are announced before its target (CR 601.2b);
-        // each answer casts it again. Only a cast that pays its costs (no cards to put on the bottom) announces them,
-        // and its target choice asks for one target.
-        if (castable && cardsToBottom == null) {
+        // each answer casts it again. Its target choice asks for one target.
+        if (castable) {
             if (freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), card, card.getId(),
-                    Zone.LIBRARY, new PayFreeCastCostIncreaseEffect.RevealedCast(ownerId, null, deferCompletion),
-                    true)) {
+                    Zone.LIBRARY, new PayFreeCastCostIncreaseEffect.RevealedCast(ownerId, cardsToBottom,
+                            deferCompletion), true)) {
                 return;
             }
             spellEffects = freeCastCostAnnouncementSupport.announcedEffects(gameData, player.getId(), card,
@@ -854,7 +882,8 @@ public class MayCastHandlerService {
             if (!ownerId.equals(player.getId())) {
                 revealedEntry.setOwnerIdOverride(ownerId);
             }
-            if (cardsToBottom == null && exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, revealedEntry)) {
+            if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, revealedEntry, ownerId,
+                    cardsToBottom)) {
                 return;
             }
             gameData.stack.add(revealedEntry);
@@ -1263,17 +1292,22 @@ public class MayCastHandlerService {
             finishGraveyardCast(gameData);
             return;
         }
-        // A free cast announces its kicker and the way it pays an "[A] or [B]" additional cost before its target
-        // (CR 601.2b), each answer casting it again; a modal one's are its mode's. Its target choice asks for one
-        // target.
-        if (castEffect.withoutPayingManaCost() && modal == null) {
-            if (freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), spellCard,
-                    cardToCast.getId(), Zone.GRAVEYARD, new PayFreeCastCostIncreaseEffect.GraveyardCardCast(ability,
-                            castEffect, chosenX, chosenMode), true)) {
-                return;
-            }
-            spellEffects = freeCastCostAnnouncementSupport.announcedEffects(gameData, player.getId(), spellCard,
-                    cardToCast.getId(), spellEffects);
+        // The cast announces its kicker and the way it pays an "[A] or [B]" additional cost before its target
+        // (CR 601.2b), each answer casting it again; a modal one announces them after its mode, which the answer keeps.
+        // Its target choice asks for one target. A cast that pays its mana cost pays a kicker's mana with it, as one
+        // total cost (CR 601.2f).
+        if (freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), spellCard,
+                cardToCast.getId(), Zone.GRAVEYARD, new PayFreeCastCostIncreaseEffect.GraveyardCardCast(ability,
+                        castEffect, chosenX, chosenMode), true)) {
+            return;
+        }
+        spellEffects = freeCastCostAnnouncementSupport.announcedEffects(gameData, player.getId(), spellCard,
+                cardToCast.getId(), spellEffects);
+        com.github.laxika.magicalvibes.model.effect.KickerEffect kicker =
+                FreeCastCostAnnouncementSupport.kicker(spellCard);
+        if (!castEffect.withoutPayingManaCost() && kicker != null && kicker.hasManaCost()
+                && gameData.freeCastKickedIds.contains(cardToCast.getId())) {
+            tieredManaCost = tieredManaCost + kicker.cost();
         }
         if (targetedCast) {
             // Without paying its mana cost, the total cost is still its cost increases (CR 601.2f).
@@ -1306,6 +1340,7 @@ public class MayCastHandlerService {
                         gameData, player.getId(), spellCard, xValue, Zone.GRAVEYARD, castEffect.anyManaType(),
                         castEffect.withoutPayingManaCost() ? "{0}" : null, tieredManaCost);
             } catch (IllegalStateException ex) {
+                FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToCast.getId());
                 gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                         " can't be cast because its mana cost can't be paid."));
                 finishGraveyardCast(gameData);

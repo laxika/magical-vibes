@@ -76,9 +76,9 @@ public class PlayCardRequestDispatchService {
         }
         if (Boolean.TRUE.equals(request.fromLibraryTop())) {
             CastCostChoices costChoices = costChoices(request);
-            if (!costChoices.isEmpty()) {
+            if (!costChoices.isEmpty() || !listOrEmpty(request.targetIds()).isEmpty()) {
                 gameService.playCardFromLibraryTop(gameData, player, request.xValue(), request.targetId(),
-                        listOrEmpty(request.exileCounterCostPermanentIds()),
+                        listOrEmpty(request.targetIds()), listOrEmpty(request.exileCounterCostPermanentIds()),
                         listOrEmpty(request.additionalCostSacrificePermanentIds()),
                         Boolean.TRUE.equals(request.morph()), Boolean.TRUE.equals(request.adventure()),
                         request.libraryOwnerId(), costChoices);

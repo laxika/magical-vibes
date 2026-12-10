@@ -71,12 +71,12 @@ Owner: `ActivatedAbilityExecutionService`.
 Why: Ashnod the Uncaring's ruling: a Treasure sacrificed for mana doesn't count.
 
 ### A resolution cast announces its costs before its targets and pays them after (CR 601.2b, 601.2c, 601.2h)
-Its kicker and the way it pays an "[A] or [B]" cost are asked before its targets and folded into the effects its target prompt carries (`announcedEffects`); `beginSacrificeCostIfNeeded` pays its costs one after another, after `preparedCastCostsPayable` let it begin. A flow whose target prompt takes one target offers no kicker that adds targets (`asksBeforeTargets(..., oneTargetOnly)`); a flow that doesn't announce is asked the way after its targets.
+Its kicker and the way it pays an "[A] or [B]" cost are asked before its targets and folded into the effects its target prompt carries (`announcedEffects`); a modal or split spell asks them after its mode or half, the answer completing that choice again (`PayFreeCastCostIncreaseEffect.AfterModes`), and offers no kicker that changes its mode count. `beginSacrificeCostIfNeeded` pays its costs one after another, after `preparedCastCostsPayable` let it begin; revealed cards a ripple cast puts on the bottom wait for it (`GameData.freeCastRevealedCardsToBottom`). A flow whose target prompt takes one target offers no kicker that adds targets (`asksBeforeTargets(..., oneTargetOnly)`); a graveyard cast that pays its mana cost pays the kicker's mana with it.
 Owner: `FreeCastCostAnnouncementSupport`, `ExileFreeCastQueueSupport`.
 Why: a cast "without paying its mana cost" still pays its additional costs, and a kicked spell must get the targets its kicker adds.
 
 ### Exile and library-top casts announce their costs like a hand cast (CR 601.2b)
-The request's cost fields a hand cast uses, and its `kicked`, become `CastCostChoices`; the exile and library-top casts pick an "[A] or [B]" alternative from them (`CostSelection.of`) and validate a kicker before paying it, its mana inside the total cost (`validateAnnouncedKicker`). Their card views carry the same `additionalCostAlternatives`.
+The request's cost fields a hand cast uses, and its `kicked`, become `CastCostChoices`; the exile and library-top casts pick an "[A] or [B]" alternative from them (`CostSelection.of`) and validate a kicker before paying it, its mana inside the total cost (`validateAnnouncedKicker`), the targets a kicked target group adds coming in the request's `targetIds`. Their card views carry the same `additionalCostAlternatives`.
 Owner: `PlayCardRequestDispatchService`, `SpellCastingService`, `GameViewProjectionFactory`.
 Why: one set of fields, one reading of them, whichever zone the spell is cast from.
 

@@ -14,12 +14,15 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
+import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileNormalCostCopySupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
@@ -67,6 +70,9 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
     @Autowired
     @Lazy
     private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    @Autowired
+    @Lazy
+    private FreeCastCostAnnouncementSupport freeCastCostAnnouncementSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -183,17 +189,51 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
         castCopy(gameData, player, ability, effect, xValue);
     }
 
+    /**
+     * Goes on with a copy cast {@link #castCopy} paused to announce its kicker or the way it pays an "[A] or [B]"
+     * additional cost (CR 601.2b).
+     */
+    public void resumeAfterAnnouncement(GameData gameData, Player player,
+                                        PayFreeCastCostIncreaseEffect.CopyCast cast) {
+        PendingMayAbility ability = cast.ability();
+        if (gameData.findExiledCard(ability.sourceCard().getId()) == null) {
+            FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, ability.sourceCard().getId());
+            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            return;
+        }
+        castCopy(gameData, player, ability, copyEffect(ability), cast.xValue());
+    }
+
     private void castCopy(GameData gameData, Player player, PendingMayAbility ability,
                           CopyImprintedCardAndMayCastCopyEffect effect, int xValue) {
         Card copy = ability.sourceCard();
         StackEntryType spellType = exileCastTargetSupport.mapCardTypeToSpellType(copy);
         List<CardEffect> spellEffects = new ArrayList<>(copy.getCastingCostsAndSpellEffects());
-        if (EffectResolution.needsTarget(copy) || EffectResolution.needsSpellTarget(spellEffects)) {
-            List<UUID> firstCandidates = exileCastTargetSupport.firstSlotCandidates(
-                    gameData, copy, player.getId());
-            boolean hasLegalTargets = copy.getMaxTargets() > 1
-                    ? exileCastTargetSupport.hasLegalTargetSet(gameData, copy, player.getId())
-                    : !firstCandidates.isEmpty();
+        boolean targeted = EffectResolution.needsTarget(copy) || EffectResolution.needsSpellTarget(spellEffects);
+        List<UUID> firstCandidates = targeted
+                ? exileCastTargetSupport.firstSlotCandidates(gameData, copy, player.getId()) : List.of();
+        boolean hasLegalTargets = !targeted || (copy.getMaxTargets() > 1
+                ? exileCastTargetSupport.hasLegalTargetSet(gameData, copy, player.getId())
+                : !firstCandidates.isEmpty());
+        // A free cast announces its kicker and the way it pays an "[A] or [B]" additional cost before its targets
+        // (CR 601.2b); each answer casts the copy again. Its targets are chosen one at a time, and an untargeted copy
+        // that announced either is cast by the free-cast queue, which pays them, unless something follows its cast.
+        boolean announces = effect.withoutPayingManaCost() && hasLegalTargets
+                && (targeted || effect.lifeLossOnCast() == 0 && effect.afterSuccessfulCastEffect() == null);
+        if (announces) {
+            if (freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), copy, copy.getId(),
+                    Zone.EXILE, new PayFreeCastCostIncreaseEffect.CopyCast(ability, xValue), true)) {
+                return;
+            }
+            if (!targeted && (gameData.freeCastKickedIds.contains(copy.getId())
+                    || gameData.freeCastAnnouncedCostWays.containsKey(copy.getId()))) {
+                exileFreeCastQueueSupport.queueCopiesForFreeCast(gameData, player.getId(), List.of(copy.getId()));
+                return;
+            }
+            spellEffects = new ArrayList<>(freeCastCostAnnouncementSupport.announcedEffects(gameData, player.getId(),
+                    copy, copy.getId(), spellEffects));
+        }
+        if (targeted) {
             if (!hasLegalTargets) {
                 gameData.removeFromExile(copy.getId());
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);

@@ -39,6 +39,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
+import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -282,7 +283,8 @@ public class PermanentChoiceSpellHandlerService {
                 entry.setOwnerIdOverride(lct.ownerIdOverride());
                 entry.setSourceZone(Zone.OUTSIDE_GAME);
             }
-            if (lct.cardsToBottom() == null && exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) {
+            if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry, lct.controllerId(),
+                    lct.cardsToBottom())) {
                 return;
             }
             gameData.stack.add(entry);
@@ -750,6 +752,7 @@ public class PermanentChoiceSpellHandlerService {
                             Zone.GRAVEYARD, gct.anyManaType(), gct.withoutPayingManaCost() ? "{0}" : null,
                             tieredManaCost);
                 } catch (IllegalStateException ex) {
+                    FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, gct.cardToCast().getId());
                     UUID ownerId = gct.ownerId() != null ? gct.ownerId() : gct.controllerId();
                     graveyardService.addCardToGraveyard(gameData, ownerId, gct.cardToCast());
                     gameLogService.append(gameData, GameLog.cardThen(gct.cardToCast(), " can't be cast because its mana cost can't be paid."));
@@ -822,6 +825,7 @@ public class PermanentChoiceSpellHandlerService {
             spellEvents.cast(gameData, castCharacteristics, gct.controllerId(), false);
             targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
         } else {
+            FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, gct.cardToCast().getId());
             UUID ownerId = gct.ownerId() != null ? gct.ownerId() : gct.controllerId();
             graveyardService.addCardToGraveyard(gameData, ownerId, gct.cardToCast());
             gameLogService.append(gameData, GameLog.cardThen(gct.cardToCast(),

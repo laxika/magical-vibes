@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
@@ -80,6 +81,16 @@ public class FreeCastCostAnnouncementSupport {
     @Autowired
     @Lazy
     private CastCardWithoutPayingManaCostIfAbleEffectHandler castCardWithoutPayingManaCostIfAbleEffectHandler;
+    @Autowired
+    @Lazy
+    private SplitCardCastSupport splitCardCastSupport;
+    @Autowired
+    @Lazy
+    private com.github.laxika.magicalvibes.service.effect.mayfx.CopyImprintedCardAndMayCastCopyHandler
+            copyImprintedCardAndMayCastCopyHandler;
+    @Autowired
+    @Lazy
+    private com.github.laxika.magicalvibes.service.paradigm.ParadigmCastSupport paradigmCastSupport;
 
     public FreeCastCostAnnouncementSupport(AdditionalSpellCostService additionalSpellCostService,
                                            GameQueryService gameQueryService,
@@ -173,16 +184,19 @@ public class FreeCastCostAnnouncementSupport {
     public boolean asksBeforeTargets(GameData gameData, UUID playerId, Card card, UUID cardId, Zone zone,
                                      PayFreeCastCostIncreaseEffect.PausedCast resume, boolean oneTargetOnly) {
         KickerEffect kicker = kicker(card);
+        boolean paysManaCost = paysKickerManaWithManaCost(resume);
         if (kicker != null && !gameData.freeCastKickerDecidedIds.contains(cardId)
                 && !(oneTargetOnly && kickerChangesTargets(card))
-                && kickerPayable(gameData, playerId, card, kicker)) {
+                && !kickerChangesModeCount(card)
+                && (paysManaCost ? kickerPayableWithManaCost(gameData, playerId, card, kicker)
+                : kickerPayable(gameData, playerId, card, kicker))) {
             PendingMayAbility offer = new PendingMayAbility(card, playerId,
                     List.of(new MayPayKickerForFreeCastEffect(zone, resume)),
                     GameText.builder()
                             .text("Pay the kicker cost (" + kickerWords(kicker) + ") for ")
                             .ref(FaceDownVisibility.ref(gameData, card))
                             .text("?")
-                            .build(), cardId, kicker.hasManaCost() ? kicker.cost() : null);
+                            .build(), cardId, kicker.hasManaCost() && !paysManaCost ? kicker.cost() : null);
             gameData.pendingMayAbilities.addFirst(offer);
             if (!gameData.interaction.isAwaitingInput()) {
                 playerInputService.processNextMayAbility(gameData);
@@ -212,7 +226,8 @@ public class FreeCastCostAnnouncementSupport {
         UUID cardId = ability.targetCardId();
         gameData.freeCastKickerDecidedIds.add(cardId);
         KickerEffect kicker = kicker(ability.sourceCard());
-        if (accepted && kicker != null && payKickerMana(gameData, player, kicker)) {
+        if (accepted && kicker != null
+                && (paysKickerManaWithManaCost(offer.resume()) || payKickerMana(gameData, player, kicker))) {
             gameData.freeCastKickedIds.add(cardId);
         }
         resume(gameData, player, cardId, ability.sourceCard(), offer.zone(), offer.resume());
@@ -321,11 +336,49 @@ public class FreeCastCostAnnouncementSupport {
     }
 
     /**
+     * Whether the paused cast pays its mana cost, so an accepted kicker's mana is paid with it, as one total cost
+     * (CR 601.2f), rather than as the offer is accepted: a graveyard cast that pays its mana cost.
+     */
+    public static boolean paysKickerManaWithManaCost(PayFreeCastCostIncreaseEffect.PausedCast resume) {
+        return resume instanceof PayFreeCastCostIncreaseEffect.GraveyardCardCast graveyard
+                && !graveyard.castEffect().withoutPayingManaCost();
+    }
+
+    /**
+     * Whether {@code card}'s caster could pay {@code kicker} during a cast that pays its mana cost: the spell's mana
+     * cost (X as 0) and the kicker's mana together, with mana abilities (CR 601.2g), and each other cost now
+     * (CR 118.3). A kicker with an {X} isn't offered.
+     */
+    public boolean kickerPayableWithManaCost(GameData gameData, UUID playerId, Card card, KickerEffect kicker) {
+        if (kicker.hasManaCost()) {
+            ManaCost kickerCost = new ManaCost(kicker.cost());
+            String spellCost = gameData.baseManaCostOf(card);
+            ManaCost total = new ManaCost((spellCost == null ? "" : spellCost) + kicker.cost());
+            if (kickerCost.hasX() || !freeCastCostIncreaseSupport.manaPayableWithManaAbilities(gameData, playerId,
+                    total)) {
+                return false;
+            }
+        }
+        return nonManaKickerCosts(kicker).stream().allMatch(cost ->
+                additionalSpellCostService.alternativeSatisfiable(gameData, playerId, card, cost, true));
+    }
+
+    /**
      * Whether kicking {@code card} changes the targets it is cast with (CR 601.2c): a target group with other bounds
      * or another filter when kicked, or spell effects that need a target only kicked or only unkicked.
      */
     public static boolean kickerChangesTargets(Card card) {
         return kickerChangesTargetGroups(card) || kickerChangesEffectTargets(card);
+    }
+
+    /**
+     * Whether {@code card} is a modal spell whose number of modes depends on a condition such as being kicked
+     * ("If this spell was kicked, choose any number instead"). A free cast chooses its modes before it announces its
+     * kicker, so it doesn't offer that kicker: the modes it chose couldn't follow it (CR 601.2b).
+     */
+    public static boolean kickerChangesModeCount(Card card) {
+        return card.getSpellEffects().stream().filter(ChooseOneEffect::isCastersModal).map(ChooseOneEffect.class::cast)
+                .anyMatch(modal -> modal.choicesMaxCondition() != null || modal.anyNumberWhenConditionMet());
     }
 
     /** Whether one of {@code card}'s target groups has other bounds or another filter when it is kicked. */
@@ -404,7 +457,26 @@ public class FreeCastCostAnnouncementSupport {
                     mayCastHandlerService.resumeGraveyardCastAfterAnnouncement(gameData, player, graveyard);
             case PayFreeCastCostIncreaseEffect.GraveyardPlay graveyard ->
                     mayCastHandlerService.resumeGraveyardCastAfterAnnouncement(gameData, player, graveyard);
+            case PayFreeCastCostIncreaseEffect.AfterModes afterModes -> resumeAfterModes(gameData, player, afterModes);
+            case PayFreeCastCostIncreaseEffect.CopyCast copy ->
+                    copyImprintedCardAndMayCastCopyHandler.resumeAfterAnnouncement(gameData, player, copy);
+            case PayFreeCastCostIncreaseEffect.ParadigmCast paradigm ->
+                    paradigmCastSupport.castFromExileWithoutPaying(gameData, player, paradigm.exileCardId());
             default -> throw new IllegalStateException("A free cast that announces nothing: " + resume);
+        }
+    }
+
+    /** Completes again the mode or half choice of a modal free cast that paused after it to announce its costs. */
+    private void resumeAfterModes(GameData gameData, Player player, PayFreeCastCostIncreaseEffect.AfterModes paused) {
+        switch (paused.modeChoice()) {
+            case ChoiceContext.ExileFreeCastModeChoice choice ->
+                    exileFreeCastQueueSupport.handleModeChoice(gameData, player, paused.chosenLabel(), choice);
+            case ChoiceContext.SplitFreeCastHalfChoice choice ->
+                    splitCardCastSupport.handleHalfChoice(gameData, player, paused.chosenLabel(), choice);
+            case ChoiceContext.LibraryFreeCastModeChoice choice ->
+                    mayCastHandlerService.completeLibraryFreeCastModeChoice(gameData, player, paused.chosenLabel(),
+                            choice);
+            default -> throw new IllegalStateException("A mode choice that announces nothing: " + paused.modeChoice());
         }
     }
 }

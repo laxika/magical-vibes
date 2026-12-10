@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.i.IronrootTreefolk;
 import com.github.laxika.magicalvibes.cards.r.Repulse;
 import com.github.laxika.magicalvibes.cards.t.Thallid;
@@ -8,6 +9,9 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -152,5 +156,27 @@ class VerdelothTheAncientTest extends BaseCardTest {
             assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(1);
             assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(1);
         });
+    }
+
+    @Test
+    @CardUsed({FutureSight.class})
+    @DisplayName("Cast from the top of the library with Future Sight, kicker X pays X and creates X Saprolings")
+    void kickedFromLibraryTopCreatesXTokens() {
+        harness.addToBattlefield(player1, new FutureSight());
+        harness.setLibrary(player1, List.of(new VerdelothTheAncient()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.GREEN, 8);
+
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, 2, null, null, null,
+                null, null, null, null, null, null, null, null, true, true, null, null, null, null, null));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.stack.getLast().isKicked()).isTrue();
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(p -> p.getCard().isToken())).hasSize(2);
     }
 }

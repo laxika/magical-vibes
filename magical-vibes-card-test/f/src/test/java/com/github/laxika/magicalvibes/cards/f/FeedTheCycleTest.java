@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.d.DaringWaverider;
 import com.github.laxika.magicalvibes.cards.d.DjinnOfWishes;
+import com.github.laxika.magicalvibes.cards.t.ThrummingStone;
 import com.github.laxika.magicalvibes.cards.w.WildEvocation;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.cards.z.ZiatorasEnvoy;
 import com.github.laxika.magicalvibes.cards.r.RalCracklingWit;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -371,6 +373,43 @@ class FeedTheCycleTest extends BaseCardTest {
 
             assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(p -> p.getId().equals(food.getId()));
             assertThat(gd.playerBattlefields.get(player2.getId())).noneMatch(p -> p.getId().equals(target.getId()));
+        }
+
+        @Test
+        @CardUsed({ThrummingStone.class})
+        @DisplayName("A ripple cast forages, then puts the other revealed cards on the bottom of the library")
+        void rippleCastForagesThenPutsTheRestOnTheBottom() {
+            Permanent food = addFoodToken(player1);
+            Permanent first = harness.addToBattlefieldAndReturn(player2, new SeasonedWarrenguard());
+            Permanent second = harness.addToBattlefieldAndReturn(player2, new SeasonedWarrenguard());
+            harness.setGraveyard(player1, List.of(new SeasonedWarrenguard(), new SeasonedWarrenguard(),
+                    new SeasonedWarrenguard()));
+            List<Card> others = List.of(new Plains(), new Plains(), new Plains());
+            List<Card> library = new java.util.ArrayList<>(List.of(new FeedTheCycle()));
+            library.addAll(others);
+            harness.setLibrary(player1, library);
+            harness.addToBattlefield(player1, new ThrummingStone());
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.setHand(player1, List.of(new FeedTheCycle()));
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+            harness.addMana(player1, ManaColor.BLACK, 1);
+            harness.castInstantWithMultipleGraveyardExile(player1, 0, first.getId(), List.of(0, 1, 2));
+            harness.passBothPriorities();
+            harness.handleMayAbilityChosen(player1, true);
+            harness.passBothPriorities();
+            harness.handleMayAbilityChosen(player1, true);
+
+            harness.handlePermanentChosen(player1, second.getId());
+            assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+            harness.handlePermanentChosen(player1, food.getId());
+
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
+            gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(0, 1, 2)));
+            assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrderElementsOf(others);
+            assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(p -> p.getId().equals(food.getId()));
+            assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Feed the Cycle")
+                    && second.getId().equals(entry.getTargetId()));
         }
     }
 }

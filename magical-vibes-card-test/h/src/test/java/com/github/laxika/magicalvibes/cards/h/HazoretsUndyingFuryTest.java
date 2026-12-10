@@ -276,7 +276,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("A free Eaten Alive asks whether to sacrifice a creature or pay {3}{B}, then pays the sacrifice chosen")
+        @DisplayName("A free Eaten Alive asks whether to sacrifice a creature or pay {3}{B} before its target, then pays the sacrifice chosen")
         void freeEatenAliveOffersBothAlternatives() {
             EatenAlive eaten = new EatenAlive();
             Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -285,12 +285,12 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.BLACK, 4);
 
             harness.handleMultipleCardsChosen(player1, List.of(eaten.getId()));
-            harness.handlePermanentChosen(player1, target.getId());
 
             PendingInteraction.ColorChoice choice =
                     (PendingInteraction.ColorChoice) gd.interaction.activeInteraction();
             assertThat(choice.options()).containsExactly("Sacrifice a creature", "Pay {3}{B}");
             harness.handleListChoice(player1, "Sacrifice a creature");
+            harness.handlePermanentChosen(player1, target.getId());
             harness.handlePermanentChosen(player1, fodder.getId());
 
             assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(fodder);
@@ -301,7 +301,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("A free Lightning Axe asks whether to discard or pay {5}, then pays the mana chosen from the pool")
+        @DisplayName("A free Lightning Axe asks whether to discard or pay {5} before its target, then pays the mana chosen from the pool")
         void freeLightningAxePaysTheChosenMana() {
             LightningAxe axe = new LightningAxe();
             Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -311,12 +311,12 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.RED, 5);
 
             harness.handleMultipleCardsChosen(player1, List.of(axe.getId()));
-            harness.handlePermanentChosen(player1, target.getId());
 
             PendingInteraction.ColorChoice choice =
                     (PendingInteraction.ColorChoice) gd.interaction.activeInteraction();
             assertThat(choice.options()).containsExactly("Discard a card", "Pay {5}");
             harness.handleListChoice(player1, "Pay {5}");
+            harness.handlePermanentChosen(player1, target.getId());
 
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
             assertThat(gd.playerHands.get(player1.getId())).containsExactly(kept);
@@ -324,7 +324,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("A free Bogslither's Embrace asks whether to blight or pay {3}, then blights the creature chosen")
+        @DisplayName("A free Bogslither's Embrace asks whether to blight or pay {3} before its target, then blights the creature chosen")
         void freeBogslithersEmbraceBlightsTheChosenCreature() {
             BogslithersEmbrace embrace = new BogslithersEmbrace();
             Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -333,12 +333,12 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.BLACK, 3);
 
             harness.handleMultipleCardsChosen(player1, List.of(embrace.getId()));
-            harness.handlePermanentChosen(player1, target.getId());
 
             PendingInteraction.ColorChoice choice =
                     (PendingInteraction.ColorChoice) gd.interaction.activeInteraction();
             assertThat(choice.options()).containsExactly("Put counters on a creature you control", "Pay {3}");
             harness.handleListChoice(player1, "Put counters on a creature you control");
+            harness.handlePermanentChosen(player1, target.getId());
             harness.handlePermanentChosen(player1, blighted.getId());
 
             assertThat(blighted.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
@@ -364,7 +364,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("A free Bone Shards asks whether to discard or sacrifice, then pays the sacrifice chosen")
+        @DisplayName("A free Bone Shards asks whether to discard or sacrifice before its target, then pays the sacrifice chosen")
         void freeBoneShardsPaysTheChosenSacrifice() {
             BoneShards shards = new BoneShards();
             Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -374,12 +374,12 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             harness.setHand(player1, List.of(kept));
 
             harness.handleMultipleCardsChosen(player1, List.of(shards.getId()));
-            harness.handlePermanentChosen(player1, target.getId());
 
             PendingInteraction.ColorChoice payment =
                     (PendingInteraction.ColorChoice) gd.interaction.activeInteraction();
             assertThat(payment.options()).containsExactly("Discard a card", "Sacrifice a creature");
             harness.handleListChoice(player1, "Sacrifice a creature");
+            harness.handlePermanentChosen(player1, target.getId());
             harness.handlePermanentChosen(player1, fodder.getId());
 
             assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(fodder);
@@ -409,7 +409,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("A free Final Payment asks whether to pay 5 life or sacrifice, then pays the sacrifice chosen")
+        @DisplayName("A free Final Payment asks whether to pay 5 life or sacrifice before its target, then pays the sacrifice chosen")
         void freeFinalPaymentOffersBothAlternatives() {
             FinalPayment payment = new FinalPayment();
             Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -417,12 +417,12 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             cast(List.of(payment));
 
             harness.handleMultipleCardsChosen(player1, List.of(payment.getId()));
-            harness.handlePermanentChosen(player1, target.getId());
 
             PendingInteraction.ColorChoice choice =
                     (PendingInteraction.ColorChoice) gd.interaction.activeInteraction();
             assertThat(choice.options()).containsExactly("Pay 5 life", "Sacrifice a creature or enchantment");
             harness.handleListChoice(player1, "Sacrifice a creature or enchantment");
+            harness.handlePermanentChosen(player1, target.getId());
             harness.handlePermanentChosen(player1, fodder.getId());
 
             assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(fodder);
@@ -447,7 +447,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("A free Bitter Triumph asks whether to discard or pay 3 life, then pays the life chosen")
+        @DisplayName("A free Bitter Triumph asks whether to discard or pay 3 life before its target, then pays the life chosen")
         void freeBitterTriumphPaysTheChosenLife() {
             BitterTriumph triumph = new BitterTriumph();
             Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -456,12 +456,12 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             harness.setHand(player1, List.of(kept));
 
             harness.handleMultipleCardsChosen(player1, List.of(triumph.getId()));
-            harness.handlePermanentChosen(player1, target.getId());
 
             PendingInteraction.ColorChoice choice =
                     (PendingInteraction.ColorChoice) gd.interaction.activeInteraction();
             assertThat(choice.options()).containsExactly("Discard a card", "Pay 3 life");
             harness.handleListChoice(player1, "Pay 3 life");
+            harness.handlePermanentChosen(player1, target.getId());
 
             harness.assertLife(player1, 17);
             assertThat(gd.playerHands.get(player1.getId())).containsExactly(kept);

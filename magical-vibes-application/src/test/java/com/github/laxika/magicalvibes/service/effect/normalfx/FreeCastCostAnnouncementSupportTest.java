@@ -3,10 +3,22 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.cards.a.ArcticMerfolk;
 import com.github.laxika.magicalvibes.cards.b.BurstLightning;
 import com.github.laxika.magicalvibes.cards.d.DwarvenLandslide;
+import com.github.laxika.magicalvibes.cards.d.DesperatePlea;
 import com.github.laxika.magicalvibes.cards.f.FallingTimber;
+import com.github.laxika.magicalvibes.cards.i.InscriptionOfRuin;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -45,6 +57,64 @@ class FreeCastCostAnnouncementSupportTest {
         @DisplayName("A permanent spell's kicker that adds a counter leaves its (absent) targets alone")
         void untargetedPermanentKickerLeavesTargetsAlone() {
             assertThat(FreeCastCostAnnouncementSupport.kickerChangesTargets(new ArcticMerfolk())).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("Whether kicking a spell changes how many modes it chooses")
+    class KickerChangesModeCount {
+
+        @Test
+        @DisplayName("A modal spell that chooses any number of modes when kicked changes its mode count")
+        void anyNumberWhenKickedChangesModeCount() {
+            assertThat(FreeCastCostAnnouncementSupport.kickerChangesModeCount(new InscriptionOfRuin())).isTrue();
+        }
+
+        @Test
+        @DisplayName("A modal spell whose mode count is fixed doesn't change it")
+        void fixedModeCountIsUnchanged() {
+            assertThat(FreeCastCostAnnouncementSupport.kickerChangesModeCount(new DesperatePlea())).isFalse();
+        }
+
+        @Test
+        @DisplayName("A spell that isn't modal doesn't change a mode count")
+        void nonModalSpellIsUnchanged() {
+            assertThat(FreeCastCostAnnouncementSupport.kickerChangesModeCount(new BurstLightning())).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("Whether a paused cast pays a kicker's mana with its mana cost")
+    class PaysKickerManaWithManaCost {
+
+        @Test
+        @DisplayName("A graveyard cast that pays its mana cost pays the kicker's mana with it")
+        void paidGraveyardCastPaysWithManaCost() {
+            assertThat(FreeCastCostAnnouncementSupport.paysKickerManaWithManaCost(graveyardCast(false))).isTrue();
+        }
+
+        @Test
+        @DisplayName("A graveyard cast without paying its mana cost pays the kicker's mana as it is accepted")
+        void freeGraveyardCastPaysAsAccepted() {
+            assertThat(FreeCastCostAnnouncementSupport.paysKickerManaWithManaCost(graveyardCast(true))).isFalse();
+        }
+
+        @Test
+        @DisplayName("A queued free cast pays the kicker's mana as it is accepted")
+        void queuedCastPaysAsAccepted() {
+            assertThat(FreeCastCostAnnouncementSupport.paysKickerManaWithManaCost(
+                    new PayFreeCastCostIncreaseEffect.QueueCast())).isFalse();
+        }
+
+        private PayFreeCastCostIncreaseEffect.GraveyardCardCast graveyardCast(boolean withoutPayingManaCost) {
+            CastCardEffect castEffect = withoutPayingManaCost
+                    ? CastCardEffect.of(Subjects.targetCard(new CardIsSelfPredicate(),
+                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD)).withoutPayingItsManaCost()
+                    : CastCardEffect.of(Subjects.targetCard(new CardIsSelfPredicate(),
+                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD));
+            PendingMayAbility ability = new PendingMayAbility(new BurstLightning(), UUID.randomUUID(),
+                    List.of(castEffect), GameText.plain("Cast it?"));
+            return new PayFreeCastCostIncreaseEffect.GraveyardCardCast(ability, castEffect, null, null);
         }
     }
 }

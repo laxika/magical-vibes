@@ -203,7 +203,7 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCardFromLibraryTop(eq(gameData), eq(player), isNull(), isNull(),
+        verify(gameService).playCardFromLibraryTop(eq(gameData), eq(player), isNull(), isNull(), eq(List.of()),
                 eq(List.of()), eq(List.of()), eq(false), eq(false), isNull(), eq(CastCostChoices.discarding(1)));
         verifyNoMoreInteractions(gameService);
     }
@@ -218,7 +218,7 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCardFromLibraryTop(eq(gameData), eq(player), isNull(), isNull(),
+        verify(gameService).playCardFromLibraryTop(eq(gameData), eq(player), isNull(), isNull(), eq(List.of()),
                 eq(List.of()), eq(List.of()), eq(false), eq(false), isNull(),
                 eq(new CastCostChoices(blighted, List.of(tapped), List.of(0, 2), null, false)));
         verifyNoMoreInteractions(gameService);
@@ -294,9 +294,26 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCardFromLibraryTop(eq(gameData), eq(player), isNull(), eq(targetId),
+        verify(gameService).playCardFromLibraryTop(eq(gameData), eq(player), isNull(), eq(targetId), eq(List.of()),
                 eq(List.of()), eq(List.of()), eq(false), eq(false), isNull(),
                 eq(new CastCostChoices(null, List.of(), List.of(), null, false, true)));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A kicked cast from library top with several targets routes with every target")
+    void kickedFromLibraryTopWithSeveralTargetsRoutesWithTheTargets() {
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        UUID sacrificed = UUID.randomUUID();
+        PlayCardRequest request = new PlayCardRequest(0, null, null, null, List.of(first, second), null, null,
+                sacrificed, null, null, null, null, null, true, true, null, null, null, null, null);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCardFromLibraryTop(eq(gameData), eq(player), isNull(), isNull(),
+                eq(List.of(first, second)), eq(List.of()), eq(List.of()), eq(false), eq(false), isNull(),
+                eq(new CastCostChoices(sacrificed, List.of(), List.of(), null, false, true)));
         verifyNoMoreInteractions(gameService);
     }
 

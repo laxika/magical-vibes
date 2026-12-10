@@ -92,6 +92,9 @@ public class SplitCardCastSupport {
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
     private FreeCastCostIncreaseSupport freeCastCostIncreaseSupport;
+    @org.springframework.beans.factory.annotation.Autowired
+    @Lazy
+    private FreeCastCostAnnouncementSupport freeCastCostAnnouncementSupport;
 
     public SplitCardCastSupport(GameLogService gameLogService,
                                 PlayerInputService playerInputService,
@@ -224,10 +227,30 @@ public class SplitCardCastSupport {
         gameData.interaction.clearAwaitingInput();
 
         ExileFreeCastQueueSupport.PreparedModalCast prepared = prepare(gameData, cast, context.effect(), modeIndex);
+        List<CardEffect> spellEffects = prepared.effects();
+        if (paysFreeCastCostIncreases(cast)) {
+            // A free cast announces its kicker and the way it pays an "[A] or [B]" additional cost after its half and
+            // before its targets (CR 601.2b); each answer completes the half choice again. Its additional costs, taken
+            // out as the half was prepared, are paid after its targets (CR 601.2h).
+            UUID cardId = cast.physicalCard().getId();
+            if (freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, cast.controllerId(), prepared.card(),
+                    cardId, costZone(cast), new PayFreeCastCostIncreaseEffect.AfterModes(
+                            new PayFreeCastCostIncreaseEffect.SplitCast(new SplitCardCast.Targeting(cast,
+                                    prepared.card(), exileCastTargetSupport.mapCardTypeToSpellType(prepared.card()),
+                                    spellEffects, prepared.effectiveXValue(),
+                                    modeEncoding(context.effect(), modeIndex), List.of())),
+                            context, chosenLabel), true)) {
+                return;
+            }
+            List<CardEffect> withCosts = new ArrayList<>(freeCastCostAnnouncementSupport.announcedEffects(gameData,
+                    cast.controllerId(), prepared.card(), cardId, new ArrayList<>(prepared.card().getCastingCosts())));
+            withCosts.addAll(spellEffects);
+            spellEffects = withCosts;
+        }
         gameLogService.append(gameData, GameLog.textCardText(
                 player.getUsername() + " chooses \"" + chosenLabel + "\" for ", cast.physicalCard(), "."));
         SplitCardCast.Targeting targeting = new SplitCardCast.Targeting(cast, prepared.card(),
-                exileCastTargetSupport.mapCardTypeToSpellType(prepared.card()), prepared.effects(),
+                exileCastTargetSupport.mapCardTypeToSpellType(prepared.card()), spellEffects,
                 prepared.effectiveXValue(), modeEncoding(context.effect(), modeIndex), List.of());
         // A cost with {X} that will be paid has X announced now, before targets (CR 601.2b). A
         // free cast leaves X at 0 (CR 107.3b).
@@ -785,7 +808,7 @@ public class SplitCardCastSupport {
     private void leaveSourceZone(GameData gameData, SplitCardCast cast) {
         UUID cardId = cast.physicalCard().getId();
         if (cast.sourceZone() == Zone.GRAVEYARD) {
-            returnToSourceZone(gameData, cast);
+            putBackInSourceZone(gameData, cast);
             permanentRemovalService.removeCardFromGraveyardById(gameData, cardId);
         } else if (cast.sourceZone() == Zone.OUTSIDE_GAME) {
             gameData.spendPlayFromOutsideGame(cardId);
@@ -804,6 +827,12 @@ public class SplitCardCastSupport {
      * graveyard, or the bottom of their library. A card Word of Command plays stays in its hand.
      */
     private void returnToSourceZone(GameData gameData, SplitCardCast cast) {
+        // The card isn't cast, so what its cast announced is forgotten (CR 601.2b).
+        FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cast.physicalCard().getId());
+        putBackInSourceZone(gameData, cast);
+    }
+
+    private void putBackInSourceZone(GameData gameData, SplitCardCast cast) {
         if (cast.origin() instanceof SplitCardCast.WordOfCommandCast) {
             // The card never left its hand; Word of Command's play simply ends.
             gameData.wordOfCommandCastingCard = false;

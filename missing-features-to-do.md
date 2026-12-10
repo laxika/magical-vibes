@@ -36,47 +36,46 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 83. Split, copy and modal free casts don't announce their costs, and some kicked casts are refused
+## 83. Some kickers and mode-priced costs still can't be paid in casts outside the hand
 
 **Status:** open · **Found:** 2026-11-27, rules-fixes run FC-4 (refactors-to-do.md entry 18, lines N5, O86, O90 and O91); moved
-here 2026-11-28 by the owner; edited down 2026-12-09 (the free-cast queue, single exile cast and library search casts) and
-2026-12-10, when the hand "cast it if able", library-top may-play, revealed (Scrycast), graveyard cast and graveyard play flows
-started announcing their kicker and "[A] or [B]" way before their targets, and paid exile and library-top casts took a kicker
-(`CastCostChoices.kicked`)
+here 2026-11-28 by the owner; edited down 2026-12-09, 2026-12-10 (most flows announce their kicker and "[A] or [B]" way before
+their targets) and again 2026-12-10, when split, copy, Paradigm and modal free casts started announcing, ripple casts with
+cards to bottom paid their costs, the queue and cascade cast modal spells with plain additional costs, library-top casts took
+target lists and kickers with {X}, and paid graveyard casts offered a kicker
 
 **Failing tests:**
-- None yet. Add: a split card cast free (`SplitCardCastSupport`) whose half has kicker or an "[A] or [B]" cost asks before its
-  targets; Feed the Cycle cast by Thrumming Stone's ripple pays its forage; a modal spell with a non-escalate additional cost
-  is cast by cascade; Dwarven Landslide cast from the top of the library with Future Sight is kicked with two targets.
+- None yet. Add: Inscription of Ruin cast by cascade may be kicked and then choose any number of modes; Thieving Skydiver cast
+  from exile with a play permission is kicked for X = 2; a spree spell cast by cascade pays its chosen modes' costs.
 
-**What the rules require.** CR 601.2b: as a spell is cast, its caster announces which additional and kicker costs they intend to
-pay, before targets are chosen (CR 601.2c, which also makes a kicked spell require the targets its kicker adds); CR 702.33a:
-kicker follows 601.2b and 601.2f–h. What's left:
-- `SplitCardCastSupport` and the copy casts (`CopyImprintedCardAndMayCastCopyHandler`, `ParadigmCastSupport`) don't call
-  `FreeCastCostAnnouncementSupport.asksBeforeTargets`; a modal spell cast from a graveyard or the top of a library
-  (`MayCastHandlerService`, its mode chosen first) doesn't either.
-- A ripple cast that puts the other revealed cards on the bottom (`castRevealedCardWithoutPaying` with `cardsToBottom`) pays no
-  additional cost at all: the bottom reorder would be lost if the payment paused.
-- The free-cast queue still skips a modal spell with an additional cost other than escalate.
-- Paid casts refuse what they can't carry yet (`SpellCastingService.validateAnnouncedKicker`): a library-top cast whose kicker
-  adds targets (the request has one `targetId`), a kicker with {X}, a non-mana kicker beside other additional costs (both name
-  objects through the same fields), and an exile kicker paid beside foretell, waterbend or a mana-value-life alternative. A
-  paid graveyard cast (`CastCardEffect` paying mana) offers no kicker.
+**What the rules require.** CR 601.2b: as a spell is cast, its caster announces its modes, then the additional and kicker costs
+they intend to pay, before targets are chosen (CR 601.2c); CR 702.33a: kicker follows 601.2b and 601.2f–h. What's left:
+- A free modal spell whose mode count depends on being kicked (the Inscriptions) isn't offered its kicker: its modes are chosen
+  before the kicker is asked (`FreeCastCostAnnouncementSupport.kickerChangesModeCount`). The kicker has to be asked with the
+  modes, and the mode choice has to allow the kicked count.
+- The free-cast queue (and cascade through it) still skips a modal spell whose costs are priced by mode (spree, tiered), an
+  optional cost that chooses every mode (Pyrrhic Strike), or escalate beside another cost (`modalCostsPayable`). Cascade from
+  a library that isn't exiled still casts only "choose one" modal spells (`LibraryChoiceHandlerService.legalModalOptions`).
+- `validateAnnouncedKicker` still refuses a kicker with {X} from exile and in free casts (only a paid library-top cast
+  announces it as the cast's X), a non-mana kicker beside other additional costs (no printed card has one), and an exile
+  kicker paid beside foretell, waterbend or a mana-value-life alternative.
+- An untargeted copy cast that loses life or does something after it is cast (`CopyImprintedCardAndMayCastCopyHandler`)
+  announces nothing.
 - The flows whose target prompt takes one target don't offer a kicker that adds targets; that waits for entry 92.
 
-**Why it's large.** Each remaining flow needs its own `PausedCast` resume in `FreeCastCostAnnouncementSupport.resume` and must
-read `announcedEffects` where it builds its spell effects; the paid kicker needs target lists for library-top casts. The AI
-answers the questions already (may question, first option, cheapest graveyard cards).
+**Why it's large.** The modal kicker needs a mode choice that reads the kicker answer; the mode-priced costs need payment
+steps in `ExileFreeCastQueueSupport.beginSacrificeCostIfNeeded`; the exile X kicker needs X carried through
+`playCardFromExileInternal`'s free and alternative-cost payments.
 
 **Prompt to start it:**
 
 ```
-Do missing-features-to-do.md entry 83: make split, copy and modal free casts announce their kicker and "[A] or [B]" way before
-their targets, let a ripple cast with cards to bottom pay its costs, let the free-cast queue cast modal spells with
-non-escalate additional costs, and lift the paid-kicker refusals in SpellCastingService.validateAnnouncedKicker. Read AGENTS.md
-and agent-docs/ARCHITECTURE.md first, then FreeCastCostAnnouncementSupport (asksBeforeTargets, announcedEffects, resume) and
-how MayCastHandlerService and CastCardWithoutPayingManaCostIfAbleEffectHandler use it. Verify CR 601.2b, 601.2c and 702.33a
-with get_rule. Start with failing tests for the cards the entry names. Run only the touched test classes by FQCN. Don't commit.
+Do missing-features-to-do.md entry 83: offer a free modal spell's kicker with its modes (Inscription of Ruin), let the
+free-cast queue pay spree and tiered costs, and lift the remaining refusals in SpellCastingService.validateAnnouncedKicker.
+Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then FreeCastCostAnnouncementSupport (asksBeforeTargets,
+kickerChangesModeCount, announcedEffects, resume) and ExileFreeCastQueueSupport (modalCostsPayable, finishModalCast). Verify
+CR 601.2b, 601.2c and 702.33a with get_rule. Start with failing tests for the cards the entry names. Run only the touched test
+classes by FQCN. Don't commit.
 ```
 
 ---

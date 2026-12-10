@@ -31,7 +31,31 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
     /** The cast flow the payment paused. */
     public sealed interface PausedCast permits ExileCast, QueueCast, HandCast, LibraryCast, RevealedCast, SplitCast,
             LibraryTopCast, GraveyardCardCast, GraveyardPlay, AfterTargets,
-            AfterModes, QueueEntryCast {
+            AfterModes, QueueEntryCast, CopyCast, ParadigmCast {
+    }
+
+    /**
+     * A copy of a card cast from exile without paying its mana cost through a "you may cast the copy" question
+     * ({@link CopyImprintedCardAndMayCastCopyEffect} with named cards); the copy stays in exile until it is cast.
+     *
+     * @param ability the answered question
+     * @param xValue  the value of X the copy is cast with
+     */
+    public record CopyCast(PendingMayAbility ability, int xValue) implements PausedCast {
+        public CopyCast {
+            Objects.requireNonNull(ability, "ability");
+        }
+    }
+
+    /**
+     * A Paradigm copy cast from exile without paying its mana cost; the copy stays in exile until it is cast.
+     *
+     * @param exileCardId the copy's id in exile
+     */
+    public record ParadigmCast(UUID exileCardId) implements PausedCast {
+        public ParadigmCast {
+            Objects.requireNonNull(exileCardId, "exileCardId");
+        }
     }
 
     /**

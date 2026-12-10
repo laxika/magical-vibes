@@ -274,6 +274,21 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps the revealed cards a free cast puts on the bottom once cast, independently")
+    void deepCopyKeepsRevealedCardsToBottomIndependent() {
+        UUID cardId = UUID.randomUUID();
+        GrizzlyBears revealed = new GrizzlyBears();
+        gd.freeCastRevealedCardsToBottom.put(cardId,
+                new GameData.RevealedCardsToBottom(player1.getId(), List.of(revealed)));
+
+        GameData copy = gd.simulationCopy();
+        assertThat(copy.freeCastRevealedCardsToBottom.get(cardId).cards()).containsExactly(revealed);
+        copy.freeCastRevealedCardsToBottom.remove(cardId);
+
+        assertThat(gd.freeCastRevealedCardsToBottom).containsKey(cardId);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps the damage shields in force and reduces them independently")
     void deepCopyKeepsShieldsInForce() {
         UUID playerId = UUID.randomUUID();

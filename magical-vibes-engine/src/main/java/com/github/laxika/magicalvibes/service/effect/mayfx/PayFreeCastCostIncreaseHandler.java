@@ -118,6 +118,10 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
                     .resumeGraveyardCastAfterCostIncreaseDecision(gameData, player, graveyard, paid);
             case PayFreeCastCostIncreaseEffect.GraveyardPlay graveyard -> mayCastHandlerService
                     .resumeGraveyardCastAfterCostIncreaseDecision(gameData, player, graveyard, paid);
+            case PayFreeCastCostIncreaseEffect.CopyCast ignored ->
+                    throw new IllegalStateException("A copy cast pauses only to announce its costs");
+            case PayFreeCastCostIncreaseEffect.ParadigmCast ignored ->
+                    throw new IllegalStateException("A Paradigm cast pauses only to announce its costs");
         }
     }
 

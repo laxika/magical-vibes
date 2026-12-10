@@ -9,11 +9,15 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
@@ -39,6 +43,12 @@ public class ParadigmCastSupport {
     private final ExileCastTargetSupport exileCastTargetSupport;
     private final CastingPermissionService castingPermissionService;
     private final GameQueryService gameQueryService;
+    @org.springframework.beans.factory.annotation.Autowired
+    @Lazy
+    private FreeCastCostAnnouncementSupport freeCastCostAnnouncementSupport;
+    @org.springframework.beans.factory.annotation.Autowired
+    @Lazy
+    private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
 
     // @Lazy breaks cycle: ParadigmCastSupport → InputCompletionService → TurnProgressionService →
     // StepTriggerService → ParadigmService → ParadigmCastSupport.
@@ -79,21 +89,27 @@ public class ParadigmCastSupport {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
+        boolean targeted = EffectResolution.needsTarget(card);
+        List<UUID> firstCandidates = targeted ? gameQueryService.choosablePermanentIds(gameData,
+                exileCastTargetSupport.firstSlotCandidates(gameData, card, playerId)) : List.of();
+        // Multi-target: require a full legal set of targets (CR 601.2c) before prompting.
+        boolean hasLegalTargets = !targeted || (card.getMaxTargets() > 1
+                ? exileCastTargetSupport.hasLegalTargetSet(gameData, card, playerId)
+                : !firstCandidates.isEmpty());
+        // Its kicker and the way it pays an "[A] or [B]" additional cost are announced before its targets
+        // (CR 601.2b), while it stays in exile; each answer casts it again. Its targets are chosen one at a time.
+        if (hasLegalTargets && freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, playerId, card,
+                exileCardId, Zone.EXILE, new PayFreeCastCostIncreaseEffect.ParadigmCast(exileCardId), true)) {
+            return;
+        }
         gameData.removeFromExile(exileCardId);
 
         StackEntryType spellType = exileCastTargetSupport.mapCardTypeToSpellType(card);
-        List<CardEffect> spellEffects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
+        List<CardEffect> spellEffects = new ArrayList<>(freeCastCostAnnouncementSupport.announcedEffects(gameData,
+                playerId, card, exileCardId, card.getCastingCostsAndSpellEffects()));
         String playerName = player.getUsername();
 
-        if (EffectResolution.needsTarget(card)) {
-            List<UUID> firstCandidates = gameQueryService.choosablePermanentIds(gameData,
-                    exileCastTargetSupport.firstSlotCandidates(gameData, card, playerId));
-            boolean multiTarget = card.getMaxTargets() > 1;
-            // Multi-target: require a full legal set of targets (CR 601.2c) before prompting.
-            boolean hasLegalTargets = multiTarget
-                    ? exileCastTargetSupport.hasLegalTargetSet(gameData, card, playerId)
-                    : !firstCandidates.isEmpty();
-
+        if (targeted) {
             if (!hasLegalTargets) {
                 // The copy never was a card in a graveyard, so without a legal target it simply
                 // ceases to exist (CR 707.10a) rather than being put into a graveyard.
@@ -107,9 +123,8 @@ public class ParadigmCastSupport {
                     new PermanentChoiceContext.ExileCastSpellTarget(card, playerId, spellEffects, spellType, true));
             playerInputService.beginPermanentChoice(gameData, playerId, firstCandidates,
                     "Choose a target for " + card.getName() + ".");
-
-            
-            gameLogService.append(gameData, GameLog.cardThen(card, " has no valid targets."));
+            gameLogService.append(gameData, GameLog.textCardText(playerName + " casts ", card,
+                    " without paying its mana cost — choosing target."));
             return;
         }
 
@@ -119,6 +134,10 @@ public class ParadigmCastSupport {
                 spellEffects, 0, (UUID) null, null
         );
         copyEntry.setCopy(true);
+        // Its additional costs are paid now (CR 601.2h), one after another.
+        if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, copyEntry)) {
+            return;
+        }
         gameData.stack.add(copyEntry);
 
         gameData.recordSpellCast(playerId, card);
