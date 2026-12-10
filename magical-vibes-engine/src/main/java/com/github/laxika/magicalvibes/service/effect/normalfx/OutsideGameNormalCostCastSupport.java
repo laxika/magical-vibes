@@ -42,6 +42,10 @@ import java.util.UUID;
 @Component
 public class OutsideGameNormalCostCastSupport {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport;
+
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final InputCompletionService inputCompletionService;
@@ -164,10 +168,10 @@ public class OutsideGameNormalCostCastSupport {
             List<com.github.laxika.magicalvibes.model.effect.CardEffect> spellEffects =
                     new ArrayList<>(card.getCastingCostsAndSpellEffects());
             StackEntryType spellType = exileCastTargetSupport.mapCardTypeToSpellType(card);
-            gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ExileCastSpellTarget(
+            freeCastTargetSupport.begin(gameData, player.getId(), new PermanentChoiceContext.ExileCastSpellTarget(
                     card, player.getId(), spellEffects, spellType, false, List.of(), 0,
-                    true, 0, false, true, xValue));
-            playerInputService.beginPermanentChoice(gameData, player.getId(), candidates,
+                    true, 0, false, true, xValue),
+                    card, spellEffects, xValue, false, candidates,
                     "Choose a target for " + card.getName() + ".");
             return;
         }
@@ -233,11 +237,11 @@ public class OutsideGameNormalCostCastSupport {
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
                 return;
             }
-            gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ExileCastSpellTarget(
+            freeCastTargetSupport.begin(gameData, player.getId(), new PermanentChoiceContext.ExileCastSpellTarget(
                     card, player.getId(), spellEffects,
                     exileCastTargetSupport.mapCardTypeToSpellType(card), false, List.of(), 0,
-                    true, 0, false, true, modeEncoding));
-            playerInputService.beginPermanentChoice(gameData, player.getId(), candidates,
+                    true, 0, false, true, modeEncoding),
+                    card, spellEffects, modeEncoding, false, candidates,
                     "Choose a target for " + card.getName() + ".");
             return;
         }

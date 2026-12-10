@@ -55,6 +55,9 @@ public class ExileResolutionCastSupport {
     private final SpellCastingService spellCastingService;
     private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
+    @org.springframework.beans.factory.annotation.Autowired
+    @Lazy
+    private FreeCastTargetSupport freeCastTargetSupport;
 
     public ExileResolutionCastSupport(ExileCastTargetSupport exileCastTargetSupport,
                                       GameLogService gameLogService,
@@ -169,6 +172,16 @@ public class ExileResolutionCastSupport {
     }
 
     /**
+     * Casts the spell with every target chosen for a spell that takes more than one ({@link FreeCastTargetSupport}).
+     */
+    public void completeTargets(GameData gameData, List<UUID> targetIds,
+                                PermanentChoiceContext.PaidExileCastSpellTarget context) {
+        Player player = new Player(context.controllerId(), gameData.playerIdToName.get(context.controllerId()));
+        castWithTargets(gameData, player, context.cardToCast(), null, targetIds, context.adventurerCard() != null,
+                context.ifNotCastEffect());
+    }
+
+    /**
      * Casts {@code physicalCard}, as its Adventure when {@code asAdventure} is set: the face cast decides its targets
      * and costs (CR 716.3a), the physical card goes on the stack (CR 716.3b).
      */
@@ -184,9 +197,9 @@ public class ExileResolutionCastSupport {
                 return;
             }
 
-            gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.PaidExileCastSpellTarget(
-                    card, player.getId(), ifNotCast, List.of(), asAdventure ? physicalCard : null));
-            playerInputService.beginPermanentChoice(gameData, player.getId(), firstCandidates,
+            freeCastTargetSupport.begin(gameData, player.getId(), new PermanentChoiceContext.PaidExileCastSpellTarget(
+                            card, player.getId(), ifNotCast, List.of(), asAdventure ? physicalCard : null),
+                    card, card.getCastingCostsAndSpellEffects(), 0, false, firstCandidates,
                     "Choose a target for " + card.getName() + ".");
             return;
         }

@@ -1,14 +1,17 @@
 package com.github.laxika.magicalvibes.cards.i;
 
 import com.github.laxika.magicalvibes.model.effect.ParadigmCastCopyEffect;
+import com.github.laxika.magicalvibes.cards.a.AbzanCharm;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.r.RuleOfLaw;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.Twincast;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -21,8 +24,33 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({ImprovisationCapstone.class, Forest.class, GiantGrowth.class, GrizzlyBears.class,
-        Shock.class, Twincast.class, RuleOfLaw.class, InvasionOfKaldheim.class})
+        Shock.class, Twincast.class, RuleOfLaw.class, InvasionOfKaldheim.class, AbzanCharm.class})
 class ImprovisationCapstoneTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("A \"one or two target creatures\" mode cast from exile may take only one of two creatures")
+    void oneOrTwoTargetModeMayTakeOneTarget() {
+        AbzanCharm charm = new AbzanCharm();
+        harness.setLibrary(player1, List.of(charm, new GrizzlyBears()));
+        Permanent ownBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent opposingBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new ImprovisationCapstone()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+
+        harness.castAndResolveSorcery(player1, 0, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(charm.getId()));
+        harness.handleListChoice(player1, harness.optionLabels(player1).stream()
+                .filter(label -> label.startsWith("Distribute two +1/+1 counters")).findFirst().orElseThrow());
+        PendingInteraction.MultiPermanentChoice targets =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(targets.validIds()).contains(ownBears.getId(), opposingBears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(ownBears.getId()));
+        harness.passBothPriorities();
+
+        assertThat(ownBears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(opposingBears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
 
     @Test
     @DisplayName("Exiles from library until total mana value 4 or greater")

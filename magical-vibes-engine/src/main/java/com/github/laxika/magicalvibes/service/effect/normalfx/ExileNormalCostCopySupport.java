@@ -35,6 +35,10 @@ import org.springframework.stereotype.Component;
 @Component
 public class ExileNormalCostCopySupport {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport;
+
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final InputCompletionService inputCompletionService;
@@ -165,10 +169,10 @@ public class ExileNormalCostCopySupport {
 
             List<CardEffect> spellEffects = new ArrayList<>(copy.getCastingCostsAndSpellEffects());
             StackEntryType spellType = exileCastTargetSupport.mapCardTypeToSpellType(copy);
-            gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ExileCastSpellTarget(
+            freeCastTargetSupport.begin(gameData, player.getId(), new PermanentChoiceContext.ExileCastSpellTarget(
                     copy, player.getId(), spellEffects, spellType, true, List.of(), 0, false, 0, false, true,
-                    null, null, xValue));
-            playerInputService.beginPermanentChoice(gameData, player.getId(), candidates,
+                    null, null, xValue),
+                    copy, spellEffects, xValue, false, candidates,
                     "Choose a target for " + copy.getName() + ".");
             return;
         }

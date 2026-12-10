@@ -54,6 +54,10 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerBean {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport;
+
     private final GameLogService gameLogService;
     private final ExileCastTargetSupport exileCastTargetSupport;
     private final LifeSupport lifeSupport;
@@ -216,17 +220,17 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
                 ? exileCastTargetSupport.hasLegalTargetSet(gameData, copy, player.getId())
                 : !firstCandidates.isEmpty());
         // A free cast announces its kicker and the way it pays an "[A] or [B]" additional cost before its targets
-        // (CR 601.2b); each answer casts the copy again. Its targets are chosen one at a time, and an untargeted copy
-        // that announced either is cast by the free-cast queue, which pays them; what follows its cast is done once
-        // the queue has cast it (GameData#freeCastCopyRiders, CR 608.2c).
+        // (CR 601.2b); each answer casts the copy again. A copy that announced either is cast by the free-cast queue,
+        // which pays them and keeps its kicker, its targets chosen as the queue casts it; what follows its cast is
+        // done once the queue has cast it (GameData#freeCastCopyRiders, CR 608.2c).
         boolean announces = effect.withoutPayingManaCost() && hasLegalTargets;
         if (announces) {
             if (freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), copy, copy.getId(),
-                    Zone.EXILE, new PayFreeCastCostIncreaseEffect.CopyCast(ability, xValue), true)) {
+                    Zone.EXILE, new PayFreeCastCostIncreaseEffect.CopyCast(ability, xValue))) {
                 return;
             }
-            if (!targeted && (gameData.freeCastKickedIds.contains(copy.getId())
-                    || gameData.freeCastAnnouncedCostWays.containsKey(copy.getId()))) {
+            if (gameData.freeCastKickedIds.contains(copy.getId())
+                    || gameData.freeCastAnnouncedCostWays.containsKey(copy.getId())) {
                 queueWithRider(gameData, player, ability, effect, copy);
                 return;
             }
@@ -240,11 +244,11 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
                 return;
             }
 
-            gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ExileCastSpellTarget(
+            freeCastTargetSupport.begin(gameData, player.getId(), new PermanentChoiceContext.ExileCastSpellTarget(
                     copy, player.getId(), spellEffects, spellType, true, List.of(), 0, true,
                     effect.lifeLossOnCast(), false, false, effect.afterSuccessfulCastEffect(),
-                    ability.sourcePermanentId(), xValue));
-            playerInputService.beginPermanentChoice(gameData, player.getId(), firstCandidates,
+                    ability.sourcePermanentId(), xValue),
+                    copy, spellEffects, xValue, gameData.freeCastKickedIds.contains(copy.getId()), firstCandidates,
                     "Choose a target for " + copy.getName() + ".");
             return;
         }

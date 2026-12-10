@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.f.FallingTimber;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MetalFatigue;
+import com.github.laxika.magicalvibes.cards.m.MeteorCrater;
 import com.github.laxika.magicalvibes.cards.m.MyrMoonvessel;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -15,7 +18,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Spellbinder.class, MetalFatigue.class, MyrMoonvessel.class})
+@CardUsed({Spellbinder.class, MetalFatigue.class, MyrMoonvessel.class, FallingTimber.class, MeteorCrater.class,
+        GrizzlyBears.class})
 class SpellbinderTest extends BaseCardTest {
 
     @Test
@@ -63,6 +67,36 @@ class SpellbinderTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(metalFatigueCard);
+    }
+
+    @Test
+    @DisplayName("The copy may be kicked with a kicker that adds a target, and then asks for both targets")
+    void copyMayBeKickedForASecondTarget() {
+        Spellbinder spellbinderCard = new Spellbinder();
+        FallingTimber fallingTimber = new FallingTimber();
+        Permanent spellbinder = harness.addToBattlefieldAndReturn(player1, spellbinderCard);
+        gd.setImprintedCard(spellbinderCard, fallingTimber);
+        gd.exiledCards.add(new ExiledCardEntry(fallingTimber, player1.getId(), spellbinder.getId()));
+        Permanent land = harness.addToBattlefieldAndReturn(player1, new MeteorCrater());
+        Permanent firstBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent secondBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        Permanent creature = addCreatureReady(player1, new MyrMoonvessel());
+        spellbinder.setAttachedTo(creature.getId());
+        creature.setAttacking(true);
+
+        resolveCombat();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(harness.promptText(player1)).contains("kicker");
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, firstBears.getId());
+        harness.handlePermanentChosen(player1, secondBears.getId());
+        harness.handlePermanentChosen(player1, land.getId());
+
+        assertThat(gd.stack).anyMatch(entry -> entry.isCopy() && entry.isKicked()
+                && entry.getTargetIds().equals(List.of(firstBears.getId(), secondBears.getId())));
+        harness.assertInGraveyard(player1, "Meteor Crater");
     }
 
     @Test

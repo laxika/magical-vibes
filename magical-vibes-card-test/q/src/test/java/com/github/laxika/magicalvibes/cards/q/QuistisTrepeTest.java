@@ -299,7 +299,7 @@ class QuistisTrepeTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A modal spell cast from the graveyard may be kicked before its modes, then choose two modes")
+    @DisplayName("A modal spell cast from the graveyard may be kicked with mana of any type, then choose two modes")
     void kickedModalSpellFromTheGraveyardChoosesTwoModes() {
         InscriptionOfRuin inscription = new InscriptionOfRuin();
         harness.setGraveyard(player2, List.of(inscription));
@@ -310,7 +310,7 @@ class QuistisTrepeTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
-        harness.addMana(player1, ManaColor.BLACK, 7);
+        harness.addMana(player1, ManaColor.BLUE, 7);
         harness.handleMultipleCardsChosen(player1, List.of(inscription.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);

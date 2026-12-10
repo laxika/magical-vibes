@@ -50,6 +50,10 @@ import org.springframework.stereotype.Component;
 @Component
 public class ExileFreeCastSupport {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport;
+
     private final GameLogService gameLogService;
     private final AdditionalSpellCostService additionalSpellCostService;
     private final PlayerInputService playerInputService;
@@ -376,10 +380,10 @@ public class ExileFreeCastSupport {
             if (suspendHaste && card.hasType(CardType.CREATURE)) {
                 gameData.spellsGrantedSuspendHasteOnEntry.add(exileCardId);
             }
-            gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ExileCastSpellTarget(
+            freeCastTargetSupport.begin(gameData, playerId, new PermanentChoiceContext.ExileCastSpellTarget(
                     card, playerId, spellEffects, spellType, false, List.of(), 0, false, 0,
-                    false, false, null, exiledEntry.sourcePermanentId(), 0, physicalCard));
-            playerInputService.beginPermanentChoice(gameData, playerId, firstCandidates,
+                    false, false, null, exiledEntry.sourcePermanentId(), 0, physicalCard),
+                    card, spellEffects, 0, gameData.freeCastKickedIds.contains(card.getId()) || gameData.freeCastKickedIds.contains(exileCardId), firstCandidates,
                     "Choose a target for " + card.getName() + ".");
 
             gameLogService.append(gameData, GameLog.playerPlays(playerName, card,

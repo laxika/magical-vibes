@@ -68,6 +68,10 @@ import org.springframework.stereotype.Component;
 @Component
 public class ExileFreeCastQueueSupport {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport;
+
     private final GameLogService gameLogService;
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
@@ -865,13 +869,13 @@ public class ExileFreeCastQueueSupport {
                 // carried by the target-choice context from here on.
                 gameData.removeFromExile(physicalCard.getId());
             }
-            gameData.interaction.setPermanentChoiceContext(castWithAdventure || castAsModalBackFace
+            freeCastTargetSupport.begin(gameData, playerId, castWithAdventure || castAsModalBackFace
                     ? new PermanentChoiceContext.ExileCastSpellTarget(
                             cardToCast, playerId, spellEffects, spellType, false, List.of(), 0, false, 0,
                             false, false, null, null, 0, physicalCard)
                     : new PermanentChoiceContext.ExileCastSpellTarget(
-                            cardToCast, playerId, spellEffects, spellType, asCopy));
-            playerInputService.beginPermanentChoice(gameData, playerId, firstCandidates,
+                            cardToCast, playerId, spellEffects, spellType, asCopy),
+                    cardToCast, spellEffects, 0, kickedFreeCast(gameData, cardToCast, physicalCard), firstCandidates,
                     "Choose a target for " + physicalCard.getName() + ".");
             gameLogService.append(gameData, GameLog.textCardText(playerName + " casts ", physicalCard,
                     " without paying its mana cost — choosing target."));
@@ -908,6 +912,12 @@ public class ExileFreeCastQueueSupport {
             return;
         }
         putPreparedSpellOnStack(gameData, entry, physicalCard);
+    }
+
+    /** Whether the free cast of {@code cardToCast}, the face of {@code physicalCard} cast, announced its kicker. */
+    private static boolean kickedFreeCast(GameData gameData, Card cardToCast, Card physicalCard) {
+        return gameData.freeCastKickedIds.contains(cardToCast.getId())
+                || gameData.freeCastKickedIds.contains(physicalCard.getId());
     }
 
     private void putPreparedSpellOnStack(GameData gameData, StackEntry entry, Card physicalCard) {

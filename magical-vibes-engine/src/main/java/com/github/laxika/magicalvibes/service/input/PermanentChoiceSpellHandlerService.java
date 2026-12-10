@@ -262,6 +262,16 @@ public class PermanentChoiceSpellHandlerService {
      */
     public void completeFreeCastTargets(GameData gameData, PermanentChoiceContext.FreeCastTargets targets) {
         switch (targets.castChoice()) {
+            case PermanentChoiceContext.ExileCastSpellTarget ect -> {
+                if (!gameData.freeCastTargetsChosenBeforePayment.contains(ect.cardToCast().getId())
+                        && !freeCastTargetsLegal(gameData, ect.cardToCast(), targets)) {
+                    abandonExileCastTargets(gameData, ect);
+                    return;
+                }
+                completeExileCast(gameData, ect, targets.chosenTargets(), targets.groupSizes(), targets, null);
+            }
+            case PermanentChoiceContext.PaidExileCastSpellTarget pct ->
+                    exileResolutionCastSupport.completeTargets(gameData, targets.chosenTargets(), pct);
             case PermanentChoiceContext.LibraryCastSpellTarget lct -> completeLibraryCast(gameData, null, targets, lct);
             case PermanentChoiceContext.GraveyardCastSpellTarget gct ->
                     completeGraveyardCast(gameData, null, targets, gct);
@@ -586,6 +596,7 @@ public class PermanentChoiceSpellHandlerService {
             spellEvents.cast(
                     gameData, ect.cardToCast(), ect.controllerId(), Zone.EXILE, exiledFrom(exiledEntry, ect));
             targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
+            markCopyRiderCast(gameData, entry);
             if (ect.copy() && spellweaverVoluteSupport.handleSuccessfulCopyCast(
                     gameData, ect.cardToCast().getId())) {
                 return;
@@ -648,21 +659,8 @@ public class PermanentChoiceSpellHandlerService {
                     exileCastTargetSupport.nextSlotCandidates(gameData, card, ect.controllerId(), chosen));
             if (nextCandidates.isEmpty() && chosen.size() < card.getMinTargets()) {
                 // The full target set was pre-validated before prompting, so this only happens if a
-                // remaining slot's targets vanished mid-selection. The spell can't be legally cast:
-                // a copy ceases to exist (CR 707.10a), a real card goes to its owner's graveyard.
-                gameData.spellsGrantedHasteOnEntry.remove(card.getId());
-                gameData.spellsGrantedSuspendHasteOnEntry.remove(card.getId());
-                if (ect.genericCostReduction() > 0 || ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard()) {
-                    gameData.setExilePlayCostModifier(card.getId(), null);
-                } else if (ect.payManaCost() && ect.copy()) {
-                    gameData.removeFromExile(card.getId());
-                } else if (!ect.copy()) {
-                    graveyardService.addCardToGraveyard(gameData, ect.controllerId(), card);
-                }
-                gameLogService.append(gameData, GameLog.cardThen(card, "'s targets are no longer valid."));
-                log.info("Game {} - {} multi-target cast-from-exile has no legal target for a remaining slot",
-                        gameData.id, card.getName());
-                resumeAfterExileCast(gameData, ect.controllerId());
+                // remaining slot's targets vanished mid-selection.
+                abandonExileCastTargets(gameData, ect);
                 return;
             }
 
@@ -680,10 +678,44 @@ public class PermanentChoiceSpellHandlerService {
             }
         }
 
-        // Every target slot is filled — put the spell on the stack preserving the declared order.
+        completeExileCast(gameData, ect, chosen, List.of(), ect, permanentId);
+    }
+
+    /**
+     * A multi-target spell cast from exile whose targets are gone before they are all chosen can't be legally cast:
+     * a copy ceases to exist (CR 707.10a), a real card goes to its owner's graveyard, and a card a reduced or
+     * normal-cost cast left in exile stays there.
+     */
+    private void abandonExileCastTargets(GameData gameData, PermanentChoiceContext.ExileCastSpellTarget ect) {
+        Card card = ect.cardToCast();
+        FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, card.getId());
+        gameData.spellsGrantedHasteOnEntry.remove(card.getId());
+        gameData.spellsGrantedSuspendHasteOnEntry.remove(card.getId());
+        if (ect.genericCostReduction() > 0 || ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard()) {
+            gameData.setExilePlayCostModifier(card.getId(), null);
+        } else if (ect.payManaCost() && ect.copy()) {
+            gameData.removeFromExile(card.getId());
+        } else if (!ect.copy()) {
+            graveyardService.addCardToGraveyard(gameData, ect.controllerId(), card);
+        }
+        gameLogService.append(gameData, GameLog.cardThen(card, "'s targets are no longer valid."));
+        log.info("Game {} - {} multi-target cast-from-exile has no legal target for a remaining slot",
+                gameData.id, card.getName());
+        resumeAfterExileCast(gameData, ect.controllerId());
+    }
+
+    /**
+     * Casts a multi-target spell from exile once every target is chosen ({@code chosen}, in its target groups' order,
+     * each group's size in {@code groupSizes}, empty when every group took its most). Its cost increases are paid now,
+     * asked when the pool can't pay them ({@code targetChoice} and {@code lastTargetId} complete the choice again).
+     */
+    private void completeExileCast(GameData gameData, PermanentChoiceContext.ExileCastSpellTarget ect,
+                                   List<UUID> chosen, List<Integer> groupSizes,
+                                   PermanentChoiceContext targetChoice, UUID lastTargetId) {
+        Card card = ect.cardToCast();
         gameData.freeCastTargetsChosenBeforePayment.remove(card.getId());
-        if (freeCastCostIncreaseSupport.askAfterTargets(gameData, ect.controllerId(), card, card.getId(), ect,
-                permanentId)) {
+        if (freeCastCostIncreaseSupport.askAfterTargets(gameData, ect.controllerId(), card, card.getId(),
+                targetChoice, lastTargetId)) {
             return;
         }
         if (castsAdventure(ect) && (ect.resolutionCast() || ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard()
@@ -770,6 +802,9 @@ public class PermanentChoiceSpellHandlerService {
                 0,
                 chosen
         );
+        if (!groupSizes.isEmpty()) {
+            entry.setTargetGroupSizes(groupSizes);
+        }
         entry.setCopy(ect.copy());
         entry.setCastCopy(ect.copy());
         entry.setPhysicalCard(ect.physicalCard());
@@ -811,11 +846,21 @@ public class PermanentChoiceSpellHandlerService {
         spellEvents.cast(
                 gameData, card, ect.controllerId(), Zone.EXILE, exiledFrom(exiledEntry, ect));
         targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
+        markCopyRiderCast(gameData, entry);
         if (ect.copy() && spellweaverVoluteSupport.handleSuccessfulCopyCast(gameData, card.getId())) {
             return;
         }
 
         resumeAfterExileCast(gameData, ect.controllerId());
+    }
+
+    /**
+     * A queued copy cast with its targets chosen: what follows its cast ("if you do, you lose N life") is done once
+     * the queue finishes ({@link GameData#freeCastCopyRiders}, CR 608.2c).
+     */
+    private static void markCopyRiderCast(GameData gameData, StackEntry entry) {
+        gameData.freeCastCopyRiders.computeIfPresent(entry.getCard().getId(), (id, rider) -> rider.casted());
+        gameData.freeCastCopyRiders.computeIfPresent(entry.getPhysicalCard().getId(), (id, rider) -> rider.casted());
     }
 
     /**

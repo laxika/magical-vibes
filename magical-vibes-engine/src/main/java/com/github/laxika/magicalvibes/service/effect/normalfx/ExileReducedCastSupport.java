@@ -44,6 +44,10 @@ import org.springframework.stereotype.Component;
 @Component
 public class ExileReducedCastSupport {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport;
+
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final InputCompletionService inputCompletionService;
@@ -191,12 +195,12 @@ public class ExileReducedCastSupport {
             List<CardEffect> spellEffects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
             StackEntryType spellType = exileCastTargetSupport.mapCardTypeToSpellType(card);
             // An Adventure carries its card, which goes on the stack (CR 716.3b).
-            gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ExileCastSpellTarget(
+            freeCastTargetSupport.begin(gameData, playerId, new PermanentChoiceContext.ExileCastSpellTarget(
                     card, playerId, spellEffects, spellType, false, List.of(), genericCostReduction,
                     putOnBottomOfOwnersLibraryInsteadOfGraveyard, 0,
                     putOnBottomOfOwnersLibraryInsteadOfGraveyard, false, null, null, 0,
-                    asAdventure ? physicalCard : null));
-            playerInputService.beginPermanentChoice(gameData, playerId, candidates,
+                    asAdventure ? physicalCard : null),
+                    card, spellEffects, 0, false, candidates,
                     "Choose a target for " + card.getName() + ".");
             return;
         }

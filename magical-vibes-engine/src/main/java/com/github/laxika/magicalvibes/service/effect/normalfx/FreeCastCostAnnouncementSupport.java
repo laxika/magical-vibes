@@ -181,26 +181,13 @@ public class FreeCastCostAnnouncementSupport {
      */
     public boolean asksBeforeTargets(GameData gameData, UUID playerId, Card card, UUID cardId, Zone zone,
                                      PayFreeCastCostIncreaseEffect.PausedCast resume) {
-        return asksBeforeTargets(gameData, playerId, card, cardId, zone, resume, false);
-    }
-
-    /**
-     * As {@link #asksBeforeTargets(GameData, UUID, Card, UUID, Zone, PayFreeCastCostIncreaseEffect.PausedCast)}, for
-     * a cast flow whose target choice asks for only one target: it doesn't offer a kicker that changes the spell's
-     * targets ({@link #kickerChangesTargets}), since a kicked spell must get the targets its kicker adds (CR 601.2c).
-     * Any flow offers such a kicker only when the kicked spell's targets can all be chosen.
-     *
-     * @param oneTargetOnly whether the flow asks for only one target
-     */
-    public boolean asksBeforeTargets(GameData gameData, UUID playerId, Card card, UUID cardId, Zone zone,
-                                     PayFreeCastCostIncreaseEffect.PausedCast resume, boolean oneTargetOnly) {
         KickerEffect kicker = kicker(card);
         boolean paysManaCost = paysKickerManaWithManaCost(resume);
+        // A kicker that adds targets is offered only when the kicked spell's targets can all be chosen (CR 601.2c).
         if (kicker != null && !gameData.freeCastKickerDecidedIds.contains(cardId)
-                && !(kickerChangesTargets(card) && (oneTargetOnly
-                        || !freeCastTargetSupport.kickedTargetsExist(gameData, card, playerId)))
+                && !(kickerChangesTargets(card) && !freeCastTargetSupport.kickedTargetsExist(gameData, card, playerId))
                 && !kickerChangesModeCount(card)
-                && (paysManaCost ? kickerPayableWithManaCost(gameData, playerId, card, kicker)
+                && (paysManaCost ? kickerPayableWithManaCost(gameData, playerId, card, kicker, spending(resume))
                 : kickerPayable(gameData, playerId, card, kicker))) {
             offerKicker(gameData, playerId, card, cardId, zone, resume, kicker, paysManaCost);
             return true;
@@ -233,7 +220,7 @@ public class FreeCastCostAnnouncementSupport {
         KickerEffect kicker = kicker(card);
         boolean paysManaCost = paysKickerManaWithManaCost(resume);
         if (kicker == null || !kickerChangesModeCount(card) || gameData.freeCastKickerDecidedIds.contains(cardId)
-                || !(paysManaCost ? kickerPayableWithManaCost(gameData, playerId, card, kicker)
+                || !(paysManaCost ? kickerPayableWithManaCost(gameData, playerId, card, kicker, spending(resume))
                 : kickerPayable(gameData, playerId, card, kicker))) {
             return false;
         }
@@ -537,6 +524,28 @@ public class FreeCastCostAnnouncementSupport {
      * own or the kicker's X must be paid with mana of a color.
      */
     public boolean kickerPayableWithManaCost(GameData gameData, UUID playerId, Card card, KickerEffect kicker) {
+        return kickerPayableWithManaCost(gameData, playerId, card, kicker,
+                com.github.laxika.magicalvibes.model.AnyManaSpending.NONE);
+    }
+
+    /**
+     * How the mana of a cast that pays its mana cost may be spent: of any type for a graveyard cast that lets it
+     * (Quistis Trepe, CR 118.14), else as it is.
+     */
+    private static com.github.laxika.magicalvibes.model.AnyManaSpending spending(
+            PayFreeCastCostIncreaseEffect.PausedCast resume) {
+        return resume instanceof PayFreeCastCostIncreaseEffect.GraveyardCardCast graveyard
+                && graveyard.castEffect().anyManaType()
+                ? com.github.laxika.magicalvibes.model.AnyManaSpending.ANY_TYPE
+                : com.github.laxika.magicalvibes.model.AnyManaSpending.NONE;
+    }
+
+    /**
+     * As {@link #kickerPayableWithManaCost(GameData, UUID, Card, KickerEffect)}, with the mana spent as
+     * {@code spending} lets it.
+     */
+    public boolean kickerPayableWithManaCost(GameData gameData, UUID playerId, Card card, KickerEffect kicker,
+                                             com.github.laxika.magicalvibes.model.AnyManaSpending spending) {
         if (kicker.hasManaCost()) {
             String spellCost = gameData.baseManaCostOf(card);
             if (kickerHasX(kicker) && (kicker.hasXColorRestriction()
@@ -546,7 +555,7 @@ public class FreeCastCostAnnouncementSupport {
             }
             ManaCost total = new ManaCost((spellCost == null ? "" : spellCost) + kicker.cost());
             if (!kickerHasX(kicker) && !freeCastCostIncreaseSupport.manaPayableWithManaAbilities(gameData, playerId,
-                    total)) {
+                    total, spending)) {
                 return false;
             }
         }

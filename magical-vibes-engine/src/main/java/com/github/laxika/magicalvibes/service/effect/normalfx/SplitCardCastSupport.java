@@ -239,7 +239,7 @@ public class SplitCardCastSupport {
                                     prepared.card(), exileCastTargetSupport.mapCardTypeToSpellType(prepared.card()),
                                     spellEffects, prepared.effectiveXValue(),
                                     modeEncoding(context.effect(), modeIndex), List.of())),
-                            context, chosenLabel), true)) {
+                            context, chosenLabel))) {
                 return;
             }
             List<CardEffect> withCosts = new ArrayList<>(freeCastCostAnnouncementSupport.announcedEffects(gameData,

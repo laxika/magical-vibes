@@ -654,41 +654,6 @@ AI and frontend tests. Run only touched test classes by FQCN. Don't commit.
 
 ---
 
-## 114. Exile free casts can't stop a "one or two" or "up to N" target group early
-
-**Status:** open · **Found:** 2026-12-10, doing entry 92 (every target for graveyard and library free casts)
-
-**Failing tests:**
-- None yet. Add a test that Abzan Charm's counters mode cast from exile by the free-cast queue (Improvisation Capstone)
-  with two creatures on the battlefield may take only one of them and put both counters on it.
-
-**What the rules require.** CR 601.2c: for a variable number of targets the caster announces how many before choosing
-them. The graveyard, library and hand free casts now ask such a group as one pick of min..max (`FreeCastTargetSupport`).
-The exile flows still walk target slots one at a time and ask the next slot whenever a candidate exists
-(`PermanentChoiceSpellHandlerService.handleMultiTargetExileCast`, `ExileResolutionCastSupport.completeTarget`), so a
-"one or two target creatures" spell cast from exile takes two whenever two are legal. The Paradigm and imprinted-copy
-casts (`ParadigmCastSupport`, `CopyImprintedCardAndMayCastCopyHandler`) still pass `oneTargetOnly` to
-`FreeCastCostAnnouncementSupport.asksBeforeTargets`, so they offer no kicker that adds targets. Separately,
-`FreeCastCostAnnouncementSupport.kickerPayableWithManaCost` ignores a permission to spend mana as though it were any type
-(Quistis Trepe), so such a graveyard cast isn't offered a kicker its pool could pay that way.
-
-**Why it's large.** Every `ExileCastSpellTarget` completion branch (resolution casts, reduced and paid casts, copies,
-Adventures) builds its stack entry from the slot-by-slot list; moving them onto `FreeCastTargetSupport` means giving that
-context a completion in `completeFreeCastTargets` and keeping each branch's zone and cost handling.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 114: let the exile free casts (the free-cast queue, paid exile resolution casts,
-Paradigm and imprinted copies) choose a variable-count target group as one pick of min..max through
-FreeCastTargetSupport, and offer them a kicker that adds targets; make kickerPayableWithManaCost read the cast's
-any-mana-type permission. Verify CR 601.2c with get_rule. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
-casting-stack.md. Write a failing card test first (Abzan Charm's counters mode cast from exile onto one of two
-creatures). Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

@@ -36,6 +36,10 @@ import org.springframework.stereotype.Component;
 @Component
 public class ParadigmCastSupport {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport;
+
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final SpellEvents spellEvents;
@@ -97,9 +101,9 @@ public class ParadigmCastSupport {
                 ? exileCastTargetSupport.hasLegalTargetSet(gameData, card, playerId)
                 : !firstCandidates.isEmpty());
         // Its kicker and the way it pays an "[A] or [B]" additional cost are announced before its targets
-        // (CR 601.2b), while it stays in exile; each answer casts it again. Its targets are chosen one at a time.
+        // (CR 601.2b), while it stays in exile; each answer casts it again.
         if (hasLegalTargets && freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, playerId, card,
-                exileCardId, Zone.EXILE, new PayFreeCastCostIncreaseEffect.ParadigmCast(exileCardId), true)) {
+                exileCardId, Zone.EXILE, new PayFreeCastCostIncreaseEffect.ParadigmCast(exileCardId))) {
             return;
         }
         gameData.removeFromExile(exileCardId);
@@ -119,9 +123,8 @@ public class ParadigmCastSupport {
                 return;
             }
 
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.ExileCastSpellTarget(card, playerId, spellEffects, spellType, true));
-            playerInputService.beginPermanentChoice(gameData, playerId, firstCandidates,
+            freeCastTargetSupport.begin(gameData, playerId, new PermanentChoiceContext.ExileCastSpellTarget(card, playerId, spellEffects, spellType, true),
+                    card, spellEffects, 0, gameData.freeCastKickedIds.contains(card.getId()) || gameData.freeCastKickedIds.contains(exileCardId), firstCandidates,
                     "Choose a target for " + card.getName() + ".");
             gameLogService.append(gameData, GameLog.textCardText(playerName + " casts ", card,
                     " without paying its mana cost — choosing target."));

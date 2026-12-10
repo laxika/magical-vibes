@@ -45,6 +45,10 @@ import java.util.UUID;
 @Component
 public class ExileSupport {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport;
+
     private final GameQueryService gameQueryService;
     private final ExileCastTargetSupport exileCastTargetSupport;
     private final PredicateEvaluationService predicateEvaluationService;
@@ -355,9 +359,8 @@ public class ExileSupport {
             // Remove from exile now that it will be cast; the ExileCastSpellTarget flow puts it on
             // the stack. The unified list covers both KP-source tracking and player ownership.
             gameData.removeFromExile(chosenCard.getId());
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.ExileCastSpellTarget(chosenCard, playerId, spellEffects, spellType));
-            playerInputService.beginPermanentChoice(gameData, playerId, validTargets,
+            freeCastTargetSupport.begin(gameData, playerId, new PermanentChoiceContext.ExileCastSpellTarget(chosenCard, playerId, spellEffects, spellType),
+                    chosenCard, spellEffects, 0, false, validTargets,
                     "Choose a target for " + chosenCard.getName() + ".");
 
             gameLogService.append(gameData, GameLog.textCardText(playerName + " casts ", chosenCard,

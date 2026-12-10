@@ -190,9 +190,19 @@ public class FreeCastCostIncreaseSupport {
      * pool or with the mana their untapped sources could make while the offer is asked (CR 601.2g).
      */
     public boolean manaPayableWithManaAbilities(GameData gameData, UUID casterId, ManaCost cost) {
+        return manaPayableWithManaAbilities(gameData, casterId, cost,
+                com.github.laxika.magicalvibes.model.AnyManaSpending.NONE);
+    }
+
+    /**
+     * As {@link #manaPayableWithManaAbilities(GameData, UUID, ManaCost)}, with the mana spent as {@code spending}
+     * lets it ("mana of any type can be spent", CR 118.14).
+     */
+    public boolean manaPayableWithManaAbilities(GameData gameData, UUID casterId, ManaCost cost,
+                                                com.github.laxika.magicalvibes.model.AnyManaSpending spending) {
         ManaPool pool = gameData.playerManaPools.get(casterId);
-        return pool != null && cost.canPay(pool, 0)
-                || cost.canPay(potentialManaService.buildVirtualManaPool(gameData, casterId), 0);
+        return pool != null && cost.canPayWithSpending(pool, 0, spending)
+                || cost.canPayWithSpending(potentialManaService.buildVirtualManaPool(gameData, casterId), 0, spending);
     }
 
     /**
