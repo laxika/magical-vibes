@@ -71,7 +71,7 @@ public class AddManaForEachOtherLandWithSameNameEffectHandler implements NormalE
                 StackEntry noFollowUp = StackEntry.carrier(entry.getCard(),
                         recipientId, entry.getDescription(), new ArrayList<>(), null, entry.getSourcePermanentId());
                 noFollowUp.setNonTargeting(true);
-                AnyColorManaChoiceSupport.beginOrQueueChoice(interactionHandlerRegistry, gameData,
+                AnyColorManaChoiceSupport.beginTriggeredManaChoice(interactionHandlerRegistry, gameData,
                         new PendingInteraction.ColorChoice(recipientId, null, null,
                                 new ChoiceContext.FixedManaColorThenEffectsChoice(recipientId, choices, 1, noFollowUp),
                                 choices.stream().map(Enum::name).toList(),

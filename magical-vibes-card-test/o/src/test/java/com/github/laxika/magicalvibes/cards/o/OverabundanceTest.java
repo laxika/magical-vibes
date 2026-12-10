@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.o;
 
 import com.github.laxika.magicalvibes.cards.a.AncientSpring;
 import com.github.laxika.magicalvibes.cards.d.DarkwaterCatacombs;
+import com.github.laxika.magicalvibes.cards.d.DimirAqueduct;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GaeasCradle;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({Overabundance.class, Forest.class, MindStone.class, AncientSpring.class,
-        DarkwaterCatacombs.class, GaeasCradle.class, ForceSpike.class, LlanowarElves.class})
+        DarkwaterCatacombs.class, GaeasCradle.class, ForceSpike.class, LlanowarElves.class, DimirAqueduct.class})
 class OverabundanceTest extends BaseCardTest {
 
     @Test
@@ -161,6 +162,39 @@ class OverabundanceTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Llanowar Elves");
+        harness.assertInGraveyard(player2, "Force Spike");
+    }
+
+    @Test
+    @DisplayName("Every Overabundance's mana choice is asked before the payment it was tapped for goes on")
+    void everyBonusManaChoiceIsAskedBeforeThePaymentGoesOn() {
+        harness.addToBattlefield(player1, new Overabundance());
+        harness.addToBattlefield(player2, new Overabundance());
+        harness.addToBattlefield(player1, new DimirAqueduct());
+        LlanowarElves elves = new LlanowarElves();
+        harness.castFromHand(player1, elves, "{G}");
+        harness.setHand(player2, List.of(new ForceSpike()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, elves.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+
+        gs.activateAbility(gd, player1, 1, 0, null, null, null);
+        harness.handleListChoice(player1, "BLUE");
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, "BLACK");
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.pendingInteractions).isEmpty();
+        var manaPool = gd.playerManaPools.get(player1.getId());
+        assertThat(manaPool.get(ManaColor.BLUE)).isEqualTo(2);
+        assertThat(manaPool.get(ManaColor.BLACK)).isEqualTo(2);
+        harness.assertLife(player1, 18);
+
+        harness.handleMayAbilityChosen(player1, true);
+
         assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Llanowar Elves");
         harness.assertInGraveyard(player2, "Force Spike");
     }

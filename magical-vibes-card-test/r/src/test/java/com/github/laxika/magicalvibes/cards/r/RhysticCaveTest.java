@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({RhysticCave.class})
 class RhysticCaveTest extends BaseCardTest {
@@ -136,6 +137,23 @@ class RhysticCaveTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
         assertThat(firstCave.isTapped()).isTrue();
         assertThat(secondCave.isTapped()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Can't be activated while its controller pays a cost (activate only as an instant)")
+    void cannotBeActivatedWhilePayingACost() {
+        Permanent firstCave = addReadyCave();
+        Permanent secondCave = harness.addToBattlefieldAndReturn(player1, new RhysticCave());
+
+        activate(firstCave);
+        harness.handleListChoice(player1, "GREEN");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+                .isEqualTo(player1.getId());
+
+        int secondIndex = gd.playerBattlefields.get(player1.getId()).indexOf(secondCave);
+        assertThatThrownBy(() -> gs.activateAbility(gd, player1, secondIndex, 0, null, null, null))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(secondCave.isTapped()).isFalse();
     }
 
     private Permanent addReadyCave() {

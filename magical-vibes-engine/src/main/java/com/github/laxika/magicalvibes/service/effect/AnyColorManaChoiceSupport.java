@@ -47,22 +47,20 @@ public final class AnyColorManaChoiceSupport {
                 fromCreature, chosenSubtype, sourceCard, null, null, false, false, null, false, false);
     }
 
-    /** Prompts for the colour(s) of mana a triggered ability adds for {@code recipientPlayerId}; see the full overload. */
-    public static boolean beginColorChoice(InteractionHandlerRegistry interactionHandlerRegistry,
-                                           GameQueryService gameQueryService,
-                                           GameData gameData,
-                                           UUID playerId,
-                                           AwardAnyColorManaEffect effect,
-                                           int amount,
-                                           boolean fromCreature,
-                                           CardSubtype chosenSubtype,
-                                           Card sourceCard,
-                                           UUID sourcePermanentId,
-                                           UUID recipientPlayerId,
-                                           boolean fromSnowSource) {
+    /**
+     * Prompts for the colour(s) of mana a triggered mana ability adds for {@code recipientPlayerId}, asked ahead of any
+     * open prompt ({@link #beginTriggeredManaChoice}); see the full {@code beginColorChoice} overload.
+     */
+    public static boolean beginTriggeredManaColorChoice(InteractionHandlerRegistry interactionHandlerRegistry,
+                                                        GameQueryService gameQueryService,
+                                                        GameData gameData,
+                                                        UUID playerId,
+                                                        AwardAnyColorManaEffect effect,
+                                                        int amount,
+                                                        UUID recipientPlayerId,
+                                                        boolean fromSnowSource) {
         return beginColorChoice(interactionHandlerRegistry, gameQueryService, gameData, playerId, effect, amount,
-                fromCreature, chosenSubtype, sourceCard, sourcePermanentId, recipientPlayerId,
-                fromSnowSource, false, null, false, false);
+                false, null, null, null, recipientPlayerId, fromSnowSource, false, null, false, false, true);
     }
 
     /**
@@ -86,6 +84,25 @@ public final class AnyColorManaChoiceSupport {
                                            UUID recipientPlayerId, boolean fromSnowSource,
                                            boolean fromCaveSource, Set<CardColor> sourceColors,
                                            boolean fromTreasureSource, boolean fromDesertSource) {
+        return beginColorChoice(interactionHandlerRegistry, gameQueryService, gameData, playerId, effect, amount,
+                fromCreature, chosenSubtype, sourceCard, sourcePermanentId, recipientPlayerId, fromSnowSource,
+                fromCaveSource, sourceColors, fromTreasureSource, fromDesertSource, false);
+    }
+
+    /**
+     * The full {@code beginColorChoice}; {@code triggeredManaAbility} asks the prompt ahead of any open one
+     * ({@link #beginTriggeredManaChoice}) instead of queueing it ({@link #beginOrQueueChoice}).
+     */
+    private static boolean beginColorChoice(InteractionHandlerRegistry interactionHandlerRegistry,
+                                            GameQueryService gameQueryService,
+                                            GameData gameData, UUID playerId,
+                                            AwardAnyColorManaEffect effect, int amount,
+                                            boolean fromCreature, CardSubtype chosenSubtype,
+                                            Card sourceCard, UUID sourcePermanentId,
+                                            UUID recipientPlayerId, boolean fromSnowSource,
+                                            boolean fromCaveSource, Set<CardColor> sourceColors,
+                                            boolean fromTreasureSource, boolean fromDesertSource,
+                                            boolean triggeredManaAbility) {
         if (amount <= 0) {
             return false;
         }
@@ -240,7 +257,11 @@ public final class AnyColorManaChoiceSupport {
             // Every unit of the chosen mana carries the instant/sorcery copy rider (CR 106.6a).
             gameData.markPendingCopyRiderManaChoice(sourcePermanentId, ManaCopyRider.INSTANT_OR_SORCERY_SPELL, amount);
         }
-        beginOrQueueChoice(interactionHandlerRegistry, gameData, choice);
+        if (triggeredManaAbility) {
+            beginTriggeredManaChoice(interactionHandlerRegistry, gameData, choice);
+        } else {
+            beginOrQueueChoice(interactionHandlerRegistry, gameData, choice);
+        }
         return true;
     }
 
@@ -261,6 +282,17 @@ public final class AnyColorManaChoiceSupport {
         } else {
             registry.begin(gameData, choice);
         }
+    }
+
+    /**
+     * Opens the colour prompt of a triggered mana ability at once, ahead of any open prompt, which waits for it: the
+     * ability resolves immediately after the mana ability that triggered it, so its mana can pay for the spell or
+     * cost that mana ability was activated for (CR 605.4a). A prompt queued behind the payment would add the mana only
+     * after the payment was over.
+     */
+    public static void beginTriggeredManaChoice(InteractionHandlerRegistry registry, GameData gameData,
+                                                PendingInteraction.ColorChoice choice) {
+        registry.beginAhead(gameData, choice);
     }
 
     private static ChoiceContext choiceContext(GameQueryService gameQueryService,

@@ -19,7 +19,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({FertileGround.class, Forest.class, GrizzlyBears.class, Island.class, Twiddle.class})
+@CardUsed({FertileGround.class, Forest.class, GrizzlyBears.class, Island.class, Twiddle.class, ForceSpike.class})
 class FertileGroundTest extends BaseCardTest {
 
     @Test
@@ -65,6 +65,34 @@ class FertileGroundTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Each Fertile Ground's color is chosen before the payment the land was tapped for goes on")
+    void eachAuraColorIsChosenBeforeThePaymentGoesOn() {
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+        harness.addToBattlefieldAndReturn(player1, new FertileGround()).setAttachedTo(forest.getId());
+        harness.addToBattlefieldAndReturn(player1, new FertileGround()).setAttachedTo(forest.getId());
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.castFromHand(player1, bears, "{1}{G}");
+        harness.setHand(player2, List.of(new ForceSpike()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, bears.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+
+        gs.tapPermanent(gd, player1, 0);
+        harness.handleListChoice(player1, "RED");
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, "WHITE");
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.pendingInteractions).isEmpty();
+        var manaPool = gd.playerManaPools.get(player1.getId());
+        assertThat(manaPool.get(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(manaPool.get(ManaColor.RED)).isEqualTo(1);
+        assertThat(manaPool.get(ManaColor.WHITE)).isEqualTo(1);
     }
 
     @Test

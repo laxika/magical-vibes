@@ -24,7 +24,8 @@ import java.util.UUID;
  * Resolves a land-tap triggered mana ability's "that player adds one mana of any type that land produced" from the
  * stack entry: the types the tap produced ({@link TappedLandManaSupport#producedManaTypes}), or the five colors for
  * "one mana of any color" (CR 106.1a), added to the player who tapped the land. When there are several to choose from,
- * the player chooses; the ability's effects after this one wait for the choice and resolve once it is made.
+ * the player chooses at once, ahead of any open prompt, so the mana can pay for what the land was tapped for
+ * (CR 605.4a); the ability's effects after this one wait for the choice and resolve once it is made.
  */
 @Slf4j
 @Component
@@ -70,7 +71,7 @@ public class AddOneOfEachManaTypeProducedByLandEffectHandler implements NormalEf
         ChoiceContext context = rest == null
                 ? ChoiceContext.ManaColorChoice.fixedColorCombination(recipientId, false, 1, choices)
                 : new ChoiceContext.FixedManaColorThenEffectsChoice(recipientId, choices, 1, rest);
-        AnyColorManaChoiceSupport.beginOrQueueChoice(interactionHandlerRegistry, gameData,
+        AnyColorManaChoiceSupport.beginTriggeredManaChoice(interactionHandlerRegistry, gameData,
                 new PendingInteraction.ColorChoice(recipientId, null, null, context,
                         choices.stream().map(Enum::name).toList(), mana.anyColor()
                                 ? "Choose a color of mana to add." : "Choose a type of mana the land produced."));

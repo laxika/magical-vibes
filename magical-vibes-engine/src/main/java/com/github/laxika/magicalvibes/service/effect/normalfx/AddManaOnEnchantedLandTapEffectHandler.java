@@ -65,8 +65,8 @@ public class AddManaOnEnchantedLandTapEffectHandler implements NormalEffectHandl
             int amount = amountEvaluationService.evaluate(gameData, anyColor.amount(), amountContext);
             boolean snowSource = source != null
                     && gameQueryService.hasEffectiveSupertype(gameData, source, CardSupertype.SNOW);
-            if (AnyColorManaChoiceSupport.beginColorChoice(interactionHandlerRegistry, gameQueryService, gameData,
-                    recipientId, anyColor, amount, false, null, null, null, null, snowSource)) {
+            if (AnyColorManaChoiceSupport.beginTriggeredManaColorChoice(interactionHandlerRegistry, gameQueryService,
+                    gameData, recipientId, anyColor, amount, null, snowSource)) {
                 gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
                         " triggers — " + playerName + " chooses a color of mana to add."));
                 log.info("Game {} - Awaiting {} to choose a mana color from {}", gameData.id, playerName,
@@ -93,7 +93,7 @@ public class AddManaOnEnchantedLandTapEffectHandler implements NormalEffectHandl
             ChoiceContext.ManaColorChoice choiceContext = ChoiceContext.ManaColorChoice
                     .fixedColorCombination(recipientId, false, amount, ofColors.colors());
             List<String> colors = ofColors.colors().stream().map(Enum::name).toList();
-            AnyColorManaChoiceSupport.beginOrQueueChoice(interactionHandlerRegistry, gameData,
+            AnyColorManaChoiceSupport.beginTriggeredManaChoice(interactionHandlerRegistry, gameData,
                     new PendingInteraction.ColorChoice(recipientId, null, null, choiceContext, colors,
                             "Choose a color of mana to add."));
             gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),

@@ -4,6 +4,9 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.a.AncientSpring;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.c.CityOfBrass;
+import com.github.laxika.magicalvibes.cards.d.DimirAqueduct;
+import com.github.laxika.magicalvibes.cards.f.ForceSpike;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.g.GnatMiser;
 import com.github.laxika.magicalvibes.cards.m.MossfireValley;
 import com.github.laxika.magicalvibes.model.Card;
@@ -20,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({Sasaya.class, SasayasEssence.class, Forest.class, GnatMiser.class, CityOfBrass.class,
-        MossfireValley.class, AncientSpring.class})
+        MossfireValley.class, AncientSpring.class, DimirAqueduct.class, ForceSpike.class, LlanowarElves.class})
 class SasayaTest extends BaseCardTest {
 
     @Test
@@ -107,6 +110,34 @@ class SasayaTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Each bonus mana's type is chosen before the payment the land was tapped for goes on")
+    void eachBonusManaTypeIsChosenBeforeThePaymentGoesOn() {
+        addTransformedSasaya();
+        harness.addToBattlefield(player1, new DimirAqueduct());
+        harness.addToBattlefield(player1, new DimirAqueduct());
+        harness.addToBattlefield(player1, new DimirAqueduct());
+        LlanowarElves elves = new LlanowarElves();
+        harness.castFromHand(player1, elves, "{G}");
+        harness.setHand(player2, List.of(new ForceSpike()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, elves.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+
+        gs.activateAbility(gd, player1, 1, 0, null, null, null);
+        harness.handleListChoice(player1, "BLUE");
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, "BLACK");
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.pendingInteractions).isEmpty();
+        var manaPool = gd.playerManaPools.get(player1.getId());
+        assertThat(manaPool.get(ManaColor.BLUE)).isEqualTo(2);
+        assertThat(manaPool.get(ManaColor.BLACK)).isEqualTo(2);
     }
 
     @Test

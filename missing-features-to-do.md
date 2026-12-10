@@ -36,32 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 91. Mana from a triggered mana ability can't pay for the spell being cast
-
-**Status:** open · **Found:** 2026-12-02, refactors entry 16 R2 (stuck-on-stack audit)
-
-**Failing tests:** none yet. R2 tapped a land for mana with Overabundance on the battlefield while paying for Jeweled
-Torque; the triggered mana ability's colour choice waited until the payment was over.
-
-**What the rules require.** CR 605.4a: a triggered mana ability resolves immediately after the mana ability that
-triggered it, and the extra mana "is added immediately and can be used to pay for the spell." Here the bonus mana's
-colour choice (`ChoiceHandlerService`'s produced-mana triggers, `FixedManaColorThenEffectsChoice`) is answered only
-after the payment, so the mana can't help pay. Rhystic Cave's choice path in `ActivatedAbilityExecutionService` may
-behave the same way when activated mid-payment; it hasn't been tested.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 91: let a triggered mana ability's mana (Overabundance, Mana Flare-style
-"adds one additional mana" triggers with a colour choice) be added during a spell's mana payment and used toward it
-(CR 605.4a — verify with get_rule). Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then the mana/casting topic
-file. Write a failing card test first (tap a land with Overabundance out while paying for a spell that needs the bonus
-mana), then fix the payment flow; check Rhystic Cave mid-payment too. Run only the touched test classes by FQCN.
-Don't commit.
-```
-
----
-
 ## 92. Graveyard and library-top free casts ask for only one target
 
 **Status:** open · **Found:** 2026-12-03, refactors entry 16 R3 (Quistis Trepe mode fix)
