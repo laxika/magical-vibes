@@ -36,30 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 89. Mastermind's Acquisition lets you choose nothing from outside the game
-
-**Status:** open · **Found:** 2026-12-02, refactors entry 16 C5 (next-draw replacement fold)
-
-**Failing tests:**
-- None yet. `MastermindsAcquisitionTest` asserts that the outside-the-game mode may choose nothing.
-
-**What the rules require.** Oracle (RIX 77): "• Put a card you own from outside the game into your hand." There is no
-"may", so a player who has a card outside the game must put one into their hand. The card maps the mode onto the optional
-`SearchOutsideGameForCardToHandEffect`; entry 16 C5 added `SearchOutsideGameForCardToHandEffect.required()` for Ring of
-Ma'rûf's identical wording.
-
-**Why it's large.** It isn't; one card and its test.
-
-**Prompt to start it:**
-
-```
-Review RIX 77 Mastermind's Acquisition (/review-card RIX 77): make its outside-the-game mode use
-SearchOutsideGameForCardToHandEffect.required() as Ring of Ma'rûf does, and rewrite MastermindsAcquisitionTest's
-"may choose nothing" case against the Oracle text.
-```
-
----
-
 ## 90. A paid cast from exile during a resolution can't cast a land card's Adventure
 
 **Status:** open · **Found:** 2026-12-02, refactors entry 16 C10 (CastCardEffect.ifNotCast)

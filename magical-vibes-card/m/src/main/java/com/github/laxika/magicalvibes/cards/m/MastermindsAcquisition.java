@@ -18,7 +18,7 @@ public class MastermindsAcquisition extends Card {
                         new SearchLibraryEffect()),
                 new ChooseOneEffect.ChooseOneOption(
                         "Put a card you own from outside the game into your hand",
-                        SearchOutsideGameForCardToHandEffect.unrevealed(null))
+                        SearchOutsideGameForCardToHandEffect.required())
         )));
     }
 }

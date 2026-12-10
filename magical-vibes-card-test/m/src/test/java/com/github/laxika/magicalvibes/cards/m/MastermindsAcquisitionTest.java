@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({MastermindsAcquisition.class, Forest.class, Island.class, WorldShaper.class})
 class MastermindsAcquisitionTest extends BaseCardTest {
@@ -56,6 +57,7 @@ class MastermindsAcquisitionTest extends BaseCardTest {
         assertThat(search).isNotNull();
         assertThat(search.params().sourceSideboard()).isTrue();
         assertThat(search.params().reveals()).isFalse();
+        assertThat(search.params().canFailToFind()).isFalse();
         assertThat(search.params().cards()).containsExactly(chosen, remaining);
 
         harness.handleCardChosen(player1, 0);
@@ -99,17 +101,21 @@ class MastermindsAcquisitionTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("The outside-the-game mode may leave the sideboard card unchosen")
-    void outsideGameModeCanDecline() {
+    @DisplayName("The outside-the-game mode must put a card into hand when the sideboard has one")
+    void outsideGameModeCannotDecline() {
         Card outsideCard = new Forest();
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(outsideCard)));
         castWithMode(1);
         harness.passBothPriorities();
 
-        harness.handleCardChosen(player1, -1);
+        assertThatThrownBy(() -> harness.handleCardChosen(player1, -1))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibrarySearch.class);
 
-        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(outsideCard);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(outsideCard);
+        assertThat(gd.playerSideboards.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.stack).isEmpty();
     }
