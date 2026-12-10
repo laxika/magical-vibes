@@ -1145,7 +1145,7 @@ public class SpellCastingService {
     }
 
     private static Card bestowRuntimeCopyForHandCast(List<Card> hand, int cardIndex) {
-        Card card = bestowAuraSpellCopy(hand.get(cardIndex));
+        Card card = BestowCast.auraSpellCopy(hand.get(cardIndex));
         hand.set(cardIndex, card);
         return card;
     }
@@ -1154,17 +1154,6 @@ public class SpellCastingService {
      * Characteristics of a spell cast for its bestow cost: an Aura enchantment spell with "enchant
      * creature" (CR 702.103a). Its mana cost, and so its mana value, is unchanged.
      */
-    private static Card bestowAuraSpellCopy(Card source) {
-        Card card = source.createRuntimeCopy();
-        card.setType(CardType.ENCHANTMENT);
-        card.setAdditionalTypes(Set.of());
-        card.setSubtypes(List.of(com.github.laxika.magicalvibes.model.CardSubtype.AURA));
-        card.setPower(null);
-        card.setToughness(null);
-        card.target(com.github.laxika.magicalvibes.model.filter.TargetFilters.creature());
-        return card;
-    }
-
     private static Card prototypeRuntimeCopyForHandCast(List<Card> hand, int cardIndex) {
         Card card = hand.get(cardIndex).createRuntimeCopy();
         AlternateHandCast prototype = card.getCastingOption(AlternateHandCast.class)
@@ -5021,7 +5010,9 @@ public class SpellCastingService {
 
         int targetingLifeTax = castingCostService.getTargetingLifeTax(
                 gameData, playerId, targetId, targetingCostTargetIds);
-        if (usingSharedColorDiscardAlternativeCost) {
+        // A non-mana alternative cost a permanent offers still pays the spell's cost increases and escalate's mana
+        // (CR 118.9d).
+        if (usingSharedColorDiscardAlternativeCost || usingCollectEvidenceAlternativeCost) {
             payFreeCastManaPortion(gameData, playerId, card, 0,
                     castingCostService.getCastCostModifier(gameData, playerId, card)
                             + targetingTax + (hasXCost ? 0 : perTargetCost),
@@ -6099,6 +6090,10 @@ public class SpellCastingService {
                     paySharedColorDiscardAlternativeCost(gameData, player, card,
                     sharedColorDiscardHandCardIndex, handCostIndex);
                 } else if (usingCollectEvidenceAlternativeCost) {
+                    payFreeCastManaPortion(gameData, playerId, card, 0,
+                            castingCostService.getCastCostModifier(gameData, playerId, card)
+                                    + targetingTax + (hasXCost ? 0 : perTargetCost),
+                            perTargetManaCost + escalateManaSuffix, true);
                     payCollectEvidenceCost(gameData, player, card, collectEvidenceAlternativeCost,
                             exileGraveyardCardIndices);
                 } else {
@@ -6108,9 +6103,9 @@ public class SpellCastingService {
                             hasDiscardHandAlternateCost ? alternateDiscardHandCardIndices : discardHandCardIndices,
                             exileGraveyardCardIndices, handCostIndex, manaCostX, targetingTax);
                 }
-                if (!usingWebSlingingCost && !usingSharedColorDiscardAlternativeCost) {
-                    payEscalateManaOnly(gameData, playerId, card, escalateManaSuffix,
-                            usingCollectEvidenceAlternativeCost ? targetingTax : 0);
+                if (!usingWebSlingingCost && !usingSharedColorDiscardAlternativeCost
+                        && !usingCollectEvidenceAlternativeCost) {
+                    payEscalateManaOnly(gameData, playerId, card, escalateManaSuffix);
                 }
             } else {
                 try {
@@ -6515,6 +6510,10 @@ public class SpellCastingService {
                     paySharedColorDiscardAlternativeCost(gameData, player, card,
                     sharedColorDiscardHandCardIndex, handCostIndex);
                 } else if (usingCollectEvidenceAlternativeCost) {
+                    payFreeCastManaPortion(gameData, playerId, card, 0,
+                            castingCostService.getCastCostModifier(gameData, playerId, card)
+                                    + targetingTax + (hasXCost ? 0 : perTargetCost),
+                            perTargetManaCost + escalateManaSuffix, true);
                     payCollectEvidenceCost(gameData, player, card, collectEvidenceAlternativeCost,
                             exileGraveyardCardIndices);
                 } else {
@@ -6524,9 +6523,9 @@ public class SpellCastingService {
                             hasDiscardHandAlternateCost ? alternateDiscardHandCardIndices : discardHandCardIndices,
                             exileGraveyardCardIndices, handCostIndex, resolvedXValue, targetingTax);
                 }
-                if (!usingWebSlingingCost && !usingSharedColorDiscardAlternativeCost) {
-                    payEscalateManaOnly(gameData, playerId, card, escalateManaSuffix,
-                            usingCollectEvidenceAlternativeCost ? targetingTax : 0);
+                if (!usingWebSlingingCost && !usingSharedColorDiscardAlternativeCost
+                        && !usingCollectEvidenceAlternativeCost) {
+                    payEscalateManaOnly(gameData, playerId, card, escalateManaSuffix);
                 }
             } else {
                 int spellCostReduction = targetSubtypeCostReduction + sacrificeCostReduction + counterCostReduction
@@ -10397,7 +10396,7 @@ public class SpellCastingService {
             effectiveXValue = 0;
         }
         gameData.forgetEarlierCastSnapshots(physicalGraveyardCard.getId());
-        Card card = graveyardBestowCast != null ? bestowAuraSpellCopy(physicalGraveyardCard)
+        Card card = graveyardBestowCast != null ? BestowCast.auraSpellCopy(physicalGraveyardCard)
                 : graveyardModalBackFace
                 ? physicalGraveyardCard.createRuntimeCopyWithFace(physicalGraveyardCard.getBackFaceCard())
                 : physicalGraveyardCard;
@@ -14372,13 +14371,12 @@ public class SpellCastingService {
      * Pays escalate's mana-per-extra-mode cost when the spell's mana cost itself was waived
      * (alternate / free cast). Cost reducers still apply to this payment.
      */
-    private void payEscalateManaOnly(GameData gameData, UUID playerId, Card card, String escalateManaSuffix,
-                                     int targetingTax) {
+    private void payEscalateManaOnly(GameData gameData, UUID playerId, Card card, String escalateManaSuffix) {
         if (escalateManaSuffix == null || escalateManaSuffix.isEmpty()) {
             return;
         }
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        int additionalCost = castingCostService.getCastCostModifier(gameData, playerId, card) + targetingTax;
+        int additionalCost = castingCostService.getCastCostModifier(gameData, playerId, card);
         ManaCost escalateOnly = new ManaCost(escalateManaSuffix);
         int manaSpent = withMulticoloredSpellMana(gameData, playerId, card, () -> {
             if (!escalateOnly.canPayWithAdditionalGenericCost(pool, 0, additionalCost)) {
@@ -14417,7 +14415,7 @@ public class SpellCastingService {
     /** Pays escalate's mana for {@code modesChosen} modes of a prepared spell cast without paying its mana cost. */
     public void payFreeCastEscalateMana(GameData gameData, StackEntry entry, EscalateCost cost, int modesChosen) {
         payEscalateManaOnly(gameData, entry.getControllerId(), entry.getCard(),
-                additionalSpellCostService.escalateManaSuffix(entry.getCard(), cost, modesChosen), 0);
+                additionalSpellCostService.escalateManaSuffix(entry.getCard(), cost, modesChosen));
     }
 
     private <T> T withMulticoloredSpellMana(GameData gameData, UUID playerId, Card card,

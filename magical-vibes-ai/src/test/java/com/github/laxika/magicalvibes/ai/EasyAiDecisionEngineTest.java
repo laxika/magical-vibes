@@ -3521,6 +3521,20 @@ class EasyAiDecisionEngineTest {
         }
 
         @Test
+        @DisplayName("Easy AI doesn't choose a hand-exile alternate cost its targets' tax leaves unpayable")
+        void skipsAlternateCostItsTargetingTaxMakesUnpayable() {
+            Pyrokinesis pyrokinesis = new Pyrokinesis();
+            testHarness.setHand(aiTestPlayer, List.of(pyrokinesis, new LightningBolt()));
+
+            assertThat(easyAi.shouldUseAlternateHandCast(testGd, pyrokinesis, null, 0)).isTrue();
+            assertThat(easyAi.shouldUseAlternateHandCast(testGd, pyrokinesis, null, 2)).isFalse();
+
+            testHarness.addMana(aiTestPlayer, ManaColor.COLORLESS, 2);
+
+            assertThat(easyAi.shouldUseAlternateHandCast(testGd, pyrokinesis, null, 2)).isTrue();
+        }
+
+        @Test
         @DisplayName("Easy AI exiles only cards matching an ExileX graveyard cost")
         void exilesOnlyMatchingCardsForExileXCost() {
             giveAiPriorityLocal();

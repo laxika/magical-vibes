@@ -1447,9 +1447,11 @@ public class GameActionAvailabilityService {
     }
 
     /**
-     * Whether a legal target choice makes one of {@code card}'s alternative costs from hand affordable through the
-     * battlefield's {@code ModifyCostForTargetingEffect} reductions, which apply to an alternative cost too (CR 118.9d):
-     * Killian, Ink Duelist taking {2} off Baleful Mastery's {1}{B}. Casting checks the chosen targets again.
+     * Whether a legal target choice makes one of {@code card}'s alternative costs from hand, or when it has none its
+     * bestow cost, affordable through the battlefield's {@code ModifyCostForTargetingEffect} reductions, which apply to
+     * an alternative cost too (CR 118.9d): Killian, Ink Duelist taking {2} off Baleful Mastery's {1}{B} or off a bestow
+     * cost. A bestow cast's targets are those of the Aura spell it becomes (CR 702.103b). Casting checks the chosen
+     * targets again.
      */
     private boolean canPayHandAlternativeCostWithTargetingReduction(GameData gameData, UUID playerId, Card card) {
         if (!castingCostService.hasTargetingSpellCostReduction(gameData, playerId)) {
@@ -1457,15 +1459,22 @@ public class GameActionAvailabilityService {
         }
         List<HandAlternativeCost> alternativeCosts = gameQueryService.handAlternativeCosts(gameData, playerId, card,
                 null);
-        if (alternativeCosts.isEmpty()) {
+        if (!alternativeCosts.isEmpty()) {
+            return anyTargetChoice(card, validTargetService.computeValidTargetsForSpell(
+                    gameData, card, playerId, List.of()), targets -> {
+                int reduction = castingCostService.getTargetingSpellCostReduction(gameData, playerId, card, targets);
+                return reduction > 0 && alternativeCosts.stream().anyMatch(cost ->
+                        castingCostService.canPayHandAlternativeCost(gameData, playerId, card, cost, -reduction));
+            });
+        }
+        if (card.getCastingOption(BestowCast.class).isEmpty()) {
             return false;
         }
-        ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForSpell(
-                gameData, card, playerId, List.of());
-        return anyTargetChoice(card, validTargets, targets -> {
-            int reduction = castingCostService.getTargetingSpellCostReduction(gameData, playerId, card, targets);
-            return reduction > 0 && alternativeCosts.stream().anyMatch(cost ->
-                    castingCostService.canPayHandAlternativeCost(gameData, playerId, card, cost, -reduction));
+        Card auraSpell = BestowCast.auraSpellCopy(card);
+        return anyTargetChoice(auraSpell, validTargetService.computeValidTargetsForSpell(
+                gameData, auraSpell, playerId, List.of()), targets -> {
+            int reduction = castingCostService.getTargetingSpellCostReduction(gameData, playerId, auraSpell, targets);
+            return reduction > 0 && castingCostService.canPayBestowCost(gameData, playerId, card, -reduction);
         });
     }
 

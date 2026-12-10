@@ -2628,7 +2628,8 @@ public abstract class AiDecisionEngine {
 
     /**
      * Returns whether an alternate hand cost should replace the printed mana cost for this cast.
-     * The current request format carries the selected hand card in its discard index field.
+     * The current request format carries the selected hand card in its discard index field. The
+     * chosen targets' {@code targetingTax} applies to the alternative cost as well (CR 118.9d).
      */
     protected boolean shouldUseAlternateHandCast(GameData gameData, Card card, Integer xValue,
                                                  int targetingTax) {
@@ -2636,7 +2637,8 @@ public abstract class AiDecisionEngine {
         if (alternate == null
                 || !isAlternateHandCastSupportedByAi(alternate)
                 || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, aiPlayer.getId(), card)
-                || !castingCostService.canPayAlternateHandCast(gameData, aiPlayer.getId(), card)) {
+                || !castingCostService.canPayHandAlternativeCost(gameData, aiPlayer.getId(), card,
+                        HandAlternativeCost.printed(alternate), targetingTax)) {
             return false;
         }
         ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());

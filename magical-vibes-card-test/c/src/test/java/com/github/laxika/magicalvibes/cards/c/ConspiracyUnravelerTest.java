@@ -4,12 +4,17 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.FurtiveCourier;
 import com.github.laxika.magicalvibes.cards.d.Doppelgang;
+import com.github.laxika.magicalvibes.cards.j.JungleDelver;
+import com.github.laxika.magicalvibes.cards.k.KopalaWardenOfWaves;
+import com.github.laxika.magicalvibes.cards.l.LightningBolt;
+import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -18,7 +23,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ConspiracyUnraveler.class, GrizzlyBears.class, FurtiveCourier.class,
-        CrimestopperSprite.class, Doppelgang.class})
+        CrimestopperSprite.class, Doppelgang.class, ThaliaGuardianOfThraben.class, LightningBolt.class,
+        KopalaWardenOfWaves.class, JungleDelver.class})
 class ConspiracyUnravelerTest extends BaseCardTest {
 
     @Test
@@ -115,5 +121,50 @@ class ConspiracyUnravelerTest extends BaseCardTest {
                 List.of(), List.of(), false, null, null, null, List.of(0, 1)))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Collecting evidence instead of the mana cost still pays a spell's cost increase")
+    void evidenceAlternativeCostStillPaysCostIncrease() {
+        harness.addToBattlefield(player1, new ConspiracyUnraveler());
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        List<Card> evidence = List.of(new ConspiracyUnraveler(), new FurtiveCourier());
+        harness.setGraveyard(player1, evidence);
+        harness.setHand(player1, List.of(new LightningBolt()));
+
+        assertThatThrownBy(() -> harness.castInstantWithMultipleGraveyardExile(
+                player1, 0, player2.getId(), List.of(0, 1)))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(evidence);
+
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castInstantWithMultipleGraveyardExile(player1, 0, player2.getId(), List.of(0, 1));
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrderElementsOf(evidence);
+    }
+
+    @Test
+    @DisplayName("Collecting evidence instead of the mana cost still pays a tax on the spell's target")
+    void evidenceAlternativeCostStillPaysTargetingTax() {
+        harness.addToBattlefield(player1, new ConspiracyUnraveler());
+        harness.addToBattlefield(player2, new KopalaWardenOfWaves());
+        Permanent merfolk = harness.addToBattlefieldAndReturn(player2, new JungleDelver());
+        harness.setGraveyard(player1, List.of(new ConspiracyUnraveler(), new FurtiveCourier()));
+        harness.setHand(player1, List.of(new LightningBolt()));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.castInstantWithMultipleGraveyardExile(
+                player1, 0, merfolk.getId(), List.of(0, 1)))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castInstantWithMultipleGraveyardExile(player1, 0, merfolk.getId(), List.of(0, 1));
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 }

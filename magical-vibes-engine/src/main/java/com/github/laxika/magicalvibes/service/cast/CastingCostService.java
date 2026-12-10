@@ -2224,12 +2224,20 @@ public class CastingCostService {
                             gameData.playerManaPools.get(playerId), getCastCostModifier(gameData, playerId, adventureFace)))
                     .orElse(false);
         }
-        var bestowCast = card.getCastingOption(BestowCast.class);
-        if (bestowCast.isEmpty()) return false;
-        return bestowCast.get().getCost(ManaCastingCost.class)
+        return canPayBestowCost(gameData, playerId, card, 0);
+    }
+
+    /**
+     * Whether {@code playerId} can pay {@code card}'s bestow cost with its cost modifiers and {@code additionalGenericCost}
+     * more generic mana (negative: less), such as the change a chosen target's {@link ModifyCostForTargetingEffect}
+     * modifiers make (CR 118.9d). False when the card has no bestow cost.
+     */
+    public boolean canPayBestowCost(GameData gameData, UUID playerId, Card card, int additionalGenericCost) {
+        return card.getCastingOption(BestowCast.class)
+                .flatMap(bestowCast -> bestowCast.getCost(ManaCastingCost.class))
                 .map(cost -> applyColoredManaCostReductions(gameData, playerId, card,
-                        new ManaCost(cost.manaCost())).canPay(
-                        gameData.playerManaPools.get(playerId), getCastCostModifier(gameData, playerId, card)))
+                        new ManaCost(cost.manaCost())).canPay(gameData.playerManaPools.get(playerId),
+                        getCastCostModifier(gameData, playerId, card) + additionalGenericCost))
                 .orElse(false);
     }
 

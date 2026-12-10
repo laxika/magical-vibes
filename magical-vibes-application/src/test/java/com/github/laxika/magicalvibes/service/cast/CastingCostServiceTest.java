@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
+import com.github.laxika.magicalvibes.model.BestowCast;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -2175,6 +2176,18 @@ class CastingCostServiceTest {
             assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, printedFive, -1)).isTrue();
             assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, perpetualRed, 3)).isTrue();
             assertThat(svc.canPayHandAlternativeCost(gd, player1Id, card, perpetualRed, 4)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A generic change applies to a bestow cost, and a card without one can't pay it")
+        void genericChangeAppliesToBestowCost() {
+            Card bestowCard = new Card();
+            bestowCard.addCastingOption(new BestowCast("{2}{W}"));
+            gd.playerManaPools.get(player1Id).add(ManaColor.WHITE);
+
+            assertThat(svc.canPayBestowCost(gd, player1Id, bestowCard, 0)).isFalse();
+            assertThat(svc.canPayBestowCost(gd, player1Id, bestowCard, -2)).isTrue();
+            assertThat(svc.canPayBestowCost(gd, player1Id, card, -2)).isFalse();
         }
     }
 }

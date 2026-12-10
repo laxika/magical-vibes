@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BeamingDefiance;
+import com.github.laxika.magicalvibes.cards.e.EidolonOfCountlessBattles;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IntoTheVoid;
 import com.github.laxika.magicalvibes.cards.l.LullmagesDomination;
@@ -23,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({KillianInkDuelist.class, NyxbornShieldmate.class, GrizzlyBears.class, IntoTheVoid.class, MindRot.class,
-        LullmagesDomination.class, PillardropWarden.class, BeamingDefiance.class})
+        LullmagesDomination.class, PillardropWarden.class, BeamingDefiance.class, EidolonOfCountlessBattles.class})
 class KillianInkDuelistTest extends BaseCardTest {
 
     @Test
@@ -69,6 +70,26 @@ class KillianInkDuelistTest extends BaseCardTest {
                 .filteredOn(permanent -> permanent.getCard().getName().equals("Nyxborn Shieldmate"))
                 .singleElement()
                 .satisfies(aura -> assertThat(aura.getAttachedTo()).isEqualTo(bear.getId()));
+    }
+
+    @Test
+    @DisplayName("A bestow cost reduced below the mana cost makes the card castable: {2}{W}{W} for {W}{W}")
+    void reducedBestowCostMakesCardPlayable() {
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new EidolonOfCountlessBattles()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId()))
+                .doesNotContain(0);
+
+        harness.addToBattlefield(player1, new KillianInkDuelist());
+
+        assertThat(harness.getGameActionAvailabilityService().getPlayableCardIndices(gd, player1.getId()))
+                .contains(0);
+        harness.castWithAlternateCost(player1, 0, bear.getId());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 
     @Test
