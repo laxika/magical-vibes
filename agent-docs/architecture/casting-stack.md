@@ -188,8 +188,8 @@ Owner: `CopyTriggeringSpellEffectHandler` (`copyOntoEachPermanent`).
 Why: the Precursor Golem and Ink-Treader Nephilim rulings.
 
 ### A copy of a card is cast from its card's zone (CR 707.12)
-A copy parked in exile for its cast records the zone it was created in (`GameData.castCopyCreationZones`); the cast event, the copy's `sourceZone`, zone restrictions and cost changes read it (`GameData.exileCastZone`). A copy of a card in another player's hand records none.
-Owner: the copy-and-cast handlers, `SpellEvents.cast`, `ExileFreeCastQueueSupport.castableFromExile`.
+A copy parked in exile for its cast records the zone it was created in (`GameData.castCopyCreationZones`): its card's zone, or the zone a card that left was last in. The cast event, the copy's `sourceZone`, zone restrictions and cost changes read it (`GameData.exileCastZone`). A copy of a card in another player's hand records none.
+Owner: `CopyImprintedCardAndMayCastCopyEffectHandler` (`recordCreationZone`), `SpellEvents.cast`, `ExileFreeCastQueueSupport.castableFromExile`.
 Why: Kefnet's copy is cast from the hand and Spellweaver Volute's from a graveyard, and "cast from" triggers read that.
 
 ## What a stack entry retains

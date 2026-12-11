@@ -355,6 +355,11 @@ public class SubjectResolutionService {
             case CardSubject.Owned owned -> owned(gameData, entry, effect, owned);
             case CardSubject.CardsOf of -> cardsOf(gameData, entry, effect, of);
             case CardSubject.Beheld ignored -> beheld(gameData, entry);
+            case CardSubject.EnchantedCard ignored -> {
+                UUID enchantedId = enchantedCardId(gameData, entry);
+                LocatedCard enchanted = enchantedId == null ? null : locate(gameData, enchantedId, Zone.GRAVEYARD);
+                yield enchanted == null ? List.of() : List.of(enchanted);
+            }
             case CardSubject.OutsideTheGame outside -> outsideTheGame(gameData, entry, effect, outside);
             case CardSubject.OutsideTheBattlefield ignored -> throw new IllegalArgumentException(
                     "Cards outside the battlefield are read only by a static grant, one card at a time: " + subject);
@@ -861,6 +866,9 @@ public class SubjectResolutionService {
         if (subject instanceof CardSubject.CardsThisWay thisWay && thisWay.kind() == StepKind.CHOOSE) {
             return chosenCardsAsLastKnown(gameData, entry, effect, thisWay);
         }
+        if (subject instanceof CardSubject.EnchantedCard) {
+            return enchantedCardAsLastKnown(gameData, entry);
+        }
         if (!(subject instanceof CardSubject.TriggeringCardsInHand)) {
             return locatedCards(gameData, entry, effect, subject).stream()
                     .filter(located -> !located.card().isToken()).toList();
@@ -948,6 +956,42 @@ public class SubjectResolutionService {
             }
         }
         return located;
+    }
+
+    /**
+     * The card the source Aura is attached to ({@link CardSubject.EnchantedCard}): read from the Aura on the
+     * battlefield, else from the Aura as it last existed there (CR 608.2h); {@code null} when it enchanted nothing.
+     */
+    private UUID enchantedCardId(GameData gameData, StackEntry entry) {
+        Permanent aura = entry.getSourcePermanentId() == null ? null
+                : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
+        if (aura == null) {
+            aura = entry.getSourcePermanentSnapshot();
+        }
+        return aura == null ? null : aura.getAttachedTo();
+    }
+
+    /**
+     * {@link CardSubject.EnchantedCard} for a copy: the enchanted card in its graveyard, else, once it has left it, as
+     * it last existed there (CR 608.2h: the Aura that left the battlefield still identifies the card, which is copied
+     * even after it was exiled).
+     */
+    private List<LocatedCard> enchantedCardAsLastKnown(GameData gameData, StackEntry entry) {
+        UUID enchantedId = enchantedCardId(gameData, entry);
+        if (enchantedId == null) {
+            return List.of();
+        }
+        LocatedCard inGraveyard = locate(gameData, enchantedId, Zone.GRAVEYARD);
+        if (inGraveyard != null) {
+            return List.of(inGraveyard);
+        }
+        ExiledCardEntry exiled = gameData.findExiledCard(enchantedId);
+        Card known = exiled != null ? exiled.card() : gameQueryService.findCardById(gameData, enchantedId);
+        if (known == null || known.isToken()) {
+            return List.of();
+        }
+        UUID ownerId = exiled != null ? exiled.ownerId() : gameData.ownerOf(known);
+        return List.of(new LocatedCard(known, Zone.GRAVEYARD, ownerId));
     }
 
     /** The cards a "put into a hand" or seek event was about, as the entry recorded them, each once. */

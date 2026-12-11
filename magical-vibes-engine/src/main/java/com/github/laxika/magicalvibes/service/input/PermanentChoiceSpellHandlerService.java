@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueue
 import com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PsychicBattleSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SpellweaverVoluteSupport;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
@@ -80,7 +79,6 @@ public class PermanentChoiceSpellHandlerService {
     private final CopySupport copySupport;
     private final LifeSupport lifeSupport;
     private final DealDividedDamageSupport dealDividedDamageSupport;
-    private final SpellweaverVoluteSupport spellweaverVoluteSupport;
     @Autowired
     @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport
@@ -105,8 +103,7 @@ public class PermanentChoiceSpellHandlerService {
                                               InteractionHandlerRegistry interactionHandlerRegistry,
                                               CopySupport copySupport,
                                               LifeSupport lifeSupport,
-                                              DealDividedDamageSupport dealDividedDamageSupport,
-                                              SpellweaverVoluteSupport spellweaverVoluteSupport) {
+                                              DealDividedDamageSupport dealDividedDamageSupport) {
         this.gameQueryService = gameQueryService;
         this.graveyardService = graveyardService;
         this.gameLogService = gameLogService;
@@ -124,7 +121,6 @@ public class PermanentChoiceSpellHandlerService {
         this.copySupport = copySupport;
         this.lifeSupport = lifeSupport;
         this.dealDividedDamageSupport = dealDividedDamageSupport;
-        this.spellweaverVoluteSupport = spellweaverVoluteSupport;
     }
 
     public void handleSpellRetarget(GameData gameData, UUID permanentId, PermanentChoiceContext.SpellRetarget retarget) {
@@ -597,10 +593,6 @@ public class PermanentChoiceSpellHandlerService {
                     gameData, ect.cardToCast(), ect.controllerId(), Zone.EXILE, exiledFrom(exiledEntry, ect));
             targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
             markCopyRiderCast(gameData, entry);
-            if (ect.copy() && spellweaverVoluteSupport.handleSuccessfulCopyCast(
-                    gameData, ect.cardToCast().getId())) {
-                return;
-            }
         } else {
             gameData.spellsGrantedHasteOnEntry.remove(ect.cardToCast().getId());
             gameData.spellsGrantedSuspendHasteOnEntry.remove(ect.cardToCast().getId());
@@ -847,9 +839,6 @@ public class PermanentChoiceSpellHandlerService {
                 gameData, card, ect.controllerId(), Zone.EXILE, exiledFrom(exiledEntry, ect));
         targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
         markCopyRiderCast(gameData, entry);
-        if (ect.copy() && spellweaverVoluteSupport.handleSuccessfulCopyCast(gameData, card.getId())) {
-            return;
-        }
 
         resumeAfterExileCast(gameData, ect.controllerId());
     }

@@ -489,26 +489,25 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 How to fold, and where the history is: entry 47's opening paragraph.
 
-**Problem.** 4 records cast at resolution, or carry a cost choice, in ways the casting path can't express yet
+**Problem.** 2 records cast at resolution in ways the casting path can't express yet
 (missing-features entry 104; Jadzi's two were folded onto `CastCardEffect.byPayingRatherThanManaCost` on 2026-12-11, Dream
 Halls' onto `AlternativeCostForSpellsEffect.discardCard`, a named hand alternative cost, the same day, Jaya's emblem onto
 `CastSpellsFromGraveyardEffect.exilingSpellsCastThisWay()`, read from emblems by `findFilteredGraveyardPermission`, too, and
 Amazing Spider-Man's web-slinging grant onto `AlternativeCostForSpellsEffect.webSlinging`, the named hand alternative cost
 `GRANTED_WEB_SLINGING` read by `CastUsingWebSlinging`, also that day, and Cottontail Caretaker's onto
 `PerpetuallyGrantOffspringEffect` over `cardsThisWay(CHOOSE)`, kept by card id and read by every zone's cast path through
-`GameData.kickerOf`, that day as well):
+`GameData.kickerOf`, that day as well, and God-Eternal Kefnet's and Spellweaver Volute's onto
+`CopyImprintedCardAndMayCastCopyEffect` (`.costingLess(2)` over `triggeringCardsInHand()`; `enchantedCard()` with
+`AttachSourceEquipmentToTargetCreatureEffect.toCard`), each copy created in and cast from its card's zone, also that day):
 
 - `CastUpToTwoInstantOrSorceriesFromHandOrGraveyardWithoutPayingManaCostEffect` (Invoke Calamity; its engine-built router
   `CastInvokeCalamityChosenSpellEffect` goes with it): two free casts from a hand and a graveyard under one total cap.
 - `RevealCardsChooseOneToCastEffect` (Extract Brain): the target chooses which cards you look at, then you cast one free.
-- `CopyDrawnInstantOrSorceryAndMayCastCopyEffect` (God-Eternal Kefnet): the copy is created in and cast from the hand with {2} less.
-- `CopyEnchantedInstantAndMayCastCopyEffect` (Spellweaver Volute): a card subject for the graveyard card the Aura enchants, as the
-  Aura last existed, and a copy created in and cast from the graveyard.
 
 **Why it matters.** They copy casting rules the shared cast steps already have.
 
 **Proposed direction.** Build each part of missing-features entry 104, then fold these onto `CastCardEffect`,
-`CastCardsWithoutPayingManaCostEffect`, `CastSpellsFromGraveyardEffect` and `CopyImprintedCardAndMayCastCopyEffect` options.
+`CastCardsWithoutPayingManaCostEffect` and `CastSpellsFromGraveyardEffect` options.
 
 **Prompt to start it:**
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.effect.ControlEnchantedCreatureEffect;
 import com.github.laxika.magicalvibes.model.rules.AttachmentEvent;
@@ -139,6 +140,24 @@ public class EquipSupport {
                     && !gameQueryService.hasProtectionFromSource(gameData, host, attachment);
         }
         return false;
+    }
+
+    /**
+     * Whether {@code attachment} could be attached to {@code card}, a card in a graveyard: an Aura that isn't a creature
+     * (CR 303.4d) whose enchant ability enchants a card in a graveyard that {@code card} is ("enchant instant card in a
+     * graveyard"; its spell's graveyard-card target restriction).
+     */
+    public boolean canAttachToGraveyardCard(GameData gameData, Permanent attachment, Card card) {
+        if (gameQueryService.findCardInGraveyardById(gameData, card.getId()) == null
+                || !gameQueryService.hasEffectiveSubtype(gameData, attachment, CardSubtype.AURA)
+                || gameQueryService.isCreature(gameData, attachment)) {
+            return false;
+        }
+        UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, card.getId());
+        return attachment.getCard().getCastingCostsAndSpellEffects().stream()
+                .flatMap(effect -> effect.targetSpec().graveyardCardPredicate().stream())
+                .anyMatch(predicate -> predicateEvaluationService.matchesCardPredicate(
+                        card, predicate, attachment.getCard().getId(), gameData, ownerId));
     }
 
     /** Whether {@code attachment} could be attached to the player {@code playerId}: an Aura that could enchant them. */

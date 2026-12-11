@@ -1,12 +1,14 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -32,7 +34,9 @@ import java.util.UUID;
  * unattach and "becomes attached" events, control recomputed). Records {@link StepKind#ATTACH}: the attachments that
  * moved and their controllers. Each chosen to its own host ({@link AttachSourceEquipmentToTargetCreatureEffect#eachToItsHost()})
  * reads the hosts from the CHOOSE step's choices ({@link StepOutcome.Choice#forId()}) and judges every pair before
- * moving any, so they are attached at the same time.
+ * moving any, so they are attached at the same time. A card host ({@link AttachSourceEquipmentToTargetCreatureEffect#cardHost()})
+ * is the first card its subject names in a graveyard, each Aura attached only if it could enchant that card
+ * ({@link EquipSupport#canAttachToGraveyardCard}).
  */
 @Slf4j
 @Component
@@ -65,6 +69,10 @@ public class AttachSourceEquipmentToTargetCreatureEffectHandler implements Norma
                         "'s attach ability fizzles (the attachment is no longer on the battlefield)."));
                 log.info("Game {} - Attach fizzles, attachment left battlefield", gameData.id);
             }
+            return;
+        }
+        if (attachEffect.cardHost() != null) {
+            attachToCard(gameData, entry, attachEffect, attachments);
             return;
         }
         Permanent host = null;
@@ -129,6 +137,38 @@ public class AttachSourceEquipmentToTargetCreatureEffectHandler implements Norma
             entry.insertEffectsToResolve(effectIndex + 1, List.of(
                     QueueReflexiveAbilityEffect.of(attachEffect.thenEffect(), attachEffect.thenEffectOptionalTarget())));
         }
+    }
+
+    /**
+     * Attaches each attachment that could enchant it to the first card the card host names in a graveyard, recording
+     * those that moved as the ATTACH step; with no such card nothing moves.
+     */
+    private void attachToCard(GameData gameData, StackEntry entry, AttachSourceEquipmentToTargetCreatureEffect effect,
+                              List<Permanent> attachments) {
+        Card card = subjectResolutionService.locatedCards(gameData, entry, effect, effect.cardHost()).stream()
+                .filter(located -> located.zone() == Zone.GRAVEYARD)
+                .map(SubjectResolutionService.LocatedCard::card)
+                .findFirst().orElse(null);
+        if (card == null) {
+            return;
+        }
+        List<UUID> moved = new ArrayList<>();
+        List<UUID> controllers = new ArrayList<>();
+        for (Permanent attachment : attachments) {
+            if (!equipSupport.canAttachToGraveyardCard(gameData, attachment, card)
+                    || !equipSupport.attach(gameData, attachment, card.getId())) {
+                continue;
+            }
+            moved.add(attachment.getId());
+            UUID controllerId = gameData.findControllerOf(attachment);
+            if (controllerId != null) {
+                controllers.add(controllerId);
+            }
+            gameLogService.append(gameData, GameLog.builder().ref(FaceDownVisibility.ref(gameData, attachment))
+                    .text(" is now attached to ").card(card).text(" in a graveyard.").build());
+        }
+        entry.recordStep(StepKind.ATTACH, moved.isEmpty() ? StepOutcome.NONE
+                : StepOutcome.ofObjects(moved, controllers));
     }
 
     /**

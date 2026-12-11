@@ -6,11 +6,9 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.AsEntersDiscardEntry;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
-import com.github.laxika.magicalvibes.model.effect.CopyDrawnInstantOrSorceryAndMayCastCopyEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastCardFromOutsideGameWithNormalCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithCostReductionEffect;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
-import com.github.laxika.magicalvibes.service.effect.mayfx.CopyDrawnInstantOrSorceryAndMayCastCopyHandler;
 import com.github.laxika.magicalvibes.service.effect.mayfx.CopyImprintedCardAndMayCastCopyHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileNormalCostCopySupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileReducedCastSupport;
@@ -44,7 +42,6 @@ public class XValueChoiceInteractionHandler implements InteractionHandler<Pendin
     private final ObjectProvider<ExileNormalCostCopySupport> exileNormalCostCopySupport;
     private final ObjectProvider<AsEntersDiscardSupport> asEntersDiscardSupport;
     private final ObjectProvider<ExileReducedCastSupport> exileReducedCastSupport;
-    private final ObjectProvider<CopyDrawnInstantOrSorceryAndMayCastCopyHandler> copyDrawnCastHandler;
     private final ObjectProvider<OutsideGameNormalCostCastSupport> outsideGameNormalCostCastSupport;
     private final ObjectProvider<ChoiceHandlerService> choiceHandlerService;
 
@@ -56,13 +53,11 @@ public class XValueChoiceInteractionHandler implements InteractionHandler<Pendin
                                           ObjectProvider<ExileNormalCostCopySupport> exileNormalCostCopySupport,
                                           ObjectProvider<AsEntersDiscardSupport> asEntersDiscardSupport,
                                           ObjectProvider<ExileReducedCastSupport> exileReducedCastSupport,
-                                          ObjectProvider<CopyDrawnInstantOrSorceryAndMayCastCopyHandler> copyDrawnCastHandler,
                                           ObjectProvider<OutsideGameNormalCostCastSupport> outsideGameNormalCostCastSupport,
                                           ObjectProvider<ChoiceHandlerService> choiceHandlerService) {
         this.choiceHandlerService = choiceHandlerService;
         this.outsideGameNormalCostCastSupport = outsideGameNormalCostCastSupport;
         this.exileReducedCastSupport = exileReducedCastSupport;
-        this.copyDrawnCastHandler = copyDrawnCastHandler;
         this.asEntersDiscardSupport = asEntersDiscardSupport;
         this.graveyardCopyHandler = graveyardCopyHandler;
         this.exileNormalCostCopySupport = exileNormalCostCopySupport;
@@ -114,12 +109,6 @@ public class XValueChoiceInteractionHandler implements InteractionHandler<Pendin
                 gameData.interaction.clearAwaitingInput();
                 exileReducedCastSupport.getObject().resumeCastWithX(
                         gameData, player, ability.targetCardId(), reduction, chosenValue);
-                return;
-            }
-            if (ability.effects().stream().anyMatch(
-                    CopyDrawnInstantOrSorceryAndMayCastCopyEffect.class::isInstance)) {
-                gameData.interaction.clearAwaitingInput();
-                copyDrawnCastHandler.getObject().resumeCastWithX(gameData, player, ability, chosenValue);
                 return;
             }
             if (ability.effects().stream().anyMatch(

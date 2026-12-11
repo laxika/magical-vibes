@@ -28,7 +28,9 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  *   <li>a player host ({@link #toPlayer}): "attach this Aura to that player", "attach a Curse to one of your
  *       opponents";</li>
  *   <li>each attachment to its own host ({@link #eachChosenToItsHost}): "for each of those tokens, you may attach an
- *       Equipment you control to it" after {@code ChoosePermanentsEffect.upToOneForEachHost}, all at once.</li>
+ *       Equipment you control to it" after {@code ChoosePermanentsEffect.upToOneForEachHost}, all at once;</li>
+ *   <li>a card host outside the battlefield ({@link #toCard}): "attach this Aura to another instant card in a
+ *       graveyard" after a {@code ChooseCardEffect}, an Aura whose enchant ability enchants a card in a graveyard.</li>
  * </ul>
  * An Aura is attached only to an object or player it could enchant (its enchant ability, protection, "can't be
  * enchanted"; never itself, never while it is a creature, CR 303.4d), an Equipment only to a creature it could equip
@@ -46,6 +48,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * @param playerHost      the player they are attached to; {@code null} with a permanent host
  * @param eachToItsHost   whether each permanent the CHOOSE step chose is attached to the permanent it was chosen for
  *                        ({@link #eachChosenToItsHost}); then neither host is named
+ * @param cardHost        the card in a graveyard they are attached to ({@link #toCard}); {@code null} otherwise
  */
 public record AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect,
                                                           boolean thenEffectOptionalTarget,
@@ -53,16 +56,21 @@ public record AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect,
                                                           PermanentSubject equipment,
                                                           PermanentSubject host,
                                                           PlayerSubject playerHost,
-                                                          boolean eachToItsHost)
+                                                          boolean eachToItsHost,
+                                                          CardSubject cardHost)
         implements CardEffect {
 
     public AttachSourceEquipmentToTargetCreatureEffect {
         equipment = equipment == null ? Subjects.source() : equipment;
         if (eachToItsHost && (host != null || playerHost != null || thenEffect != null || targetPredicate != null
-                || !Subjects.thisWay(StepKind.CHOOSE).equals(equipment))) {
+                || cardHost != null || !Subjects.thisWay(StepKind.CHOOSE).equals(equipment))) {
             throw new IllegalArgumentException("What a choice for each host chose is attached to its own host");
         }
-        host = host == null && playerHost == null && !eachToItsHost ? Subjects.target() : host;
+        if (cardHost != null && (host != null || playerHost != null || thenEffect != null || targetPredicate != null
+                || cardHost.declaresTarget() || equipment.declaresTarget())) {
+            throw new IllegalArgumentException("A card host is the one host, named without a target: " + cardHost);
+        }
+        host = host == null && playerHost == null && cardHost == null && !eachToItsHost ? Subjects.target() : host;
         if (host != null && playerHost != null) {
             throw new IllegalArgumentException("An attach effect names one host: " + host + ", " + playerHost);
         }
@@ -81,6 +89,16 @@ public record AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect,
         if (targetPredicate != null && !equipment.declaresTarget() && (host == null || !host.declaresTarget())) {
             throw new IllegalArgumentException("A target restriction needs a target subject");
         }
+    }
+
+    public AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect,
+                                                       boolean thenEffectOptionalTarget,
+                                                       PermanentPredicate targetPredicate,
+                                                       PermanentSubject equipment,
+                                                       PermanentSubject host,
+                                                       PlayerSubject playerHost,
+                                                       boolean eachToItsHost) {
+        this(thenEffect, thenEffectOptionalTarget, targetPredicate, equipment, host, playerHost, eachToItsHost, null);
     }
 
     public AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect,
@@ -135,6 +153,16 @@ public record AttachSourceEquipmentToTargetCreatureEffect(CardEffect thenEffect,
                                                                        PlayerSubject player) {
         return new AttachSourceEquipmentToTargetCreatureEffect(null, false, null, attachments, null,
                 java.util.Objects.requireNonNull(player, "player"));
+    }
+
+    /**
+     * "Attach this Aura to another instant card in a graveyard" (Spellweaver Volute) after a {@code ChooseCardEffect}:
+     * attaches {@code attachments} to the card in a graveyard {@code card} names ({@code cardsThisWay(CHOOSE)}), each
+     * an Aura that could enchant that card (its enchant ability's graveyard-card restriction).
+     */
+    public static AttachSourceEquipmentToTargetCreatureEffect toCard(PermanentSubject attachments, CardSubject card) {
+        return new AttachSourceEquipmentToTargetCreatureEffect(null, false, null, attachments, null, null, false,
+                java.util.Objects.requireNonNull(card, "card"));
     }
 
     public static AttachSourceEquipmentToTargetCreatureEffect forCreatureYouControl() {

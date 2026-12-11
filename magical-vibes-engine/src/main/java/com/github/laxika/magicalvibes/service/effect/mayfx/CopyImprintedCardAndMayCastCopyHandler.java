@@ -107,8 +107,9 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
             return;
         }
         if (!exileFreeCastQueueSupport.castableFromExile(gameData, player.getId(), copy)) {
+            // Judged in the zone the copy was created in (a graveyard's casting prohibition stops a graveyard copy).
             gameData.removeFromExile(copy.getId());
-            gameLogService.append(gameData, GameLog.cardThen(copy, " cannot be cast from exile."));
+            gameLogService.append(gameData, GameLog.cardThen(copy, " can't be cast and ceases to exist."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }

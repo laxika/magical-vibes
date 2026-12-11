@@ -83,7 +83,6 @@ public class ExileFreeCastQueueSupport {
     private final InputCompletionService inputCompletionService;
     private final GraveyardService graveyardService;
     private final CopySupport copySupport;
-    private final SpellweaverVoluteSupport spellweaverVoluteSupport;
     private final AdditionalSpellCostService additionalSpellCostService;
     private final SpellCastingService spellCastingService;
     private final CastingPermissionService castingPermissionService;
@@ -124,7 +123,6 @@ public class ExileFreeCastQueueSupport {
                                             @Lazy InputCompletionService inputCompletionService,
                                             GraveyardService graveyardService,
                                             CopySupport copySupport,
-                                            @Lazy SpellweaverVoluteSupport spellweaverVoluteSupport,
                                             AdditionalSpellCostService additionalSpellCostService,
                                             @Lazy SpellCastingService spellCastingService,
                                             CastingPermissionService castingPermissionService,
@@ -137,7 +135,6 @@ public class ExileFreeCastQueueSupport {
         this.inputCompletionService = inputCompletionService;
         this.graveyardService = graveyardService;
         this.copySupport = copySupport;
-        this.spellweaverVoluteSupport = spellweaverVoluteSupport;
         this.additionalSpellCostService = additionalSpellCostService;
         this.spellCastingService = spellCastingService;
         this.castingPermissionService = castingPermissionService;
@@ -934,9 +931,6 @@ public class ExileFreeCastQueueSupport {
                 physicalCard, " without paying its mana cost."));
         spellEvents.cast(gameData, entry.getCard(), playerId, Zone.EXILE);
         gameData.freeCastCopyRiders.computeIfPresent(physicalCard.getId(), (id, rider) -> rider.casted());
-        if (asCopy && spellweaverVoluteSupport.handleSuccessfulCopyCast(gameData, physicalCard.getId())) {
-            return;
-        }
         castNextFromQueue(gameData, playerId);
     }
 
@@ -1747,8 +1741,6 @@ public class ExileFreeCastQueueSupport {
             gameData.freeCastCopyRiders.computeIfPresent(entry.getPhysicalCard().getId(),
                     (id, rider) -> rider.casted());
         }
-        if (entry.isCopy() && spellweaverVoluteSupport.handleSuccessfulCopyCast(
-                gameData, entry.getCard().getId())) return;
         castNextFromQueue(gameData, playerId);
     }
 
@@ -2107,7 +2099,6 @@ public class ExileFreeCastQueueSupport {
         gameData.pendingFreeCastEitherFaceIds.clear();
         gameData.pendingFreeCastFrontFaceIds.clear();
         gameData.freeCastEscalateModeCounts.clear();
-        spellweaverVoluteSupport.clearIfUncast(gameData);
         putRemainderIntoOwnersGraveyards(gameData);
         putRemainderIntoLibraryBottom(gameData);
         putRemainderIntoOwnersHands(gameData);

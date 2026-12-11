@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.SoullessJailer;
 import com.github.laxika.magicalvibes.cards.s.SwordsToPlowshares;
+import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.cards.v.VegaTheWatcher;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.Card;
@@ -26,7 +27,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({GodEternalKefnet.class, Divination.class, Forest.class, Mountain.class, Plains.class,
         SwordsToPlowshares.class, WrathOfGod.class, FinaleOfRevelation.class, Heartfire.class,
-        VegaTheWatcher.class, SoullessJailer.class, AvenInterrupter.class})
+        VegaTheWatcher.class, SoullessJailer.class, AvenInterrupter.class, GrafdiggersCage.class,
+        ThaliaGuardianOfThraben.class})
 class GodEternalKefnetTest extends BaseCardTest {
 
     @Test
@@ -354,6 +356,44 @@ class GodEternalKefnetTest extends BaseCardTest {
         harness.addToBattlefield(player2, new AvenInterrupter());
         harness.setLibrary(player1, List.of(new Divination(), new Forest(), new Mountain(), new Plains()));
         harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.isCopy()).isTrue());
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
+    }
+    @Test
+    @DisplayName("The copy of a revealed card that went to the graveyard is still created in the hand")
+    void copyOfCardThatLeftTheHandIsCreatedInTheHand() {
+        harness.addToBattlefield(player1, new GodEternalKefnet());
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        Divination divination = new Divination();
+        harness.setLibrary(player1, List.of(divination, new Forest(), new Mountain(), new Plains()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        harness.handleMayAbilityChosen(player1, true);
+        harness.setHand(player1, List.of());
+        harness.setGraveyard(player1, List.of(divination));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.isCopy()).isTrue());
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
+    }
+
+    @Test
+    @DisplayName("A cost increase is added before the copy's {2} reduction is taken off")
+    void costIncreaseIsAddedBeforeTheReduction() {
+        harness.addToBattlefield(player1, new GodEternalKefnet());
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.setLibrary(player1, List.of(new Divination(), new Forest(), new Mountain(), new Plains()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
 
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
         harness.handleMayAbilityChosen(player1, true);

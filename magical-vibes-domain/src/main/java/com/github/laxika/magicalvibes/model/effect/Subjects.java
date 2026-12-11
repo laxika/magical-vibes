@@ -533,6 +533,14 @@ public final class Subjects {
         return new CardSubject.Beheld();
     }
 
+    /**
+     * "The enchanted card" of an Aura that enchants a card in a graveyard ({@link CardSubject.EnchantedCard}), as the
+     * Aura is now or last existed on the battlefield.
+     */
+    public static CardSubject enchantedCard() {
+        return new CardSubject.EnchantedCard();
+    }
+
     /** "This card" in an ability that works from a graveyard. */
     public static CardSubject sourceCard() {
         return new CardSubject.SourceCard();

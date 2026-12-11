@@ -4,11 +4,12 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.CopyDrawnInstantOrSorceryAndMayCastCopyEffect;
+import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutSourceCardFromExileIntoLibraryNFromTopEffect;
 import com.github.laxika.magicalvibes.model.effect.PutSourceCardFromGraveyardIntoLibraryNFromTopEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealDrawnCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -26,7 +27,9 @@ public class GodEternalKefnet extends Card {
         addStaticEffect(RevealDrawnCardsEffect.mayRevealFirstEachTurn());
         addTrigger(Triggers.youRevealCardThisWay().withFilter(new CardAnyOfPredicate(List.of(
                 new CardTypePredicate(CardType.INSTANT), new CardTypePredicate(CardType.SORCERY)))),
-                new CopyDrawnInstantOrSorceryAndMayCastCopyEffect());
+                CopyImprintedCardAndMayCastCopyEffect.of(Subjects.triggeringCardsInHand())
+                        .payingItsCosts()
+                        .costingLess(2));
         addTrigger(Triggers.dies(ObjectRelation.THIS), new MayEffect(
                 new PutSourceCardFromGraveyardIntoLibraryNFromTopEffect(2),
                 "Put God-Eternal Kefnet into its owner's library third from the top?"));

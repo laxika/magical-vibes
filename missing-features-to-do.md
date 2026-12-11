@@ -86,6 +86,19 @@ the Menagerie's library-top cast pays it, Double Major's copy makes no offspring
 `GrantOffspringToWhiteCreatureCardInHandEffect` and `PendingInteraction.PerpetualOffspringCardChoice` are folded
 (refactors-to-do.md entry 48).
 
+**Done (2026-12-11):** copies cast from the zone the card is in. `CopyImprintedCardAndMayCastCopyEffect` reads a card subject
+through `SubjectResolutionService.cardsToDuplicate`, so a card that left its zone is copied as it last existed there (CR 608.2h),
+and the copy is created in, and cast from, that zone (CR 707.12, `castCopyCreationZones`). God-Eternal Kefnet is
+`of(triggeringCardsInHand()).payingItsCosts().costingLess(2)`: the new `costingLess(n)` takes {n} off the copy's total cost after
+its increases (CR 601.2f), and the copy of a revealed card that went to a graveyard is still created in the hand
+(`GodEternalKefnetTest`: Thalia's {1} is paid before the {2} comes off, Grafdigger's Cage doesn't stop it). Spellweaver Volute is
+`of(enchantedCard()).ifCastThen(exile the enchanted card + choose another instant card in a graveyard +
+AttachSourceEquipmentToTargetCreatureEffect.toCard)`: the new `Subjects.enchantedCard()` reads the card the Aura enchants as the
+Aura is or last existed, `toCard` attaches an Aura to a graveyard card it could enchant (`EquipSupport.canAttachToGraveyardCard`),
+and copying is no longer a "may", only the cast is (`SpellweaverVoluteTest`). `CopyDrawnInstantOrSorceryAndMayCastCopyEffect`,
+`CopyEnchantedInstantAndMayCastCopyEffect`, their four handlers, `PendingSpellweaverVoluteReattachment` and
+`SpellweaverVoluteSupport` are folded (refactors-to-do.md entry 48).
+
 **Failing tests:**
 - None yet. Add one per remaining part below as it is started.
 
@@ -102,20 +115,18 @@ static ability of the spell, an alternative cost that also returns a tapped crea
 - kicker and repeatable additional costs on a graveyard cast: the flashback and graveyard-permission path
   (`playFlashbackSpell`) announces neither, printed or perpetually granted, and the exile and library-top casts decline a
   repeatable cost, so a second perpetually granted offspring is payable only from a hand (and the client has no UI for
-  repeated additional costs);
-- copies cast from the zone the card is in: God-Eternal Kefnet's copy is created in and cast from the hand with {2} less to pay,
-  Spellweaver Volute's from the graveyard (the survivor `CopyImprintedCardAndMayCastCopyEffect` parks every copy in exile).
+  repeated additional costs).
 
 **Why it's large.** Each part goes through the casting path (`SpellCastingService`, the free-cast pauses, the request, the
-projection, the AI, the client). Refactors-to-do.md entry 48 lists the 4 records that fold once they exist.
+projection, the AI, the client). Refactors-to-do.md entry 48 lists the 2 records that fold once they exist.
 
 **Prompt to start it:**
 
 ```
 Do the next part of missing-features-to-do.md entry 104 (the paid library cast, the Dream Halls cost choice, Jaya's emblem,
-the granted web-slinging cast and Cottontail Caretaker's perpetually granted offspring are done): take one remaining casting
-part at a time, starting with God-Eternal Kefnet's copy created in and cast from the hand with {2} less to pay, then
-Spellweaver Volute's from the graveyard. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the casting topic file it names first. Verify every CR number with get_rule and check each card's rulings with get_rulings. Start each part
+the granted web-slinging cast, Cottontail Caretaker's perpetually granted offspring and the copies cast from the card's zone
+are done): take one remaining casting part at a time, starting with Invoke Calamity's free casts from a hand and a graveyard
+under one total mana-value cap with its exile-instead replacement, then Extract Brain's cast from another player's hand. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the casting topic file it names first. Verify every CR number with get_rule and check each card's rulings with get_rulings. Start each part
 with a failing test, then fold its records listed in refactors-to-do.md entry 48. Run only the touched test classes by FQCN.
 Don't commit.
 ```

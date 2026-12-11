@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentAction
 import com.github.laxika.magicalvibes.service.effect.DelayedExiledCardReturns;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReboundCastFromExileEffectHandler;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.SpellweaverVoluteEnterEffect;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ChoiceContext.ResolvingSpellReplacementChoice;
@@ -66,7 +67,6 @@ import com.github.laxika.magicalvibes.service.effect.CardAdvantagePostResolution
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SpellweaverVoluteSupport;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.event.VisualCueService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
@@ -146,8 +146,6 @@ public class StackResolutionService {
 
     private final AuraCopyService auraCopyService;
 
-    private final SpellweaverVoluteSupport spellweaverVoluteSupport;
-
     @org.springframework.beans.factory.annotation.Autowired
     private VisualCueService visualCueService;
 
@@ -170,7 +168,6 @@ public class StackResolutionService {
                                   GameMutationCoordinator mutationCoordinator,
                                   CardRevealService cardRevealService,
                                   AuraCopyService auraCopyService,
-                                  SpellweaverVoluteSupport spellweaverVoluteSupport,
                                   @Lazy ParadigmService paradigmService) {
         this.battlefieldEntryService = battlefieldEntryService;
         this.sagaChapterService = sagaChapterService;
@@ -191,7 +188,6 @@ public class StackResolutionService {
         this.mutationCoordinator = mutationCoordinator;
         this.cardRevealService = cardRevealService;
         this.auraCopyService = auraCopyService;
-        this.spellweaverVoluteSupport = spellweaverVoluteSupport;
         this.paradigmService = paradigmService;
     }
 
@@ -923,6 +919,12 @@ public class StackResolutionService {
         processResolvedPermanentEtb(gameData, controllerId, card, null, entry);
     }
 
+    /** Whether {@code card} is an Aura that enters attached to an instant card in a graveyard (Spellweaver Volute). */
+    private static boolean isSpellweaverVolute(Card card) {
+        return card.getSpellEffects().stream().anyMatch(SpellweaverVoluteEnterEffect.class::isInstance)
+                || card.getOwnEntryEffects().stream().anyMatch(SpellweaverVoluteEnterEffect.class::isInstance);
+    }
+
     private void resolveSpellweaverVoluteAura(GameData gameData, StackEntry entry,
                                               Card card, Card characteristics, UUID controllerId) {
         Card graveyardCard = gameQueryService.findCardInGraveyardById(gameData, entry.getTargetId());
@@ -994,7 +996,7 @@ public class StackResolutionService {
         // Reanimation Aura that enchants a creature card in a graveyard (e.g. Animate Dead): return
         // the enchanted card to the battlefield under the Aura's controller and attach the Aura to it.
         if (characteristics.isAura() && entry.getTargetZone() == Zone.GRAVEYARD && entry.getTargetId() != null) {
-            if (spellweaverVoluteSupport.isSpellweaverVolute(characteristics)) {
+            if (isSpellweaverVolute(characteristics)) {
                 resolveSpellweaverVoluteAura(gameData, entry, card, characteristics, controllerId);
             } else {
                 resolveReanimationAura(gameData, entry, card, controllerId);

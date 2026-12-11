@@ -38,7 +38,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         CardSubject.Voted,
         CardSubject.Owned, CardSubject.OutsideTheGame, CardSubject.TargetGraveyardCards, CardSubject.CardsOf,
         CardSubject.SourceObjectCard, CardSubject.OutsideTheBattlefield, CardSubject.LinkedChosen,
-        CardSubject.Beheld {
+        CardSubject.Beheld, CardSubject.EnchantedCard {
 
     /** Whether this subject declares a target, chosen as the spell or ability is put on the stack. */
     default boolean declaresTarget() {
@@ -178,6 +178,16 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      * battlefield.
      */
     record SourceObjectCard() implements CardSubject {
+    }
+
+    /**
+     * "The enchanted card" of an Aura that enchants a card outside the battlefield ("copy the enchanted instant card",
+     * "exile the enchanted card", Spellweaver Volute): the card the source Aura is attached to in a graveyard, read from
+     * the Aura as it is now, else as it last existed on the battlefield (CR 608.2h). The Aura that left still identifies
+     * the card it was enchanting, which is named in its graveyard or, once it has left it, as it last existed there;
+     * an Aura that fell off because its card left enchanted nothing.
+     */
+    record EnchantedCard() implements CardSubject {
     }
 
     /**

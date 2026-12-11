@@ -16,7 +16,11 @@ package com.github.laxika.magicalvibes.model.effect;
  *
  * <p>With a {@code cards} subject it copies the cards the subject names in exile, in a graveyard or in a hand
  * ({@code of(cardsThisWay(EXILE))}: "exile target instant or sorcery card from your graveyard. Copy it. You may cast
- * the copy"; {@code of(cardsThisWay(CHOOSE))} after a choice from a revealed hand), and an accepted copy is cast as
+ * the copy"; {@code of(cardsThisWay(CHOOSE))} after a choice from a revealed hand; {@code of(triggeringCardsInHand())}:
+ * "copy that card" of a card revealed as it was drawn; {@code of(enchantedCard())}: "copy the enchanted instant
+ * card"), a card that has left that zone as it last existed there (CR 608.2h). Each copy is created in the zone its
+ * card is in, or was in, and cast from there (CR 707.12): a "cast from your hand" or "from a graveyard" condition, a
+ * zone's casting prohibition and a zone's cost changes judge that zone. An accepted copy is cast as
  * part of the resolution with this effect's cast options: {@code withoutPayingManaCost} (else its costs are paid, X
  * announced as normal), {@code lifeLossOnCast} ("you may cast the copy. If you do, you lose 2 life", Kaervek) and
  * {@code afterSuccessfulCastEffect} ("if you do, convert Soundwave"). Engine handlers that copy exiled cards park this
@@ -35,6 +39,9 @@ package com.github.laxika.magicalvibes.model.effect;
  * <p>{@code alternativeManaCost} ("you may cast the copy by paying {1} rather than paying its mana cost") is the
  * mana cost the caster pays for a copy of a card subject instead of its own (CR 118.9); {@code null} for its own.
  *
+ * <p>{@code castCostReduction} ("that copy costs {2} less to cast", God-Eternal Kefnet) is taken off the total cost of
+ * each copy cast (CR 601.2f), after its cost increases; 0 for none.
+ *
  * <p>{@code caster} is who copies the cards and may cast the copies: "that player copies each instant or sorcery card
  * exiled with this enchantment" names the player a spell-cast trigger was about (Eye of the Storm,
  * {@code Subjects.triggeringPlayer()}); {@code null} for the controller.
@@ -48,7 +55,8 @@ public record CopyImprintedCardAndMayCastCopyEffect(boolean requiresImprintedXCo
                                                      int castsAtMost,
                                                      boolean castIfAble,
                                                      PlayerSubject caster,
-                                                     String alternativeManaCost)
+                                                     String alternativeManaCost,
+                                                     int castCostReduction)
         implements ImprintedCardXCostEffect {
 
     public CopyImprintedCardAndMayCastCopyEffect {
@@ -79,6 +87,19 @@ public record CopyImprintedCardAndMayCastCopyEffect(boolean requiresImprintedXCo
             throw new IllegalArgumentException("An alternative mana cost is paid for a copy of a card subject cast "
                     + "paying its costs: " + alternativeManaCost);
         }
+        if (castCostReduction < 0 || castCostReduction > 0 && cards == null) {
+            throw new IllegalArgumentException("A cost reduction is a non-negative amount off a copy of a card "
+                    + "subject: " + castCostReduction);
+        }
+    }
+
+    public CopyImprintedCardAndMayCastCopyEffect(boolean requiresImprintedXCost, boolean copyOtherExiledCard,
+                                                 CardSubject cards, boolean withoutPayingManaCost,
+                                                 int lifeLossOnCast, CardEffect afterSuccessfulCastEffect,
+                                                 int castsAtMost, boolean castIfAble, PlayerSubject caster,
+                                                 String alternativeManaCost) {
+        this(requiresImprintedXCost, copyOtherExiledCard, cards, withoutPayingManaCost, lifeLossOnCast,
+                afterSuccessfulCastEffect, castsAtMost, castIfAble, caster, alternativeManaCost, 0);
     }
 
     public CopyImprintedCardAndMayCastCopyEffect(boolean requiresImprintedXCost, boolean copyOtherExiledCard,
@@ -126,7 +147,7 @@ public record CopyImprintedCardAndMayCastCopyEffect(boolean requiresImprintedXCo
     public CopyImprintedCardAndMayCastCopyEffect payingItsCosts() {
         return new CopyImprintedCardAndMayCastCopyEffect(requiresImprintedXCost, copyOtherExiledCard, cards, false,
                 lifeLossOnCast, afterSuccessfulCastEffect, castsAtMost, castIfAble,
-                caster, alternativeManaCost);
+                caster, alternativeManaCost, castCostReduction);
     }
 
     /**
@@ -135,21 +156,22 @@ public record CopyImprintedCardAndMayCastCopyEffect(boolean requiresImprintedXCo
      */
     public CopyImprintedCardAndMayCastCopyEffect payingInsteadOfManaCost(String manaCost) {
         return new CopyImprintedCardAndMayCastCopyEffect(requiresImprintedXCost, copyOtherExiledCard, cards, false,
-                lifeLossOnCast, afterSuccessfulCastEffect, castsAtMost, castIfAble, caster, manaCost);
+                lifeLossOnCast, afterSuccessfulCastEffect, castsAtMost, castIfAble, caster, manaCost,
+                castCostReduction);
     }
 
     /** "If you do, you lose {@code amount} life" after casting a copy (Kaervek). */
     public CopyImprintedCardAndMayCastCopyEffect losingLifeOnCast(int amount) {
         return new CopyImprintedCardAndMayCastCopyEffect(requiresImprintedXCost, copyOtherExiledCard, cards,
                 withoutPayingManaCost, amount, afterSuccessfulCastEffect, castsAtMost, castIfAble,
-                caster, alternativeManaCost);
+                caster, alternativeManaCost, castCostReduction);
     }
 
     /** "If you do, [effect]" after casting a copy (Soundwave's "convert Soundwave"). */
     public CopyImprintedCardAndMayCastCopyEffect ifCastThen(CardEffect effect) {
         return new CopyImprintedCardAndMayCastCopyEffect(requiresImprintedXCost, copyOtherExiledCard, cards,
                 withoutPayingManaCost, lifeLossOnCast, effect, castsAtMost, castIfAble,
-                caster, alternativeManaCost);
+                caster, alternativeManaCost, castCostReduction);
     }
 
     /** "You may cast up to {@code count} of the copies without paying their mana costs" (Baron Helmut Zemo). */
@@ -159,7 +181,7 @@ public record CopyImprintedCardAndMayCastCopyEffect(boolean requiresImprintedXCo
         }
         return new CopyImprintedCardAndMayCastCopyEffect(requiresImprintedXCost, copyOtherExiledCard, cards,
                 withoutPayingManaCost, lifeLossOnCast, afterSuccessfulCastEffect, count, castIfAble,
-                caster, alternativeManaCost);
+                caster, alternativeManaCost, castCostReduction);
     }
 
     /** "You may cast any number of the copies without paying their mana costs" (Arcane Bombardment). */
@@ -171,7 +193,7 @@ public record CopyImprintedCardAndMayCastCopyEffect(boolean requiresImprintedXCo
     public CopyImprintedCardAndMayCastCopyEffect castingIfAble() {
         return new CopyImprintedCardAndMayCastCopyEffect(requiresImprintedXCost, copyOtherExiledCard, cards,
                 withoutPayingManaCost, lifeLossOnCast, afterSuccessfulCastEffect, castsAtMost, true,
-                caster, alternativeManaCost);
+                caster, alternativeManaCost, castCostReduction);
     }
 
     /**
@@ -181,7 +203,14 @@ public record CopyImprintedCardAndMayCastCopyEffect(boolean requiresImprintedXCo
     public CopyImprintedCardAndMayCastCopyEffect castBy(PlayerSubject player) {
         return new CopyImprintedCardAndMayCastCopyEffect(requiresImprintedXCost, copyOtherExiledCard, cards,
                 withoutPayingManaCost, lifeLossOnCast, afterSuccessfulCastEffect, castsAtMost, castIfAble,
-                player, alternativeManaCost);
+                player, alternativeManaCost, castCostReduction);
+    }
+
+    /** "That copy costs {@code amount} less to cast" (God-Eternal Kefnet's {2}). */
+    public CopyImprintedCardAndMayCastCopyEffect costingLess(int amount) {
+        return new CopyImprintedCardAndMayCastCopyEffect(requiresImprintedXCost, copyOtherExiledCard, cards,
+                withoutPayingManaCost, lifeLossOnCast, afterSuccessfulCastEffect, castsAtMost, castIfAble,
+                caster, alternativeManaCost, amount);
     }
 
     @Override

@@ -2152,9 +2152,6 @@ public class GameData {
      */
     public Integer pendingFreeCastSpellManaValueCap;
 
-    /** Spellweaver Volute copy state waiting for the copied spell to be cast and the Aura reattached. */
-    public PendingSpellweaverVoluteReattachment pendingSpellweaverVoluteReattachment;
-
     /**
      * Cards exiled by a free-cast process that should go to their owners' graveyards when casting
      * finishes (Epic Experiment). Empty when unused. Cleared by
@@ -11540,7 +11537,6 @@ public class GameData {
         copy.pendingExileFreeCastRemainderToGraveyard.addAll(this.pendingExileFreeCastRemainderToGraveyard);
         copy.pendingExileFreeCastRemainderToLibraryBottom.addAll(this.pendingExileFreeCastRemainderToLibraryBottom);
         copy.pendingExileFreeCastRemainderToHand.addAll(this.pendingExileFreeCastRemainderToHand);
-        copy.pendingSpellweaverVoluteReattachment = this.pendingSpellweaverVoluteReattachment;
 
         // --- Turn-scoped counters ---
         // Read by ConditionEvaluationService / AmountEvaluationService / TurnProgressionService and

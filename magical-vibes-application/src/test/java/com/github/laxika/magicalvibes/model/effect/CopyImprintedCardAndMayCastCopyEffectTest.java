@@ -73,4 +73,20 @@ class CopyImprintedCardAndMayCastCopyEffectTest {
         assertThatThrownBy(() -> CopyImprintedCardAndMayCastCopyEffect.of(Subjects.cardsThisWay(StepKind.EXILE))
                 .payingInsteadOfManaCost(" ")).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    @DisplayName("A cost reduction is taken off a copy of a card subject and kept by the later options")
+    void costReductionIsAnOptionOfACardSubject() {
+        CopyImprintedCardAndMayCastCopyEffect copy =
+                CopyImprintedCardAndMayCastCopyEffect.of(Subjects.triggeringCardsInHand())
+                        .costingLess(2)
+                        .payingItsCosts();
+
+        assertThat(copy.castCostReduction()).isEqualTo(2);
+        assertThat(copy.withoutPayingManaCost()).isFalse();
+        assertThatThrownBy(() -> new CopyImprintedCardAndMayCastCopyEffect().costingLess(2))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> CopyImprintedCardAndMayCastCopyEffect.of(Subjects.triggeringCardsInHand())
+                .costingLess(-1)).isInstanceOf(IllegalArgumentException.class);
+    }
 }

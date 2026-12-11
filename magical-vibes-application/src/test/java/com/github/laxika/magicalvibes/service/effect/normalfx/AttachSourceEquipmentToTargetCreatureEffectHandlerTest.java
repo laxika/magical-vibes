@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -115,6 +116,62 @@ class AttachSourceEquipmentToTargetCreatureEffectHandlerTest {
             assertThat(entry.getResolutionResults().outcome(StepKind.ATTACH).objectIds())
                     .containsExactly(sword.getId());
         }
+    }
+
+    @Nested
+    @DisplayName("A card in a graveyard as the host")
+    class CardHost {
+
+        private final Permanent aura = permanent("Spellweaver Volute");
+        private final Card instant = new Card();
+        private final AttachSourceEquipmentToTargetCreatureEffect attach =
+                AttachSourceEquipmentToTargetCreatureEffect.toCard(Subjects.source(),
+                        Subjects.cardsThisWay(StepKind.CHOOSE));
+        private StackEntry entry;
+
+        @BeforeEach
+        void setUpHost() {
+            instant.setName("Ghostfire");
+            Card source = new Card();
+            source.setName("Spellweaver Volute");
+            entry = new StackEntry(StackEntryType.SORCERY_SPELL, source, controllerId, "spell", List.of(attach));
+            when(subjectResolutionService.permanents(gd, entry, attach, Subjects.source())).thenReturn(List.of(aura));
+            when(subjectResolutionService.locatedCards(gd, entry, attach, Subjects.cardsThisWay(StepKind.CHOOSE)))
+                    .thenReturn(List.of(new SubjectResolutionService.LocatedCard(instant, Zone.GRAVEYARD,
+                            UUID.randomUUID())));
+        }
+
+        @Test
+        @DisplayName("An Aura that could enchant the chosen graveyard card is attached to it")
+        void attachesToTheCard() {
+            when(equipSupport.canAttachToGraveyardCard(gd, aura, instant)).thenReturn(true);
+            when(equipSupport.attach(gd, aura, instant.getId())).thenReturn(true);
+
+            handler.resolve(gd, entry, attach);
+
+            verify(equipSupport).attach(gd, aura, instant.getId());
+            assertThat(entry.getResolutionResults().outcome(StepKind.ATTACH).objectIds())
+                    .containsExactly(aura.getId());
+        }
+
+        @Test
+        @DisplayName("An Aura that couldn't enchant the card doesn't move")
+        void illegalCardHostDoesNotMove() {
+            when(equipSupport.canAttachToGraveyardCard(gd, aura, instant)).thenReturn(false);
+
+            handler.resolve(gd, entry, attach);
+
+            verify(equipSupport, never()).attach(any(), any(), any());
+            assertThat(entry.getResolutionResults().outcome(StepKind.ATTACH).objectIds()).isEmpty();
+        }
+    }
+
+    @Test
+    @DisplayName("A card host is the only host and is named without a target")
+    void cardHostIsTheOnlyHost() {
+        assertThatThrownBy(() -> new AttachSourceEquipmentToTargetCreatureEffect(null, false, null,
+                Subjects.source(), Subjects.target(), null, false, Subjects.cardsThisWay(StepKind.CHOOSE)))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

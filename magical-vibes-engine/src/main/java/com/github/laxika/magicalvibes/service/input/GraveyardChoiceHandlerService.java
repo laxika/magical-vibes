@@ -66,7 +66,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ExileDragonApproac
 import com.github.laxika.magicalvibes.service.effect.normalfx.CollectEvidenceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SpellweaverVoluteSupport;
 import com.github.laxika.magicalvibes.service.effect.DredgeSupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -129,7 +128,6 @@ public class GraveyardChoiceHandlerService {
     private final StateBasedActionService stateBasedActionService;
     private final DredgeSupport dredgeSupport;
     private final ObjectProvider<DrawService> drawServiceProvider;
-    private final SpellweaverVoluteSupport spellweaverVoluteSupport;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private TriggeredAbilityStackService triggeredAbilityStackService;
@@ -911,14 +909,6 @@ public class GraveyardChoiceHandlerService {
                     player.getId(), exiledCards.stream().map(Card::getId).toList());
             gameData.pendingEffectResolutionIndex++;
             inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-            return;
-        }
-
-        if (gameData.pendingSpellweaverVoluteReattachment != null
-                && gameData.pendingSpellweaverVoluteReattachment.copyCardId() == null) {
-            gameData.interaction.clearAwaitingInput();
-            spellweaverVoluteSupport.completeAttachmentChoice(gameData, cardIds.getFirst());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
 

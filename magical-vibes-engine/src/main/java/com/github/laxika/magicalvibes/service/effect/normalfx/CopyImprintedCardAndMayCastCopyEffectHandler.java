@@ -9,8 +9,10 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
+import com.github.laxika.magicalvibes.model.effect.ReduceOwnCastCostEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -28,10 +30,12 @@ import org.springframework.stereotype.Component;
 
 /**
  * Resolution of "copy the exiled card. You may cast the copy": each copy is created straight away and parked in exile
- * for the may-choice; the card itself never leaves exile. Without a card subject it copies the source's imprinted and
- * exiled-with cards (Elite Arcanist's "{X}, {T}: Copy the exiled card"); with one, the cards the subject names in exile,
- * a graveyard or a hand (the cards an earlier exile step of the resolution exiled, a card chosen from a revealed hand). The accept/decline half lives in
- * {@code CopyImprintedCardAndMayCastCopyHandler}.
+ * for the may-choice, recording the zone it is created in (CR 707.12); the card itself never moves. Without a card
+ * subject it copies the source's imprinted and exiled-with cards (Elite Arcanist's "{X}, {T}: Copy the exiled card");
+ * with one, the cards the subject names in exile, a graveyard or a hand (the cards an earlier exile step of the
+ * resolution exiled, a card chosen from a revealed hand, a card revealed as it was drawn, the card an Aura enchants),
+ * each one that has left that zone as it last existed there ({@link SubjectResolutionService#cardsToDuplicate},
+ * CR 608.2h). The accept/decline half lives in {@code CopyImprintedCardAndMayCastCopyHandler}.
  */
 @Component
 @RequiredArgsConstructor
@@ -140,7 +144,7 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
             return;
         }
         List<SubjectResolutionService.LocatedCard> namedCards = subjectResolutionService
-                .locatedCards(gameData, entry, copyEffect, copyEffect.cards())
+                .cardsToDuplicate(gameData, entry, copyEffect, copyEffect.cards())
                 .stream()
                 .filter(located -> COPIED_ZONES.contains(located.zone()))
                 .toList();
@@ -149,7 +153,7 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
             return;
         }
         for (SubjectResolutionService.LocatedCard namedCard : namedCards.reversed()) {
-            Card copy = copySupport.createCopyCard(namedCard.card());
+            Card copy = createCopy(namedCard.card(), copyEffect);
             exileService.exileCard(gameData, casterId, copy);
             recordCreationZone(gameData, copy, namedCard, casterId);
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
@@ -159,8 +163,10 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
                     GameText.builder()
                             .text("Cast the copy of ")
                             .ref(FaceDownVisibility.ref(gameData, copy))
-                            .text(copyEffect.alternativeManaCost() == null ? "?"
-                                    : " by paying " + copyEffect.alternativeManaCost() + "?")
+                            .text(copyEffect.alternativeManaCost() != null
+                                    ? " by paying " + copyEffect.alternativeManaCost() + "?"
+                                    : copyEffect.castCostReduction() > 0
+                                    ? " for {" + copyEffect.castCostReduction() + "} less?" : "?")
                             .build(),
                     copy.getId(),
                     null,
@@ -183,7 +189,7 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
             if (!isSpell(namedCard.card())) {
                 continue;
             }
-            Card copy = copySupport.createCopyCard(namedCard.card());
+            Card copy = createCopy(namedCard.card(), copyEffect);
             exileService.exileCard(gameData, casterId, copy);
             recordCreationZone(gameData, copy, namedCard, casterId);
             copyIds.add(copy.getId());
@@ -210,8 +216,20 @@ public class CopyImprintedCardAndMayCastCopyEffectHandler implements NormalEffec
     }
 
     /**
-     * The copy, parked in exile for its cast, is created in the zone its card is in and cast from there (CR 707.12): a
-     * graveyard, exile, or its caster's own hand. A copy of a card in another player's hand (Reversal of Fortune) gets
+     * A fresh copy of {@code card}; "that copy costs {N} less to cast" is a reduction of the copy's own, taken off its
+     * total cost wherever it is cast from (CR 601.2f).
+     */
+    private Card createCopy(Card card, CopyImprintedCardAndMayCastCopyEffect copyEffect) {
+        Card copy = copySupport.createCopyCard(card);
+        if (copyEffect.castCostReduction() > 0) {
+            copy.addStaticEffect(new ReduceOwnCastCostEffect(new Fixed(copyEffect.castCostReduction())));
+        }
+        return copy;
+    }
+
+    /**
+     * The copy, parked in exile for its cast, is created in the zone its card is in, or was last in, and cast from there
+     * (CR 707.12): a graveyard, exile, or its caster's own hand. A copy of a card in another player's hand (Reversal of Fortune) gets
      * no zone, so it reads as cast from elsewhere than its caster's hand.
      */
     private static void recordCreationZone(GameData gameData, Card copy, SubjectResolutionService.LocatedCard card,

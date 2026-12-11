@@ -43,7 +43,8 @@ class SpellweaverVoluteTest extends BaseCardTest {
     void copiesAndReattachesAfterCastingCopy() {
         Ghostfire enchantedCard = new Ghostfire();
         Ghostfire anotherInstant = new Ghostfire();
-        harness.setGraveyard(player2, List.of(enchantedCard, anotherInstant));
+        Ghostfire thirdInstant = new Ghostfire();
+        harness.setGraveyard(player2, List.of(enchantedCard, anotherInstant, thirdInstant));
         harness.setHand(player1, List.of(new SpellweaverVolute()));
         harness.addMana(player1, ManaColor.BLUE, 5);
         harness.castEnchantment(player1, 0, enchantedCard.getId());
@@ -54,8 +55,6 @@ class SpellweaverVoluteTest extends BaseCardTest {
         harness.castFromHand(player1, new MysticSpeculation(), "{U}");
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
 
@@ -88,10 +87,9 @@ class SpellweaverVoluteTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handleMultipleCardsChosen(player1, List.of(anotherInstant.getId()));
 
+        assertThat(findPermanent(player1, "Spellweaver Volute").getAttachedTo()).isEqualTo(anotherInstant.getId());
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("River Kelpie")
                 && !entry.isCopy());
     }
@@ -110,7 +108,6 @@ class SpellweaverVoluteTest extends BaseCardTest {
         harness.castFromHand(player1, new MysticSpeculation(), "{U}");
         harness.passBothPriorities();
 
-        harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, false);
 
@@ -253,6 +250,46 @@ class SpellweaverVoluteTest extends BaseCardTest {
         assertThat(gd.stack).noneMatch(entry -> entry.isCopy());
         assertThat(gd.interaction.activeInteraction() instanceof PendingInteraction.PermanentChoice).isFalse();
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("The copy is made unasked; the only choice is whether to cast it")
+    void copyIsMadeWithoutAChoice() {
+        Ghostfire enchantedCard = new Ghostfire();
+        harness.setGraveyard(player2, List.of(enchantedCard));
+        harness.setHand(player1, List.of(new SpellweaverVolute()));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+        harness.castEnchantment(player1, 0, enchantedCard.getId());
+        harness.passBothPriorities();
+
+        harness.castFromHand(player1, new MysticSpeculation(), "{U}");
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+    }
+
+    @Test
+    @DisplayName("The enchanted card is exiled when the copy is cast after Volute left the battlefield")
+    void exilesEnchantedCardAfterVoluteLeft() {
+        Ghostfire enchantedCard = new Ghostfire();
+        harness.setGraveyard(player2, List.of(enchantedCard));
+        harness.setHand(player1, List.of(new SpellweaverVolute()));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+        harness.castEnchantment(player1, 0, enchantedCard.getId());
+        harness.passBothPriorities();
+
+        harness.castFromHand(player1, new MysticSpeculation(), "{U}");
+        harness.castFromHand(player1, new PatriciansScorn(), "{3}{W}");
+        harness.passBothPriorities();
+        harness.assertNotOnBattlefield(player1, "Spellweaver Volute");
+        harness.passBothPriorities();
+        acceptCopyCastChoices();
+        harness.handlePermanentChosen(player1, player2.getId());
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(enchantedCard);
+        assertThat(gd.stack).anyMatch(entry -> entry.isCopy() && entry.getCard().getName().equals("Ghostfire"));
     }
 
     private void acceptCopyCastChoices() {

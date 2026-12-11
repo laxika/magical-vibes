@@ -3216,6 +3216,65 @@ class SubjectResolutionServiceTest extends BaseCardTest {
     }
 
     @Nested
+    @DisplayName("enchantedCard(): the graveyard card the source Aura enchants")
+    class EnchantedCard {
+
+        private Permanent auraOn(Card enchanted) {
+            Permanent aura = harness.addToBattlefieldAndReturn(player1, new Pacifism());
+            aura.setAttachedTo(enchanted.getId());
+            return aura;
+        }
+
+        @Test
+        @DisplayName("Names the enchanted card in its graveyard, and nothing once it has left")
+        void namesTheEnchantedCardInItsGraveyard() {
+            Card bears = new GrizzlyBears();
+            harness.setGraveyard(player2, List.of(bears));
+            Permanent aura = auraOn(bears);
+            StackEntry entry = entry(player1, null, aura.getId());
+
+            assertThat(subjects.locatedCards(gd, entry, EFFECT, Subjects.enchantedCard()))
+                    .containsExactly(new SubjectResolutionService.LocatedCard(bears, Zone.GRAVEYARD, player2.getId()));
+
+            gd.playerGraveyards.get(player2.getId()).remove(bears);
+
+            assertThat(subjects.locatedCards(gd, entry, EFFECT, Subjects.enchantedCard())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Reads an Aura that left from its last-known attachment; a copy reads a card that left as last known")
+        void auraThatLeftStillIdentifiesTheCard() {
+            Card bears = new GrizzlyBears();
+            harness.setGraveyard(player2, List.of(bears));
+            Permanent aura = auraOn(bears);
+            StackEntry entry = entry(player1, null, aura.getId());
+            entry.setSourcePermanentSnapshot(aura);
+            gd.playerBattlefields.get(player1.getId()).remove(aura);
+
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.enchantedCard())).containsExactly(bears);
+
+            gd.playerGraveyards.get(player2.getId()).remove(bears);
+            gd.addToExile(player2.getId(), bears);
+
+            assertThat(subjects.cards(gd, entry, EFFECT, Subjects.enchantedCard())).isEmpty();
+            assertThat(subjects.cardsToDuplicate(gd, entry, EFFECT, Subjects.enchantedCard()))
+                    .containsExactly(new SubjectResolutionService.LocatedCard(bears, Zone.GRAVEYARD, player2.getId()));
+        }
+
+        @Test
+        @DisplayName("An Aura that enchanted nothing names no card")
+        void unattachedAuraNamesNothing() {
+            Card bears = new GrizzlyBears();
+            harness.setGraveyard(player2, List.of(bears));
+            Permanent aura = harness.addToBattlefieldAndReturn(player1, new Pacifism());
+            StackEntry entry = entry(player1, null, aura.getId());
+
+            assertThat(subjects.locatedCards(gd, entry, EFFECT, Subjects.enchantedCard())).isEmpty();
+            assertThat(subjects.cardsToDuplicate(gd, entry, EFFECT, Subjects.enchantedCard())).isEmpty();
+        }
+    }
+
+    @Nested
     @DisplayName("Static card subjects")
     class StaticCardSubjects {
 
