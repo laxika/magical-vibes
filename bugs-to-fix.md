@@ -118,3 +118,38 @@ Halls' discard, or a printed discard alternative such as Foil's from the client)
 no behold, chosen creature type, waterbend, "pay life instead" or chosen-object parameters, so those announced choices are
 dropped and the cast is refused or pays the other way. Carry the field on the main `playCard` route (or announce it the way
 `castForAlternativeCost` announces the alternative cost) instead of the separate branch.
+
+## 8. A modal double-faced card cast as its back face is judged by its front face's granted alternative costs
+
+**Status:** open · **Found:** 2026-12-11, doing missing-features-to-do.md entry 104 (the granted web-slinging cast): reading
+`SpellCastingService.playCardInternalImpl`
+
+**Failing tests:**
+- None yet. Add a card test: with Amazing Spider-Man out, a modal double-faced card whose back face is a legendary coloured
+  spell and whose front face isn't (or the other way round) is offered the granted web-slinging only for the legendary coloured
+  face; likewise a blitz or prowl grant whose filter matches only one face.
+
+**What the rules require.** CR 712.8b: the player chooses which face of a modal double-faced card they cast before it goes on
+the stack, and only that face's characteristics count for whether it can be cast that way (the cards' rulings). The cast path
+asks `GameQueryService.handAlternativeCosts` about the hand card (`handEarly.get(cardIndex)`), its front face, even when the
+request casts the back face, so a permanent's grant (prowl, blitz, evoke, freerunning, discard, web-slinging) is judged by the
+front face's types, colours and supertypes, and the view and the playability preview do the same. The deleted inferred
+web-slinging route picked the back face for its grant; the named route doesn't yet. Pass the cast face to
+`chooseHandAlternativeCost` (and list each face's costs in the view).
+
+## 9. A spell cast for a hand alternative cost skips its "for each target beyond the first" cost
+
+**Status:** open · **Found:** 2026-12-11, doing missing-features-to-do.md entry 104 (the granted web-slinging cast): reading
+`SpellCastingService.payAlternateCastingCost`
+
+**Failing tests:**
+- None yet. Add a card test: Fireball (or Comet Storm, Strength of the Tajuru) cast with two targets for a hand alternative
+  cost (a perpetual "rather than pay this spell's mana cost", or a printed one on a test card) pays the extra {1} per target.
+
+**What the rules require.** CR 601.2f and 118.9d: the total cost is the alternative cost plus all additional costs and cost
+increases, so "this spell costs {1} more to cast for each target beyond the first" applies to an alternative cost too. A hand
+alternative cost (printed, perpetual, or granted: prowl, blitz, evoke, freerunning, web-slinging) is paid through
+`payAlternateCastingCost` / `computeAlternateCastingManaPayment`, which take the targeting tax and escalate's mana but not
+`perTargetCost` / `perTargetManaCost` (`Card.getAdditionalCostPerExtraTarget`, `getAdditionalManaCostPerExtraTarget`); the
+granted discard and collect-evidence routes do pay them. No card with a per-target cost has a hand alternative cost today, so
+it shows only through a granted one; the deleted inferred web-slinging route paid it.

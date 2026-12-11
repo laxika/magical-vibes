@@ -56,7 +56,7 @@ Owner: `ActivatedAbilityExecutionService.completeActivationAfterCosts`, `Ability
 Why: a mid-payment question cannot be undone; separate sacrifices miss each other's dies triggers.
 
 ### A hand cast names the alternative cost it pays (CR 601.2b, 118.9a)
-A hand card's alternative costs (printed, perpetual, granted by a permanent, a permanent's discard such as Dream Halls') are one list of ids that the view, the AI and the cast path read; a request names one (`alternativeCostId`, announced by `GameService.castForAlternativeCost`), and an unprinted one pays none of the printed one's parts and sets none of its "if its [keyword] cost was paid" facts. The card an alternative cost discards travels in the request's `alternativeCostDiscardHandCardIndex`, whichever cost it is.
+A hand card's alternative costs (printed, perpetual, granted by a permanent, a permanent's discard such as Dream Halls', a permanent's web-slinging such as Amazing Spider-Man's) are one list of ids that the view, the AI and the cast path read; a request names one (`alternativeCostId`, announced by `GameService.castForAlternativeCost`), and an unprinted one pays none of the printed one's parts and sets none of its "if its [keyword] cost was paid" facts. A keyword's own fact reads both: a cast paying a granted web-slinging is a web-slinging cast (`CastUsingWebSlinging`, CR 702.188a). The card an alternative cost discards travels in the request's `alternativeCostDiscardHandCardIndex`, and the permanents it returns in `alternateCostSacrificePermanentIds`, whichever cost it is.
 Owner: `GameQueryService.handAlternativeCosts`, `SpellCastingService.chooseHandAlternativeCost`, `StackEntry.isAlternateCost` (`grantedAlternativeCost`).
 Why: the engine picked by affordability, so some costs a card had could never be chosen.
 
@@ -81,7 +81,7 @@ Owner: `AbilityActivationService.getActivatedAbilityAdditionalGenericCost`.
 Why: a reduction capped at the printed generic cost left a tax unreduced.
 
 ### An alternative cost pays one total with its cost changes (CR 601.2f, 118.9d)
-A hand alternative cost, bestow, web-slinging and a non-mana alternative cost a permanent offers are each paid as one total with escalate's mana, the spell's cost increases and the chosen targets' changes (`ModifyCostForTargetingEffect`, subtype and stack-entry taxes); one without mana (a free cast, an exiled card, a sacrifice) still pays them. A free cast's escalate takes only the reduction its paid increases left. The playability preview and the AI read the same totals.
+A hand alternative cost (web-slinging, printed or a permanent's grant, included), bestow and a non-mana alternative cost a permanent offers are each paid as one total with escalate's mana, the spell's cost increases and the chosen targets' changes (`ModifyCostForTargetingEffect`, subtype and stack-entry taxes); one without mana (a free cast, an exiled card, a sacrifice) still pays them. A free cast's escalate takes only the reduction its paid increases left. The playability preview and the AI read the same totals.
 Owner: `CastingCostService.getTargetingSpellCostModifier` (the cast's `targetingTax`), `CastingCostService.handAlternativeCostWithoutManaIncrease`, `GameActionAvailabilityService.canPayHandAlternativeCostWithTargetingReduction`, `AiDecisionEngine.shouldUseAlternateHandCast`.
 Why: paying the pieces separately skipped some changes (Killian on Baleful Mastery, Kopala, Thalia on Fireblast) and charged others twice beside escalate.
 

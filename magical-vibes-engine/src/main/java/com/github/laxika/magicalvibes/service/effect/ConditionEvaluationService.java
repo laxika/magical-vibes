@@ -116,6 +116,7 @@ import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
 import com.github.laxika.magicalvibes.model.condition.CastForForetellCost;
 import com.github.laxika.magicalvibes.model.condition.CastForMadnessCost;
 import com.github.laxika.magicalvibes.model.condition.CastForProwlCost;
+import com.github.laxika.magicalvibes.model.condition.CastUsingWebSlinging;
 import com.github.laxika.magicalvibes.model.condition.CastForSpectacleCost;
 import com.github.laxika.magicalvibes.model.condition.CastFromZone;
 import com.github.laxika.magicalvibes.model.condition.CastNotFromHand;
@@ -871,6 +872,10 @@ public class ConditionEvaluationService {
                     ctx.madness();
             case CastForProwlCost ignored ->
                     ctx.prowl();
+            case CastUsingWebSlinging ignored -> {
+                Permanent source = sourcePermanent(gameData, ctx);
+                yield source != null && source.isCastUsingWebSlinging();
+            }
             case Freerunning ignored ->
                     isFreerunningMet(gameData, ctx.controllerId());
             case CastForSpectacleCost ignored ->

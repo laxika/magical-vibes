@@ -70,7 +70,6 @@ import com.github.laxika.magicalvibes.model.effect.ModifyOwnCastCostForTargeting
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.RequirePaymentToAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.RequirePhyrexianPaymentToAttackEffect;
-import com.github.laxika.magicalvibes.model.effect.WebSlingingEffect;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
@@ -2143,31 +2142,19 @@ public class CastingCostService {
         }
     }
 
-    public WebSlingingEffect findWebSlingingEffectFromBattlefield(GameData gameData, UUID playerId, Card card) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) return null;
-        for (Permanent permanent : battlefield) {
-            for (CardEffect effect : gameQueryService.getActiveStaticEffects(gameData, permanent, playerId)) {
-                if (effect instanceof WebSlingingEffect webSlinging
-                        && predicateEvaluationService.matchesCardPredicate(card, webSlinging.filter(), null, gameData)) {
-                    return webSlinging;
-                }
-            }
-        }
-        return null;
-    }
-
-    public boolean canAffordWebSlingingCost(GameData gameData, UUID playerId, Card card,
-                                             ManaPool pool, int additionalCost) {
-        if (gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                .noneMatch(permanent -> gameQueryService.isCreature(gameData, permanent) && permanent.isTapped())) {
-            return false;
-        }
-        WebSlingingEffect webSlinging = findWebSlingingEffectFromBattlefield(gameData, playerId, card);
-        if (webSlinging == null) return false;
-        ManaCost cost = applyColoredManaCostReductions(
-                gameData, playerId, card, new ManaCost(webSlinging.manaCost()));
-        return cost.canPay(pool, additionalCost);
+    /**
+     * Whether {@code playerId} can cast {@code card} from hand for the web-slinging a permanent of theirs gives it
+     * ({@link GameQueryService#findGrantedWebSlingingAlternateCast}): a tapped creature to return, and the grant's
+     * mana with the spell's cost increases and reductions and {@code additionalGenericCost} more paid from
+     * {@code pool}, as they apply to an alternative cost too (CR 601.2f, 118.9d).
+     */
+    public boolean canPayGrantedWebSlingingCost(GameData gameData, UUID playerId, Card card, ManaPool pool,
+                                                int additionalGenericCost) {
+        return gameQueryService.findGrantedWebSlingingAlternateCast(gameData, playerId, card)
+                .map(cast -> canPayHandAlternativeCost(gameData, playerId, card,
+                        HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_WEB_SLINGING, cast),
+                        additionalGenericCost, pool))
+                .orElse(false);
     }
 
     /**

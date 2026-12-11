@@ -38,7 +38,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayWithTopCardRevealedEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayWithHandsRevealedEffect;
-import com.github.laxika.magicalvibes.model.effect.WebSlingingEffect;
 import com.github.laxika.magicalvibes.model.layer.ModifierLine;
 import com.github.laxika.magicalvibes.networking.message.GameStateMessage;
 import com.github.laxika.magicalvibes.networking.message.JoinGame;
@@ -1478,30 +1477,21 @@ public class GameViewProjectionFactory {
         if (view.hasAlternateCastingCost()) {
             return view;
         }
-        if (!alternativeCosts.isEmpty()) {
-            AlternativeCostView first = view.alternativeCosts().getFirst();
-            return view.toBuilder()
-                    .hasAlternateCastingCost(true)
-                    .alternateCostLifePayment(first.lifePayment())
-                    .alternateCostSacrificeCount(first.sacrificeCount())
-                    .alternateCostTapCount(first.tapCount())
-                    .alternateCostReturnCount(first.returnCount())
-                    .alternateCostManaCost(first.manaCost())
-                    .alternateCostExileHandCount(first.exileHandCount())
-                    .alternateCostExileHandLabel(first.exileHandLabel())
-                    .alternateCostDiscardsHandCard(first.discardsHandCard())
-                    .alternateCostRevealsHandCard(first.revealsHandCard())
-                    .build();
-        }
-        WebSlingingEffect webSlinging = castingCostService.findWebSlingingEffectFromBattlefield(
-                gameData, playerId, card);
-        if (webSlinging == null) {
+        if (alternativeCosts.isEmpty()) {
             return view;
         }
+        AlternativeCostView first = view.alternativeCosts().getFirst();
         return view.toBuilder()
                 .hasAlternateCastingCost(true)
-                .alternateCostReturnCount(1)
-                .alternateCostManaCost(webSlinging.manaCost())
+                .alternateCostLifePayment(first.lifePayment())
+                .alternateCostSacrificeCount(first.sacrificeCount())
+                .alternateCostTapCount(first.tapCount())
+                .alternateCostReturnCount(first.returnCount())
+                .alternateCostManaCost(first.manaCost())
+                .alternateCostExileHandCount(first.exileHandCount())
+                .alternateCostExileHandLabel(first.exileHandLabel())
+                .alternateCostDiscardsHandCard(first.discardsHandCard())
+                .alternateCostRevealsHandCard(first.revealsHandCard())
                 .build();
     }
 

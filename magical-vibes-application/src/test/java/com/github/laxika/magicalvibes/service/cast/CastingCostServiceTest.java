@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -73,6 +74,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -2194,6 +2196,64 @@ class CastingCostServiceTest {
 
             gd.playerHands.get(player1Id).remove(spell);
             assertThat(svc.validateDiscardAlternativeCost(gd, player1Id, spell, 2, 0)).isEqualTo(1);
+        }
+    }
+
+    @Nested
+    @DisplayName("Web-slinging a permanent gives a spell")
+    class GrantedWebSlingingCost {
+
+        private final Card spell = new Card();
+        private final PermanentPredicate tappedCreature = new PermanentIsTappedPredicate();
+        private final AlternateHandCast webSlinging = new AlternateHandCast(List.of(
+                new ManaCastingCost("{G}{W}{U}"), new ReturnPermanentsCost(1, tappedCreature)));
+        private Permanent creature;
+
+        @BeforeEach
+        void giveWebSlinging() {
+            lenient().when(gameQueryService.findGrantedWebSlingingAlternateCast(gd, player1Id, spell))
+                    .thenReturn(Optional.of(webSlinging));
+            creature = new Permanent(new Card());
+            gd.playerBattlefields.get(player1Id).add(creature);
+            lenient().when(predicateEvaluationService.matchesPermanentPredicate(gd, creature, tappedCreature))
+                    .thenAnswer(inv -> creature.isTapped());
+            ManaPool pool = gd.playerManaPools.get(player1Id);
+            pool.add(ManaColor.GREEN);
+            pool.add(ManaColor.WHITE);
+            pool.add(ManaColor.BLUE);
+        }
+
+        @Test
+        @DisplayName("Is payable only with a tapped creature to return")
+        void needsATappedCreature() {
+            ManaPool pool = gd.playerManaPools.get(player1Id);
+            assertThat(svc.canPayGrantedWebSlingingCost(gd, player1Id, spell, pool, 0)).isFalse();
+
+            creature.tap();
+            assertThat(svc.canPayGrantedWebSlingingCost(gd, player1Id, spell, pool, 0)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Pays the extra generic mana the spell's cost changes add on top of the grant's mana")
+        void paysExtraGenericMana() {
+            creature.tap();
+            ManaPool pool = gd.playerManaPools.get(player1Id);
+            assertThat(svc.canPayGrantedWebSlingingCost(gd, player1Id, spell, pool, 1)).isFalse();
+
+            pool.add(ManaColor.COLORLESS);
+            assertThat(svc.canPayGrantedWebSlingingCost(gd, player1Id, spell, pool, 1)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Isn't payable when no permanent gives the spell web-slinging")
+        void notPayableWhenNotGiven() {
+            creature.tap();
+            Card other = new Card();
+            when(gameQueryService.findGrantedWebSlingingAlternateCast(gd, player1Id, other))
+                    .thenReturn(Optional.empty());
+
+            assertThat(svc.canPayGrantedWebSlingingCost(gd, player1Id, other, gd.playerManaPools.get(player1Id), 0))
+                    .isFalse();
         }
     }
 

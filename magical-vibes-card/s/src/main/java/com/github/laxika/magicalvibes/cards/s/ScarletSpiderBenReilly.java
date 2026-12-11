@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.amount.WebSlingingReturnedCreatureManaValue;
-import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
+import com.github.laxika.magicalvibes.model.condition.CastUsingWebSlinging;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -30,7 +30,7 @@ public class ScarletSpiderBenReilly extends Card {
                 new ReturnPermanentsCost(1, tappedCreature))));
 
         addStaticEffect(new ConditionalEffect(
-                new CastForAlternateCost(),
+                new CastUsingWebSlinging(),
                 new EnterWithCountersEffect(CounterType.PLUS_ONE_PLUS_ONE,
                         new WebSlingingReturnedCreatureManaValue())));
     }

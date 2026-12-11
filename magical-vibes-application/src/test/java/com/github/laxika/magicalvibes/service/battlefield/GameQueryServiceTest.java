@@ -26,6 +26,8 @@ import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSpecificPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
+import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.CantBeEnchantedByOtherAurasEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBecomeSuspectedEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBeSacrificedEffect;
@@ -4701,6 +4703,40 @@ class GameQueryServiceTest {
             assertThat(gqs.handAlternativeCosts(gd, player2Id, spell, null))
                     .extracting(HandAlternativeCost::id)
                     .containsExactly("granted-discard");
+        }
+
+        @Test
+        @DisplayName("Lists the web-slinging its caster's permanent gives a matching spell, after the card's own cost")
+        void listsGrantedWebSlingingAfterOwnCost() {
+            Card spiderMan = new Card();
+            spiderMan.addStaticEffect(AlternativeCostForSpellsEffect.webSlinging(
+                    "{G}{W}{U}", new CardColorPredicate(CardColor.RED)));
+            addPermanent(player1Id, spiderMan);
+            Card spell = createCreature("Red Spell", 2, 2, CardColor.RED);
+            AlternateHandCast printed = new AlternateHandCast(List.of(new ManaCastingCost("{R}{G}")));
+            spell.addCastingOption(printed);
+
+            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
+                    HandAlternativeCost.printed(printed),
+                    HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_WEB_SLINGING,
+                            new AlternateHandCast(List.of(new ManaCastingCost("{G}{W}{U}"),
+                                    new ReturnPermanentsCost(1, new PermanentAllOfPredicate(List.of(
+                                            new PermanentIsCreaturePredicate(),
+                                            new PermanentIsTappedPredicate())))))));
+        }
+
+        @Test
+        @DisplayName("Doesn't list an opponent's web-slinging grant, nor one for a spell its filter rejects")
+        void opponentsOrUnmatchedWebSlingingIsNotListed() {
+            Card spiderMan = new Card();
+            spiderMan.addStaticEffect(AlternativeCostForSpellsEffect.webSlinging(
+                    "{G}{W}{U}", new CardColorPredicate(CardColor.RED)));
+            addPermanent(player2Id, spiderMan);
+
+            assertThat(gqs.handAlternativeCosts(gd, player1Id, createCreature("Red Spell", 2, 2, CardColor.RED),
+                    null)).isEmpty();
+            assertThat(gqs.handAlternativeCosts(gd, player2Id, createCreature("Green Spell", 2, 2, CardColor.GREEN),
+                    null)).isEmpty();
         }
 
         @Test

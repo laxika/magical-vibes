@@ -35,6 +35,8 @@ import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
+import com.github.laxika.magicalvibes.model.ReturnPermanentsCost;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaValueParity;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
@@ -2153,7 +2155,8 @@ public class GameQueryService {
      * cast request names it by (CR 601.2b, 118.9a): the printed one, then the prowl and blitz its caster's permanents
      * grant it, then its perpetual ones in grant order ({@code GameData.perpetualAlternateCasts}), then the evoke and
      * freerunning its caster's permanents grant it, then the discard a permanent lets its caster make
-     * ({@link #findGrantedDiscardAlternateCast}). A request that names none falls back through them in this order.
+     * ({@link #findGrantedDiscardAlternateCast}), then the web-slinging its caster's permanents give it
+     * ({@link #findGrantedWebSlingingAlternateCast}). A request that names none falls back through them in this order.
      * {@code xValue} is the X chosen for the spell, read by a blitz grant's filter (CR 202.3e), or {@code null}.
      */
     public List<HandAlternativeCost> handAlternativeCosts(GameData gameData, UUID playerId, Card card,
@@ -2182,7 +2185,34 @@ public class GameQueryService {
         findGrantedDiscardAlternateCast(gameData, playerId, card)
                 .map(cast -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_DISCARD, cast))
                 .ifPresent(costs::add);
+        findGrantedWebSlingingAlternateCast(gameData, playerId, card)
+                .map(cast -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_WEB_SLINGING, cast))
+                .ifPresent(costs::add);
         return List.copyOf(costs);
+    }
+
+    /**
+     * The web-slinging a permanent {@code playerId} controls gives {@code card}
+     * ({@link AlternativeCostForSpellsEffect#webSlinging}), as the alternative cost it is (CR 702.188a): the grant's
+     * mana and the return of a permanent its caster controls that the grant's return cost accepts.
+     */
+    public Optional<AlternateHandCast> findGrantedWebSlingingAlternateCast(GameData gameData, UUID playerId,
+                                                                           Card card) {
+        if (card == null) {
+            return Optional.empty();
+        }
+        for (ActiveStaticEffect<AlternativeCostForSpellsEffect> active
+                : activeStaticEffects(gameData, playerId, AlternativeCostForSpellsEffect.class)) {
+            AlternativeCostForSpellsEffect grant = active.effect();
+            if (grant.grantsWebSlinging()
+                    && grant.nonManaCost() instanceof ReturnPermanentToHandCost returnCost
+                    && predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData,
+                            playerId)) {
+                return Optional.of(new AlternateHandCast(List.of(new ManaCastingCost(grant.manaCost()),
+                        new ReturnPermanentsCost(returnCost.count(), returnCost.filter()))));
+            }
+        }
+        return Optional.empty();
     }
 
     /**

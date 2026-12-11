@@ -1123,7 +1123,7 @@ public class GameActionAvailabilityService {
                     || castingCostService.canPayAlternateHandCast(gameData, playerId, card, pool)
                     || castingCostService.canPayHandDiscardAlternativeCost(gameData, playerId, card, pool)
                     || castingCostService.canPayCollectEvidenceAlternativeCost(gameData, playerId, card)
-                    || castingCostService.canAffordWebSlingingCost(
+                    || castingCostService.canPayGrantedWebSlingingCost(
                             gameData, playerId, card, pool, additionalGenericCost))
                     && castingPermissionService.canCastWithTiming(gameData, playerId, card,
                             ctx.isActivePlayer(), ctx.isMainPhase(), ctx.stackEmpty())
@@ -1436,7 +1436,8 @@ public class GameActionAvailabilityService {
         if (castingCostService.canAffordAlternativeCostFromBattlefield(gameData, playerId, card, paymentPool, additionalCost)) {
             return true;
         }
-        if (castingCostService.canAffordWebSlingingCost(gameData, playerId, card, paymentPool, additionalCost)) {
+        if (castingCostService.canPayGrantedWebSlingingCost(
+                gameData, playerId, card, paymentPool, additionalGenericCost)) {
             return true;
         }
         if (card.getCastingOption(AdventureCast.class).isPresent()) {

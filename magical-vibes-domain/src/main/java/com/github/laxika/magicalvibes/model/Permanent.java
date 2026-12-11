@@ -1628,6 +1628,14 @@ public class Permanent {
         }
     }
 
+    /**
+     * Whether this permanent was cast using web-slinging (CR 702.188a), its own or one a permanent gave the spell: a
+     * creature was returned to pay it ({@link #webSlingingReturnedCreatureManaValue}). A copy that wasn't cast wasn't.
+     */
+    public boolean isCastUsingWebSlinging() {
+        return cast && webSlingingReturnedCreatureManaValue != null;
+    }
+
     /** Whether this permanent was cast for its dash cost (CR 702.109a), not any other alternative cost. */
     public boolean isDashCostPaid() {
         return alternativeCost == AlternativeCostKind.DASH;

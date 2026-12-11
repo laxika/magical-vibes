@@ -155,7 +155,6 @@ import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.effect.TargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
 import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
-import com.github.laxika.magicalvibes.model.effect.WebSlingingEffect;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
@@ -3956,7 +3955,8 @@ public class SpellCastingService {
         HandAlternativeCost chosenAlternativeCost = fromGraveyard ? null
                 : chooseHandAlternativeCost(gameData, playerId, handEarly.get(cardIndex), effectiveXValue,
                         announcedAlternativeCostId, forceAlternateCost, discardHandCardIndex,
-                        alternativeCostDiscardHandCardIndex);
+                        alternativeCostDiscardHandCardIndex,
+                        !alternateCostSacrificePermanentIds.isEmpty() && !hasCostReduction);
         HandAlternativeCost.Source chosenAlternativeCostSource = chosenAlternativeCost == null ? null
                 : chosenAlternativeCost.source();
         boolean payingUnprintedAlternativeCost = chosenAlternativeCost != null && !chosenAlternativeCost.isPrinted();
@@ -3981,20 +3981,6 @@ public class SpellCastingService {
         }
         boolean hasBestowCost = !fromGraveyard
                 && handEarly.get(cardIndex).getCastingOption(BestowCast.class).isPresent();
-        WebSlingingEffect webSlingingEffect = null;
-        if (!fromGraveyard && alternateCostSacrificePermanentIds.size() == 1
-                && !hasCostReduction) {
-            Card webSlingingFace = handEarly.get(cardIndex);
-            if (webSlingingFace.isModalDoubleFaced()
-                    && webSlingingFace.getBackFaceCard() != null && effectiveXValue == 1) {
-                webSlingingFace = webSlingingFace.getBackFaceCard();
-            }
-            webSlingingEffect = castingCostService.findWebSlingingEffectFromBattlefield(
-                    gameData, playerId, webSlingingFace);
-        }
-        boolean usingWebSlingingCost = webSlingingEffect != null && chosenAlternativeCost == null
-                && !handEarly.get(cardIndex).getCastingOption(AlternateHandCast.class).isPresent()
-                && !handEarly.get(cardIndex).getCastingOption(BestowCast.class).isPresent();
         boolean hasGraveyardExileAlternateCost = !fromGraveyard && !payingUnprintedAlternativeCost
                 && chosenGraveyardExileIndex(exileGraveyardCardIndices) != null
                 && handEarly.get(cardIndex).getCastingOption(AlternateHandCast.class)
@@ -4005,7 +3991,8 @@ public class SpellCastingService {
         boolean usingGrantedProwl = chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_PROWL;
         boolean usingGrantedBlitz = chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_BLITZ;
         boolean usingGrantedAlternateCast = chosenAlternativeCostSource == HandAlternativeCost.Source.PERPETUAL
-                || chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_EVOKE;
+                || chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_EVOKE
+                || chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_WEB_SLINGING;
         boolean usingGrantedEvoke = usingGrantedAlternateCast && chosenAlternativeCost.evoke();
         boolean usingGrantedFreerunning =
                 chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_FREERUNNING;
@@ -4037,7 +4024,7 @@ public class SpellCastingService {
                 && !usingMutateHandCast
                 && !usingBestowCost && !usingGrantedProwl && !usingGrantedBlitz
                 && !usingGrantedAlternateCast && !usingGrantedFreerunning
-                && !usingWebSlingingCost && !usingGrantedDiscardAlternativeCost
+                && !usingGrantedDiscardAlternativeCost
                 && !usingCollectEvidenceAlternativeCost
                 && handEarly.get(cardIndex).getCastingOption(AlternateHandCast.class).isEmpty()
                 && !gameData.hasGrantedCardAbility(handEarly.get(cardIndex).getId(), GrantedCardAbilityEffect.Ability.WARP)
@@ -4055,8 +4042,7 @@ public class SpellCastingService {
                 || (!alternateCostSacrificePermanentIds.isEmpty() && !hasCostReduction)
                 || (hasExileHandAlternateCost && discardHandCardIndex != null)
                 || alternateDiscardHandCardIndex != null
-                || usingGrantedDiscardAlternativeCost
-                || usingWebSlingingCost;
+                || usingGrantedDiscardAlternativeCost;
         // "If its [spectacle, awaken, surge, ...] cost was paid" (CastForAlternateCost) and evoke's sacrifice read the
         // card's own alternative cost; another one the card has doesn't pay it (CR 118.9a).
         boolean usingPrintedAlternativeCost = usingAlternateCost && !payingUnprintedAlternativeCost;
@@ -4231,8 +4217,7 @@ public class SpellCastingService {
                     || usingGrantedAlternateCast
                     || usingGrantedFreerunning
                     || cardCheck.getCastingOption(BestowCast.class).isPresent()
-                    || usingGrantedDiscardAlternativeCost
-                    || usingWebSlingingCost)) {
+                    || usingGrantedDiscardAlternativeCost)) {
                 // Allow — alternate cost bypasses mana check; validated below
             } else if (cardCheck.isRequiresNoMana()
                     && cardCheck.getKeywords().contains(Keyword.CONVOKE)
@@ -4338,8 +4323,12 @@ public class SpellCastingService {
         // Only one alternative cost applies to a spell (CR 118.9a). These are paid instead of the hand-cast option
         // above, so with any of them that option's cost wasn't the one paid.
         boolean payingAlternateHandCast = usingAlternateCost && alternateHandCast != null
-                && !choosingBattlefieldAlternativeCost && !usingBestowCost && !usingWebSlingingCost
+                && !choosingBattlefieldAlternativeCost && !usingBestowCost
                 && !usingGrantedDiscardAlternativeCost && !usingCollectEvidenceAlternativeCost;
+        // A cast using web-slinging (CR 702.188a): the card's own, or the one a permanent gives it.
+        final boolean castUsingWebSlinging = payingAlternateHandCast
+                && (chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_WEB_SLINGING
+                || !payingUnprintedAlternativeCost && card.getKeywords().contains(Keyword.WEB_SLINGING));
         final AlternativeCostKind alternativeCostKind = !payingAlternateHandCast ? null
                 // CR 702.152a: a blitz cost, printed or granted (Henzie).
                 : alternateHandCast.blitz() ? AlternativeCostKind.BLITZ
@@ -4797,9 +4786,7 @@ public class SpellCastingService {
 
         // Validate alternate casting cost if used (e.g. Demon of Death's Gate)
         if (usingAlternateCost) {
-            if (usingWebSlingingCost) {
-                validateWebSlingingCreature(gameData, playerId, alternateCostSacrificePermanentIds);
-            } else if (usingBestowCost) {
+            if (usingBestowCost) {
                 // Bestow's mana cost and required Aura target are validated below.
             } else if (usingGrantedDiscardAlternativeCost) {
                 castingCostService.validateDiscardAlternativeCost(
@@ -5072,11 +5059,6 @@ public class SpellCastingService {
 
         if (usingBestowCost) {
             validateBestowManaCost(gameData, playerId, card, targetingTax, escalateManaSuffix);
-        }
-        if (usingWebSlingingCost) {
-            validateWebSlingingManaCost(gameData, playerId, card, webSlingingEffect,
-                    targetingTax, hasXCost ? 0 : perTargetCost,
-                    perTargetManaCost + escalateManaSuffix);
         }
 
         if (!usingAlternateCost && (effectiveXValue != 0
@@ -6032,7 +6014,7 @@ public class SpellCastingService {
                     kicked ? kickerEffect : null, buyback ? buybackEffect : null, sacrificePermanentId,
                     additionalCostSacrificePermanentIds,
                     hasSacrificeForCostReduction ? costReductionSacrificeIds : List.of(),
-                    usingAlternateCost && !usingWebSlingingCost && !usingBestowCost
+                    usingAlternateCost && !usingBestowCost
                             && !usingGrantedDiscardAlternativeCost && !usingCollectEvidenceAlternativeCost
                             ? alternateHandCast : null,
                     alternateCostSacrificePermanentIds, casualtyCreatureIds, imposedSacrificePermanentIds,
@@ -6044,7 +6026,7 @@ public class SpellCastingService {
                     perTargetManaCost + alternativeAdditionalManaSuffix(additionalCosts, paymentCostSelection)
                             + (kickerManaFoldedIntoSpellCost ? kickerEffect.cost() : "")
                             + buybackManaFoldedIntoSpellCost + escalateManaSuffix,
-                    usingAlternateCost && !usingWebSlingingCost && !usingBestowCost
+                    usingAlternateCost && !usingBestowCost
                             && !usingGrantedDiscardAlternativeCost && !usingCollectEvidenceAlternativeCost
                             ? alternateHandCast : null,
                     targetingLifeTax > 0 ? 1 : 0));
@@ -6110,11 +6092,7 @@ public class SpellCastingService {
                     : 0;
             int phyrexianManaPaidWithLife = 0;
             if (usingAlternateCost) {
-                if (usingWebSlingingCost) {
-                    webSlingingReturnedCreatureManaValue = payWebSlingingCost(gameData, player, card, webSlingingEffect,
-                            alternateCostSacrificePermanentIds.getFirst(), targetingTax,
-                            hasXCost ? 0 : perTargetCost, perTargetManaCost + escalateManaSuffix);
-                } else if (usingBestowCost) {
+                if (usingBestowCost) {
                     payBestowCastingCost(gameData, player, card, targetingTax, escalateManaSuffix);
                 } else if (usingGrantedDiscardAlternativeCost) {
                     payFreeCastManaPortion(gameData, playerId, card, 0,
@@ -6132,7 +6110,7 @@ public class SpellCastingService {
                             exileGraveyardCardIndices);
                 } else {
                     webSlingingReturnedCreatureManaValue = payAlternateCastingCost(gameData, player, card, alternateHandCast,
-                            alternateCostSacrificePermanentIds,
+                            castUsingWebSlinging, alternateCostSacrificePermanentIds,
                             hasDiscardHandAlternateCost ? alternateDiscardHandCardIndex : discardHandCardIndex,
                             hasDiscardHandAlternateCost ? alternateDiscardHandCardIndices : discardHandCardIndices,
                             exileGraveyardCardIndices, handCostIndex, manaCostX, targetingTax, escalateManaSuffix);
@@ -6289,7 +6267,7 @@ public class SpellCastingService {
             // Evoke (CR 702.75): a permanent cast for its alternate (evoke) cost is flagged so its
             // "when it enters, sacrifice it" ETB trigger fires. Harmless for non-evoke alternate
             // casts (e.g. Demon of Death's Gate), which have no evoke sacrifice ETB effect.
-            if (usingAlternateCost && !usingWebSlingingCost && !usingBestowCost
+            if (usingAlternateCost && !usingBestowCost
                     && !usingGrantedBlitz
                     && (!payingUnprintedAlternativeCost || chosenAlternativeCost.evoke())
                     && !usingCollectEvidenceAlternativeCost && card.getMorphCost() == null) {
@@ -6481,7 +6459,7 @@ public class SpellCastingService {
                     kicked ? kickerEffect : null, buyback ? buybackEffect : null, sacrificePermanentId,
                     additionalCostSacrificePermanentIds,
                     hasSacrificeForCostReduction ? costReductionSacrificeIds : List.of(),
-                    usingAlternateCost && !usingWebSlingingCost && !usingBestowCost
+                    usingAlternateCost && !usingBestowCost
                             && !usingGrantedDiscardAlternativeCost && !usingCollectEvidenceAlternativeCost
                             ? alternateHandCast : null,
                     alternateCostSacrificePermanentIds, casualtyCreatureIds, imposedSacrificePermanentIds,
@@ -6493,7 +6471,7 @@ public class SpellCastingService {
                             + (hasXCost ? 0 : perTargetCost),
                     perTargetManaCost + alternativeAdditionalManaSuffix(additionalCosts, paymentCostSelection)
                             + escalateManaSuffix,
-                    usingAlternateCost && !usingWebSlingingCost && !usingBestowCost
+                    usingAlternateCost && !usingBestowCost
                             && !usingGrantedDiscardAlternativeCost && !usingCollectEvidenceAlternativeCost
                             ? alternateHandCast : null,
                     (perTargetLifeCost > 0 ? 1 : 0) + (targetingLifeTax > 0 ? 1 : 0)));
@@ -6526,11 +6504,7 @@ public class SpellCastingService {
             String spliceManaCost = usingAlternateCost ? "" : spliceManaCostSuffix(pendingSpliceCosts);
             boolean spliceManaPaidWithSpellCost = false;
             if (usingAlternateCost) {
-                if (usingWebSlingingCost) {
-                    webSlingingReturnedCreatureManaValue = payWebSlingingCost(gameData, player, card, webSlingingEffect,
-                            alternateCostSacrificePermanentIds.getFirst(), targetingTax,
-                            hasXCost ? 0 : perTargetCost, perTargetManaCost + escalateManaSuffix);
-                } else if (usingBestowCost) {
+                if (usingBestowCost) {
                     payBestowCastingCost(gameData, player, card, targetingTax, escalateManaSuffix);
                 } else if (usingGrantedDiscardAlternativeCost) {
                     payFreeCastManaPortion(gameData, playerId, card, 0,
@@ -6548,7 +6522,7 @@ public class SpellCastingService {
                             exileGraveyardCardIndices);
                 } else {
                     webSlingingReturnedCreatureManaValue = payAlternateCastingCost(gameData, player, card, alternateHandCast,
-                            alternateCostSacrificePermanentIds,
+                            castUsingWebSlinging, alternateCostSacrificePermanentIds,
                             hasDiscardHandAlternateCost ? alternateDiscardHandCardIndex : discardHandCardIndex,
                             hasDiscardHandAlternateCost ? alternateDiscardHandCardIndices : discardHandCardIndices,
                             exileGraveyardCardIndices, handCostIndex, resolvedXValue, targetingTax,
@@ -14290,27 +14264,6 @@ public class SpellCastingService {
         gameData.addSpellCastManaSpent(card.getId(), before - pool.getTotalAllMana());
     }
 
-    private Permanent validateWebSlingingCreature(GameData gameData, UUID playerId,
-                                                   List<UUID> permanentIds) {
-        if (permanentIds.size() != 1) {
-            throw new IllegalStateException("Must return exactly one tapped creature for web-slinging");
-        }
-        Permanent permanent = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                .filter(candidate -> candidate.getId().equals(permanentIds.getFirst()))
-                .findFirst()
-                .orElse(null);
-        if (permanent == null) {
-            throw new IllegalStateException("Web-slinging creature must be controlled by the caster");
-        }
-        if (!gameQueryService.isCreature(gameData, permanent)) {
-            throw new IllegalStateException("Web-slinging requires returning a creature");
-        }
-        if (!permanent.isTapped()) {
-            throw new IllegalStateException("Web-slinging requires returning a tapped creature");
-        }
-        return permanent;
-    }
-
     private void restoreExileRestrictedMana(ManaPool pool, UUID exileCardId,
                                              Map<ManaColor, Integer> exactExileOnly,
                                              Map<ManaColor, Integer> exileSpellOnly,
@@ -14332,57 +14285,6 @@ public class SpellCastingService {
         }
         pool.returnExiledCardOnlyMana(exileCardId, exactUnspent);
         pool.returnExiledSpellOnlyMana(exileSpellUnspent);
-    }
-
-    private void validateWebSlingingManaCost(GameData gameData, UUID playerId, Card card,
-                                             WebSlingingEffect webSlinging, int targetingTax,
-                                             int additionalGenericCost, String additionalManaCost) {
-        if (webSlinging == null) {
-            throw new IllegalStateException("Web-slinging cost is not available");
-        }
-        ManaCost cost = castingCostService.applyColoredManaCostReductions(
-                gameData, playerId, card,
-                new ManaCost(webSlinging.manaCost() + (additionalManaCost == null ? "" : additionalManaCost)));
-        int additionalCost = castingCostService.getCastCostModifier(gameData, playerId, card)
-                + targetingTax + additionalGenericCost;
-        withMulticoloredSpellMana(gameData, playerId, card, () -> {
-            if (!cost.canPay(gameData.playerManaPools.get(playerId), additionalCost)) {
-                throw new IllegalStateException("Not enough mana to pay web-slinging cost");
-            }
-            return null;
-        });
-    }
-
-    private int payWebSlingingCost(GameData gameData, Player player, Card card,
-                                   WebSlingingEffect webSlinging, UUID permanentId,
-                                   int targetingTax, int additionalGenericCost,
-                                   String additionalManaCost) {
-        Permanent toReturn = validateWebSlingingCreature(gameData, player.getId(), List.of(permanentId));
-        validateWebSlingingManaCost(gameData, player.getId(), card, webSlinging, targetingTax,
-                additionalGenericCost, additionalManaCost);
-        ManaCost cost = castingCostService.applyColoredManaCostReductions(
-                gameData, player.getId(), card,
-                new ManaCost(webSlinging.manaCost() + (additionalManaCost == null ? "" : additionalManaCost)));
-        int additionalCost = castingCostService.getCastCostModifier(gameData, player.getId(), card)
-                + targetingTax + additionalGenericCost;
-        ManaPool pool = gameData.playerManaPools.get(player.getId());
-        int before = pool.getTotalAllMana();
-        withMulticoloredSpellMana(gameData, player.getId(), card, () -> {
-            cost.payWithAdditionalGenericCost(pool, 0, additionalCost);
-            return null;
-        });
-        gameData.addSpellCastManaSpent(card.getId(), before - pool.getTotalAllMana());
-        if (!permanentRemovalService.removePermanentToHand(gameData, toReturn)) {
-            throw new IllegalStateException("Could not return the web-slinging creature to its owner's hand");
-        }
-        gameLogService.append(gameData, GameLog.builder()
-                .text(player.getUsername() + " returns ")
-                .card(toReturn.getCard())
-                .text(" to hand to cast ")
-                .card(card)
-                .text(" using web-slinging.")
-                .build());
-        return gameQueryService.getPermanentManaValue(gameData, toReturn);
     }
 
     private void payLifeForLibraryTopAlternative(GameData gameData, Player player, Card card) {
@@ -18182,14 +18084,21 @@ public class SpellCastingService {
                 ? exileGraveyardCardIndices.getFirst() : null;
     }
 
+    /**
+     * Pays {@code alternateHandCast} rather than {@code card}'s mana cost. When the cast is one using web-slinging
+     * ({@code castUsingWebSlinging}: the card's own, or one a permanent gives it, CR 702.188a), returns the mana value
+     * of the creature it returns, as that creature last existed on the battlefield, for "the mana value of the returned
+     * creature" (Scarlet Spider); otherwise {@code null}.
+     */
     private Integer payAlternateCastingCost(GameData gameData, Player player, Card card,
-                                            AlternateHandCast alternateHandCast,
+                                            AlternateHandCast alternateHandCast, boolean castUsingWebSlinging,
                                             List<UUID> sacrificePermanentIds,
                                             Integer discardHandCardIndex, List<Integer> discardHandCardIndices,
                                             List<Integer> exileGraveyardCardIndices, int spellCardIndex, int xValue,
                                             int targetingTax, String escalateManaSuffix) {
-        Integer returnedCreatureManaValue = webSlingingReturnedCreatureManaValue(
-                gameData, player.getId(), card, sacrificePermanentIds);
+        Integer returnedCreatureManaValue = castUsingWebSlinging
+                ? returnedPermanentManaValue(gameData, player.getId(), alternateHandCast, sacrificePermanentIds)
+                : null;
         gameData.addSpellCastManaSpent(card.getId(),
                 computeAlternateCastingManaPayment(gameData, player, card, alternateHandCast, sacrificePermanentIds,
                         discardHandCardIndex, discardHandCardIndices, exileGraveyardCardIndices,
@@ -18197,12 +18106,12 @@ public class SpellCastingService {
         return returnedCreatureManaValue;
     }
 
-    private Integer webSlingingReturnedCreatureManaValue(GameData gameData, UUID playerId, Card card,
-                                                         List<UUID> alternateCostPermanentIds) {
-        if (!card.getKeywords().contains(Keyword.WEB_SLINGING)) {
-            return null;
-        }
-        AlternateHandCast alternateHandCast = card.getCastingOption(AlternateHandCast.class).orElse(null);
+    /**
+     * The mana value of the one permanent {@code alternateHandCast} returns to its owner's hand, chosen among
+     * {@code alternateCostPermanentIds} after the ones it sacrifices and taps, or {@code null} when it returns none.
+     */
+    private Integer returnedPermanentManaValue(GameData gameData, UUID playerId, AlternateHandCast alternateHandCast,
+                                               List<UUID> alternateCostPermanentIds) {
         if (alternateHandCast == null) {
             return null;
         }
@@ -18257,13 +18166,16 @@ public class SpellCastingService {
      * names none pays the printed one, unless its mana can't be paid and the card has another, and with no printed
      * one pays the first the card has ({@link GameQueryService#handAlternativeCosts}). A cast that names none but
      * chooses a card to discard for an alternative cost ({@code alternativeCostDiscardHandCardIndex}) pays the card's
-     * own discard cost when it has one, else the discard a permanent offers. {@code null} when the cast names none
+     * own discard cost when it has one, else the discard a permanent offers. A cast that names none but chooses
+     * permanents for an alternative cost ({@code choosesAlternativeCostPermanents}) of a card with neither a printed
+     * alternative cost nor bestow pays the web-slinging a permanent gives it. {@code null} when the cast names none
      * and isn't forced: it pays the printed one only when its payment (a sacrifice, a card from hand) says so.
      */
     private HandAlternativeCost chooseHandAlternativeCost(GameData gameData, UUID playerId, Card card, int xValue,
                                                           String announcedId, boolean forceAlternateCost,
                                                           Integer discardHandCardIndex,
-                                                          Integer alternativeCostDiscardHandCardIndex) {
+                                                          Integer alternativeCostDiscardHandCardIndex,
+                                                          boolean choosesAlternativeCostPermanents) {
         List<HandAlternativeCost> costs = gameQueryService.handAlternativeCosts(gameData, playerId, card, xValue);
         if (announcedId != null) {
             return costs.stream()
@@ -18284,6 +18196,18 @@ public class SpellCastingService {
         }
         // A permanent's discard is paid only with the card the request chooses for it.
         costs = costs.stream().filter(cost -> cost.source() != HandAlternativeCost.Source.GRANTED_DISCARD).toList();
+        if (!forceAlternateCost && choosesAlternativeCostPermanents
+                && costs.stream().noneMatch(HandAlternativeCost::isPrinted)
+                && card.getCastingOption(BestowCast.class).isEmpty()) {
+            // Permanents chosen for an alternative cost the request doesn't name, on a card with none of its own: the
+            // web-slinging a permanent gives it returns one.
+            Optional<HandAlternativeCost> grantedWebSlinging = costs.stream()
+                    .filter(cost -> cost.source() == HandAlternativeCost.Source.GRANTED_WEB_SLINGING)
+                    .findFirst();
+            if (grantedWebSlinging.isPresent()) {
+                return grantedWebSlinging.get();
+            }
+        }
         if (!forceAlternateCost || costs.isEmpty()) {
             return null;
         }

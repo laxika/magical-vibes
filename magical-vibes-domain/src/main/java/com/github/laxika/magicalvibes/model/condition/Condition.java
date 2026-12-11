@@ -103,6 +103,7 @@ public sealed interface Condition permits
         CastForMadnessCost,
         CastForForetellCost,
         CastForProwlCost,
+        CastUsingWebSlinging,
         Freerunning,
         CastForSpectacleCost,
         CastFromZone,

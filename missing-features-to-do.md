@@ -61,6 +61,19 @@ all abilities (`JayaBallardTest`, Yixlid Jailer). Jaya's emblem is `CastSpellsFr
 .exilingSpellsCastThisWay()`; `EmblemGrantsFlashbackEffect`, `GraveyardCastPermission.Kind.EMBLEM` and
 `SpellCastingService`'s emblem-only flashback branch (`isFlashbackGrantedOnlyByEmblem`) are gone.
 
+**Done (2026-12-11):** the web-slinging cast granted to other spells. Amazing Spider-Man is
+`AlternativeCostForSpellsEffect.webSlinging("{G}{W}{U}", legendary and coloured)` (the record's `castKeyword`, which replaced
+`castsWithWarp`, names the keyword); the grant is one of the hand card's named alternative costs
+(`HandAlternativeCost.Source.GRANTED_WEB_SLINGING`, id `granted-web-slinging`, from
+`GameQueryService.findGrantedWebSlingingAlternateCast`), listed after a printed web-slinging, so Scarlet Spider can be cast for
+either. A request names it by `alternativeCostId` and carries the returned creature in `alternateCostSacrificePermanentIds` (one
+that names none but chooses a permanent, on a card with no alternative cost of its own, pays it), and it is paid through the
+printed web-slinging path with the spell's cost increases and reductions (CR 601.2f, 118.9d). A cast paying it is a web-slinging
+cast (CR 702.188a): it keeps the returned creature's mana value, and the new `CastUsingWebSlinging` condition (Scarlet Spider,
+Spiders-Man; `CastForAlternateCost` reads only the card's own costs) reads it (`PeterParkerTest`). The inferred
+`usingWebSlingingCost` route, its validate and pay helpers, `CastingCostService.canAffordWebSlingingCost` and the projection's
+special case are gone; `WebSlingingEffect` is folded (refactors-to-do.md entry 48).
+
 **Failing tests:**
 - None yet. Add one per remaining part below as it is started.
 
@@ -74,23 +87,21 @@ static ability of the spell, an alternative cost that also returns a tapped crea
   limited to cards still in a library;
 - free casts from a hand and a graveyard under one total mana-value cap with an exile-instead replacement (Invoke Calamity), and a
   free cast from another player's hand of a card that player chose to show (Extract Brain);
-- cost choices carried on the cast request: a web-slinging cast granted to other spells (Amazing Spider-Man; it should become
-  a named hand alternative cost like `GRANTED_DISCARD`, whose return the request carries; the hand view now shows a permanent's
-  discard before a web-slinging grant), and a perpetually granted additional cost read by the cast path in every zone
+- a cost choice carried on the cast request: a perpetually granted additional cost read by the cast path in every zone
   (Cottontail Caretaker's offspring, today a runtime copy of the hand card);
 - copies cast from the zone the card is in: God-Eternal Kefnet's copy is created in and cast from the hand with {2} less to pay,
   Spellweaver Volute's from the graveyard (the survivor `CopyImprintedCardAndMayCastCopyEffect` parks every copy in exile).
 
 **Why it's large.** Each part goes through the casting path (`SpellCastingService`, the free-cast pauses, the request, the
-projection, the AI, the client). Refactors-to-do.md entry 48 lists the 6 records that fold once they exist.
+projection, the AI, the client). Refactors-to-do.md entry 48 lists the 5 records that fold once they exist.
 
 **Prompt to start it:**
 
 ```
-Do the next part of missing-features-to-do.md entry 104 (the paid library cast, the Dream Halls cost choice and Jaya's emblem
-are done): take one remaining casting part at a time, starting with the web-slinging cast granted to other spells, built as
-a named hand alternative cost the way GRANTED_DISCARD is. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the casting
-topic file it names first. Verify every CR number with get_rule and check each card's rulings with get_rulings. Start each part
+Do the next part of missing-features-to-do.md entry 104 (the paid library cast, the Dream Halls cost choice, Jaya's emblem
+and the granted web-slinging cast are done): take one remaining casting part at a time, starting with Cottontail Caretaker's
+perpetually granted offspring, an additional cost the cast path reads in every zone instead of a runtime copy of the hand
+card. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the casting topic file it names first. Verify every CR number with get_rule and check each card's rulings with get_rulings. Start each part
 with a failing test, then fold its records listed in refactors-to-do.md entry 48. Run only the touched test classes by FQCN.
 Don't commit.
 ```

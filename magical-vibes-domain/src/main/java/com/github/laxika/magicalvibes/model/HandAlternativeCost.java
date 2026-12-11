@@ -37,7 +37,13 @@ public record HandAlternativeCost(String id, Source source, AlternateHandCast ca
          * ({@code AlternativeCostForSpellsEffect.discardCard}); the cast request carries the discarded card in its
          * alternative-cost discard field.
          */
-        GRANTED_DISCARD("granted-discard");
+        GRANTED_DISCARD("granted-discard"),
+        /**
+         * Web-slinging a permanent its caster controls gives the spell
+         * ({@code AlternativeCostForSpellsEffect.webSlinging}): its mana and a tapped creature returned to its owner's
+         * hand (CR 702.188a); the cast request carries the returned creature with its alternative-cost permanents.
+         */
+        GRANTED_WEB_SLINGING("granted-web-slinging");
 
         private final String id;
 
@@ -87,6 +93,7 @@ public record HandAlternativeCost(String id, Source source, AlternateHandCast ca
         if (!cast.prowlDamageSubtypes().isEmpty()) return "Prowl";
         if (source == Source.GRANTED_FREERUNNING) return "Freerunning";
         if (source == Source.GRANTED_DISCARD) return "Discard";
+        if (source == Source.GRANTED_WEB_SLINGING) return "Web-slinging";
         if (cast.spectacle()) return "Spectacle";
         if (cast.sneak()) return "Sneak";
         if (cast.mutate()) return "Mutate";

@@ -1,9 +1,15 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsTappedPredicate;
+
+import java.util.List;
 
 import java.util.Set;
 
@@ -45,13 +51,18 @@ import java.util.Set;
  * during the caster's own turn, counted per player rather than per source permanent: "The first spell each
  * player casts during each of their turns may be cast without paying its mana cost" (Weftwalking). Several
  * sources carrying this restriction still allow only one such spell per player each turn.
+ *
+ * <p>{@code castKeyword} names the keyword ability whose cost this is, when the grant gives the spell that ability
+ * rather than a plain alternative cost: a cast paying it is a cast with that keyword. {@link Keyword#WARP} casts the
+ * permanent with warp ({@link #warp}); {@link Keyword#WEB_SLINGING} is a cast using web-slinging ({@link #webSlinging}).
+ * {@code null} for a plain alternative cost.
  */
 public record AlternativeCostForSpellsEffect(String manaCost, CardPredicate filter,
                                              CounterType manaValueCapCounter, boolean oncePerTurn,
                                              boolean fromHandOnly, boolean appliesToAllPlayers,
                                              boolean genericEqualToManaValue, boolean controllerTurnOnly,
                                              Set<Zone> allowedZones, CostEffect nonManaCost,
-                                             DynamicAmount manaValueCapAmount, boolean castsWithWarp,
+                                             DynamicAmount manaValueCapAmount, Keyword castKeyword,
                                              boolean appliesToSpellItself, boolean firstSpellOfCasterTurnOnly)
         implements CardEffect {
 
@@ -64,7 +75,7 @@ public record AlternativeCostForSpellsEffect(String manaCost, CardPredicate filt
                                           boolean appliesToSpellItself) {
         this(manaCost, filter, manaValueCapCounter, oncePerTurn, fromHandOnly, appliesToAllPlayers,
                 genericEqualToManaValue, controllerTurnOnly, allowedZones, nonManaCost,
-                manaValueCapAmount, castsWithWarp, appliesToSpellItself, false);
+                manaValueCapAmount, castsWithWarp ? Keyword.WARP : null, appliesToSpellItself, false);
     }
 
     public AlternativeCostForSpellsEffect(String manaCost, CardPredicate filter,
@@ -138,6 +149,19 @@ public record AlternativeCostForSpellsEffect(String manaCost, CardPredicate filt
         return genericEqualToManaValue ? "{" + spellManaValue + "}" : manaCost;
     }
 
+    /** Whether a cast paying this cost casts the permanent with warp ({@link #warp}). */
+    public boolean castsWithWarp() {
+        return castKeyword == Keyword.WARP;
+    }
+
+    /**
+     * Whether this is a web-slinging cost the source gives matching spells ({@link #webSlinging}): a cast paying it is
+     * a cast using web-slinging.
+     */
+    public boolean grantsWebSlinging() {
+        return castKeyword == Keyword.WEB_SLINGING;
+    }
+
     /**
      * An alternative cost of generic mana equal to the spell's own mana value, for spells matching
      * the filter (Kentaro, the Smiling Cat).
@@ -206,7 +230,21 @@ public record AlternativeCostForSpellsEffect(String manaCost, CardPredicate filt
      */
     public static AlternativeCostForSpellsEffect firstSpellOfEachPlayersTurnForFree() {
         return new AlternativeCostForSpellsEffect("{0}", null, null, false, false, true,
-                false, true, null, null, null, false, false, true);
+                false, true, null, null, null, null, false, true);
+    }
+
+    /**
+     * "Each [spell matching {@code filter}] you cast has web-slinging {@code manaCost}" (Amazing Spider-Man): the spell
+     * may be cast by paying {@code manaCost} and returning a tapped creature its caster controls to its owner's hand
+     * rather than paying its mana cost (CR 702.188a). A cast from hand names it among the card's alternative costs
+     * ({@code HandAlternativeCost.Source.GRANTED_WEB_SLINGING}), and a cast paying it is a cast using web-slinging.
+     */
+    public static AlternativeCostForSpellsEffect webSlinging(String manaCost, CardPredicate filter) {
+        return new AlternativeCostForSpellsEffect(manaCost, filter, null, false, false, false, false, false, null,
+                ReturnPermanentToHandCost.youControl(new PermanentAllOfPredicate(List.of(
+                        new PermanentIsCreaturePredicate(), new PermanentIsTappedPredicate())),
+                        "tapped creature you control"),
+                null, Keyword.WEB_SLINGING, false, false);
     }
 
     /** A perpetual "you may pay {0} rather than pay this spell's mana cost" ability. */
