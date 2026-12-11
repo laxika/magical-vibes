@@ -13,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -21,71 +22,97 @@ import static org.assertj.core.api.Assertions.assertThat;
 class GraveSifterTest extends BaseCardTest {
 
     @Test
-    @DisplayName("Each player chooses a type and may return any number of matching creatures")
-    void eachPlayerChoosesTypeAndReturnsAnyNumber() {
+    @DisplayName("Each player chooses a type and then their cards before the next player chooses (CR 101.4)")
+    void eachPlayerFinishesTheirChoicesBeforeTheNextPlayerChooses() {
         harness.setGraveyard(player1, List.of(new ElvishWarrior(), new ElvishWarrior(), new GoblinSledder()));
         harness.setGraveyard(player2, List.of(new GoblinSledder(), new ElvishWarrior()));
         cast();
 
-        assertThat(harnessColorChoicePlayer()).isEqualTo(player1.getId());
+        assertThat(typeChooser()).isEqualTo(player1.getId());
         harness.handleListChoice(player1, "ELF");
-        assertThat(harnessColorChoicePlayer()).isEqualTo(player2.getId());
+
+        assertThat(cardChoice().playerId()).isEqualTo(player1.getId());
+        assertThat(cardChoice().cards()).extracting(Card::getName)
+                .containsExactly("Elvish Warrior", "Elvish Warrior");
+        chooseOfferedCards(player1, 0);
+
+        assertThat(typeChooser()).isEqualTo(player2.getId());
         harness.handleListChoice(player2, "GOBLIN");
-
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class).playerId())
-                .isEqualTo(player1.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class).validIndices())
-                .containsExactly(0, 1);
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, -1);
-
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class).playerId())
-                .isEqualTo(player2.getId());
-        harness.handleGraveyardCardChosen(player2, 0);
+        assertThat(cardChoice().playerId()).isEqualTo(player2.getId());
+        chooseOfferedCards(player2, 0);
 
         harness.assertInHand(player1, "Elvish Warrior");
         harness.assertInHand(player2, "Goblin Sledder");
-        assertThat(gd.playerGraveyards.get(player1.getId()))
-                .extracting(Card::getName)
+        assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getName)
                 .containsExactly("Elvish Warrior", "Goblin Sledder");
-        assertThat(gd.playerGraveyards.get(player2.getId()))
-                .extracting(Card::getName)
+        assertThat(gd.playerGraveyards.get(player2.getId())).extracting(Card::getName)
                 .containsExactly("Elvish Warrior");
     }
 
     @Test
-    @DisplayName("Cards with creature types match and players may return zero cards")
+    @DisplayName("No card returns until every player has chosen, then they all return together")
+    void nothingReturnsBeforeEveryPlayerHasChosen() {
+        harness.setGraveyard(player1, List.of(new ElvishWarrior()));
+        harness.setGraveyard(player2, List.of(new GoblinSledder()));
+        cast();
+
+        harness.handleListChoice(player1, "ELF");
+        chooseOfferedCards(player1, 0);
+        harness.handleListChoice(player2, "GOBLIN");
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getName)
+                .containsExactly("Elvish Warrior");
+
+        chooseOfferedCards(player2, 0);
+
+        harness.assertInHand(player1, "Elvish Warrior");
+        harness.assertInHand(player2, "Goblin Sledder");
+    }
+
+    @Test
+    @DisplayName("A type one player chose is not offered to another player who chose a different type")
+    void eachTypeAppliesOnlyToItsChooser() {
+        harness.setGraveyard(player1, List.of(new ElvishWarrior()));
+        harness.setGraveyard(player2, List.of(new ElvishWarrior(), new GoblinSledder()));
+        cast();
+
+        harness.handleListChoice(player1, "ELF");
+        chooseOfferedCards(player1, 0);
+        harness.handleListChoice(player2, "GOBLIN");
+
+        assertThat(cardChoice().playerId()).isEqualTo(player2.getId());
+        assertThat(cardChoice().cards()).extracting(Card::getName).containsExactly("Goblin Sledder");
+    }
+
+    @Test
+    @DisplayName("Changeling and kindred cards of the chosen type match, and a player may return none")
     void changelingMatchesAndReturningZeroIsAllowed() {
         harness.setGraveyard(player1, List.of(new CribSwap()));
         harness.setGraveyard(player2, List.of(new GoblinSledder(), new AvianChangeling()));
         cast();
 
         harness.handleListChoice(player1, "SHAPESHIFTER");
+        chooseOfferedCards(player1, 0);
         harness.handleListChoice(player2, "GIANT");
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player2, -1);
+        assertThat(cardChoice().cards()).extracting(Card::getName).containsExactly("Avian Changeling");
+        chooseOfferedCards(player2);
 
         harness.assertInHand(player1, "Crib Swap");
-        assertThat(gd.playerHands.get(player2.getId()))
-                .extracting(Card::getName)
-                .doesNotContain("Goblin Sledder", "Avian Changeling");
-        assertThat(gd.playerGraveyards.get(player2.getId()))
-                .extracting(Card::getName)
+        assertThat(gd.playerGraveyards.get(player2.getId())).extracting(Card::getName)
                 .containsExactly("Goblin Sledder", "Avian Changeling");
     }
 
     @Test
-    void returnsAllMatchingCardsIncludingChangelingAndKindred() {
+    @DisplayName("Returns every matching card a player chooses, a changeling and a kindred card included")
+    void returnsAllChosenMatchingCards() {
         harness.setGraveyard(player1, List.of(new ElvishWarrior(), new AvianChangeling(), new CribSwap(),
                 new GoblinSledder()));
         harness.setGraveyard(player2, List.of());
         cast();
 
         harness.handleListChoice(player1, "ELF");
+        chooseOfferedCards(player1, 0, 1, 2);
         harness.handleListChoice(player2, "GIANT");
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getName)
                 .containsExactlyInAnyOrder("Elvish Warrior", "Avian Changeling", "Crib Swap");
@@ -96,6 +123,7 @@ class GraveSifterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With empty graveyards each player still chooses a type and the ability finishes")
     void emptyGraveyardsStillAllowTypeChoicesAndFinishResolving() {
         harness.setGraveyard(player1, List.of());
         harness.setGraveyard(player2, List.of());
@@ -110,16 +138,17 @@ class GraveSifterTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cards returned together trigger a leaves-the-graveyard ability once")
     void returningMultipleCardsTriggersTormodOnlyOnce() {
         harness.addToBattlefield(player1, new TormodTheDesecrator());
         harness.setGraveyard(player1, List.of(new ElvishWarrior(), new ElvishWarrior()));
-        harness.setGraveyard(player2, List.of());
+        harness.setGraveyard(player2, List.of(new GoblinSledder()));
         cast();
 
         harness.handleListChoice(player1, "ELF");
+        chooseOfferedCards(player1, 0, 1);
         harness.handleListChoice(player2, "GOBLIN");
-        harness.handleGraveyardCardChosen(player1, 0);
-        harness.handleGraveyardCardChosen(player1, 0);
+        chooseOfferedCards(player2, 0);
 
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
@@ -136,7 +165,11 @@ class GraveSifterTest extends BaseCardTest {
         harness.passBothPriorities();
     }
 
-    private java.util.UUID harnessColorChoicePlayer() {
+    private UUID typeChooser() {
         return gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId();
+    }
+
+    private PendingInteraction.MultiGraveyardChoice cardChoice() {
+        return gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
     }
 }

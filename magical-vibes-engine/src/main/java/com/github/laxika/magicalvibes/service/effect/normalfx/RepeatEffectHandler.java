@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -22,7 +23,9 @@ import java.util.UUID;
 
 /**
  * Expands a repeated instruction into ordinary resolutions of the wrapped effect, put right after the repeat as the
- * resolution's next steps, so each repetition may stop for its own answers and resumes with the next one.
+ * resolution's next steps, so each repetition may stop for its own answers and resumes with the next one. A run for
+ * each player begins and ends its scope on the entry ({@code StackEntry.beginPlayerRuns}, {@code beginPlayerRun},
+ * {@code endPlayerRuns}) with steps of its own around the runs.
  */
 @Component
 @RequiredArgsConstructor
@@ -30,6 +33,7 @@ public class RepeatEffectHandler implements NormalEffectHandlerBean {
 
     private final AmountEvaluationService amountEvaluationService;
     private final GameQueryService gameQueryService;
+    private final SubjectResolutionService subjectResolutionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -62,6 +66,14 @@ public class RepeatEffectHandler implements NormalEffectHandlerBean {
                     insertNext(entry, List.of(repeat.effect()));
                 }
             }
+            case RepeatEffect.ForEachPlayer forEach -> forEachPlayer(gameData, entry, repeat, forEach);
+            case RepeatEffect.ForPlayer run -> {
+                if (gameData.playerIds.contains(run.playerId())) {
+                    entry.beginPlayerRun(run.playerId());
+                    insertNext(entry, List.of(repeat.effect()));
+                }
+            }
+            case RepeatEffect.ForEachPlayerEnds ignored -> entry.endPlayerRuns();
             case RepeatEffect.MayRepeat may -> {
                 CardEffect again = new MayEffect(repeat, may.prompt());
                 if (may.offeredWhile() != null) {
@@ -95,6 +107,25 @@ public class RepeatEffectHandler implements NormalEffectHandlerBean {
             steps.add(new RepeatEffect(new RepeatEffect.BoundTo(targetId), repeat.effect()));
         }
         steps.add(new RepeatEffect(new RepeatEffect.BoundTo(entryTarget), null));
+        insertNext(entry, steps);
+    }
+
+    /**
+     * One run for each player the loop names, found once as it begins, in turn order from the active player
+     * (CR 101.4); a last step adds the runs' results up. A player who has left the game by their run has none.
+     */
+    private void forEachPlayer(GameData gameData, StackEntry entry, RepeatEffect repeat,
+                               RepeatEffect.ForEachPlayer forEach) {
+        List<UUID> players = subjectResolutionService.players(gameData, entry, repeat, forEach.players());
+        if (players.isEmpty()) {
+            return;
+        }
+        entry.beginPlayerRuns();
+        List<CardEffect> steps = new ArrayList<>();
+        for (UUID playerId : inTurnOrder(gameData, players)) {
+            steps.add(new RepeatEffect(new RepeatEffect.ForPlayer(playerId), repeat.effect()));
+        }
+        steps.add(new RepeatEffect(new RepeatEffect.ForEachPlayerEnds(), null));
         insertNext(entry, steps);
     }
 

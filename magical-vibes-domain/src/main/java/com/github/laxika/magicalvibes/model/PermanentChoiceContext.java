@@ -1934,11 +1934,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
-    /** Orzhov Advokist: the accepting player chooses which creature receives the counters. */
-    record OrzhovAdvokistCreatureChoice(PendingMayAbility ability,
-                                        com.github.laxika.magicalvibes.model.effect.EachPlayerMayPutCountersOnCreatureAndRestrictAttacksEffect effect)
-            implements PermanentChoiceContext {}
-
     /**
      * Spell-cast trigger that needs to target a card in a graveyard (e.g. Teshar, Ancestor's Apostle).
      * {@code graveyardOwnerId} narrows the searched graveyards to a single player — "target creature

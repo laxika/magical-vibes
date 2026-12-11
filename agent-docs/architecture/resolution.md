@@ -100,6 +100,11 @@ Every step of a `StepKind` records its `StepOutcome` (`StackEntry.recordStep`; a
 Owner: `ResolutionResults`, `StepKind`, `StackEntry`.
 Why: a step that didn't happen must not count, and an older step of the same kind must not be read.
 
+### A run for each player reads only its own steps (CR 101.4)
+`RepeatEffect.forEachPlayer` runs its steps once per player, that player bound as "that player"; each run begins from the scratchpad the steps before the loop left, and after the last run each step kind the runs recorded is their outcomes added up.
+Owner: `StackEntry.beginPlayerRuns` / `beginPlayerRun` / `endPlayerRuns`, `ResolutionResults.afterRuns`, `RepeatEffectHandler`.
+Why: player 1's CHOOSE or REVEAL must not be read as player 2's, while a step after the loop acts on all of them at once.
+
 ### Only a step that finishes before the next one starts may be read
 An earlier step is a handler that never prompts, pauses by resolving itself again before it changes anything, or pauses at the end of its step with its result recorded by then (list: `StepKind` Javadoc's handlers); a handler that pauses mid-step by `rerunCurrentEffectAfterInteraction` or a bespoke continuation is not.
 Owner: `EffectResolutionService`, the recording handlers.

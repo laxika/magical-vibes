@@ -702,6 +702,23 @@ public class StackEntry {
      * resolves ({@code RepeatEffect.AddingUp}). An immutable set, which a copy of the entry shares.
      */
     private Set<StepKind> addingUpSteps = Set.of();
+    /**
+     * The runs for each player this entry is resolving ({@code RepeatEffect.ForEachPlayer}), the innermost last. An
+     * immutable list of immutable records, which a copy of the entry shares.
+     */
+    private List<PlayerRuns> playerRuns = List.of();
+
+    /**
+     * Where a loop of runs for each player stands: "that player" and the scratchpad as the loop began, the scratchpads
+     * the finished runs left, and whether a run is under way.
+     */
+    private record PlayerRuns(UUID playerBefore, ResolutionResults before, List<ResolutionResults> finished,
+                              boolean inRun) {
+
+        PlayerRuns {
+            finished = List.copyOf(finished);
+        }
+    }
 
     /** The state of the "unless" effect at {@code effectIndex}, or {@code null} before anyone was asked. */
     public UnlessAnswer unlessAnswer(int effectIndex) {
@@ -761,6 +778,65 @@ public class StackEntry {
         kinds.addAll(addingUpSteps);
         kinds.remove(kind);
         addingUpSteps = Collections.unmodifiableSet(kinds);
+    }
+
+    /**
+     * Begins a loop of runs for each player ({@code RepeatEffect.ForEachPlayer}): the steps before it, and "that
+     * player" as it is now, are what each run begins from.
+     */
+    public void beginPlayerRuns() {
+        List<PlayerRuns> runs = new ArrayList<>(playerRuns);
+        runs.add(new PlayerRuns(triggeringPlayerId, resolutionResults, List.of(), false));
+        playerRuns = List.copyOf(runs);
+    }
+
+    /**
+     * Begins the run of {@code playerId} in the innermost loop {@link #beginPlayerRuns} began: the run before it is
+     * kept aside, the scratchpad is again what the steps before the loop left, so this run reads only its own steps'
+     * results, and {@code playerId} is "that player" ({@link #getTriggeringPlayerId}).
+     *
+     * @throws IllegalStateException when no loop of runs is under way
+     */
+    public void beginPlayerRun(UUID playerId) {
+        PlayerRuns loop = innermostPlayerRuns();
+        List<ResolutionResults> finished = new ArrayList<>(loop.finished());
+        if (loop.inRun()) {
+            finished.add(resolutionResults);
+        }
+        replaceInnermostPlayerRuns(new PlayerRuns(loop.playerBefore(), loop.before(), finished, true));
+        resolutionResults = loop.before();
+        triggeringPlayerId = playerId;
+    }
+
+    /**
+     * Ends the innermost loop of runs for each player: what the runs did adds up
+     * ({@link ResolutionResults#afterRuns}) for the steps after the loop, and "that player" is again what it was before
+     * the loop.
+     *
+     * @throws IllegalStateException when no loop of runs is under way
+     */
+    public void endPlayerRuns() {
+        PlayerRuns loop = innermostPlayerRuns();
+        List<ResolutionResults> finished = new ArrayList<>(loop.finished());
+        if (loop.inRun()) {
+            finished.add(resolutionResults);
+        }
+        playerRuns = List.copyOf(playerRuns.subList(0, playerRuns.size() - 1));
+        resolutionResults = ResolutionResults.afterRuns(loop.before(), finished);
+        triggeringPlayerId = loop.playerBefore();
+    }
+
+    private PlayerRuns innermostPlayerRuns() {
+        if (playerRuns.isEmpty()) {
+            throw new IllegalStateException(description + " has no run for each player under way");
+        }
+        return playerRuns.getLast();
+    }
+
+    private void replaceInnermostPlayerRuns(PlayerRuns loop) {
+        List<PlayerRuns> runs = new ArrayList<>(playerRuns);
+        runs.set(runs.size() - 1, loop);
+        playerRuns = List.copyOf(runs);
     }
 
     /**
@@ -1655,6 +1731,7 @@ public class StackEntry {
         this.resolutionResults = source.resolutionResults;
         this.unlessAnswer = source.unlessAnswer;
         this.addingUpSteps = source.addingUpSteps;
+        this.playerRuns = source.playerRuns;
         this.sourcePermanentSnapshot = source.sourcePermanentSnapshot;
         this.sourceAttachmentIds = source.sourceAttachmentIds;
         this.sacrificedAttachedEquipmentIds = source.sacrificedAttachedEquipmentIds.isEmpty()

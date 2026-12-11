@@ -147,6 +147,34 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps a parked resolution's run for each player, which then ends independently")
+    void deepCopyKeepsARunForEachPlayer() {
+        UUID chosenBefore = UUID.randomUUID();
+        UUID chosenInRun = UUID.randomUUID();
+        StackEntry parked = new StackEntry(
+                StackEntryType.SORCERY_SPELL, new GrizzlyBears(), player1.getId(), "Parked spell", List.of());
+        parked.recordStep(com.github.laxika.magicalvibes.model.StepKind.CHOOSE,
+                com.github.laxika.magicalvibes.model.StepOutcome.ofObjects(List.of(chosenBefore), List.of()));
+        parked.beginPlayerRuns();
+        parked.beginPlayerRun(player2.getId());
+        parked.recordStep(com.github.laxika.magicalvibes.model.StepKind.CHOOSE,
+                com.github.laxika.magicalvibes.model.StepOutcome.ofObjects(List.of(chosenInRun), List.of()));
+        gd.pendingEffectResolutionEntry = parked;
+
+        GameData copy = gd.simulationCopy();
+        copy.pendingEffectResolutionEntry.endPlayerRuns();
+
+        assertThat(copy.pendingEffectResolutionEntry.getTriggeringPlayerId()).isNull();
+        assertThat(copy.pendingEffectResolutionEntry.getResolutionResults()
+                .outcome(com.github.laxika.magicalvibes.model.StepKind.CHOOSE).objectIds())
+                .containsExactly(chosenInRun);
+        assertThat(parked.getTriggeringPlayerId()).isEqualTo(player2.getId());
+        parked.endPlayerRuns();
+        assertThat(parked.getResolutionResults().outcome(com.github.laxika.magicalvibes.model.StepKind.CHOOSE)
+                .objectIds()).containsExactly(chosenInRun);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps a token-copy creation waiting for a replacement answer and those deferred behind it")
     void deepCopyKeepsParkedAndDeferredTokenCopyCreations() {
         var creation = com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent.copies(player1.getId(), 1,

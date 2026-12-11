@@ -161,6 +161,58 @@ public record ResolutionResults(List<DepartureResult> departures, List<UUID> pic
         return new ResolutionResults(departures, pickedIds, updated, departuresByKind);
     }
 
+    /**
+     * What a resolution's steps left after a run of them for each of several players, each run begun from
+     * {@code before} ({@code RepeatEffect.ForEachPlayer}): each step kind a run recorded is the outcome of every run
+     * that recorded it added up ({@link StepOutcome#plus}), and so are the departures and picks the runs recorded; what
+     * no run recorded is as it was {@code before}. A run recorded what it holds as an object other than
+     * {@code before}'s.
+     */
+    public static ResolutionResults afterRuns(ResolutionResults before, List<ResolutionResults> runs) {
+        Map<StepKind, StepOutcome> outcomes = new EnumMap<>(StepKind.class);
+        outcomes.putAll(before.outcomes);
+        for (StepKind kind : StepKind.values()) {
+            StepOutcome added = null;
+            for (ResolutionResults run : runs) {
+                StepOutcome outcome = run.outcomes.get(kind);
+                if (outcome != before.outcomes.get(kind)) {
+                    added = added == null ? outcome : added.plus(outcome);
+                }
+            }
+            if (added != null) {
+                outcomes.put(kind, added);
+            }
+        }
+        Map<StepKind, List<DepartureResult>> byKind = new EnumMap<>(StepKind.class);
+        byKind.putAll(before.departuresByKind);
+        for (StepKind kind : List.of(StepKind.DESTROY, StepKind.SACRIFICE)) {
+            List<DepartureResult> added = addedUp(before.departuresByKind.get(kind),
+                    runs.stream().map(run -> run.departuresByKind.get(kind)).toList());
+            if (added != null) {
+                byKind.put(kind, added);
+            }
+        }
+        List<DepartureResult> departures = addedUp(before.departures,
+                runs.stream().map(ResolutionResults::departures).toList());
+        List<UUID> picked = addedUp(before.pickedIds, runs.stream().map(ResolutionResults::pickedIds).toList());
+        return new ResolutionResults(departures == null ? before.departures : departures,
+                picked == null ? before.pickedIds : picked, outcomes, byKind);
+    }
+
+    /** The lists of {@code runs} that are not {@code before} itself, one after another; {@code null} when none is. */
+    private static <T> List<T> addedUp(List<T> before, List<List<T>> runs) {
+        List<T> added = null;
+        for (List<T> run : runs) {
+            if (run != null && run != before) {
+                if (added == null) {
+                    added = new ArrayList<>();
+                }
+                added.addAll(run);
+            }
+        }
+        return added;
+    }
+
     /** The outcome of the most recent {@code kind} step, or {@link StepOutcome#NONE} when none ran. */
     public StepOutcome outcome(StepKind kind) {
         return outcomes.getOrDefault(kind, StepOutcome.NONE);

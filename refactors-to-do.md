@@ -425,7 +425,7 @@ then hold only Llanowar Elves. Run only the touched test classes by FQCN. Don't 
 
 ## 47. Fold the per-player records once a step sequence runs once per player
 
-**Status:** open, blocked on missing-features-to-do.md entry 103 · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
+**Status:** open, each record blocked on the piece its line names (most are missing-features-to-do.md entry 103's) · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
 
 Entries 47 to 55 are what was left of entry 16 at step C124 (its last version: `git show 63bad900f3f:refactors-to-do.md`; what
 the effect cleanup built is in `agent-docs/architecture/effect-building-blocks.md`). Each line is a record whose latest verdict in
@@ -434,8 +434,9 @@ the record and its handler, adds a ledger row (step name `entry <N> <run>`), upd
 `EffectCountRatchetTest`'s baselines. The owner decided (2026-12-05) that one-card records fold too, onto a general option named
 in rules terms, never one named after the card. Multiplayer-only cases go to `required-by-multiplayer.md`.
 
-**Problem.** 15 records run "each player chooses, then all act" (CR 101.4) or a per-player sequence in their own handler, because
-the shared choice steps ask one question of every player and no step repeats a sequence per player (missing-features entry 103):
+**Problem.** 12 records run "each player chooses, then all act" (CR 101.4) or a per-player sequence in their own handler. The step
+repeat over players, `RepeatEffect.forEachPlayer`, landed on 2026-12-11 (Grave Sifter, Orzhov Advokist, Agitator Ant and
+Protection Racket folded, ledger step `entry 47 1`); each record below still needs the piece its line names:
 
 - `EachOpponentChoosesCreatureCreateTokenCopyWithTotalPowerToughnessEffect` (Benthic Anomaly): `oneForEach(eachOpponent(), ...)`
   fits the choice; left: a total power / toughness over the chosen set (`AmountThisWay` POWER / TOUGHNESS read only card steps and
@@ -445,21 +446,16 @@ the shared choice steps ask one question of every player and no step repeats a s
 - `EachPlayerChoosesCreaturePutsVowCounterThenSacrificesRestEffect` (Promise of Loyalty): the choice, counters and sacrifice fit
   (C12); left: a lasting grant over `thisWay(CHOOSE)` that ends when the vow counters are gone and whose "you" is the spell's
   controller (`ApplyRuleToPermanentEffect` refuses a set; no `Duration` ends "for as long as it has a [kind] counter on it").
-  Fold with it the four handlers that float `CreaturesCantAttackControllerUnlessPredicateEffect` by hand (Illusionist's Gambit, the
-  d20 restriction, the counters-and-restrict choice, the until-next-turn record).
+  Fold with it the three handlers that float `CreaturesCantAttackControllerUnlessPredicateEffect` by hand (Illusionist's Gambit, the
+  d20 restriction, the until-next-turn record).
 - `EachPlayerChoosesOneOrTwoCreaturesCreatesTokenCopyEffect` (Human-Time Lord Meta-Crisis): each chooser's copy is
   `forController(itsChooser())` (C48); left: the order of one player's picks and counters on "the token they created".
 - `EachPlayerExilesPermanentsOrCardsFromHandEffect` (Nicol Bolas, Dragon-God; Descent into Madness): no choice step spans
   permanents and hand cards, and no exile step takes both at once.
-- `EachPlayerMayPutCountersOnCreatureAndRestrictAttacksEffect` (Orzhov Advokist, Agitator Ant): the choice and counters fit
-  (`eachChoosesOne(...).eachMayChooseNone()` + `PutCountersEffect(...).placedByEachController()`, Agitator Ant's goad over
-  `thisWay(PUT_COUNTERS)`); left: Advokist's "creatures that player controls can't attack you" bound per player who put counters.
-  Defect meanwhile: the handler puts each player's counters before the next player chooses.
 - `EachPlayerNameCardRevealTopEffect` (Conundrum Sphinx): each player names, then reveals; a revealed card is compared with its
-  own player's name, a miss goes to the bottom (`ChooseCardNameAtResolutionEffect` is one choice of the controller's).
+  own player's name, a miss goes to the bottom (`ChooseCardNameAtResolutionEffect` is one choice of the controller's, and a name
+  chosen in one `forEachPlayer` run isn't kept by player for a second loop of reveals).
 - `EachPlayerPaysAnyLifeForTokensEffect` (Plague of Vermin): rounds of payments until nobody pays, then each gets tokens.
-- `EachPlayerReturnsCreaturesOfChosenTypeFromGraveyardToHandEffect` (Grave Sifter): each player's type and then cards before the
-  next player chooses, then all return together. Defect meanwhile: the handler asks every type first.
 - `ExplosionOfRichesEffect`: the draws fit (`DrawCardEffect(1)` + `EachPlayerMayEffect` over `eachOpponent()`); left: one
   reflexive ability per card drawn this way, each with an opponent chosen at random, and a DRAW count that isn't stale when no
   opponent draws.
@@ -471,22 +467,20 @@ the shared choice steps ask one question of every player and no step repeats a s
   `ownedBy(eachPlayer(), creature)` that records nontokens per player, then a per-player reveal-until and one put.
 - `NihiloorEnterEffect` (Nihiloor; its engine-built `NihiloorTapAndStealEffect` goes with it): for each opponent, tap up to one
   creature and make one reflexive ability per creature tapped, naming that opponent.
-- `ProtectionRacketEffect`: for each opponent in turn order, reveal, that opponent may pay life, exile or into your hand (the
-  one-opponent pass composes; folding without the repeat would lose the multiplayer turn order).
 - `ReturnTargetCreaturesUnlessControllersDrawEffect` (Decoy Gambit): `eachChoosesWhichToPayFor` takes only a mana or life ransom;
   left: target objects, one draw per payer who chose it, every draw before the returns (its ruling), and whether an opponent may
   choose "you draw" when you can't draw.
 
-**Why it matters.** 15 handlers each keep their own APNAP loop, and two of them get the order wrong (Advokist, Grave Sifter).
+**Why it matters.** 12 handlers each keep their own APNAP loop.
 
-**Proposed direction.** Build missing-features entry 103, then fold these onto it with the choice steps, `thisWay(CHOOSE)` and the
-per-run player binding.
+**Proposed direction.** Build the missing pieces of missing-features entry 103, then fold these onto them with the choice steps,
+`thisWay(CHOOSE)` and `RepeatEffect.forEachPlayer` (that player `triggeringPlayer()` in their run).
 
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 47 now that missing-features-to-do.md entry 103 has landed: fold its records onto the per-player
-step repeat and the existing choice steps. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
+Do refactors-to-do.md entry 47: fold each record whose missing piece (missing-features-to-do.md entry 103) has landed onto
+RepeatEffect.forEachPlayer and the existing choice steps. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
 agent-docs/architecture/effect-building-blocks.md first; read each record and handler to the end and its ledger note in
 scripts/effect-audit-ledger.csv. Check Oracle text with get_card and rulings with get_rulings, verify CR numbers with get_rule.
 Rewrite the cards, delete the records and handlers, add a ledger row per class, update agent-docs, lower EffectCountRatchetTest.

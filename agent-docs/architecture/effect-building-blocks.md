@@ -54,7 +54,9 @@ subject)`, which rejects a subject with `needsStackEntry()`. Its rules:
 4. **A set is determined once.** A one-shot effect finds its set when applied (CR 608.2h) and a continuous effect made by a
    resolution keeps it (CR 611.2c); a static ability's set is re-evaluated by the layered pass (`agent-docs/LAYER_SYSTEM.md`).
 5. **Several players act in APNAP order**: choices in APNAP order, then the action at once (CR 101.4, CR 608.2e). A verb whose handler
-   can't choose-then-act for several players does not accept `eachPlayer()` / `eachOpponent()`.
+   can't choose-then-act for several players does not accept `eachPlayer()` / `eachOpponent()`. Several choices one player makes
+   before the next player makes theirs ("each player chooses a creature type and returns cards of that type") are
+   `RepeatEffect.forEachPlayer` over the choice steps, the action after the loop.
 
 `source()` is strict: it never falls back to the entry's target.
 
@@ -610,7 +612,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   ability declare the target and the reflexive one target nothing ("that permanent" is `Subjects.triggering()`: Behemoth of
   Vault 0), `.actedBy(effect, PermanentSubject)` makes the permanent an earlier step named its source ("that creature deals damage
   equal to its power", Thorin; CR 608.2h) and `.aboutPlayer(effect, PlayerSubject)` its triggering player ("another target creature
-  that player controls" after `ChoosePlayerAtRandomEffect`, Strax), both found as it is made; `RepeatEffect(n, effect)` (`addingUp(n, kind, effect)`: the repetitions' steps add up to one; `forEachTarget(effect)`: "for each of them", each target `target()` in turn order; `youMayRepeat(effect, prompt, offeredWhile)`: asked after each repetition); `SeparateIntoPilesEffect`;
+  that player controls" after `ChoosePlayerAtRandomEffect`, Strax), both found as it is made; `RepeatEffect(n, effect)` (`addingUp(n, kind, effect)`: the repetitions' steps add up to one; `forEachTarget(effect)`: "for each of them", each target `target()` in turn order; `youMayRepeat(effect, prompt, offeredWhile)`: asked after each repetition; `forEachPlayer(players, effect)`: "each player [does A and B]" with each player doing all of it before the next starts, one run per player in turn order from the active player, that player `triggeringPlayer()` in their run, each run reading only the steps before the loop and its own, and after the last run each step kind the runs recorded added up for the steps after it (Grave Sifter, Protection Racket)); `SeparateIntoPilesEffect`;
   `TemptingOfferEffect.of` / `.offeredOnlyTo` (all decide, then act; CR 608.2d); `EachPlayerMayEffect.of` ("each player may", CR 101.4); `IntuitionEffect` (`.andGraveyard()`: one search over the library and graveyard, found cards revealed where they are, CR 701.20b); `RollTwoDiceChooseOneEffect` and
   `DiceRollService.rollDice` (CR 706.6).
 - `EffectResolutionService.resolveNestedInCurrentResolution(gameData, nested)`: steps resolved inside whatever is resolving, without the

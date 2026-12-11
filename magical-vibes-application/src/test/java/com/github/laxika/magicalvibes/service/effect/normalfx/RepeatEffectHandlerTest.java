@@ -13,8 +13,10 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -39,6 +41,7 @@ class RepeatEffectHandlerTest {
 
     @Mock private AmountEvaluationService amountEvaluationService;
     @Mock private GameQueryService gameQueryService;
+    @Mock private SubjectResolutionService subjectResolutionService;
 
     private RepeatEffectHandler handler;
     private GameData gd;
@@ -47,7 +50,7 @@ class RepeatEffectHandlerTest {
 
     @BeforeEach
     void setUp() {
-        handler = new RepeatEffectHandler(amountEvaluationService, gameQueryService);
+        handler = new RepeatEffectHandler(amountEvaluationService, gameQueryService, subjectResolutionService);
         activeId = UUID.randomUUID();
         otherId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", activeId, "Player1");
@@ -186,6 +189,104 @@ class RepeatEffectHandlerTest {
             handler.resolve(gd, entry, repeat);
 
             assertThat(entry.getEffectsToResolve()).containsExactly(repeat);
+        }
+    }
+
+    @Nested
+    @DisplayName("For each player")
+    class ForEachPlayer {
+
+        @Test
+        @DisplayName("Puts one run for each player in turn order from the active player, then the loop's end")
+        void insertsOneRunPerPlayerInTurnOrder() {
+            RepeatEffect repeat = RepeatEffect.forEachPlayer(Subjects.eachPlayer(), DRAW);
+            StackEntry entry = resolving(repeat);
+            when(subjectResolutionService.players(gd, entry, repeat, Subjects.eachPlayer()))
+                    .thenReturn(List.of(activeId, otherId));
+
+            handler.resolve(gd, entry, repeat);
+
+            assertThat(entry.getEffectsToResolve()).containsExactly(repeat,
+                    new RepeatEffect(new RepeatEffect.ForPlayer(otherId), DRAW),
+                    new RepeatEffect(new RepeatEffect.ForPlayer(activeId), DRAW),
+                    new RepeatEffect(new RepeatEffect.ForEachPlayerEnds(), null));
+        }
+
+        @Test
+        @DisplayName("Does nothing when it names no player")
+        void noPlayersDoNothing() {
+            RepeatEffect repeat = RepeatEffect.forEachPlayer(Subjects.eachOpponent(), DRAW);
+            StackEntry entry = resolving(repeat);
+            when(subjectResolutionService.players(gd, entry, repeat, Subjects.eachOpponent())).thenReturn(List.of());
+
+            handler.resolve(gd, entry, repeat);
+
+            assertThat(entry.getEffectsToResolve()).containsExactly(repeat);
+        }
+
+        @Test
+        @DisplayName("Each run makes its player \"that player\" and reads only its own steps' results")
+        void eachRunBindsItsPlayerAndBeginsFromTheStepsBeforeTheLoop() {
+            UUID chosenBefore = UUID.randomUUID();
+            UUID chosenByOther = UUID.randomUUID();
+            RepeatEffect repeat = RepeatEffect.forEachPlayer(Subjects.eachPlayer(), DRAW);
+            StackEntry entry = resolving(repeat);
+            entry.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(List.of(chosenBefore), List.of()));
+            when(subjectResolutionService.players(gd, entry, repeat, Subjects.eachPlayer()))
+                    .thenReturn(List.of(activeId, otherId));
+            handler.resolve(gd, entry, repeat);
+
+            runAt(entry, 1);
+            assertThat(entry.getTriggeringPlayerId()).isEqualTo(otherId);
+            assertThat(entry.getEffectsToResolve().get(2)).isEqualTo(DRAW);
+            entry.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(List.of(chosenByOther), List.of(otherId)));
+
+            runAt(entry, 3);
+            assertThat(entry.getTriggeringPlayerId()).isEqualTo(activeId);
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(chosenBefore);
+        }
+
+        @Test
+        @DisplayName("After the last run the runs' results add up and \"that player\" is what it was before the loop")
+        void theEndAddsTheRunsUpAndRestoresThePlayer() {
+            UUID chosenByOther = UUID.randomUUID();
+            UUID chosenByActive = UUID.randomUUID();
+            UUID playerBefore = UUID.randomUUID();
+            RepeatEffect repeat = RepeatEffect.forEachPlayer(Subjects.eachPlayer(), DRAW);
+            StackEntry entry = resolving(repeat);
+            entry.setTriggeringPlayerId(playerBefore);
+            when(subjectResolutionService.players(gd, entry, repeat, Subjects.eachPlayer()))
+                    .thenReturn(List.of(activeId, otherId));
+            handler.resolve(gd, entry, repeat);
+
+            runAt(entry, 1);
+            entry.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(List.of(chosenByOther), List.of(otherId)));
+            runAt(entry, 3);
+            entry.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(List.of(chosenByActive), List.of(activeId)));
+            runAt(entry, 5);
+
+            assertThat(entry.getTriggeringPlayerId()).isEqualTo(playerBefore);
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(chosenByOther, chosenByActive);
+        }
+
+        @Test
+        @DisplayName("A player who has left the game has no run")
+        void aPlayerWhoLeftHasNoRun() {
+            RepeatEffect run = new RepeatEffect(new RepeatEffect.ForPlayer(UUID.randomUUID()), DRAW);
+            StackEntry entry = resolving(run);
+            entry.beginPlayerRuns();
+
+            handler.resolve(gd, entry, run);
+
+            assertThat(entry.getEffectsToResolve()).containsExactly(run);
+            assertThat(entry.getTriggeringPlayerId()).isNull();
+        }
+
+        private void runAt(StackEntry entry, int index) {
+            entry.setResolvingEffectIndex(index);
+            handler.resolve(gd, entry, entry.getEffectsToResolve().get(index));
         }
     }
 

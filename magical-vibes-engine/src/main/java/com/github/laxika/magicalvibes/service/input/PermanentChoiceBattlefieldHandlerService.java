@@ -254,8 +254,6 @@ public class PermanentChoiceBattlefieldHandlerService {
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.ChooseOpponentThenSearchLandDifferenceEffectHandler chooseOpponentThenSearchLandDifferenceEffectHandler;
 
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerMayPutCountersOnCreatureAndRestrictAttacksEffectHandler eachPlayerMayPutCountersAndRestrictAttacksHandler;
-
     private final com.github.laxika.magicalvibes.service.effect.normalfx.TapAndChooseOpponentGainsControlOfSourceAndMatchingPermanentsEffectHandler tapAndChooseOpponentGainsControlHandler;
 
 
@@ -552,13 +550,6 @@ public class PermanentChoiceBattlefieldHandlerService {
     public void handleChooseOpponentThenSearchLandDifference(GameData gameData, UUID playerId,
             PermanentChoiceContext.ChooseOpponentThenSearchLandDifference context) {
         chooseOpponentThenSearchLandDifferenceEffectHandler.completeChoice(gameData, playerId, context);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleOrzhovAdvokistCreatureChoice(GameData gameData, UUID permanentId,
-            PermanentChoiceContext.OrzhovAdvokistCreatureChoice context) {
-        eachPlayerMayPutCountersAndRestrictAttacksHandler.completeCreatureChoice(
-                gameData, permanentId, context);
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 

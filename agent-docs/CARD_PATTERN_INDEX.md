@@ -316,7 +316,7 @@
 | target an opponent, then have that opponent choose a player for a temporary global cast/attack restriction | `c/ChooseYourChampion.java` + `ChoosePlayerEffect.chosenBy(targetPlayer())` + `PlayerRestrictionEffect(except(...), castingSpells(), UNTIL_YOUR_NEXT_TURN)` + `CantAttackThisTurnEffect(controlledBy(except(...), creature), UNTIL_YOUR_NEXT_TURN)` |
 | end step may return another creature you control, then put counters on the source equal to its power | `f/FirstResponder.java` + `SequenceEffect.of(ReturnPermanentControlledByPlayerToHandEffect.controller(filter, noun), PutCountersEffect.onSelf(+1/+1, new AmountThisWay(StepKind.RETURN, POWER)))` |
 | end step draws and creates Treasures for opponents meeting independent turn thresholds | `s/SmugglersShare.java` |
-| upkeep reveals a fresh top card for each opponent, who may pay its mana value in life to exile it | `p/ProtectionRacket.java` + `ProtectionRacketEffect` |
+| upkeep reveals a fresh top card for each opponent, who may pay its mana value in life to exile it | `p/ProtectionRacket.java` + `RepeatEffect.forEachPlayer` |
 
 - Lich (2ED 114): static `LoseLifeEqualToLifeTotalAsEntersEffect`; static `CantLoseGameFromLifeEffect` and `NefariousLichLifeGainReplacementEffect`; `SacrificePermanentsEffect(EventValue, not-token, you())` + `ConditionalEffect(NotCondition(HappenedThisWay.atLeast(SACRIFICE, EventValue)), ControllerLosesGameEffect)` on `Triggers.youAreDealtDamage()`; `ControllerLosesGameEffect` on `Triggers.dies(THIS)`. Entry life loss is a replacement, damage sacrifice is triggered, and only a battlefield-to-graveyard departure triggers the explicit loss.
 
@@ -516,7 +516,7 @@ This index has been split into smaller files for faster lookup. Each file is und
 | static encore grant to artifact creature cards | `GrantGraveyardAbilityToCardsEffect(filter, PerCard.ENCORE_FOR_MANA_COST)` |
 | landfall, land enters trigger | CARD_PATTERNS_CREATURES_TRIGGERED.md |
 | each opponent may investigate, opponent choice plus controller Clues | CARD_PATTERNS_CREATURES_TRIGGERED.md |
-| each player may put counters on a creature, and players who do cannot attack the trigger controller until their next turn | `o/OrzhovAdvokist.java` + `EachPlayerMayPutCountersOnCreatureAndRestrictAttacksEffect` |
+| each player may put counters on a creature, and players who do cannot attack the trigger controller until their next turn | `o/OrzhovAdvokist.java` + `ChoosePermanentsEffect.eachChoosesOne(...).eachMayChooseNone()` + `CreaturesCantAttackControllerUntilNextTurnEffect(playersThisWay(PUT_COUNTERS), ...)` |
 | each opponent chooses one of three modes, controller and chosen opponent receive the matching reward | `m/MasterOfCeremonies.java` + `ChooseOptionEffect` + `playersWhoChose(option)` |
 | lord, anthem, static boost | CARD_PATTERNS_PERMANENTS_STATIC.md |
 | commander-only anthem, opponent attacks with two creatures | CARD_PATTERNS_PERMANENTS_STATIC.md and CARD_PATTERNS_CREATURES_TRIGGERED.md |

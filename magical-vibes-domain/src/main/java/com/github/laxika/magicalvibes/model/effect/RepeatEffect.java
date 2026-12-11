@@ -20,17 +20,23 @@ import java.util.UUID;
  *       that repetition, the targets taken in turn order ("for each of them, ...": {@link #forEachTarget});</li>
  *   <li>{@link MayRepeat}: once, then again each time its controller chooses to after a repetition ("you may repeat
  *       this process any number of times": {@link #youMayRepeat}).</li>
+ *   <li>{@link ForEachPlayer}: once for each player its subject names, in turn order from the active player, that
+ *       player being {@code Subjects.triggeringPlayer()} ("that player") in their run; each run reads only its own
+ *       steps' results, and after the last run what the runs did adds up ({@link #forEachPlayer}).</li>
  * </ul>
- * {@link BoundTo} and {@link AddingUpEnds} are the steps a resolving loop puts in its place; no card builds them.
+ * {@link BoundTo}, {@link AddingUpEnds}, {@link ForPlayer} and {@link ForEachPlayerEnds} are the steps a resolving loop
+ * puts in its place; no card builds them.
  *
  * @param loop   how often the effect is performed
- * @param effect the effect performed each time; {@code null} only for {@link AddingUpEnds} and the {@link BoundTo}
- *               that ends a {@link ForEachTarget} loop
+ * @param effect the effect performed each time; {@code null} only for {@link AddingUpEnds}, {@link ForEachPlayerEnds}
+ *               and the {@link BoundTo} that ends a {@link ForEachTarget} loop
  */
 public record RepeatEffect(Loop loop, CardEffect effect) implements CardEffect {
 
     /** How often a {@link RepeatEffect} performs its effect. */
-    public sealed interface Loop permits Times, AddingUp, ForEachTarget, MayRepeat, BoundTo, AddingUpEnds {
+    public sealed interface Loop
+            permits Times, AddingUp, ForEachTarget, MayRepeat, ForEachPlayer, BoundTo, AddingUpEnds, ForPlayer,
+            ForEachPlayerEnds {
     }
 
     /** The evaluated number of times. */
@@ -74,6 +80,37 @@ public record RepeatEffect(Loop loop, CardEffect effect) implements CardEffect {
     }
 
     /**
+     * Once for each player {@code players} names as the loop begins (the set found once, CR 608.2h), one player after
+     * another in turn order from the active player (CR 101.4: "each player chooses a creature type and returns any
+     * number of cards of that type", Grave Sifter, has each player make all their choices before the next player
+     * makes theirs). In a player's run that player is {@code Subjects.triggeringPlayer()}, and the run's steps read
+     * only what the steps before the loop and the run's own earlier steps did ({@code StackEntry.beginPlayerRun});
+     * after the last run, each step kind any run recorded is every run's outcome added up, so a step after the loop
+     * acts on all the runs' results at once ("then all return together").
+     */
+    public record ForEachPlayer(PlayerSubject players) implements Loop {
+
+        public ForEachPlayer {
+            Objects.requireNonNull(players, "players");
+            if (players.declaresTarget()) {
+                throw new IllegalArgumentException("A run for each player names no target: " + players);
+            }
+        }
+    }
+
+    /** One run of a {@link ForEachPlayer} loop: {@code playerId} becomes "that player", then the effect is done. */
+    public record ForPlayer(UUID playerId) implements Loop {
+
+        public ForPlayer {
+            Objects.requireNonNull(playerId, "playerId");
+        }
+    }
+
+    /** Ends a {@link ForEachPlayer} loop: the runs' results add up and "that player" is what it was before the loop. */
+    public record ForEachPlayerEnds() implements Loop {
+    }
+
+    /**
      * One repetition of a {@link ForEachTarget} loop: the entry's target becomes {@code targetId}, then the effect is
      * performed; with no effect it ends the loop, the entry's target going back to what it was.
      */
@@ -90,7 +127,8 @@ public record RepeatEffect(Loop loop, CardEffect effect) implements CardEffect {
 
     public RepeatEffect {
         Objects.requireNonNull(loop, "loop");
-        if (effect == null && !(loop instanceof AddingUpEnds) && !(loop instanceof BoundTo)) {
+        if (effect == null && !(loop instanceof AddingUpEnds) && !(loop instanceof BoundTo)
+                && !(loop instanceof ForEachPlayerEnds)) {
             throw new IllegalArgumentException("A repeat performs an effect: " + loop);
         }
     }
@@ -114,6 +152,15 @@ public record RepeatEffect(Loop loop, CardEffect effect) implements CardEffect {
      */
     public static RepeatEffect forEachTarget(CardEffect effect) {
         return new RepeatEffect(new ForEachTarget(), Objects.requireNonNull(effect, "effect"));
+    }
+
+    /**
+     * "Each player [does A and B]", each player doing all of it before the next one starts: performs {@code effect}
+     * once for each player {@code players} names, in turn order from the active player, that player being
+     * {@code Subjects.triggeringPlayer()} in their run ({@link ForEachPlayer}).
+     */
+    public static RepeatEffect forEachPlayer(PlayerSubject players, CardEffect effect) {
+        return new RepeatEffect(new ForEachPlayer(players), Objects.requireNonNull(effect, "effect"));
     }
 
     /** "[Effect]. You may repeat this process any number of times.": asked after each repetition. */

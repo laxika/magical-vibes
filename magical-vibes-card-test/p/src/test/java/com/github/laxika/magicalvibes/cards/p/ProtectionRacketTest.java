@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -17,6 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ProtectionRacketTest extends BaseCardTest {
 
     @Test
+    @DisplayName("The opponent may pay life equal to the revealed card's mana value to exile it")
     void opponentPaysManaValueToExileRevealedCard() {
         SakuraTribeElder elder = new SakuraTribeElder();
         prepareUpkeep(elder);
@@ -30,6 +32,7 @@ class ProtectionRacketTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("If the opponent doesn't pay, the revealed card goes into your hand")
     void decliningPaymentPutsRevealedCardIntoHand() {
         SakuraTribeElder elder = new SakuraTribeElder();
         prepareUpkeep(elder);
@@ -42,6 +45,7 @@ class ProtectionRacketTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent with too little life isn't asked and the card goes into your hand")
     void cannotPayAutomaticallyPutsRevealedCardIntoHand() {
         SakuraTribeElder elder = new SakuraTribeElder();
         harness.setLife(player2, 1);
@@ -53,6 +57,7 @@ class ProtectionRacketTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With an empty library nothing is revealed and nobody is asked")
     void emptyLibraryDoesNothing() {
         harness.addToBattlefield(player1, new ProtectionRacket());
         harness.setLibrary(player1, List.of());
@@ -65,6 +70,7 @@ class ProtectionRacketTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Paying zero life for a land exiles it")
     void payingZeroLifeExilesRevealedLand() {
         Swamp swamp = new Swamp();
         prepareUpkeep(swamp);
@@ -79,6 +85,7 @@ class ProtectionRacketTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining to pay zero life puts the land into your hand")
     void decliningZeroLifePaymentPutsLandIntoHand() {
         Swamp swamp = new Swamp();
         prepareUpkeep(swamp);
@@ -92,6 +99,7 @@ class ProtectionRacketTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't trigger during an opponent's upkeep")
     void doesNotTriggerDuringOpponentsUpkeep() {
         SakuraTribeElder elder = new SakuraTribeElder();
         harness.addToBattlefield(player1, new ProtectionRacket());
@@ -106,6 +114,7 @@ class ProtectionRacketTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent whose life can't change can't pay a positive mana value")
     void opponentWhoCannotLoseLifeCannotPayPositiveManaValue() {
         SakuraTribeElder elder = new SakuraTribeElder();
         harness.addToBattlefield(player1, new ProtectionRacket());
@@ -122,6 +131,7 @@ class ProtectionRacketTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent whose life can't change can still pay zero life")
     void opponentWhoCannotLoseLifeCanStillPayZero() {
         Swamp swamp = new Swamp();
         harness.addToBattlefield(player1, new ProtectionRacket());
