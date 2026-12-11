@@ -1170,9 +1170,23 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("controllerOf names who controlled each permanent a shuffle step moved, as it last existed")
+        void controllersOfShuffledPermanents() {
+            Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+            StackEntry entry = entry(player1, null, null);
+            entry.recordStep(StepKind.SHUFFLE_INTO_LIBRARY, StepOutcome.ofObjects(List.of(bears.getId()),
+                    List.of(player2.getId())));
+            leaveBattlefield(bears);
+
+            assertThat(players(entry, controllerOf(departedThisWay(StepKind.SHUFFLE_INTO_LIBRARY))))
+                    .containsExactly(player2.getId());
+        }
+
+        @Test
         @DisplayName("Is only for a step that moves permanents off the battlefield, and declares no target")
         void onlyRemovalSteps() {
             assertThat(departedThisWay(StepKind.RETURN).declaresTarget()).isFalse();
+            assertThat(departedThisWay(StepKind.SHUFFLE_INTO_LIBRARY).declaresTarget()).isFalse();
             assertThatThrownBy(() -> departedThisWay(StepKind.DEAL_DAMAGE))
                     .isInstanceOf(IllegalArgumentException.class);
         }

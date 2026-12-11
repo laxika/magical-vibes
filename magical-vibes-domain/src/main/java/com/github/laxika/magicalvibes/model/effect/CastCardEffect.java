@@ -291,7 +291,9 @@ public record CastCardEffect(
 
     /**
      * "That player may cast that card": the first player {@code caster} names is offered the cast and casts it
-     * (CR 608.2g), instead of the controller.
+     * (CR 608.2g), instead of the controller. "Each player may cast the card they exiled" offers each player in turn
+     * (CR 101.4; Guff Rewrites History): {@code RepeatEffect.forEachPlayer(ownersOf(cards),
+     * of(ownedBy(cards, triggeringPlayer())).castBy(triggeringPlayer()))}.
      */
     public CastCardEffect castBy(PlayerSubject caster) {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,

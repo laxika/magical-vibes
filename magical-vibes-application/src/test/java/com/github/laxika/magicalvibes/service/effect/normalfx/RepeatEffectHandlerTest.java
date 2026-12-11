@@ -214,6 +214,22 @@ class RepeatEffectHandlerTest {
         }
 
         @Test
+        @DisplayName("Runs once for each player however often its subject names them")
+        void eachPlayerRunsOnce() {
+            RepeatEffect repeat = RepeatEffect.forEachPlayer(Subjects.eachPlayer(), DRAW);
+            StackEntry entry = resolving(repeat);
+            when(subjectResolutionService.players(gd, entry, repeat, Subjects.eachPlayer()))
+                    .thenReturn(List.of(activeId, otherId, activeId));
+
+            handler.resolve(gd, entry, repeat);
+
+            assertThat(entry.getEffectsToResolve()).containsExactly(repeat,
+                    new RepeatEffect(new RepeatEffect.ForPlayer(otherId), DRAW),
+                    new RepeatEffect(new RepeatEffect.ForPlayer(activeId), DRAW),
+                    new RepeatEffect(new RepeatEffect.ForEachPlayerEnds(), null));
+        }
+
+        @Test
         @DisplayName("Does nothing when it names no player")
         void noPlayersDoNothing() {
             RepeatEffect repeat = RepeatEffect.forEachPlayer(Subjects.eachOpponent(), DRAW);

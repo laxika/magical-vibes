@@ -132,12 +132,15 @@ public class RepeatEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * One run for each player the loop names, found once as it begins, in turn order from the active player
+     * One run for each player the loop names, found once as it begins, each player once however often the subject
+     * names them ("each player who controlled one of those permanents"), in turn order from the active player
      * (CR 101.4); a last step adds the runs' results up. A player who has left the game by their run has none.
      */
     private void forEachPlayer(GameData gameData, StackEntry entry, RepeatEffect repeat,
                                RepeatEffect.ForEachPlayer forEach) {
-        List<UUID> players = subjectResolutionService.players(gameData, entry, repeat, forEach.players());
+        List<UUID> players = subjectResolutionService.players(gameData, entry, repeat, forEach.players()).stream()
+                .distinct()
+                .toList();
         if (players.isEmpty()) {
             return;
         }

@@ -83,7 +83,8 @@ public record RepeatEffect(Loop loop, CardEffect effect) implements CardEffect {
     }
 
     /**
-     * Once for each player {@code players} names as the loop begins (the set found once, CR 608.2h), one player after
+     * Once for each player {@code players} names as the loop begins (the set found once, CR 608.2h; a player it names
+     * twice, the controller of two of "those permanents", still once), one player after
      * another in turn order from the active player (CR 101.4: "each player chooses a creature type and returns any
      * number of cards of that type", Grave Sifter, has each player make all their choices before the next player
      * makes theirs). In a player's run that player is {@code Subjects.triggeringPlayer()}, and the run's steps read

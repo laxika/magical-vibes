@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.a.ActOfTreason;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.o.OblivionRing;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -15,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({GuffRewritesHistory.class, Forest.class, GrizzlyBears.class, OblivionRing.class})
+@CardUsed({GuffRewritesHistory.class, ActOfTreason.class, Forest.class, GrizzlyBears.class, OblivionRing.class})
 class GuffRewritesHistoryTest extends BaseCardTest {
 
     @Test
@@ -65,6 +66,85 @@ class GuffRewritesHistoryTest extends BaseCardTest {
                 .anyMatch(permanent -> permanent.getCard().getId().equals(ownCreature.getCard().getId()));
         assertThat(gd.findExiledCard(ownCreature.getCard().getId())).isNull();
         assertThat(gd.findExiledCard(opponentCreature.getCard().getId())).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Both players may cast their own card, the later cast's spell on top of the stack")
+    void bothPlayersMayCastTheirOwnCard() {
+        Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.setLibrary(player2, List.of(new Forest()));
+        castGuff(List.of(ownCreature.getId(), opponentCreature.getId()));
+
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMayAbilityChosen(player2, true);
+
+        assertThat(gd.stack).hasSize(2);
+        assertThat(gd.stack.getFirst().getCard().getId()).isEqualTo(ownCreature.getCard().getId());
+        assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player1.getId());
+        assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(opponentCreature.getCard().getId());
+        assertThat(gd.stack.getLast().getControllerId()).isEqualTo(player2.getId());
+        assertThat(gd.playerGraveyards.get(player1.getId()))
+                .anyMatch(card -> card.getName().equals("Guff Rewrites History"));
+
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard().getId().equals(ownCreature.getCard().getId()));
+        assertThat(gd.playerBattlefields.get(player2.getId()))
+                .anyMatch(permanent -> permanent.getCard().getId().equals(opponentCreature.getCard().getId()));
+    }
+
+    @Test
+    @DisplayName("On an opponent's turn the active player is offered their cast first")
+    void activePlayerIsOfferedFirst() {
+        Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.setLibrary(player2, List.of(new Forest()));
+        harness.forceActivePlayer(player2);
+        harness.clearPriorityPassed();
+        castGuff(List.of(ownCreature.getId(), opponentCreature.getId()));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        harness.handleMayAbilityChosen(player2, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player2.getId());
+        assertThat(gd.stack.getLast().getControllerId()).isEqualTo(player1.getId());
+    }
+
+    @Test
+    @DisplayName("The player who controlled a shuffled permanent exiles from their library, not its owner")
+    void controllerNotOwnerExiles() {
+        Permanent stolenCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new ActOfTreason()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castSorcery(player1, 0, stolenCreature.getId());
+        harness.passBothPriorities();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(stolenCreature);
+        GrizzlyBears ownNonland = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(new Forest(), ownNonland));
+        Forest opponentLand = new Forest();
+        harness.setLibrary(player2, List.of(opponentLand));
+
+        castGuff(List.of(stolenCreature.getId()));
+
+        assertThat(gd.playerDecks.get(player2.getId()))
+                .anyMatch(card -> card.getId().equals(stolenCreature.getCard().getId()))
+                .contains(opponentLand)
+                .hasSize(2);
+        assertThat(gd.findExiledCard(ownNonland.getId())).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
+                .isEqualTo(player1.getId());
+        harness.handleMayAbilityChosen(player1, false);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNull();
     }
 
     @Test

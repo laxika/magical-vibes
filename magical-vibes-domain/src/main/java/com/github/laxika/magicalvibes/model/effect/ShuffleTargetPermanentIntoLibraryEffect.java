@@ -15,7 +15,9 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * (CR 701.24c); a target that is no longer legal is not affected (CR 608.2b). The step records
  * {@code StepKind.SHUFFLE_INTO_LIBRARY}: how many permanents each owner shuffled in, so "that player" / "its owner" of
  * a later step is {@code Subjects.playersThisWay(SHUFFLE_INTO_LIBRARY)} and "if that player does" is
- * {@code HappenedThisWay(SHUFFLE_INTO_LIBRARY)}. When the next effect of the resolution also shuffles libraries
+ * {@code HappenedThisWay(SHUFFLE_INTO_LIBRARY)}, and the permanents themselves, so "each player who controlled one of
+ * those permanents" is {@code Subjects.controllerOf(Subjects.departedThisWay(SHUFFLE_INTO_LIBRARY))}, each controller
+ * as the permanent last existed on the battlefield (CR 608.2h; Guff Rewrites History). When the next effect of the resolution also shuffles libraries
  * ("shuffle this and your graveyard into their owner's library", Elixir of Immortality), the libraries are left for
  * it to shuffle, so each is shuffled once.
  *

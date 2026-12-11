@@ -434,15 +434,17 @@ the record and its handler, adds a ledger row (step name `entry <N> <run>`), upd
 `EffectCountRatchetTest`'s baselines. The owner decided (2026-12-05) that one-card records fold too, onto a general option named
 in rules terms, never one named after the card. Multiplayer-only cases go to `required-by-multiplayer.md`.
 
-**Problem.** 7 records run "each player chooses, then all act" (CR 101.4) or a per-player sequence in their own handler. The step
+**Problem.** 6 records run "each player chooses, then all act" (CR 101.4) or a per-player sequence in their own handler. The step
 repeat over players, `RepeatEffect.forEachPlayer`, landed on 2026-12-11 (Grave Sifter, Orzhov Advokist, Agitator Ant and
 Protection Racket folded, ledger step `entry 47 1`), then one reflexive ability per permanent, `QueueReflexiveAbilityEffect.eachAbout`
 with `ChoosePermanentsEffect.upToOneOfThemForEach` (Nihiloor and Explosion of Riches folded, ledger step `entry 47 2`), then a
 repeat until no one does it, `RepeatEffect.untilNoOne` (Plague of Vermin folded, ledger step `entry 47 3`), then a name chosen
 by each player and kept by player, `ChooseCardNameAtResolutionEffect.by` with `CardHasNameChosenThisResolutionPredicate.byItsOwner`
 (Conundrum Sphinx folded, ledger step `entry 47 4`), then piles every player separates before any is chosen,
-`SeparateIntoPilesEffect.eachSeparatesTheirOwn` (Make an Example folded, ledger step `entry 47 5`); each record below still needs
-the piece its line names:
+`SeparateIntoPilesEffect.eachSeparatesTheirOwn` (Make an Example folded, ledger step `entry 47 5`), then a cast offered to each
+player in turn, `forEachPlayer` over `CastCardEffect.castBy(triggeringPlayer())`, with a shuffle step that records its
+permanents for `controllerOf(departedThisWay(SHUFFLE_INTO_LIBRARY))` (Guff Rewrites History folded, ledger step `entry 47 6`);
+each record below still needs the piece its line names:
 
 - `EachOpponentChoosesCreatureCreateTokenCopyWithTotalPowerToughnessEffect` (Benthic Anomaly): `oneForEach(eachOpponent(), ...)`
   fits the choice; left: a total power / toughness over the chosen set (`AmountThisWay` POWER / TOUGHNESS read only card steps and
@@ -458,15 +460,14 @@ the piece its line names:
   `forController(itsChooser())` (C48); left: the order of one player's picks and counters on "the token they created".
 - `EachPlayerExilesPermanentsOrCardsFromHandEffect` (Nicol Bolas, Dragon-God; Descent into Madness): no choice step spans
   permanents and hand cards, and no exile step takes both at once.
-- `ShuffleTargetPermanentsThenEachControllerMayCastEffect` (Guff Rewrites History): each player who controlled a shuffled
-  permanent may cast the nonland card they exiled for free (`CastCardEffect.castBy(players)` offers only the first player).
 - `EachPlayerShufflesOwnedCreaturesIntoLibraryThenRevealsCreatureEffect` (Collision of Realms): a shuffle step over
-  `ownedBy(eachPlayer(), creature)` that records nontokens per player, then a per-player reveal-until and one put.
+  `ownedBy(eachPlayer(), creature)` (it records the permanents it shuffled since entry 47 6); left: the nontoken ones read per
+  player, then a per-player reveal-until and one put.
 - `ReturnTargetCreaturesUnlessControllersDrawEffect` (Decoy Gambit): `eachChoosesWhichToPayFor` takes only a mana or life ransom;
   left: target objects, one draw per payer who chose it, every draw before the returns (its ruling), and whether an opponent may
   choose "you draw" when you can't draw.
 
-**Why it matters.** 9 handlers each keep their own APNAP loop.
+**Why it matters.** 8 handlers each keep their own APNAP loop.
 
 **Proposed direction.** Build the missing pieces of missing-features entry 103, then fold these onto them with the choice steps,
 `thisWay(CHOOSE)` and `RepeatEffect.forEachPlayer` (that player `triggeringPlayer()` in their run).

@@ -82,8 +82,8 @@ package com.github.laxika.magicalvibes.model;
  *       leave (CR 701.20b);</li>
  *   <li>{@link #SHUFFLE_INTO_LIBRARY}: the number of cards and permanents shuffled into libraries
  *       ({@code EachPlayerShufflesZonesIntoLibraryEffect}; a token counts, though it ceases to exist there, CR 111.7),
- *       nothing, the players who shuffled some, and how many were each player's
- *       ({@link StepOutcome#amountByPlayer()});</li>
+ *       the permanents a {@code ShuffleTargetPermanentIntoLibraryEffect} shuffled in (else nothing), the players who
+ *       shuffled some, and how many were each player's ({@link StepOutcome#amountByPlayer()});</li>
  *   <li>{@link #PAY_MANA}: the total mana paid ({@code EachPlayerPaysAnyManaEffect}), nothing, the players who paid
  *       some, and how much each paid ({@link StepOutcome#amountByPlayer()});</li>
  *   <li>{@link #PAY_ENERGY}, {@link #PAY_LIFE}: the same for a payment of energy or life

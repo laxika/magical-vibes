@@ -56,29 +56,31 @@ records a NAME step of who chose which name, so after a `forEachPlayer` loop eve
 then all top cards revealed at once and shown to every player, each to hand or bottom by its own player's name).
 `SeparateIntoPilesEffect.eachSeparatesTheirOwn(set, chooser, label)` has every player separate their own permanents in APNAP
 order before the chooser chooses any pile (Make an Example: then every chosen pile sacrificed at once; an opponent whom
-opponents' effects can't make sacrifice now keeps it).
+opponents' effects can't make sacrifice now keeps it). A cast offered to each player in turn is `forEachPlayer(ownersOf(cards),
+CastCardEffect.of(ownedBy(cards, triggeringPlayer())).castBy(triggeringPlayer()))`, and a shuffle step records its permanents, so
+`controllerOf(departedThisWay(SHUFFLE_INTO_LIBRARY))` is "each player who controlled one of those permanents" (Guff Rewrites
+History: every player exiles before any puts lands back, then each is offered their own card from the active player).
 
 **Failing tests:**
-- None yet. Add one for each card below before its fix.
+- None yet. Add one for the card below before its fix.
 
 **What the rules require.** CR 101.4: when several players make choices, each makes theirs in APNAP order and then the actions
 happen together; CR 608.2e: a spell with several steps involving several players makes the choices of each step in APNAP order
 and processes that step before the next. Still missing:
 
-- "each player who …" casts offered to several players in turn (Guff Rewrites History);
 - the order of one player's picks and "the token they created" read per chooser (Human-Time Lord Meta-Crisis).
 
-**Why it's large.** Each item is its own mechanism: a multi-player cast offer and per-chooser token reads.
-Refactors-to-do.md entry 47 lists the records that fold once they exist.
+**Why it's large.** Per-chooser token reads need the order of one player's picks kept on the choice step and a token read
+back by who chose it. Refactors-to-do.md entry 47 lists the records that fold once it exists.
 
 **Prompt to start it:**
 
 ```
-Do the next item of missing-features-to-do.md entry 103, starting with "each player who …" casts offered to several players in
-turn (Guff Rewrites History). Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
+Do the last item of missing-features-to-do.md entry 103: the order of one player's picks and "the token they created" read per
+chooser (Human-Time Lord Meta-Crisis). Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
 agent-docs/architecture/effect-building-blocks.md first. Verify CR numbers with get_rule and check each card's rulings with
-get_rulings. Start with a failing test for each card, then fold the records in refactors-to-do.md entry 47 that the new part
-unblocks. Run only the touched test classes by FQCN. Don't commit.
+get_rulings. Start with a failing test for the card, then fold the record in refactors-to-do.md entry 47 that it unblocks. Run
+only the touched test classes by FQCN. Don't commit.
 ```
 
 ## 104. A resolution can't cast a card by paying a cost, and the cast request can't carry some cost choices

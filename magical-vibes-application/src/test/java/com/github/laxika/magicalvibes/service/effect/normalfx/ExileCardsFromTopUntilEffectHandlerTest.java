@@ -164,5 +164,27 @@ class ExileCardsFromTopUntilEffectHandlerTest {
             assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).objectIds())
                     .containsExactly(land.getId(), creature.getId());
         }
+
+        @Test
+        @DisplayName("A player the subject names twice exiles only once")
+        void eachPlayerExilesOnce() {
+            Card creature = card("Creature");
+            Card secondCreature = card("Second creature");
+            library(creature, secondCreature);
+            var until = ExileCardsFromTopUntilEffect.untilNonland(Subjects.you());
+            when(amountEvaluationService.evaluate(eq(gd), eq(until.matches()), any())).thenReturn(1);
+            when(subjectResolutionService.bindResolutionFilter(eq(gd), eq(entry), any(CardEffect.class),
+                    eq(until.until()))).thenReturn(until.until());
+            when(subjectResolutionService.players(eq(gd), eq(entry), any(CardEffect.class), eq(until.library())))
+                    .thenReturn(List.of(playerId, playerId));
+            when(predicateEvaluationService.matchesCardPredicate(any(Card.class), eq(until.until()), any(), eq(gd),
+                    eq(playerId))).thenReturn(true);
+
+            handler.resolve(gd, entry, until);
+
+            assertThat(gd.playerDecks.get(playerId)).containsExactly(secondCreature);
+            assertThat(entry.getResolutionResults().outcome(StepKind.EXILE).objectIds())
+                    .containsExactly(creature.getId());
+        }
     }
 }

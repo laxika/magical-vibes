@@ -24,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -35,7 +36,9 @@ import java.util.UUID;
 
 /**
  * Shuffles the permanents the effect's subject names into their owners' libraries as one leave event, then shuffles
- * each of those libraries once, and records {@link StepKind#SHUFFLE_INTO_LIBRARY} (how many each owner shuffled in).
+ * each of those libraries once, and records {@link StepKind#SHUFFLE_INTO_LIBRARY}: the permanents shuffled in, each
+ * with the controller it had as it left kept on the entry (so "each player who controlled one of those permanents" is
+ * {@code controllerOf(departedThisWay(SHUFFLE_INTO_LIBRARY))}, CR 608.2h), and how many each owner shuffled in.
  * A specific object the subject names that has left the battlefield still has its owner's library shuffled
  * (CR 701.24c). When the next effect of the resolution shuffles libraries too, the libraries are left for it, so each
  * is shuffled once; that effect drains {@link StackEntry#getDeferredLibraryShuffleOwnerIds()}.
@@ -64,6 +67,7 @@ public class ShuffleTargetPermanentIntoLibraryEffectHandler implements NormalEff
         List<Permanent> permanents = subjectResolutionService.permanents(gameData, entry, effect, subject);
 
         Map<UUID, Integer> shuffledIn = new LinkedHashMap<>();
+        List<UUID> shuffledIds = new ArrayList<>();
         Set<UUID> libraries = new LinkedHashSet<>();
         UUID thenControllerId = null;
         UUID thenOwnerId = null;
@@ -77,6 +81,8 @@ public class ShuffleTargetPermanentIntoLibraryEffectHandler implements NormalEff
                     continue;
                 }
                 shuffledIn.merge(ownerId, 1, Integer::sum);
+                shuffledIds.add(permanent.getId());
+                entry.rememberRemovedPermanentController(permanent.getId(), controllerId);
                 libraries.add(ownerId);
                 if (thenOwnerId == null) {
                     thenControllerId = controllerId;
@@ -119,7 +125,9 @@ public class ShuffleTargetPermanentIntoLibraryEffectHandler implements NormalEff
             }
         }
         if (!shuffledIn.isEmpty()) {
-            entry.recordStep(StepKind.SHUFFLE_INTO_LIBRARY, StepOutcome.ofAmounts(shuffledIn));
+            entry.recordStep(StepKind.SHUFFLE_INTO_LIBRARY, StepOutcome
+                    .ofObjects(shuffledIds, List.copyOf(shuffledIn.keySet()))
+                    .withAmountByPlayer(shuffledIn));
         }
 
         if (shuffle.thenEffect() != null && thenOwnerId != null) {

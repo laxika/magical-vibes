@@ -752,17 +752,18 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
     /**
      * "Each nontoken artifact destroyed this way", "it" after a return to a hand: the permanents the most recent
      * {@code kind} step of the same resolution moved off the battlefield ({@link StepKind#DESTROY},
-     * {@link StepKind#SACRIFICE}, {@link StepKind#EXILE}, {@link StepKind#RETURN}), each as it last existed there
-     * (CR 608.2h). None is on the battlefield, so a verb acting on permanents finds nothing (CR 400.7); it is read for
-     * what those permanents were, as {@code SubjectResolutionService.cardsToDuplicate} reads it ("conjure a duplicate
-     * of each"). A step result.
+     * {@link StepKind#SACRIFICE}, {@link StepKind#EXILE}, {@link StepKind#RETURN},
+     * {@link StepKind#SHUFFLE_INTO_LIBRARY}), each as it last existed there (CR 608.2h). None is on the battlefield, so
+     * a verb acting on permanents finds nothing (CR 400.7); it is read for what those permanents were, as
+     * {@code SubjectResolutionService.cardsToDuplicate} reads it ("conjure a duplicate of each"), or for who controlled
+     * them ({@code controllerOf}: "each player who controlled one of those permanents"). A step result.
      */
     record DepartedThisWay(StepKind kind) implements PermanentSubject {
 
         public DepartedThisWay {
             Objects.requireNonNull(kind, "kind");
             switch (kind) {
-                case DESTROY, SACRIFICE, EXILE, RETURN -> {
+                case DESTROY, SACRIFICE, EXILE, RETURN, SHUFFLE_INTO_LIBRARY -> {
                 }
                 default -> throw new IllegalArgumentException("A " + kind + " step moves no permanent off the "
                         + "battlefield");

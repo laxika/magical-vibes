@@ -1,0 +1,116 @@
+package com.github.laxika.magicalvibes.service.effect.normalfx;
+
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
+import com.github.laxika.magicalvibes.model.effect.ShuffleTargetPermanentIntoLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
+import com.github.laxika.magicalvibes.service.effect.EffectHandlerRegistry;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class ShuffleTargetPermanentIntoLibraryEffectHandlerTest {
+
+    @Mock private GameQueryService gameQueryService;
+    @Mock private GameLogService gameLogService;
+    @Mock private PermanentRemovalService permanentRemovalService;
+    @Mock private EffectHandlerRegistry effectHandlerRegistry;
+    @Mock private SubjectResolutionService subjectResolutionService;
+
+    private ShuffleTargetPermanentIntoLibraryEffectHandler handler;
+    private GameData gd;
+    private UUID casterId;
+    private UUID opponentId;
+
+    @BeforeEach
+    void setUp() {
+        handler = new ShuffleTargetPermanentIntoLibraryEffectHandler(gameQueryService, gameLogService,
+                permanentRemovalService, effectHandlerRegistry, subjectResolutionService);
+        casterId = UUID.randomUUID();
+        opponentId = UUID.randomUUID();
+        gd = new GameData(UUID.randomUUID(), "test", casterId, "Player1");
+        for (UUID playerId : List.of(casterId, opponentId)) {
+            gd.orderedPlayerIds.add(playerId);
+            gd.playerIds.add(playerId);
+            gd.playerBattlefields.put(playerId, new ArrayList<>());
+            gd.playerDecks.put(playerId, new ArrayList<>());
+        }
+    }
+
+    private Permanent onBattlefield(UUID controllerId) {
+        Permanent permanent = new Permanent(new Card());
+        gd.playerBattlefields.get(controllerId).add(permanent);
+        when(gameQueryService.findPermanentController(gd, permanent.getId())).thenReturn(controllerId);
+        return permanent;
+    }
+
+    private StackEntry resolving(ShuffleTargetPermanentIntoLibraryEffect shuffle, List<Permanent> named) {
+        StackEntry entry = new StackEntry(StackEntryType.INSTANT_SPELL, new Card(), casterId, "Source",
+                new ArrayList<>(List.of(shuffle)));
+        entry.setResolvingEffectIndex(0);
+        when(subjectResolutionService.permanents(gd, entry, shuffle, shuffle.subject())).thenReturn(named);
+        return entry;
+    }
+
+    @Test
+    @DisplayName("Records the permanents shuffled in, how many each owner shuffled, and each one's controller as it left")
+    void recordsThePermanentsAndTheirControllers() {
+        Permanent stolen = onBattlefield(casterId);
+        gd.stolenCreatures.put(stolen.getId(), opponentId);
+        Permanent opponents = onBattlefield(opponentId);
+        ShuffleTargetPermanentIntoLibraryEffect shuffle = ShuffleTargetPermanentIntoLibraryEffect.of(
+                Subjects.target());
+        StackEntry entry = resolving(shuffle, List.of(stolen, opponents));
+        when(permanentRemovalService.removePermanentToLibraryUnshuffled(eq(gd), any(Permanent.class)))
+                .thenReturn(true);
+
+        handler.resolve(gd, entry, shuffle);
+
+        StepOutcome outcome = entry.getResolutionResults().outcome(StepKind.SHUFFLE_INTO_LIBRARY);
+        assertThat(outcome.objectIds()).containsExactly(stolen.getId(), opponents.getId());
+        assertThat(outcome.amount()).isEqualTo(2);
+        assertThat(outcome.playerIds()).containsExactly(opponentId);
+        assertThat(outcome.amountByPlayer()).containsEntry(opponentId, 2);
+        assertThat(entry.lastKnownPermanentController(stolen.getId())).isEqualTo(casterId);
+        assertThat(entry.lastKnownPermanentController(opponents.getId())).isEqualTo(opponentId);
+    }
+
+    @Test
+    @DisplayName("A permanent that didn't go into a library isn't recorded")
+    void skipsAPermanentThatStayed() {
+        Permanent stays = onBattlefield(opponentId);
+        ShuffleTargetPermanentIntoLibraryEffect shuffle = ShuffleTargetPermanentIntoLibraryEffect.of(
+                Subjects.target());
+        StackEntry entry = resolving(shuffle, List.of(stays));
+        when(permanentRemovalService.removePermanentToLibraryUnshuffled(gd, stays)).thenReturn(false);
+
+        handler.resolve(gd, entry, shuffle);
+
+        StepOutcome outcome = entry.getResolutionResults().outcome(StepKind.SHUFFLE_INTO_LIBRARY);
+        assertThat(outcome.happened()).isFalse();
+        assertThat(outcome.objectIds()).isEmpty();
+        assertThat(entry.lastKnownPermanentController(stays.getId())).isNull();
+    }
+}

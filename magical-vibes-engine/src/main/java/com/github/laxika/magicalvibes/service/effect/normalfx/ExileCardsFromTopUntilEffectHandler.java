@@ -64,7 +64,9 @@ public class ExileCardsFromTopUntilEffectHandler implements NormalEffectHandlerB
         }
         // "Exiled with [this]" (CR 607.2a): linked to the source permanent.
         UUID linkedSourceId = until.linkedToSource() ? entry.getSourcePermanentId() : null;
-        for (UUID playerId : subjectResolutionService.players(gameData, entry, effect, until.library())) {
+        // Each player exiles once, however many of the subject's objects they controlled.
+        for (UUID playerId : subjectResolutionService.players(gameData, entry, effect, until.library()).stream()
+                .distinct().toList()) {
             List<Card> library = gameData.playerDecks.get(playerId);
             String playerName = gameData.playerIdToName.get(playerId);
             if (library == null || library.isEmpty()) {
