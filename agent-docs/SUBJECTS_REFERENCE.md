@@ -162,6 +162,7 @@ its zone and the player whose zone it is). Five variants have a static form, `Su
 | `cardsInYourCommandZone(filter)` | "your commander from the command zone" (`CardIsCommanderPredicate`), "this card from the command zone" (`CardIsSelfPredicate`) | no |
 | `cardsOutsideTheGame(players, filter)` | "up to four cards you own from outside the game" (Research): the matching cards those players own outside the game (CR 400.11), judged with no game effects; hidden, so a `ChooseCardEffect` among them names no card; movers find them by `cardsThisWay(CHOOSE)` (`PutCardsIntoLibraryEffect`) | no |
 | `except(cards, excluded)` | "the rest", "each other card exiled with it" | no |
+| `allOf(cards...)` | "from your graveyard and/or hand": `allOf(cardsInYourGraveyard(filter), cardsInYourHand(filter))`, every card a part names, each once, in its zone | no |
 
 Readers: `CreateTokenCopyOfCardEffect.of(cards, options)`, `ChooseCardEffect` ("choose one of them"), `BecomeCopyOfSubjectEffect.of(cards)` ("becomes a copy of that card"), `ExileCardsWithSameNameEffect.anyNumber/all/every(cards, ...)` ("the same name as that card"),
 `BecomeForetoldEffect(cards, reducedBy)`, `DiscardSpecificCardEffect.of(cards)`, `ExileSpecificCardFromHandEffect(cards)`, the perpetual grants

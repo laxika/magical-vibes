@@ -1,6 +1,9 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.model.effect.MayCastFromHandWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 
 import java.util.List;
@@ -360,6 +363,20 @@ public record PendingMayAbility(
                 eventValue, triggeringPermanentId, sourcePowerAtTrigger, updatedXValue,
                 triggeringPermanentToughnessAtTrigger, triggeringCardGraveyardEntryVersion,
                 heldCard, grantingPermanentId, triggeringSpellSnapshot, sourceGraveyardEntryVersion);
+    }
+
+    /**
+     * Whether this question offers a cast that belongs to the choice group {@code groupId}: a graveyard, exiled or hand
+     * card's offer made with the others of one round of a "cast up to N spells" effect, of which accepting one
+     * withdraws the rest.
+     */
+    public boolean offersCastInChoiceGroup(UUID groupId) {
+        return groupId != null && effects.stream().anyMatch(effect -> switch (effect) {
+            case CastCardEffect offer -> groupId.equals(offer.choiceGroupId());
+            case MayPlayExiledCardWithoutPayingManaCostEffect offer -> groupId.equals(offer.choiceGroupId());
+            case MayCastFromHandWithoutPayingManaCostEffect offer -> groupId.equals(offer.choiceGroupId());
+            default -> false;
+        });
     }
 
     /** Copies pending entry requests whose permanent has not entered the battlefield yet. */

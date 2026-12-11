@@ -99,6 +99,21 @@ and copying is no longer a "may", only the cast is (`SpellweaverVoluteTest`). `C
 `CopyEnchantedInstantAndMayCastCopyEffect`, their four handlers, `PendingSpellweaverVoluteReattachment` and
 `SpellweaverVoluteSupport` are folded (refactors-to-do.md entry 48).
 
+**Done (2026-12-11):** Invoke Calamity's free casts from a hand and a graveyard. Invoke Calamity is
+`CastCardsWithoutPayingManaCostEffect.upTo(2, allOf(cardsInYourGraveyard(null), cardsInYourHand(null)))
+.ofSpellsMatching(instantOrSorcery()).withTotalManaValueAtMost(new Fixed(6)).exilingInsteadOfGraveyard()` + `ExileSpellEffect`.
+The new `Subjects.allOf(CardSubject...)` names the cards of several card subjects; the cast-now step offers hand cards in the
+one-at-a-time rounds it already made for graveyard cards (one choice group, `PendingMayAbility.offersCastInChoiceGroup`), so each
+spell is chosen as it is cast (CR 608.2g) and a card discarded to the first spell's cost can be the second; a total mana-value
+limit over several spells is checked as each is cast, against the spells cast from the earlier rounds' cards still on the stack
+(`castFromCardIds`, the half cast, CR 709.3a); `.exilingInsteadOfGraveyard()` exiles each spell cast from a graveyard or hand
+(CR 614.1a). Hand offers judge the face cast (`HandFreeCastOfferSupport`, shared with
+`MayCastAnySpellFromHandWithoutPayingManaCostEffect`: split halves, modal double-faced back faces, Adventures) and a graveyard
+adventurer card is cast as its Adventure (`InvokeCalamityTest`: Bonecrusher Giant's Stomp, Flamescroll Celebrant's Revel in
+Silence, Blaze with X = 0). `CastUpToTwoInstantOrSorceriesFromHandOrGraveyardWithoutPayingManaCostEffect`,
+`CastInvokeCalamityChosenSpellEffect`, their handlers and `PendingInteraction.InvokeCalamityCastChoice` are folded
+(refactors-to-do.md entry 48). A graveyard card's modal double-faced back face is still never offered (bugs-to-fix.md entry 12).
+
 **Failing tests:**
 - None yet. Add one per remaining part below as it is started.
 
@@ -110,23 +125,23 @@ static ability of the spell, an alternative cost that also returns a tapped crea
 - the generic base of a paid resolution cast is carried only by the library flow (`LibraryCast`, its modes and split halves
   included): the exile, graveyard and hand flows and `SplitCardCastSupport` still pay {0}, so `byPayingRatherThanManaCost` is
   limited to cards still in a library;
-- free casts from a hand and a graveyard under one total mana-value cap with an exile-instead replacement (Invoke Calamity), and a
-  free cast from another player's hand of a card that player chose to show (Extract Brain);
+- a free cast from another player's hand of a card that player chose to show (Extract Brain);
 - kicker and repeatable additional costs on a graveyard cast: the flashback and graveyard-permission path
   (`playFlashbackSpell`) announces neither, printed or perpetually granted, and the exile and library-top casts decline a
   repeatable cost, so a second perpetually granted offspring is payable only from a hand (and the client has no UI for
   repeated additional costs).
 
 **Why it's large.** Each part goes through the casting path (`SpellCastingService`, the free-cast pauses, the request, the
-projection, the AI, the client). Refactors-to-do.md entry 48 lists the 2 records that fold once they exist.
+projection, the AI, the client). Refactors-to-do.md entry 48 lists the record that folds once its part exists.
 
 **Prompt to start it:**
 
 ```
 Do the next part of missing-features-to-do.md entry 104 (the paid library cast, the Dream Halls cost choice, Jaya's emblem,
-the granted web-slinging cast, Cottontail Caretaker's perpetually granted offspring and the copies cast from the card's zone
-are done): take one remaining casting part at a time, starting with Invoke Calamity's free casts from a hand and a graveyard
-under one total mana-value cap with its exile-instead replacement, then Extract Brain's cast from another player's hand. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the casting topic file it names first. Verify every CR number with get_rule and check each card's rulings with get_rulings. Start each part
+the granted web-slinging cast, Cottontail Caretaker's perpetually granted offspring, the copies cast from the card's zone and
+Invoke Calamity's free casts from a hand and a graveyard are done): take one remaining casting part at a time, starting with
+Extract Brain's cast from another player's hand, then the generic base of a paid exile, graveyard and hand cast, then kicker and
+repeatable additional costs on a graveyard cast. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the casting topic file it names first. Verify every CR number with get_rule and check each card's rulings with get_rulings. Start each part
 with a failing test, then fold its records listed in refactors-to-do.md entry 48. Run only the touched test classes by FQCN.
 Don't commit.
 ```

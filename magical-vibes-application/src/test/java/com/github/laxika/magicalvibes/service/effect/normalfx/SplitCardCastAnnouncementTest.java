@@ -70,7 +70,6 @@ class SplitCardCastAnnouncementTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(fireIce));
         harness.castFromHand(player1, new InvokeCalamity(), "{1}{R}{R}{R}{R}");
         harness.passBothPriorities();
-        harness.handleMultipleCardsChosen(player1, List.of(fireIce.getId()));
         harness.handleMayAbilityChosen(player1, true);
     }
 }

@@ -336,6 +336,16 @@ public class SubjectResolutionService {
                 yield locatedCards(gameData, entry, effect, except.cards()).stream()
                         .filter(card -> !excluded.contains(card.card().getId())).toList();
             }
+            case CardSubject.AllOf allOf -> {
+                Set<UUID> named = new LinkedHashSet<>();
+                List<LocatedCard> located = new ArrayList<>();
+                for (CardSubject part : allOf.subjects()) {
+                    locatedCards(gameData, entry, effect, part).stream()
+                            .filter(card -> named.add(card.card().getId()))
+                            .forEach(located::add);
+                }
+                yield List.copyOf(located);
+            }
             case CardSubject.TargetExiledCard target -> targetExiledCard(gameData, entry, effect, target);
             case CardSubject.TopOfGraveyard top -> topOfGraveyard(gameData, entry, effect, top);
             case CardSubject.InHand in -> inZone(gameData, entry, effect, in.owners(), in.filter(), Zone.HAND,

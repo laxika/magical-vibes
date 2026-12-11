@@ -54,7 +54,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.MayAbilityChoice, PendingInteraction.KnowledgePoolCastChoice,
         PendingInteraction.ImprovisationCapstoneCastChoice,
         PendingInteraction.AminatousAuguryChoice,
-        PendingInteraction.InvokeCalamityCastChoice,
         PendingInteraction.PlarggAndNassariOpponentChoice,
         PendingInteraction.PlarggAndNassariCardChoice,
         PendingInteraction.EyeOfTheStormCastChoice,
@@ -873,25 +872,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.MultiCardPick(validCardIds, 0, maxCount);
-        }
-    }
-
-    /** Invoke Calamity: choose up to two eligible spells with total mana value at most six. */
-    record InvokeCalamityCastChoice(UUID playerId, java.util.List<UUID> validCardIds)
-            implements PendingInteraction {
-
-        public InvokeCalamityCastChoice {
-            validCardIds = java.util.List.copyOf(validCardIds);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds, 0, 2);
         }
     }
 

@@ -189,6 +189,8 @@ public class GainActivatedAbilitiesOfExiledCardsSelfEffectHandler implements Sta
                     new CardSubject.ExiledWithSource(exiled.owners(), exiled.filter(), link);
             case CardSubject.Except except -> new CardSubject.Except(relinkExiledWithSource(except.cards(), link),
                     relinkExiledWithSource(except.excluded(), link));
+            case CardSubject.AllOf allOf -> new CardSubject.AllOf(allOf.subjects().stream()
+                    .map(part -> relinkExiledWithSource(part, link)).toList());
             default -> cards;
         };
     }

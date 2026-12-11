@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.MayCastFromHandWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
@@ -28,6 +29,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
+import java.util.stream.Stream;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -41,9 +43,10 @@ import org.springframework.stereotype.Component;
  * in the order to cast them (CR 608.2g). The free-cast queue then casts them one by one, asking each whether it may be
  * cast during the resolution first (CR 601.3), and resumes the resolution once it is empty. Nothing offered, nothing is
  * asked. A total mana-value limit is evaluated here, once (CR 608.2h), and checked against the chosen spells, each
- * split card by the half it is cast as (CR 709.3a). When the subject names spell cards in a graveyard, those and any
- * it names in exile beside them (milled cards a replacement exiled, CR 701.17c) are offered one spell at a time
- * instead ({@code offerOneAtATime}), a total limit then only on a single spell.
+ * split card by the half it is cast as (CR 709.3a). When the subject names spell cards in a graveyard or a hand, those
+ * and any it names in exile beside them (milled cards a replacement exiled, CR 701.17c) are offered one spell at a
+ * time instead ({@code offerOneAtATime}), a total limit then checked as each spell is cast against what the spells
+ * cast in earlier rounds spent ({@link CastCardsWithoutPayingManaCostEffect#castFromCardIds()}).
  */
 @Component
 @RequiredArgsConstructor
@@ -55,6 +58,7 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
     private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
+    private final HandFreeCastOfferSupport handFreeCastOfferSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -66,6 +70,7 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
         var cast = (CastCardsWithoutPayingManaCostEffect) effect;
         List<Card> inExile = new ArrayList<>();
         List<Card> inGraveyards = new ArrayList<>();
+        List<Card> inHands = new ArrayList<>();
         for (SubjectResolutionService.LocatedCard located
                 : subjectResolutionService.locatedCards(gameData, entry, cast, cast.cards())) {
             ExiledCardEntry exiled = located.zone() == Zone.EXILE
@@ -74,7 +79,12 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
                 inExile.add(located.card());
             } else if (located.zone() == Zone.GRAVEYARD && isSpell(located.card())) {
                 inGraveyards.add(located.card());
+            } else if (located.zone() == Zone.HAND && !located.card().isCastOnlyFromGraveyard()) {
+                inHands.add(located.card());
             }
+        }
+        if (cast.exileInsteadOfGraveyard() && !inExile.isEmpty()) {
+            throw new IllegalStateException("\"Exile it instead\" is read for spells cast from a graveyard or a hand");
         }
         // The source as it is now, else as it last existed (CR 608.2h): "Ryan's power".
         Permanent source = entry.getSourcePermanentId() == null ? null
@@ -82,23 +92,21 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
         Integer totalManaValue = cast.totalManaValue() == null ? null
                 : amountEvaluationService.evaluate(gameData, cast.totalManaValue(),
                         AmountContext.forStackEntry(entry, source));
+        int spent = spentManaValue(gameData, cast.castFromCardIds());
         Integer eachManaValue = cast.eachManaValue() == null ? null
                 : amountEvaluationService.evaluate(gameData, cast.eachManaValue(),
                         AmountContext.forStackEntry(entry, source));
-        if ((totalManaValue != null && totalManaValue < 0) || (eachManaValue != null && eachManaValue < 0)) {
+        if ((totalManaValue != null && totalManaValue - spent < 0) || (eachManaValue != null && eachManaValue < 0)) {
             // "Mana value less than the number of artifacts you control" with none: no spell's mana value fits.
             return;
         }
         Predicate<Card> spellFits = face -> isSpell(face) && (cast.spellFilter() == null
                 || predicateEvaluationService.matchesCardPredicate(face, cast.spellFilter(), entry.getCard().getId(),
                         gameData));
-        if (!inGraveyards.isEmpty()) {
-            if (totalManaValue != null && cast.maxCount() > 1) {
-                throw new IllegalStateException("Graveyard cards are cast one at a time, with no total mana value"
-                        + " limit over several spells");
-            }
-            offerOneAtATime(gameData, entry, cast, inGraveyards.stream().filter(spellFits).toList(), inExile,
-                    min(totalManaValue, eachManaValue), spellFits);
+        if (!inGraveyards.isEmpty() || !inHands.isEmpty()) {
+            offerOneAtATime(gameData, entry, cast, new Round(inGraveyards, inHands, inExile, totalManaValue,
+                    eachManaValue, min(totalManaValue == null ? null : totalManaValue - spent, eachManaValue)),
+                    spellFits);
             return;
         }
         // "A spell with mana value X or less" (one spell, or each spell): a face whose own mana value is over X is
@@ -129,28 +137,72 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
     }
 
     /**
-     * Spell cards in a graveyard, with any in exile beside them (milled cards a replacement exiled, CR 701.17c): each
-     * is offered with a "may", all in one choice group, of which accepting one withdraws the others; a mana value
-     * limit on one spell is "a spell with mana value N or less", each split card judged by its cheapest half here and
-     * by the half cast as it is cast (CR 709.3a). Once a cast begins, the next round offers the cards still there for
-     * one spell fewer, so the caster picks the order and a card declined in one round is offered again in the next
-     * (CR 608.2g). The rounds are bounded by this round's offers, so a cast that fails can't repeat forever.
+     * The total mana value of the spells cast from {@code castFromCardIds} in earlier rounds: each is still on the stack,
+     * as nothing resolves while this effect does (CR 608.2g), and counts the face or half cast (CR 709.3a). A card not
+     * cast spends nothing.
+     */
+    private static int spentManaValue(GameData gameData, List<UUID> castFromCardIds) {
+        if (castFromCardIds.isEmpty()) {
+            return 0;
+        }
+        return gameData.stack.stream()
+                .filter(spell -> !spell.isCopy() && spell.getPhysicalCard() != null
+                        && castFromCardIds.contains(spell.getPhysicalCard().getId()))
+                .mapToInt(spell -> gameData.manaValueOf(spell.getCard()))
+                .sum();
+    }
+
+    /**
+     * One round of offers one spell at a time: the spell cards the subject names in graveyards and hands and those in
+     * exile beside them, with the limits as this effect first evaluated them (CR 608.2h) and {@code manaValueLimit} the
+     * most a spell cast this round may have, what the earlier rounds left of the total included.
+     */
+    private record Round(List<Card> inGraveyards, List<Card> inHands, List<Card> inExile, Integer totalManaValue,
+                         Integer eachManaValue, Integer manaValueLimit) {
+    }
+
+    /**
+     * Spell cards in a graveyard or a hand, with any in exile beside them (milled cards a replacement exiled,
+     * CR 701.17c): each is offered with a "may", all in one choice group, of which accepting one withdraws the others;
+     * a mana value limit is judged by the face or half cast, each split card by its cheapest half here and by the half
+     * cast as it is cast (CR 709.3a). Once a cast begins, the next round offers the cards still there (and any put there
+     * since, such as a card discarded to pay the spell's cost) for one spell fewer, within what the spells cast left of
+     * a total limit, so the caster picks each spell as they cast it, in their order, and a card declined in one round is
+     * offered again in the next (CR 608.2g). "Any number" of rounds is bounded by this round's offers, so a cast that
+     * fails can't repeat forever.
      */
     private void offerOneAtATime(GameData gameData, StackEntry entry, CastCardsWithoutPayingManaCostEffect cast,
-                                 List<Card> inGraveyards, List<Card> inExile, Integer manaValueLimit,
-                                 Predicate<Card> spellFits) {
-        List<Card> graveyardOffers = inGraveyards.stream()
-                .filter(card -> manaValueLimit == null || gameData.smallestSpellManaValueOf(card) <= manaValueLimit)
+                                 Round round, Predicate<Card> spellFits) {
+        Integer manaValueLimit = round.manaValueLimit();
+        Predicate<Card> fitsLimit = face -> manaValueLimit == null || gameData.manaValueOf(face) <= manaValueLimit;
+        List<Card> graveyardOffers = round.inGraveyards().stream()
+                .filter(card -> spellFits.test(card)
+                        && (manaValueLimit == null || gameData.smallestSpellManaValueOf(card) <= manaValueLimit))
                 .toList();
-        List<Card> exileOffers = inExile.stream()
+        List<Card> graveyardAdventureOffers = round.inGraveyards().stream()
+                .filter(card -> !graveyardOffers.contains(card))
+                .filter(card -> card.getCastingOption(AdventureCast.class).isPresent()
+                        && card.getBackFaceCard() != null
+                        && spellFits.test(card.getBackFaceCard()) && fitsLimit.test(card.getBackFaceCard()))
+                .toList();
+        List<HandFreeCastOfferSupport.HandOffer> handOffers = handFreeCastOfferSupport.offers(gameData,
+                entry.getControllerId(), round.inHands(), face -> spellFits.test(face) && fitsLimit.test(face));
+        List<Card> exileOffers = round.inExile().stream()
                 .filter(card -> castableFromExileWithin(gameData, card, manaValueLimit, spellFits))
                 .toList();
-        int remaining = Math.min(cast.maxCount(), graveyardOffers.size() + exileOffers.size()) - 1;
+        int offers = graveyardOffers.size() + graveyardAdventureOffers.size() + handOffers.size() + exileOffers.size();
+        int remaining = (cast.maxCount() == Integer.MAX_VALUE ? offers : cast.maxCount()) - 1;
         UUID choiceGroupId = UUID.randomUUID();
-        // The next round keeps each spell's limit as this round evaluated it (CR 608.2h).
+        List<UUID> castFromCardIds = new ArrayList<>(cast.castFromCardIds());
+        Stream.of(graveyardOffers, graveyardAdventureOffers, exileOffers).flatMap(List::stream)
+                .forEach(card -> castFromCardIds.add(card.getId()));
+        handOffers.forEach(offer -> castFromCardIds.add(offer.card().getId()));
+        // The next round keeps the limits as this round evaluated them (CR 608.2h).
         CardEffect nextRound = remaining <= 0 ? null
-                : new CastCardsWithoutPayingManaCostEffect(cast.cards(), remaining, null, cast.spellFilter(),
-                        cast.eachManaValue() == null ? null : new Fixed(manaValueLimit));
+                : new CastCardsWithoutPayingManaCostEffect(cast.cards(), remaining,
+                        round.totalManaValue() == null ? null : new Fixed(round.totalManaValue()), cast.spellFilter(),
+                        round.eachManaValue() == null ? null : new Fixed(round.eachManaValue()),
+                        cast.exileInsteadOfGraveyard(), castFromCardIds);
         CastCardEffect graveyardOffer = new CastCardEffect(new CardTruePredicate(),
                 GraveyardSearchScope.ALL_GRAVEYARDS, new CardAnyOfPredicate(List.of()), false, true, null)
                 .inChoiceGroup(choiceGroupId)
@@ -158,28 +210,52 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
         if (manaValueLimit != null) {
             graveyardOffer = graveyardOffer.castingSpellWithManaValueAtMost(manaValueLimit);
         }
+        if (cast.exileInsteadOfGraveyard()) {
+            graveyardOffer = graveyardOffer.exilingInsteadOfGraveyard();
+        }
+        // An adventurer card whose card doesn't fit is judged by the spell filter, so it is cast as its Adventure.
+        CastCardEffect graveyardAdventureOffer = graveyardOffer.allowingAdventure()
+                .withFilter(cast.spellFilter() == null ? new CardTruePredicate() : cast.spellFilter());
         for (Card card : exileOffers) {
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, entry.getControllerId(),
                     List.of(MayPlayExiledCardWithoutPayingManaCostEffect.inChoiceGroup(
                             choiceGroupId, manaValueLimit, nextRound)),
-                    GameText.builder()
-                            .ref(FaceDownVisibility.ref(gameData, entry))
-                            .text(" — Cast ")
-                            .ref(FaceDownVisibility.ref(gameData, card))
-                            .text(" without paying its mana cost?")
-                            .build(),
+                    offerText(gameData, entry, card),
                     card.getId()));
         }
-        for (Card card : graveyardOffers) {
-            gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, entry.getControllerId(),
-                    List.of(graveyardOffer), GameText.builder()
-                            .ref(FaceDownVisibility.ref(gameData, entry))
-                            .text(" — Cast ")
-                            .ref(FaceDownVisibility.ref(gameData, card))
-                            .text(" without paying its mana cost?")
-                            .build(),
-                    entry.getSourcePermanentId(), entry.getTriggeringPermanentPowerAtTrigger(), entry.getXValue()));
+        for (int i = handOffers.size() - 1; i >= 0; i--) {
+            HandFreeCastOfferSupport.HandOffer offer = handOffers.get(i);
+            MayCastFromHandWithoutPayingManaCostEffect handOffer = new MayCastFromHandWithoutPayingManaCostEffect(
+                    false, choiceGroupId, null, cast.exileInsteadOfGraveyard(), null);
+            handOffer = offer.asAdventure() ? handOffer.asAdventure()
+                    : handOffer.withCastableSplitModes(offer.splitModes());
+            gameData.pendingMayAbilities.addFirst(new PendingMayAbility(offer.card(), entry.getControllerId(),
+                    List.of(handOffer.thenOffering(nextRound)),
+                    offerText(gameData, entry, offer.asAdventure() ? offer.card().getBackFaceCard() : offer.card()),
+                    entry.getSourcePermanentId(), (Integer) null));
         }
+        for (Card card : graveyardAdventureOffers) {
+            addGraveyardOffer(gameData, entry, card, card.getBackFaceCard(), graveyardAdventureOffer);
+        }
+        for (Card card : graveyardOffers) {
+            addGraveyardOffer(gameData, entry, card, card, graveyardOffer);
+        }
+    }
+
+    private static void addGraveyardOffer(GameData gameData, StackEntry entry, Card card, Card named,
+                                          CastCardEffect offer) {
+        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, entry.getControllerId(), List.of(offer),
+                offerText(gameData, entry, named),
+                entry.getSourcePermanentId(), entry.getTriggeringPermanentPowerAtTrigger(), entry.getXValue()));
+    }
+
+    private static GameText offerText(GameData gameData, StackEntry entry, Card card) {
+        return GameText.builder()
+                .ref(FaceDownVisibility.ref(gameData, entry))
+                .text(" — Cast ")
+                .ref(FaceDownVisibility.ref(gameData, card))
+                .text(" without paying its mana cost?")
+                .build();
     }
 
     /** A face-up exiled spell card, or adventurer card, with a face that fits castable within {@code limit}. */

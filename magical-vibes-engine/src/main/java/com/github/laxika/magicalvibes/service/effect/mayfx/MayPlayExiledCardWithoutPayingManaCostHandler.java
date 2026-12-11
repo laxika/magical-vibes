@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -83,8 +82,8 @@ public class MayPlayExiledCardWithoutPayingManaCostHandler implements MayEffectH
     }
 
     /**
-     * An offer of a cast-from-among-them round split between exile and a graveyard: accepting it withdraws the round's
-     * other offers, the graveyard ones included, and makes the next round part of the resolution once this cast
+     * An offer of a cast-from-among-them round split between exile and a graveyard or hand: accepting it withdraws the
+     * round's other offers, the graveyard and hand ones included, and makes the next round part of the resolution once this cast
      * begins (CR 608.2g).
      */
     private void withdrawChoiceGroupAndQueueNextOffers(GameData gameData, PendingMayAbility ability) {
@@ -96,11 +95,7 @@ public class MayPlayExiledCardWithoutPayingManaCostHandler implements MayEffectH
         if (offer == null) {
             return;
         }
-        gameData.pendingMayAbilities.removeIf(pending -> pending.effects().stream()
-                .anyMatch(effect -> effect instanceof CastCardEffect graveyardOffer
-                        && offer.choiceGroupId().equals(graveyardOffer.choiceGroupId())
-                        || effect instanceof MayPlayExiledCardWithoutPayingManaCostEffect exiledOffer
-                        && offer.choiceGroupId().equals(exiledOffer.choiceGroupId())));
+        gameData.pendingMayAbilities.removeIf(pending -> pending.offersCastInChoiceGroup(offer.choiceGroupId()));
         StackEntry resolving = gameData.pendingEffectResolutionEntry;
         if (offer.nextOffers() != null && resolving != null) {
             resolving.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, List.of(offer.nextOffers()));

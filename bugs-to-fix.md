@@ -186,3 +186,33 @@ materializes the grant on the hand cast's runtime copy only (`HandCastCardCharac
 when the card already has a kicker (`gameData.kickerOf(effective) != null`), so a creature with printed or perpetually granted
 offspring gets no second instance, and a creature cast from exile, a graveyard or a library gets none. The perpetual offspring's
 `RepeatableAdditionalManaCost` route (`PerpetuallyGrantOffspringEffectHandler.grant`) is the model for the second instance.
+
+## 12. A resolution cast from a graveyard never offers a modal double-faced card's back face
+
+**Status:** open · **Found:** 2026-12-11, doing missing-features-to-do.md entry 104 (Invoke Calamity's free casts from a hand
+and a graveyard): reading `MayCastHandlerService.handleCastCardFromGraveyardChoice`
+
+**Failing tests:**
+- None yet. Add to `InvokeCalamityTest`: Flamescroll Celebrant in the graveyard is offered and cast as Revel in Silence.
+
+**What the rules require.** CR 712.8b: a player casting a modal double-faced card chooses which face they cast, and only that
+face is evaluated to see whether it can be cast (CR 712.8c). Invoke Calamity's ruling says it may cast the back face of a modal
+double-faced card. A hand cast offers the back face (`HandFreeCastOfferSupport`), but the graveyard cast flow casts only the card
+as it is in the graveyard (`CastCardEffect` has adventure support, `allowAdventure`, and nothing for a back face), so
+`CastCardsWithoutPayingManaCostEffect` judges a graveyard card by its front face and never offers a creature card whose back face
+is an instant or sorcery.
+
+## 13. A graveyard cast that fails after it is accepted uses up one of "up to N" spells
+
+**Status:** open · **Found:** 2026-12-11, doing missing-features-to-do.md entry 104 (Invoke Calamity's free casts from a hand
+and a graveyard): reading `MayCastHandlerService.handleCastCardFromGraveyardChoice`
+
+**Failing tests:**
+- None yet. Add to `InvokeCalamityTest`: with Giant Growth (no creature on the battlefield), Shock and Opt in the graveyard,
+  accepting Giant Growth, then casting Shock, still offers Opt.
+
+**What the rules require.** CR 601.2: a cast whose requirements can't be met is illegal and the game returns to the moment before
+it was proposed, so the player hasn't cast a spell. An accepted graveyard offer of `CastCardEffect` withdraws its choice group
+and queues the next round (`nextOffers`) before its cast is checked, so a cast that then fails (no legal target, an unpayable
+additional cost) leaves the next round one spell short. The hand flow queues the next round only once the cast begins, and keeps
+the round's other offers when it fails.

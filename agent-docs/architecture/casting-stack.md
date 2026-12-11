@@ -35,7 +35,7 @@ Owner: `CastingPermissionService.exilePlayPermissionAdmits`, `castOnlySpellFilte
 Why: Ragavan on a FIN town casts its Adventure without playing the land; Lukka's ruling casts a creature card's Adventure.
 
 ### An effect's cast judges only the face cast (CR 716.3a, 712.8b, 712.8c, 709.3a)
-A resolution cast of an adventurer, modal double-faced or split card offers the faces or halves the effect allows, each judged by its own characteristics, zone restrictions and prohibitions included; with two, the caster chooses. The library flow carries them as `LibrarySearchParams.offeredFaces`, the free-cast queue as `ExileFreeCastQueueSupport.offerFaces`.
+A resolution cast of an adventurer, modal double-faced or split card offers the faces or halves the effect allows, each judged by its own characteristics, zone restrictions and prohibitions included; with two, the caster chooses. The library flow carries them as `LibrarySearchParams.offeredFaces`, the free-cast queue as `ExileFreeCastQueueSupport.offerFaces`, a free cast from a hand as `HandFreeCastOfferSupport.offers`.
 Why: a card's other face (or both halves' total) must not decide whether the spell may be cast.
 
 ### Mutate keeps the permanent (CR 702.140b, 702.140c, 731.2b, 731.3)

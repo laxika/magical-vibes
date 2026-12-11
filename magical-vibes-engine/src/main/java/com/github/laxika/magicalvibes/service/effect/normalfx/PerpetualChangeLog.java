@@ -94,6 +94,8 @@ final class PerpetualChangeLog {
                             .forEach(owner -> zones.add(new HiddenZone(owner, Zone.LIBRARY)));
             case CardSubject.Except except ->
                     addHiddenZones(subjectResolutionService, gameData, entry, effect, except.cards(), zones);
+            case CardSubject.AllOf allOf -> allOf.subjects().forEach(part ->
+                    addHiddenZones(subjectResolutionService, gameData, entry, effect, part, zones));
             default -> {
             }
         }

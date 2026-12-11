@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -33,6 +34,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         CardSubject.TriggeringCards, CardSubject.TriggeringCardsInHand, CardSubject.SourceCard, CardSubject.InYourGraveyard,
         CardSubject.InAGraveyard, CardSubject.OwnedBy,
         CardSubject.InGraveyards, CardSubject.InExile, CardSubject.ExiledWithSource, CardSubject.TopOf, CardSubject.Except,
+        CardSubject.AllOf,
         CardSubject.TargetExiledCard, CardSubject.TopOfGraveyard, CardSubject.InHand, CardSubject.InLibrary,
         CardSubject.TopmostInLibrary, CardSubject.InCommandZone, CardSubject.ExiledAsCost, CardSubject.SacrificedAsCost,
         CardSubject.Voted,
@@ -456,6 +458,30 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
         @Override
         public boolean inHiddenZone() {
             return cards.inHiddenZone();
+        }
+    }
+
+    /**
+     * "Cards in your graveyard and/or hand": every card each of {@code subjects} names, in their order, each card once.
+     * None of them declares a target.
+     *
+     * @param subjects the subjects joined, at least two
+     */
+    record AllOf(List<CardSubject> subjects) implements CardSubject {
+
+        public AllOf {
+            subjects = List.copyOf(subjects);
+            if (subjects.size() < 2) {
+                throw new IllegalArgumentException("AllOf joins at least two subjects: " + subjects);
+            }
+            if (subjects.stream().anyMatch(CardSubject::declaresTarget)) {
+                throw new IllegalArgumentException("AllOf joins no target subject: " + subjects);
+            }
+        }
+
+        @Override
+        public boolean inHiddenZone() {
+            return subjects.stream().anyMatch(CardSubject::inHiddenZone);
         }
     }
 

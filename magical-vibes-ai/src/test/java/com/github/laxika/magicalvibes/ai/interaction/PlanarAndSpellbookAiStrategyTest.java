@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -14,7 +15,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-class PlanarAndInvokeCalamityAiStrategyTest {
+class PlanarAndSpellbookAiStrategyTest {
 
     private final UUID playerId = UUID.randomUUID();
     private final GameData gameData = new GameData(UUID.randomUUID(), "test", playerId, "AI");
@@ -23,6 +24,7 @@ class PlanarAndInvokeCalamityAiStrategyTest {
             new AiInteractionContext(gameData, gameData.id, playerId, null, actions);
 
     @Test
+    @DisplayName("A planar choice selects exactly one of the eligible planes")
     void planarChoiceSelectsOnlyOneEligiblePlane() throws Exception {
         Card excluded = new Card();
         Card first = new Card();
@@ -34,6 +36,7 @@ class PlanarAndInvokeCalamityAiStrategyTest {
     }
 
     @Test
+    @DisplayName("A spellbook draft to exile selects exactly one offered card")
     void spellbookDraftToExileSelectsExactlyOneOfferedCard() throws Exception {
         Card first = new Card();
         Card second = new Card();
@@ -44,45 +47,15 @@ class PlanarAndInvokeCalamityAiStrategyTest {
     }
 
     @Test
-    void invokeCalamityRespectsBudgetAndEligibilityAcrossBothZones() throws Exception {
-        Card excluded = card(6);
-        Card expensive = card(4);
-        Card overBudget = card(3);
-        Card cheap = card(2);
-        Card free = card(0);
-        gameData.playerHands.put(playerId, List.of(excluded, expensive, free));
-        gameData.playerGraveyards.put(playerId, List.of(overBudget, cheap));
-
-        answer(new PendingInteraction.InvokeCalamityCastChoice(playerId,
-                List.of(expensive.getId(), overBudget.getId(), cheap.getId(), free.getId())));
-
-        verify(actions).answerInteraction(
-                new InteractionAnswer.CardsChosen(List.of(expensive.getId(), cheap.getId())));
-    }
-
-    @Test
-    void invokeCalamityCanChooseNoSpells() throws Exception {
-        answer(new PendingInteraction.InvokeCalamityCastChoice(playerId, List.of()));
-
-        verify(actions).answerInteraction(new InteractionAnswer.CardsChosen(List.of()));
-    }
-
-    @Test
+    @DisplayName("The strategies don't answer a choice another player makes")
     void strategiesDoNotAnswerForAnotherPlayer() throws Exception {
         UUID otherPlayerId = UUID.randomUUID();
         answer(new PendingInteraction.PlanarCardChoice(otherPlayerId, List.of(), List.of(), "Choose"));
-        answer(new PendingInteraction.InvokeCalamityCastChoice(otherPlayerId, List.of()));
 
         verifyNoInteractions(actions);
     }
 
     private void answer(PendingInteraction interaction) throws Exception {
         AiInteractionStrategies.forInteraction(interaction).answer(interaction, context);
-    }
-
-    private Card card(int manaValue) {
-        Card card = new Card();
-        card.setManaCost("{" + manaValue + "}");
-        return card;
     }
 }

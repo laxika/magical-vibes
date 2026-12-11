@@ -489,7 +489,7 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 How to fold, and where the history is: entry 47's opening paragraph.
 
-**Problem.** 2 records cast at resolution in ways the casting path can't express yet
+**Problem.** 1 record casts at resolution in a way the casting path can't express yet
 (missing-features entry 104; Jadzi's two were folded onto `CastCardEffect.byPayingRatherThanManaCost` on 2026-12-11, Dream
 Halls' onto `AlternativeCostForSpellsEffect.discardCard`, a named hand alternative cost, the same day, Jaya's emblem onto
 `CastSpellsFromGraveyardEffect.exilingSpellsCastThisWay()`, read from emblems by `findFilteredGraveyardPermission`, too, and
@@ -498,15 +498,15 @@ Amazing Spider-Man's web-slinging grant onto `AlternativeCostForSpellsEffect.web
 `PerpetuallyGrantOffspringEffect` over `cardsThisWay(CHOOSE)`, kept by card id and read by every zone's cast path through
 `GameData.kickerOf`, that day as well, and God-Eternal Kefnet's and Spellweaver Volute's onto
 `CopyImprintedCardAndMayCastCopyEffect` (`.costingLess(2)` over `triggeringCardsInHand()`; `enchantedCard()` with
-`AttachSourceEquipmentToTargetCreatureEffect.toCard`), each copy created in and cast from its card's zone, also that day):
+`AttachSourceEquipmentToTargetCreatureEffect.toCard`), each copy created in and cast from its card's zone, also that day, and
+Invoke Calamity's onto `CastCardsWithoutPayingManaCostEffect` over `allOf(cardsInYourGraveyard, cardsInYourHand)`, its rounds
+taking hand cards and a total limit over several spells, `.exilingInsteadOfGraveyard()`, that day as well):
 
-- `CastUpToTwoInstantOrSorceriesFromHandOrGraveyardWithoutPayingManaCostEffect` (Invoke Calamity; its engine-built router
-  `CastInvokeCalamityChosenSpellEffect` goes with it): two free casts from a hand and a graveyard under one total cap.
 - `RevealCardsChooseOneToCastEffect` (Extract Brain): the target chooses which cards you look at, then you cast one free.
 
-**Why it matters.** They copy casting rules the shared cast steps already have.
+**Why it matters.** It copies casting rules the shared cast steps already have.
 
-**Proposed direction.** Build each part of missing-features entry 104, then fold these onto `CastCardEffect`,
+**Proposed direction.** Build its part of missing-features entry 104, then fold it onto `CastCardEffect`,
 `CastCardsWithoutPayingManaCostEffect` and `CastSpellsFromGraveyardEffect` options.
 
 **Prompt to start it:**

@@ -635,6 +635,14 @@ public final class Subjects {
         return new CardSubject.Except(cards, excluded);
     }
 
+    /**
+     * "Cards in your graveyard and/or hand": every card one of {@code subjects} names, each once
+     * ({@code allOf(cardsInYourGraveyard(filter), cardsInYourHand(filter))}, Invoke Calamity).
+     */
+    public static CardSubject allOf(CardSubject... subjects) {
+        return new CardSubject.AllOf(List.of(subjects));
+    }
+
     /** "The card you discarded": those of {@code cards} that a player {@code owners} names owns, wherever they are. */
     public static CardSubject ownedBy(CardSubject cards, PlayerSubject owners) {
         return new CardSubject.OwnedBy(cards, owners);

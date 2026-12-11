@@ -478,6 +478,49 @@ class SubjectResolutionServiceTest extends BaseCardTest {
     }
 
     @Nested
+    @DisplayName("allOf(cards...)")
+    class AllOfCards {
+
+        @Test
+        @DisplayName("Names the cards of each subject in its zone, in the subjects' order")
+        void namesTheCardsOfEachSubject() {
+            Card inGraveyard = new GrizzlyBears();
+            Card inHand = new GrizzlyBears();
+            harness.setGraveyard(player1, List.of(inGraveyard));
+            harness.setHand(player1, List.of(inHand));
+            StackEntry entry = entry(player1, null, null);
+
+            List<SubjectResolutionService.LocatedCard> located = subjects.locatedCards(gd, entry, EFFECT,
+                    Subjects.allOf(Subjects.cardsInYourGraveyard(null), Subjects.cardsInYourHand(null)));
+
+            assertThat(located).extracting(SubjectResolutionService.LocatedCard::card)
+                    .containsExactly(inGraveyard, inHand);
+            assertThat(located).extracting(SubjectResolutionService.LocatedCard::zone)
+                    .containsExactly(Zone.GRAVEYARD, Zone.HAND);
+        }
+
+        @Test
+        @DisplayName("Names a card two subjects name only once")
+        void namesACardOnce() {
+            Card card = new GrizzlyBears();
+            harness.setHand(player1, List.of(card));
+            StackEntry entry = entry(player1, null, null);
+
+            assertThat(subjects.cards(gd, entry, EFFECT,
+                    Subjects.allOf(Subjects.cardsInYourHand(null), Subjects.cardsInHands(Subjects.you(), null))))
+                    .containsExactly(card);
+        }
+
+        @Test
+        @DisplayName("Can't join a target subject")
+        void rejectsATarget() {
+            assertThatThrownBy(() -> Subjects.allOf(Subjects.cardsInYourHand(null),
+                    Subjects.targetCard(null, GraveyardSearchScope.CONTROLLERS_GRAVEYARD)))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Nested
     @DisplayName("cardsInYourHand(filter) with a filter naming the cards another subject names")
     class AmongCards {
 

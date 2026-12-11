@@ -1,9 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -15,14 +13,10 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
-import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,12 +40,8 @@ public class MayCastAnySpellFromHandWithoutPayingManaCostEffectHandler implement
     private final AmountEvaluationService amountEvaluationService;
     private final GameQueryService gameQueryService;
     private final com.github.laxika.magicalvibes.service.CardRevealService cardRevealService;
-    private final com.github.laxika.magicalvibes.service.cast.CastingCostService castingCostService;
-    private final AdditionalSpellCostService additionalSpellCostService;
     private final SubjectResolutionService subjectResolutionService;
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private SplitCardCastSupport splitCardCastSupport;
+    private final HandFreeCastOfferSupport handFreeCastOfferSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -95,71 +85,29 @@ public class MayCastAnySpellFromHandWithoutPayingManaCostEffectHandler implement
                 && predicateEvaluationService.matchesCardPredicate(spell, spellFilter, entry.getCard().getId(),
                         gameData, controllerId, entry.getSourcePermanentId(), null, entry.getXValue(),
                         entry.getSourcePermanentSnapshot());
-        Map<Card, List<Integer>> eligible = new LinkedHashMap<>();
-        List<Card> eligibleAdventures = new ArrayList<>();
-        hand.stream()
-                .filter(c -> !e.drawnCardsOnly() || entry.getDrawnCardIdsThisResolution().contains(c.getId()))
-                .filter(c -> !c.hasType(CardType.LAND))
-                .filter(c -> canPayAdditionalCostsOfFreeCast(gameData, controllerId, c))
-                .forEach(c -> {
-                    if (SplitCardCastSupport.isSplitCard(c)) {
-                        List<Integer> modes = splitCardCastSupport.modesMatching(gameData, c, controllerId, qualifies);
-                        if (!modes.isEmpty()) {
-                            eligible.put(c, modes);
-                        }
-                    } else if (qualifies.test(c)) {
-                        eligible.put(c, null);
-                    }
-                    // A modal double-faced card may be cast as either face, and the face being cast is
-                    // the one judged against the limit.
-                    Card backFace = c.getBackFaceCard();
-                    if (c.isModalDoubleFaced() && backFace != null && !backFace.hasType(CardType.LAND)
-                            && qualifies.test(backFace)) {
-                        Card backFaceCopy = c.createRuntimeCopyWithFace(backFace);
-                        if (canPayAdditionalCostsOfFreeCast(gameData, controllerId, backFaceCopy)) {
-                            eligible.put(backFaceCopy, null);
-                        }
-                    }
-                    // CR 716.3a: an adventurer card cast as an Adventure is judged by its Adventure's
-                    // characteristics alone.
-                    if (c.getCastingOption(AdventureCast.class).isPresent() && c.getBackFaceCard() != null
-                            && qualifies.test(c.getBackFaceCard())) {
-                        eligibleAdventures.add(c);
-                    }
-                });
-
-        if (eligible.isEmpty() && eligibleAdventures.isEmpty()) {
+        List<HandFreeCastOfferSupport.HandOffer> offers = handFreeCastOfferSupport.offers(gameData, controllerId,
+                hand.stream()
+                        .filter(c -> !e.drawnCardsOnly() || entry.getDrawnCardIdsThisResolution().contains(c.getId()))
+                        .toList(),
+                qualifies);
+        if (offers.isEmpty()) {
             resolveDeclineEffectNext(entry, e);
             return;
         }
         UUID choiceGroupId = UUID.randomUUID();
         CardEffect nextOffers = e.maxCount() > 1 ? furtherOffers(e, spellFilter, maxManaValue) : null;
-        for (int i = eligibleAdventures.size() - 1; i >= 0; i--) {
-            Card c = eligibleAdventures.get(i);
+        for (int i = offers.size() - 1; i >= 0; i--) {
+            HandFreeCastOfferSupport.HandOffer offer = offers.get(i);
+            MayCastFromHandWithoutPayingManaCostEffect cast = new MayCastFromHandWithoutPayingManaCostEffect(
+                    e.revealDrawnCards(), choiceGroupId, e.declineEffect(), false, e.afterSuccessfulCastEffect());
+            cast = offer.asAdventure() ? cast.asAdventure() : cast.withCastableSplitModes(offer.splitModes());
+            Card named = offer.asAdventure() ? offer.card().getBackFaceCard() : offer.card();
             gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                    c, controllerId,
-                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(
-                            e.revealDrawnCards(), choiceGroupId, e.declineEffect(), false, e.afterSuccessfulCastEffect())
-                            .asAdventure().thenOffering(nextOffers)),
+                    offer.card(), controllerId,
+                    List.of(cast.thenOffering(nextOffers)),
                     GameText.builder()
                             .text("Cast ")
-                            .ref(FaceDownVisibility.ref(gameData, c.getBackFaceCard()))
-                            .text(" without paying its mana cost?")
-                            .build(),
-                    entry.getSourcePermanentId(), (Integer) null
-            ));
-        }
-        List<Card> cards = new ArrayList<>(eligible.keySet());
-        for (int i = cards.size() - 1; i >= 0; i--) {
-            Card c = cards.get(i);
-            gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                    c, controllerId,
-                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(
-                            e.revealDrawnCards(), choiceGroupId, e.declineEffect(), false, e.afterSuccessfulCastEffect())
-                            .withCastableSplitModes(eligible.get(c)).thenOffering(nextOffers)),
-                    GameText.builder()
-                            .text("Cast ")
-                            .ref(FaceDownVisibility.ref(gameData, c))
+                            .ref(FaceDownVisibility.ref(gameData, named))
                             .text(" without paying its mana cost?")
                             .build(),
                     entry.getSourcePermanentId(), (Integer) null
@@ -186,14 +134,5 @@ public class MayCastAnySpellFromHandWithoutPayingManaCostEffectHandler implement
         if (e.declineEffect() != null) {
             entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, List.of(e.declineEffect()));
         }
-    }
-
-    /**
-     * Whether the spell's additional costs can be paid when its mana cost isn't: "discard a card or pay {5}" needs
-     * only the {5} (CR 118.9, 601.2f).
-     */
-    private boolean canPayAdditionalCostsOfFreeCast(GameData gameData, UUID playerId, Card card) {
-        return additionalSpellCostService.satisfiableWithoutManaCost(gameData, playerId, card)
-                && castingCostService.canPayImposedSacrificeTax(gameData, playerId, card);
     }
 }

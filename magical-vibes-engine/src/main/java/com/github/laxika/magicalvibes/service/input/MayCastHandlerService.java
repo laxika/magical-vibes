@@ -26,7 +26,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
-import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.LookDestination;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastForMiracleCostEffect;
@@ -1164,11 +1163,7 @@ public class MayCastHandlerService {
             GameData gameData, Player player, boolean accepted, PendingMayAbility ability,
             CastCardEffect castEffect) {
         if (accepted && castEffect.choiceGroupId() != null) {
-            gameData.pendingMayAbilities.removeIf(pending -> pending.effects().stream()
-                    .anyMatch(effect -> effect instanceof CastCardEffect offer
-                            && castEffect.choiceGroupId().equals(offer.choiceGroupId())
-                            || effect instanceof MayPlayExiledCardWithoutPayingManaCostEffect exiledOffer
-                            && castEffect.choiceGroupId().equals(exiledOffer.choiceGroupId())));
+            gameData.pendingMayAbilities.removeIf(pending -> pending.offersCastInChoiceGroup(castEffect.choiceGroupId()));
         }
         // "Any number": the rest are offered again once this spell is cast (CR 608.2g).
         if (accepted && castEffect.nextOffers() != null) {
@@ -3075,8 +3070,12 @@ public class MayCastHandlerService {
             return;
         }
 
-        // Remove remaining may-cast-from-hand abilities (only cast one spell)
-        if (pendingEffectType != null) {
+        // Remove the remaining offers: those of this offer's choice group (its round's graveyard and exiled cards
+        // included), else every other may-cast-from-hand offer (only one spell is cast).
+        UUID choiceGroupId = handOfferChoiceGroupId(ability);
+        if (choiceGroupId != null) {
+            gameData.pendingMayAbilities.removeIf(pending -> pending.offersCastInChoiceGroup(choiceGroupId));
+        } else if (pendingEffectType != null) {
             gameData.pendingMayAbilities.removeIf(pma ->
                     pma.effects().stream().anyMatch(pendingEffectType::isInstance));
         }
@@ -3133,19 +3132,20 @@ public class MayCastHandlerService {
      * decline effect ("if you don't, ...") applies only once every offer in the group is declined.
      */
     private boolean hasSiblingChoiceGroupOffers(GameData gameData, PendingMayAbility ability) {
-        UUID choiceGroupId = ability.effects().stream()
+        UUID choiceGroupId = handOfferChoiceGroupId(ability);
+        return choiceGroupId != null && gameData.pendingMayAbilities.stream()
+                .anyMatch(pending -> pending.offersCastInChoiceGroup(choiceGroupId));
+    }
+
+    /** The choice group of a may-cast-from-hand offer, or {@code null} for an offer made alone. */
+    private static UUID handOfferChoiceGroupId(PendingMayAbility ability) {
+        return ability.effects().stream()
                 .filter(MayCastFromHandWithoutPayingManaCostEffect.class::isInstance)
                 .map(MayCastFromHandWithoutPayingManaCostEffect.class::cast)
                 .map(MayCastFromHandWithoutPayingManaCostEffect::choiceGroupId)
                 .filter(Objects::nonNull)
                 .findFirst()
                 .orElse(null);
-        if (choiceGroupId == null) {
-            return false;
-        }
-        return gameData.pendingMayAbilities.stream().anyMatch(pending -> pending.effects().stream()
-                .anyMatch(effect -> effect instanceof MayCastFromHandWithoutPayingManaCostEffect may
-                        && choiceGroupId.equals(may.choiceGroupId())));
     }
 
     private CardEffect declineEffect(PendingMayAbility ability) {
