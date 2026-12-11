@@ -1021,6 +1021,41 @@ public class SpellCastingService {
         return true;
     }
 
+    /**
+     * Asks the caster for the spell's "X target cards from target player's graveyard" ({@code targets}, Suffer the
+     * Past): exactly {@code xValue} of them, from {@code targetGraveyardOwner}'s graveyard, whichever zone the spell is
+     * cast from (CR 601.2c); the answer finishes the cast. Returns {@code false}, asking nothing, when X is 0: the
+     * spell has no graveyard targets and goes on the stack with only its target player.
+     *
+     * @throws IllegalStateException when no player is targeted, or the graveyard holds fewer than X cards the caster
+     *                               can target
+     */
+    private boolean beginExactXTargetPlayerGraveyardCardsChoice(GameData gameData, UUID playerId,
+                                                                UUID targetGraveyardOwner, Card card,
+                                                                StackEntryType entryType,
+                                                                CardSubject.TargetGraveyardCards targets, int xValue,
+                                                                List<CardEffect> spellEffects) {
+        if (targetGraveyardOwner == null) {
+            throw new IllegalStateException("Must target a player");
+        }
+        if (xValue <= 0) {
+            return false;
+        }
+        long matchingCount = gameQueryService.canGraveyardCardsBeTargeted(gameData)
+                ? gameData.playerGraveyards.getOrDefault(targetGraveyardOwner, List.of()).stream()
+                .filter(c -> !gameQueryService.isLandCardTargetRestricted(gameData, c, playerId))
+                .filter(c -> predicateEvaluationService.matchesCardPredicate(
+                        c, targets.filter(), card.getId(), gameData))
+                .count()
+                : 0;
+        if (matchingCount < xValue) {
+            throw new IllegalStateException("Not enough cards in target player's graveyard");
+        }
+        graveyardTargetingService.handleExactNTargetPlayerGraveyardSpellTargeting(
+                gameData, playerId, targetGraveyardOwner, card, entryType, xValue, targets.filter(), spellEffects);
+        return true;
+    }
+
     private ReturnTargetCardsFromGraveyardToHandEffect restrictBargainedReturnCandidates(
             ReturnTargetCardsFromGraveyardToHandEffect effect, Map<UUID, Long> candidatesBeforeCosts) {
         if (effect == null || effect.bargainedBattlefieldMaxManaValue() == null) {
@@ -6778,30 +6813,13 @@ public class SpellCastingService {
                 }
                 gameData.stack.add(shuffleEntry);
             } else if (targetGraveyardCards != null) {
-                // "X target cards from target player's graveyard" (Suffer the Past): exactly X, chosen there.
-                UUID targetGraveyardOwner = targetId;
-                if (targetGraveyardOwner == null) {
-                    throw new IllegalStateException("Must target a player");
-                }
-                if (resolvedXValue > 0) {
-                    long matchingCount = gameQueryService.canGraveyardCardsBeTargeted(gameData)
-                            ? gameData.playerGraveyards.getOrDefault(targetGraveyardOwner, List.of()).stream()
-                            .filter(c -> !gameQueryService.isLandCardTargetRestricted(gameData, c, playerId))
-                            .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                                    c, targetGraveyardCards.filter(), card.getId(), gameData))
-                            .count()
-                            : 0;
-                    if (matchingCount < resolvedXValue) {
-                        throw new IllegalStateException("Not enough cards in target player's graveyard");
-                    }
-                    graveyardTargetingService.handleExactNTargetPlayerGraveyardSpellTargeting(
-                            gameData, playerId, targetGraveyardOwner, card, entryType, resolvedXValue,
-                            targetGraveyardCards.filter(), filteredSpellEffects);
+                if (beginExactXTargetPlayerGraveyardCardsChoice(gameData, playerId, targetId, card,
+                        entryType, targetGraveyardCards, resolvedXValue, filteredSpellEffects)) {
                     return; // finishSpellCast handled in handleMultipleCardsChosen
                 }
                 gameData.stack.add(new StackEntry(
                         entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, 0, targetGraveyardOwner,
+                        filteredSpellEffects, 0, targetId,
                         null, Map.of(), null, List.of(), List.of()
                 ));
             } else if (oneOfEachFilterGraveyardEffect != null) {
@@ -11493,7 +11511,13 @@ public class SpellCastingService {
         }
 
         CardSubject.TargetGraveyardCards targetGraveyardCards = EffectResolution.targetGraveyardCards(spellEffects);
-        if (targetGraveyardCards != null && !targetGraveyardCards.ofTargetPlayer()) {
+        if (targetGraveyardCards != null && targetGraveyardCards.ofTargetPlayer()) {
+            if (beginExactXTargetPlayerGraveyardCardsChoice(gameData, playerId, targetId, card, entryType,
+                    targetGraveyardCards, effectiveXValue, spellEffects)) {
+                gameData.graveyardTargetOperation.flashback = true;
+                return;
+            }
+        } else if (targetGraveyardCards != null) {
             if (beginTargetGraveyardCardsChoice(gameData, playerId, card, entryType, targetGraveyardCards,
                     spellEffects)) {
                 gameData.graveyardTargetOperation.flashback = true;
