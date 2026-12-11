@@ -278,9 +278,6 @@ public class PermanentChoiceHandlerService {
                 interactionHandlerRegistry.dispatchAnswer(gameData, answerReplay.player(),
                         (InteractionAnswer) answerReplay.answer());
             }
-            case GameData.PileChoiceReplay pileReplay ->
-                    mayAbilityHandlerServiceProvider.getObject().completeKillingPileChoice(
-                            gameData, pileReplay.accepted());
             case GameData.ListChoiceReplay listReplay ->
                     choiceHandlerServiceProvider.getObject().completeListChoiceAgainAfterDeathReplacements(
                             gameData, listReplay);

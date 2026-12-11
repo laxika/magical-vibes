@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.HandChoiceDestination;
 import com.github.laxika.magicalvibes.model.PendingKarnRestart;
-import com.github.laxika.magicalvibes.model.PendingMakeAnExample;
 import com.github.laxika.magicalvibes.model.PendingMemoriesReturningChoice;
 import com.github.laxika.magicalvibes.model.PendingKnowledgePoolCast;
 import com.github.laxika.magicalvibes.model.PendingHostileNegotiations;
@@ -80,7 +79,6 @@ class PendingInteractionContractTest {
             PermanentChoiceContext.class,
             PendingSphinxAmbassadorChoice.class,
             PendingMemoriesReturningChoice.class,
-            PendingMakeAnExample.class,
             PendingReturnExiledWithSourceCard.class,
             PendingPortalPileSearch.class,
             PendingKarnRestart.class,

@@ -52,14 +52,10 @@ public class MayAbilityHandlerService {
     private final EffectResolutionService effectResolutionService;
     private final BendOrBreakEffectHandler bendOrBreakEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.SeparateIntoPilesEffectHandler separateIntoPilesEffectHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.MakeAnExampleEffectHandler makeAnExampleEffectHandler;
     private final GraveyardReturnSupport graveyardReturnSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.BrilliantUltimatumSupport brilliantUltimatumSupport;
     private final MayEffectHandlerRegistry mayEffectHandlerRegistry;
     private final RagingRiverEffectHandler ragingRiverEffectHandler;
-
-    @Autowired @Lazy
-    private PermanentChoiceHandlerService permanentChoiceHandlerService;
 
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.UnlessPaysEffectHandler unlessPaysEffectHandler;
@@ -77,7 +73,6 @@ public class MayAbilityHandlerService {
                                     EffectResolutionService effectResolutionService,
                                     BendOrBreakEffectHandler bendOrBreakEffectHandler,
                                     com.github.laxika.magicalvibes.service.effect.normalfx.SeparateIntoPilesEffectHandler separateIntoPilesEffectHandler,
-                                    com.github.laxika.magicalvibes.service.effect.normalfx.MakeAnExampleEffectHandler makeAnExampleEffectHandler,
                                     GraveyardReturnSupport graveyardReturnSupport,
                                     com.github.laxika.magicalvibes.service.effect.normalfx.BrilliantUltimatumSupport brilliantUltimatumSupport,
                                     MayEffectHandlerRegistry mayEffectHandlerRegistry,
@@ -91,25 +86,10 @@ public class MayAbilityHandlerService {
         this.effectResolutionService = effectResolutionService;
         this.bendOrBreakEffectHandler = bendOrBreakEffectHandler;
         this.separateIntoPilesEffectHandler = separateIntoPilesEffectHandler;
-        this.makeAnExampleEffectHandler = makeAnExampleEffectHandler;
         this.graveyardReturnSupport = graveyardReturnSupport;
         this.brilliantUltimatumSupport = brilliantUltimatumSupport;
         this.mayEffectHandlerRegistry = mayEffectHandlerRegistry;
         this.ragingRiverEffectHandler = ragingRiverEffectHandler;
-    }
-
-    /**
-     * Completes Make an Example's pile choice, whose chosen piles are sacrificed. It changes nothing before the piles
-     * leave, so a creature in them with competing death replacements is asked about first (CR 616.1) and the answer
-     * is completed again once its controller has chosen.
-     */
-    public void completeKillingPileChoice(GameData gameData, boolean accepted) {
-        Runnable completion = () -> makeAnExampleEffectHandler.completePileSeparationStep2(gameData, accepted);
-        if (permanentChoiceHandlerService.runAskingDeathReplacementsFirst(gameData, completion,
-                new GameData.PileChoiceReplay(accepted))) {
-            return;
-        }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
     /**
@@ -171,14 +151,10 @@ public class MayAbilityHandlerService {
             return;
         }
 
-        // Pile separation: Make an Example's permanent piles vs card piles (Brilliant Ultimatum,
-        // Unesh, Curator of Destinies)
+        // Card piles (Brilliant Ultimatum, Unesh, Curator of Destinies)
         PendingPileSeparation pileSeparation = gameData.peekPendingInteraction(PendingPileSeparation.class);
         if (pileSeparation != null) {
-            if (pileSeparation.disposition() == CardPileDisposition.MAKE_AN_EXAMPLE) {
-                completeKillingPileChoice(gameData, accepted);
-                return;
-            } else if (pileSeparation.disposition() == CardPileDisposition.PLAY_FROM_EXILE) {
+            if (pileSeparation.disposition() == CardPileDisposition.PLAY_FROM_EXILE) {
                 brilliantUltimatumSupport.completePileSeparationStep2(gameData, accepted);
             } else {
                 // HAND (Unesh) and the other card-pile dispositions flow through step 2, which branches on disposition.

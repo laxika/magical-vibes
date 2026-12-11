@@ -350,7 +350,7 @@ class LibraryChoiceHandlerServiceTest {
     void threatsUndetectedSearchAsksForTheOpponentAfterTheReveal() {
         Card chosen = createCard("Revealed creature", CardType.CREATURE);
         gd.playerDecks.get(player1Id).add(chosen);
-        gd.queueInteraction(new PendingPileSeparation(player1Id, null, List.of(), List.of(), Map.of(),
+        gd.queueInteraction(new PendingPileSeparation(player1Id, null, List.of(), Map.of(),
                 List.of(), List.of(), CardPileDisposition.THREATS_UNDETECTED));
         LibrarySearchParams params = LibrarySearchParams.builder(player1Id, List.of(chosen))
                 .remainingCount(1)

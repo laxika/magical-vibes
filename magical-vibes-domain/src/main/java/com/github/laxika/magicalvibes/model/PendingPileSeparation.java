@@ -5,16 +5,14 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Pile-separation flow state, shared by Make an Example's permanent piles and the card-pile effects (Brilliant
- * Ultimatum, Unesh's reveal-and-separate). The flow spans two interaction windows — the pile-1 selection (a
+ * Pile-separation flow state of the card-pile effects (Brilliant Ultimatum, Unesh's reveal-and-separate). The flow spans two interaction windows — the pile-1 selection (a
  * multi-permanent / multi-graveyard choice) and the pile-choice may prompt — so it waits on the unified queue rather
  * than riding a single interaction record; step 1 polls it and re-queues it with the piles filled, step 2 polls it to
  * completion. A pile step of a resolution is {@code SeparateIntoPilesEffect} ({@link PendingPileStep}).
  *
  * <p>Card-pile mode when {@code cards} is non-empty: the pile IDs then refer to card UUIDs and
  * {@code cardOwners} maps card UUID → original owner UUID (for returning the unchosen pile to
- * owners' graveyards). Otherwise the pile IDs refer to permanent UUIDs drawn from
- * {@code allPermanentIds} (Make an Example).
+ * owners' graveyards).
  *
  * <p>{@code disposition} distinguishes the card-pile dispositions (see {@link CardPileDisposition}):
  * {@code PLAY_FROM_EXILE} (Brilliant Ultimatum) offers the chosen pile
@@ -35,7 +33,6 @@ import java.util.UUID;
  * controller separates and the opponent chooses.
  */
 public record PendingPileSeparation(UUID controllerId, UUID targetPlayerId,
-                                    List<UUID> allPermanentIds,
                                     List<Card> cards, Map<UUID, UUID> cardOwners,
                                     List<UUID> pile1Ids, List<UUID> pile2Ids,
                                     CardPileDisposition disposition,
@@ -43,7 +40,6 @@ public record PendingPileSeparation(UUID controllerId, UUID targetPlayerId,
         implements PendingInteraction {
 
     public PendingPileSeparation {
-        allPermanentIds = List.copyOf(allPermanentIds);
         cards = List.copyOf(cards);
         cardOwners = Map.copyOf(cardOwners);
         pile1Ids = List.copyOf(pile1Ids);
@@ -52,11 +48,10 @@ public record PendingPileSeparation(UUID controllerId, UUID targetPlayerId,
 
     /** Card-pile variant with the usual opponent-separates/controller-chooses roles. */
     public PendingPileSeparation(UUID controllerId, UUID targetPlayerId,
-                                 List<UUID> allPermanentIds,
                                  List<Card> cards, Map<UUID, UUID> cardOwners,
                                  List<UUID> pile1Ids, List<UUID> pile2Ids,
                                  CardPileDisposition disposition) {
-        this(controllerId, targetPlayerId, allPermanentIds, cards, cardOwners, pile1Ids, pile2Ids,
+        this(controllerId, targetPlayerId, cards, cardOwners, pile1Ids, pile2Ids,
                 disposition, true);
     }
 

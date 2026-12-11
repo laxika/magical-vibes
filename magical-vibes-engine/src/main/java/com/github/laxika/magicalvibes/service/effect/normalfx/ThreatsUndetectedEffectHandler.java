@@ -62,7 +62,7 @@ public class ThreatsUndetectedEffectHandler implements NormalEffectHandlerBean {
         }
 
         // The opponent who chooses is chosen once the cards are revealed (LibraryChoiceHandlerService).
-        gameData.queueInteraction(new PendingPileSeparation(controllerId, null, List.of(),
+        gameData.queueInteraction(new PendingPileSeparation(controllerId, null,
                 List.of(), Map.of(), List.of(), List.of(),
                 com.github.laxika.magicalvibes.model.CardPileDisposition.THREATS_UNDETECTED));
 

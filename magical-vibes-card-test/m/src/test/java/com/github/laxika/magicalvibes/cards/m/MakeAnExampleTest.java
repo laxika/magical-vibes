@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.cards.g.GravebaneZombie;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
+import com.github.laxika.magicalvibes.cards.s.SigardaHostOfHerons;
 import com.github.laxika.magicalvibes.cards.z.ZulaportCutthroat;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -54,6 +55,7 @@ class MakeAnExampleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The opponent separates their creatures and the controller chooses the pile they sacrifice")
     void controllerChoosesPileForOpponentToSacrifice() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent spider = harness.addToBattlefieldAndReturn(player2, new GiantSpider());
@@ -77,6 +79,7 @@ class MakeAnExampleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Choosing Pile 2 sacrifices the creatures left out of Pile 1")
     void choosingSecondPileSacrificesTheUnselectedCreatures() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addToBattlefield(player2, new GiantSpider());
@@ -91,6 +94,7 @@ class MakeAnExampleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Choosing an empty Pile 1 sacrifices nothing")
     void choosingEmptyFirstPileLeavesOpponentCreaturesAlive() {
         harness.addToBattlefield(player2, new GrizzlyBears());
 
@@ -104,6 +108,7 @@ class MakeAnExampleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Choosing a Pile 2 of every creature sacrifices only the opponent's creatures")
     void choosingNonemptySecondPileSacrificesAllOpponentCreaturesOnly() {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new GrizzlyBears());
@@ -120,6 +125,7 @@ class MakeAnExampleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Choosing an empty Pile 2 sacrifices nothing")
     void choosingEmptySecondPileLeavesOpponentCreaturesAlive() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
@@ -132,6 +138,7 @@ class MakeAnExampleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent with no creatures separates nothing and nothing is asked")
     void opponentWithNoCreaturesRequiresNoPileChoice() {
         harness.addToBattlefield(player1, new GrizzlyBears());
 
@@ -144,6 +151,7 @@ class MakeAnExampleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The creatures of the chosen pile are sacrificed at once and see each other die")
     void creaturesInChosenPileSeeEachOthersSimultaneousDeaths() {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new ZulaportCutthroat());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new ZulaportCutthroat());
@@ -193,6 +201,22 @@ class MakeAnExampleTest extends BaseCardTest {
         harness.assertOnBattlefield(player3, "Giant Spider");
         harness.assertInGraveyard(player2, "Grizzly Bears");
         harness.assertInGraveyard(player3, "Grizzly Bears");
+    }
+
+    @Test
+    @CardUsed(SigardaHostOfHerons.class)
+    @DisplayName("An opponent whom opponents' spells can't make sacrifice keeps the chosen pile")
+    void opponentWhoCantBeMadeToSacrificeKeepsTheChosenPile() {
+        Permanent sigarda = harness.addToBattlefieldAndReturn(player2, new SigardaHostOfHerons());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        cast();
+        harness.handleMultiplePermanentsChosen(player2, List.of(sigarda.getId(), bears.getId()));
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertOnBattlefield(player2, "Sigarda, Host of Herons");
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     private void cast() {

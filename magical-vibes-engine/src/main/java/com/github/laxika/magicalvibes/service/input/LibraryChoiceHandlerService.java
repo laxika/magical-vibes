@@ -2598,7 +2598,7 @@ public class LibraryChoiceHandlerService
             cardOwners.put(card.getId(), controllerId);
         }
         gameData.queueInteraction(new PendingPileSeparation(controllerId, chooserId,
-                List.of(), List.copyOf(pool), cardOwners, List.of(), List.of(), disposition));
+                List.copyOf(pool), cardOwners, List.of(), List.of(), disposition));
 
         int count = Math.min(2, pool.size());
         String controllerName = gameData.playerIdToName.get(controllerId);

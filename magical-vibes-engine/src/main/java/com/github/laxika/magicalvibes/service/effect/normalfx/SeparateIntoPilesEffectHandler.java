@@ -31,11 +31,12 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Resolves {@link SeparateIntoPilesEffect}: for each group its separator (the effect's controller, or the player the
- * effect's separator names) separates the objects into two piles (a multi-permanent or multi-graveyard choice of Pile
- * 1, the rest forming Pile 2; either may be empty, CR 700.3d), then the group's chooser picks one (Yes = Pile 1).
- * Nothing moves (CR 700.3c). The step pauses at its end on these choices, carried by {@link PendingPileStep}, and
- * records {@link StepKind#CHOOSE} once the last pile is chosen: the chosen piles' permanents and their controllers, or
+ * Resolves {@link SeparateIntoPilesEffect}: for each group its separator (the effect's controller, the player the
+ * effect's separator names, or the player who controls the group's permanents) separates the objects into two piles (a
+ * multi-permanent or multi-graveyard choice of Pile 1, the rest forming Pile 2; either may be empty, CR 700.3d), then
+ * the group's chooser picks one (Yes = Pile 1). When each player separates their own, every group is separated, in
+ * APNAP order, before any pile is chosen (CR 608.2e). Nothing moves (CR 700.3c). The step pauses at its end on these
+ * choices, carried by {@link PendingPileStep}, and records {@link StepKind#CHOOSE} once the last pile is chosen: the chosen piles' permanents and their controllers, or
  * cards, their owners and the stay (in a graveyard or in exile) each was chosen in. The log and prompts name a
  * face-down permanent only as its public description (CR 708.2).
  */
@@ -56,7 +57,7 @@ public class SeparateIntoPilesEffectHandler implements NormalEffectHandlerBean {
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var separate = (SeparateIntoPilesEffect) effect;
-        UUID cardChooserId = separate.cards() == null ? null
+        UUID chooserId = separate.chooser() == null ? null
                 : subjectResolutionService.player(gameData, entry, effect, separate.chooser());
         UUID separatorId = separate.separator() == null ? entry.getControllerId()
                 : subjectResolutionService.player(gameData, entry, effect, separate.separator());
@@ -72,8 +73,10 @@ public class SeparateIntoPilesEffectHandler implements NormalEffectHandlerBean {
                         .toList();
                 if (theirs.isEmpty()) {
                     logNothingToSeparate(gameData, playerId, separate);
+                } else if (separate.separatedByTheirControllers()) {
+                    groups.add(new PendingPileStep.Group(playerId, chooserId, theirs));
                 } else {
-                    groups.add(new PendingPileStep.Group(playerId, theirs));
+                    groups.add(new PendingPileStep.Group(separatorId, playerId, theirs));
                 }
             }
         } else {
@@ -82,44 +85,52 @@ public class SeparateIntoPilesEffectHandler implements NormalEffectHandlerBean {
                     .toList();
             if (cardIds.isEmpty()) {
                 logNothingToSeparate(gameData, entry.getControllerId(), separate);
-            } else if (cardChooserId != null) {
-                groups.add(new PendingPileStep.Group(cardChooserId, cardIds));
+            } else if (chooserId != null) {
+                groups.add(new PendingPileStep.Group(separatorId, chooserId, cardIds));
             }
         }
-        if (groups.isEmpty() || separatorId == null) {
+        groups.removeIf(group -> group.separatorId() == null || group.chooserId() == null);
+        if (groups.isEmpty()) {
             return;
         }
         gameData.recordPileGroupingOrGuess(entry);
-        askSeparation(gameData, entry, new PendingPileStep(separate, separatorId, groups.getFirst(),
-                groups.subList(1, groups.size()), List.of(), List.of(), List.of()));
+        askSeparation(gameData, entry, PendingPileStep.separating(separate, groups.getFirst(),
+                groups.subList(1, groups.size()), List.of(), List.of()));
     }
 
-    /** The separator has chosen Pile 1 among the group; the rest is Pile 2. The chooser is asked for one. */
+    /**
+     * The separator has chosen Pile 1 among the group; the rest is Pile 2. The next group is separated when each
+     * player separates their own; otherwise, or after the last separation, the first pile still to be chosen is asked
+     * for.
+     */
     public void completeSeparation(GameData gameData, List<UUID> pile1Selection) {
         PendingPileStep state = gameData.pollPendingInteraction(PendingPileStep.class);
         Set<UUID> selected = new HashSet<>(pile1Selection);
         List<UUID> pile1 = state.group().objectIds().stream().filter(selected::contains).toList();
         List<UUID> pile2 = state.group().objectIds().stream().filter(id -> !selected.contains(id)).toList();
-        gameData.queueInteraction(state.separated(pile1, pile2));
 
-        var log = GameLog.builder().text(gameData.playerIdToName.get(state.separatorId()) + " separates "
+        var log = GameLog.builder().text(gameData.playerIdToName.get(state.group().separatorId()) + " separates "
                 + state.effect().label() + " into two piles. Pile 1: ");
         appendPile(gameData, state, log, pile1);
         log.text(". Pile 2: ");
         appendPile(gameData, state, log, pile2);
         gameLogService.append(gameData, log.text(".").build());
 
-        GameText prompt = GameText.builder().text("Choose a pile. Yes = Pile 1 (")
-                .append(describePile(gameData, state, pile1)).text("), No = Pile 2 (")
-                .append(describePile(gameData, state, pile2)).text(").").build();
-        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(null, state.group().chooserId(), List.of(),
-                prompt));
-        playerInputService.processNextMayAbility(gameData);
+        List<PendingPileStep.Separation> awaitingChoice = new ArrayList<>(state.awaitingChoice());
+        awaitingChoice.add(new PendingPileStep.Separation(state.group(), pile1, pile2));
+        if (state.effect().separatedByTheirControllers() && !state.laterGroups().isEmpty()) {
+            askSeparation(gameData, gameData.pendingEffectResolutionEntry, PendingPileStep.separating(state.effect(),
+                    state.laterGroups().getFirst(), state.laterGroups().subList(1, state.laterGroups().size()),
+                    awaitingChoice, state.chosenBefore()));
+            return;
+        }
+        askChoice(gameData, PendingPileStep.choosing(state.effect(), awaitingChoice.getFirst(), state.laterGroups(),
+                awaitingChoice.subList(1, awaitingChoice.size()), state.chosenBefore()));
     }
 
     /**
-     * The chooser has chosen a pile ({@code pile1}: Pile 1). The next group is separated, or the chosen piles are the
-     * step's result.
+     * The chooser has chosen a pile ({@code pile1}: Pile 1). The next separated group's pile is asked for, or the next
+     * group is separated, or the chosen piles are the step's result.
      */
     public void completePileChoice(GameData gameData, boolean pile1) {
         PendingPileStep state = gameData.pollPendingInteraction(PendingPileStep.class);
@@ -128,10 +139,14 @@ public class SeparateIntoPilesEffectHandler implements NormalEffectHandlerBean {
         List<UUID> chosen = new ArrayList<>(state.chosenBefore());
         chosen.addAll(pile1 ? state.pile1Ids() : state.pile2Ids());
         StackEntry entry = gameData.pendingEffectResolutionEntry;
+        if (!state.awaitingChoice().isEmpty()) {
+            askChoice(gameData, PendingPileStep.choosing(state.effect(), state.awaitingChoice().getFirst(),
+                    state.laterGroups(), state.awaitingChoice().subList(1, state.awaitingChoice().size()), chosen));
+            return;
+        }
         if (!state.laterGroups().isEmpty()) {
-            askSeparation(gameData, entry, new PendingPileStep(state.effect(), state.separatorId(),
-                    state.laterGroups().getFirst(), state.laterGroups().subList(1, state.laterGroups().size()),
-                    chosen, List.of(), List.of()));
+            askSeparation(gameData, entry, PendingPileStep.separating(state.effect(), state.laterGroups().getFirst(),
+                    state.laterGroups().subList(1, state.laterGroups().size()), List.of(), chosen));
             return;
         }
         if (entry != null) {
@@ -141,24 +156,39 @@ public class SeparateIntoPilesEffectHandler implements NormalEffectHandlerBean {
 
     private void askSeparation(GameData gameData, StackEntry entry, PendingPileStep state) {
         gameData.queueInteraction(state);
-        String label = state.effect().label();
-        String whose = state.effect().permanents() != null
-                ? " " + gameData.playerIdToName.get(state.group().chooserId()) + " controls" : "";
+        SeparateIntoPilesEffect separate = state.effect();
+        String label = separate.label();
+        String whose = separate.permanents() == null ? ""
+                : separate.separatedByTheirControllers() ? " you control"
+                : " " + gameData.playerIdToName.get(state.group().chooserId()) + " controls";
         GameText prompt = GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
                 .text(" — separate the " + label + whose + " into two piles. Select " + label
                         + " for Pile 1 (unselected form Pile 2).").build();
+        UUID separatorId = state.group().separatorId();
         List<UUID> ids = state.group().objectIds();
-        if (state.effect().permanents() != null) {
+        if (separate.permanents() != null) {
             // Separating into piles chooses no permanent, so one that can't be chosen still goes into a pile.
-            playerInputService.beginRuleMultiPermanentChoice(gameData, state.separatorId(), ids, ids.size(), null,
-                    prompt);
+            playerInputService.beginRuleMultiPermanentChoice(gameData, separatorId, ids, ids.size(), null, prompt);
             return;
         }
         List<Card> cards = ids.stream()
                 .map(id -> separatedCard(gameData, id))
                 .filter(card -> card != null)
                 .toList();
-        playerInputService.beginMultiGraveyardChoice(gameData, state.separatorId(), cards, cards.size(), prompt);
+        playerInputService.beginMultiGraveyardChoice(gameData, separatorId, cards, cards.size(), prompt);
+    }
+
+    /** Asks the group's chooser for one of its piles; another player's piles are named as theirs. */
+    private void askChoice(GameData gameData, PendingPileStep state) {
+        gameData.queueInteraction(state);
+        String whose = state.effect().separatedByTheirControllers()
+                ? "one of " + gameData.playerIdToName.get(state.group().separatorId()) + "'s piles" : "a pile";
+        GameText prompt = GameText.builder().text("Choose " + whose + ". Yes = Pile 1 (")
+                .append(describePile(gameData, state, state.pile1Ids())).text("), No = Pile 2 (")
+                .append(describePile(gameData, state, state.pile2Ids())).text(").").build();
+        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(null, state.group().chooserId(), List.of(),
+                prompt));
+        playerInputService.processNextMayAbility(gameData);
     }
 
     private void record(GameData gameData, StackEntry entry, SeparateIntoPilesEffect separate, List<UUID> chosen) {

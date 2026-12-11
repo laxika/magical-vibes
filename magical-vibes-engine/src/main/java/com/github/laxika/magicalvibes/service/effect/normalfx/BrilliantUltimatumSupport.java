@@ -77,7 +77,7 @@ public class BrilliantUltimatumSupport {
 
         // Re-queue with the piles filled — step 2 (the pile-choice may prompt) polls it.
         gameData.queueInteraction(new PendingPileSeparation(state.controllerId(), state.targetPlayerId(),
-                state.allPermanentIds(), state.cards(), state.cardOwners(), pile1, pile2,
+                state.cards(), state.cardOwners(), pile1, pile2,
                 CardPileDisposition.PLAY_FROM_EXILE));
 
         String pile1Desc = describePile(state.cards(), pile1);

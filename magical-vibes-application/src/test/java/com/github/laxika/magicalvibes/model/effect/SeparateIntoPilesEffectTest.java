@@ -20,12 +20,32 @@ class SeparateIntoPilesEffectTest {
     }
 
     @Test
-    @DisplayName("Permanents are always separated by the effect's controller")
+    @DisplayName("Permanents are never separated by a player another subject names")
     void permanentsHaveNoOtherSeparator() {
         SeparateIntoPilesEffect permanents = SeparateIntoPilesEffect.permanents(
                 Subjects.controlledBy(Subjects.targetPlayer()), "permanents");
 
         assertThatThrownBy(() -> permanents.separatedBy(Subjects.you()))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("Each player separating their own permanents lets the named chooser choose")
+    void eachSeparatesTheirOwnHasAChooser() {
+        SeparateIntoPilesEffect separate = SeparateIntoPilesEffect.eachSeparatesTheirOwn(
+                Subjects.controlledBy(Subjects.eachOpponent()), Subjects.you(), "permanents");
+
+        assertThat(separate.separatedByTheirControllers()).isTrue();
+        assertThat(separate.chooser()).isEqualTo(Subjects.you());
+        assertThat(SeparateIntoPilesEffect.permanents(Subjects.controlledBy(Subjects.eachOpponent()), "permanents")
+                .separatedByTheirControllers()).isFalse();
+    }
+
+    @Test
+    @DisplayName("The chooser of each player's piles can't be a target")
+    void eachSeparatesTheirOwnChooserIsNoTarget() {
+        assertThatThrownBy(() -> SeparateIntoPilesEffect.eachSeparatesTheirOwn(
+                Subjects.controlledBy(Subjects.eachOpponent()), Subjects.targetPlayer(), "permanents"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

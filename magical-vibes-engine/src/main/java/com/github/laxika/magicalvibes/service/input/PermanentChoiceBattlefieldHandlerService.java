@@ -580,7 +580,7 @@ public class PermanentChoiceBattlefieldHandlerService {
         }
 
         gameData.queueInteraction(new PendingPileSeparation(state.controllerId(), opponentId,
-                state.allPermanentIds(), state.cards(), state.cardOwners(), state.pile1Ids(), state.pile2Ids(),
+                state.cards(), state.cardOwners(), state.pile1Ids(), state.pile2Ids(),
                 state.disposition(), state.controllerChoosesPile()));
         if (state.disposition() == CardPileDisposition.HAND_WITH_FACE_DOWN_PILE) {
             playerInputService.beginMultiGraveyardChoice(gameData, state.controllerId(), state.cards(),

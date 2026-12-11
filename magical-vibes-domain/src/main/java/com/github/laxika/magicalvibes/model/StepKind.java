@@ -11,7 +11,7 @@ package com.github.laxika.magicalvibes.model;
  *   <li>{@link #DRAW}, {@link #DISCARD}, {@link #MILL}: the number of cards, those cards, the players they belonged to
  *       (a discard step also how many each player discarded, {@link StepOutcome#amountByPlayer()});</li>
  *   <li>{@link #EXILE}, {@link #DESTROY}, {@link #SACRIFICE}: the number of permanents, the permanents by their id as
- *       the step acted on them (a sacrifice made outside a departure, as by {@code MakeAnExampleEffect}: the card's
+ *       the step acted on them (a sacrifice made outside a departure: the card's
  *       id), their controllers as the step acted on them (CR 608.2h); a sacrifice step's and a destroy step's
  *       ({@code DestroyTargetPermanentEffect}, {@code DestroyAllPermanentsEffect},
  *       {@code DestroyTargetPermanentsWithinTotalManaValueEffect}) {@code DepartureResult}s, those that stayed included,

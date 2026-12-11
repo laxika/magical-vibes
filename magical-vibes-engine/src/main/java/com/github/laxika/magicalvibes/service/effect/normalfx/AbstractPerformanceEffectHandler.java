@@ -90,7 +90,7 @@ public class AbstractPerformanceEffectHandler implements NormalEffectHandlerBean
         allCards.addAll(piles.faceUpPile());
         Map<UUID, UUID> cardOwners = allCards.stream()
                 .collect(Collectors.toMap(Card::getId, card -> controllerId));
-        gameData.queueInteraction(new PendingPileSeparation(controllerId, opponentId, List.of(), allCards,
+        gameData.queueInteraction(new PendingPileSeparation(controllerId, opponentId, allCards,
                 cardOwners, piles.faceDownPile().stream().map(Card::getId).toList(),
                 piles.faceUpPile().stream().map(Card::getId).toList(),
                 CardPileDisposition.GRAVEYARD_AND_FREE_CAST_ONE_REST_TO_HAND, false));

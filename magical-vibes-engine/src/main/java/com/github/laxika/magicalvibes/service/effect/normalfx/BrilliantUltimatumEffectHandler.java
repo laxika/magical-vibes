@@ -92,7 +92,7 @@ public class BrilliantUltimatumEffectHandler implements NormalEffectHandlerBean,
         Map<UUID, UUID> cardOwners = new HashMap<>();
         piles.exiledCards().forEach(card -> cardOwners.put(card.getId(), piles.controllerId()));
         gameData.queueInteraction(new PendingPileSeparation(piles.controllerId(), opponentId,
-                List.of(), piles.exiledCards(), cardOwners, List.of(), List.of(), CardPileDisposition.PLAY_FROM_EXILE));
+                piles.exiledCards(), cardOwners, List.of(), List.of(), CardPileDisposition.PLAY_FROM_EXILE));
 
         interactionHandlerRegistry.begin(
                 gameData,

@@ -15,6 +15,11 @@ import java.util.Objects;
  * the chosen piles are the step's result together. A player with none is skipped. With a {@code targetPlayer()} set,
  * this effect declares that player target (Do or Die, Liliana of the Veil).
  *
+ * <p>{@link #eachSeparatesTheirOwn}: each of those players separates the permanents they control, in APNAP order, and
+ * only once every one has separated does {@code chooser} choose one pile of each, in the same order (CR 608.2e: the
+ * separations are one action, the choices the next; "each opponent separates the creatures they control into two
+ * piles. For each opponent, you choose one of their piles", Make an Example).
+ *
  * <p>{@link #cards}: the cards a subject names in a graveyard or in exile, a public zone each player may see (CR
  * 400.2), chosen between by {@code chooser} ("exile the pile of an opponent's choice", Death or Glory, after
  * {@code ChoosePlayerEffect.opponent()}; "exile up to five target permanent cards from your graveyard and separate
@@ -23,7 +28,8 @@ import java.util.Objects;
  *
  * @param permanents which permanents are separated, a {@code controlledBy} set; {@code null} for cards
  * @param cards      which graveyard or exiled cards are separated; {@code null} for permanents
- * @param chooser    who chooses a pile of cards; {@code null} for permanents, whose controller chooses
+ * @param chooser    who chooses a pile: of cards, or of each player's permanents when each of them separates their own;
+ *                   {@code null} for permanents the effect's controller separates, whose controller chooses
  * @param separator  who separates the cards; {@code null} for the effect's controller
  * @param label      what is separated, for the prompts and the log ("creatures", "creature cards")
  */
@@ -35,10 +41,11 @@ public record SeparateIntoPilesEffect(PermanentSubject permanents, CardSubject c
         if ((permanents == null) == (cards == null)) {
             throw new IllegalArgumentException("Piles are made of permanents or of cards");
         }
-        if (permanents != null && (!(permanents instanceof PermanentSubject.ControlledBy) || chooser != null
-                || separator != null)) {
+        if (permanents != null && (!(permanents instanceof PermanentSubject.ControlledBy) || separator != null
+                || chooser != null && chooser.declaresTarget())) {
             throw new IllegalArgumentException("The permanents a set of players controls are separated by the "
-                    + "effect's controller, each player choosing their own pile: " + permanents);
+                    + "effect's controller, each player choosing their own pile, or by each of those players, a "
+                    + "player who is no target choosing: " + permanents + ", " + chooser);
         }
         if (cards != null && (cards.inHiddenZone() || cards.declaresTarget()
                 || chooser == null || chooser.declaresTarget() || separator != null && separator.declaresTarget())) {
@@ -52,6 +59,21 @@ public record SeparateIntoPilesEffect(PermanentSubject permanents, CardSubject c
         return new SeparateIntoPilesEffect(Objects.requireNonNull(permanents, "permanents"), null, null, null, label);
     }
 
+    /**
+     * "Each [player] separates the [filter] they control into two piles. For each [player], [chooser] chooses one of
+     * their piles": every player of the set separates their own before {@code chooser} chooses any pile.
+     */
+    public static SeparateIntoPilesEffect eachSeparatesTheirOwn(PermanentSubject permanents, PlayerSubject chooser,
+                                                                String label) {
+        return new SeparateIntoPilesEffect(Objects.requireNonNull(permanents, "permanents"), null,
+                Objects.requireNonNull(chooser, "chooser"), null, label);
+    }
+
+    /** Whether each player separates the permanents they control and {@link #chooser} chooses among their piles. */
+    public boolean separatedByTheirControllers() {
+        return permanents != null && chooser != null;
+    }
+
     /** "Separate all [filter] cards in [graveyards] into two piles"; {@code chooser} chooses one. */
     public static SeparateIntoPilesEffect cards(CardSubject cards, PlayerSubject chooser, String label) {
         return new SeparateIntoPilesEffect(null, Objects.requireNonNull(cards, "cards"),
@@ -61,7 +83,8 @@ public record SeparateIntoPilesEffect(PermanentSubject permanents, CardSubject c
     /** "[Player] separates those cards into two piles": the one player {@code player} names separates the cards. */
     public SeparateIntoPilesEffect separatedBy(PlayerSubject player) {
         if (cards == null) {
-            throw new IllegalArgumentException("The effect's controller separates permanents");
+            throw new IllegalArgumentException("Permanents are separated by the effect's controller or by each of "
+                    + "the players who control them");
         }
         return new SeparateIntoPilesEffect(null, cards, chooser, Objects.requireNonNull(player, "player"), label);
     }

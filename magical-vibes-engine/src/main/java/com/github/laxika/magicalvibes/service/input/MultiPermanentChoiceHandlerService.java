@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingBendOrBreak;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.PendingPileSeparation;
 import com.github.laxika.magicalvibes.model.PendingRagingRiver;
 import com.github.laxika.magicalvibes.model.PendingWhimsOfTheFates;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -173,7 +172,6 @@ public class MultiPermanentChoiceHandlerService {
     private final com.github.laxika.magicalvibes.service.effect.normalfx
             .RaidingPartyEffectHandler raidingPartyEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.BendOrBreakEffectHandler bendOrBreakEffectHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.MakeAnExampleEffectHandler makeAnExampleEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.WhimsOfTheFatesEffectHandler
             whimsOfTheFatesEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.CulturalExchangeSupport
@@ -738,8 +736,6 @@ public class MultiPermanentChoiceHandlerService {
             stackedDividedDamageTriggerService.handleTargetsChosen(gameData, permanentIds, ctx);
         } else if (gameData.hasPendingInteraction(com.github.laxika.magicalvibes.model.PendingPileStep.class)) {
             separateIntoPilesEffectHandler.completeSeparation(gameData, permanentIds);
-        } else if (gameData.hasPendingInteraction(PendingPileSeparation.class)) {
-            makeAnExampleEffectHandler.completePileSeparationStep1(gameData, permanentIds);
         } else if (gameData.hasPendingInteraction(PendingRagingRiver.class)) {
             ragingRiverEffectHandler.completeDefendingPlayerChoice(gameData, permanentIds);
         } else if (gameData.hasPendingInteraction(PendingBendOrBreak.class)) {

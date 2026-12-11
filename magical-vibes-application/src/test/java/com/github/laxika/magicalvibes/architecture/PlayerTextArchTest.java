@@ -124,7 +124,6 @@ class PlayerTextArchTest {
             entry("ExiledPermanentPutOntoBattlefieldChoice#sourceName", INSTANT_OR_SORCERY),
             entry("ForbiddenRitualRepeatChoice#sourceName", INSTANT_OR_SORCERY),
             entry("StrongholdGambitCardChoice#sourceName", INSTANT_OR_SORCERY),
-            entry("PendingMakeAnExample#sourceName", INSTANT_OR_SORCERY),
             entry("PendingMemoriesReturningChoice#sourceCardName", INSTANT_OR_SORCERY),
             entry("PendingWhimsOfTheFates#sourceName", INSTANT_OR_SORCERY),
             entry("CelestialJudgmentChoice#sourceName", INSTANT_OR_SORCERY),

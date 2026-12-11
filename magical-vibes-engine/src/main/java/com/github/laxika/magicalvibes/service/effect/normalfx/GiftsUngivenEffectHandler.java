@@ -70,7 +70,7 @@ public class GiftsUngivenEffectHandler implements NormalEffectHandlerBean {
             return;
         }
 
-        gameData.queueInteraction(new PendingPileSeparation(controllerId, opponentId, List.of(),
+        gameData.queueInteraction(new PendingPileSeparation(controllerId, opponentId,
                 List.of(), Map.of(), List.of(), List.of(), giftsEffect.disposition()));
 
         librarySearchSupport.sendLibrarySearchToPlayer(gameData, begun,

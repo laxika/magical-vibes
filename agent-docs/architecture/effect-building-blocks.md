@@ -351,6 +351,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   target cards ... An opponent separates those cards into two piles" is `ExileCardsEffect.cards(targetGraveyardCards(...))` +
   `ChoosePlayerEffect.opponent()` + `.cards(cardsThisWay(EXILE), you(), label).separatedBy(playersThisWay(CHOOSE))`, then the verbs over
   `cardsThisWay(CHOOSE)` and `except(cardsThisWay(EXILE), cardsThisWay(CHOOSE))` (Boneyard Parley, Split the Spoils).
+- Piles each player makes of their own (entry 47 5): `SeparateIntoPilesEffect.eachSeparatesTheirOwn(controlledBy(players, filter),
+  chooser, label)`: every player separates in APNAP order before `chooser` chooses any pile, one pile of each (CR 608.2e); "each
+  opponent sacrifices the creatures in their chosen pile" is `SacrificeSelfEffect(thisWay(CHOOSE), eachOpponent())` (Make an Example).
 - Hand exiles (entry 16 C65): "target player exiles N cards from their hand" is `ChooseCardEffect.exactly(cardsInHands(p, null), N,
   ...).by(p)` + `ExileCardsEffect.cards(cardsThisWay(CHOOSE))` (the hand is hidden, so only the chooser sees it, CR 402.3);
   "reveals ... You choose one of them and exile it" puts `RevealCardsFromHandEffect` + `ChooseCardEffect.oneOf(revealedThisWay(), ...)`

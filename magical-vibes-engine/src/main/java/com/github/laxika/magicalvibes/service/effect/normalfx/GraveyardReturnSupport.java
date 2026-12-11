@@ -3364,7 +3364,7 @@ public class GraveyardReturnSupport {
         // Re-queue with the piles filled — step 2 (the pile-choice may prompt) polls it. Preserve the
         // disposition so HAND (Unesh) and Fortune's Favor's face-down/face-up variant both survive the re-queue.
         gameData.queueInteraction(new PendingPileSeparation(state.controllerId(), state.targetPlayerId(),
-                state.allPermanentIds(), state.cards(), state.cardOwners(), pile1, pile2, state.disposition(),
+                state.cards(), state.cardOwners(), pile1, pile2, state.disposition(),
                 state.controllerChoosesPile()));
 
         // Phyrexian Portal's piles are both face down. For the shared one-face-down flow,

@@ -38,7 +38,6 @@ import com.github.laxika.magicalvibes.service.effect.mayfx.MayEffectHandlerBean;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BrilliantUltimatumSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BendOrBreakEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.MakeAnExampleEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RagingRiverEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SeparateIntoPilesEffectHandler;
 import org.junit.jupiter.api.BeforeEach;
@@ -93,7 +92,6 @@ class MayAbilityHandlerServiceTest {
                 effectResolutionService,
                 mock(BendOrBreakEffectHandler.class),
                 mock(SeparateIntoPilesEffectHandler.class),
-                mock(MakeAnExampleEffectHandler.class),
                 mock(GraveyardReturnSupport.class),
                 mock(BrilliantUltimatumSupport.class),
                 mayEffectHandlerRegistry,

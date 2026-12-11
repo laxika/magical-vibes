@@ -112,7 +112,7 @@ public class RevealTopCardsAndSeparateEffectHandler implements NormalEffectHandl
 
         gameData.recordPileGroupingOrGuess(entry);
         gameData.queueInteraction(new PendingPileSeparation(controllerId, opponentId,
-                List.of(), revealedCards, cardOwners, List.of(), List.of(), e.disposition(),
+                revealedCards, cardOwners, List.of(), List.of(), e.disposition(),
                 !e.controllerSeparates()));
 
         if (controllerPicksSeparatingOpponent) {
