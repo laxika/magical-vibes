@@ -1856,7 +1856,7 @@ public class ResolutionCostPaymentService {
     public boolean canPayMana(GameData gameData, UUID payerId, ManaCost cost) {
         return cost.canPayResolutionCost(gameData.playerManaPools.get(payerId))
                 || potentialManaService != null
-                && cost.canPay(potentialManaService.buildResolutionPaymentManaPool(gameData, payerId));
+                && cost.canPay(potentialManaService.buildManaWindowPool(gameData, payerId));
     }
 
     /**
@@ -1925,7 +1925,7 @@ public class ResolutionCostPaymentService {
         ManaPool pool = gameData.playerManaPools.get(payerId);
         int most = pool == null ? 0 : mana.calculateMaxXForResolutionCost(pool);
         if (potentialManaService != null) {
-            ManaPool potential = potentialManaService.buildVirtualManaPoolForSpecialAction(gameData, payerId);
+            ManaPool potential = potentialManaService.buildManaWindowPoolForSpecialAction(gameData, payerId);
             potential.addXCostOnlyColorless((pool == null ? 0 : pool.getXCostOnlyColorless())
                     + potentialManaService.potentialXCostOnlyMana(gameData, payerId));
             most = Math.max(most, mana.calculateMaxXForResolutionCost(potential));

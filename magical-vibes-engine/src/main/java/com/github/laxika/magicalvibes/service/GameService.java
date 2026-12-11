@@ -330,7 +330,8 @@ public class GameService {
 
     /**
      * Returns true if the given player is being asked to pay mana mid-resolution — a
-     * "may pay" ability prompt, a pay-{X} amount prompt, or a choice of permanents to pay mana for
+     * "may pay" ability prompt, a pay-{X} amount prompt, a choice of how much to pay (Forgotten Lore,
+     * Winter's Chill), or a choice of permanents to pay mana for
      * ({@code ChoosePermanentsEffect.PaidFor}). Per CR 605.3a, mana abilities
      * may be activated whenever a rule or effect asks for a mana payment, even in the
      * middle of resolving a spell or ability.
@@ -346,7 +347,9 @@ public class GameService {
             case PendingInteraction.TurnFaceUpXValueChoice tfu ->
                     tfu.playerId().equals(player.getId());
             case PendingInteraction.ColorChoice cc ->
-                    cc.playerId().equals(player.getId()) && cc.context() instanceof ChoiceContext.ForgottenLorePaymentChoice;
+                    cc.playerId().equals(player.getId())
+                            && (cc.context() instanceof ChoiceContext.ForgottenLorePaymentChoice
+                            || cc.context() instanceof ChoiceContext.WintersChillPaymentChoice);
             case PendingInteraction.MultiPermanentChoice mc ->
                     mc.playerId().equals(player.getId())
                             && (mc.context() instanceof com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext.PayManaPerCreatureUntap
@@ -1737,7 +1740,7 @@ public class GameService {
                     }
                     if (cost.hasX() && xValue == null) {
                         ManaPool potentialPool = potentialManaService != null
-                                ? potentialManaService.buildVirtualManaPool(gameData, player.getId()) : pool;
+                                ? potentialManaService.buildManaWindowPool(gameData, player.getId()) : pool;
                         int maxX = cost.calculateMaxX(potentialPool);
                         if (maxX <= 0 && !cost.canPay(pool, 0)) {
                             throw new IllegalStateException("Not enough mana to turn the permanent face up");
@@ -1748,7 +1751,7 @@ public class GameService {
                     int effectiveXValue = xValue != null ? xValue : 0;
                     if (effectiveXValue < 0 || !cost.canPay(pool, effectiveXValue)) {
                         ManaPool potentialPool = potentialManaService != null
-                                ? potentialManaService.buildVirtualManaPool(gameData, player.getId()) : pool;
+                                ? potentialManaService.buildManaWindowPool(gameData, player.getId()) : pool;
                         if (cost.canPay(potentialPool, effectiveXValue)) {
                             beginTurnFaceUpXChoice(gameData, player, permanent, faceUpCost,
                                     cost.calculateMaxX(potentialPool));

@@ -140,7 +140,7 @@ public class ForgottenLoreEffectHandler implements NormalEffectHandlerBean {
         ManaPool pool = gameData.playerManaPools.get(controllerId);
         ManaCost repeatCost = new ManaCost(repeatManaCost);
         boolean affordable = (pool != null && repeatCost.canPayResolutionCost(pool))
-                || repeatCost.canPay(potentialManaService.buildVirtualManaPool(gameData, controllerId));
+                || repeatCost.canPay(potentialManaService.buildManaWindowPool(gameData, controllerId));
         if (!affordable) {
             finish(gameData, controllerId, sourceName);
             return;

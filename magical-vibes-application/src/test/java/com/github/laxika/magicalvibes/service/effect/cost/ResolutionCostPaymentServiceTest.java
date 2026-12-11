@@ -152,7 +152,7 @@ class ResolutionCostPaymentServiceTest {
         com.github.laxika.magicalvibes.model.VirtualManaPool potential =
                 new com.github.laxika.magicalvibes.model.VirtualManaPool();
         potential.add(ManaColor.BLACK, 2);
-        when(potentialManaService.buildResolutionPaymentManaPool(gd, payerId)).thenReturn(potential);
+        when(potentialManaService.buildManaWindowPool(gd, payerId)).thenReturn(potential);
 
         assertThat(service.canPay(gd, payerId, new PayManaCost("{2}"), null)).isTrue();
         assertThat(service.canPay(gd, payerId, new PayManaCost("{3}"), null)).isFalse();

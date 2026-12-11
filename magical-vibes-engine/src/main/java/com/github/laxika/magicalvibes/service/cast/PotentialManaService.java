@@ -154,17 +154,31 @@ public class PotentialManaService {
     }
 
     /**
-     * The mana {@code playerId} could have to pay a cost a resolving spell or ability asks them for: the
-     * {@link #buildVirtualManaPool} pool plus the mana of their mana abilities that neither tap nor cost mana and can be
-     * activated now, such as a sacrifice-for-mana ability (Blood Pet, Ashnod's Altar). Any mana ability may be
-     * activated while an effect asks for a mana payment (CR 605.3a), so a payment question bounded by this pool never
-     * leaves out mana the player could make. An ability whose cost sacrifices other permanents counts once for each
-     * set of permanents the cost could take. The pool may overcount (a creature fed to two such abilities, or
-     * sacrificed after its own mana was counted); the payment itself is checked against the real pool.
+     * The mana {@code playerId} could have while a mana window is open to them: an effect asks them for a mana payment
+     * as it resolves, or they cast a spell or take a special action whose cost they pay now. Any mana ability may be
+     * activated then (CR 605.3a), so this is the {@link #buildVirtualManaPool} pool plus the mana of their mana
+     * abilities that neither tap nor cost mana and can be activated now, such as a sacrifice-for-mana ability (Blood
+     * Pet, Ashnod's Altar). A question bounded by this pool never leaves out mana the player could make. An ability
+     * whose cost sacrifices other permanents counts once for each set of permanents the cost could take. The pool may
+     * overcount (a creature fed to two such abilities, or sacrificed after its own mana was counted); the payment
+     * itself is checked against the real pool.
      */
-    public VirtualManaPool buildResolutionPaymentManaPool(GameData gameData, UUID playerId) {
+    public VirtualManaPool buildManaWindowPool(GameData gameData, UUID playerId) {
+        return buildManaWindowPool(gameData, playerId, false);
+    }
+
+    /**
+     * As {@link #buildManaWindowPool}, with the mana only barred from casting (nonartifact) spells, such as Powerstone
+     * mana, which a resolution-time cost or a special action may spend
+     * ({@link #buildVirtualManaPoolForSpecialAction}).
+     */
+    public VirtualManaPool buildManaWindowPoolForSpecialAction(GameData gameData, UUID playerId) {
+        return buildManaWindowPool(gameData, playerId, true);
+    }
+
+    private VirtualManaPool buildManaWindowPool(GameData gameData, UUID playerId, boolean specialAction) {
         return gameQueryService.withQueryScope(gameData, () -> {
-            VirtualManaPool virtual = buildVirtualManaPoolInScope(gameData, playerId, null, false, null);
+            VirtualManaPool virtual = buildVirtualManaPoolInScope(gameData, playerId, null, specialAction, null);
             for (Permanent permanent : List.copyOf(gameData.playerBattlefields.getOrDefault(playerId, List.of()))) {
                 if (!gameQueryService.canActivateManaAbility(gameData, permanent)) {
                     continue;
@@ -180,7 +194,7 @@ public class PotentialManaService {
                         continue;
                     }
                     List<EnumMap<ManaColor, Integer>> options = manaOptionsFor(ability, permanent, gameData, playerId,
-                            false);
+                            specialAction);
                     for (int activation = activationsPayable(gameData, playerId, permanent, ability);
                          activation > 0; activation--) {
                         addOneActivationToVirtualPool(virtual, gameData, permanent, isCreature, options);

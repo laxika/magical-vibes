@@ -562,7 +562,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         if (gameData.playerManaPools.get(payerId) == null) {
             return 0;
         }
-        ManaPool potential = potentialManaService.buildResolutionPaymentManaPool(gameData, payerId);
+        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, payerId);
         ManaCost each = manaCost(paidFor, 1);
         int times = 0;
         while (times < most && each.canPayResolutionCost(potential)) {

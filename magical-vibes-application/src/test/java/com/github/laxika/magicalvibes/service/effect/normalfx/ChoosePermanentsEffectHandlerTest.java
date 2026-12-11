@@ -897,7 +897,7 @@ class ChoosePermanentsEffectHandlerTest {
             com.github.laxika.magicalvibes.model.VirtualManaPool potential =
                     new com.github.laxika.magicalvibes.model.VirtualManaPool();
             potential.add(com.github.laxika.magicalvibes.model.ManaColor.BLACK, 2);
-            when(potentialManaService.buildResolutionPaymentManaPool(gd, controllerId)).thenReturn(potential);
+            when(potentialManaService.buildManaWindowPool(gd, controllerId)).thenReturn(potential);
             when(subjectResolutionService.permanents(gd, manaEntry, paidWithMana, paidWithMana.candidates()))
                     .thenReturn(List.of(first, second, third));
             when(subjectResolutionService.players(gd, manaEntry, paidWithMana, Subjects.eachPlayer()))

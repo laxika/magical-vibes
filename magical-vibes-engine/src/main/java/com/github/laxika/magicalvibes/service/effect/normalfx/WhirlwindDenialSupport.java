@@ -106,7 +106,7 @@ public class WhirlwindDenialSupport {
             ManaPool pool = gameData.playerManaPools.get(target.getControllerId());
             // Mana abilities may be activated while paying, so mana the player could still produce counts.
             if (pool == null || !(cost.canPayResolutionCost(pool)
-                    || cost.canPayResolutionCost(potentialManaService.buildVirtualManaPool(
+                    || cost.canPayResolutionCost(potentialManaService.buildManaWindowPool(
                     gameData, target.getControllerId())))) {
                 state.unpaidTargetIds.add(targetId);
                 continue;

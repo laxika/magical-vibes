@@ -135,7 +135,7 @@ public class ExileNormalCostCopySupport {
         }
         int tax = castingCostService.getCastCostModifier(gameData, player.getId(), copy, 0,
                 gameData.exileCastZone(copy.getId()));
-        int maxX = cost.calculateMaxX(potentialManaService.buildVirtualManaPool(gameData, player.getId()), tax);
+        int maxX = cost.calculateMaxX(potentialManaService.buildManaWindowPool(gameData, player.getId()), tax);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
                 player.getId(), 0, Math.max(0, maxX), "Choose a value for X to cast "
                 + copy.getName() + ".", copy.getName(), true, costStr, ability));

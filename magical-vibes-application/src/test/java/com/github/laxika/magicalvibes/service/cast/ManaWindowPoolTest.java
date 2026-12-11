@@ -18,15 +18,15 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * {@link PotentialManaService#buildResolutionPaymentManaPool}: the mana a player could make while a resolving effect
+ * {@link PotentialManaService#buildManaWindowPool}: the mana a player could make while a resolving effect
  * asks them for a payment, a sacrifice for mana included (CR 605.3a).
  */
 @CardUsed({BloodPet.class, AshnodsAltar.class, GrizzlyBears.class, BirdsOfParadise.class, Spellbook.class})
-class ResolutionPaymentManaPoolTest extends BaseCardTest {
+class ManaWindowPoolTest extends BaseCardTest {
 
     private VirtualManaPool pool() {
         return GameTestEngineContext.get().getBean(PotentialManaService.class)
-                .buildResolutionPaymentManaPool(gd, player1.getId());
+                .buildManaWindowPool(gd, player1.getId());
     }
 
     @Test

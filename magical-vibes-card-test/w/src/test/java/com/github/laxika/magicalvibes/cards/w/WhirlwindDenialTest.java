@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IcyManipulator;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({WhirlwindDenial.class, GrizzlyBears.class, IcyManipulator.class, LightningBolt.class,
-        OmenOfTheSea.class, Island.class})
+        OmenOfTheSea.class, Island.class, AshnodsAltar.class})
 class WhirlwindDenialTest extends BaseCardTest {
 
     @Test
@@ -136,5 +137,35 @@ class WhirlwindDenialTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         harness.assertNotInGraveyard(player2, "Omen of the Sea");
+    }
+
+    @Test
+    @DisplayName("An opponent whose only mana is creatures to sacrifice to Ashnod's Altar is asked, and pays that way")
+    void opponentPaysBySacrificingCreaturesForMana() {
+        Permanent altar = harness.addToBattlefieldAndReturn(player2, new AshnodsAltar());
+        Permanent firstBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setHand(player2, List.of(new LightningBolt()));
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.castInstant(player2, 0, player1.getId());
+
+        harness.castFromHand(player1, new WhirlwindDenial(), "{2}{U}");
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        gs.activateAbility(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(altar),
+                null, null, null, null);
+        harness.handlePermanentChosen(player2, firstBears.getId());
+        gs.activateAbility(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(altar),
+                null, null, null, null);
+        harness.handleMayAbilityChosen(player2, true);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(17);
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
     }
 }

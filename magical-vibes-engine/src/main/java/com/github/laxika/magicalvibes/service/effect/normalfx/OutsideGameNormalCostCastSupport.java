@@ -189,7 +189,7 @@ public class OutsideGameNormalCostCastSupport {
     private void beginXValueChoice(GameData gameData, Player player, UUID cardId, Card card) {
         int tax = castingCostService.getCastCostModifier(gameData, player.getId(), card, 0, Zone.OUTSIDE_GAME);
         int maxX = gameData.manaCostOf(card).calculateMaxX(
-                potentialManaService.buildVirtualManaPool(gameData, player.getId()), tax);
+                potentialManaService.buildManaWindowPool(gameData, player.getId()), tax);
         PendingMayAbility ability = new PendingMayAbility(card, player.getId(),
                 List.<CardEffect>of(new MayCastCardFromOutsideGameWithNormalCostEffect(UUID.randomUUID())),
                 GameText.builder()

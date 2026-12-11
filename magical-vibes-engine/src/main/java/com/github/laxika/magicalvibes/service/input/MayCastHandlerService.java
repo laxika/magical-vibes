@@ -1414,7 +1414,7 @@ public class MayCastHandlerService {
                 && gameData.manaCostOf(spellCard) != null && gameData.manaCostOf(spellCard).hasX()) {
             int tax = castingCostService.getCastCostModifier(
                     gameData, player.getId(), spellCard, 0, Zone.GRAVEYARD);
-            var virtualPool = potentialManaService.buildVirtualManaPool(gameData, player.getId());
+            var virtualPool = potentialManaService.buildManaWindowPool(gameData, player.getId());
             var parsedCost = gameData.manaCostOf(spellCard);
             int maxX = castEffect.anyManaType()
                     ? (virtualPool.getTotal() - tax - parsedCost.getGenericCost()
@@ -2155,7 +2155,7 @@ public class MayCastHandlerService {
         ManaCost cost = new ManaCost(costStr);
         int tax = castingCostService.getCastCostModifier(gameData, player.getId(), cardToCast, 0,
                 "madness".equals(costLabel) ? Zone.EXILE : Zone.HAND);
-        int maxX = Math.min(cost.calculateMaxX(potentialManaService.buildVirtualManaPool(gameData, player.getId()),
+        int maxX = Math.min(cost.calculateMaxX(potentialManaService.buildManaWindowPool(gameData, player.getId()),
                 tax - xReduction), xScaledGraveyardTargetCap(gameData, player.getId(), cardToCast));
 
         if (maxX <= 0 && !cost.canPayWithAdditionalGenericCost(gameData.playerManaPools.get(player.getId()), 0, tax)) {
@@ -2245,7 +2245,7 @@ public class MayCastHandlerService {
         if (!cost.canPayWithAdditionalGenericCost(pool, chosenX, additionalCost)) {
             // Only worth re-prompting while untapped sources could still cover the choice —
             // otherwise the cast is simply abandoned instead of looping on the prompt.
-            ManaPool potential = potentialManaService.buildVirtualManaPool(gameData, player.getId());
+            ManaPool potential = potentialManaService.buildManaWindowPool(gameData, player.getId());
             if (!cost.canPayWithAdditionalGenericCost(potential, chosenX, additionalCost)) {
                 gameLogService.append(gameData, GameLog.textCardText(
                         playerName + " cannot pay " + interaction.manaCost() + " to cast ",

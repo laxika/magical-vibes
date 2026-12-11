@@ -68,7 +68,7 @@ public class PayAnyAmountOfColorManaToDealDamageToAnyTargetEffectHandler impleme
 
         ManaColor color = payEffect.color();
         int maxAmount = xCost.calculateMaxX(
-                potentialManaService.buildVirtualManaPool(gameData, controllerId), color, 0);
+                potentialManaService.buildManaWindowPool(gameData, controllerId), color, 0);
         if (maxAmount <= 0) {
             return;
         }
@@ -77,7 +77,7 @@ public class PayAnyAmountOfColorManaToDealDamageToAnyTargetEffectHandler impleme
 
     private void beginChoice(GameData gameData, StackEntry entry, ManaCost xCost, ManaColor color) {
         int maxAmount = xCost.calculateMaxX(
-                potentialManaService.buildVirtualManaPool(gameData, entry.getControllerId()), color, 0);
+                potentialManaService.buildManaWindowPool(gameData, entry.getControllerId()), color, 0);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
                 entry.getControllerId(), maxAmount,
                 "You may pay any amount of {" + color.getCode() + "} for "

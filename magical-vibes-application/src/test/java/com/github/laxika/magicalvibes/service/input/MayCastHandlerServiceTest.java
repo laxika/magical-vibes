@@ -982,7 +982,7 @@ class MayCastHandlerServiceTest {
         void acceptingPromptsForX() {
             Card card = entreat();
             gd.playerManaPools.put(PLAYER1_ID, poolWith(2, 2));
-            when(potentialManaService.buildVirtualManaPool(gd, PLAYER1_ID)).thenReturn(poolWith(2, 2));
+            when(potentialManaService.buildManaWindowPool(gd, PLAYER1_ID)).thenReturn(poolWith(2, 2));
 
             svc.handleMayCastForMiracleCost(gd, player1, true,
                     new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("miracle"), null, "{X}{W}{W}"));
@@ -1019,7 +1019,7 @@ class MayCastHandlerServiceTest {
         void unpayableAnnouncementAbandonsTheCast() {
             Card card = entreat();
             gd.playerManaPools.put(PLAYER1_ID, poolWith(2, 0));
-            when(potentialManaService.buildVirtualManaPool(gd, PLAYER1_ID)).thenReturn(poolWith(2, 0));
+            when(potentialManaService.buildManaWindowPool(gd, PLAYER1_ID)).thenReturn(poolWith(2, 0));
 
             svc.completeAlternateCastXChoice(gd, player1,
                     new com.github.laxika.magicalvibes.model.PendingInteraction.AlternateCastXValueChoice(

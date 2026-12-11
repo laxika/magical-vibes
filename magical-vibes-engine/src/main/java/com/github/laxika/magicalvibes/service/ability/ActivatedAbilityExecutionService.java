@@ -1923,7 +1923,10 @@ public class ActivatedAbilityExecutionService {
         stateBasedActionService.performStateBasedActions(gameData);
         // CR 605.3b: Do NOT clear priorityPassedBy here — mana abilities don't affect priority.
         // Priority clearing is handled by the caller when deferred triggers are pushed onto the stack.
-        if (!gameData.interaction.isAwaitingInput() && !gameData.pendingMayAbilities.isEmpty()) {
+        // A payment prompt set aside while the ability's own cost choice was answered (CR 605.3a) is resumed, not
+        // begun again: its may ability is still the one at the front of the queue.
+        if (!gameData.interaction.isAwaitingInput() && !gameData.interaction.hasSuspendedInteraction()
+                && !gameData.pendingMayAbilities.isEmpty()) {
             playerInputService.processNextMayAbility(gameData);
         }
         mutationCoordinator.invalidateAllPlayerViews(gameData);

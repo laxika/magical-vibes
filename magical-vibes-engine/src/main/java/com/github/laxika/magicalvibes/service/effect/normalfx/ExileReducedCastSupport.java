@@ -227,7 +227,7 @@ public class ExileReducedCastSupport {
                                    int genericCostReduction) {
         int tax = castingCostService.getCastCostModifier(gameData, player.getId(), card, 0, Zone.EXILE);
         int maxX = gameData.manaCostOf(card).calculateMaxX(
-                potentialManaService.buildVirtualManaPool(gameData, player.getId()), tax);
+                potentialManaService.buildManaWindowPool(gameData, player.getId()), tax);
         PendingMayAbility ability = new PendingMayAbility(card, player.getId(),
                 List.<CardEffect>of(new MayCastExiledCardWithCostReductionEffect(genericCostReduction)),
                 GameText.builder()

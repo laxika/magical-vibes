@@ -168,7 +168,7 @@ public class WintersChillEffectHandler implements NormalEffectHandlerBean {
         List<String> options = new ArrayList<>();
         ManaPool pool = gameData.playerManaPools.get(playerId);
         // Mana abilities may be activated while the choice is open, so untapped mana sources count.
-        VirtualManaPool virtualPool = potentialManaService.buildVirtualManaPool(gameData, playerId);
+        VirtualManaPool virtualPool = potentialManaService.buildManaWindowPool(gameData, playerId);
         if (new ManaCost("{2}").canPay(virtualPool) || (pool != null && new ManaCost("{2}").canPayResolutionCost(pool))) {
             options.add(ChoiceContext.WintersChillPaymentChoice.PAY_TWO);
         }

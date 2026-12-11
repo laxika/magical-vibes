@@ -182,7 +182,7 @@ public class FreeCastCostIncreaseSupport {
         }
         int increase = castingCostService.getCastCostModifier(gameData, casterId, card, 0, zone);
         return new ManaCost("{0}").canPayWithAdditionalGenericCost(
-                potentialManaService.buildVirtualManaPool(gameData, casterId), 0, increase);
+                potentialManaService.buildManaWindowPool(gameData, casterId), 0, increase);
     }
 
     /**
@@ -202,7 +202,7 @@ public class FreeCastCostIncreaseSupport {
                                                 com.github.laxika.magicalvibes.model.AnyManaSpending spending) {
         ManaPool pool = gameData.playerManaPools.get(casterId);
         return pool != null && cost.canPayWithSpending(pool, 0, spending)
-                || cost.canPayWithSpending(potentialManaService.buildVirtualManaPool(gameData, casterId), 0, spending);
+                || cost.canPayWithSpending(potentialManaService.buildManaWindowPool(gameData, casterId), 0, spending);
     }
 
     /**
@@ -213,7 +213,7 @@ public class FreeCastCostIncreaseSupport {
     public int maxXPayableWithManaAbilities(GameData gameData, UUID casterId, ManaCost cost) {
         ManaPool pool = gameData.playerManaPools.get(casterId);
         int fromPool = pool != null && cost.canPay(pool, 0) ? cost.calculateMaxX(pool) : -1;
-        ManaPool potential = potentialManaService.buildVirtualManaPool(gameData, casterId);
+        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, casterId);
         int withAbilities = cost.canPay(potential, 0) ? cost.calculateMaxX(potential) : -1;
         return Math.max(fromPool, withAbilities);
     }

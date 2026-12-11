@@ -130,7 +130,7 @@ public class PayXManaConjureRandomCreatureWithManaValueAndCloakEffectHandler
 
     private int maxPotentialX(GameData gameData, UUID controllerId) {
         ManaPool pool = gameData.playerManaPools.get(controllerId);
-        int untappedSources = potentialManaService.buildVirtualManaPool(gameData, controllerId).getTotal()
+        int untappedSources = potentialManaService.buildManaWindowPool(gameData, controllerId).getTotal()
                 - pool.getTotal();
         return payableFromPool(pool) + untappedSources;
     }

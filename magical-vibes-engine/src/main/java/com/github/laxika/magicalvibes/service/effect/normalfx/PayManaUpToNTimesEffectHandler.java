@@ -111,7 +111,7 @@ public class PayManaUpToNTimesEffectHandler implements NormalEffectHandlerBean {
 
     private int maxPotentialPayments(GameData gameData, UUID playerId,
                                      PayManaUpToNTimesEffect effect) {
-        VirtualManaPool virtualPool = potentialManaService.buildVirtualManaPool(gameData, playerId);
+        VirtualManaPool virtualPool = potentialManaService.buildManaWindowPool(gameData, playerId);
         return affordablePayments(virtualPool, effect.manaCost(), effect.maximumPayments());
     }
 

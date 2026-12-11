@@ -420,7 +420,7 @@ public class SplitCardCastSupport {
     }
 
     private ManaPool castingPool(GameData gameData, SplitCardCast cast) {
-        ManaPool pool = potentialManaService.buildVirtualManaPool(gameData, cast.controllerId());
+        ManaPool pool = potentialManaService.buildManaWindowPool(gameData, cast.controllerId());
         if (cast.anyManaType()) {
             pool.setAllManaSpendableAsAnyColor(true);
         }

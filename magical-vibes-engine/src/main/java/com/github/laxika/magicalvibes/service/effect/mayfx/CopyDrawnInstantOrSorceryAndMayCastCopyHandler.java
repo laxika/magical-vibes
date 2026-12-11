@@ -88,7 +88,7 @@ public class CopyDrawnInstantOrSorceryAndMayCastCopyHandler implements MayEffect
         if (chosenX == null && copy.getParsedManaCost() != null && copy.getParsedManaCost().hasX()) {
             int tax = castingCostService.getCastCostModifier(gameData, player.getId(), copy, 0, castZone);
             int maxX = copy.getParsedManaCost().calculateMaxX(
-                    potentialManaService.buildVirtualManaPool(gameData, player.getId()), tax);
+                    potentialManaService.buildManaWindowPool(gameData, player.getId()), tax);
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
                     player.getId(), 0, Math.max(0, maxX),
                     "Choose a value for X to cast the copy of " + copy.getName() + ".",

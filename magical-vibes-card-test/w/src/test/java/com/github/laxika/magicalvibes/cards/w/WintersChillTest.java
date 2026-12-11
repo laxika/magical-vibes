@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.cards.b.BloodPet;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredIsland;
@@ -23,7 +25,7 @@ import com.github.laxika.magicalvibes.testutil.DelayedPermanentMoves;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({WintersChill.class, BalduvianBears.class, SnowCoveredIsland.class})
+@CardUsed({WintersChill.class, BalduvianBears.class, SnowCoveredIsland.class, Forest.class, BloodPet.class})
 class WintersChillTest extends BaseCardTest {
 
     @Test
@@ -310,5 +312,45 @@ class WintersChillTest extends BaseCardTest {
     private void stopAtDeclareBlockers() {
         gd.playerAutoStopSteps.put(player1.getId(), java.util.Set.of(TurnStep.DECLARE_BLOCKERS));
         gd.playerAutoStopSteps.put(player2.getId(), java.util.Set.of(TurnStep.DECLARE_BLOCKERS));
+    }
+
+    @Test
+    @DisplayName("The creature's controller may tap a land for mana while choosing, and pay {1} with it")
+    void tapsALandWhileChoosing() {
+        Permanent attacker = addAttacker(player2);
+        Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+        addSnowLand(player1);
+        castAtDeclareAttackers(1, List.of(attacker.getId()));
+
+        harness.passBothPriorities();
+        stopAtDeclareBlockers();
+        gs.tapPermanent(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(forest));
+        harness.handleListChoice(player2, ChoiceContext.WintersChillPaymentChoice.PAY_ONE);
+
+        assertThat(forest.isTapped()).isTrue();
+        assertThat(Prevention.combatDamagePrevented(gd)).contains(attacker.getId());
+        assertThat(DelayedPermanentMoves.waiting(gd)).isEmpty();
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A controller whose only mana is sacrificing Blood Pet is offered to pay, and pays {1} that way")
+    void paysWithBloodPet() {
+        Permanent attacker = addAttacker(player2);
+        Permanent bloodPet = harness.addToBattlefieldAndReturn(player2, new BloodPet());
+        addSnowLand(player1);
+        castAtDeclareAttackers(1, List.of(attacker.getId()));
+
+        harness.passBothPriorities();
+        stopAtDeclareBlockers();
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        gs.activateAbility(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(bloodPet),
+                null, null, null, null);
+        harness.handleListChoice(player2, ChoiceContext.WintersChillPaymentChoice.PAY_ONE);
+
+        harness.assertInGraveyard(player2, "Blood Pet");
+        assertThat(Prevention.combatDamagePrevented(gd)).contains(attacker.getId());
+        assertThat(DelayedPermanentMoves.waiting(gd)).isEmpty();
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
     }
 }

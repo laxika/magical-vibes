@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.t.TibaltTheFiendBlooded;
@@ -18,7 +20,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BonfireOfTheDamned.class, GrizzlyBears.class, GiantSpider.class, TibaltTheFiendBlooded.class})
+@CardUsed({BonfireOfTheDamned.class, GrizzlyBears.class, GiantSpider.class, TibaltTheFiendBlooded.class,
+        AshnodsAltar.class})
 class BonfireOfTheDamnedTest extends BaseCardTest {
 
     @Test
@@ -262,5 +265,36 @@ class BonfireOfTheDamnedTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertInHand(player1, "Bonfire of the Damned");
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Cast for its miracle cost, X may be as much as sacrificing creatures to Ashnod's Altar pays")
+    void miracleXCountsManaFromSacrifices() {
+        harness.setLibrary(player1, List.of(new BonfireOfTheDamned()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        Permanent altar = harness.addToBattlefieldAndReturn(player1, new AshnodsAltar());
+        Permanent firstBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.setLife(player2, 20);
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        harness.inMutationScope(() -> harness.getPlayerInputService().processNextMayAbility(gd));
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.AlternateCastXValueChoice.class).maxValue())
+                .isEqualTo(4);
+        gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(altar),
+                null, null, null, null);
+        harness.handlePermanentChosen(player1, firstBears.getId());
+        gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(altar),
+                null, null, null, null);
+        harness.handleXValueChosen(player1, 4);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 }

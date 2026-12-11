@@ -68,7 +68,7 @@ public class PayManaPerTappedCreatureToUntapEffectHandler implements NormalEffec
             return;
         }
 
-        ManaPool pool = potentialManaService.buildVirtualManaPool(gameData, actingPlayerId);
+        ManaPool pool = potentialManaService.buildManaWindowPool(gameData, actingPlayerId);
         int affordable = affordableCount(pool, new ManaCost(e.manaCost()), tappedMatchingIds.size());
         int maxCount = Math.min(tappedMatchingIds.size(), affordable);
 

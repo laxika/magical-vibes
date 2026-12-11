@@ -119,7 +119,7 @@ public class PayManaAnyNumberOfTimesPutCountersOnSelfEffectHandler implements No
     }
 
     private int maxPotentialPayments(GameData gameData, UUID playerId, String manaCost) {
-        VirtualManaPool virtualPool = potentialManaService.buildVirtualManaPool(gameData, playerId);
+        VirtualManaPool virtualPool = potentialManaService.buildManaWindowPool(gameData, playerId);
         return affordablePayments(virtualPool, manaCost, Integer.MAX_VALUE);
     }
 

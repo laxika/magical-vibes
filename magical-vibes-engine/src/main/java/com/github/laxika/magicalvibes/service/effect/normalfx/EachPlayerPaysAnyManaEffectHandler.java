@@ -143,7 +143,7 @@ public class EachPlayerPaysAnyManaEffectHandler implements NormalEffectHandlerBe
         if (!resource.isMana()) {
             return payableNow(gameData, playerId, resource);
         }
-        ManaPool potential = potentialManaService.buildVirtualManaPoolForSpecialAction(gameData, playerId);
+        ManaPool potential = potentialManaService.buildManaWindowPoolForSpecialAction(gameData, playerId);
         if (resource == Resource.X_MANA) {
             ManaPool pool = gameData.playerManaPools.get(playerId);
             potential.addXCostOnlyColorless((pool == null ? 0 : pool.getXCostOnlyColorless())

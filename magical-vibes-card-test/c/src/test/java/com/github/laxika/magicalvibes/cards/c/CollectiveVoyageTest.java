@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.b.BloodPet;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -14,7 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({CollectiveVoyage.class, Forest.class, Plains.class, LlanowarElves.class})
+@CardUsed({CollectiveVoyage.class, Forest.class, Plains.class, LlanowarElves.class, BloodPet.class})
 class CollectiveVoyageTest extends BaseCardTest {
 
     @Test
@@ -191,5 +193,32 @@ class CollectiveVoyageTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
         assertThat(activeSearch().params().remainingCount()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A player whose only mana is sacrificing Blood Pet may pay 1 with it")
+    void paysBySacrificingBloodPet() {
+        Forest forest = new Forest();
+        harness.setLibrary(player1, List.of(forest, new LlanowarElves()));
+        harness.setLibrary(player2, List.of(new Plains()));
+        Permanent bloodPet = harness.addToBattlefieldAndReturn(player1, new BloodPet());
+        harness.setHand(player1, List.of(new CollectiveVoyage()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+
+        harness.castSorcery(player1, 0);
+        harness.passBothPriorities();
+
+        PendingInteraction.XValueChoice choice = gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.maxValue()).isEqualTo(1);
+        gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(bloodPet),
+                null, null, null, null);
+        harness.handleXValueChosen(player1, 1);
+        for (PendingInteraction.LibrarySearch search = activeSearch(); search != null; search = activeSearch()) {
+            harness.handleCardChosen(search.params().playerId().equals(player1.getId()) ? player1 : player2, 0);
+        }
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).extracting(Permanent::getCard).containsExactly(forest);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 }
