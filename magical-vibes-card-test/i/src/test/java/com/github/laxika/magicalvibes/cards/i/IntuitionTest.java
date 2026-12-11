@@ -156,6 +156,18 @@ class IntuitionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be cast without targeting an opponent")
+    void cannotBeCastWithoutATarget() {
+        harness.setHand(player1, List.of(new Intuition()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
     @DisplayName("The same physical library card cannot be revealed more than once")
     void cannotChooseDuplicateCardIds() {
         setupAndCast();

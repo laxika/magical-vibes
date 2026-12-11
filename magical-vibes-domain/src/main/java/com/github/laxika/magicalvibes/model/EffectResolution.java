@@ -485,24 +485,29 @@ public final class EffectResolution {
         return needsTarget(
                 card.getCastingCostsAndSpellEffects(), List.of(),
                 card.isAuraThatRequiresAttachment(), card.isEnchantPlayer())
-                || isEffectlessSpellWithRequiredTarget(card, card.getCastingCostsAndSpellEffects(),
+                || requiresTargetOnlyThroughTargetGroup(card, card.getCastingCostsAndSpellEffects(),
                 card.getTargetFilter());
     }
 
     /**
-     * True for an instant or sorcery that declares a required permanent or player target but has no
-     * effect to carry it ("Target permanent.", Indicate). The target comes only from the card's target
-     * group, so the effect-based checks miss it, yet the spell must still be cast with that target
-     * (CR 601.2c).
+     * True for an instant or sorcery whose spell declares a required permanent or player target that no spell effect
+     * declares itself: the target comes only from the spell's target group. That covers a spell with no effect to
+     * carry the target ("Target permanent.", Indicate) and one whose steps only read the target through a subject
+     * ({@code Subjects.targetPlayerDeclaredElsewhere()}: Intuition's "target opponent chooses one", Early Harvest's
+     * "target player untaps"). The effect-based checks miss such a target, yet the spell must still be cast with it
+     * (CR 601.2c). A group bound only to another ability of the card (a haunt or cycling trigger's target) is not the
+     * spell's, and a modal spell's targets belong to its modes.
      *
      * @param spellEffects the spell effects the cast resolves with, including casting costs
      * @param targetFilter the filter of the target group the cast uses
      */
-    public static boolean isEffectlessSpellWithRequiredTarget(Card card, List<CardEffect> spellEffects,
+    public static boolean requiresTargetOnlyThroughTargetGroup(Card card, List<CardEffect> spellEffects,
                                                                TargetFilter targetFilter) {
         return (card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY))
-                && spellEffects.stream().allMatch(CostEffect.class::isInstance)
-                && card.getMinTargets() > 0
+                && spellEffects.stream().noneMatch(ChooseOneEffect.class::isInstance)
+                && !needsSpellCastTarget(spellEffects, false, false)
+                && !needsSpellTarget(spellEffects)
+                && card.getSpellTargetGroups().stream().anyMatch(group -> group.getMinTargets() > 0)
                 && targetFilter != null
                 && !(targetFilter instanceof StackEntryPredicateTargetFilter)
                 && !(targetFilter instanceof GraveyardCardPredicateTargetFilter);

@@ -92,6 +92,18 @@ class EarlyHarvestTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be cast without a target player")
+    void cannotBeCastWithoutATarget() {
+        harness.setHand(player1, List.of(new EarlyHarvest()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        assertThatThrownBy(() -> harness.castInstant(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
     @DisplayName("Cannot target a permanent instead of a player")
     void cannotTargetPermanent() {
         Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());

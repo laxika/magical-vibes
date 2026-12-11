@@ -4691,14 +4691,14 @@ public class SpellCastingService {
         modalHasBattlefieldOrPlayerTarget |= wasModal && castTimeTargetFilter != null
                 && !(castTimeTargetFilter instanceof StackEntryPredicateTargetFilter)
                 && !(castTimeTargetFilter instanceof GraveyardCardPredicateTargetFilter);
-        // An instant or sorcery that declares a required target but has no effect to carry it
-        // ("Target permanent.", Indicate) still has to be cast with that target (CR 601.2c).
-        boolean effectlessSpellWithRequiredTarget = !wasModal
-                && EffectResolution.isEffectlessSpellWithRequiredTarget(
+        // An instant or sorcery whose required target only its target group declares ("Target permanent.", Indicate;
+        // Intuition's "target opponent", read by its steps) still has to be cast with that target (CR 601.2c).
+        boolean targetOnlyThroughTargetGroup = !wasModal
+                && EffectResolution.requiresTargetOnlyThroughTargetGroup(
                 card, targetingSpellEffects, card.getTargetFilter(kicked));
         boolean unwrappedNeedsTarget = EffectResolution.needsSpellCastTarget(
                 targetingSpellEffects, card.isAuraThatRequiresAttachment(), card.isEnchantPlayer())
-                || modalHasBattlefieldOrPlayerTarget || effectlessSpellWithRequiredTarget;
+                || modalHasBattlefieldOrPlayerTarget || targetOnlyThroughTargetGroup;
         boolean allSpellTargetsAlsoAllowPermanents = unwrappedNeedsSpellTarget
                 && targetingSpellEffects.stream()
                 .filter(EffectResolution::targetsSpellOnStack)

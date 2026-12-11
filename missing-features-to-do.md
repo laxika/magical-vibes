@@ -36,30 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 102. A spell whose player target only its effects' subjects read may be castable with no target
-
-**Status:** open (unconfirmed) · **Found:** 2026-12-05, refactors entry 16 C98 (Dubious Challenge)
-
-**Failing tests:** none yet.
-
-**What the rules require.** A spell that says "target opponent" or "target player" can't be cast without a legal
-target for it (CR 601.2c). In C98, Dubious Challenge declared its opponent with only a target filter
-(`target(PlayerPredicateTargetFilter(...))`), and its steps read the player through
-`Subjects.targetPlayerDeclaredElsewhere()`. A test showed the spell could then be cast with no target at all; adding
-`DeclareTargetEffect(TargetSpec.harmful(TargetPredicates.player()))` closed it. Intuition and Early Harvest use the same
-filter-only pattern and may have the same hole; nobody has checked them, or any other card built this way.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 102: check whether a spell whose only player target is a target filter, read by
-its steps through Subjects.targetPlayerDeclaredElsewhere(), can be cast with no target (Intuition, Early Harvest).
-Read AGENTS.md first, verify CR 601.2c with get_rule. Write a failing card test first for each card that shows it, then
-fix it generally (the target requirement should come from the filter-only target group itself, not from a per-card
-DeclareTargetEffect) and grep for every other card built the same way. Run only the touched test classes by FQCN.
-Don't commit.
-```
-
 ## 103. No step sequence runs once per player in turn order
 
 **Status:** open · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)

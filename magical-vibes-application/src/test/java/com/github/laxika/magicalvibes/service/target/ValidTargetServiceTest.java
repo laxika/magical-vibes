@@ -44,6 +44,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PlayerDamagedBySourceThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
@@ -545,6 +546,23 @@ class ValidTargetServiceTest {
 
             assertThat(response.validPermanentIds()).isEmpty();
             assertThat(response.validPlayerIds()).containsExactlyInAnyOrder(player1Id, player2Id);
+        }
+
+        @Test
+        @DisplayName("a spell whose steps only read its declared player target offers the players that target allows")
+        void spellReadingItsDeclaredPlayerTargetOffersPlayers() {
+            Card spell = createCard();
+            spell.target(new PlayerPredicateTargetFilter(
+                            new PlayerRelationPredicate(PlayerRelation.OPPONENT), "Target must be an opponent"))
+                    .addSpellEffect(new UntapPermanentsEffect(Subjects.controlledBy(
+                            Subjects.targetPlayerDeclaredElsewhere(), new PermanentTruePredicate())));
+            addPermanentToBattlefield(player2Id, createCreatureCard());
+
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
+                    gameData, spell, player1Id, List.of());
+
+            assertThat(response.validPermanentIds()).isEmpty();
+            assertThat(response.validPlayerIds()).containsExactly(player2Id);
         }
 
         @Test
