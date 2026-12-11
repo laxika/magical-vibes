@@ -31,6 +31,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.AssignCombatDamageAsThoughUnblockedEffect;
@@ -828,9 +829,17 @@ public class PredicateEvaluationService {
                 yield chosenType != null
                         && gameQueryService.cardHasType(card, chosenType, gameData, cardOwnerId);
             }
-            case CardHasNameChosenThisResolutionPredicate ignored -> {
+            case CardHasNameChosenThisResolutionPredicate named -> {
                 StackEntry resolving = resolving(gameData);
-                String chosen = resolving == null ? null : resolving.getChosenCardName();
+                if (resolving == null) {
+                    yield false;
+                }
+                if (named.chosenByItsOwner()) {
+                    UUID ownerId = cardOwnerId != null ? cardOwnerId : card.getOwnerId();
+                    yield ownerId != null && resolving.getResolutionResults().outcome(StepKind.NAME).choices().stream()
+                            .anyMatch(choice -> ownerId.equals(choice.chooserId()) && card.hasName(choice.option()));
+                }
+                String chosen = resolving.getChosenCardName();
                 yield chosen != null && card.hasName(chosen);
             }
             case CardHasSourceChosenNamePredicate ignored -> {

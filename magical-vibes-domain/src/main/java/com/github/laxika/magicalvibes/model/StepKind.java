@@ -61,6 +61,11 @@ package com.github.laxika.magicalvibes.model;
  *       player who chose fame" ({@code Subjects.playersWhoChose(option)}). Its own kind, so a {@link #CHOOSE} of
  *       permanents between it and its readers ("gain control of a creature that player controls") doesn't replace
  *       it;</li>
+ *   <li>{@link #NAME}: the number of card names chosen ({@code ChooseCardNameAtResolutionEffect}, recording as its
+ *       choice is answered), nothing, the choosers, and who chose which name ({@link StepOutcome#choices()}, each name
+ *       an option): after a run for each player in which each names a card, every player's name, so a later step
+ *       compares a card with the name its own player chose ("if the card a player revealed has the name they
+ *       chose").</li>
  *   <li>{@link #CHOOSE_APART}: what a {@code ChoosePermanentsEffect} made {@code keptApart()} chose, recorded as its
  *       {@link #CHOOSE} outcome too: the first of two choices of one resolution that a later step reads together ("choose
  *       a creature you control and an opponent", "attach a Curse attached to you to one of your opponents"). Its own
@@ -197,7 +202,8 @@ package com.github.laxika.magicalvibes.model;
  * ({@code SurveilEffect}: it records as its choice is answered), the goad
  * ({@code GoadTargetCreatureUntilNextTurnEffect}, never prompting), the turn face up ({@code TurnSourceFaceUpEffect}, never
  * prompting before it records: a copy choice as a permanent turns is asked once it is face up), the shuffle of each player's zones into their library
- * ({@code EachPlayerShufflesZonesIntoLibraryEffect}, never prompting), the vote ({@code VoteEffect}: it records as its last
+ * ({@code EachPlayerShufflesZonesIntoLibraryEffect}, never prompting), the card name choice
+ * ({@code ChooseCardNameAtResolutionEffect}: it records as its choice is answered), the vote ({@code VoteEffect}: it records as its last
  * vote is cast), the option choice ({@code ChooseOptionEffect}: it records as its last choice is made), the life bid ({@code BidLifeEffect}: it resolves again for each bid and records as the high bid stands), the library search ({@code SearchLibraryEffect}, {@code SearchTargetLibraryEffect}: nothing as it begins,
  * each card as its pick is answered; {@code IntuitionEffect}: as its answer ends it), the put onto the battlefield
  * ({@code PutCardsOntoBattlefieldEffect}: its entry choices come before
@@ -231,6 +237,7 @@ public enum StepKind {
     SEEK,
     CHOOSE,
     CHOOSE_OPTION,
+    NAME,
     CHOOSE_APART,
     REVEAL,
     PAY_MANA,

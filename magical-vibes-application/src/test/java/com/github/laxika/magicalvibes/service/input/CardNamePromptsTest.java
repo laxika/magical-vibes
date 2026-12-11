@@ -15,7 +15,8 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenWithChosenNameEffect;
-import com.github.laxika.magicalvibes.model.effect.EachPlayerNameCardRevealTopEffect;
+import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TargetPlayerNameCardRevealTopEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -62,7 +63,8 @@ class CardNamePromptsTest extends BaseCardTest {
         NAMED_TOKEN(t -> t.resolve(new CreateTokenWithChosenNameEffect(
                 new CreateTokenEffect("Dog", 1, 1, CardColor.WHITE, List.of(CardSubtype.DOG), Set.of(), Set.of())))),
         TARGET_PLAYER_NAMES(t -> t.resolveTargeting(new TargetPlayerNameCardRevealTopEffect(0), t.player1.getId())),
-        EACH_PLAYER_NAMES(t -> t.resolve(new EachPlayerNameCardRevealTopEffect()));
+        EACH_PLAYER_NAMES(t -> t.resolve(RepeatEffect.forEachPlayer(Subjects.eachPlayer(),
+                new ChooseCardNameAtResolutionEffect().by(Subjects.triggeringPlayer()))));
 
         private final Consumer<CardNamePromptsTest> begin;
 

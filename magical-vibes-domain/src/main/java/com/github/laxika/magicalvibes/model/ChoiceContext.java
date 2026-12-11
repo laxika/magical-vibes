@@ -1980,17 +1980,6 @@ public sealed interface ChoiceContext {
     }
 
     /**
-     * Tracks the sequential "each player names a card" flow for Conundrum Sphinx etc.
-     * Players name in APNAP order. After all have named, top cards are revealed and
-     * moved to hand (match) or bottom of library (no match).
-     *
-     * @param playerOrder  all player IDs in APNAP order
-     * @param chosenNames  names chosen so far (playerId → chosen name)
-     */
-    record EachPlayerCardNameRevealChoice(List<UUID> playerOrder,
-                                          Map<UUID, String> chosenNames) implements ChoiceContext {}
-
-    /**
      * Sphinx Ambassador: the damaged player names a card after the controller has selected
      * a card from their library. The selected card is stored in
      * the queued {@code PendingSphinxAmbassadorChoice} interaction.

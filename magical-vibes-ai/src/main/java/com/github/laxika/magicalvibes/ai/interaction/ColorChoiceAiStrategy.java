@@ -172,8 +172,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             return;
         }
 
-        if (context instanceof ChoiceContext.EachPlayerCardNameRevealChoice
-                || context instanceof ChoiceContext.TargetPlayerNameCardRevealTopChoice) {
+        if (context instanceof ChoiceContext.TargetPlayerNameCardRevealTopChoice) {
             // For the reveal-top-card game: the name our library holds most of, its order being unknown to us.
             String chosenName = mostHeldName(ctx, interaction.keys(),
                     gameData.playerDecks.getOrDefault(aiPlayerId, List.of()))
@@ -737,10 +736,15 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
                         && namesAi(resolving, until.library(), aiPlayerId));
     }
 
-    /** Whether {@code player} is the AI: "you" of the effect it controls, or the player targeted being the AI. */
+    /**
+     * Whether {@code player} names the AI: "you" of the effect it controls, the player targeted being the AI, each
+     * player, or each opponent of another player's effect.
+     */
     private static boolean namesAi(StackEntry resolving, PlayerSubject player, UUID aiPlayerId) {
         return player instanceof PlayerSubject.You && aiPlayerId.equals(resolving.getControllerId())
-                || player instanceof PlayerSubject.TargetPlayer && aiPlayerId.equals(resolving.getTargetId());
+                || player instanceof PlayerSubject.TargetPlayer && aiPlayerId.equals(resolving.getTargetId())
+                || player instanceof PlayerSubject.Each each && (each.relation() == PlayerSubject.Relation.ALL
+                || !aiPlayerId.equals(resolving.getControllerId()));
     }
 
     /** Whether a counter of {@code kind} helps the permanent it is on; a -1/-1-style counter doesn't. */

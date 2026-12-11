@@ -4,9 +4,12 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeForSourceEffect;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,12 +17,17 @@ import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 
+/**
+ * Asks the chooser for a card name; the answer is recorded as the entry's {@link StepKind#NAME} step
+ * ({@code ChoiceHandlerService}). A chooser who has left the game chooses nothing.
+ */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class ChooseCardNameAtResolutionEffectHandler implements NormalEffectHandlerBean {
 
     private final PlayerInputService playerInputService;
+    private final SubjectResolutionService subjectResolutionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -28,8 +36,18 @@ public class ChooseCardNameAtResolutionEffectHandler implements NormalEffectHand
 
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
-        begin(gameData, entry.getCard(), entry.getControllerId(), entry.getSourcePermanentId(),
-                (ChooseCardNameAtResolutionEffect) effect, null);
+        ChooseCardNameAtResolutionEffect choose = (ChooseCardNameAtResolutionEffect) effect;
+        entry.recordStep(StepKind.NAME, StepOutcome.NONE);
+        if (choose.chooser() == null) {
+            begin(gameData, entry.getCard(), entry.getControllerId(), entry.getSourcePermanentId(), choose, null);
+            return;
+        }
+        UUID chooserId = subjectResolutionService.player(gameData, entry, effect, choose.chooser());
+        if (chooserId == null || !gameData.playerIds.contains(chooserId)) {
+            return;
+        }
+        // Another chooser's name is the resolution's only: it never becomes the source's chosen name.
+        begin(gameData, entry.getCard(), chooserId, null, choose, null);
     }
 
     /**

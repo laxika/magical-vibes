@@ -50,7 +50,10 @@ then all tapped at once, then one ability per creature tapped); Explosion of Ric
 repeats a reflexive ability that many times, its opponent target filter bound only to the reflexive damage. The order of several
 such abilities is required-by-multiplayer.md entry 20. `RepeatEffect.untilNoOne(kind, effect)` repeats a step until a repetition in
 which its `kind` step didn't happen, the repetitions' steps added up (Plague of Vermin: rounds of `EachPlayerPaysAnyManaEffect`
-starting with you until a round in which no one pays, then every player's Rats at once).
+starting with you until a round in which no one pays, then every player's Rats at once). `ChooseCardNameAtResolutionEffect.by(chooser)`
+records a NAME step of who chose which name, so after a `forEachPlayer` loop every player's name is kept;
+`CardHasNameChosenThisResolutionPredicate.byItsOwner()` compares a card with its own player's name (Conundrum Sphinx: every name,
+then all top cards revealed at once and shown to every player, each to hand or bottom by its own player's name).
 
 **Failing tests:**
 - None yet. Add one for each card below before its fix.
@@ -59,21 +62,18 @@ starting with you until a round in which no one pays, then every player's Rats a
 happen together; CR 608.2e: a spell with several steps involving several players makes the choices of each step in APNAP order
 and processes that step before the next. Still missing:
 
-- a choice kept by player across two loops (Conundrum Sphinx: each player names a card, then each reveals and compares with
-  their own name);
 - a separation that every player makes before any pile is chosen (Make an Example);
 - "each player who …" casts offered to several players in turn (Guff Rewrites History);
 - the order of one player's picks and "the token they created" read per chooser (Human-Time Lord Meta-Crisis).
 
-**Why it's large.** Each item is its own mechanism: per-player chosen names, a multi-player pile step, a
-multi-player cast offer and per-chooser token reads. Refactors-to-do.md entry 47 lists the records that fold once
-they exist.
+**Why it's large.** Each item is its own mechanism: a multi-player pile step, a multi-player cast offer and
+per-chooser token reads. Refactors-to-do.md entry 47 lists the records that fold once they exist.
 
 **Prompt to start it:**
 
 ```
-Do the next item of missing-features-to-do.md entry 103, starting with a choice kept by player across two loops (Conundrum
-Sphinx). Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
+Do the next item of missing-features-to-do.md entry 103, starting with a separation that every player makes before any pile is
+chosen (Make an Example). Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
 agent-docs/architecture/effect-building-blocks.md first. Verify CR numbers with get_rule and check each card's rulings with
 get_rulings. Start with a failing test for each card, then fold the records in refactors-to-do.md entry 47 that the new part
 unblocks. Run only the touched test classes by FQCN. Don't commit.

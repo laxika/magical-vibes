@@ -378,6 +378,19 @@ class ColorChoiceAiStrategyTest {
     }
 
     @Test
+    @DisplayName("A name chosen for a reveal from each player's library is the one the AI's library holds most of")
+    void nameForEachPlayersLibraryRevealComesFromOwnLibrary() {
+        addOpponent();
+        gameData.playerHands.put(aiPlayerId, new ArrayList<>(List.of(namedCard("Own Once"), namedCard("Own Once"),
+                namedCard("Own Once"))));
+        gameData.playerDecks.put(aiPlayerId, new ArrayList<>(List.of(namedCard("In Library"), namedCard("Own Twice"),
+                namedCard("Own Twice"))));
+
+        assertThat(nameChosenFor(null, new RevealTopCardOfLibraryEffect(Subjects.eachPlayer())))
+                .isEqualTo("Own Twice");
+    }
+
+    @Test
     @DisplayName("Targeting itself, the AI names a card of the hand it reveals")
     void nameForSelfTargetedRevealComesFromOwnHand() {
         addOpponent();

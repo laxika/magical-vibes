@@ -1,19 +1,19 @@
 package com.github.laxika.magicalvibes.cards.c;
 
-import com.github.laxika.magicalvibes.model.GameLogEntry;
-
-import com.github.laxika.magicalvibes.model.PendingInteraction;
-
-import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
-import com.github.laxika.magicalvibes.testutil.CardUsed;
-import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.event.GameEventEnvelope;
+import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,8 +45,6 @@ class ConundrumSphinxTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId()).isEqualTo(player1.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                .isInstanceOf(ChoiceContext.EachPlayerCardNameRevealChoice.class);
     }
 
     @Test
@@ -61,11 +59,6 @@ class ConundrumSphinxTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).playerId()).isEqualTo(player2.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
-                .isInstanceOf(ChoiceContext.EachPlayerCardNameRevealChoice.class);
-
-        var ctx = (ChoiceContext.EachPlayerCardNameRevealChoice) gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context();
-        assertThat(ctx.chosenNames()).containsEntry(player1.getId(), "Lightning Bolt");
     }
 
     @Test
@@ -144,6 +137,61 @@ class ConundrumSphinxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A card that matches only another player's name still goes to the bottom")
+    void cardNamedByAnotherPlayerGoesToBottom() {
+        addCreatureReady(player1, new ConundrumSphinx());
+        Card p1Top = new LightningBolt();
+        harness.setLibrary(player1, List.of(p1Top, new ConundrumSphinx()));
+        Card p2Top = new RuneclawBear();
+        harness.setLibrary(player2, List.of(p2Top, new ConundrumSphinx()));
+        int p1HandBefore = gd.playerHands.get(player1.getId()).size();
+        int p2HandBefore = gd.playerHands.get(player2.getId()).size();
+
+        declareAttackers(player1, List.of(0));
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "Runeclaw Bear");
+        harness.handleListChoice(player2, "Lightning Bolt");
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(p1HandBefore);
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(p2HandBefore);
+        assertThat(gd.playerDecks.get(player1.getId()).getLast()).isSameAs(p1Top);
+        assertThat(gd.playerDecks.get(player2.getId()).getLast()).isSameAs(p2Top);
+    }
+
+    @Test
+    @DisplayName("Each player's top card is revealed to every player")
+    void eachTopCardIsRevealedToEveryPlayer() throws Exception {
+        addCreatureReady(player1, new ConundrumSphinx());
+        Card p1Top = new LightningBolt();
+        harness.setLibrary(player1, List.of(p1Top));
+        Card p2Top = new RuneclawBear();
+        harness.setLibrary(player2, List.of(p2Top));
+        declareAttackers(player1, List.of(0));
+        harness.passBothPriorities();
+        harness.handleListChoice(player1, "Conundrum Sphinx");
+        List<GameEventEnvelope> events = new ArrayList<>();
+
+        try (AutoCloseable ignored = harness.subscribeToGameEvents(batch -> events.addAll(batch.events()))) {
+            harness.handleListChoice(player2, "Conundrum Sphinx");
+        }
+
+        for (var revealed : List.of(List.of(player1.getId(), p1Top.getId()), List.of(player2.getId(), p2Top.getId()))) {
+            assertThat(events)
+                    .filteredOn(event -> event.fact() instanceof GameEventFact.PrivateReveal reveal
+                            && reveal.zone() == GameEventFact.RevealZone.LIBRARY
+                            && reveal.subjectPlayerId().equals(revealed.get(0)))
+                    .singleElement()
+                    .satisfies(event -> {
+                        GameEventFact.PrivateReveal reveal = (GameEventFact.PrivateReveal) event.fact();
+                        assertThat(reveal.cards()).extracting(GameEventFact.CardSnapshot::cardId)
+                                .containsExactly(revealed.get(1));
+                        assertThat(event.audience().playerIds())
+                                .containsExactlyInAnyOrder(player1.getId(), player2.getId());
+                    });
+        }
+    }
+
+    @Test
     @DisplayName("Both players can guess correctly and both get cards")
     void bothPlayersCorrect() {
         addCreatureReady(player1, new ConundrumSphinx());
@@ -208,8 +256,8 @@ class ConundrumSphinxTest extends BaseCardTest {
         harness.handleListChoice(player2, "Conundrum Sphinx");
 
         // Verify name choices are logged
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("chooses \"Lightning Bolt\""));
-        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("chooses \"Conundrum Sphinx\""));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("chooses Lightning Bolt"));
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("chooses Conundrum Sphinx"));
         // Verify reveals are logged
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("reveals Lightning Bolt"));
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText)).anyMatch(log -> log.contains("reveals Runeclaw Bear"));

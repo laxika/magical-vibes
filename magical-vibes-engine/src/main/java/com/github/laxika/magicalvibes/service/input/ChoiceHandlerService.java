@@ -107,7 +107,6 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TapTriggers;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -283,7 +282,6 @@ public class ChoiceHandlerService {
                 || context instanceof ChoiceContext.ChooseCardNameAtResolutionChoice
                 || context instanceof ChoiceContext.CreateTokenWithChosenNameChoice
                 || context instanceof ChoiceContext.RevealLibraryNameGuessChoice
-                || context instanceof ChoiceContext.EachPlayerCardNameRevealChoice
                 || context instanceof ChoiceContext.SphinxAmbassadorNameChoice
                 || context instanceof ChoiceContext.TargetPlayerNameCardRevealTopChoice;
     }
@@ -1135,10 +1133,6 @@ public class ChoiceHandlerService {
         }
         if (colorChoice.context() instanceof ChoiceContext.PermanentTypeChoice ctx) {
             handlePermanentTypeChoice(gameData, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.EachPlayerCardNameRevealChoice ctx) {
-            handleEachPlayerCardNameRevealChoice(gameData, player, colorName, ctx);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.SphinxAmbassadorNameChoice) {
@@ -2953,6 +2947,8 @@ public class ChoiceHandlerService {
         // "As this becomes attached" chooses outside a resolution: nothing after it reads the name from an entry.
         if (resolving != null) {
             resolving.setChosenCardName(cardName);
+            resolving.recordStep(StepKind.NAME, StepOutcome.ofOptionChoices(
+                    List.of(StepOutcome.Choice.ofOption(player.getId(), cardName))));
         }
         if (ctx.sourcePermanentId() != null) {
             Permanent source = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
@@ -5427,75 +5423,6 @@ public class ChoiceHandlerService {
         log.info("Game {} - {} chooses {} for Teferi's Realm", gameData.id, playerName, typeName);
 
         phaseOutChosenTypeSupport.phaseOutChosenType(gameData, ctx.sourceCard(), typeName);
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleEachPlayerCardNameRevealChoice(GameData gameData, Player player, String cardName,
-                                                      ChoiceContext.EachPlayerCardNameRevealChoice ctx) {
-        // Store this player's chosen name
-        Map<UUID, String> updatedNames = new LinkedHashMap<>(ctx.chosenNames());
-        updatedNames.put(player.getId(), cardName);
-
-        String choiceLog = player.getUsername() + " chooses \"" + cardName + "\".";
-        gameLogService.append(gameData, GameLog.text(choiceLog));
-        log.info("Game {} - {} chooses card name \"{}\" (each player name/reveal)",
-                gameData.id, player.getUsername(), cardName);
-
-        // Check if more players need to name a card
-        UUID nextPlayerId = null;
-        for (UUID pid : ctx.playerOrder()) {
-            if (!updatedNames.containsKey(pid)) {
-                nextPlayerId = pid;
-                break;
-            }
-        }
-
-        if (nextPlayerId != null) {
-            // Prompt next player
-            gameData.interaction.clearAwaitingInput();
-
-            var nextContext = new ChoiceContext.EachPlayerCardNameRevealChoice(
-                    ctx.playerOrder(), updatedNames);
-
-            List<String> cardNames = playerInputService.cardNamesOfferedTo(gameData, nextPlayerId);
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                    nextPlayerId, null, null, nextContext, cardNames, "Choose a card name."));
-
-            String nextPlayerName = gameData.playerIdToName.get(nextPlayerId);
-            log.info("Game {} - Awaiting {} to choose a card name (each player name/reveal)",
-                    gameData.id, nextPlayerName);
-            inputCompletionService.publishStateAfterInput(gameData);
-            return;
-        }
-
-        // All players have named — resolve reveals
-        gameData.interaction.clearAwaitingInput();
-
-        for (UUID pid : ctx.playerOrder()) {
-            String chosenName = updatedNames.get(pid);
-            String playerName = gameData.playerIdToName.get(pid);
-            List<Card> deck = gameData.playerDecks.get(pid);
-
-            if (deck == null || deck.isEmpty()) {
-                String logEntry = playerName + "'s library is empty.";
-                gameLogService.append(gameData, GameLog.text(logEntry));
-                continue;
-            }
-
-            Card topCard = deck.removeFirst();
-            gameLogService.append(gameData, GameLog.textCardText(playerName + " reveals " , topCard, "."));
-
-            if (chosenName != null && topCard.hasName(chosenName)) {
-                gameData.addCardToHand(pid, topCard);
-                gameLogService.append(gameData, GameLog.textCardText(playerName + " puts " , topCard, " into their hand."));
-                log.info("Game {} - {} guessed correctly, {} goes to hand", gameData.id, playerName, topCard.getName());
-            } else {
-                deck.add(topCard);
-                gameLogService.append(gameData, GameLog.textCardText(playerName + " puts " , topCard, " on the bottom of their library."));
-                log.info("Game {} - {} guessed wrong, {} goes to bottom", gameData.id, playerName, topCard.getName());
-            }
-        }
 
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }

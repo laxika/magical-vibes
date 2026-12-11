@@ -80,6 +80,7 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.ControlledPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.StackEntryNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardHasNameChosenThisResolutionPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryManaValueEqualsXPredicate;
 import com.github.laxika.magicalvibes.model.filter.OwnedPermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -3907,6 +3908,59 @@ class PredicateEvaluationServiceTest {
         @DisplayName("Doesn't match when nothing is resolving")
         void doesNotMatchWithoutAResolvingEntry() {
             assertThat(evaluator.matchesPermanentPredicate(gd, withShield(), chosenKind)).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("CardHasNameChosenThisResolutionPredicate")
+    class HasNameChosenThisResolution {
+
+        private final Card bears = createCreature("Grizzly Bears", 2, 2, CardColor.GREEN);
+
+        private void resolvingAfterNames(StepOutcome.Choice... names) {
+            StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(), player1Id, "Source",
+                    List.of());
+            entry.setChosenCardName(names[names.length - 1].option());
+            entry.recordStep(StepKind.NAME, StepOutcome.ofOptionChoices(List.of(names)));
+            gd.resolvingEntry = entry;
+        }
+
+        @Test
+        @DisplayName("Matches a card with the name chosen most recently in the resolution")
+        void matchesTheChosenName() {
+            resolvingAfterNames(StepOutcome.Choice.ofOption(player1Id, "Grizzly Bears"));
+
+            assertThat(evaluator.matchesCardPredicate(bears, new CardHasNameChosenThisResolutionPredicate(), null,
+                    gd, player2Id)).isTrue();
+        }
+
+        @Test
+        @DisplayName("By its owner, matches a card with the name its owner chose")
+        void byItsOwnerMatchesTheOwnersName() {
+            resolvingAfterNames(StepOutcome.Choice.ofOption(player1Id, "Grizzly Bears"),
+                    StepOutcome.Choice.ofOption(player2Id, "Forest"));
+
+            assertThat(evaluator.matchesCardPredicate(bears, CardHasNameChosenThisResolutionPredicate.byItsOwner(),
+                    null, gd, player1Id)).isTrue();
+        }
+
+        @Test
+        @DisplayName("By its owner, doesn't match a card with only another player's name")
+        void byItsOwnerIgnoresAnotherPlayersName() {
+            resolvingAfterNames(StepOutcome.Choice.ofOption(player1Id, "Grizzly Bears"),
+                    StepOutcome.Choice.ofOption(player2Id, "Forest"));
+
+            assertThat(evaluator.matchesCardPredicate(bears, CardHasNameChosenThisResolutionPredicate.byItsOwner(),
+                    null, gd, player2Id)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Doesn't match when nothing is resolving")
+        void doesNotMatchWithoutAResolvingEntry() {
+            assertThat(evaluator.matchesCardPredicate(bears, CardHasNameChosenThisResolutionPredicate.byItsOwner(),
+                    null, gd, player1Id)).isFalse();
+            assertThat(evaluator.matchesCardPredicate(bears, new CardHasNameChosenThisResolutionPredicate(), null,
+                    gd, player1Id)).isFalse();
         }
     }
 
