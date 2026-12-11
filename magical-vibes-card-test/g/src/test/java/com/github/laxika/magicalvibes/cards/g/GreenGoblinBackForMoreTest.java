@@ -115,8 +115,9 @@ class GreenGoblinBackForMoreTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardChoice.class).playerId())
                 .isEqualTo(player2.getId());
-        assertThat(gd.stack).isEmpty();
+        assertThat(gd.stack).singleElement().isSameAs(gd.pendingEffectResolutionEntry);
         harness.handleCardChosen(player2, 0);
+        assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(ownCard);
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(opponentCard);
     }
