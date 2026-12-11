@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ChangeTargetOfTargetSpellWithSingleTargetEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOpponentOnEnterEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePlayerOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealChosenPlayerCost;
 import com.github.laxika.magicalvibes.model.filter.StackEntryAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryAnyOfPredicate;
@@ -20,7 +20,7 @@ import java.util.List;
 public class EmissaryOfGrudges extends Card {
 
     public EmissaryOfGrudges() {
-        addStaticEffect(new ChooseOpponentOnEnterEffect());
+        addStaticEffect(ChoosePlayerOnEnterEffect.secretOpponent());
 
         addActivatedAbility(new ActivatedAbility(
                 false,

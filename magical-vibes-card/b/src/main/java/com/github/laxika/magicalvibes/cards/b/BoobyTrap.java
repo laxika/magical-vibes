@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.condition.TargetPlayerIsChosenPlayer;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOpponentOnEnterEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePlayerOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealDrawnCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -27,7 +27,7 @@ public class BoobyTrap extends Card {
         // The chosen opponent is the (single) opponent; the name is stamped onto the permanent.
         addStaticEffect(new ChooseCardNameOnEnterEffect(
                 List.of(), ChooseCardNameOnEnterEffect.HandAccess.NONE, false, null, true));
-        addStaticEffect(new ChooseOpponentOnEnterEffect());
+        addStaticEffect(ChoosePlayerOnEnterEffect.opponent());
         // The chosen player reveals each card they draw.
         addStaticEffect(RevealDrawnCardsEffect.eachByChosenPlayer());
         // When the chosen player draws a card with the chosen name, sacrifice this artifact. If you do, this artifact

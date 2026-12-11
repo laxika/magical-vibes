@@ -59,6 +59,7 @@ class BlackViseTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player3.getId());
 
         assertThat(findPermanent(player1, "Black Vise").getRememberedTargetPlayerId()).isEqualTo(player3.getId());
+        assertThat(gameLogContains("Black Vise chooses Charlie")).isTrue();
     }
 
     @Test

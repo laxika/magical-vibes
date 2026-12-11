@@ -1508,18 +1508,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
-    record ChooseTwoPlayersAsEnter(UUID enteringPermanentId, UUID controllerId, Card card, UUID targetId,
-                                   boolean wasCastFromHand, int etbMode, int xValue, boolean kicked,
-                                   List<UUID> targetIds, List<String> repeatedAdditionalCosts,
-                                   List<UUID> convokeCreatureIds, UUID firstChosenPlayerId)
-            implements PermanentChoiceContext {
-        public ChooseTwoPlayersAsEnter {
-            targetIds = List.copyOf(targetIds);
-            repeatedAdditionalCosts = List.copyOf(repeatedAdditionalCosts);
-            convokeCreatureIds = List.copyOf(convokeCreatureIds);
-        }
-    }
-
     record ChooseNonlandPermanentAsEnter(UUID enteringPermanentId, UUID controllerId, Card card, UUID targetId,
                                          boolean wasCastFromHand, int etbMode, int xValue, boolean kicked,
                                          List<UUID> targetIds, List<String> repeatedAdditionalCosts,

@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class SewerNemesis extends Card {
 
     public SewerNemesis() {
-        addStaticEffect(new ChoosePlayerOnEnterEffect());
+        addStaticEffect(ChoosePlayerOnEnterEffect.player());
 
         CardsInGraveyard chosenPlayerGraveyard =
                 new CardsInGraveyard(null, CountScope.CHOSEN_PLAYER);

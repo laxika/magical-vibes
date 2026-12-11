@@ -352,8 +352,7 @@ public class BattlefieldPlacementService {
             applyCreaturesEnterAsCopyReplacementEffect(gameData, controllerId, permanent);
             PerpetualCardBattlefieldEffectSupport.applyStored(gameData, controllerId, permanent);
             applyRandomNumberChoiceOnEnter(permanent);
-            com.github.laxika.magicalvibes.service.effect.normalfx.OpponentChoiceOnEnterSupport
-                    .applyIfPresent(gameData, controllerId, permanent);
+            AsEntersPlayerChoiceSupport.chooseIfForced(gameData, controllerId, permanent);
             conditionalRevealEffect = findActiveConditionalRevealEffect(gameData, controllerId, permanent);
             conditionalRevealWithCountersEffect = findActiveConditionalRevealWithCountersEffect(
                     gameData, controllerId, permanent);

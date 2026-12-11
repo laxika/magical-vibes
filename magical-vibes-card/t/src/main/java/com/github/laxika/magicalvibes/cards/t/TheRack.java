@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.amount.Max;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.amount.Sum;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOpponentOnEnterEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePlayerOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -28,7 +28,7 @@ public class TheRack extends Card {
         // upkeep, this artifact deals X damage to that player, where X is 3 minus the number of
         // cards in their hand." Remember that player even if this artifact changes controllers.
         // X = max(0, 3 - cards in hand), floored so a full hand deals no damage.
-        addStaticEffect(new ChooseOpponentOnEnterEffect());
+        addStaticEffect(ChoosePlayerOnEnterEffect.opponent());
         addTrigger(Triggers.upkeep(ActivePlayer.CHOSEN_PLAYER),
                 DealDamageEffect.to(Subjects.targetPlayer(), new Max(new Fixed(0),
                                 new Sum(new Fixed(3), new Scaled(new CardsInHand(CountScope.TARGET_PLAYER), -1)))));

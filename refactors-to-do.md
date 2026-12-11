@@ -489,10 +489,9 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 How to fold, and where the history is: entry 47's opening paragraph.
 
-**Problem.** 12 records are as-enters replacements or statics that no shared record expresses (missing-features entry 105):
+**Problem.** 10 records are as-enters replacements or statics that no shared record expresses (missing-features entry 105). The
+as-enters player choices folded onto `ChoosePlayerOnEnterEffect` on 2026-12-12 (ledger step `entry 49 1`).
 
-- `ChoosePlayerOnEnterEffect` and `ChooseOpponentOnEnterEffect`: two as-enters player choices read by different paths (the
-  opponent one by four: a sole opponent's auto-choice, its recorded chooser, the put-onto-battlefield support, cleanup hand size).
 - `MayHaveThisLandEnterTappedForRadCountersEffect` (Mariposa Military Base): "you may have it enter tapped; if you do, [effect]".
 - `MayReturnPermanentToHandAndEnterWithCountersEffect` (Rescuer Sphinx): asked after entry today; also waits for entry 39.
 - `EnchantedCreatureIsCopyOfChosenCreatureEffect` and `ChooseCreatureOnEnterEffect` (Metamorphic Alteration): a static Aura copy

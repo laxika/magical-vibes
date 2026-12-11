@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class SaskiaTheUnyielding extends Card {
 
     public SaskiaTheUnyielding() {
-        addStaticEffect(new ChoosePlayerOnEnterEffect());
+        addStaticEffect(ChoosePlayerOnEnterEffect.player());
         addTrigger(Triggers.creatureYouControlDealsCombatDamageToPlayer()
                         .withFilter(new PermanentIsCreaturePredicate()),
                 DealDamageEffect.to(Subjects.chosenPlayer(), new EventValue())

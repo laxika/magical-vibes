@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ChooseTwoPlayersOnEnterEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePlayerOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleDamageBetweenChosenPlayersEffect;
 
 @CardRegistration(set = "C14", collectorNumber = "32")
@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.DoubleDamageBetweenChosenPlay
 public class BitterFeud extends Card {
 
     public BitterFeud() {
-        addStaticEffect(new ChooseTwoPlayersOnEnterEffect());
+        addStaticEffect(ChoosePlayerOnEnterEffect.players(2));
         addStaticEffect(new DoubleDamageBetweenChosenPlayersEffect());
     }
 }

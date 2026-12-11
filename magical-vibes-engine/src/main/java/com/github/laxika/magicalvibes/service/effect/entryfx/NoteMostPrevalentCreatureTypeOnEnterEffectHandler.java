@@ -22,7 +22,7 @@ import java.util.UUID;
 
 /**
  * "As this enters, note the most prevalent creature type in [a library]" (Favored Enemy). An opponent's library is the
- * opponent chosen as it enters ({@code ChooseOpponentOnEnterEffect}).
+ * opponent chosen as it enters ({@code ChoosePlayerOnEnterEffect.opponent()}).
  */
 @Component
 @RequiredArgsConstructor

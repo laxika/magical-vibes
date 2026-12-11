@@ -326,8 +326,8 @@ All paths relative to `cards/`.
 | Defending player assigns combat damage | `d/DefensiveFormation.java` | STATIC DefensiveFormationEffect() â€” the controller assigns combat damage dealt by creatures attacking them |
 | Toughness as combat damage (Aura, always) | `g/GauntletsOfLight.java` | STATIC AssignCombatDamageWithToughnessEffect(Subjects.attachedCreature(), true) â€” enchanted creature assigns combat damage equal to toughness even when its power is greater |
 | Double damage (global) | `f/FurnaceOfRath.java` | STATIC DoubleDamageEffect |
-| Double damage between two chosen players | `b/BitterFeud.java` | STATIC ChooseTwoPlayersOnEnterEffect + STATIC DoubleDamageBetweenChosenPlayersEffect — doubles damage from either chosen player's sources to the other chosen player or that player's permanents |
-| Double damage to one chosen player and their permanents | `s/SawhornNemesis.java` | STATIC ChoosePlayerOnEnterEffect + STATIC DoubleDamageToOpponentsAndTheirPermanentsEffect(Subjects.chosenPlayer()) — doubles damage from any source to the remembered player or permanents they control |
+| Double damage between two chosen players | `b/BitterFeud.java` | STATIC ChoosePlayerOnEnterEffect.players(2) + STATIC DoubleDamageBetweenChosenPlayersEffect — doubles damage from either chosen player's sources to the other chosen player or that player's permanents |
+| Double damage to one chosen player and their permanents | `s/SawhornNemesis.java` | STATIC ChoosePlayerOnEnterEffect.player() + STATIC DoubleDamageToOpponentsAndTheirPermanentsEffect(Subjects.chosenPlayer()) — doubles damage from any source to the remembered player or permanents they control |
 | Double damage (creatures you control) | `g/GratuitousViolence.java` | STATIC DoubleDamageFromCreaturesEffect |
 | Double damage (countered creatures you control) | `u/UncivilUnrest.java` | STATIC DoubleDamageFromCreaturesEffect(PermanentHasCountersPredicate(PLUS_ONE_PLUS_ONE)) |
 | Double damage (this permanent) | `w/WolverineBestThereIs.java` | STATIC DoubleDamageFromCreaturesEffect(Subjects.source()) — doubles all damage dealt by the source permanent, including combat and noncombat damage |

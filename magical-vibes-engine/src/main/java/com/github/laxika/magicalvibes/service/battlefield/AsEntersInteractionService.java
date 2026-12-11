@@ -14,9 +14,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.effect.ChooseNonlandPermanentOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOpponentOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePlayerOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.TwoPlayerChoiceOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseBasicLandTypeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseColorEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseEquipmentAttachmentOnEnterEffect;
@@ -123,40 +121,47 @@ public class AsEntersInteractionService {
     }
 
     /**
-     * "As this enters, choose an opponent" ({@link ChooseOpponentOnEnterEffect}): with one opponent that player is
-     * chosen unasked; with more the controller is asked ({@code PermanentChoiceContext.ChoosePlayerAsEnter}, whose
-     * answer goes on with the entry abilities) and {@code true} is returned. A note made from the chosen opponent's
-     * library (Favored Enemy) is made once the opponent is known.
+     * The entering permanent's as-enters player choice ({@link ChoosePlayerOnEnterEffect}, CR 614.1c): a forced one is
+     * made unasked ({@link AsEntersPlayerChoiceSupport#chooseIfForced}); otherwise the controller is asked
+     * ({@code PermanentChoiceContext.ChoosePlayerAsEnter}, or {@code MultiPermanentChoiceContext.ChoosePlayersAsEnter}
+     * for two or more players, whose answer goes on with the entry abilities) and {@code true} is returned. A note made
+     * from the chosen opponent's library (Favored Enemy) is made once the choice is.
      */
-    public boolean beginOpponentChoiceAsEnters(GameData gameData, UUID controllerId, Card card,
-                                               Permanent enteringPermanent, UUID targetId, boolean wasCastFromHand,
-                                               int etbMode, int xValue, boolean kicked, List<UUID> targetIds,
-                                               List<String> repeatedAdditionalCosts, List<UUID> convokeCreatureIds) {
-        if (enteringPermanent == null || enteringPermanent.isFaceDown() || card.getStaticEffects().stream()
-                .noneMatch(ChooseOpponentOnEnterEffect.class::isInstance)) {
+    public boolean beginPlayerChoiceAsEnters(GameData gameData, UUID controllerId, Card card,
+                                             Permanent enteringPermanent, UUID targetId, boolean wasCastFromHand,
+                                             int etbMode, int xValue, boolean kicked, List<UUID> targetIds,
+                                             List<String> repeatedAdditionalCosts, List<UUID> convokeCreatureIds) {
+        ChoosePlayerOnEnterEffect choice = AsEntersPlayerChoiceSupport.find(enteringPermanent);
+        if (choice == null) {
             return false;
         }
-        List<UUID> validOpponentIds = gameData.orderedPlayerIds.stream()
-                .filter(playerId -> !playerId.equals(controllerId))
-                .toList();
-        if (enteringPermanent.getChosenPlayerIds().isEmpty() && validOpponentIds.size() == 1) {
-            UUID onlyOpponentId = validOpponentIds.getFirst();
-            enteringPermanent.getChosenPlayerIds().add(onlyOpponentId);
-            enteringPermanent.setRememberedTargetPlayerId(onlyOpponentId);
-            enteringPermanent.setAsEntersPlayerChooserId(controllerId);
-        } else if (enteringPermanent.getChosenPlayerIds().isEmpty() && !validOpponentIds.isEmpty()) {
-            gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ChoosePlayerAsEnter(
+        if (!AsEntersPlayerChoiceSupport.chooseIfForced(gameData, controllerId, enteringPermanent)) {
+            List<UUID> candidates = new ArrayList<>(
+                    AsEntersPlayerChoiceSupport.candidates(gameData, controllerId, choice));
+            PermanentChoiceContext.ChoosePlayerAsEnter pending = new PermanentChoiceContext.ChoosePlayerAsEnter(
                     enteringPermanent.getId(), controllerId, card, targetId, wasCastFromHand,
-                    etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts,
-                    convokeCreatureIds));
-            playerInputService.beginPlayerChoice(gameData, controllerId,
-                    new ArrayList<>(validOpponentIds), "Secretly choose an opponent.");
+                    etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts, convokeCreatureIds);
+            if (choice.playerCount() == 1) {
+                gameData.interaction.setPermanentChoiceContext(pending);
+                playerInputService.beginPlayerChoice(gameData, controllerId, candidates, playerChoicePrompt(choice));
+            } else {
+                playerInputService.beginMultiPermanentOrPlayerChoice(gameData, controllerId, List.of(), candidates,
+                        choice.playerCount(), new MultiPermanentChoiceContext.ChoosePlayersAsEnter(pending),
+                        playerChoicePrompt(choice));
+            }
             return true;
         }
         if (noteMostPrevalentCreatureTypeHandler != null) {
             noteMostPrevalentCreatureTypeHandler.applyAfterOpponentChoice(gameData, controllerId, enteringPermanent);
         }
         return false;
+    }
+
+    private static String playerChoicePrompt(ChoosePlayerOnEnterEffect choice) {
+        String chosen = choice.opponentsOnly()
+                ? (choice.playerCount() == 1 ? "an opponent" : choice.playerCount() + " opponents")
+                : (choice.playerCount() == 1 ? "a player" : choice.playerCount() + " players");
+        return (choice.secret() ? "Secretly choose " : "Choose ") + chosen + ".";
     }
 
     public void handleCreatureEnteredBattlefield(GameData gameData, UUID controllerId, Card card, UUID targetId, boolean wasCastFromHand) {
@@ -415,54 +420,9 @@ public class AsEntersInteractionService {
             }
         }
 
-        if (beginOpponentChoiceAsEnters(gameData, controllerId, card, enteringPermanent, targetId, wasCastFromHand,
+        if (beginPlayerChoiceAsEnters(gameData, controllerId, card, enteringPermanent, targetId, wasCastFromHand,
                 etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts, convokeCreatureIds)) {
             return;
-        }
-
-        ChoosePlayerOnEnterEffect playerChoice = card.getStaticEffects().stream()
-                .filter(ChoosePlayerOnEnterEffect.class::isInstance)
-                .map(ChoosePlayerOnEnterEffect.class::cast)
-                .findFirst().orElse(null);
-        if (playerChoice != null) {
-            Permanent justEntered = enteringPermanent;
-            List<UUID> validPlayerIds = new ArrayList<>(gameData.orderedPlayerIds);
-            if (!validPlayerIds.isEmpty()) {
-                PermanentChoiceContext.ChoosePlayerAsEnter pending = new PermanentChoiceContext.ChoosePlayerAsEnter(
-                        justEntered.getId(), controllerId, card, targetId, wasCastFromHand,
-                        etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts,
-                        convokeCreatureIds);
-                if (playerChoice.playerCount() == 1) {
-                    gameData.interaction.setPermanentChoiceContext(pending);
-                    playerInputService.beginPlayerChoice(gameData, controllerId, validPlayerIds,
-                            "Choose a player.");
-                } else if (playerChoice.playerCount() == 2) {
-                    playerInputService.beginMultiPermanentOrPlayerChoice(gameData, controllerId, List.of(),
-                            validPlayerIds, 2, new MultiPermanentChoiceContext.ChoosePlayersAsEnter(pending),
-                            "Choose two players.");
-                } else {
-                    throw new IllegalStateException("Unsupported number of players to choose as enters: "
-                            + playerChoice.playerCount());
-                }
-                return;
-            }
-        }
-
-        boolean needsTwoPlayerChoice = card.getStaticEffects().stream()
-                .anyMatch(TwoPlayerChoiceOnEnterEffect.class::isInstance);
-        if (needsTwoPlayerChoice) {
-            Permanent justEntered = enteringPermanent;
-            List<UUID> validPlayerIds = new ArrayList<>(gameData.orderedPlayerIds);
-            if (validPlayerIds.size() >= 2) {
-                gameData.interaction.setPermanentChoiceContext(
-                        new PermanentChoiceContext.ChooseTwoPlayersAsEnter(
-                                justEntered.getId(), controllerId, card, targetId, wasCastFromHand,
-                                etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts,
-                                convokeCreatureIds, null));
-                playerInputService.beginPlayerChoice(gameData, controllerId, validPlayerIds,
-                        "Choose a player.");
-                return;
-            }
         }
 
         boolean needsPrimalClayFormChoice = card.getStaticEffects().stream()

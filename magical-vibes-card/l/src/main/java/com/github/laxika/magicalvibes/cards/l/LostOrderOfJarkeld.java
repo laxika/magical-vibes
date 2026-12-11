@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
 import com.github.laxika.magicalvibes.model.amount.Sum;
-import com.github.laxika.magicalvibes.model.effect.ChooseOpponentOnEnterEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePlayerOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 
@@ -19,7 +19,7 @@ public class LostOrderOfJarkeld extends Card {
         // Lost Order of Jarkeld's power and toughness are each equal to 1 plus the
         // number of creatures the chosen player controls.
         // The choice is remembered on the permanent, so a change of control keeps the original player.
-        addStaticEffect(new ChooseOpponentOnEnterEffect());
+        addStaticEffect(ChoosePlayerOnEnterEffect.opponent());
         var pt = new Sum(
                 new Fixed(1),
                 new PermanentCount(new PermanentIsCreaturePredicate(), CountScope.CHOSEN_PLAYER));

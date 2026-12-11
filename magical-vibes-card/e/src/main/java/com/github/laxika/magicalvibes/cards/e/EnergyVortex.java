@@ -9,7 +9,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.CountersOnSource;
 import com.github.laxika.magicalvibes.model.amount.XValue;
-import com.github.laxika.magicalvibes.model.effect.ChooseOpponentOnEnterEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePlayerOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -25,7 +25,7 @@ public class EnergyVortex extends Card {
     public EnergyVortex() {
         // "As this enchantment enters, choose an opponent." The chosen player is recorded on entry and
         // keeps being the chosen player if control of the enchantment changes.
-        addStaticEffect(new ChooseOpponentOnEnterEffect());
+        addStaticEffect(ChoosePlayerOnEnterEffect.opponent());
 
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), RemoveCountersEffect.allFromSelf(CounterType.VORTEX));
 

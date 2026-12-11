@@ -246,9 +246,10 @@ public class Permanent {
     private final Map<LinkedChoiceKey, UUID> linkedChoices = new HashMap<>();
     /** Player targeted by a linked enter-the-battlefield ability. */
     @Setter private UUID rememberedTargetPlayerId;
-    /** Players chosen by an as-enters ability that remembers more than one player. */
-    @Getter private final List<UUID> rememberedTargetPlayerIds = new ArrayList<>();
-    /** Players chosen by an as-enters effect such as Bitter Feud. */
+    /**
+     * Players chosen as this permanent entered ({@code ChoosePlayerOnEnterEffect}), in the order chosen; set with
+     * {@link #recordAsEntersPlayerChoice}.
+     */
     private final List<UUID> chosenPlayerIds = new ArrayList<>();
     /**
      * The player who secretly chose a player as this permanent entered (Guardian Archon). Only that
@@ -695,7 +696,6 @@ public class Permanent {
         this.chosenManaValueParity = source.chosenManaValueParity;
         this.linkedChoices.putAll(source.linkedChoices);
         this.rememberedTargetPlayerId = source.rememberedTargetPlayerId;
-        this.rememberedTargetPlayerIds.addAll(source.rememberedTargetPlayerIds);
         this.chosenPlayerIds.addAll(source.chosenPlayerIds);
         this.asEntersPlayerChooserId = source.asEntersPlayerChooserId;
         this.lifeLostWhenEntered = source.lifeLostWhenEntered;
@@ -805,6 +805,20 @@ public class Permanent {
 
     public Card getOriginalCard() {
         return originalCard;
+    }
+
+    /**
+     * Records the players {@code chooserId} chose as this permanent entered ({@code ChoosePlayerOnEnterEffect}): they
+     * become its chosen players, a single one is also its remembered player ("the chosen player"), and only the chooser
+     * can reveal a secret choice.
+     */
+    public void recordAsEntersPlayerChoice(UUID chooserId, List<UUID> playerIds) {
+        chosenPlayerIds.clear();
+        chosenPlayerIds.addAll(playerIds);
+        if (playerIds.size() == 1) {
+            rememberedTargetPlayerId = playerIds.getFirst();
+        }
+        asEntersPlayerChooserId = chooserId;
     }
 
     /**

@@ -729,8 +729,6 @@ public class PermanentChoiceHandlerService {
             battlefieldHandler.handleChoosePermanentAsEnter(gameData, permanentId, cpeae);
         } else if (context instanceof PermanentChoiceContext.ChoosePlayerAsEnter cpae) {
             battlefieldHandler.handleChoosePlayerAsEnter(gameData, permanentId, cpae);
-        } else if (context instanceof PermanentChoiceContext.ChooseTwoPlayersAsEnter ctpae) {
-            battlefieldHandler.handleChooseTwoPlayersAsEnter(gameData, permanentId, ctpae);
         } else if (context instanceof PermanentChoiceContext.ChooseNonlandPermanentAsEnter ncpae) {
             battlefieldHandler.handleChooseNonlandPermanentAsEnter(gameData, permanentId, ncpae);
         } else if (context instanceof PermanentChoiceContext.ChooseEquipmentToAttachAsEnter equipmentChoice) {

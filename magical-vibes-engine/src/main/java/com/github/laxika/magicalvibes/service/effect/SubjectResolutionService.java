@@ -3217,7 +3217,7 @@ public class SubjectResolutionService {
             }
             case PlayerSubject.ChosenPlayers ignored -> {
                 Permanent source = sourceAsItIsOrWas(ctx);
-                yield source == null ? List.of() : source.getRememberedTargetPlayerIds().stream()
+                yield source == null ? List.of() : source.getChosenPlayerIds().stream()
                         .filter(gameData.playerIds::contains)
                         .toList();
             }

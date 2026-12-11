@@ -38,7 +38,7 @@ import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.SacrificedPermanentPower;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOpponentOnEnterEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePlayerOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlEnchantedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
@@ -52,6 +52,7 @@ import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.WarpWorldService;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
+import com.github.laxika.magicalvibes.service.battlefield.AsEntersPlayerChoiceSupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.CloneService;
@@ -1403,109 +1404,47 @@ public class PermanentChoiceBattlefieldHandlerService {
         }
     }
 
+    /** The answer to a one-player as-enters choice ({@code ChoosePlayerOnEnterEffect}). */
     public void handleChoosePlayerAsEnter(GameData gameData, UUID chosenPlayerId,
                                           PermanentChoiceContext.ChoosePlayerAsEnter context) {
-        Permanent entering = gameQueryService.findPermanentById(gameData, context.enteringPermanentId());
-        if (entering == null) {
-            throw new IllegalStateException("Entering permanent no longer exists");
-        }
-        if (!gameData.playerIds.contains(chosenPlayerId)) {
-            throw new IllegalStateException("Chosen player no longer exists");
-        }
-
-        boolean opponentOnly = context.card().getStaticEffects().stream()
-                .anyMatch(ChooseOpponentOnEnterEffect.class::isInstance);
-        if (opponentOnly && chosenPlayerId.equals(context.controllerId())) {
-            throw new IllegalStateException("Choose an opponent");
-        }
-
-        entering.getChosenPlayerIds().clear();
-        entering.getChosenPlayerIds().add(chosenPlayerId);
-        entering.setRememberedTargetPlayerId(chosenPlayerId);
-        entering.setAsEntersPlayerChooserId(context.controllerId());
-        if (!opponentOnly) {
-            gameLogService.append(gameData, GameLog.cardThen(entering.getCard(),
-                    " chooses " + gameData.playerIdToName.get(chosenPlayerId) + "."));
-        } else {
-            // What the entering permanent notes from the chosen opponent (Favored Enemy) is noted now.
-            battlefieldEntryService.beginOpponentChoiceAsEnters(gameData, context.controllerId(), context.card(),
-                    entering, context.targetId(), context.wasCastFromHand(), context.etbMode(), context.xValue(),
-                    context.kicked(), context.targetIds(), context.repeatedAdditionalCosts(),
-                    context.convokeCreatureIds());
-        }
-        log.info("Game {} - {} chooses player {}", gameData.id,
-                entering.getCard().getName(), gameData.playerIdToName.get(chosenPlayerId));
-
-        battlefieldEntryService.processCreatureETBEffects(
-                gameData, context.controllerId(), context.card(), context.targetId(), context.wasCastFromHand(),
-                context.etbMode(), context.xValue(), context.kicked(), context.targetIds(),
-                context.repeatedAdditionalCosts(), context.convokeCreatureIds());
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
+        handleChoosePlayersAsEnter(gameData, List.of(chosenPlayerId), context);
     }
 
-    public void handleChooseTwoPlayersAsEnter(GameData gameData, UUID chosenPlayerId,
-                                              PermanentChoiceContext.ChooseTwoPlayersAsEnter context) {
-        Permanent entering = gameQueryService.findPermanentById(gameData, context.enteringPermanentId());
-        if (entering == null) {
-            throw new IllegalStateException("Entering permanent no longer exists");
-        }
-        if (!gameData.playerIds.contains(chosenPlayerId)
-                || chosenPlayerId.equals(context.firstChosenPlayerId())) {
-            throw new IllegalStateException("Chosen player is not legal");
-        }
-
-        if (context.firstChosenPlayerId() == null) {
-            entering.getChosenPlayerIds().clear();
-            entering.getChosenPlayerIds().add(chosenPlayerId);
-            gameLogService.append(gameData, GameLog.cardThen(entering.getCard(),
-                    " chooses " + gameData.playerIdToName.get(chosenPlayerId) + "."));
-            List<UUID> remainingPlayerIds = gameData.orderedPlayerIds.stream()
-                    .filter(playerId -> !playerId.equals(chosenPlayerId))
-                    .toList();
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.ChooseTwoPlayersAsEnter(
-                            context.enteringPermanentId(), context.controllerId(), context.card(), context.targetId(),
-                            context.wasCastFromHand(), context.etbMode(), context.xValue(), context.kicked(),
-                            context.targetIds(), context.repeatedAdditionalCosts(), context.convokeCreatureIds(),
-                            chosenPlayerId));
-            playerInputService.beginPlayerChoice(gameData, context.controllerId(), remainingPlayerIds,
-                    "Choose another player.");
-            return;
-        }
-
-        entering.getChosenPlayerIds().add(chosenPlayerId);
-        gameLogService.append(gameData, GameLog.cardThen(entering.getCard(),
-                " chooses " + gameData.playerIdToName.get(chosenPlayerId) + "."));
-        battlefieldEntryService.processCreatureETBEffects(
-                gameData, context.controllerId(), context.card(), context.targetId(), context.wasCastFromHand(),
-                context.etbMode(), context.xValue(), context.kicked(), context.targetIds(),
-                context.repeatedAdditionalCosts(), context.convokeCreatureIds());
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
-    }
-
+    /**
+     * The answer to an as-enters player choice ({@code ChoosePlayerOnEnterEffect}): records the chosen players on the
+     * entering permanent, announces a choice that isn't secret, and goes on with its entry abilities.
+     */
     public void handleChoosePlayersAsEnter(GameData gameData, List<UUID> chosenPlayerIds,
                                            PermanentChoiceContext.ChoosePlayerAsEnter context) {
         Permanent entering = gameQueryService.findPermanentById(gameData, context.enteringPermanentId());
         if (entering == null) {
             throw new IllegalStateException("Entering permanent no longer exists");
         }
-        if (chosenPlayerIds == null || chosenPlayerIds.size() != 2
-                || chosenPlayerIds.get(0).equals(chosenPlayerIds.get(1))
-                || chosenPlayerIds.stream().anyMatch(id -> !gameData.playerIds.contains(id))) {
-            throw new IllegalStateException("Exactly two different players must be chosen");
+        ChoosePlayerOnEnterEffect choice = AsEntersPlayerChoiceSupport.find(entering);
+        if (choice == null) {
+            throw new IllegalStateException("Entering permanent has no player to choose");
+        }
+        List<UUID> candidates = AsEntersPlayerChoiceSupport.candidates(gameData, context.controllerId(), choice);
+        if (chosenPlayerIds == null || chosenPlayerIds.size() != choice.playerCount()
+                || chosenPlayerIds.stream().distinct().count() != chosenPlayerIds.size()
+                || !candidates.containsAll(chosenPlayerIds)) {
+            throw new IllegalStateException(choice.opponentsOnly()
+                    ? "Choose " + choice.playerCount() + " different opponent(s)"
+                    : "Choose " + choice.playerCount() + " different player(s)");
         }
 
-        entering.getRememberedTargetPlayerIds().clear();
-        entering.getRememberedTargetPlayerIds().addAll(chosenPlayerIds);
-        gameLogService.append(gameData, GameLog.cardThen(entering.getCard(),
-                " chooses " + chosenPlayerIds.stream().map(gameData.playerIdToName::get).toList() + "."));
-        log.info("Game {} - {} chooses players {}", gameData.id,
-                entering.getCard().getName(), chosenPlayerIds.stream()
-                        .map(gameData.playerIdToName::get).toList());
+        entering.recordAsEntersPlayerChoice(context.controllerId(), chosenPlayerIds);
+        List<String> chosenNames = chosenPlayerIds.stream().map(gameData.playerIdToName::get).toList();
+        if (!choice.secret()) {
+            gameLogService.append(gameData, GameLog.cardThen(entering.getCard(),
+                    " chooses " + String.join(" and ", chosenNames) + "."));
+        }
+        log.info("Game {} - {} chooses {}", gameData.id, entering.getCard().getName(), chosenNames);
+        // What the entering permanent notes from the chosen opponent (Favored Enemy) is noted now.
+        battlefieldEntryService.beginPlayerChoiceAsEnters(gameData, context.controllerId(), context.card(),
+                entering, context.targetId(), context.wasCastFromHand(), context.etbMode(), context.xValue(),
+                context.kicked(), context.targetIds(), context.repeatedAdditionalCosts(),
+                context.convokeCreatureIds());
 
         battlefieldEntryService.processCreatureETBEffects(
                 gameData, context.controllerId(), context.card(), context.targetId(), context.wasCastFromHand(),

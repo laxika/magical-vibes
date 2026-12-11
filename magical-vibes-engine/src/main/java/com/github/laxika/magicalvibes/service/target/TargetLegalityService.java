@@ -6544,7 +6544,7 @@ public class TargetLegalityService {
                             .filter(snapshot -> snapshot.getId().equals(sourcePermanentId))
                             .findFirst().orElse(null);
                 }
-                yield source != null && source.getRememberedTargetPlayerIds().contains(targetPlayerId);
+                yield source != null && source.getChosenPlayerIds().contains(targetPlayerId);
             }
             case PlayerEnchantedBySourcePredicate ignored -> {
                 if (sourcePermanentId == null || targetPlayerId == null) {

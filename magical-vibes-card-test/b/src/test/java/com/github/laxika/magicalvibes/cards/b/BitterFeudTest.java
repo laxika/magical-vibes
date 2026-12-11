@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -13,24 +14,42 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BitterFeud.class, Shock.class, SerraAngel.class})
 class BitterFeudTest extends BaseCardTest {
 
     @Test
-    @DisplayName("As it enters, Bitter Feud chooses two distinct players")
-    void choosesTwoPlayersOnEntry() {
-        Permanent feud = castBitterFeudSpell();
+    @DisplayName("In a two-player game both players are chosen without asking")
+    void choosesBothPlayersInATwoPlayerGame() {
+        Permanent feud = castBitterFeud();
 
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, player1.getId());
-
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.PermanentChoice.class);
-        harness.handlePermanentChosen(player1, player2.getId());
-
+        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(feud.getChosenPlayerIds()).containsExactly(player1.getId(), player2.getId());
+    }
+
+    @Test
+    @DisplayName("With three players the controller chooses two different players")
+    void controllerChoosesTwoOfThreePlayers() {
+        Player player3 = harness.addOpponent("Charlie");
+        Permanent feud = castBitterFeud();
+
+        assertThat(gd.interaction.activeInteraction())
+                .isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId(), player3.getId()));
+
+        assertThat(feud.getChosenPlayerIds()).containsExactly(player2.getId(), player3.getId());
+    }
+
+    @Test
+    @DisplayName("The same player can't be chosen twice")
+    void cannotChooseTheSamePlayerTwice() {
+        harness.addOpponent("Charlie");
+        castBitterFeud();
+
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1,
+                List.of(player2.getId(), player2.getId())))
+                .isInstanceOf(IllegalStateException.class);
     }
 
     @Test
@@ -129,13 +148,6 @@ class BitterFeudTest extends BaseCardTest {
     }
 
     private Permanent castBitterFeud() {
-        Permanent feud = castBitterFeudSpell();
-        harness.handlePermanentChosen(player1, player1.getId());
-        harness.handlePermanentChosen(player1, player2.getId());
-        return feud;
-    }
-
-    private Permanent castBitterFeudSpell() {
         harness.setHand(player1, List.of(new BitterFeud()));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.addMana(player1, ManaColor.RED, 1);

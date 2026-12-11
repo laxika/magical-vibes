@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 public class SawhornNemesis extends Card {
 
     public SawhornNemesis() {
-        addStaticEffect(new ChoosePlayerOnEnterEffect());
+        addStaticEffect(ChoosePlayerOnEnterEffect.player());
         addStaticEffect(new DoubleDamageToOpponentsAndTheirPermanentsEffect(Subjects.chosenPlayer()));
     }
 }

@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class SowerOfDiscord extends Card {
 
     public SowerOfDiscord() {
-        addStaticEffect(new ChoosePlayerOnEnterEffect(2));
+        addStaticEffect(ChoosePlayerOnEnterEffect.players(2));
         addTrigger(Triggers.playerDealtDamage()
                         .withDamagedPlayerFilter(new PlayerChosenBySourcePredicate()),
                 new LoseLifeEffect(new EventValue(), Subjects.except(Subjects.chosenPlayers(), Subjects.triggeringPlayer())));

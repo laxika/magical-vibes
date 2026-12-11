@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.EnterBattlefieldOnDiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardNameOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOpponentOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.YouAndOpponentChooseCardNamesOnEnterEffect;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -86,17 +85,8 @@ public class BattlefieldEntryService {
         ChooseCardNameOnEnterEffect effect = permanent.getCard().getStaticEffects()
                 .stream().filter(ChooseCardNameOnEnterEffect.class::isInstance)
                 .map(ChooseCardNameOnEnterEffect.class::cast).findFirst().orElse(null);
-        if (effect != null && permanent.getChosenPlayerIds().isEmpty()
-                && permanent.getCard().getStaticEffects().stream()
-                .anyMatch(ChooseOpponentOnEnterEffect.class::isInstance)) {
-            List<UUID> opponents = gameData.orderedPlayerIds.stream()
-                    .filter(id -> !id.equals(controllerId)).toList();
-            if (opponents.size() == 1) {
-                UUID onlyOpponentId = opponents.getFirst();
-                permanent.getChosenPlayerIds().add(onlyOpponentId);
-                permanent.setRememberedTargetPlayerId(onlyOpponentId);
-                permanent.setAsEntersPlayerChooserId(controllerId);
-            }
+        if (effect != null) {
+            AsEntersPlayerChoiceSupport.chooseIfForced(gameData, controllerId, permanent);
         }
         return effect != null && effect.handAccess() == ChooseCardNameOnEnterEffect.HandAccess.NONE
                 && playerInputService.beginCardNameChoice(gameData, controllerId,
@@ -272,12 +262,12 @@ public class BattlefieldEntryService {
                 gameData, entering, controllerId, simultaneouslyEntered, subtype);
     }
 
-    /** See {@link AsEntersInteractionService#beginOpponentChoiceAsEnters}. */
-    public boolean beginOpponentChoiceAsEnters(GameData gameData, UUID controllerId, Card card,
+    /** See {@link AsEntersInteractionService#beginPlayerChoiceAsEnters}. */
+    public boolean beginPlayerChoiceAsEnters(GameData gameData, UUID controllerId, Card card,
                                                Permanent enteringPermanent, UUID targetId, boolean wasCastFromHand,
                                                int etbMode, int xValue, boolean kicked, List<UUID> targetIds,
                                                List<String> repeatedAdditionalCosts, List<UUID> convokeCreatureIds) {
-        return interactionService.beginOpponentChoiceAsEnters(gameData, controllerId, card, enteringPermanent,
+        return interactionService.beginPlayerChoiceAsEnters(gameData, controllerId, card, enteringPermanent,
                 targetId, wasCastFromHand, etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts,
                 convokeCreatureIds);
     }

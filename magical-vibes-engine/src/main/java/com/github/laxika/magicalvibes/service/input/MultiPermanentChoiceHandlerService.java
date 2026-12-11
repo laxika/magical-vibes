@@ -272,10 +272,6 @@ public class MultiPermanentChoiceHandlerService {
                 && permanentIds.size() != 1) {
             throw new IllegalStateException("Exactly one creature must be selected");
         }
-        if (context instanceof MultiPermanentChoiceContext.ChoosePlayersAsEnter
-                && permanentIds.size() != 2) {
-            throw new IllegalStateException("Exactly two players must be selected");
-        }
         if (context instanceof MultiPermanentChoiceContext.SagaChapterTargetSelection sagaTarget
                 && permanentIds.size() < sagaTarget.minTargets()) {
             throw new IllegalStateException("Too few targets selected");

@@ -62,7 +62,7 @@ public record RevealDrawnCardsEffect(Revealer revealer, boolean firstCardEachTur
     public enum Revealer {
         /** The source's controller. */
         CONTROLLER,
-        /** The player the source chose as it entered ({@code ChooseOpponentOnEnterEffect}). */
+        /** The player the source chose as it entered ({@code ChoosePlayerOnEnterEffect.opponent()}). */
         CHOSEN_PLAYER,
         /** Every player. */
         EACH_PLAYER

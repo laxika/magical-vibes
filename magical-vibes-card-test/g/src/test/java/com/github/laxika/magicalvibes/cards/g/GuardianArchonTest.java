@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class GuardianArchonTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Revealing the chosen opponent protects its controller and the target permanent from that player")
     void secretlyChoosesOpponentAndProtectsControllerAndTargetPermanent() {
         Permanent archon = castGuardianArchon();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
@@ -49,6 +51,7 @@ class GuardianArchonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only an opponent can be chosen, and the ability can be activated only once")
     void requiresOpponentAndCanActivateOnlyOnce() {
         Permanent archon = castGuardianArchon();
 
@@ -68,6 +71,7 @@ class GuardianArchonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A new controller cannot reveal the choice another player made")
     void newControllerCannotRevealAnotherPlayersSecretChoice() {
         Permanent archon = castGuardianArchon();
         harness.handlePermanentChosen(player1, player2.getId());
@@ -85,6 +89,7 @@ class GuardianArchonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Gives no protection before the ability is activated")
     void doesNotHaveProtectionBeforeActivating() {
         Permanent archon = castGuardianArchon();
         harness.handlePermanentChosen(player1, player2.getId());
@@ -96,6 +101,7 @@ class GuardianArchonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An illegal target stops the controller's protection too")
     void illegalTargetPreventsProtectionForControllerToo() {
         Permanent archon = castGuardianArchon();
         harness.handlePermanentChosen(player1, player2.getId());
@@ -116,6 +122,7 @@ class GuardianArchonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability still resolves after Guardian Archon dies")
     void abilityStillResolvesAfterItsSourceDies() {
         Permanent archon = castGuardianArchon();
         harness.handlePermanentChosen(player1, player2.getId());
@@ -134,6 +141,7 @@ class GuardianArchonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be activated without a player chosen as it entered")
     void cannotActivateWithoutAnAsEntersChoice() {
         Permanent archon = harness.addToBattlefieldAndReturn(player1, new GuardianArchon());
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, archon.getId()))
@@ -142,6 +150,7 @@ class GuardianArchonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The protection ends at end of turn but the activation limit does not")
     void protectionExpiresAtEndOfTurnButActivationLimitDoesNot() {
         Permanent archon = castGuardianArchon();
         harness.handlePermanentChosen(player1, player2.getId());
@@ -158,6 +167,15 @@ class GuardianArchonTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, archon.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("only once");
+    }
+
+    @Test
+    @DisplayName("The secretly chosen opponent is not announced")
+    void secretChoiceIsNotAnnounced() {
+        castGuardianArchon();
+        harness.handlePermanentChosen(player1, player2.getId());
+
+        assertThat(gameLogContains("Guardian Archon chooses")).isFalse();
     }
 
     private Permanent castGuardianArchon() {

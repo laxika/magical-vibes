@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.amount.CardsInHand;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.Scaled;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOpponentOnEnterEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePlayerOnEnterEffect;
 
 @CardRegistration(set = "CON", collectorNumber = "49")
 public class Nyxathid extends Card {
@@ -14,7 +14,7 @@ public class Nyxathid extends Card {
     public Nyxathid() {
         // As this creature enters, choose an opponent.
         // This creature gets -1/-1 for each card in the chosen player's hand.
-        addStaticEffect(new ChooseOpponentOnEnterEffect());
+        addStaticEffect(ChoosePlayerOnEnterEffect.opponent());
         Scaled minusOnePerCard = new Scaled(new CardsInHand(CountScope.CHOSEN_PLAYER), -1);
         addStaticEffect(BoostEffect.self(minusOnePerCard, minusOnePerCard));
     }

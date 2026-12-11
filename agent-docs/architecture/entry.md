@@ -66,6 +66,11 @@ Riot, unleash, amplify, as-enters discards, devour, as-enters sacrifices, counte
 Owner: `BattlefieldPlacementService.place`, `PreEntryChoiceSupport`, `CreaturePositioningSupport`.
 Why: the permanent enters with its counters, haste and slot already set, as one counter event.
 
+### One as-enters player choice (CR 614.1c)
+"Choose a player / an opponent / two players" is one `ChoosePlayerOnEnterEffect`: a forced choice is made unasked as the permanent is placed, the rest asked before its entry abilities; the chosen players are the permanent's `chosenPlayerIds`. Every entry path reads it through the support; none checks the record itself.
+Owner: `AsEntersPlayerChoiceSupport`, `AsEntersInteractionService.beginPlayerChoiceAsEnters`.
+Why: separate opponent and player paths diverged on auto-choice, storage and secrecy.
+
 ### "Return it and it's a [type]" applies as it enters (CR 611.2e)
 A return that says the permanent "is" or "has" a characteristic sets it before the permanent enters (pre-entry `battlefieldEffectGrants`, `withEntryAnimation`), so enter-tapped replacements and enter triggers see it; "becomes" applies after it is on the battlefield.
 Owner: `GraveyardReturnSupport`, `ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler`.

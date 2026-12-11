@@ -18,7 +18,7 @@ import java.util.List;
 public class StuffyDoll extends Card {
 
     public StuffyDoll() {
-        addStaticEffect(new ChoosePlayerOnEnterEffect());
+        addStaticEffect(ChoosePlayerOnEnterEffect.player());
 
         addTrigger(Triggers.dealtDamage(),
                 DealDamageEffect.to(Subjects.chosenPlayer(), new EventValue()));

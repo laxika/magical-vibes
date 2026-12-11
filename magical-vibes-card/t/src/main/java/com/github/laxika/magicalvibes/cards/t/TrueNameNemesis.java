@@ -10,7 +10,7 @@ import com.github.laxika.magicalvibes.model.effect.ProtectionFromChosenPlayerEff
 public class TrueNameNemesis extends Card {
 
     public TrueNameNemesis() {
-        addStaticEffect(new ChoosePlayerOnEnterEffect());
+        addStaticEffect(ChoosePlayerOnEnterEffect.player());
         addStaticEffect(new ProtectionFromChosenPlayerEffect());
     }
 }

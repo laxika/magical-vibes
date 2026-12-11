@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -22,12 +23,31 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SowerOfDiscordTest extends BaseCardTest {
 
     @Test
-    void damageToAChosenPlayerMakesTheOtherChosenPlayerLoseThatMuchLife() {
-        castSowerOfDiscord();
+    @DisplayName("In a two-player game both players are chosen without asking")
+    void bothPlayersAreChosenWithoutAskingInATwoPlayerGame() {
+        Permanent sower = castSowerOfDiscord();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(sower.getChosenPlayerIds()).containsExactly(player1.getId(), player2.getId());
+    }
+
+    @Test
+    @DisplayName("With three players the controller chooses two of them")
+    void controllerChoosesTwoOfThreePlayers() {
+        Player player3 = harness.addOpponent("Charlie");
+        Permanent sower = castSowerOfDiscord();
 
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1.getId(), player2.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId(), player3.getId()));
+
+        assertThat(sower.getChosenPlayerIds()).containsExactly(player2.getId(), player3.getId());
+    }
+
+    @Test
+    @DisplayName("Damage to a chosen player makes the other chosen player lose that much life")
+    void damageToAChosenPlayerMakesTheOtherChosenPlayerLoseThatMuchLife() {
+        castSowerOfDiscord();
 
         harness.setLife(player1, 20);
         harness.setLife(player2, 20);
@@ -45,9 +65,9 @@ class SowerOfDiscordTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Damage to the other chosen player also makes the first lose that much life")
     void damageToTheOtherChosenPlayerAlsoTriggersLifeLoss() {
         castSowerOfDiscord();
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1.getId(), player2.getId()));
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -59,9 +79,9 @@ class SowerOfDiscordTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Damage to a creature makes no player lose life")
     void damageToACreatureDoesNotTriggerLifeLoss() {
         Permanent sower = castSowerOfDiscord();
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1.getId(), player2.getId()));
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -74,9 +94,9 @@ class SowerOfDiscordTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Life loss that is not damage makes no player lose life")
     void lifeLossWithoutDamageDoesNotTriggerLifeLoss() {
         castSowerOfDiscord();
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1.getId(), player2.getId()));
         harness.setHand(player1, List.of(new Exsanguinate()));
         harness.addMana(player1, ManaColor.BLACK, 4);
         harness.forceActivePlayer(player1);
@@ -91,11 +111,10 @@ class SowerOfDiscordTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Two Sowers each trigger once, and the life loss does not trigger them again")
     void multipleSowersTriggerSeparatelyWithoutRetriggeringFromLifeLoss() {
         castSowerOfDiscord();
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1.getId(), player2.getId()));
         castSowerOfDiscord();
-        harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId(), player1.getId()));
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
 
@@ -107,9 +126,9 @@ class SowerOfDiscordTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage to a chosen player makes the other chosen player lose that much life")
     void combatDamageToAChosenPlayerTriggersLifeLoss() {
         castSowerOfDiscord();
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1.getId(), player2.getId()));
         Permanent attacker = addCreatureReady(player2, new ArchfiendOfDespair());
         attacker.setAttacking(true);
 
@@ -121,9 +140,9 @@ class SowerOfDiscordTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage from two creatures at once triggers once for the total")
     void combatDamageFromTwoCreaturesTriggersOnceForTheTotal() {
         castSowerOfDiscord();
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1.getId(), player2.getId()));
         Permanent firstBear = addCreatureReady(player2, new GrizzlyBears());
         Permanent secondBear = addCreatureReady(player2, new GrizzlyBears());
         firstBear.setAttacking(true);
@@ -139,9 +158,9 @@ class SowerOfDiscordTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Noncombat damage from two sources at once triggers once for each damaged chosen player")
     void noncombatDamageFromTwoSourcesAtOnceTriggersOncePerPlayer() {
         castSowerOfDiscord();
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1.getId(), player2.getId()));
         addCreatureReady(player1, new GrizzlyBears());
         addCreatureReady(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new RakdosCharm()));
@@ -158,9 +177,9 @@ class SowerOfDiscordTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Lethal combat damage to Sower does not stop its trigger for damage dealt at the same time")
     void lethalCombatDamageToSowerDoesNotSuppressItsSimultaneousPlayerDamageTrigger() {
         Permanent sower = castSowerOfDiscord();
-        harness.handleMultiplePermanentsChosen(player1, List.of(player1.getId(), player2.getId()));
         Permanent blockedAttacker = addCreatureReady(player2, new ArchfiendOfDespair());
         Permanent unblockedAttacker = addCreatureReady(player2, new ArchfiendOfDespair());
         blockedAttacker.setAttacking(true);
@@ -177,6 +196,7 @@ class SowerOfDiscordTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Damage to a player who was not chosen makes no player lose life")
     void damageToAPlayerWhoWasNotChosenDoesNotTriggerLifeLoss() {
         Player player3 = harness.addOpponent("Charlie");
         castSowerOfDiscord();

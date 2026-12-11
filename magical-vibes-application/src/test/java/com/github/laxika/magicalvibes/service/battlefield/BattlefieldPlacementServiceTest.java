@@ -218,14 +218,18 @@ class BattlefieldPlacementServiceTest {
         UUID opponentId = UUID.randomUUID();
         gd.playerIds.add(player1Id);
         gd.playerIds.add(opponentId);
+        gd.orderedPlayerIds.add(player1Id);
+        gd.orderedPlayerIds.add(opponentId);
         Card card = new Card();
         card.setName("Opponent choice");
-        card.addStaticEffect(new com.github.laxika.magicalvibes.model.effect.ChooseOpponentOnEnterEffect());
+        card.addStaticEffect(com.github.laxika.magicalvibes.model.effect.ChoosePlayerOnEnterEffect.opponent());
         Permanent entering = new Permanent(card);
 
         putPermanentOntoBattlefield(service, gd, player1Id, entering);
 
         assertThat(entering.getRememberedTargetPlayerId()).isEqualTo(opponentId);
+        assertThat(entering.getChosenPlayerIds()).containsExactly(opponentId);
+        assertThat(entering.getAsEntersPlayerChooserId()).isEqualTo(player1Id);
         assertThat(gd.stack).isEmpty();
     }
 
