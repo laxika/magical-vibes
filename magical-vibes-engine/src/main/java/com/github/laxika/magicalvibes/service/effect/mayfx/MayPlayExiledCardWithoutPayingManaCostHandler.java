@@ -63,9 +63,15 @@ public class MayPlayExiledCardWithoutPayingManaCostHandler implements MayEffectH
                     .map(MayPlayExiledCardWithoutPayingManaCostEffect::maxManaValue)
                     .filter(java.util.Objects::nonNull)
                     .findFirst().orElse(null);
-            if (maxManaValue != null) {
+            int baseGenericCost = ability.effects().stream()
+                    .filter(MayPlayExiledCardWithoutPayingManaCostEffect.class::isInstance)
+                    .map(MayPlayExiledCardWithoutPayingManaCostEffect.class::cast)
+                    .mapToInt(MayPlayExiledCardWithoutPayingManaCostEffect::baseGenericCost)
+                    .max().orElse(0);
+            if (maxManaValue != null || baseGenericCost > 0) {
+                // "By paying {N} rather than paying its mana cost" (CR 118.9): a card that isn't cast stays exiled.
                 exileFreeCastSupport.castWithManaValueLimit(
-                        gameData, player, ability.targetCardId(), maxManaValue, false);
+                        gameData, player, ability.targetCardId(), maxManaValue, false, baseGenericCost);
             } else {
                 exileFreeCastSupport.castFromExileWithoutPaying(
                         gameData, player, ability.targetCardId(), grantHaste);

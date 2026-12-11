@@ -105,6 +105,8 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
                     .resumeAfterCostIncreaseDecision(gameData, player.getId(), payment.cardId(), paid);
             case PayFreeCastCostIncreaseEffect.HandCast ignored -> castCardWithoutPayingManaCostIfAbleEffectHandler
                     .resumeAfterCostIncreaseDecision(gameData, player, ability.sourceCard(), paid);
+            case PayFreeCastCostIncreaseEffect.HandOfferCast handOffer -> mayCastHandlerService
+                    .resumeHandOfferAfterCostDecision(gameData, player, handOffer, paid);
             case PayFreeCastCostIncreaseEffect.LibraryCast library -> libraryChoiceHandlerService
                     .resumeAfterCostIncreaseDecision(gameData, player, ability.sourceCard(), payment.zone(), library,
                             paid);

@@ -86,8 +86,8 @@ Owner: `CastingCostService.getTargetingSpellCostModifier` (the cast's `targeting
 Why: paying the pieces separately skipped some changes (Killian on Baleful Mastery, Kopala, Thalia on Fireblast) and charged others twice beside escalate.
 
 ### A resolution cast "by paying {N}" is the free cast with a base (CR 118.9, 601.2f)
-A library card cast for generic mana rather than its mana cost goes through every pause of the free library cast (faces, modes, targets, the cost question), its total that mana plus its increases less its reductions; the paused cast carries it (`PausedCast.baseGenericCost`).
-Owner: `FreeCastCostIncreaseSupport`, `LibraryChoiceHandlerService` (`LibrarySearchParams.castBaseGenericCost`).
+A card cast for generic mana rather than its mana cost from a library, exile, a graveyard or a hand goes through every pause of that zone's free cast (faces, modes, split halves, targets, the cost question), its total that mana plus its increases less its reductions; the offer and the paused cast carry it (`PausedCast.baseGenericCost`).
+Owner: `FreeCastCostIncreaseSupport`, `LibraryChoiceHandlerService`, `ExileFreeCastSupport`, `MayCastHandlerService`, `SplitCardCastSupport` (`SplitCardCast.baseGenericCost`).
 Why: a separate "pay {1}, then cast" path skipped cost increases (Jadzi under Thalia).
 
 ### Sacrificed-to-activate excludes mana abilities

@@ -191,6 +191,18 @@ public class SplitCardCastSupport {
     public boolean beginFromExile(GameData gameData, UUID controllerId, Card card, boolean payManaCost,
                                   SplitCardCast.ExileCast exileCast, int maxManaValue,
                                   CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId) {
+        return beginFromExile(gameData, controllerId, card, payManaCost, exileCast, maxManaValue,
+                afterSuccessfulCastEffect, sourcePermanentId, 0);
+    }
+
+    /**
+     * As above; a cast that doesn't pay the half's mana cost is cast for {@code baseGenericCost} generic mana rather
+     * than it ("by paying {2}", CR 118.9), 0 for a cast without paying its mana cost.
+     */
+    public boolean beginFromExile(GameData gameData, UUID controllerId, Card card, boolean payManaCost,
+                                  SplitCardCast.ExileCast exileCast, int maxManaValue,
+                                  CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId,
+                                  int baseGenericCost) {
         UUID cardId = card.getId();
         ExiledCardEntry exiledEntry = gameData.findExiledCard(cardId);
         exileCast = exileCast
@@ -204,7 +216,7 @@ public class SplitCardCastSupport {
                 gameData.exilesInsteadOfGraveyard(cardId), maxManaValue,
                 afterSuccessfulCastEffect, sourcePermanentId, payManaCost,
                 castingPermissionService.hasAnyManaTypePermission(gameData, controllerId, cardId),
-                0, false, null, exileCast, null);
+                0, false, null, exileCast, null, payManaCost ? 0 : baseGenericCost);
         // Only the half being cast is evaluated (CR 709.3a): each half is judged as it is offered.
         if (exiledEntry == null) {
             returnToSourceZone(gameData, cast);
@@ -370,7 +382,7 @@ public class SplitCardCastSupport {
                 return false;
             }
             if (paysFreeCastCostIncreases(cast) && !freeCastCostIncreaseSupport.payableWithManaAbilities(
-                    gameData, cast.controllerId(), prepared.card(), costZone(cast))) {
+                    gameData, cast.controllerId(), prepared.card(), costZone(cast), cast.baseGenericCost())) {
                 return false;
             }
             return !needsTargets(prepared.card(), prepared.effects())
@@ -687,7 +699,9 @@ public class SplitCardCastSupport {
         gameData.priorityPassedBy.clear();
 
         String playerName = gameData.playerIdToName.get(controllerId);
-        String costPhrase = cast.payManaCost() ? "" : " without paying its mana cost";
+        String costPhrase = cast.payManaCost() ? ""
+                : cast.baseGenericCost() > 0 ? " by paying {" + cast.baseGenericCost() + "}"
+                : " without paying its mana cost";
         gameLogService.append(gameData, GameLog.textCardText(playerName + " casts ", card, costPhrase + "."));
         log.info("Game {} - {} casts {} from {}{}", gameData.id, playerName, card.getName(),
                 cast.sourceZone(), costPhrase);
@@ -724,8 +738,8 @@ public class SplitCardCastSupport {
 
     private void abandonForUnpaidCostIncrease(GameData gameData, SplitCardCast cast) {
         returnToSourceZone(gameData, cast);
-        gameLogService.append(gameData, GameLog.cardThen(cast.physicalCard(),
-                " can't be cast: its cost increase isn't paid."));
+        gameLogService.append(gameData, GameLog.cardThen(cast.physicalCard(), cast.baseGenericCost() > 0
+                ? " can't be cast: its cost isn't paid." : " can't be cast: its cost increase isn't paid."));
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 

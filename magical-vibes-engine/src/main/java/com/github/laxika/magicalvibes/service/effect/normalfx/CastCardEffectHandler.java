@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.MayCastFromHandWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithNormalCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
@@ -43,7 +44,8 @@ import java.util.stream.IntStream;
 
 /**
  * Resolves {@link CastCardEffect}: offers the cards its subject names, in a graveyard or (a free cast, maybe exiled
- * instead of put into a graveyard, one for its mana cost with an "if you don't", or one for life) in exile, to the caster with a "may", or (a free cast) still revealed in a library in one cast-or-decline choice; without a subject,
+ * instead of put into a graveyard, one for its mana cost with an "if you don't", or one for life) in exile, to the caster with a "may", or (a free cast) still revealed in a library in one cast-or-decline choice; a cast "by paying {N}
+ * rather than paying its mana cost" offers them in a library, exile, a graveyard or a hand (CR 118.9); without a subject,
  * the controller chooses one matching card in the graveyards of its scope. The play form ({@code CastCardEffect.play})
  * offers a land named in a library or in exile as the caster's land play, and a nonland exiled card for its mana cost.
  */
@@ -58,6 +60,7 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
     private final SubjectResolutionService subjectResolutionService;
     private final AmountEvaluationService amountEvaluationService;
     private final CastingPermissionService castingPermissionService;
+    private final HandFreeCastOfferSupport handFreeCastOfferSupport;
     @Autowired
     @Lazy
     private LibraryChoiceHandlerService libraryChoiceHandlerService;
@@ -153,32 +156,46 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
             offerLifeCastFromExile(gameData, entry, bound, casterId);
             return;
         }
+        boolean paid = bound.alternativeGenericCost() != null;
         List<SubjectResolutionService.LocatedCard> named = new ArrayList<>();
         List<SubjectResolutionService.LocatedCard> inLibrary = new ArrayList<>();
+        List<Card> inHands = new ArrayList<>();
         for (SubjectResolutionService.LocatedCard located
                 : subjectResolutionService.locatedCards(gameData, entry, castEffect, castEffect.cards())) {
             if (located.zone() == Zone.LIBRARY) {
                 if (castableFromLibrary(gameData, entry, bound, casterId, located.card())) {
                     inLibrary.add(located);
                 }
-            } else if (bound.alternativeGenericCost() != null) {
-                continue;
+            } else if (located.zone() == Zone.HAND) {
+                if (paid && !located.card().isCastOnlyFromGraveyard()) {
+                    inHands.add(located.card());
+                }
             } else if (located.zone() == Zone.GRAVEYARD ? isLegal(gameData, entry, bound, located.card())
-                    : located.zone() == Zone.EXILE && offeredForFreeCast(gameData, entry, bound, located.card(), true)) {
+                    : located.zone() == Zone.EXILE && (paid
+                    ? offeredWithoutRiders(gameData, entry, bound, located.card(), true)
+                    : offeredForFreeCast(gameData, entry, bound, located.card(), true))) {
                 named.add(located);
             }
         }
-        if (named.isEmpty() && !inLibrary.isEmpty()) {
+        List<HandFreeCastOfferSupport.HandOffer> handOffers = inHands.isEmpty() ? List.of()
+                : handFreeCastOfferSupport.offers(gameData, casterId, inHands, face -> !face.hasType(CardType.LAND)
+                && (bound.maxSpellManaValue() == null || gameData.manaValueOf(face) <= bound.maxSpellManaValue())
+                && predicateEvaluationService.matchesCardPredicate(face, bound.filter(), entry.getCard().getId(),
+                gameData));
+        if (named.isEmpty() && handOffers.isEmpty() && !inLibrary.isEmpty()) {
             offerCastFromLibrary(gameData, entry, casterId, inLibrary, baseGenericCost(bound));
             return;
         }
-        if (named.isEmpty()) {
+        if (named.isEmpty() && handOffers.isEmpty()) {
             gameLogService.append(gameData, GameLog.text(entry.getDescription()
                     + " — no card can be cast this way."));
             return;
         }
-        CastCardEffect offer = named.size() == 1 || bound.choiceGroupId() != null || bound.eachOffered()
-                ? bound : bound.inChoiceGroup(UUID.randomUUID());
+        CastCardEffect offer = named.size() + handOffers.size() == 1 || bound.choiceGroupId() != null
+                || bound.eachOffered() ? bound : bound.inChoiceGroup(UUID.randomUUID());
+        for (HandFreeCastOfferSupport.HandOffer handOffer : handOffers.reversed()) {
+            offerCastFromHand(gameData, entry, offer, handOffer, casterId);
+        }
         for (SubjectResolutionService.LocatedCard located : named.reversed()) {
             if (located.zone() == Zone.EXILE) {
                 offerCastFromExile(gameData, entry, offer, located.card(), casterId);
@@ -186,6 +203,37 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
                 offerCast(gameData, entry, offer, located.card(), casterId);
             }
         }
+    }
+
+    /**
+     * A card in a hand offered "by paying {N} rather than paying its mana cost" ({@code byPayingRatherThanManaCost}):
+     * through the hand's free-cast offer, as the face or half {@link HandFreeCastOfferSupport} judged castable
+     * (CR 709.3a, 712.8c, 716.3a), cast for {N} with its cost increases and reductions (CR 118.9d, 601.2f).
+     */
+    private void offerCastFromHand(GameData gameData, StackEntry entry, CastCardEffect effect,
+                                   HandFreeCastOfferSupport.HandOffer handOffer, UUID casterId) {
+        MayCastFromHandWithoutPayingManaCostEffect mayCast = new MayCastFromHandWithoutPayingManaCostEffect(
+                true, effect.choiceGroupId(), null, !exilesNothingInstead(effect), effect.afterSuccessfulCastEffect())
+                .payingRatherThanManaCost(baseGenericCost(effect));
+        mayCast = handOffer.asAdventure() ? mayCast.asAdventure()
+                : mayCast.withCastableSplitModes(handOffer.splitModes());
+        Card named = handOffer.asAdventure() ? handOffer.card().getBackFaceCard() : handOffer.card();
+        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(handOffer.card(), casterId,
+                List.of(mayCast.thenOffering(effect.nextOffers())),
+                GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, entry))
+                        .text(" — Cast ")
+                        .ref(FaceDownVisibility.ref(gameData, named))
+                        .text(costText(effect) + "?")
+                        .build(),
+                entry.getSourcePermanentId(), (Integer) null));
+    }
+
+    /** How an offer says it is paid for: free, by paying {N} (CR 118.9), or (blank) for its mana cost. */
+    private static String costText(CastCardEffect effect) {
+        return effect.alternativeGenericCost() != null
+                ? " by paying {" + effect.alternativeGenericCost() + "} rather than paying its mana cost"
+                : effect.withoutPayingManaCost() ? " without paying its mana cost" : "";
     }
 
     /**
@@ -402,16 +450,17 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
             // the stack as it is cast, and ends if the card leaves exile any other way (CR 400.7).
             gameData.exileInsteadOfGraveyard(entry, card.getId());
         }
-        MayPlayExiledCardWithoutPayingManaCostEffect exileOffer = effect.choiceGroupId() != null
+        MayPlayExiledCardWithoutPayingManaCostEffect exileOffer = (effect.choiceGroupId() != null
                 ? MayPlayExiledCardWithoutPayingManaCostEffect.inChoiceGroup(effect.choiceGroupId(),
                 effect.maxSpellManaValue(), effect.nextOffers())
-                : new MayPlayExiledCardWithoutPayingManaCostEffect(false, false, false, effect.maxSpellManaValue());
+                : new MayPlayExiledCardWithoutPayingManaCostEffect(false, false, false, effect.maxSpellManaValue()))
+                .payingRatherThanManaCost(baseGenericCost(effect));
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, casterId, List.of(exileOffer),
                 GameText.builder()
                         .ref(FaceDownVisibility.ref(gameData, entry))
                         .text(" — Cast ")
                         .ref(FaceDownVisibility.ref(gameData, card))
-                        .text(" without paying its mana cost?")
+                        .text(costText(effect) + "?")
                         .build(),
                 card.getId()));
     }
@@ -450,8 +499,7 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
                         .ref(FaceDownVisibility.ref(gameData, entry))
                         .text(" — Cast ")
                         .ref(FaceDownVisibility.ref(gameData, card))
-                        .text(" from " + graveyardName(gameData, casterId, card)
-                                + (effect.withoutPayingManaCost() ? " without paying its mana cost?" : "?"))
+                        .text(" from " + graveyardName(gameData, casterId, card) + costText(effect) + "?")
                         .build(),
                 entry.getSourcePermanentId(),
                 entry.getTriggeringPermanentPowerAtTrigger(),

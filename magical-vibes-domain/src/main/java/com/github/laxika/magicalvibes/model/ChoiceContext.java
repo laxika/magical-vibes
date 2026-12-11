@@ -404,12 +404,21 @@ public sealed interface ChoiceContext {
 
     }
 
-    /** Chooses a legal front or Adventure spell face for a cast granted during resolution. */
+    /**
+     * Chooses a legal front or Adventure spell face for a cast granted during resolution; {@code baseGenericCost} is
+     * the generic mana it is cast for rather than its mana cost (CR 118.9), 0 for a cast without paying it.
+     */
     record ExileFreeCastFaceChoice(UUID exileCardId, Map<String, Integer> faces,
                                   boolean grantHaste, boolean returnToHandIfUnable,
-                                  boolean suspendHaste, boolean completeInput) implements ChoiceContext {
+                                  boolean suspendHaste, boolean completeInput, int baseGenericCost)
+            implements ChoiceContext {
         public ExileFreeCastFaceChoice {
             faces = Map.copyOf(faces);
+        }
+
+        public ExileFreeCastFaceChoice(UUID exileCardId, Map<String, Integer> faces, boolean grantHaste,
+                                       boolean returnToHandIfUnable, boolean suspendHaste, boolean completeInput) {
+            this(exileCardId, faces, grantHaste, returnToHandIfUnable, suspendHaste, completeInput, 0);
         }
     }
 

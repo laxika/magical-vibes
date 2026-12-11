@@ -903,8 +903,8 @@ public class PermanentChoiceSpellHandlerService {
                 try {
                     // CR 702.183a: a chosen tier's cost is an additional cost, paid even for a free cast.
                     spellCastingService.paySpellManaCostFromNonHandZone(gameData, gct.controllerId(), spellCard, gct.xValue(),
-                            Zone.GRAVEYARD, gct.anyManaType(), gct.withoutPayingManaCost() ? "{0}" : null,
-                            tieredManaCost);
+                            Zone.GRAVEYARD, gct.anyManaType(),
+                            gct.withoutPayingManaCost() ? "{" + gct.baseGenericCost() + "}" : null, tieredManaCost);
                 } catch (IllegalStateException ex) {
                     FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, gct.cardToCast().getId());
                     UUID ownerId = gct.ownerId() != null ? gct.ownerId() : gct.controllerId();

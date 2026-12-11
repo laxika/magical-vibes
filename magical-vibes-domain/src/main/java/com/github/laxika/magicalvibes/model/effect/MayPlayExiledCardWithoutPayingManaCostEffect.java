@@ -20,11 +20,28 @@ package com.github.laxika.magicalvibes.model.effect;
  * when the cards it casts from are split between exile and a graveyard: the exiled offers share one choice group with
  * the graveyard ones ({@code CastCardEffect.choiceGroupId}), so accepting any offer withdraws the rest,
  * and {@code nextOffers} is the next round, made once this cast begins (CR 608.2g).</p>
+ *
+ * <p>{@code baseGenericCost} is the generic mana the card is cast for rather than its mana cost ("by paying {2}",
+ * CR 118.9; {@code CastCardEffect.byPayingRatherThanManaCost}), its cost increases and reductions applied to it
+ * (CR 118.9d); 0 for a cast without paying its mana cost.</p>
  */
 public record MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, boolean grantHaste,
                                                            boolean returnSourceToHand,
                                                            Integer maxManaValue, java.util.UUID choiceGroupId,
-                                                           CardEffect nextOffers) implements CardEffect {
+                                                           CardEffect nextOffers, int baseGenericCost)
+        implements CardEffect {
+
+    public MayPlayExiledCardWithoutPayingManaCostEffect {
+        if (baseGenericCost < 0) {
+            throw new IllegalArgumentException("Negative base cost: " + baseGenericCost);
+        }
+    }
+
+    public MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, boolean grantHaste,
+                                                        boolean returnSourceToHand, Integer maxManaValue,
+                                                        java.util.UUID choiceGroupId, CardEffect nextOffers) {
+        this(exclusive, grantHaste, returnSourceToHand, maxManaValue, choiceGroupId, nextOffers, 0);
+    }
 
     public MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, boolean grantHaste,
                                                         boolean returnSourceToHand, Integer maxManaValue) {
@@ -42,6 +59,12 @@ public record MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, bo
                                                                              CardEffect offers) {
         return new MayPlayExiledCardWithoutPayingManaCostEffect(false, false, false, maxManaValue,
                 java.util.Objects.requireNonNull(groupId, "groupId"), offers);
+    }
+
+    /** This offer cast for {@code genericMana} rather than the card's mana cost (CR 118.9). */
+    public MayPlayExiledCardWithoutPayingManaCostEffect payingRatherThanManaCost(int genericMana) {
+        return new MayPlayExiledCardWithoutPayingManaCostEffect(exclusive, grantHaste, returnSourceToHand,
+                maxManaValue, choiceGroupId, nextOffers, genericMana);
     }
 
     public MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, boolean grantHaste) {

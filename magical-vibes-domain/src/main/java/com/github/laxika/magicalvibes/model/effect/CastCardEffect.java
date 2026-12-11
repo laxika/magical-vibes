@@ -75,8 +75,8 @@ import java.util.UUID;
  *                                      cost" ({@link #payingLifeEqualToManaValue}): a card named in exile is offered
  *                                      for that life
  * @param alternativeGenericCost        "by paying {N} rather than paying its mana cost"
- *                                      ({@link #byPayingRatherThanManaCost}): the generic mana a named library card is
- *                                      cast for; {@code null} for none
+ *                                      ({@link #byPayingRatherThanManaCost}): the generic mana a named card is cast
+ *                                      for, from a library, exile, a graveyard or a hand; {@code null} for none
  */
 public record CastCardEffect(
         CardPredicate filter,
@@ -263,8 +263,8 @@ public record CastCardEffect(
         }
         if (alternativeGenericCost != null && (alternativeGenericCost < 0 || cards == null || withoutPayingManaCost
                 || lifeEqualToManaValue || landsPlayable || ifNotCastEffect != null || eachOffered || copies > 0)) {
-            throw new IllegalArgumentException("Paying generic mana rather than the mana cost is read for named library"
-                    + " cards, without a free cast, life, \"play\", \"if you don't\", offering each or copies");
+            throw new IllegalArgumentException("Paying generic mana rather than the mana cost is read for named cards,"
+                    + " without a free cast, life, \"play\", \"if you don't\", offering each or copies");
         }
         if (ifNotCastEffect != null && (cards == null || withoutPayingManaCost || allowAdventure || anyManaType
                 || afterSuccessfulCastEffect != null || caster != null || choiceGroupId != null
@@ -380,11 +380,12 @@ public record CastCardEffect(
 
     /**
      * "You may cast it by paying {@code {N}} rather than paying its mana cost" (Jadzi, Oracle of Arcavios): a nonland
-     * card {@link #cards} names still revealed in a library is offered as a library card is offered for a free cast, and
-     * cast with {@code {N}} as an alternative cost (CR 118.9): its total cost is {@code {N}} plus its additional costs and
-     * cost increases, less its cost reductions (CR 601.2f, 118.9d), the mana paid from the pool or while a question lets
-     * the caster activate mana abilities (CR 601.2g). A card whose total cost can't be paid isn't offered; one not cast
-     * stays where it is.
+     * card {@link #cards} names still revealed in a library, in exile, in a graveyard or in a hand is offered as that
+     * zone's card is offered for a free cast, and cast with {@code {N}} as an alternative cost (CR 118.9): its total cost
+     * is {@code {N}} plus its additional costs and cost increases, less its cost reductions (CR 601.2f, 118.9d), the mana
+     * paid from the pool or while a question lets the caster activate mana abilities (CR 601.2g); a split card's half is
+     * judged alone (CR 709.3a), and a spell with {X} is cast with X = 0 (CR 107.3b). A library card whose total cost
+     * can't be paid isn't offered; one not cast stays where it is.
      */
     public CastCardEffect byPayingRatherThanManaCost(int genericMana) {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,

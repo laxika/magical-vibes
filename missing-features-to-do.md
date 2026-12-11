@@ -127,6 +127,17 @@ for another player's cast from among its hand gives up its least valuable cards.
 and `RevealCardsDiscardChoice`'s KEEP_IN_HAND stage (its `destination` component, private reveal, free-cast offer and prompt)
 are folded (effect-audit-ledger step `entry 48`).
 
+**Done (2026-12-11):** the generic base of a paid resolution cast beyond a library.
+`CastCardEffect.byPayingRatherThanManaCost(n)` now also offers a named card in exile, a graveyard or a hand, each cast as that
+zone's free cast for {n} with its cost increases and reductions (CR 118.9, 118.9d, 601.2f) and X = 0 (CR 107.3b): the exile offer
+carries it (`MayPlayExiledCardWithoutPayingManaCostEffect.baseGenericCost`, `FreeCastKickerOffer`, `ExileFreeCastFaceChoice`), a
+graveyard cast reads it from the effect (`PausedCast.GraveyardCardCast`, `GraveyardCastSpellTarget.baseGenericCost`, a chosen
+tier's mana paid with it), a hand card is offered through `HandFreeCastOfferSupport` and paid through
+`FreeCastCostIncreaseSupport.payOrAsk` (`MayCastFromHandWithoutPayingManaCostEffect.baseGenericCost`, `PausedCast.HandOfferCast`),
+and a split half through `SplitCardCast.baseGenericCost` (`PaidResolutionCastTest`: Thalia makes the {2} cost {3}, Baral {1},
+lands may be tapped while the payment is asked). No printed card needs these zones yet (Wizard's Spellbook and Blue Mage's Cane
+cast copies, through `CopyImprintedCardAndMayCastCopyEffect`).
+
 **Failing tests:**
 - None yet. Add one per remaining part below as it is started.
 
@@ -135,9 +146,6 @@ cast: the alternative cost plus additional costs and increases, less reductions 
 spell or ability resolves follows the casting rules, the copy created in the zone the object is in (CR 707.12). Web-slinging is a
 static ability of the spell, an alternative cost that also returns a tapped creature (CR 702.188a). What's missing:
 
-- the generic base of a paid resolution cast is carried only by the library flow (`LibraryCast`, its modes and split halves
-  included): the exile, graveyard and hand flows and `SplitCardCastSupport` still pay {0}, so `byPayingRatherThanManaCost` is
-  limited to cards still in a library;
 - kicker and repeatable additional costs on a graveyard cast: the flashback and graveyard-permission path
   (`playFlashbackSpell`) announces neither, printed or perpetually granted, and the exile and library-top casts decline a
   repeatable cost, so a second perpetually granted offspring is payable only from a hand (and the client has no UI for
@@ -150,10 +158,10 @@ projection, the AI, the client). No folded record waits on the remaining parts.
 
 ```
 Do the next part of missing-features-to-do.md entry 104 (the paid library cast, the Dream Halls cost choice, Jaya's emblem,
-the granted web-slinging cast, Cottontail Caretaker's perpetually granted offspring, the copies cast from the card's zone and
-Invoke Calamity's free casts from a hand and a graveyard and Extract Brain's cast from another player's hand are done): take one
-remaining casting part at a time, starting with the generic base of a paid exile, graveyard and hand cast
-(`CastCardEffect.byPayingRatherThanManaCost` beyond a library), then kicker and repeatable additional costs on a graveyard cast.
+the granted web-slinging cast, Cottontail Caretaker's perpetually granted offspring, the copies cast from the card's zone,
+Invoke Calamity's free casts from a hand and a graveyard, Extract Brain's cast from another player's hand and the generic base of
+a paid exile, graveyard and hand cast are done): the last remaining part is kicker and repeatable additional costs on a
+graveyard cast.
 Read AGENTS.md, agent-docs/ARCHITECTURE.md and the casting topic file it names first. Verify every CR number with get_rule and
 check each card's rulings with get_rulings. Start each part with a failing test. Run only the touched test classes by FQCN.
 Don't commit.

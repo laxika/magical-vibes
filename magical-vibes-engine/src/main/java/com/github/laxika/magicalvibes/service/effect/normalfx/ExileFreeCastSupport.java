@@ -110,7 +110,7 @@ public class ExileFreeCastSupport {
      * epilogue.
      */
     public void castTransformedWithoutPaying(GameData gameData, Player player, UUID exileCardId) {
-        castSelectedFace(gameData, player, exileCardId, false, false, false, true, TRANSFORMED_BACK_FACE);
+        castSelectedFace(gameData, player, exileCardId, false, false, false, true, TRANSFORMED_BACK_FACE, 0);
     }
 
     /**
@@ -146,6 +146,17 @@ public class ExileFreeCastSupport {
     public void castFromExileWithoutPaying(GameData gameData, Player player, UUID exileCardId,
                                            boolean grantHaste, boolean returnToHandIfUnable, boolean suspendHaste,
                                            boolean completeInput) {
+        castFromExile(gameData, player, exileCardId, grantHaste, returnToHandIfUnable, suspendHaste, completeInput, 0);
+    }
+
+    /**
+     * As above, cast for {@code baseGenericCost} generic mana rather than its mana cost ("by paying {2}", CR 118.9)
+     * through every step of the free cast (its face, mode or half, kicker, targets), its cost increases and reductions
+     * applied to that mana (CR 118.9d, 601.2f); 0 for a cast without paying its mana cost.
+     */
+    private void castFromExile(GameData gameData, Player player, UUID exileCardId, boolean grantHaste,
+                               boolean returnToHandIfUnable, boolean suspendHaste, boolean completeInput,
+                               int baseGenericCost) {
         ExiledCardEntry exiled = gameData.findExiledCard(exileCardId);
         if (exiled != null && exiled.card().getBackFaceCard() != null
                 && exiled.card().getCastingOption(AdventureCast.class).isPresent()) {
@@ -156,12 +167,12 @@ public class ExileFreeCastSupport {
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                     player.getId(), null, null,
                     new ChoiceContext.ExileFreeCastFaceChoice(exileCardId, faces, grantHaste,
-                            returnToHandIfUnable, suspendHaste, completeInput),
+                            returnToHandIfUnable, suspendHaste, completeInput, baseGenericCost),
                     new ArrayList<>(faces.keySet()), "Choose which spell to cast."));
             return;
         }
         castSelectedFace(gameData, player, exileCardId, grantHaste, returnToHandIfUnable,
-                suspendHaste, completeInput, 0);
+                suspendHaste, completeInput, 0, baseGenericCost);
     }
 
     /** Offers every castable Adventure face that satisfies the effect's mana-value restriction. */
@@ -172,14 +183,20 @@ public class ExileFreeCastSupport {
     /** As above; {@code returnToHandIfUnable} false leaves a card that can't be cast in exile. */
     public void castWithManaValueLimit(GameData gameData, Player player, UUID exileCardId, Integer maxManaValue,
                                        boolean returnToHandIfUnable) {
+        castWithManaValueLimit(gameData, player, exileCardId, maxManaValue, returnToHandIfUnable, 0);
+    }
+
+    /** As above, cast for {@code baseGenericCost} generic mana rather than its mana cost (CR 118.9); 0 for free. */
+    public void castWithManaValueLimit(GameData gameData, Player player, UUID exileCardId, Integer maxManaValue,
+                                       boolean returnToHandIfUnable, int baseGenericCost) {
         ExiledCardEntry exiled = gameData.findExiledCard(exileCardId);
         if (exiled == null || maxManaValue == null) {
-            castFromExileWithoutPaying(gameData, player, exileCardId, false, returnToHandIfUnable);
+            castFromExile(gameData, player, exileCardId, false, returnToHandIfUnable, false, true, baseGenericCost);
             return;
         }
         Card card = exiled.card();
         if (SplitCardCastSupport.isSplitCard(card)) {
-            castSplitCard(gameData, player, card, true, true, maxManaValue);
+            castSplitCard(gameData, player, card, true, true, maxManaValue, baseGenericCost);
             return;
         }
         java.util.Map<String, Integer> faces = new java.util.LinkedHashMap<>();
@@ -195,12 +212,12 @@ public class ExileFreeCastSupport {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
         } else if (faces.size() == 1) {
             castSelectedFace(gameData, player, exileCardId, false, returnToHandIfUnable, false, true,
-                    faces.values().iterator().next());
+                    faces.values().iterator().next(), baseGenericCost);
         } else {
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                     player.getId(), null, null,
                     new ChoiceContext.ExileFreeCastFaceChoice(exileCardId, faces, false, returnToHandIfUnable,
-                            false, true),
+                            false, true, baseGenericCost),
                     new ArrayList<>(faces.keySet()), "Choose which spell to cast."));
         }
     }
@@ -213,12 +230,12 @@ public class ExileFreeCastSupport {
         // An answered prompt is no longer inside the resolution that began it, so the cast ends through the
         // input epilogue, which resumes that parked resolution.
         castSelectedFace(gameData, player, context.exileCardId(), context.grantHaste(),
-                context.returnToHandIfUnable(), context.suspendHaste(), true, face);
+                context.returnToHandIfUnable(), context.suspendHaste(), true, face, context.baseGenericCost());
     }
 
     private void castSelectedFace(GameData gameData, Player player, UUID exileCardId,
                                   boolean grantHaste, boolean returnToHandIfUnable, boolean suspendHaste,
-                                  boolean completeInput, int face) {
+                                  boolean completeInput, int face, int baseGenericCost) {
         UUID playerId = player.getId();
         ExiledCardEntry exiledEntry = gameData.findExiledCard(exileCardId);
         if (exiledEntry == null) {
@@ -241,7 +258,8 @@ public class ExileFreeCastSupport {
             return;
         }
         if (face == 0 && SplitCardCastSupport.isSplitCard(physicalCard)) {
-            castSplitCard(gameData, player, physicalCard, returnToHandIfUnable, completeInput, Integer.MAX_VALUE);
+            castSplitCard(gameData, player, physicalCard, returnToHandIfUnable, completeInput, Integer.MAX_VALUE,
+                    baseGenericCost);
             return;
         }
         Card card = face == 1 || face == TRANSFORMED_BACK_FACE
@@ -262,7 +280,7 @@ public class ExileFreeCastSupport {
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                         playerId, null, null,
                         new ChoiceContext.ExileFreeCastFaceChoice(exileCardId, modes, grantHaste,
-                                returnToHandIfUnable, suspendHaste, completeInput),
+                                returnToHandIfUnable, suspendHaste, completeInput, baseGenericCost),
                         new ArrayList<>(modes.keySet()), "Choose which spell to cast."));
                 return;
             }
@@ -312,7 +330,8 @@ public class ExileFreeCastSupport {
         // (CR 601.2b); each answer casts it again with the options it was started with.
         if (freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), card, exileCardId,
                 Zone.EXILE, new PayFreeCastCostIncreaseEffect.ExileCast(
-                        new FreeCastKickerOffer(grantHaste, returnToHandIfUnable, suspendHaste, true, face)))) {
+                        new FreeCastKickerOffer(grantHaste, returnToHandIfUnable, suspendHaste, true, face,
+                                baseGenericCost)))) {
             return;
         }
         String playerName = player.getUsername();
@@ -359,9 +378,11 @@ public class ExileFreeCastSupport {
             // them, the target choice asks, and the card stays exiled until then.
             FreeCastCostIncreaseSupport.Payment payment = freeCastCostIncreaseSupport.payOrDefer(gameData, playerId,
                     card, exileCardId, Zone.EXILE, new PayFreeCastCostIncreaseEffect.ExileCast(
-                            new FreeCastKickerOffer(grantHaste, returnToHandIfUnable, suspendHaste, true, face)));
+                            new FreeCastKickerOffer(grantHaste, returnToHandIfUnable, suspendHaste, true, face,
+                                baseGenericCost)));
             if (payment == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
-                abandonForUnpaidCostIncrease(gameData, card, exileCardId, returnToHandIfUnable, completeInput);
+                abandonForUnpaidCostIncrease(gameData, card, exileCardId, returnToHandIfUnable, completeInput,
+                        baseGenericCost);
                 return;
             }
             gameData.freeCastKickerDecidedIds.remove(exileCardId);
@@ -387,7 +408,7 @@ public class ExileFreeCastSupport {
                     "Choose a target for " + card.getName() + ".");
 
             gameLogService.append(gameData, GameLog.playerPlays(playerName, card,
-                    " without paying its mana cost — choosing target."));
+                    costPhrase(baseGenericCost) + " — choosing target."));
             return;
         }
 
@@ -411,7 +432,7 @@ public class ExileFreeCastSupport {
         }
 
         if (!payCostIncreases(gameData, playerId, card, exileCardId, grantHaste, returnToHandIfUnable, suspendHaste,
-                completeInput, face)) {
+                completeInput, face, baseGenericCost)) {
             return;
         }
         gameData.removeFromExile(exileCardId);
@@ -439,7 +460,7 @@ public class ExileFreeCastSupport {
         gameData.priorityPassedBy.clear();
 
         gameLogService.append(gameData,
-                GameLog.playerPlays(playerName, card, " without paying its mana cost."));
+                GameLog.playerPlays(playerName, card, costPhrase(baseGenericCost) + "."));
         log.info("Game {} - {} plays {} from exile without paying mana", gameData.id, playerName, card.getName());
 
         spellEvents.cast(
@@ -455,15 +476,17 @@ public class ExileFreeCastSupport {
      */
     private boolean payCostIncreases(GameData gameData, UUID playerId, Card card, UUID exileCardId,
                                      boolean grantHaste, boolean returnToHandIfUnable, boolean suspendHaste,
-                                     boolean completeInput, int face) {
+                                     boolean completeInput, int face, int baseGenericCost) {
         FreeCastCostIncreaseSupport.Payment payment = freeCastCostIncreaseSupport.payOrAsk(gameData, playerId, card,
                 exileCardId, Zone.EXILE, new PayFreeCastCostIncreaseEffect.ExileCast(
-                        new FreeCastKickerOffer(grantHaste, returnToHandIfUnable, suspendHaste, true, face)));
+                        new FreeCastKickerOffer(grantHaste, returnToHandIfUnable, suspendHaste, true, face,
+                                baseGenericCost)));
         if (payment == FreeCastCostIncreaseSupport.Payment.PAID) {
             return true;
         }
         if (payment == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
-            abandonForUnpaidCostIncrease(gameData, card, exileCardId, returnToHandIfUnable, completeInput);
+            abandonForUnpaidCostIncrease(gameData, card, exileCardId, returnToHandIfUnable, completeInput,
+                    baseGenericCost);
         }
         return false;
     }
@@ -481,14 +504,16 @@ public class ExileFreeCastSupport {
         }
         if (paid) {
             castSelectedFace(gameData, player, exileCardId, offer.grantHaste(), offer.returnToHandIfUnable(),
-                    offer.suspendHaste(), true, offer.face());
+                    offer.suspendHaste(), true, offer.face(), offer.baseGenericCost());
             return;
         }
-        abandonForUnpaidCostIncrease(gameData, exiled.card(), exileCardId, offer.returnToHandIfUnable(), true);
+        abandonForUnpaidCostIncrease(gameData, exiled.card(), exileCardId, offer.returnToHandIfUnable(), true,
+                offer.baseGenericCost());
     }
 
     private void abandonForUnpaidCostIncrease(GameData gameData, Card card, UUID exileCardId,
-                                              boolean returnToHandIfUnable, boolean completeInput) {
+                                              boolean returnToHandIfUnable, boolean completeInput,
+                                              int baseGenericCost) {
         gameData.spellsGrantedHasteOnEntry.remove(exileCardId);
         gameData.spellsGrantedSuspendHasteOnEntry.remove(exileCardId);
         gameData.freeCastKickerDecidedIds.remove(exileCardId);
@@ -497,7 +522,8 @@ public class ExileFreeCastSupport {
             returnExiledCardToHand(gameData, exileCardId);
         }
         gameLogService.append(gameData,
-                GameLog.cardThenUnlessHidden(hidden, card, " can't be cast: its cost increase isn't paid."));
+                GameLog.cardThenUnlessHidden(hidden, card, baseGenericCost > 0
+                        ? " can't be cast: its cost isn't paid." : " can't be cast: its cost increase isn't paid."));
         if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
@@ -505,7 +531,12 @@ public class ExileFreeCastSupport {
     public void resumeAfterKickerDecision(GameData gameData, Player player, UUID exileCardId,
                                           FreeCastKickerOffer offer) {
         castSelectedFace(gameData, player, exileCardId, offer.grantHaste(), offer.returnToHandIfUnable(),
-                offer.suspendHaste(), offer.completeInput(), offer.face());
+                offer.suspendHaste(), offer.completeInput(), offer.face(), offer.baseGenericCost());
+    }
+
+    /** How the log says the cast paid: "without paying its mana cost", or "by paying {N}" (CR 118.9). */
+    private static String costPhrase(int baseGenericCost) {
+        return baseGenericCost > 0 ? " by paying {" + baseGenericCost + "}" : " without paying its mana cost";
     }
 
     /**
@@ -513,7 +544,7 @@ public class ExileFreeCastSupport {
      * (CR 709.3); only a half whose mana value is at most {@code maxManaValue} is offered (CR 709.3a).
      */
     private void castSplitCard(GameData gameData, Player player, Card card, boolean returnToHandIfUnable,
-                               boolean completeInput, int maxManaValue) {
+                               boolean completeInput, int maxManaValue, int baseGenericCost) {
         SplitCardCast.ExileCast exileCast = returnToHandIfUnable
                 ? SplitCardCast.ExileCast.ofCard().puttingIntoHandIfNotCast()
                 : SplitCardCast.ExileCast.ofCard();
@@ -523,7 +554,7 @@ public class ExileFreeCastSupport {
             return;
         }
         if (!splitCardCastSupport.beginFromExile(gameData, player.getId(), card, false, exileCast, maxManaValue,
-                null, null)) {
+                null, null, baseGenericCost)) {
             if (!returnToHandIfUnable) {
                 gameLogService.append(gameData, GameLog.cardThenUnlessHidden(gameData, card,
                         " has no half that can be cast and stays exiled."));

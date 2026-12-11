@@ -30,16 +30,34 @@ import java.util.UUID;
  *                                  set aside from its hand, graveyard or library
  * @param alternativeManaCost       the mana cost paid instead of the chosen half's, such as a miracle
  *                                  cost, or null to pay the half's own
+ * @param baseGenericCost           for a cast that doesn't pay the half's mana cost, the generic mana
+ *                                  it is cast for instead ("by paying {2}", CR 118.9), its cost
+ *                                  increases and reductions applied to it (CR 118.9d); 0 for a cast
+ *                                  without paying its mana cost
  */
 public record SplitCardCast(UUID controllerId, Card physicalCard, Zone sourceZone, int sourceIndex,
                             UUID ownerId, boolean exileInsteadOfGraveyard, int maxManaValue,
                             CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId,
                             boolean payManaCost, boolean anyManaType, int copyCount,
                             boolean restrictAdditionalSpellsThisTurn, List<Integer> allowedModes,
-                            Origin origin, String alternativeManaCost) {
+                            Origin origin, String alternativeManaCost, int baseGenericCost) {
 
     public SplitCardCast {
         allowedModes = allowedModes == null ? null : List.copyOf(allowedModes);
+        if (baseGenericCost < 0) {
+            throw new IllegalArgumentException("Negative base cost: " + baseGenericCost);
+        }
+    }
+
+    public SplitCardCast(UUID controllerId, Card physicalCard, Zone sourceZone, int sourceIndex,
+                         UUID ownerId, boolean exileInsteadOfGraveyard, int maxManaValue,
+                         CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId,
+                         boolean payManaCost, boolean anyManaType, int copyCount,
+                         boolean restrictAdditionalSpellsThisTurn, List<Integer> allowedModes,
+                         Origin origin, String alternativeManaCost) {
+        this(controllerId, physicalCard, sourceZone, sourceIndex, ownerId, exileInsteadOfGraveyard, maxManaValue,
+                afterSuccessfulCastEffect, sourcePermanentId, payManaCost, anyManaType, copyCount,
+                restrictAdditionalSpellsThisTurn, allowedModes, origin, alternativeManaCost, 0);
     }
 
     /** A cast without paying the card's mana cost. */
@@ -55,7 +73,7 @@ public record SplitCardCast(UUID controllerId, Card physicalCard, Zone sourceZon
         return new SplitCardCast(controllerId, physicalCard, sourceZone, sourceIndex, ownerId,
                 exileInsteadOfGraveyard, maxManaValue, afterSuccessfulCastEffect, sourcePermanentId,
                 true, anyManaType, copyCount, restrictAdditionalSpellsThisTurn, allowedModes,
-                origin, alternativeManaCost);
+                origin, alternativeManaCost, baseGenericCost);
     }
 
     /** This cast followed by {@code copyCount} copies of the spell. */
@@ -63,7 +81,7 @@ public record SplitCardCast(UUID controllerId, Card physicalCard, Zone sourceZon
         return new SplitCardCast(controllerId, physicalCard, sourceZone, sourceIndex, ownerId,
                 exileInsteadOfGraveyard, maxManaValue, afterSuccessfulCastEffect, sourcePermanentId,
                 payManaCost, anyManaType, copyCount, restrictAdditionalSpellsThisTurn, allowedModes,
-                origin, alternativeManaCost);
+                origin, alternativeManaCost, baseGenericCost);
     }
 
     /** This cast limited to the given modes of the card's modal spell, or to any when null. */
@@ -71,14 +89,25 @@ public record SplitCardCast(UUID controllerId, Card physicalCard, Zone sourceZon
         return new SplitCardCast(controllerId, physicalCard, sourceZone, sourceIndex, ownerId,
                 exileInsteadOfGraveyard, maxManaValue, afterSuccessfulCastEffect, sourcePermanentId,
                 payManaCost, anyManaType, copyCount, restrictAdditionalSpellsThisTurn, modes,
-                origin, alternativeManaCost);
+                origin, alternativeManaCost, baseGenericCost);
     }
 
     /** This cast paying {@code manaCost} instead of the chosen half's mana cost. */
     public SplitCardCast payingAlternativeCost(String manaCost) {
         return new SplitCardCast(controllerId, physicalCard, sourceZone, sourceIndex, ownerId,
                 exileInsteadOfGraveyard, maxManaValue, afterSuccessfulCastEffect, sourcePermanentId,
-                true, anyManaType, copyCount, restrictAdditionalSpellsThisTurn, allowedModes, origin, manaCost);
+                true, anyManaType, copyCount, restrictAdditionalSpellsThisTurn, allowedModes, origin, manaCost, baseGenericCost);
+    }
+
+    /**
+     * This cast, not paying the half's mana cost, for {@code genericMana} rather than it (CR 118.9): its total cost is
+     * that mana plus the half's cost increases, less its reductions (CR 118.9d, 601.2f).
+     */
+    public SplitCardCast payingRatherThanManaCost(int genericMana) {
+        return new SplitCardCast(controllerId, physicalCard, sourceZone, sourceIndex, ownerId,
+                exileInsteadOfGraveyard, maxManaValue, afterSuccessfulCastEffect, sourcePermanentId,
+                false, anyManaType, copyCount, restrictAdditionalSpellsThisTurn, allowedModes,
+                origin, alternativeManaCost, genericMana);
     }
 
     /** This cast from {@code origin}. */
@@ -86,7 +115,7 @@ public record SplitCardCast(UUID controllerId, Card physicalCard, Zone sourceZon
         return new SplitCardCast(controllerId, physicalCard, sourceZone, sourceIndex, ownerId,
                 exileInsteadOfGraveyard, maxManaValue, afterSuccessfulCastEffect, sourcePermanentId,
                 payManaCost, anyManaType, copyCount, restrictAdditionalSpellsThisTurn, allowedModes,
-                origin, alternativeManaCost);
+                origin, alternativeManaCost, baseGenericCost);
     }
 
     /** How the card is cast from exile, or null when it isn't. */

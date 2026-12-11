@@ -1327,6 +1327,9 @@ public class MayCastHandlerService {
             CastCardEffect castEffect, Integer chosenX, List<Integer> chosenModes) {
         Card cardToCast = ability.sourceCard();
         String playerName = player.getUsername();
+        // "By paying {N} rather than paying its mana cost" is cast as a free cast is, for {N} (CR 118.9, 118.9d).
+        int baseGenericCost = castEffect.alternativeGenericCost() == null ? 0 : castEffect.alternativeGenericCost();
+        boolean manaCostNotPaid = castEffect.withoutPayingManaCost() || castEffect.alternativeGenericCost() != null;
 
         if (!accepted) {
             FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToCast.getId());
@@ -1396,8 +1399,9 @@ public class MayCastHandlerService {
                     exileSplitCard, manaValueLimit == null ? Integer.MAX_VALUE : manaValueLimit,
                     castEffect.afterSuccessfulCastEffect(),
                     ability.sourcePermanentId()).withCopies(castEffect.copies());
-            if (splitCardCastSupport.begin(gameData, castEffect.withoutPayingManaCost()
-                    ? splitCast : splitCast.payingManaCost(castEffect.anyManaType()))) {
+            if (splitCardCastSupport.begin(gameData, manaCostNotPaid
+                    ? splitCast.payingRatherThanManaCost(baseGenericCost)
+                    : splitCast.payingManaCost(castEffect.anyManaType()))) {
                 return;
             }
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
@@ -1405,7 +1409,7 @@ public class MayCastHandlerService {
             finishGraveyardCast(gameData);
             return;
         }
-        if (chosenX == null && !castEffect.withoutPayingManaCost()
+        if (chosenX == null && !manaCostNotPaid
                 && gameData.manaCostOf(spellCard) != null && gameData.manaCostOf(spellCard).hasX()) {
             int tax = castingCostService.getCastCostModifier(
                     gameData, player.getId(), spellCard, 0, Zone.GRAVEYARD);
@@ -1525,14 +1529,14 @@ public class MayCastHandlerService {
         }
         com.github.laxika.magicalvibes.model.effect.KickerEffect kicker =
                 FreeCastCostAnnouncementSupport.kicker(gameData, spellCard);
-        if (!castEffect.withoutPayingManaCost() && kicker != null && kicker.hasManaCost()
+        if (!manaCostNotPaid && kicker != null && kicker.hasManaCost()
                 && gameData.freeCastKickedIds.contains(cardToCast.getId())) {
             tieredManaCost = tieredManaCost
                     + FreeCastCostAnnouncementSupport.announcedKickerMana(gameData, kicker, cardToCast.getId());
         }
         if (targetedCast) {
             // Without paying its mana cost, the total cost is still its cost increases (CR 601.2f).
-            if (castEffect.withoutPayingManaCost() && tieredManaCost.isEmpty()
+            if (manaCostNotPaid && tieredManaCost.isEmpty()
                     && !payGraveyardCostIncrease(gameData, player, spellCard, cardToCast.getId(),
                     new PayFreeCastCostIncreaseEffect.GraveyardCardCast(ability, castEffect, chosenX, chosenModes))) {
                 return;
@@ -1543,10 +1547,10 @@ public class MayCastHandlerService {
             freeCastTargetSupport.begin(gameData, player.getId(),
                     new PermanentChoiceContext.GraveyardCastSpellTarget(
                             cardToCast, player.getId(), spellEffects, spellType,
-                            exileInsteadOfGraveyard, castEffect.withoutPayingManaCost(), graveyardOwnerId,
+                            exileInsteadOfGraveyard, manaCostNotPaid, graveyardOwnerId,
                             false, castEffect.anyManaType(), castEffect.copies(),
                             castAsAdventure, castEffect.afterSuccessfulCastEffect(),
-                            ability.sourcePermanentId(), xValue, tieredManaCost),
+                            ability.sourcePermanentId(), xValue, tieredManaCost, baseGenericCost),
                     spellCard, spellEffects, xValue, kicked, validTargets,
                     "Choose a target for " + cardToCast.getName() + ".");
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
@@ -1555,11 +1559,12 @@ public class MayCastHandlerService {
         }
 
         int phyrexianManaPaidWithLife = 0;
-        if (!castEffect.withoutPayingManaCost() || !tieredManaCost.isEmpty()) {
+        if (!manaCostNotPaid || !tieredManaCost.isEmpty()) {
             try {
+                // A chosen tier's mana is paid with the alternative cost, as one total (CR 601.2f, 702.183a).
                 phyrexianManaPaidWithLife = spellCastingService.paySpellManaCostFromNonHandZone(
                         gameData, player.getId(), spellCard, xValue, Zone.GRAVEYARD, castEffect.anyManaType(),
-                        castEffect.withoutPayingManaCost() ? "{0}" : null, tieredManaCost);
+                        manaCostNotPaid ? "{" + baseGenericCost + "}" : null, tieredManaCost);
             } catch (IllegalStateException ex) {
                 FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToCast.getId());
                 gameLogService.append(gameData, GameLog.cardThen(cardToCast,
@@ -1603,7 +1608,9 @@ public class MayCastHandlerService {
         gameData.recordSpellCast(player.getId(), castCharacteristics);
         gameData.priorityPassedBy.clear();
 
-        String castLabel = castEffect.withoutPayingManaCost()
+        String castLabel = baseGenericCost > 0
+                ? " from the graveyard by paying {" + baseGenericCost + "}."
+                : castEffect.withoutPayingManaCost()
                 ? " from the graveyard without paying its mana cost."
                 : " from the graveyard.";
         gameLogService.append(gameData, GameLog.builder().text(playerName + " casts ")
@@ -3057,17 +3064,38 @@ public class MayCastHandlerService {
             return;
         }
 
-        // Casting without paying the mana cost is an alternative cost, so cost increases still apply.
-        Card taxPayment = cardToCast.createRuntimeCopy();
-        taxPayment.setManaCost("{0}");
-        try {
-            spellCastingService.paySpellManaCost(gameData, player.getId(), taxPayment, 0, List.of());
-        } catch (IllegalArgumentException | IllegalStateException exception) {
-            queueDeclineEffect(gameData, ability);
-            gameLogService.append(gameData, GameLog.cardThen(cardToCast,
-                    " cannot be cast because its additional mana cost cannot be paid."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
+        int baseGenericCost = handOfferBaseGenericCost(ability);
+        if (baseGenericCost > 0 && !splitCard) {
+            // "By paying {N} rather than paying its mana cost" (CR 118.9): {N} with the spell's cost increases, less
+            // its reductions (CR 118.9d, 601.2f), paid from the pool or after a question during which the caster may
+            // activate mana abilities (CR 601.2g); the question's answer answers this offer again. A split card pays
+            // for the half it casts as that half is cast (CR 709.3a).
+            FreeCastCostIncreaseSupport.Payment payment = freeCastCostIncreaseSupport.payOrAsk(gameData,
+                    player.getId(), cardToCast, cardToCast.getId(), Zone.HAND,
+                    new PayFreeCastCostIncreaseEffect.HandOfferCast(ability, baseGenericCost));
+            if (payment == FreeCastCostIncreaseSupport.Payment.ASKED) {
+                return;
+            }
+            if (payment == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
+                queueDeclineEffect(gameData, ability);
+                gameLogService.append(gameData, GameLog.cardThen(cardToCast,
+                        " can't be cast: its cost can't be paid."));
+                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                return;
+            }
+        } else if (baseGenericCost == 0) {
+            // Casting without paying the mana cost is an alternative cost, so cost increases still apply.
+            Card taxPayment = cardToCast.createRuntimeCopy();
+            taxPayment.setManaCost("{0}");
+            try {
+                spellCastingService.paySpellManaCost(gameData, player.getId(), taxPayment, 0, List.of());
+            } catch (IllegalArgumentException | IllegalStateException exception) {
+                queueDeclineEffect(gameData, ability);
+                gameLogService.append(gameData, GameLog.cardThen(cardToCast,
+                        " cannot be cast because its additional mana cost cannot be paid."));
+                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                return;
+            }
         }
 
         // Remove the remaining offers: those of this offer's choice group (its round's graveyard and exiled cards
@@ -3099,7 +3127,7 @@ public class MayCastHandlerService {
             if (splitCardCastSupport.begin(gameData, new SplitCardCast(
                     player.getId(), cardToCast, Zone.HAND, cardIndex, handOwnerId, exileInsteadOfGraveyard,
                     maxSpellManaValue, afterSuccessfulCastEffect, ability.sourcePermanentId())
-                    .limitedToModes(castableSplitModes))) {
+                    .limitedToModes(castableSplitModes).payingRatherThanManaCost(baseGenericCost))) {
                 return;
             }
             queueDeclineEffect(gameData, ability);
@@ -3111,10 +3139,33 @@ public class MayCastHandlerService {
 
         // Remove from hand and cast
         hand.remove(cardIndex);
-        castCardFromHandPayingAlternateCost(gameData, player, cardToCast, null, null, 0,
+        castCardFromHandPayingAlternateCost(gameData, player, cardToCast,
+                baseGenericCost > 0 ? "{" + baseGenericCost + "}" : null, null, 0,
                 exileInsteadOfGraveyard, Zone.HAND, declineEffect(ability),
                 ability.sourcePermanentId(), afterSuccessfulCastEffect,
                 castAsAdventure ? physicalCard : null);
+    }
+
+    /**
+     * The generic mana a may-cast-from-hand offer casts its card for rather than its mana cost ("by paying {2}",
+     * CR 118.9); 0 for a cast without paying its mana cost.
+     */
+    private static int handOfferBaseGenericCost(PendingMayAbility ability) {
+        return ability.effects().stream()
+                .filter(MayCastFromHandWithoutPayingManaCostEffect.class::isInstance)
+                .map(MayCastFromHandWithoutPayingManaCostEffect.class::cast)
+                .mapToInt(MayCastFromHandWithoutPayingManaCostEffect::baseGenericCost)
+                .max().orElse(0);
+    }
+
+    /**
+     * Answers the payment question of a hand offer cast for generic mana rather than its mana cost
+     * ({@link PayFreeCastCostIncreaseEffect.HandOfferCast}): the offer is answered again, accepted when the payment was
+     * made (its mana now in the pool) and declined otherwise; the card is still in the hand either way.
+     */
+    public void resumeHandOfferAfterCostDecision(GameData gameData, Player player,
+                                                 PayFreeCastCostIncreaseEffect.HandOfferCast paused, boolean paid) {
+        handleMayCastFromHandWithoutPaying(gameData, player, paid, paused.ability());
     }
 
     private void queueDeclineEffect(GameData gameData, PendingMayAbility ability) {

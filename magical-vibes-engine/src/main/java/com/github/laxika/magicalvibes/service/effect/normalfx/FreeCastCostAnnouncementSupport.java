@@ -510,11 +510,13 @@ public class FreeCastCostAnnouncementSupport {
 
     /**
      * Whether the paused cast pays its mana cost, so an accepted kicker's mana is paid with it, as one total cost
-     * (CR 601.2f), rather than as the offer is accepted: a graveyard cast that pays its mana cost.
+     * (CR 601.2f), rather than as the offer is accepted: a graveyard cast that pays its mana cost (one for generic mana
+     * rather than it is announced as a free cast is).
      */
     public static boolean paysKickerManaWithManaCost(PayFreeCastCostIncreaseEffect.PausedCast resume) {
         return resume instanceof PayFreeCastCostIncreaseEffect.GraveyardCardCast graveyard
-                && !graveyard.castEffect().withoutPayingManaCost();
+                && !graveyard.castEffect().withoutPayingManaCost()
+                && graveyard.castEffect().alternativeGenericCost() == null;
     }
 
     /**

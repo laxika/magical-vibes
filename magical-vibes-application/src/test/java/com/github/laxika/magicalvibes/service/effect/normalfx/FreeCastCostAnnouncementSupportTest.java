@@ -114,6 +114,18 @@ class FreeCastCostAnnouncementSupportTest {
         }
 
         @Test
+        @DisplayName("A graveyard cast for generic mana rather than its mana cost pays the kicker's mana as it is accepted")
+        void genericCostGraveyardCastPaysAsAccepted() {
+            CastCardEffect castEffect = CastCardEffect.of(Subjects.targetCard(new CardIsSelfPredicate(),
+                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD)).byPayingRatherThanManaCost(2);
+            PendingMayAbility ability = new PendingMayAbility(new BurstLightning(), UUID.randomUUID(),
+                    List.of(castEffect), GameText.plain("Cast it?"));
+
+            assertThat(FreeCastCostAnnouncementSupport.paysKickerManaWithManaCost(
+                    new PayFreeCastCostIncreaseEffect.GraveyardCardCast(ability, castEffect, null, null))).isFalse();
+        }
+
+        @Test
         @DisplayName("A queued free cast pays the kicker's mana as it is accepted")
         void queuedCastPaysAsAccepted() {
             assertThat(FreeCastCostAnnouncementSupport.paysKickerManaWithManaCost(

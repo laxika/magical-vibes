@@ -216,3 +216,18 @@ it was proposed, so the player hasn't cast a spell. An accepted graveyard offer 
 and queues the next round (`nextOffers`) before its cast is checked, so a cast that then fails (no legal target, an unpayable
 additional cost) leaves the next round one spell short. The hand flow queues the next round only once the cast begins, and keeps
 the round's other offers when it fails.
+
+## 14. A split card cast from a hand without paying its mana cost pays its cost increases twice
+
+**Status:** open · **Found:** 2026-12-11, doing missing-features-to-do.md entry 104 (the generic base of a paid exile, graveyard
+and hand cast): reading `MayCastHandlerService.handleMayCastFromHandWithoutPaying`
+
+**Failing tests:**
+- None yet. Add to `PaidResolutionCastTest` (or a free hand-cast test): with Thalia, Guardian of Thraben on the battlefield,
+  a `CastCardsWithoutPayingManaCostEffect.upTo(1, cardsInYourHand(null))` sorcery casting Wear // Tear's Tear for free costs
+  {1}, not {2} (a scratch run left the pool 2 short instead of 1).
+
+**What the rules require.** CR 118.9d and 601.2f: cost increases are added once to the alternative cost, here {0}. A free hand
+offer of a split card first pays the increases on a `{0}` copy of the whole card (the `taxPayment` block) and then
+`SplitCardCastSupport` pays the chosen half's increases again as the half is cast (CR 709.3a), so every increase is paid twice.
+The `taxPayment` block should be skipped for a split card, as it already is for one cast for generic mana.

@@ -31,8 +31,8 @@ import java.util.UUID;
 public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast paused) implements CardEffect {
 
     /** The cast flow the payment paused. */
-    public sealed interface PausedCast permits ExileCast, QueueCast, HandCast, LibraryCast, RevealedCast, SplitCast,
-            LibraryTopCast, GraveyardCardCast, GraveyardPlay, AfterTargets,
+    public sealed interface PausedCast permits ExileCast, QueueCast, HandCast, HandOfferCast, LibraryCast,
+            RevealedCast, SplitCast, LibraryTopCast, GraveyardCardCast, GraveyardPlay, AfterTargets,
             AfterModes, QueueEntryCast, CopyCast, ParadigmCast {
 
         /**
@@ -151,6 +151,11 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
         public ExileCast {
             Objects.requireNonNull(offer, "offer");
         }
+
+        @Override
+        public int baseGenericCost() {
+            return offer.baseGenericCost();
+        }
     }
 
     /** The next spell of the free-cast queue ({@code ExileFreeCastQueueSupport}), still first in the queue. */
@@ -159,6 +164,20 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
 
     /** A mandatory cast from a hand ({@link CastCardWithoutPayingManaCostIfAbleEffect}); the card stays there. */
     public record HandCast() implements PausedCast {
+    }
+
+    /**
+     * An accepted "you may cast it from a hand" offer ({@link MayCastFromHandWithoutPayingManaCostEffect}) cast for
+     * generic mana rather than its mana cost; the card stays in the hand until it is paid for, and the offer is answered
+     * again with the payment's answer.
+     *
+     * @param ability         the accepted offer
+     * @param baseGenericCost the generic mana it is cast for ("by paying {2}", CR 118.9)
+     */
+    public record HandOfferCast(PendingMayAbility ability, int baseGenericCost) implements PausedCast {
+        public HandOfferCast {
+            Objects.requireNonNull(ability, "ability");
+        }
     }
 
     /**
@@ -247,6 +266,11 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
         public SplitCast {
             Objects.requireNonNull(targeting, "targeting");
         }
+
+        @Override
+        public int baseGenericCost() {
+            return targeting.cast().baseGenericCost();
+        }
     }
 
     /**
@@ -266,8 +290,9 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
     }
 
     /**
-     * A card cast from a graveyard without paying its mana cost ({@link CastCardEffect}), with its
-     * announced X and modes ({@code null} before they are chosen); the card stays in the graveyard until it is cast.
+     * A card cast from a graveyard without paying its mana cost, or for the generic mana its
+     * {@link CastCardEffect#alternativeGenericCost()} names ({@link CastCardEffect}), with its announced X and modes
+     * ({@code null} before they are chosen); the card stays in the graveyard until it is cast.
      */
     public record GraveyardCardCast(PendingMayAbility ability, CastCardEffect castEffect, Integer chosenX,
                                     List<Integer> chosenModes) implements PausedCast {
@@ -275,6 +300,11 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
             Objects.requireNonNull(ability, "ability");
             Objects.requireNonNull(castEffect, "castEffect");
             chosenModes = chosenModes == null ? null : List.copyOf(chosenModes);
+        }
+
+        @Override
+        public int baseGenericCost() {
+            return castEffect.alternativeGenericCost() == null ? 0 : castEffect.alternativeGenericCost();
         }
     }
 
