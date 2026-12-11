@@ -43,4 +43,34 @@ class CastCardEffectTest {
 
         assertThat(effect.lifeEqualToManaValue()).isTrue();
     }
+    @Test
+    @DisplayName("A cast by paying generic mana keeps that cost through the other options and isn't free")
+    void paidCastKeepsItsCostThroughWithers() {
+        CastCardEffect effect = CastCardEffect.of(Subjects.revealedThisWay())
+                .byPayingRatherThanManaCost(1)
+                .castBy(Subjects.triggeringPlayer())
+                .exilingInsteadOfGraveyard();
+
+        assertThat(effect.alternativeGenericCost()).isEqualTo(1);
+        assertThat(effect.withoutPayingManaCost()).isFalse();
+        assertThat(CastCardEffect.of(Subjects.revealedThisWay()).alternativeGenericCost()).isNull();
+    }
+
+    @Test
+    @DisplayName("A cast by paying generic mana can't also be free, for life, \"play\", \"if you don't\" or negative")
+    void paidCastRejectsConflictingOptions() {
+        CastCardEffect revealed = CastCardEffect.of(Subjects.revealedThisWay());
+
+        assertThatThrownBy(() -> revealed.withoutPayingItsManaCost().byPayingRatherThanManaCost(1))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> revealed.payingLifeEqualToManaValue().byPayingRatherThanManaCost(1))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> CastCardEffect.play(Subjects.revealedThisWay()).byPayingRatherThanManaCost(1))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> CastCardEffect.of(Subjects.cardsThisWay(StepKind.EXILE))
+                .ifNotCast(new GainLifeEffect(1)).byPayingRatherThanManaCost(1))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> revealed.byPayingRatherThanManaCost(-1))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

@@ -1,0 +1,134 @@
+package com.github.laxika.magicalvibes.service.effect.normalfx;
+
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.VirtualManaPool;
+import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
+import com.github.laxika.magicalvibes.service.cast.CastingCostService;
+import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
+import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class FreeCastCostIncreaseSupportTest {
+
+    @Mock private CastingCostService castingCostService;
+    @Mock private PotentialManaService potentialManaService;
+    @Mock private SpellCastingService spellCastingService;
+    @Mock private PlayerInputService playerInputService;
+
+    private FreeCastCostIncreaseSupport support;
+    private GameData gd;
+    private UUID casterId;
+    private Card card;
+
+    @BeforeEach
+    void setUp() {
+        support = new FreeCastCostIncreaseSupport(castingCostService, potentialManaService);
+        ReflectionTestUtils.setField(support, "spellCastingService", spellCastingService);
+        ReflectionTestUtils.setField(support, "playerInputService", playerInputService);
+        casterId = UUID.randomUUID();
+        gd = new GameData(UUID.randomUUID(), "test", casterId, "Player1");
+        card = new Card();
+        card.setName("Revealed sorcery");
+        card.setType(CardType.SORCERY);
+    }
+
+    private static PayFreeCastCostIncreaseEffect.LibraryCast paidLibraryCast(int genericMana) {
+        return new PayFreeCastCostIncreaseEffect.LibraryCast(UUID.randomUUID(), null, false, false,
+                Integer.MAX_VALUE, PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_TOP)
+                .payingRatherThanManaCost(genericMana);
+    }
+
+    @Test
+    @DisplayName("A paid cast pays its base cost with its cost changes from the pool when the pool covers them")
+    void paidCastPaysTheBaseFromThePool() {
+        when(spellCastingService.payFreeCastCostIncreases(gd, casterId, card, Zone.LIBRARY, 1)).thenReturn(true);
+
+        FreeCastCostIncreaseSupport.Payment payment = support.payOrAsk(gd, casterId, card, card.getId(),
+                Zone.LIBRARY, paidLibraryCast(1));
+
+        assertThat(payment).isEqualTo(FreeCastCostIncreaseSupport.Payment.PAID);
+    }
+
+    @Test
+    @DisplayName("A paid cast the pool can't cover asks for the base cost plus its cost increase")
+    void paidCastAsksForTheBasePlusTheIncrease() {
+        when(spellCastingService.payFreeCastCostIncreases(gd, casterId, card, Zone.LIBRARY, 1)).thenReturn(false);
+        when(spellCastingService.canPayFreeCastCostIncreases(gd, casterId, card, Zone.LIBRARY, 1)).thenReturn(false);
+        when(castingCostService.getCastCostModifier(gd, casterId, card, 0, Zone.LIBRARY)).thenReturn(1);
+        VirtualManaPool potential = new VirtualManaPool();
+        potential.add(ManaColor.COLORLESS, 2);
+        when(potentialManaService.buildManaWindowPool(gd, casterId)).thenReturn(potential);
+
+        FreeCastCostIncreaseSupport.Payment payment = support.payOrAsk(gd, casterId, card, card.getId(),
+                Zone.LIBRARY, paidLibraryCast(1));
+
+        assertThat(payment).isEqualTo(FreeCastCostIncreaseSupport.Payment.ASKED);
+        PendingMayAbility question = gd.pendingMayAbilities.getFirst();
+        assertThat(question.manaCost()).isEqualTo("{2}");
+        assertThat(question.description().renderPublic()).doesNotContain("cost increase");
+        verify(playerInputService).processNextMayAbility(gd);
+    }
+
+    @Test
+    @DisplayName("A paid cast whose base cost with its increase exceeds every source can't be cast")
+    void paidCastBeyondThePotentialManaIsUnpayable() {
+        when(spellCastingService.payFreeCastCostIncreases(gd, casterId, card, Zone.LIBRARY, 1)).thenReturn(false);
+        when(spellCastingService.canPayFreeCastCostIncreases(gd, casterId, card, Zone.LIBRARY, 1)).thenReturn(false);
+        when(castingCostService.getCastCostModifier(gd, casterId, card, 0, Zone.LIBRARY)).thenReturn(1);
+        VirtualManaPool potential = new VirtualManaPool();
+        potential.add(ManaColor.COLORLESS, 1);
+        when(potentialManaService.buildManaWindowPool(gd, casterId)).thenReturn(potential);
+
+        FreeCastCostIncreaseSupport.Payment payment = support.payOrAsk(gd, casterId, card, card.getId(),
+                Zone.LIBRARY, paidLibraryCast(1));
+
+        assertThat(payment).isEqualTo(FreeCastCostIncreaseSupport.Payment.UNPAYABLE);
+        assertThat(gd.pendingMayAbilities).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A cost reduction lowers the base cost of a paid cast")
+    void reductionLowersTheBaseCost() {
+        when(spellCastingService.canPayFreeCastCostIncreases(gd, casterId, card, Zone.LIBRARY, 1)).thenReturn(false);
+        when(castingCostService.getCastCostModifier(gd, casterId, card, 0, Zone.LIBRARY)).thenReturn(-1);
+        when(potentialManaService.buildManaWindowPool(gd, casterId)).thenReturn(new VirtualManaPool());
+
+        assertThat(support.payableWithManaAbilities(gd, casterId, card, Zone.LIBRARY, 1)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A payment deferred to the target choice keeps its paid cast's base cost")
+    void deferredPaymentKeepsTheBaseCost() {
+        when(spellCastingService.payFreeCastCostIncreases(gd, casterId, card, Zone.LIBRARY, 1)).thenReturn(false);
+        when(spellCastingService.canPayFreeCastCostIncreases(gd, casterId, card, Zone.LIBRARY, 1)).thenReturn(false);
+        when(castingCostService.getCastCostModifier(gd, casterId, card, 0, Zone.LIBRARY)).thenReturn(0);
+        VirtualManaPool potential = new VirtualManaPool();
+        potential.add(ManaColor.COLORLESS, 1);
+        when(potentialManaService.buildManaWindowPool(gd, casterId)).thenReturn(potential);
+
+        FreeCastCostIncreaseSupport.Payment payment = support.payOrDefer(gd, casterId, card, card.getId(),
+                Zone.LIBRARY, paidLibraryCast(1));
+
+        assertThat(payment).isEqualTo(FreeCastCostIncreaseSupport.Payment.DEFERRED);
+        assertThat(gd.freeCastCostIncreasesAfterTargets.get(card.getId()).origin().baseGenericCost()).isEqualTo(1);
+    }
+}

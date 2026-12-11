@@ -1129,4 +1129,49 @@ class LibraryChoiceHandlerServiceTest {
             verify(inputCompletionService).processMayAbilitiesThenAutoPassPreservingPriority(gd);
         }
     }
+    @Nested
+    @DisplayName("A library cast for generic mana rather than the card's mana cost")
+    class PaidLibraryCast {
+
+        private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport costSupport;
+        private Card sorcery;
+
+        @BeforeEach
+        void castableSorcery() {
+            costSupport = mock(com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport.class);
+            org.springframework.test.util.ReflectionTestUtils.setField(service, "freeCastCostIncreaseSupport",
+                    costSupport);
+            com.github.laxika.magicalvibes.service.cast.CastingPermissionService permissions =
+                    (com.github.laxika.magicalvibes.service.cast.CastingPermissionService)
+                            org.springframework.test.util.ReflectionTestUtils.getField(service,
+                                    "castingPermissionService");
+            sorcery = createCard("Revealed sorcery", CardType.SORCERY);
+            gd.playerDecks.get(player1Id).add(sorcery);
+            when(gameQueryService.canCastSpellFromZone(gd, sorcery,
+                    com.github.laxika.magicalvibes.model.Zone.LIBRARY, player1Id)).thenReturn(true);
+            when(permissions.canCastDuringResolution(gd, player1Id, sorcery)).thenReturn(true);
+            when(permissions.canCastWithSpellTimingRestriction(gd, player1Id, sorcery)).thenReturn(true);
+            when(castingCostService.canPayAdditionalSpellCosts(gd, player1Id, sorcery)).thenReturn(true);
+        }
+
+        @Test
+        @DisplayName("Is castable when its base cost with its cost changes can be paid")
+        void castableWhenTheBaseCostIsPayable() {
+            when(costSupport.payableWithManaAbilities(gd, player1Id, sorcery,
+                    com.github.laxika.magicalvibes.model.Zone.LIBRARY, 1)).thenReturn(true);
+
+            assertThat(service.canCastFromLibraryWithoutPaying(gd, player1Id, sorcery, Integer.MAX_VALUE, 1))
+                    .isTrue();
+        }
+
+        @Test
+        @DisplayName("Is not castable when its base cost with its cost changes can't be paid")
+        void notCastableWhenTheBaseCostIsUnpayable() {
+            when(costSupport.payableWithManaAbilities(gd, player1Id, sorcery,
+                    com.github.laxika.magicalvibes.model.Zone.LIBRARY, 1)).thenReturn(false);
+
+            assertThat(service.canCastFromLibraryWithoutPaying(gd, player1Id, sorcery, Integer.MAX_VALUE, 1))
+                    .isFalse();
+        }
+    }
 }

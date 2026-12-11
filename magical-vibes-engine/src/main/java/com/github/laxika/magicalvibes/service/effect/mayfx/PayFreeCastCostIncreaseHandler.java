@@ -80,10 +80,11 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
                 .findFirst()
                 .orElseThrow();
         boolean paid = accepted && spellCastingService.canPayFreeCastCostIncreases(
-                gameData, player.getId(), ability.sourceCard(), payment.zone());
+                gameData, player.getId(), ability.sourceCard(), payment.zone(), payment.paused().baseGenericCost());
         if (!paid) {
             gameLogService.append(gameData, GameLog.textCardText(player.getUsername()
-                    + " doesn't pay the cost increase of ", ability.sourceCard(), "."));
+                    + (payment.paused().baseGenericCost() > 0 ? " doesn't pay the cost of "
+                    : " doesn't pay the cost increase of "), ability.sourceCard(), "."));
         }
         resume(gameData, player, ability, payment, payment.paused(), paid);
     }
@@ -163,7 +164,8 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
             resume(gameData, player, ability, payment, afterTargets.origin(), false);
             return;
         }
-        spellCastingService.payFreeCastCostIncreases(gameData, player.getId(), ability.sourceCard(), payment.zone());
+        spellCastingService.payFreeCastCostIncreases(gameData, player.getId(), ability.sourceCard(), payment.zone(),
+                afterTargets.baseGenericCost());
         freeCastCostIncreaseSupport.leaveZone(gameData, payment.cardId(), payment.zone(), afterTargets.origin());
         gameData.freeCastTargetsChosenBeforePayment.add(payment.cardId());
         UUID chosenId = afterTargets.chosenId();

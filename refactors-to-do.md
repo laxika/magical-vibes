@@ -489,13 +489,9 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 How to fold, and where the history is: entry 47's opening paragraph.
 
-**Problem.** 10 records cast at resolution, or carry a cost choice, in ways the casting path can't express yet
-(missing-features entry 104):
+**Problem.** 8 records cast at resolution, or carry a cost choice, in ways the casting path can't express yet
+(missing-features entry 104; Jadzi's two were folded onto `CastCardEffect.byPayingRatherThanManaCost` on 2026-12-11):
 
-- `RevealTopCardMayCastForManaOrPutLandOntoBattlefieldEffect` (Jadzi) and its engine-built paid-cast continuation
-  `CastTopCardFromLibraryForManaEffect`: a {1} alternative-cost library cast (`CastCardEffect` casts library cards only for free);
-  the land half is `PutCardsOntoBattlefieldEffect` over `revealedThisWay(land)` (not a land play, its ruling). Defect meanwhile:
-  the cast charges no cost increases.
 - `SharedColorDiscardAlternativeCostEffect` (Dream Halls): a non-mana alternative cost whose discard choice the cast request
   carries.
 - `WebSlingingEffect` (Amazing Spider-Man): a web-slinging grant to each legendary coloured spell (CR 702.188a), a cast that is a
@@ -511,7 +507,7 @@ How to fold, and where the history is: entry 47's opening paragraph.
 - `CopyEnchantedInstantAndMayCastCopyEffect` (Spellweaver Volute): a card subject for the graveyard card the Aura enchants, as the
   Aura last existed, and a copy created in and cast from the graveyard.
 
-**Why it matters.** Jadzi's cast skips cost increases today; the rest copy casting rules the shared cast steps already have.
+**Why it matters.** They copy casting rules the shared cast steps already have.
 
 **Proposed direction.** Build each part of missing-features entry 104, then fold these onto `CastCardEffect`,
 `CastCardsWithoutPayingManaCostEffect`, `CastSpellsFromGraveyardEffect` and `CopyImprintedCardAndMayCastCopyEffect` options.

@@ -20,7 +20,9 @@ import java.util.UUID;
  * The mana payment of a spell being cast "without paying its mana cost" whose cost increases (CR 601.2f) the caster's
  * mana pool doesn't cover: a "you may" question with the increase as its mana cost, so the caster may activate mana
  * abilities before paying (CR 601.2g, 608.2g). Paid, the paused cast goes on; declined or still unpaid, the card is
- * not cast and goes where its cast flow puts a card it doesn't cast. Engine-made only, never written on a card.
+ * not cast and goes where its cast flow puts a card it doesn't cast. A cast for generic mana rather than its mana cost
+ * ("by paying {1}", CR 118.9) is asked the same way, that mana included ({@link PausedCast#baseGenericCost()}).
+ * Engine-made only, never written on a card.
  *
  * @param cardId the card being cast (its exile id for an exile cast)
  * @param zone   the zone it is cast from, which the cost increase is judged for
@@ -32,6 +34,14 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
     public sealed interface PausedCast permits ExileCast, QueueCast, HandCast, LibraryCast, RevealedCast, SplitCast,
             LibraryTopCast, GraveyardCardCast, GraveyardPlay, AfterTargets,
             AfterModes, QueueEntryCast, CopyCast, ParadigmCast {
+
+        /**
+         * The generic mana the spell is cast for rather than its mana cost (CR 118.9), its cost increases and
+         * reductions applied to it (CR 601.2f, 118.9d); 0 for a cast without paying its mana cost.
+         */
+        default int baseGenericCost() {
+            return 0;
+        }
     }
 
     /**
@@ -90,6 +100,11 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
             Objects.requireNonNull(targetChoice, "targetChoice");
             Objects.requireNonNull(chosenId, "chosenId");
         }
+
+        @Override
+        public int baseGenericCost() {
+            return origin.baseGenericCost();
+        }
     }
 
     /**
@@ -108,6 +123,11 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
             Objects.requireNonNull(origin, "origin");
             Objects.requireNonNull(modeChoice, "modeChoice");
             Objects.requireNonNull(chosenLabel, "chosenLabel");
+        }
+
+        @Override
+        public int baseGenericCost() {
+            return origin.baseGenericCost();
         }
     }
 
@@ -153,14 +173,25 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
      * @param ifNotCast           where a card that isn't cast goes
      * @param physicalCard        the card cast, when the paused card is one of its faces (an Adventure), else null
      * @param faces               the faces the card may still be cast as (CR 716.3a, 712.8b); empty for any
+     * @param baseGenericCost     the generic mana it is cast for rather than its mana cost ("by paying {1}", CR
+     *                            118.9); 0 for a cast without paying its mana cost
      */
     public record LibraryCast(UUID ownerId, Integer discoverValue, boolean grantHaste, boolean sacrificeAtEndStep,
                               int spellManaValueLimit, IfNotCast ifNotCast, Card physicalCard,
-                              Set<SpellFace> faces) implements PausedCast {
+                              Set<SpellFace> faces, int baseGenericCost) implements PausedCast {
         public LibraryCast {
             Objects.requireNonNull(ownerId, "ownerId");
             Objects.requireNonNull(ifNotCast, "ifNotCast");
             faces = faces == null ? Set.of() : Set.copyOf(faces);
+            if (baseGenericCost < 0) {
+                throw new IllegalArgumentException("Negative base cost: " + baseGenericCost);
+            }
+        }
+
+        public LibraryCast(UUID ownerId, Integer discoverValue, boolean grantHaste, boolean sacrificeAtEndStep,
+                           int spellManaValueLimit, IfNotCast ifNotCast, Card physicalCard, Set<SpellFace> faces) {
+            this(ownerId, discoverValue, grantHaste, sacrificeAtEndStep, spellManaValueLimit, ifNotCast, physicalCard,
+                    faces, 0);
         }
 
         public LibraryCast(UUID ownerId, Integer discoverValue, boolean grantHaste, boolean sacrificeAtEndStep,
@@ -172,7 +203,13 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
         /** This cast of {@code card} as one of {@code faces}. */
         public LibraryCast castAs(Card card, Set<SpellFace> faces) {
             return new LibraryCast(ownerId, discoverValue, grantHaste, sacrificeAtEndStep, spellManaValueLimit,
-                    ifNotCast, card, faces);
+                    ifNotCast, card, faces, baseGenericCost);
+        }
+
+        /** This cast for {@code genericMana} rather than its mana cost (CR 118.9). */
+        public LibraryCast payingRatherThanManaCost(int genericMana) {
+            return new LibraryCast(ownerId, discoverValue, grantHaste, sacrificeAtEndStep, spellManaValueLimit,
+                    ifNotCast, physicalCard, faces, genericMana);
         }
     }
 

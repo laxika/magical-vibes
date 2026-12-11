@@ -36,24 +36,26 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 104. A resolution can't cast a card by paying a cost, and the cast request can't carry some cost choices
+## 104. Some resolution casts and cast-request cost choices are missing
 
-**Status:** open · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
+**Status:** open, partly done · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
+
+**Done (2026-12-11):** the paid library cast. `CastCardEffect.byPayingRatherThanManaCost(n)` casts a card still revealed in a
+library for {n} through every pause of the free library cast (`LibrarySearchParams.castBaseGenericCost`,
+`PayFreeCastCostIncreaseEffect.LibraryCast.baseGenericCost`), so its cost increases and reductions apply; Jadzi is folded onto it
+(`JadziTest`: Thalia makes the {1} cast cost {2}).
 
 **Failing tests:**
-- None yet. Add a JadziOracleOfArcavios test: Thalia, Guardian of Thraben on the battlefield, Jadzi reveals a noncreature spell
-  and you cast it by paying {1}; the cast must cost {2} (CR 601.2f).
+- None yet. Add one per remaining part below as it is started.
 
 **What the rules require.** A spell cast by paying an alternative cost (CR 118.9) has its total cost worked out as any other
 cast: the alternative cost plus additional costs and increases, less reductions (CR 601.2f). Casting a copy of an object while a
 spell or ability resolves follows the casting rules, the copy created in the zone the object is in (CR 707.12). Web-slinging is a
 static ability of the spell, an alternative cost that also returns a tapped creature (CR 702.188a). What's missing:
 
-- a paid or alternative-cost cast at resolution: `CastCardEffect` casts a library card only for free (`of`, `play`); the free cast
-  (`LibraryChoiceHandlerService` CAST_WITHOUT_PAYING, `FreeCastCostIncreaseSupport`, `PayFreeCastCostIncreaseEffect`'s paused
-  casts) charges {0} plus increases less reductions, and a {1} base (Jadzi) must go through every pause (targets, modes, split
-  halves, cost-increase questions). Jadzi's record today asks for {1} as an "unless" payment and then puts the spell on the stack
-  without charging its cost increases (a defect);
+- the generic base of a paid resolution cast is carried only by the library flow (`LibraryCast`, its modes and split halves
+  included): the exile, graveyard and hand flows and `SplitCardCastSupport` still pay {0}, so `byPayingRatherThanManaCost` is
+  limited to cards still in a library;
 - free casts from a hand and a graveyard under one total mana-value cap with an exile-instead replacement (Invoke Calamity), and a
   free cast from another player's hand of a card that player chose to show (Extract Brain);
 - cost choices carried on the cast request: Dream Halls' shared-colour discard (`sharedColorDiscardHandCardIndex` through
@@ -66,17 +68,16 @@ static ability of the spell, an alternative cost that also returns a tapped crea
   Spellweaver Volute's from the graveyard (the survivor `CopyImprintedCardAndMayCastCopyEffect` parks every copy in exile).
 
 **Why it's large.** Each part goes through the casting path (`SpellCastingService`, the free-cast pauses, the request, the
-projection, the AI, the client). Refactors-to-do.md entry 48 lists the 10 records that fold once they exist.
+projection, the AI, the client). Refactors-to-do.md entry 48 lists the 8 records that fold once they exist.
 
 **Prompt to start it:**
 
 ```
-Do missing-features-to-do.md entry 104, starting with the paid library cast: give CastCardEffect an alternative-cost form
-("you may cast it by paying {1} rather than paying its mana cost") that goes through every pause of the free cast with that base
-cost. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the casting topic file it names first. Verify CR 118.9, 601.2f and 707.12
-with get_rule and check Jadzi's rulings with get_rulings. Start with a failing test: Thalia, Guardian of Thraben out, Jadzi's
-{1} cast of a noncreature spell costs {2}. Then fold the Jadzi records listed in refactors-to-do.md entry 48 and take the other
-casting parts one at a time. Run only the touched test classes by FQCN. Don't commit.
+Do the next part of missing-features-to-do.md entry 104 (the paid library cast is done): take one remaining casting part at a
+time, starting with the Dream Halls cost choice on the cast request. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the casting
+topic file it names first. Verify every CR number with get_rule and check each card's rulings with get_rulings. Start each part
+with a failing test, then fold its records listed in refactors-to-do.md entry 48. Run only the touched test classes by FQCN.
+Don't commit.
 ```
 
 ## 105. As-enters choices and some static abilities have no shared record

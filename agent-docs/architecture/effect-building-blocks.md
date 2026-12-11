@@ -701,7 +701,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   every player's exile; "each player who controlled one of those permanents" after a shuffle is
   `controllerOf(departedThisWay(SHUFFLE_INTO_LIBRARY))` (Guff Rewrites History); entry 16 C66: `.exilingInsteadOfGraveyard()` on a free cast of a card
   in exile (CR 614.1a, Storm of Memories, Power Pack) and `.payingLifeEqualToManaValue()`, a card in exile cast now for life rather
-  than its mana cost (CR 118.9, 119.4, Bismuth Mindrender); `.ifNotCast(X)`, entry 16 C10: "you may
+  than its mana cost (CR 118.9, 119.4, Bismuth Mindrender); `.byPayingRatherThanManaCost(n)`: a card still revealed in a library cast
+  for {n} rather than its mana cost, its cost changes applied (CR 118.9, 601.2f), Jadzi = `RevealTopCardOfLibraryEffect` +
+  `.of(revealedThisWay(nonland)).byPayingRatherThanManaCost(1)` + `PutCardsOntoBattlefieldEffect(revealedThisWay(land))`; `.ifNotCast(X)`, entry 16 C10: "you may
   cast it. If you don't, X" over an exiled card, offered for its mana cost (CR 601.2h, 608.2g), X put next when nothing was cast, a
   land, a decline, no legal target or an unpaid cost: `ExileTopCardOfOwnLibraryEffect.of(p)` + `.of(cardsThisWay(EXILE)).ifNotCast(X)`,
   Chandra, Torch of Defiance and Vaan, Street Thief; `ExileResolutionCastSupport` answers it; entry 16 C17: any cast records CAST,

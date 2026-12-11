@@ -13125,8 +13125,20 @@ public class SpellCastingService {
      * first lets the caster activate mana abilities (CR 601.2g).
      */
     public boolean payFreeCastCostIncreases(GameData gameData, UUID playerId, Card card, Zone sourceZone) {
+        return payFreeCastCostIncreases(gameData, playerId, card, sourceZone, 0);
+    }
+
+    /**
+     * As {@link #payFreeCastCostIncreases(GameData, UUID, Card, Zone)}, for a spell cast for {@code baseGenericCost}
+     * generic mana rather than its mana cost ("by paying {1}", CR 118.9): its total cost is that mana plus its cost
+     * increases, less its reductions, and never less than {0} (CR 601.2f, 118.9d).
+     */
+    public boolean payFreeCastCostIncreases(GameData gameData, UUID playerId, Card card, Zone sourceZone,
+                                            int baseGenericCost) {
         try {
-            payFreeCastCostIncrease(gameData, playerId, card, 0, sourceZone);
+            int additionalCost = baseGenericCost + castingCostService.getCastCostModifier(
+                    gameData, playerId, card, 0, sourceZone);
+            payFreeCastManaPortion(gameData, playerId, card, 0, additionalCost, "", true);
             return true;
         } catch (IllegalStateException unpayable) {
             return false;
@@ -13135,7 +13147,14 @@ public class SpellCastingService {
 
     /** Whether {@link #payFreeCastCostIncreases} could pay the spell's cost increases now; pays nothing. */
     public boolean canPayFreeCastCostIncreases(GameData gameData, UUID playerId, Card card, Zone sourceZone) {
-        int additionalCost = castingCostService.getCastCostModifier(gameData, playerId, card, 0, sourceZone);
+        return canPayFreeCastCostIncreases(gameData, playerId, card, sourceZone, 0);
+    }
+
+    /** As above, for a spell cast for {@code baseGenericCost} generic mana rather than its mana cost. */
+    public boolean canPayFreeCastCostIncreases(GameData gameData, UUID playerId, Card card, Zone sourceZone,
+                                               int baseGenericCost) {
+        int additionalCost = baseGenericCost
+                + castingCostService.getCastCostModifier(gameData, playerId, card, 0, sourceZone);
         try {
             payFreeCastManaPortion(gameData, playerId, card, 0, additionalCost, "", false);
             return true;

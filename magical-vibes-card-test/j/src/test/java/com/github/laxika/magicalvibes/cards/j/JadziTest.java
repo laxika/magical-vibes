@@ -1,9 +1,14 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.w.WearTear;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.p.Pyroclasm;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.TeachByExample;
+import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.cards.t.TendThePests;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -22,6 +27,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({Jadzi.class, Forest.class, GrizzlyBears.class, Shock.class})
 class JadziTest extends BaseCardTest {
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, WearTear.class, AngelicChorus.class})
+    @DisplayName("A revealed split card is cast as one half, and Thalia's tax applies to its {1}")
+    void splitCardHalfPaysTheTaxedAlternativeCost() {
+        addCreatureReady(player1, new Jadzi());
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.addToBattlefield(player2, new AngelicChorus());
+        WearTear topCard = new WearTear();
+        harness.setLibrary(player1, List.of(topCard, new Forest()));
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.handleCardChosen(player1, 0);
+        harness.handleListChoice(player1, "Tear — Destroy target enchantment");
+        harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Angelic Chorus"));
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Tear"));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
 
     @Test
     @DisplayName("Magecraft puts a revealed land onto the battlefield without playing it")
@@ -49,12 +76,152 @@ class JadziTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
 
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, topCard.getName());
+    }
+
+    @Test
+    @DisplayName("Declining the offered cast leaves the revealed nonland card on top of the library")
+    void decliningTheCastLeavesTheCardOnTop() {
+        addCreatureReady(player1, new Jadzi());
+        Card topCard = new GrizzlyBears();
+        harness.setLibrary(player1, List.of(topCard, new Forest()));
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.handleCardChosen(player1, -1);
+
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard() == topCard);
+        assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(topCard);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Pyroclasm.class})
+    @DisplayName("Thalia's tax applies to the {1} alternative cost, so the noncreature spell costs {2}")
+    void costIncreaseAppliesToTheAlternativeCost() {
+        addCreatureReady(player1, new Jadzi());
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Pyroclasm topCard = new Pyroclasm();
+        harness.setLibrary(player1, List.of(topCard, new Forest()));
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == topCard);
+        assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(topCard);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Pyroclasm.class})
+    @DisplayName("With only {1} left under Thalia, the noncreature spell isn't offered and stays on top")
+    void unpayableTaxedCostIsNotOffered() {
+        addCreatureReady(player1, new Jadzi());
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Pyroclasm topCard = new Pyroclasm();
+        harness.setLibrary(player1, List.of(topCard, new Forest()));
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard() == topCard);
+        assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(topCard);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Pyroclasm.class, Mountain.class})
+    @DisplayName("The taxed {2} may be paid by tapping lands while the payment is asked")
+    void taxedCostIsPaidWithUntappedLands() {
+        addCreatureReady(player1, new Jadzi());
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Pyroclasm topCard = new Pyroclasm();
+        harness.setLibrary(player1, List.of(topCard, new Forest()));
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(harness.promptText(player1)).contains("{2}");
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(first));
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(second));
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == topCard);
+        assertThat(first.isTapped()).isTrue();
+        assertThat(second.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Mountain.class})
+    @DisplayName("A revealed targeted spell chooses its target before its taxed {2} is asked")
+    void targetedSpellChoosesTargetBeforeTheTaxedCost() {
+        addCreatureReady(player1, new Jadzi());
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Shock topCard = new Shock();
+        harness.setLibrary(player1, List.of(topCard, new Forest()));
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(first));
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(second));
+        harness.handleMayAbilityChosen(player1, true);
+
+        // Casting it triggers Jadzi's magecraft again, so the trigger sits above the spell.
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == topCard
+                && player2.getId().equals(entry.getTargetId()));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({ThaliaGuardianOfThraben.class, Pyroclasm.class, Mountain.class})
+    @DisplayName("Declining the taxed payment leaves the spell uncast on top of the library")
+    void decliningTheTaxedPaymentLeavesTheCardOnTop() {
+        addCreatureReady(player1, new Jadzi());
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.addToBattlefield(player1, new Mountain());
+        harness.addToBattlefield(player1, new Mountain());
+        Pyroclasm topCard = new Pyroclasm();
+        harness.setLibrary(player1, List.of(topCard, new Forest()));
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard() == topCard);
+        assertThat(gd.playerDecks.get(player1.getId()).getFirst()).isSameAs(topCard);
     }
 
     @Test
@@ -83,7 +250,7 @@ class JadziTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleCardChosen(player1, 0);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
 
         harness.handleListChoice(player1, "Journey to the Oracle");
@@ -145,6 +312,7 @@ class JadziTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Journey to the Oracle returns itself as part of its resolution, not by a separate trigger")
     void journeyReturnsDuringItsResolutionWithoutASeparateTrigger() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -168,6 +336,7 @@ class JadziTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Journey to the Oracle with fewer than eight lands offers no discard")
     void journeyBelowEightLandsDoesNotOfferDiscard() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -190,6 +359,7 @@ class JadziTest extends BaseCardTest {
 
     @Test
     @CardUsed({TendThePests.class})
+    @DisplayName("A revealed spell whose sacrifice cost can't be paid isn't cast and stays on top")
     void magecraftCannotCastASacrificeSpellWithoutACreature() {
         harness.setHand(player1, List.of(new Shock()));
         harness.addMana(player1, ManaColor.RED, 1);
@@ -211,6 +381,7 @@ class JadziTest extends BaseCardTest {
 
     @Test
     @CardUsed({TeachByExample.class})
+    @DisplayName("Magecraft triggers both for casting an instant and for copying it")
     void magecraftTriggersForBothCastingAndCopyingAnInstant() {
         harness.setHand(player1, List.of(new TeachByExample(), new Shock()));
         harness.addMana(player1, ManaColor.RED, 3);
@@ -230,6 +401,7 @@ class JadziTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Journey to the Oracle with eight lands may decline the discard and stays in the graveyard")
     void journeyMayDeclineDiscardWithEightLands() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -252,6 +424,7 @@ class JadziTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Magecraft with an empty library does nothing")
     void magecraftWithAnEmptyLibraryDoesNothing() {
         addCreatureReady(player1, new Jadzi());
         harness.setLibrary(player1, List.of());

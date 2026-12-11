@@ -23,7 +23,9 @@ import org.springframework.stereotype.Component;
 
 /**
  * The cost-increase payment of a spell cast "without paying its mana cost" (CR 118.9) during a resolution: its total
- * cost is its cost increases (CR 601.2f). The caster's mana pool pays them at once when it can. Otherwise, when the
+ * cost is its cost increases (CR 601.2f). A cast for generic mana rather than its mana cost ("by paying {1}") pays
+ * that mana the same way, its cost increases and reductions applied to it (CR 118.9d), the base read from the paused
+ * cast ({@link PayFreeCastCostIncreaseEffect.PausedCast#baseGenericCost()}). The caster's mana pool pays them at once when it can. Otherwise, when the
  * mana the caster's untapped sources could make covers them, the cast pauses on a "you may" question with that mana
  * cost, during which the caster may activate mana abilities (CR 601.2g, 608.2g; the same window as every other
  * mid-resolution mana payment, {@code GameService.isMayCostManaPayment}); its answer is
@@ -77,10 +79,11 @@ public class FreeCastCostIncreaseSupport {
      */
     public Payment payOrAsk(GameData gameData, UUID casterId, Card card, UUID cardId, Zone zone,
                             PayFreeCastCostIncreaseEffect.PausedCast paused) {
-        if (spellCastingService.payFreeCastCostIncreases(gameData, casterId, card, zone)) {
+        int base = paused.baseGenericCost();
+        if (spellCastingService.payFreeCastCostIncreases(gameData, casterId, card, zone, base)) {
             return Payment.PAID;
         }
-        if (!payableWithManaAbilities(gameData, casterId, card, zone)) {
+        if (!payableWithManaAbilities(gameData, casterId, card, zone, base)) {
             return Payment.UNPAYABLE;
         }
         ask(gameData, casterId, card, cardId, zone, paused);
@@ -97,10 +100,11 @@ public class FreeCastCostIncreaseSupport {
      */
     public Payment payOrDefer(GameData gameData, UUID casterId, Card card, UUID cardId, Zone zone,
                               PayFreeCastCostIncreaseEffect.PausedCast origin) {
-        if (spellCastingService.payFreeCastCostIncreases(gameData, casterId, card, zone)) {
+        int base = origin.baseGenericCost();
+        if (spellCastingService.payFreeCastCostIncreases(gameData, casterId, card, zone, base)) {
             return Payment.PAID;
         }
-        if (!payableWithManaAbilities(gameData, casterId, card, zone)) {
+        if (!payableWithManaAbilities(gameData, casterId, card, zone, base)) {
             return Payment.UNPAYABLE;
         }
         gameData.freeCastCostIncreasesAfterTargets.put(cardId,
@@ -123,7 +127,8 @@ public class FreeCastCostIncreaseSupport {
         if (deferred == null) {
             return false;
         }
-        if (spellCastingService.payFreeCastCostIncreases(gameData, casterId, card, deferred.zone())) {
+        if (spellCastingService.payFreeCastCostIncreases(gameData, casterId, card, deferred.zone(),
+                deferred.origin().baseGenericCost())) {
             leaveZone(gameData, cardId, deferred.zone(), deferred.origin());
             return false;
         }
@@ -158,14 +163,15 @@ public class FreeCastCostIncreaseSupport {
 
     private void ask(GameData gameData, UUID casterId, Card card, UUID cardId, Zone zone,
                      PayFreeCastCostIncreaseEffect.PausedCast paused) {
-        int increase = castingCostService.getCastCostModifier(gameData, casterId, card, 0, zone);
-        String cost = "{" + increase + "}";
+        int base = paused.baseGenericCost();
+        int total = base + castingCostService.getCastCostModifier(gameData, casterId, card, 0, zone);
+        String cost = "{" + total + "}";
         gameData.pendingMayAbilities.addFirst(new PendingMayAbility(card, casterId,
                 List.of(new PayFreeCastCostIncreaseEffect(cardId, zone, paused)),
                 GameText.builder()
                         .text("Pay " + cost + " to cast ")
                         .ref(FaceDownVisibility.ref(gameData, card))
-                        .text(" (its cost increase)?")
+                        .text(base > 0 ? "?" : " (its cost increase)?")
                         .build(), cardId, cost));
         if (!gameData.interaction.isAwaitingInput()) {
             playerInputService.processNextMayAbility(gameData);
@@ -177,12 +183,22 @@ public class FreeCastCostIncreaseSupport {
      * increases (nothing to pay counts as covered).
      */
     public boolean payableWithManaAbilities(GameData gameData, UUID casterId, Card card, Zone zone) {
-        if (spellCastingService.canPayFreeCastCostIncreases(gameData, casterId, card, zone)) {
+        return payableWithManaAbilities(gameData, casterId, card, zone, 0);
+    }
+
+    /**
+     * As {@link #payableWithManaAbilities(GameData, UUID, Card, Zone)}, for a spell cast for {@code baseGenericCost}
+     * generic mana rather than its mana cost (CR 118.9): that mana with its cost increases, less its reductions
+     * (CR 601.2f, 118.9d).
+     */
+    public boolean payableWithManaAbilities(GameData gameData, UUID casterId, Card card, Zone zone,
+                                            int baseGenericCost) {
+        if (spellCastingService.canPayFreeCastCostIncreases(gameData, casterId, card, zone, baseGenericCost)) {
             return true;
         }
-        int increase = castingCostService.getCastCostModifier(gameData, casterId, card, 0, zone);
+        int total = baseGenericCost + castingCostService.getCastCostModifier(gameData, casterId, card, 0, zone);
         return new ManaCost("{0}").canPayWithAdditionalGenericCost(
-                potentialManaService.buildManaWindowPool(gameData, casterId), 0, increase);
+                potentialManaService.buildManaWindowPool(gameData, casterId), 0, total);
     }
 
     /**

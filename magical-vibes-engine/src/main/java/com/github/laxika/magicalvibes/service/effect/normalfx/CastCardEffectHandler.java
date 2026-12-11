@@ -161,13 +161,15 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
                 if (castableFromLibrary(gameData, entry, bound, casterId, located.card())) {
                     inLibrary.add(located);
                 }
+            } else if (bound.alternativeGenericCost() != null) {
+                continue;
             } else if (located.zone() == Zone.GRAVEYARD ? isLegal(gameData, entry, bound, located.card())
                     : located.zone() == Zone.EXILE && offeredForFreeCast(gameData, entry, bound, located.card(), true)) {
                 named.add(located);
             }
         }
         if (named.isEmpty() && !inLibrary.isEmpty()) {
-            offerCastFromLibrary(gameData, entry, casterId, inLibrary);
+            offerCastFromLibrary(gameData, entry, casterId, inLibrary, baseGenericCost(bound));
             return;
         }
         if (named.isEmpty()) {
@@ -194,7 +196,16 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
      */
     private boolean offeredForFreeCast(GameData gameData, StackEntry entry, CastCardEffect effect,
                                       Card card, boolean exileRiderAllowed) {
-        return effect.withoutPayingManaCost() && effect.afterSuccessfulCastEffect() == null && !effect.anyManaType()
+        return effect.withoutPayingManaCost() && offeredWithoutRiders(gameData, entry, effect, card, exileRiderAllowed);
+    }
+
+    /**
+     * {@link #offeredForFreeCast}, the cast free or ({@code byPayingRatherThanManaCost}) for generic mana rather than
+     * its mana cost, an alternative cost too (CR 118.9).
+     */
+    private boolean offeredWithoutRiders(GameData gameData, StackEntry entry, CastCardEffect effect,
+                                        Card card, boolean exileRiderAllowed) {
+        return effect.afterSuccessfulCastEffect() == null && !effect.anyManaType()
                 && !effect.allowAdventure()
                 && (exileRiderAllowed || exilesNothingInstead(effect))
                 && !card.hasType(CardType.LAND)
@@ -210,10 +221,16 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
      */
     private boolean castableFromLibrary(GameData gameData, StackEntry entry, CastCardEffect effect, UUID casterId,
                                         Card card) {
-        return offeredForFreeCast(gameData, entry, effect, card, false)
+        return (effect.withoutPayingManaCost() || effect.alternativeGenericCost() != null)
+                && offeredWithoutRiders(gameData, entry, effect, card, false)
                 && (card.getBackFaceCard() != null || SplitCardCastSupport.isSplitCard(card)
                 || libraryChoiceHandlerService.canCastFromLibraryWithoutPaying(gameData, casterId, card,
-                Integer.MAX_VALUE));
+                Integer.MAX_VALUE, baseGenericCost(effect)));
+    }
+
+    /** The generic mana the cast is for rather than the card's mana cost (CR 118.9); 0 for a free cast. */
+    private static int baseGenericCost(CastCardEffect effect) {
+        return effect.alternativeGenericCost() == null ? 0 : effect.alternativeGenericCost();
     }
 
     /**
@@ -224,7 +241,7 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
      * first one's.
      */
     private void offerCastFromLibrary(GameData gameData, StackEntry entry, UUID casterId,
-                                      List<SubjectResolutionService.LocatedCard> inLibrary) {
+                                      List<SubjectResolutionService.LocatedCard> inLibrary, int baseGenericCost) {
         UUID libraryOwnerId = inLibrary.getFirst().ownerId();
         List<Card> offered = inLibrary.stream()
                 .filter(located -> libraryOwnerId.equals(located.ownerId()))
@@ -232,7 +249,8 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
                 .toList();
         String prompt = entry.getCard().getName() + " — You may cast "
                 + (offered.size() == 1 ? offered.getFirst().getName() : "one of these cards")
-                + " without paying its mana cost.";
+                + (baseGenericCost > 0 ? " by paying {" + baseGenericCost + "} rather than paying its mana cost."
+                : " without paying its mana cost.");
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.LibrarySearch(
                 LibrarySearchParams.builder(casterId, offered)
                         .targetPlayerId(libraryOwnerId.equals(casterId) ? null : libraryOwnerId)
@@ -244,6 +262,7 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
                         .shuffleAfterSelection(false)
                         .prompt(prompt)
                         .destination(LibrarySearchDestination.CAST_WITHOUT_PAYING)
+                        .castBaseGenericCost(baseGenericCost)
                         .build(),
                 prompt,
                 true));
@@ -306,7 +325,7 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
             gameLogService.append(gameData, GameLog.cardThen(card, " can't be cast now."));
             return;
         }
-        offerCastFromLibrary(gameData, entry, casterId, List.of(located));
+        offerCastFromLibrary(gameData, entry, casterId, List.of(located), 0);
     }
 
     /**

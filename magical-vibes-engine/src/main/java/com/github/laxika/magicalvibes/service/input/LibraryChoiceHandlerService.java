@@ -490,7 +490,7 @@ public class LibraryChoiceHandlerService
                         librarySearch.mayCastManaValueAtMost() == null
                                 ? Integer.MAX_VALUE : librarySearch.mayCastManaValueAtMost(),
                         restToExile, reorderRemainingToTop && !reorderRemainingToBottom,
-                        librarySearch.offeredFaces());
+                        librarySearch.offeredFaces(), librarySearch.castBaseGenericCost());
                 return;
             }
 
@@ -4484,7 +4484,8 @@ public class LibraryChoiceHandlerService
                                                 List<Card> sourceCards, List<Card> deck, UUID deckOwnerId,
                                                 boolean grantHaste, boolean sacrificeAtEndStep,
                                                 int spellManaValueLimit, boolean restToExile,
-                                                boolean restStays, Map<UUID, Set<SpellFace>> offeredFaces) {
+                                                boolean restStays, Map<UUID, Set<SpellFace>> offeredFaces,
+                                                int baseGenericCost) {
         String playerName = player.getUsername();
         Set<UUID> exiledSourceIds = sourceCards.stream()
                 .filter(card -> gameData.findExiledCard(card.getId()) != null)
@@ -4498,7 +4499,7 @@ public class LibraryChoiceHandlerService
         }
 
         boolean castByQueue = !sourceCards.isEmpty() && exiledSourceIds.size() == sourceCards.size()
-                && !grantHaste && !sacrificeAtEndStep && !restToExile;
+                && !grantHaste && !sacrificeAtEndStep && !restToExile && baseGenericCost == 0;
         // The free-cast queue casts a modal spell that chooses more than one mode, which a cast from the library
         // can't.
         boolean chosenCardCastable = cardIndex == -1 || cardIndex < -1 || cardIndex >= searchCards.size()
@@ -4553,9 +4554,11 @@ public class LibraryChoiceHandlerService
             }
             Card picked = searchCards.get(cardIndex);
             Set<SpellFace> allowedFaces = offeredFaces.getOrDefault(picked.getId(), Set.of());
-            chosenFaces = castableFaces(gameData, player.getId(), picked, spellManaValueLimit, allowedFaces);
+            chosenFaces = castableFaces(gameData, player.getId(), picked, spellManaValueLimit, allowedFaces,
+                    baseGenericCost);
             String refusal = chosenFaces.isEmpty()
-                    ? freeCastRefusal(gameData, player.getId(), picked, spellManaValueLimit, allowedFaces)
+                    ? freeCastRefusal(gameData, player.getId(), picked, spellManaValueLimit, allowedFaces,
+                    baseGenericCost)
                     : null;
             if (refusal == null && chosenFaces.isEmpty()) {
                 refusal = " can't be cast";
@@ -4613,11 +4616,18 @@ public class LibraryChoiceHandlerService
         if (chosenFaces.size() > 1 && isAdventurer(chosenCard)) {
             // Both the card and its Adventure may be cast, so the caster picks which (CR 716.3).
             beginFaceChoice(gameData, player, chosenCard, sourceZone, new PayFreeCastCostIncreaseEffect.LibraryCast(
-                    deckOwnerId, null, grantHaste, sacrificeAtEndStep, spellManaValueLimit, ifNotCast));
+                    deckOwnerId, null, grantHaste, sacrificeAtEndStep, spellManaValueLimit, ifNotCast)
+                    .payingRatherThanManaCost(baseGenericCost));
             return;
         }
         castCardWithoutPaying(gameData, player, chosenCard, null, grantHaste, sacrificeAtEndStep,
-                sourceZone, spellManaValueLimit, ifNotCast, deckOwnerId, chosenFaces);
+                sourceZone, spellManaValueLimit, ifNotCast, deckOwnerId, chosenFaces, baseGenericCost);
+    }
+
+    /** How the log says a resolution cast paid: "without paying its mana cost", or "by paying {N}" (CR 118.9). */
+    private static String castCostText(PayFreeCastCostIncreaseEffect.PausedCast cast) {
+        return cast != null && cast.baseGenericCost() > 0 ? " by paying {" + cast.baseGenericCost() + "}"
+                : " without paying its mana cost";
     }
 
     private static boolean isAdventurer(Card card) {
@@ -4634,22 +4644,25 @@ public class LibraryChoiceHandlerService
      * modal double-faced card by the faces its legal modes cast (CR 712.8b); any other card as itself.
      */
     private Set<SpellFace> castableFaces(GameData gameData, UUID controllerId, Card card, int spellManaValueLimit,
-                                         Set<SpellFace> allowedFaces) {
+                                         Set<SpellFace> allowedFaces, int baseGenericCost) {
         Set<SpellFace> faces = java.util.EnumSet.noneOf(SpellFace.class);
         if (isAdventurer(card)) {
             if (allows(allowedFaces, SpellFace.CARD) && !card.hasType(CardType.LAND)
                     && gameData.manaValueOf(card) <= spellManaValueLimit
-                    && freeCastRefusal(gameData, controllerId, card, spellManaValueLimit) == null) {
+                    && freeCastRefusal(gameData, controllerId, card, spellManaValueLimit, Set.of(),
+                    baseGenericCost) == null) {
                 faces.add(SpellFace.CARD);
             }
             Card adventure = adventureFace(card);
             if (allows(allowedFaces, SpellFace.ADVENTURE) && adventure.getManaValue() <= spellManaValueLimit
-                    && freeCastRefusal(gameData, controllerId, adventure, spellManaValueLimit) == null) {
+                    && freeCastRefusal(gameData, controllerId, adventure, spellManaValueLimit, Set.of(),
+                    baseGenericCost) == null) {
                 faces.add(SpellFace.ADVENTURE);
             }
             return faces;
         }
-        if (freeCastRefusal(gameData, controllerId, card, spellManaValueLimit, allowedFaces) == null) {
+        if (freeCastRefusal(gameData, controllerId, card, spellManaValueLimit, allowedFaces,
+                baseGenericCost) == null) {
             faces.addAll(!allowedFaces.isEmpty() ? allowedFaces
                     : card.isModalDoubleFaced() && card.getBackFaceCard() != null
                     ? java.util.EnumSet.of(SpellFace.CARD, SpellFace.BACK_FACE) : java.util.EnumSet.of(SpellFace.CARD));
@@ -4712,7 +4725,7 @@ public class LibraryChoiceHandlerService
         PayFreeCastCostIncreaseEffect.LibraryCast cast = context.cast();
         castCardWithoutPaying(gameData, player, context.card(), cast.discoverValue(), cast.grantHaste(),
                 cast.sacrificeAtEndStep(), context.sourceZone(), cast.spellManaValueLimit(), cast.ifNotCast(),
-                cast.ownerId(), Set.of(adventure ? SpellFace.ADVENTURE : SpellFace.CARD));
+                cast.ownerId(), Set.of(adventure ? SpellFace.ADVENTURE : SpellFace.CARD), cast.baseGenericCost());
     }
 
     private void handleExileAndMayCastWithoutPayingChoice(GameData gameData, Player player,
@@ -5012,23 +5025,9 @@ public class LibraryChoiceHandlerService
                 .orElse(null);
     }
 
-    private LegalModalOptions legalModalOptions(GameData gameData, Card card, UUID controllerId) {
-        return legalModalOptions(gameData, card, controllerId, Integer.MAX_VALUE);
-    }
-
     /**
-     * The modes of {@code card}'s modal spell that can be cast. Under a "spell with mana value N or
-     * less" limit only a split card's half is checked (CR 709.3a), so a half over the limit isn't
-     * offered.
-     */
-    private LegalModalOptions legalModalOptions(GameData gameData, Card card, UUID controllerId,
-                                                int spellManaValueLimit) {
-        return legalModalOptions(gameData, card, controllerId, spellManaValueLimit, Set.of(),
-                gameData.findExiledCard(card.getId()) == null ? Zone.LIBRARY : Zone.EXILE);
-    }
-
-    /**
-     * As above, among the modes that cast one of {@code faces} (empty for any): a modal double-faced card's first mode
+     * The modes of {@code card}'s modal spell that can be cast, under a "spell with mana value N or less" limit (a split
+     * card's half judged alone, CR 709.3a), among the modes that cast one of {@code faces} (empty for any): a modal double-faced card's first mode
      * casts its front face and its second its back face, each judged by that face's mana value and by whether that
      * face may be cast from {@code sourceZone} (CR 712.8c, 601.3). The spell chooses as many modes as it specifies, or
      * more with its kicker, an escalate cost or an optional cost that chooses every mode announced
@@ -5239,7 +5238,7 @@ public class LibraryChoiceHandlerService
                     card, spellEffects, 0, kicked, validTargets, "Choose a target for " + card.getName() + ".");
 
             gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " casts ", card,
-                    " without paying its mana cost — choosing target."));
+                    castCostText(freeCast) + " — choosing target."));
             log.info("Game {} - {} casts {} without paying mana after choosing mode, choosing target",
                     gameData.id, player.getUsername(), card.getName());
             return;
@@ -5265,74 +5264,13 @@ public class LibraryChoiceHandlerService
         gameData.priorityPassedBy.clear();
 
         gameLogService.append(gameData, GameLog.textCardText(
-                player.getUsername() + " casts ", card, " without paying its mana cost."));
+                player.getUsername() + " casts ", card, castCostText(freeCast) + "."));
         log.info("Game {} - {} casts {} without paying mana after choosing mode",
                 gameData.id, player.getUsername(), card.getName());
 
         spellEvents.cast(gameData, card, ctx.controllerId(), ctx.sourceZone());
         checkDiscoverTriggers(gameData, ctx.controllerId(), ctx.discoverValue());
         finishSearchAndResume(gameData);
-    }
-
-    public void castTopCardFromLibraryForMana(GameData gameData, UUID controllerId, Card cardToCast,
-                                               String manaCost) {
-        List<Card> deck = gameData.playerDecks.get(controllerId);
-        if (deck == null || deck.isEmpty() || !deck.getFirst().getId().equals(cardToCast.getId())) {
-            gameLogService.append(gameData, GameLog.cardThen(cardToCast,
-                    " is no longer on top of the library and cannot be cast."));
-            return;
-        }
-
-        deck.removeFirst();
-        String playerName = gameData.playerIdToName.get(controllerId);
-        StackEntryType spellType = mapCardTypeToSpellType(cardToCast);
-
-        LegalModalOptions modalOptions = legalModalOptions(gameData, cardToCast, controllerId);
-        if (modalOptions != null) {
-            Card runtimeCard = cardToCast.createRuntimeCopy();
-            playerInputService.beginLibraryCastModeChoice(gameData, new ChoiceContext.LibraryCastModeChoice(
-                    runtimeCard, controllerId, modalOptions.effect(), spellType, modalOptions.modeIndices(), null,
-                    Zone.LIBRARY, null, List.of(), modalOptions.maximumChoices(),
-                    modalOptions.requiredOrAllModes()));
-            gameLogService.append(gameData, GameLog.textCardText(
-                    playerName + " casts ", runtimeCard, " by paying " + manaCost + " — choosing mode."));
-            return;
-        }
-
-        List<CardEffect> spellEffects = cardToCast.getType().isPermanentType()
-                ? List.of()
-                : new ArrayList<>(cardToCast.getCastingCostsAndSpellEffects());
-        if (EffectResolution.needsTarget(cardToCast) || EffectResolution.needsSpellTarget(cardToCast)) {
-            List<UUID> validTargets = freeCastTargetSupport.castableTargets(gameData, cardToCast, spellEffects,
-                    controllerId, 0, false,
-                    computeCastWithoutPayingTargets(gameData, cardToCast, spellEffects, controllerId));
-            if (validTargets.isEmpty()) {
-                deck.addFirst(cardToCast);
-                gameLogService.append(gameData, GameLog.cardThen(cardToCast,
-                        " has no legal targets and stays on top of the library."));
-                return;
-            }
-            freeCastTargetSupport.begin(gameData, controllerId,
-                    new PermanentChoiceContext.LibraryCastSpellTarget(
-                            cardToCast, controllerId, spellEffects, spellType),
-                    cardToCast, spellEffects, 0, false, validTargets,
-                    "Choose a target for " + cardToCast.getName() + ".");
-            gameLogService.append(gameData, GameLog.textCardText(
-                    playerName + " casts ", cardToCast,
-                    " by paying " + manaCost + " — choosing target."));
-            return;
-        }
-
-        gameData.stack.add(new StackEntry(
-                spellType, cardToCast, controllerId, cardToCast.getName(),
-                spellEffects, 0, (UUID) null, null));
-        gameData.recordSpellCast(controllerId, cardToCast);
-        gameData.priorityPassedBy.clear();
-        gameLogService.append(gameData, GameLog.textCardText(
-                playerName + " casts ", cardToCast, " by paying " + manaCost + "."));
-        log.info("Game {} - {} casts {} from the top of the library by paying {}",
-                gameData.id, playerName, cardToCast.getName(), manaCost);
-        spellEvents.cast(gameData, cardToCast, controllerId, false);
     }
 
     /**
@@ -5377,6 +5315,16 @@ public class LibraryChoiceHandlerService
         return canCastWithoutPaying(gameData, controllerId, card, spellManaValueLimit, Zone.LIBRARY);
     }
 
+    /**
+     * As above, for a cast for {@code baseGenericCost} generic mana rather than its mana cost ("by paying {1}",
+     * CR 118.9), which the caster must be able to pay with its cost increases and reductions (CR 601.2f).
+     */
+    public boolean canCastFromLibraryWithoutPaying(GameData gameData, UUID controllerId, Card card,
+                                                   int spellManaValueLimit, int baseGenericCost) {
+        return freeCastRefusal(gameData, controllerId, card, spellManaValueLimit, Zone.LIBRARY, Set.of(),
+                baseGenericCost) == null;
+    }
+
     private boolean canCastWithoutPaying(GameData gameData, UUID controllerId, Card card, int spellManaValueLimit,
                                          Zone sourceZone) {
         return freeCastRefusal(gameData, controllerId, card, spellManaValueLimit, sourceZone) == null;
@@ -5394,8 +5342,15 @@ public class LibraryChoiceHandlerService
     /** As above, for a card that may be cast only as one of {@code faces} (empty for any). */
     private String freeCastRefusal(GameData gameData, UUID controllerId, Card card, int spellManaValueLimit,
                                    Set<SpellFace> faces) {
+        return freeCastRefusal(gameData, controllerId, card, spellManaValueLimit, faces, 0);
+    }
+
+    /** As above, for a cast for {@code baseGenericCost} generic mana rather than its mana cost (CR 118.9). */
+    private String freeCastRefusal(GameData gameData, UUID controllerId, Card card, int spellManaValueLimit,
+                                   Set<SpellFace> faces, int baseGenericCost) {
         Zone sourceZone = gameData.findExiledCard(card.getId()) == null ? Zone.LIBRARY : Zone.EXILE;
-        return freeCastRefusal(gameData, controllerId, card, spellManaValueLimit, sourceZone, faces);
+        return freeCastRefusal(gameData, controllerId, card, spellManaValueLimit, sourceZone, faces,
+                baseGenericCost);
     }
 
     /**
@@ -5411,6 +5366,15 @@ public class LibraryChoiceHandlerService
 
     private String freeCastRefusal(GameData gameData, UUID controllerId, Card card, int spellManaValueLimit,
                                    Zone sourceZone, Set<SpellFace> faces) {
+        return freeCastRefusal(gameData, controllerId, card, spellManaValueLimit, sourceZone, faces, 0);
+    }
+
+    /**
+     * As above, for a cast for {@code baseGenericCost} generic mana rather than its mana cost (CR 118.9), which the
+     * caster must be able to pay with its cost increases and reductions (CR 601.2f), from a hand too.
+     */
+    private String freeCastRefusal(GameData gameData, UUID controllerId, Card card, int spellManaValueLimit,
+                                   Zone sourceZone, Set<SpellFace> faces, int baseGenericCost) {
         Card back = modalBackFace(card);
         boolean anyFaceCastable = back == null
                 ? faceMayBeCast(gameData, controllerId, card, sourceZone)
@@ -5429,9 +5393,11 @@ public class LibraryChoiceHandlerService
         if (!legalChoices) {
             return " has no legal targets, so it can't be cast";
         }
-        if (sourceZone != Zone.HAND
-                && !freeCastCostIncreaseSupport.payableWithManaAbilities(gameData, controllerId, card, sourceZone)) {
-            return " can't be cast: its cost increase can't be paid";
+        if ((sourceZone != Zone.HAND || baseGenericCost > 0)
+                && !freeCastCostIncreaseSupport.payableWithManaAbilities(gameData, controllerId, card, sourceZone,
+                baseGenericCost)) {
+            return baseGenericCost > 0 ? " can't be cast: its cost can't be paid"
+                    : " can't be cast: its cost increase can't be paid";
         }
         return null;
     }
@@ -5490,9 +5456,19 @@ public class LibraryChoiceHandlerService
                                        boolean sacrificeAtEndStep, Zone sourceZone, int spellManaValueLimit,
                                        IfNotCast ifNotCast, UUID ifNotCastZoneOwnerId, Set<SpellFace> faces) {
         castCardWithoutPaying(gameData, player, chosenCard, discoverValue, grantHaste, sacrificeAtEndStep, sourceZone,
+                spellManaValueLimit, ifNotCast, ifNotCastZoneOwnerId, faces, 0);
+    }
+
+    /** As above, cast for {@code baseGenericCost} generic mana rather than its mana cost (CR 118.9); 0 for free. */
+    private void castCardWithoutPaying(GameData gameData, Player player, Card chosenCard,
+                                       Integer discoverValue, boolean grantHaste,
+                                       boolean sacrificeAtEndStep, Zone sourceZone, int spellManaValueLimit,
+                                       IfNotCast ifNotCast, UUID ifNotCastZoneOwnerId, Set<SpellFace> faces,
+                                       int baseGenericCost) {
+        castCardWithoutPaying(gameData, player, chosenCard, discoverValue, grantHaste, sacrificeAtEndStep, sourceZone,
                 spellManaValueLimit, faces, new PayFreeCastCostIncreaseEffect.LibraryCast(ifNotCastZoneOwnerId,
                         discoverValue, grantHaste, sacrificeAtEndStep, spellManaValueLimit, ifNotCast)
-                        .castAs(chosenCard, faces));
+                        .castAs(chosenCard, faces).payingRatherThanManaCost(baseGenericCost));
     }
 
     /** As above, for the cast flow {@code origin}, a {@link PayFreeCastCostIncreaseEffect.LibraryCast}. */
@@ -5566,7 +5542,7 @@ public class LibraryChoiceHandlerService
                     discoverValue, sourceZone, origin, List.of(), modalOptions.maximumChoices(),
                     modalOptions.requiredOrAllModes()));
             gameLogService.append(gameData, GameLog.textCardText(playerName + " casts ", runtimeCard,
-                    " without paying its mana cost — choosing mode."));
+                    castCostText(origin) + " — choosing mode."));
             log.info("Game {} - {} casts {} without paying mana, choosing mode",
                     gameData.id, playerName, runtimeCard.getName());
             return;
@@ -5595,7 +5571,7 @@ public class LibraryChoiceHandlerService
                     "Choose a target for " + castCard.getName() + ".");
 
             gameLogService.append(gameData, GameLog.textCardText(playerName + " casts ",
-                    castCard, " without paying its mana cost — choosing target."));
+                    castCard, castCostText(origin) + " — choosing target."));
             log.info("Game {} - {} casts {} (Sunbird's Invocation), choosing target",
                     gameData.id, playerName, castCard.getName());
             return;
@@ -5619,7 +5595,7 @@ public class LibraryChoiceHandlerService
         gameData.priorityPassedBy.clear();
 
         gameLogService.append(gameData, GameLog.textCardText(
-                playerName + " casts ", castCard, " without paying its mana cost."));
+                playerName + " casts ", castCard, castCostText(origin) + "."));
         log.info("Game {} - {} casts {} (Sunbird's Invocation) without paying mana",
                 gameData.id, playerName, castCard.getName());
 
@@ -5642,10 +5618,10 @@ public class LibraryChoiceHandlerService
         // The question was asked about the face being cast; the card is the one cast.
         Card physicalCard = cast.physicalCard() != null ? cast.physicalCard() : card;
         if (paid && freeCastRefusal(gameData, player.getId(), card, cast.spellManaValueLimit(), sourceZone,
-                cast.faces()) == null) {
+                cast.faces(), cast.baseGenericCost()) == null) {
             castCardWithoutPaying(gameData, player, physicalCard, cast.discoverValue(), cast.grantHaste(),
                     cast.sacrificeAtEndStep(), sourceZone, cast.spellManaValueLimit(), cast.ifNotCast(),
-                    cast.ownerId(), cast.faces());
+                    cast.ownerId(), cast.faces(), cast.baseGenericCost());
             return;
         }
         abandonForUnpaidCostIncrease(gameData, player, physicalCard, cast.discoverValue(), cast.ifNotCast(),
@@ -5677,7 +5653,7 @@ public class LibraryChoiceHandlerService
                                         PayFreeCastCostIncreaseEffect.LibraryCast cast) {
         castCardWithoutPaying(gameData, player, cast.physicalCard() != null ? cast.physicalCard() : card,
                 cast.discoverValue(), cast.grantHaste(), cast.sacrificeAtEndStep(), sourceZone,
-                cast.spellManaValueLimit(), cast.ifNotCast(), cast.ownerId(), cast.faces());
+                cast.spellManaValueLimit(), cast.ifNotCast(), cast.ownerId(), cast.faces(), cast.baseGenericCost());
     }
 
     /**
