@@ -277,3 +277,18 @@ is right.
 
 **Needs.** A battlefield per opponent in the client, and the activation source looked up by ID across all of them.
 Test: in a three-player game, the second opponent's Flailing Soldier is offered, activates, and its held payment fires.
+
+## 20. Several reflexive abilities of one resolution go on the stack in the order they were made
+
+**Found:** 2026-12-11, missing-features-to-do.md entry 103 (Nihiloor's and Explosion of Riches' folds)
+
+**Problem.** A resolution that makes several reflexive abilities at once puts them on the stack one step at a time, in
+the order its steps name them: `QueueReflexiveAbilityEffect.eachAbout` in the order of the tapped creatures (Nihiloor),
+a `RepeatEffect` of `QueueReflexiveAbilityEffect` one ability per repetition (Explosion of Riches). Their controller
+never chooses the order (Nihiloor's ruling: "Those abilities are placed on the stack in the order you choose";
+CR 603.3b). Nihiloor makes several only with two or more opponents. Explosion of Riches makes several with two players
+too, but each targets the one opponent and deals the same damage, so the order changes nothing there.
+
+**Needs.** The reflexive abilities one resolution makes collected, then ordered by their controller as triggered
+abilities are (CR 603.3b), before they go on the stack. Test: in a three-player game, Nihiloor taps one creature for
+each opponent, and its controller chooses which of the two abilities goes on the stack first.

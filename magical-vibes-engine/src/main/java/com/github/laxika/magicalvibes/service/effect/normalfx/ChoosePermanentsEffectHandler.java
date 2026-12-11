@@ -55,7 +55,9 @@ import java.util.function.Predicate;
  * before the next player; the controller choosing one of each quality for each player
  * ({@link ChoosePermanentsEffect#oneOfEachForEach}) is asked for each player's qualities in turn the same way. One for
  * each host ({@link ChoosePermanentsEffect#upToOneForEachHost}) is asked for each host in turn, among the candidates
- * that could be attached to it and weren't chosen for an earlier host, each choice recorded with its host.
+ * that could be attached to it and weren't chosen for an earlier host, each choice recorded with its host; the
+ * controller's choice of up to one for each player ({@link ChoosePermanentsEffect#upToOneOfThemForEach}) is asked for
+ * each player in turn the same way, each choice recorded with its player.
  *
  * <p>A choice paid for ({@link ChoosePermanentsEffect.PaidFor}) offers each chooser as many as they could pay for, read
  * as they are asked, and after the last answer has each chooser pay for all they chose at once
@@ -141,7 +143,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         }
         if (choose.oneForEach() != null) {
             GameText sourceName = GameText.of(FaceDownVisibility.ref(gameData, entry));
-            ChoosePermanentsEffect.Among among = choose.chosenByEach() ? choose.eachChoice().among()
+            ChoosePermanentsEffect.Among among = choose.eachChoice() != null ? choose.eachChoice().among()
                     : ChoosePermanentsEffect.Among.OWN;
             String verb = choose.minimum().equals(new Fixed(0)) && new Fixed(1).equals(choose.maximum())
                     ? " — you may choose " : " — choose ";
@@ -180,9 +182,14 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
                             .text(verb + choose.label()
                                     + (among == ChoosePermanentsEffect.Among.OWN ? " you control" : "")
                                     + paidForText(gameData, entry, choose) + ".").build())
-                            : new Offer(entry.getControllerId(), offered, GameText.builder().append(sourceName)
+                            : among == ChoosePermanentsEffect.Among.OWN
+                            ? new Offer(entry.getControllerId(), offered, GameText.builder().append(sourceName)
                             .text(" — choose " + choose.label() + " " + gameData.playerIdToName.get(playerId)
-                                    + " controls.").build()));
+                                    + " controls.").build())
+                            // The controller's choice among all of them, made for that player.
+                            : new Offer(entry.getControllerId(), offered, GameText.builder().append(sourceName)
+                            .text(verb + choose.label() + " for " + gameData.playerIdToName.get(playerId) + ".")
+                            .build(), playerId));
                 }
             }
             askForEach(gameData, entry, choose, List.of(), choices, askedAbout(choose, choices));

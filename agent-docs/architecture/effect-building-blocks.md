@@ -540,7 +540,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   (only candidates the chooser could sacrifice, CR 608.2d, 701.21a; a `MayEffect` it leads isn't asked when none could be,
   `ChoosePermanentsEffectHandler.couldSacrificeAny`), `toBeSacrificedBy(player)` (another player chooses which of their
   permanents `player` sacrifices, "a land of an opponent's choice"), `upToOneForEachHost` (one choice per host, each candidate for one host only, each `StepOutcome.Choice` naming its
-  host as `forId`, read by the attach verb's `eachChosenToItsHost()`: Reckless Crew, entry 16 C89),
+  host as `forId`, read by the attach verb's `eachChosenToItsHost()`: Reckless Crew, entry 16 C89), `upToOneOfThemForEach` (the
+  controller's choice of up to one of the candidates for each player in APNAP order, a candidate for one player only, each
+  `StepOutcome.Choice` naming its player as `forId`: "for each opponent, tap up to one untapped creature you control", Nihiloor),
   `thatCanBeAttachedTo` / `thatCanHost` / `thatCanHostOneOf` (a host an attachment is already on stays a
   candidate, CR 701.3b; "another permanent" is `except(candidates, targetDeclaredElsewhere())`, Glamer Spinners; "sacrifice it and
   attach this Aura to a creature you control" is the sacrifice step + `thatCanHost(aura)` + the attach verb, Breath of Fury, Nettlevine
@@ -612,7 +614,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   ability declare the target and the reflexive one target nothing ("that permanent" is `Subjects.triggering()`: Behemoth of
   Vault 0), `.actedBy(effect, PermanentSubject)` makes the permanent an earlier step named its source ("that creature deals damage
   equal to its power", Thorin; CR 608.2h) and `.aboutPlayer(effect, PlayerSubject)` its triggering player ("another target creature
-  that player controls" after `ChoosePlayerAtRandomEffect`, Strax), both found as it is made; `RepeatEffect(n, effect)` (`addingUp(n, kind, effect)`: the repetitions' steps add up to one; `forEachTarget(effect)`: "for each of them", each target `target()` in turn order; `youMayRepeat(effect, prompt, offeredWhile)`: asked after each repetition; `forEachPlayer(players, effect)`: "each player [does A and B]" with each player doing all of it before the next starts, one run per player in turn order from the active player, that player `triggeringPlayer()` in their run, each run reading only the steps before the loop and its own, and after the last run each step kind the runs recorded added up for the steps after it (Grave Sifter, Protection Racket)); `SeparateIntoPilesEffect`;
+  that player controls" after `ChoosePlayerAtRandomEffect`, Strax), both found as it is made; `.eachAbout(effect, PermanentSubject)`
+  makes one ability per permanent the subject names (`thisWay(TAP)`), each one's own step, about its permanent (triggering
+  permanent, as it is or last existed) and the player the CHOOSE step chose it for (triggering player): Nihiloor's rulings; `RepeatEffect(n, effect)` (`addingUp(n, kind, effect)`: the repetitions' steps add up to one; `forEachTarget(effect)`: "for each of them", each target `target()` in turn order; `youMayRepeat(effect, prompt, offeredWhile)`: asked after each repetition; `forEachPlayer(players, effect)`: "each player [does A and B]" with each player doing all of it before the next starts, one run per player in turn order from the active player, that player `triggeringPlayer()` in their run, each run reading only the steps before the loop and its own, and after the last run each step kind the runs recorded added up for the steps after it (Grave Sifter, Protection Racket)); `SeparateIntoPilesEffect`;
   `TemptingOfferEffect.of` / `.offeredOnlyTo` (all decide, then act; CR 608.2d); `EachPlayerMayEffect.of` ("each player may", CR 101.4); `IntuitionEffect` (`.andGraveyard()`: one search over the library and graveyard, found cards revealed where they are, CR 701.20b); `RollTwoDiceChooseOneEffect` and
   `DiceRollService.rollDice` (CR 706.6).
 - `EffectResolutionService.resolveNestedInCurrentResolution(gameData, nested)`: steps resolved inside whatever is resolving, without the

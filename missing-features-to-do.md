@@ -44,6 +44,11 @@ agent-docs/ARCHITECTURE.md first.
 that player `triggeringPlayer()` in their run, each run reading only the steps before the loop and its own, the runs' results
 added up after the loop (`StackEntry.beginPlayerRun`, `ResolutionResults.afterRuns`). Grave Sifter and Protection Racket use
 it; Orzhov Advokist and Agitator Ant now choose in APNAP order before any counters are put (both order defects fixed).
+`QueueReflexiveAbilityEffect.eachAbout(effect, permanents)` makes one reflexive ability per permanent an earlier step named, each
+about that permanent and the player `ChoosePermanentsEffect.upToOneOfThemForEach` chose it for (Nihiloor: every creature chosen,
+then all tapped at once, then one ability per creature tapped); Explosion of Riches adds its draws up into one DRAW step and
+repeats a reflexive ability that many times, its opponent target filter bound only to the reflexive damage. The order of several
+such abilities is required-by-multiplayer.md entry 20.
 
 **Failing tests:**
 - None yet. Add one for each card below before its fix.
@@ -53,24 +58,21 @@ happen together; CR 608.2e: a spell with several steps involving several players
 and processes that step before the next. Still missing:
 
 - rounds over several payers that repeat until none pays (Plague of Vermin);
-- one reflexive ability per object or player an earlier step named, each with its own target (Explosion of Riches: one per card
-  drawn this way, an opponent chosen at random; Nihiloor: one per creature tapped, naming that opponent; its rulings tap every
-  chosen creature at once, then put one ability per tapped creature on the stack in the order you choose);
 - a choice kept by player across two loops (Conundrum Sphinx: each player names a card, then each reveals and compares with
   their own name);
 - a separation that every player makes before any pile is chosen (Make an Example);
 - "each player who …" casts offered to several players in turn (Guff Rewrites History);
 - the order of one player's picks and "the token they created" read per chooser (Human-Time Lord Meta-Crisis).
 
-**Why it's large.** Each item is its own mechanism: a round loop whose end depends on the answers, a reflexive queue keyed by the
-objects a step named, per-player chosen names, a multi-player pile step and a multi-player cast offer. Refactors-to-do.md entry
-47 lists the 12 records that fold once they exist.
+**Why it's large.** Each item is its own mechanism: a round loop whose end depends on the answers,
+per-player chosen names, a multi-player pile step and a multi-player cast offer. Refactors-to-do.md entry
+47 lists the 10 records that fold once they exist.
 
 **Prompt to start it:**
 
 ```
-Do the next item of missing-features-to-do.md entry 103, starting with the reflexive "one ability per object named this way"
-queue (Nihiloor, Explosion of Riches). Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
+Do the next item of missing-features-to-do.md entry 103, starting with rounds over several payers that repeat until none pays
+(Plague of Vermin). Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
 agent-docs/architecture/effect-building-blocks.md first. Verify CR numbers with get_rule and check each card's rulings with
 get_rulings. Start with a failing test for each card, then fold the records in refactors-to-do.md entry 47 that the new part
 unblocks. Run only the touched test classes by FQCN. Don't commit.

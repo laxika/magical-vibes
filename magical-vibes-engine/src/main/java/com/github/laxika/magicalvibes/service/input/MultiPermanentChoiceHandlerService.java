@@ -181,8 +181,6 @@ public class MultiPermanentChoiceHandlerService {
     private final AmountEvaluationService amountEvaluationService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final AbilityActivationService abilityActivationService;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.NihiloorTapAndStealEffectHandler
-            nihiloorTapAndStealEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
             .EachPlayerChoosesOneOrTwoCreaturesCreatesTokenCopyEffectHandler
             humanTimeLordMetaCrisisHandler;
@@ -286,10 +284,6 @@ public class MultiPermanentChoiceHandlerService {
         if (context instanceof MultiPermanentChoiceContext.EachPlayerChoosesOneOrTwoCreaturesCreatesTokenCopyChoice
                 && (permanentIds.isEmpty() || permanentIds.size() > 2)) {
             throw new IllegalStateException("Choose one or two creatures");
-        }
-        if (context instanceof MultiPermanentChoiceContext.NihiloorTapChoice
-                && permanentIds.size() > 1) {
-            throw new IllegalStateException("At most one creature may be selected");
         }
         if (context instanceof MultiPermanentChoiceContext.SagaChapterTargetSelection sagaTarget
                 && permanentIds.size() < sagaTarget.minTargets()) {
@@ -697,8 +691,6 @@ public class MultiPermanentChoiceHandlerService {
             handleChooseCreaturesToAttackNextTurn(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.CulturalExchange ctx) {
             culturalExchangeSupport.completeChoice(gameData, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.NihiloorTapChoice ctx) {
-            nihiloorTapAndStealEffectHandler.completeChoice(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.FreeCastTapCost tapCost
                 && tapCost.entry().getEffectsToResolve().stream()
                         .filter(com.github.laxika.magicalvibes.model.effect.CostEffect.class::isInstance)

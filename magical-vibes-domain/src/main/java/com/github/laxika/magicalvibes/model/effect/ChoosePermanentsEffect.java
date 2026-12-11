@@ -32,7 +32,8 @@ import java.util.UUID;
  * Cleric, Rogue, Warrior and Wizard) {@link #eachChoosesUpToOneOfEach}: each player in turn makes one choice of their
  * own for each quality before the next player starts; "for each player, you choose from among the permanents that
  * player controls an artifact, a creature, an enchantment, and a planeswalker" is {@link #oneOfEachForEach}, the
- * controller making those choices for each player in turn. "One of them chosen at random" is
+ * controller making those choices for each player in turn; "for each opponent, tap up to one untapped creature you
+ * control" is {@link #upToOneOfThemForEach}, each choice made for that opponent. "One of them chosen at random" is
  * {@link #atRandom}: nobody is asked. "Target opponent chooses a creature they control" is {@link #chosenBy}: that player
  * makes the one choice, and this effect declares the player target the chooser names. "Choose three target permanents.
  * Destroy one of them at random" is {@link #atRandom} among {@code Subjects.allTargets()}: the targets are declared by
@@ -85,7 +86,8 @@ import java.util.UUID;
  *                   ability linked to this one (CR 607.2d); {@code null} when the source keeps nothing
  * @param eachChoice how each of the {@code oneForEach} players makes their own choice, or, with no {@code chooser}, the
  *                   qualities the controller chooses one permanent for of each of those players'
- *                   ({@link #oneOfEachForEach}); {@code null} otherwise
+ *                   ({@link #oneOfEachForEach}), or the controller's choice of up to one of the candidates for each of
+ *                   them ({@link #upToOneOfThemForEach}); {@code null} otherwise
  * @param totalPowerAtMost "with total power 4 or less": the greatest total power of what one chooser chooses, a
  *                   negative power subtracting from it (Slaughter the Strong's ruling); {@code null} for no limit
  * @param hostForAny whether {@code hostFor} asks only that one of its permanents could be attached to a candidate, not
@@ -361,10 +363,12 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
                     + sacrificer);
         }
         if (eachChoice != null && (oneForEach == null || chooser != null && !oneForEach.equals(chooser)
-                || chooser == null && (eachChoice.each().isEmpty() || eachChoice.offeredOnce()
-                || eachChoice.first() != FirstChooser.ACTIVE_PLAYER))) {
+                || chooser == null && (eachChoice.first() != FirstChooser.ACTIVE_PLAYER
+                || (eachChoice.each().isEmpty()
+                ? eachChoice.among() != Among.ALL || !eachChoice.offeredOnce() || !minimum.equals(new Fixed(0))
+                : eachChoice.offeredOnce())))) {
             throw new IllegalArgumentException("Each of the players chooses their own, or you choose one of each"
-                    + " quality for each of them: " + eachChoice);
+                    + " quality, or up to one of the candidates, for each of them: " + eachChoice);
         }
         if (totalPowerAtMost != null && (random || forEachVote != null || different != null)) {
             throw new IllegalArgumentException("A total power limit is on one chooser's own choice: "
@@ -438,6 +442,21 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
                                                         String label) {
         return new ChoosePermanentsEffect(candidates, new Fixed(0), new Fixed(1), null, label,
                 Objects.requireNonNull(players, "players"), false, null);
+    }
+
+    /**
+     * "For each opponent, tap up to one untapped creature you control" (Nihiloor): for each of {@code players}, in
+     * APNAP order, the controller may choose one of the candidates, whoever controls it, not one chosen for an earlier
+     * player, asked even about one. The CHOOSE step is what was chosen, each choice naming the player it was chosen
+     * for ({@link com.github.laxika.magicalvibes.model.StepOutcome.Choice#forId()}). Nothing is targeted.
+     *
+     * @param label what is chosen for each player, for the prompts ("an untapped creature you control")
+     */
+    public static ChoosePermanentsEffect upToOneOfThemForEach(PlayerSubject players, PermanentSubject candidates,
+                                                              String label) {
+        return new ChoosePermanentsEffect(candidates, new Fixed(0), new Fixed(1), null, label,
+                Objects.requireNonNull(players, "players"), false, null, null, null, null, false, false, null, null,
+                new EachChoice(Among.ALL, FirstChooser.ACTIVE_PLAYER, List.of(), true), null, false, false);
     }
 
     /**

@@ -5,7 +5,10 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityS
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -51,6 +54,10 @@ public class QueueReflexiveAbilityEffectHandler implements NormalEffectHandlerBe
      */
     public void resolve(GameData gameData, StackEntry entry, QueueReflexiveAbilityEffect queueEffect,
                         Consumer<StackEntry> recordSetup) {
+        if (queueEffect.eachAbout() != null) {
+            resolveEach(gameData, entry, queueEffect, recordSetup);
+            return;
+        }
         // What the ability records is the same whichever route it takes: the resolving entry's X, event, source and
         // "that player". "That much" and "that many" are the event value, read as such, never the ability's X.
         StackEntry record;
@@ -118,5 +125,44 @@ public class QueueReflexiveAbilityEffectHandler implements NormalEffectHandlerBe
         }
         recordSetup.accept(record);
         triggeredAbilityStackService.putMade(gameData, record);
+    }
+
+    /**
+     * {@link QueueReflexiveAbilityEffect#eachAbout}: one ability for each permanent it names, each one's own step of
+     * the resolution in order (several become as many steps, each naming its permanent), so each goes on the stack and
+     * chooses its target in turn. The ability is about its permanent, its triggering permanent, and the player the
+     * resolution's CHOOSE step chose that permanent for, its triggering player (CR 603.3d).
+     */
+    private void resolveEach(GameData gameData, StackEntry entry, QueueReflexiveAbilityEffect queueEffect,
+                             Consumer<StackEntry> recordSetup) {
+        List<Permanent> about = subjectResolutionService.permanents(gameData, entry, queueEffect,
+                queueEffect.eachAbout());
+        if (about.size() > 1) {
+            entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, about.stream()
+                    .<CardEffect>map(permanent -> QueueReflexiveAbilityEffect.eachAbout(queueEffect.effect(),
+                            new PermanentSubject.Named(permanent.getId())))
+                    .toList());
+            return;
+        }
+        if (about.isEmpty()) {
+            return;
+        }
+        Permanent permanent = about.getFirst();
+        UUID chosenForPlayer = entry.getResolutionResults().outcome(StepKind.CHOOSE).choices().stream()
+                .filter(choice -> permanent.getId().equals(choice.objectId()) && choice.forId() != null
+                        && gameData.playerIds.contains(choice.forId()))
+                .map(StepOutcome.Choice::forId)
+                .findFirst().orElse(null);
+        QueueReflexiveAbilityEffect one = new QueueReflexiveAbilityEffect(queueEffect.effect(), false, false,
+                queueEffect.eventValue(), null, queueEffect.actingPermanent(), null);
+        resolve(gameData, entry, one, record -> {
+            // "The tapped creature" read as it is, or as it last existed once it is gone (CR 608.2h).
+            record.setTriggeringPermanentId(permanent.getId());
+            record.setTriggeringPermanent(permanent);
+            if (chosenForPlayer != null) {
+                record.setTriggeringPlayerId(chosenForPlayer);
+            }
+            recordSetup.accept(record);
+        });
     }
 }

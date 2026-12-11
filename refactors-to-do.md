@@ -434,9 +434,11 @@ the record and its handler, adds a ledger row (step name `entry <N> <run>`), upd
 `EffectCountRatchetTest`'s baselines. The owner decided (2026-12-05) that one-card records fold too, onto a general option named
 in rules terms, never one named after the card. Multiplayer-only cases go to `required-by-multiplayer.md`.
 
-**Problem.** 12 records run "each player chooses, then all act" (CR 101.4) or a per-player sequence in their own handler. The step
+**Problem.** 10 records run "each player chooses, then all act" (CR 101.4) or a per-player sequence in their own handler. The step
 repeat over players, `RepeatEffect.forEachPlayer`, landed on 2026-12-11 (Grave Sifter, Orzhov Advokist, Agitator Ant and
-Protection Racket folded, ledger step `entry 47 1`); each record below still needs the piece its line names:
+Protection Racket folded, ledger step `entry 47 1`), then one reflexive ability per permanent, `QueueReflexiveAbilityEffect.eachAbout`
+with `ChoosePermanentsEffect.upToOneOfThemForEach` (Nihiloor and Explosion of Riches folded, ledger step `entry 47 2`); each record
+below still needs the piece its line names:
 
 - `EachOpponentChoosesCreatureCreateTokenCopyWithTotalPowerToughnessEffect` (Benthic Anomaly): `oneForEach(eachOpponent(), ...)`
   fits the choice; left: a total power / toughness over the chosen set (`AmountThisWay` POWER / TOUGHNESS read only card steps and
@@ -456,17 +458,12 @@ Protection Racket folded, ledger step `entry 47 1`); each record below still nee
   own player's name, a miss goes to the bottom (`ChooseCardNameAtResolutionEffect` is one choice of the controller's, and a name
   chosen in one `forEachPlayer` run isn't kept by player for a second loop of reveals).
 - `EachPlayerPaysAnyLifeForTokensEffect` (Plague of Vermin): rounds of payments until nobody pays, then each gets tokens.
-- `ExplosionOfRichesEffect`: the draws fit (`DrawCardEffect(1)` + `EachPlayerMayEffect` over `eachOpponent()`); left: one
-  reflexive ability per card drawn this way, each with an opponent chosen at random, and a DRAW count that isn't stale when no
-  opponent draws.
 - `MakeAnExampleEffect`: each opponent separates their creatures (APNAP), then you choose every pile, then one sacrifice;
   `SeparateIntoPilesEffect.permanents` takes one group at a time.
 - `ShuffleTargetPermanentsThenEachControllerMayCastEffect` (Guff Rewrites History): each player who controlled a shuffled
   permanent may cast the nonland card they exiled for free (`CastCardEffect.castBy(players)` offers only the first player).
 - `EachPlayerShufflesOwnedCreaturesIntoLibraryThenRevealsCreatureEffect` (Collision of Realms): a shuffle step over
   `ownedBy(eachPlayer(), creature)` that records nontokens per player, then a per-player reveal-until and one put.
-- `NihiloorEnterEffect` (Nihiloor; its engine-built `NihiloorTapAndStealEffect` goes with it): for each opponent, tap up to one
-  creature and make one reflexive ability per creature tapped, naming that opponent.
 - `ReturnTargetCreaturesUnlessControllersDrawEffect` (Decoy Gambit): `eachChoosesWhichToPayFor` takes only a mana or life ransom;
   left: target objects, one draw per payer who chose it, every draw before the returns (its ruling), and whether an opponent may
   choose "you draw" when you can't draw.

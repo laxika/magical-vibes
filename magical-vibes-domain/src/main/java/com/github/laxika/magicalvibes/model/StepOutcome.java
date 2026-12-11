@@ -66,8 +66,9 @@ public record StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds
     /**
      * One player's choice in a choice step several players made: of one object ({@code objectId}), or of one of the
      * options the step offered ({@code option}, "money, friends, or secrets"), never both. A choice made for one
-     * permanent ("for each of those tokens, you may attach an Equipment you control to it") names that permanent as
-     * {@code forId}; {@code null} for every other choice.
+     * permanent ("for each of those tokens, you may attach an Equipment you control to it") or one player ("for each
+     * opponent, tap up to one untapped creature you control") names that permanent or player as {@code forId};
+     * {@code null} for every other choice.
      */
     public record Choice(UUID chooserId, UUID objectId, String option, UUID forId) {
 
@@ -78,7 +79,8 @@ public record StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds
                         + option);
             }
             if (forId != null && objectId == null) {
-                throw new IllegalArgumentException("A choice made for a permanent is of an object: " + option);
+                throw new IllegalArgumentException("A choice made for a permanent or player is of an object: "
+                        + option);
             }
         }
 
@@ -92,7 +94,7 @@ public record StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds
             this(chooserId, Objects.requireNonNull(objectId, "objectId"), null);
         }
 
-        /** A choice of one object made for the permanent {@code forId}. */
+        /** A choice of one object made for the permanent or player {@code forId}. */
         public static Choice of(UUID chooserId, UUID objectId, UUID forId) {
             return new Choice(chooserId, Objects.requireNonNull(objectId, "objectId"), null, forId);
         }

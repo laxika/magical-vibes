@@ -639,11 +639,6 @@ public sealed interface MultiPermanentChoiceContext {
     record ChooseTwoCreaturesByPowerDifference() implements MultiPermanentChoiceContext {
     }
 
-      /** Nihiloor's optional choice of one untapped creature to tap for one opponent. */
-      record NihiloorTapChoice(StackEntry resolvingEntry, UUID opponentId)
-              implements MultiPermanentChoiceContext {
-      }
-
     /**
      * Sacrifice the chosen permanents, none included ("sacrifice any number of …"), as the resolving entry's
      * SACRIFICE step: a following "that many" reads {@code AmountThisWay(StepKind.SACRIFICE)}.

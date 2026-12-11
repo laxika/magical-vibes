@@ -47,12 +47,28 @@ import java.util.Objects;
  *                             recorded as its triggering player, which its target restriction reads
  *                             ({@code PermanentControlledByTriggeringPlayerPredicate}) as the ability goes on the stack
  *                             (CR 603.3d); {@code null} keeps the resolving entry's
+ * @param eachAbout            "tap up to one untapped creature you control for each opponent. When you do, ... that
+ *                             player ... the tapped creature's power": one reflexive ability for each permanent this
+ *                             names ({@code Subjects.thisWay(StepKind.TAP)}), in order, each about its own permanent
+ *                             (its triggering permanent, read as it is or last existed) and, when the resolution's
+ *                             CHOOSE step chose that permanent for a player
+ *                             ({@link com.github.laxika.magicalvibes.model.StepOutcome.Choice#forId()}), that player
+ *                             (its triggering player), which its target restriction reads as it goes on the stack
+ *                             (CR 603.3d); with none named no ability is made. {@code null} makes one ability
  */
 public record QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTargetAsTriggeringPermanent,
                                            boolean aboutPickedPermanent, DynamicAmount eventValue,
                                            TargetSpec declaredTarget, PermanentSubject actingPermanent,
-                                           PlayerSubject thatPlayer)
+                                           PlayerSubject thatPlayer, PermanentSubject eachAbout)
         implements CardEffect {
+
+    public QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTargetAsTriggeringPermanent,
+                                       boolean aboutPickedPermanent, DynamicAmount eventValue,
+                                       TargetSpec declaredTarget, PermanentSubject actingPermanent,
+                                       PlayerSubject thatPlayer) {
+        this(effect, useEntryTargetAsTriggeringPermanent, aboutPickedPermanent, eventValue, declaredTarget,
+                actingPermanent, thatPlayer, null);
+    }
 
     public QueueReflexiveAbilityEffect(CardEffect effect) {
         this(effect, false, false);
@@ -132,10 +148,26 @@ public record QueueReflexiveAbilityEffect(CardEffect effect, boolean useEntryTar
                 Objects.requireNonNull(player, "player"));
     }
 
+    /**
+     * One reflexive ability for each permanent {@code permanents} names ("for each opponent, tap up to one untapped
+     * creature you control. When you do, gain control of target creature that player controls with power less than or
+     * equal to the tapped creature's power", Nihiloor, whose rulings make one ability per creature tapped): each about
+     * its own permanent and the player the resolution's CHOOSE step chose it for.
+     */
+    public static QueueReflexiveAbilityEffect eachAbout(CardEffect effect, PermanentSubject permanents) {
+        return new QueueReflexiveAbilityEffect(effect, false, false, null, null, null, null,
+                Objects.requireNonNull(permanents, "permanents"));
+    }
+
     public QueueReflexiveAbilityEffect {
         Objects.requireNonNull(effect, "effect");
         if (actingPermanent != null && aboutPickedPermanent) {
             throw new IllegalArgumentException("A reflexive ability has one source permanent: " + actingPermanent);
+        }
+        if (eachAbout != null && (useEntryTargetAsTriggeringPermanent || aboutPickedPermanent
+                || declaredTarget != null || thatPlayer != null || eachAbout.declaresTarget())) {
+            throw new IllegalArgumentException("One ability for each of several permanents is about that permanent: "
+                    + eachAbout);
         }
     }
 

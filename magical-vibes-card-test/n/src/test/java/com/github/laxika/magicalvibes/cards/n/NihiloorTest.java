@@ -2,10 +2,12 @@ package com.github.laxika.magicalvibes.cards.n;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BalefulStrix;
+import com.github.laxika.magicalvibes.cards.c.Confiscate;
 import com.github.laxika.magicalvibes.cards.s.SwordsToPlowshares;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
@@ -14,7 +16,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Nihiloor.class, BalefulStrix.class, SwordsToPlowshares.class})
+@CardUsed({Nihiloor.class, BalefulStrix.class, SwordsToPlowshares.class, Confiscate.class})
 class NihiloorTest extends BaseCardTest {
 
     @Test
@@ -53,6 +55,7 @@ class NihiloorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Choosing no creature taps nothing and makes no ability")
     void mayDeclineToTap() {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new BalefulStrix());
         castNihiloor();
@@ -66,6 +69,7 @@ class NihiloorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nihiloor itself can be tapped though it just entered")
     void canTapNihiloorDespiteSummoningSickness() {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new BalefulStrix());
         castNihiloor();
@@ -80,6 +84,7 @@ class NihiloorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature that is already tapped is not offered")
     void tappedCreaturesCannotBeChosen() {
         Permanent tappedCreature = addCreatureReady(player1, new BalefulStrix());
         tappedCreature.tap();
@@ -93,6 +98,7 @@ class NihiloorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The ability targets only a creature that opponent controls with power at most the tapped creature's")
     void reflexiveAbilityRecordsThatPlayerAndTheTappedCreature() {
         Permanent tapper = addCreatureReady(player1, new BalefulStrix());
         Permanent withinPower = harness.addToBattlefieldAndReturn(player2, new BalefulStrix());
@@ -114,6 +120,7 @@ class NihiloorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The target is illegal on resolution when the tapped creature's power dropped below its power")
     void targetBecomesIllegalWhenTappedCreaturesPowerDrops() {
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new BalefulStrix());
         PermanentGrants.setPowerBoost(gd, opponentCreature, 1);
@@ -130,6 +137,7 @@ class NihiloorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The target is illegal on resolution when its power grew past the tapped creature's")
     void targetBecomesIllegalWhenItsPowerExceedsTappedCreaturesPower() {
         Permanent tapper = addCreatureReady(player1, new BalefulStrix());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new BalefulStrix());
@@ -144,6 +152,7 @@ class NihiloorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Both powers are compared again as the ability resolves")
     void theftUsesTappedCreaturesIncreasedPowerAtResolution() {
         Permanent tapper = addCreatureReady(player1, new BalefulStrix());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new BalefulStrix());
@@ -159,6 +168,7 @@ class NihiloorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Untapping the tapped creature doesn't stop the ability")
     void untappingTappedCreatureDoesNotPreventTheft() {
         Permanent tapper = addCreatureReady(player1, new BalefulStrix());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new BalefulStrix());
@@ -173,6 +183,7 @@ class NihiloorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A tapped creature that left is compared by its last power on the battlefield")
     void theftUsesTappedCreaturesLastPowerWhenItLeaves() {
         Permanent tapper = addCreatureReady(player1, new BalefulStrix());
         PermanentGrants.setPowerBoost(gd, tapper, 2);
@@ -190,6 +201,7 @@ class NihiloorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With Nihiloor gone before the ability resolves, you gain control of nothing")
     void removingNihiloorInResponsePreventsTheft() {
         Permanent tapper = addCreatureReady(player1, new BalefulStrix());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new BalefulStrix());
@@ -204,6 +216,7 @@ class NihiloorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The stolen creature returns when Nihiloor leaves")
     void removingNihiloorReturnsStolenCreature() {
         Permanent tapper = addCreatureReady(player1, new BalefulStrix());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new BalefulStrix());
@@ -219,6 +232,30 @@ class NihiloorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The stolen creature returns when an opponent gains control of Nihiloor")
+    void losingControlOfNihiloorReturnsStolenCreature() {
+        Permanent tapper = addCreatureReady(player1, new BalefulStrix());
+        Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new BalefulStrix());
+        castNihiloor();
+        harness.handleMultiplePermanentsChosen(player1, List.of(tapper.getId()));
+        harness.handlePermanentChosen(player1, opponentCreature.getId());
+        resolveAllTriggers();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(opponentCreature);
+        Permanent nihiloor = findPermanent(player1, "Nihiloor");
+
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player2, List.of(new Confiscate()));
+        harness.addMana(player2, ManaColor.BLUE, 6);
+        harness.castEnchantment(player2, 0, nihiloor.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(nihiloor, opponentCreature);
+    }
+
+    @Test
+    @DisplayName("Each attacking creature an opponent owns drains separately")
     void eachOpponentOwnedAttackerTriggersSeparately() {
         addCreatureReady(player1, new Nihiloor());
         Permanent first = addCreatureReady(player1, new BalefulStrix());
@@ -238,6 +275,7 @@ class NihiloorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Attacking with a creature you own drains nobody")
     void attackingWithOwnCreatureDoesNotTriggerDrain() {
         addCreatureReady(player1, new Nihiloor());
         addCreatureReady(player1, new BalefulStrix());

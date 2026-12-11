@@ -52,7 +52,7 @@ package com.github.laxika.magicalvibes.model;
  *       ({@code ChoosePlayerAtRandomEffect}) or by the controller ({@code ChoosePlayerEffect}), that player; or of
  *       permanents ({@code ChoosePermanentsEffect}): the number chosen, those permanents, their controllers, and
  *       for several choices made one after another who chose what ({@link StepOutcome#choices()}), each made for a
- *       host naming it ({@link StepOutcome.Choice#forId()}); or of the
+ *       host or player naming it ({@link StepOutcome.Choice#forId()}); or of the
  *       chosen piles of a pile separation ({@code SeparateIntoPilesEffect}): those permanents and their controllers, or
  *       those cards, their owners and each one's {@link StepOutcome#movedCards()} entry;</li>
  *   <li>{@link #CHOOSE_OPTION}: the number of choices made of one of the options a step offered, each of several

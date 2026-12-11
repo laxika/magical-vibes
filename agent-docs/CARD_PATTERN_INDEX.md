@@ -483,7 +483,7 @@ This index has been split into smaller files for faster lookup. Each file is und
 | first spell each turn, random opponent damage | CARD_PATTERNS_CREATURES_TRIGGERED.md |
 | first spell during each opponent's turn, face-down top-card exile with indefinite play permission | `b/BlightwingBandit.java` + `Triggers.youCastSpell().duringOpponentsTurn().nthThisTurn(1)` + `new ExileTopCardMayPlayThisTurnEffect(1, false).fromLibraryOf(Subjects.activePlayer()).exiledFaceDown().withAnyManaType().until(Duration.PERMANENT)` |
 | secret council vote, draw for one vote and damage a random opponent for the other | `t/TruthOrConsequences.java` + `VoteEffect` and the steps reading it (`VoteResult`, `VotesFor`) |
-| controller draw, per-opponent may-draw choices, and one random-target damage trigger per card drawn | `e/ExplosionOfRiches.java` + `ExplosionOfRichesEffect` |
+| controller draw, per-opponent may-draw choices, and one random-target damage trigger per card drawn | `e/ExplosionOfRiches.java`: `RepeatEffect.addingUp(…, DRAW, …)` + `RepeatEffect(AmountThisWay(DRAW), QueueReflexiveAbilityEffect(…))`, opponent filter bound to the reflexive damage only |
 | exact-1-damage source trigger reflected to each matching permanent or player | `g/GhyrsonStarnKelermorph.java` (`Triggers.anotherSourceYouControlDealsDamageToPermanentOrPlayer()` + event condition) |
 | beginning-of-combat random opponent attack requirement | `r/RuhanOfTheFomori.java` |
 | attack-triggered left/right pile evasion | `r/RagingRiver.java` + `RagingRiverEffectHandler` |

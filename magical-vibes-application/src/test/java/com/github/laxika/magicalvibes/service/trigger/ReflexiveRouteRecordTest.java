@@ -52,6 +52,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
@@ -447,6 +448,69 @@ class ReflexiveRouteRecordTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).as("damage equal to the spell's mana value").isEqualTo(lifeBefore - 2);
+    }
+
+    @Test
+    @DisplayName("One reflexive ability for each permanent tapped this way, each about its permanent and the player it"
+            + " was chosen for")
+    void oneReflexiveAbilityForEachTappedPermanent() {
+        Card fixture = new Card();
+        fixture.setName("Reflexive Tap Fixture");
+        fixture.setType(CardType.ENCHANTMENT);
+        fixture.setManaCost("{1}");
+        fixture.addTrigger(Triggers.youCastSpell(), SequenceEffect.of(
+                ChoosePermanentsEffect.upToOneOfThemForEach(Subjects.eachPlayer(),
+                        Subjects.controlledBy(Subjects.you(), new PermanentIsCreaturePredicate()), "a creature"),
+                new TapPermanentsEffect(Subjects.thisWay(StepKind.CHOOSE)),
+                QueueReflexiveAbilityEffect.eachAbout(new GainLifeEffect(1), Subjects.thisWay(StepKind.TAP))));
+        harness.addToBattlefield(player1, fixture);
+        Permanent forYou = addCreatureReady(player1, new GrizzlyBears());
+        Permanent forThem = addCreatureReady(player1, new GrizzlyBears());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
+        harness.passBothPriorities();
+        harness.handleMultiplePermanentsChosen(player1, List.of(forYou.getId()));
+        assertThat(forYou.isTapped()).as("every choice is made before anything is tapped").isFalse();
+        harness.handleMultiplePermanentsChosen(player1, List.of(forThem.getId()));
+
+        assertThat(forYou.isTapped()).isTrue();
+        assertThat(forThem.isTapped()).isTrue();
+        List<StackEntry> reflexive = entriesOf(fixture);
+        assertThat(reflexive).as("one ability for each creature tapped").hasSize(2);
+        assertThat(reflexive).extracting(StackEntry::getTriggeringPermanentId)
+                .containsExactlyInAnyOrder(forYou.getId(), forThem.getId());
+        assertThat(reflexive).allSatisfy(entry -> assertThat(entry.getTriggeringPlayerId())
+                .isEqualTo(entry.getTriggeringPermanentId().equals(forYou.getId())
+                        ? player1.getId() : player2.getId()));
+    }
+
+    @Test
+    @DisplayName("With nothing tapped this way, no reflexive ability is made")
+    void noReflexiveAbilityWithNothingTapped() {
+        Card fixture = new Card();
+        fixture.setName("Reflexive Tap Fixture");
+        fixture.setType(CardType.ENCHANTMENT);
+        fixture.setManaCost("{1}");
+        fixture.addTrigger(Triggers.youCastSpell(), SequenceEffect.of(
+                ChoosePermanentsEffect.upToOneOfThemForEach(Subjects.eachPlayer(),
+                        Subjects.controlledBy(Subjects.you(), new PermanentIsCreaturePredicate()), "a creature"),
+                new TapPermanentsEffect(Subjects.thisWay(StepKind.CHOOSE)),
+                QueueReflexiveAbilityEffect.eachAbout(new GainLifeEffect(1), Subjects.thisWay(StepKind.TAP))));
+        harness.addToBattlefield(player1, fixture);
+        addCreatureReady(player1, new GrizzlyBears());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
+        harness.passBothPriorities();
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+
+        assertThat(entriesOf(fixture)).isEmpty();
     }
 
     @Test

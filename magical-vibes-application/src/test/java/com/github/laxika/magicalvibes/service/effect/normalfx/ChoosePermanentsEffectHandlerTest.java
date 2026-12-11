@@ -465,6 +465,47 @@ class ChoosePermanentsEffectHandlerTest {
         }
 
         @Test
+        @DisplayName("Up to one of yours for each player: you are asked for each player among all of them, one chosen"
+                + " for a player isn't offered for the next, and each choice is recorded for its player")
+        void upToOneOfThemForEachPlayer() {
+            resolve(ChoosePermanentsEffect.upToOneOfThemForEach(Subjects.eachPlayer(),
+                    Subjects.controlledBy(Subjects.you(), new PermanentIsLandPredicate()), "a land you control"),
+                    List.of(controllerId, opponentId));
+
+            var first = ArgumentCaptor.forClass(MultiPermanentChoiceContext.class);
+            verify(playerInputService).beginMultiPermanentChoice(eq(gd), eq(controllerId),
+                    eq(List.of(yours.getId(), theirs.getId())), eq(1), first.capture(),
+                    readsPublicly("Demonic Hordes — you may choose a land you control for Player1."));
+            var forYou = (MultiPermanentChoiceContext.ChoosePermanents) first.getValue();
+            assertThat(forYou.minimum()).isZero();
+            assertThat(forYou.chosenFor()).isEqualTo(controllerId);
+
+            clearInvocations(playerInputService);
+            assertThat(handler.completeMultiChoice(gd, List.of(yours.getId()), forYou)).isTrue();
+            var second = ArgumentCaptor.forClass(MultiPermanentChoiceContext.class);
+            verify(playerInputService).beginMultiPermanentChoice(eq(gd), eq(controllerId),
+                    eq(List.of(theirs.getId())), eq(1), second.capture(), any(GameText.class));
+            var forThem = (MultiPermanentChoiceContext.ChoosePermanents) second.getValue();
+            assertThat(forThem.chosenFor()).isEqualTo(opponentId);
+
+            assertThat(handler.completeMultiChoice(gd, List.of(theirs.getId()), forThem)).isFalse();
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).choices()).containsExactly(
+                    StepOutcome.Choice.of(controllerId, yours.getId(), controllerId),
+                    StepOutcome.Choice.of(controllerId, theirs.getId(), opponentId));
+        }
+
+        @Test
+        @DisplayName("Up to one of yours for each player is your choice, made for the players in APNAP order")
+        void upToOneOfThemForEachShape() {
+            ChoosePermanentsEffect choice = ChoosePermanentsEffect.upToOneOfThemForEach(Subjects.eachOpponent(),
+                    Subjects.creaturesYouControl(), "a creature you control");
+
+            assertThat(choice.chosenByEach()).isFalse();
+            assertThatThrownBy(() -> choice.startingWith(ChoosePermanentsEffect.FirstChooser.YOU))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
         @DisplayName("A player who may choose none is asked even about one candidate, and may choose none")
         void mayChooseNone() {
             ChoosePermanentsEffect theirsOnly = ChoosePermanentsEffect.eachChoosesOneOf(Subjects.eachPlayer(),
