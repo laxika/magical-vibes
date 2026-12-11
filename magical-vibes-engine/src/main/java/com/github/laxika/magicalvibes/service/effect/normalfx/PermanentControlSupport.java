@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.replacement.ReplacementOrderService;
@@ -187,14 +188,19 @@ public class PermanentControlSupport {
                 : battlefieldEntryService.snapshotEnterTappedTypes(gameData));
         List<Permanent> batch = together != null ? together.entered() : new ArrayList<>();
         List<CreateTokenEffect> tokenBlueprints = new ArrayList<>();
+        List<Boolean> addedByReplacement = new ArrayList<>();
         for (int i = 0; i < tokenCount; i++) {
             tokenBlueprints.add(evaluatedToken);
+            addedByReplacement.add(false);
         }
         for (TokenCreationEvent.TokenGroup group : addedTokens) {
             for (int tokenIndex = 0; tokenIndex < group.count(); tokenIndex++) {
                 tokenBlueprints.add(group.blueprint());
+                addedByReplacement.add(group.added());
             }
         }
+        StackEntry resolving = gameData.resolvingEntry != null
+                ? gameData.resolvingEntry : gameData.pendingEffectResolutionEntry;
 
         boolean hasNativeDevour = tokenBlueprints.stream().anyMatch(blueprint ->
                 blueprint.tokenEffects() != null && blueprint.tokenEffects().stream()
@@ -202,7 +208,8 @@ public class PermanentControlSupport {
                         .flatMap(ability -> AbilityEffects.effectsOf(ability).stream())
                         .anyMatch(com.github.laxika.magicalvibes.model.effect.DevourEffect.class::isInstance));
         List<com.github.laxika.magicalvibes.model.BattlefieldEntryCard> nativeEntries = new ArrayList<>();
-        for (CreateTokenEffect originalTokenBlueprint : tokenBlueprints) {
+        for (int blueprintIndex = 0; blueprintIndex < tokenBlueprints.size(); blueprintIndex++) {
+            CreateTokenEffect originalTokenBlueprint = tokenBlueprints.get(blueprintIndex);
             boolean originalBlueprint = originalTokenBlueprint == evaluatedToken;
             // The ordered event already applied Divine Visitation and Fisher's Talent in the creator's order (CR 616.1).
             CreateTokenEffect tokenBlueprint = originalTokenBlueprint;
@@ -226,6 +233,9 @@ public class PermanentControlSupport {
             }
             batch.add(tokenPermanent);
             createdIds.add(tokenPermanent.getId());
+            if (resolving != null && addedByReplacement.get(blueprintIndex)) {
+                resolving.recordAddedByReplacement(tokenPermanent.getId());
+            }
             UUID enteringControllerId = gameQueryService.findPermanentController(gameData, tokenPermanent.getId());
 
             if (tokenBlueprint.tappedAndAttacking()) {

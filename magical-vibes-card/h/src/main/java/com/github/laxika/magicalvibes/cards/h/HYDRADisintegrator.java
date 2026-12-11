@@ -6,12 +6,11 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.AttachMatchingEquipmentToCreatedPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -26,8 +25,7 @@ public class HYDRADisintegrator extends Card {
                 SequenceEffect.of(
                         new CreateTokenEffect(1, "Villain", 2, 1, CardColor.BLACK,
                                 List.of(CardSubtype.VILLAIN), Set.of(Keyword.MENACE), Set.of()),
-                        new AttachMatchingEquipmentToCreatedPermanentEffect(
-                                new PermanentIsSourcePermanentPredicate())));
+                        AttachSourceEquipmentToTargetCreatureEffect.toCreatedPermanent(Subjects.source())));
         addStaticEffect(new StaticBoostEffect(3, 3, Subjects.attachedCreature()));
         addActivatedAbility(new EquipActivatedAbility("{4}"));
     }

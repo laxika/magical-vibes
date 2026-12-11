@@ -92,12 +92,9 @@ public class TokenKindReplacements implements ReplacementCandidateSource<TokenCr
         for (TokenCreationEvent.TokenGroup group : event.addedTokens()) {
             if (!instance.replaces().test(group.blueprint(), group.creature())) {
                 groups.add(group);
-            } else if (group.copies()) {
-                groups.add(TokenCreationEvent.TokenGroup.substitutes(
-                        instance.replacement().apply(group.blueprint()), group.count(), group.copyOf()));
             } else {
-                groups.add(new TokenCreationEvent.TokenGroup(instance.replacement().apply(group.blueprint()),
-                        group.count(), group.copyOf(), false, group.substitute()));
+                groups.add(group.replacedBy(instance.replacement().apply(group.blueprint()), group.count(),
+                        group.copies() || group.substitute()));
             }
         }
         return result.withAddedTokens(groups);

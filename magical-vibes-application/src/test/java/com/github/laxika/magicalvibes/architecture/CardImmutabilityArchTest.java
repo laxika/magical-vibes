@@ -70,7 +70,6 @@ class CardImmutabilityArchTest {
             "PermanentControlSupport", // adds effects to a fresh token card before creating its Permanent
             "TokenCopySupport",        // assembles fresh token-copy cards for copy-effect handlers
             "GraveyardReturnSupport",
-            "LivingWeaponEffectHandler",
             "MeldWithNamedCreatureEffectHandler", // stamps the set code on the fresh meld-result card it just instantiated
             "TurnFaceUpCopyService", // restores copy exceptions on the fresh runtime copy installed by PermanentCopierService
             "LudevicCopySupport", // decorates the fresh clone-copy card installed by PermanentCopierService

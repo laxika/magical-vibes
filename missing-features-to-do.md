@@ -36,33 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 99. Living weapon offers a token a replacement added as the Equipment's host
-
-**Status:** open · **Found:** 2026-12-05, refactors entry 16 C83 (living weapon onto the attach verb)
-
-**Failing tests:** none; `BarbedSpikeTest` currently expects the choice.
-
-**What the rules require.** Living weapon means "create a 0/0 black Phyrexian Germ creature token, then attach this
-Equipment to it" (CR 702.92a). "It" is the Germ the ability created. When a replacement such as Chatterfang, Squirrel
-General adds tokens to the creation, the engine records them in the same `createdThisResolution()` set, so the attach
-step offers the Squirrel as a host too. The engine has no way to tell the token the effect created from tokens a
-replacement added; a name filter would break copies (Esix). The 12 "create a token, then attach this to it" cards kept on
-`AttachMatchingEquipmentToCreatedPermanentEffect` avoid this by attaching to the first created permanent.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 99: make the CREATE_TOKEN step result tell the tokens an effect itself created from
-tokens a replacement added (Chatterfang, Squirrel General), so living weapon (CR 702.92a — verify with get_rule) and the
-"create a token, then attach this to it" cards attach only to "it". Read AGENTS.md and agent-docs/ARCHITECTURE.md first.
-Write failing card tests first (Barbed Spike with Chatterfang attaches to the Germ without offering the Squirrel; the same
-with an Esix-copied token), then fix; then move the 12 cards on AttachMatchingEquipmentToCreatedPermanentEffect onto
-AttachSourceEquipmentToTargetCreatureEffect.toCreatedPermanent if it now fits. Run only the touched test classes by FQCN.
-Don't commit.
-```
-
----
-
 ## 101. Idris, Soul of the TARDIS targets the artifact its imprint trigger exiles
 
 **Status:** open · **Found:** 2026-12-05, refactors entry 16 C94 (Idris onto `GainActivatedAbilitiesOfExiledCardsEffect.andTriggered`)

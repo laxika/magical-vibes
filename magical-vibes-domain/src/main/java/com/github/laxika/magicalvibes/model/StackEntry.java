@@ -1184,6 +1184,14 @@ public class StackEntry {
      * created via {@code Subjects.createdThisResolution()}.
      */
     private final List<UUID> createdPermanentIds = new ArrayList<>();
+    /**
+     * Of {@link #createdPermanentIds}, the tokens a replacement added to a creation (Chatterfang's Squirrels, Queen
+     * Allenal's Soldier) rather than the creating effect's own tokens or those created in their place (a doubler's, Esix's
+     * copies). The "it" of "create a token, then attach this to it" is one of the effect's own
+     * ({@code Subjects.createdByEffectThisResolution()}).
+     */
+    @Getter(AccessLevel.NONE)
+    private final Set<UUID> addedByReplacementPermanentIds = new LinkedHashSet<>();
 
     /** Cards actually drawn and still identifiable during this entry's resolution. */
     private final List<UUID> drawnCardIdsThisResolution = new ArrayList<>();
@@ -3017,6 +3025,21 @@ public class StackEntry {
         return permanentId == null ? com.github.laxika.magicalvibes.model.rules.DepartedAttachments.NONE
                 : lastKnownPermanentAttachments.getOrDefault(permanentId,
                         com.github.laxika.magicalvibes.model.rules.DepartedAttachments.NONE);
+    }
+
+    /** Records that a replacement added the token {@code permanentId} to a creation of this resolution. */
+    public void recordAddedByReplacement(UUID permanentId) {
+        if (permanentId != null) {
+            addedByReplacementPermanentIds.add(permanentId);
+        }
+    }
+
+    /**
+     * The permanents created this resolution that the creating effects made themselves, in creation order: those a
+     * replacement added left out.
+     */
+    public List<UUID> createdByEffectPermanentIds() {
+        return createdPermanentIds.stream().filter(id -> !addedByReplacementPermanentIds.contains(id)).toList();
     }
 
     public void clearReturnedPermanentIds() {

@@ -108,6 +108,11 @@ In a token-copy event, substitutes and added tokens get the effect's riders, att
 Owner: `TokenCopySupport` (`createCopiesAfterReplacementOrder`), `TokenCopyBatch`.
 Why: they aren't copies, but "those tokens gain haste" applies (rulings).
 
+### Tokens a replacement added stay marked as added
+An addition's tokens are `TokenGroup.added` groups, and stay added when a kind or Jinnie Fay replacement replaces them; their ids are recorded on the resolving entry, which `createdByEffectThisResolution()` leaves out.
+Owner: `TokenCreationEvent.TokenGroup`, `PermanentControlSupport`, `TokenCopySupport`, `StackEntry.recordAddedByReplacement`.
+Why: "attach this to it" (CR 702.92a) names the effect's own token, never Chatterfang's Squirrel.
+
 ### Follow-ups on created tokens run after the creation finishes
 Pass the follow-up as `TokenCopyBatch.afterEntry` or splice it as the next step (`AttachCreatedTokensToHostsEffect`, `LinkCreatedTokensToExiledCardsEffect` read the entry's created permanents; a card's later steps read them as `createdThisResolution()`), and look permanents up through the game given.
 Owner: `TokenCopySupport` (`createTokenCopiesThen`), `StackEntry` (`insertEffectsToResolve`).

@@ -133,7 +133,8 @@ public final class TokenCreationReplacementSupport {
      * {@code event} after Jinnie Fay's replacement: "that many" Cats or Dogs, one for every token the event creates as
      * it stands (its blueprint's tokens, simultaneous tokens and tokens additions put in it alike), keeping the
      * creating effect's riders (tapped, attacking, exiled at end of combat, ...) but none of the replaced tokens'
-     * characteristics or abilities.
+     * characteristics or abilities. Those replacing tokens a replacement added stay added
+     * ({@link TokenCreationEvent.TokenGroup#added}).
      *
      * <p>In a token-copy event ({@link TokenCreationEvent#copyBatch()}) the Cats or Dogs are substitute groups
      * ({@link TokenCreationEvent.TokenGroup#substitutes}), one per copied card, so each keeps the creating effect's
@@ -148,14 +149,18 @@ public final class TokenCreationReplacementSupport {
                 groups.add(TokenCreationEvent.TokenGroup.substitutes(substitute, event.tokenCount(), event.copyOf()));
             }
             for (TokenCreationEvent.TokenGroup group : event.addedTokens()) {
-                groups.add(TokenCreationEvent.TokenGroup.substitutes(substitute, group.count(), group.copyOf()));
+                groups.add(group.replacedBy(substitute, group.count(), true));
             }
             return new TokenCreationEvent(event.controllerId(), 0, event.appliedKeys(), substitute, cat ? 2 : 3,
                     cat ? 2 : 1, event.sourceSetCode(), List.of(), true, groups, event.copyOf(), event.copyBatch());
         }
-        return new TokenCreationEvent(event.controllerId(), event.amount(), event.appliedKeys(),
-                jinnieFayToken(event.token(), 1, cat), cat ? 2 : 3, cat ? 2 : 1, event.sourceSetCode(), List.of(),
-                true, List.of());
+        CreateTokenEffect replacement = jinnieFayToken(event.token(), 1, cat);
+        int added = event.addedTokens().stream().filter(TokenCreationEvent.TokenGroup::added)
+                .mapToInt(TokenCreationEvent.TokenGroup::count).sum();
+        List<TokenCreationEvent.TokenGroup> addedGroups = added > 0
+                ? List.of(TokenCreationEvent.TokenGroup.added(replacement, added)) : List.of();
+        return new TokenCreationEvent(event.controllerId(), event.amount() - added, event.appliedKeys(),
+                replacement, cat ? 2 : 3, cat ? 2 : 1, event.sourceSetCode(), List.of(), true, addedGroups);
     }
 
     private static List<ReplaceTokenSubtypeCreationEffect> activeTokenKindReplacements(

@@ -9,12 +9,11 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.effect.AttachMatchingEquipmentToCreatedPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.AttachedBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsSourcePermanentPredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -32,8 +31,7 @@ public class ValkyriesSword extends Card {
                 List.of(), List.of(), false, false, false, 0, Set.of());
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 UnlessPaysEffect.youMayPay("{4}{W}", SequenceEffect.of(angel,
-                                new AttachMatchingEquipmentToCreatedPermanentEffect(
-                                        new PermanentIsSourcePermanentPredicate()))).withPrompt("Pay {4}{W} to create an Angel Warrior token and attach Valkyrie's Sword to it?"));
+                                AttachSourceEquipmentToTargetCreatureEffect.toCreatedPermanent(Subjects.source()))).withPrompt("Pay {4}{W} to create an Angel Warrior token and attach Valkyrie's Sword to it?"));
         addStaticEffect(new AttachedBoostEffect(new Fixed(2), new Fixed(1), Subjects.attachedCreature()));
         addActivatedAbility(new EquipActivatedAbility("{3}"));
     }

@@ -1333,6 +1333,20 @@ class SubjectResolutionServiceTest extends BaseCardTest {
 
             assertThat(permanents(entry, createdThisResolution())).containsExactly(giant);
         }
+
+        @Test
+        @DisplayName("Includes the tokens a replacement added, which createdByEffectThisResolution() leaves out")
+        void replacementAddedTokens() {
+            Permanent germ = addCreatureReady(player1, new GrizzlyBears());
+            Permanent squirrel = addCreatureReady(player1, new HillGiant());
+            StackEntry entry = entry(player1, null, null);
+            entry.getCreatedPermanentIds().add(germ.getId());
+            entry.getCreatedPermanentIds().add(squirrel.getId());
+            entry.recordAddedByReplacement(squirrel.getId());
+
+            assertThat(permanents(entry, createdThisResolution())).containsExactly(germ, squirrel);
+            assertThat(permanents(entry, Subjects.createdByEffectThisResolution())).containsExactly(germ);
+        }
     }
 
     @Nested

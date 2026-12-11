@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.cards.c.ChatterfangSquirrelGeneral;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -12,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({WoodenCane.class, GrizzlyBears.class})
+@CardUsed({WoodenCane.class, GrizzlyBears.class, ChatterfangSquirrelGeneral.class})
 class WoodenCaneTest extends BaseCardTest {
 
     @Test
@@ -29,6 +30,22 @@ class WoodenCaneTest extends BaseCardTest {
         assertThat(cane.getAttachedTo()).isEqualTo(mutant.getId());
         assertThat(gqs.getEffectivePower(gd, mutant)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, mutant)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("Attaches to the Mutant without offering the Squirrel Chatterfang adds")
+    void attachesToTheMutantNotTheSquirrelChatterfangAdds() {
+        harness.addToBattlefield(player1, new ChatterfangSquirrelGeneral());
+        harness.castFromHand(player1, new WoodenCane(), "{3}{W}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        Permanent mutant = findPermanent(player1, "Mutant");
+        Permanent squirrel = findPermanent(player1, "Squirrel");
+        assertThat(findPermanent(player1, "Wooden Cane").getAttachedTo()).isEqualTo(mutant.getId());
+        assertThat(gqs.getEffectivePower(gd, mutant)).isEqualTo(4);
+        assertThat(gqs.getEffectivePower(gd, squirrel)).isEqualTo(1);
     }
 
     @Test

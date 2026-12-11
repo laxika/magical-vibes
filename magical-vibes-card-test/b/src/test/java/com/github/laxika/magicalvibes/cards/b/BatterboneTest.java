@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -97,17 +98,16 @@ class BatterboneTest extends BaseCardTest {
     }
 
     @Test
-    void controllerCanChooseGermInsteadOfAdditionalSquirrelForLivingWeapon() {
+    @DisplayName("Living weapon attaches to the Germ without offering the Squirrel Chatterfang adds")
+    void livingWeaponAttachesToTheGermNotTheAddedSquirrel() {
         harness.addToBattlefield(player1, new ChatterfangSquirrelGeneral());
         harness.setHand(player1, List.of(new Batterbone()));
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.castArtifact(player1, 0);
         resolveAllTriggers();
 
-        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         Permanent germ = findPermanent(player1, "Phyrexian Germ");
-        harness.handlePermanentChosen(player1, germ.getId());
-        resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Batterbone").getAttachedTo()).isEqualTo(germ.getId());
         assertThat(gqs.getEffectiveToughness(gd, germ)).isEqualTo(1);

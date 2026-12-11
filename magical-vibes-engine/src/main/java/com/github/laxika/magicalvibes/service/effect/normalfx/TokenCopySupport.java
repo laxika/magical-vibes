@@ -596,27 +596,11 @@ public class TokenCopySupport {
         attackTargets.addAll(Collections.nCopies(tokens.size() - attackTargets.size(), firstAttackTarget));
         copiedCards.addAll(Collections.nCopies(tokens.size() - copiedCards.size(), event.copyOf()));
         for (TokenCreationEvent.TokenGroup group : event.addedTokens()) {
-            if (group.substitute()) {
-                addSubstitutes(gameData, batch, tokenControllerId, group, event.sourceSetCode(), tokens);
-                attackTargets.addAll(Collections.nCopies(tokens.size() - attackTargets.size(),
-                        group.copyOf() == null ? firstAttackTarget : batch.attackTargetOf(group.copyOf())));
-                copiedCards.addAll(Collections.nCopies(tokens.size() - copiedCards.size(), group.copyOf()));
-                continue;
-            }
-            if (group.copies()) {
-                addPreparedCopies(gameData, batch, tokenControllerId, group.copyOf(), group.count(), tokens);
-                attackTargets.addAll(Collections.nCopies(tokens.size() - attackTargets.size(),
-                        batch.attackTargetOf(group.copyOf())));
-                copiedCards.addAll(Collections.nCopies(tokens.size() - copiedCards.size(), group.copyOf()));
-                continue;
-            }
-            CreateTokenEffect blueprint = group.blueprint();
-            for (int i = 0; i < group.count(); i++) {
-                Card addedCard = TokenCardFactory.create(blueprint, fixedStat(blueprint.power()),
-                        fixedStat(blueprint.toughness()), event.sourceSetCode());
-                tokens.add(withGrantedHaste(gameData, entry, addedCard, addedCard, effect));
-                attackTargets.add(firstAttackTarget);
-                copiedCards.add(null);
+            int groupStart = tokens.size();
+            addGroup(gameData, batch, event, group, firstAttackTarget, tokens, attackTargets, copiedCards);
+            if (group.added()) {
+                tokens.subList(groupStart, tokens.size())
+                        .forEach(token -> entry.recordAddedByReplacement(token.getId()));
             }
         }
         tokens.forEach(token -> token.setTokenKindReplacementsApplied(true));
@@ -642,6 +626,38 @@ public class TokenCopySupport {
                     effect, attackTargets, explicitAttackTargets, chooseAttackTargets, batch.afterEntry());
         } finally {
             gameData.rulesEvents.endBatch();
+        }
+    }
+
+    /**
+     * Builds the tokens of one added group of a token-copy event: substitutes, copies of another card, or tokens a
+     * replacement added from a blueprint, with the attack target and copied card of each.
+     */
+    private void addGroup(GameData gameData, TokenCopyBatch batch, TokenCreationEvent event,
+                          TokenCreationEvent.TokenGroup group, UUID firstAttackTarget, List<Permanent> tokens,
+                          List<UUID> attackTargets, List<Card> copiedCards) {
+        UUID tokenControllerId = event.controllerId();
+        if (group.substitute()) {
+            addSubstitutes(gameData, batch, tokenControllerId, group, event.sourceSetCode(), tokens);
+            attackTargets.addAll(Collections.nCopies(tokens.size() - attackTargets.size(),
+                    group.copyOf() == null ? firstAttackTarget : batch.attackTargetOf(group.copyOf())));
+            copiedCards.addAll(Collections.nCopies(tokens.size() - copiedCards.size(), group.copyOf()));
+            return;
+        }
+        if (group.copies()) {
+            addPreparedCopies(gameData, batch, tokenControllerId, group.copyOf(), group.count(), tokens);
+            attackTargets.addAll(Collections.nCopies(tokens.size() - attackTargets.size(),
+                    batch.attackTargetOf(group.copyOf())));
+            copiedCards.addAll(Collections.nCopies(tokens.size() - copiedCards.size(), group.copyOf()));
+            return;
+        }
+        CreateTokenEffect blueprint = group.blueprint();
+        for (int i = 0; i < group.count(); i++) {
+            Card addedCard = TokenCardFactory.create(blueprint, fixedStat(blueprint.power()),
+                    fixedStat(blueprint.toughness()), event.sourceSetCode());
+            tokens.add(withGrantedHaste(gameData, batch.entry(), addedCard, addedCard, batch.effect()));
+            attackTargets.add(firstAttackTarget);
+            copiedCards.add(null);
         }
     }
 

@@ -239,8 +239,8 @@ class FlayerHuskTest extends BaseCardTest {
 
     @Test
     @CardUsed({FlayerHusk.class, ChatterfangSquirrelGeneral.class})
-    @DisplayName("Living weapon lets its controller choose the Germ when Chatterfang adds a Squirrel")
-    void livingWeaponAllowsChoosingAmongCreatedTokens() {
+    @DisplayName("Living weapon attaches to the Germ without offering the Squirrel Chatterfang adds")
+    void livingWeaponAttachesToTheGermNotTheAddedSquirrel() {
         harness.addToBattlefield(player1, new ChatterfangSquirrelGeneral());
         harness.setHand(player1, List.of(new FlayerHusk()));
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -248,10 +248,9 @@ class FlayerHuskTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         Permanent germ = findPermanent(player1, "Phyrexian Germ");
         Permanent squirrel = findPermanent(player1, "Squirrel");
-        harness.handlePermanentChosen(player1, germ.getId());
 
         assertThat(findPermanent(player1, "Flayer Husk").getAttachedTo()).isEqualTo(germ.getId());
         assertThat(gqs.getEffectiveToughness(gd, germ)).isEqualTo(1);

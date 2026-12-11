@@ -2378,7 +2378,9 @@ public class SubjectResolutionService {
                     .filter(id -> attackers.filter() == null || matchesNow(ctx, id, attackers.filter()))
                     .toList();
             case PermanentSubject.TriggeringSpellTargets ignored -> triggeringSpellTargetIds(ctx);
-            case PermanentSubject.CreatedThisResolution ignored -> List.copyOf(ctx.entry().getCreatedPermanentIds());
+            case PermanentSubject.CreatedThisResolution created -> created.byEffectOnly()
+                    ? ctx.entry().createdByEffectPermanentIds()
+                    : List.copyOf(ctx.entry().getCreatedPermanentIds());
             case PermanentSubject.Searched ignored -> searchedIds(ctx.entry());
             case PermanentSubject.Picked picked -> pickedIds(ctx, picked);
             case PermanentSubject.AttachedAndSharingCreatureType ignored -> attachedAndSharingCreatureTypeIds(ctx);

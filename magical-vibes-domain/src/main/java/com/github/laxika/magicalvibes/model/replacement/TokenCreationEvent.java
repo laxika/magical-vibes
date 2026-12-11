@@ -51,7 +51,8 @@ public record TokenCreationEvent(UUID controllerId, int tokenCount, Set<String> 
 
     private static final Comparator<TokenGroup> GROUP_ORDER = Comparator
             .comparing((TokenGroup group) -> group.blueprint().tokenName())
-            .thenComparing(group -> group.blueprint().toString());
+            .thenComparing(group -> group.blueprint().toString())
+            .thenComparing((TokenGroup group) -> group.added());
 
     /**
      * {@code count} tokens of one blueprint that the event creates besides those of {@link #token()}.
@@ -72,17 +73,25 @@ public record TokenCreationEvent(UUID controllerId, int tokenCount, Set<String> 
      * @param copyCreature whether a copy group's tokens are creatures; ignored for blueprint and substitute groups
      * @param substitute   whether the tokens are created from {@code blueprint} in place of tokens of the creating
      *                     effect (Jinnie Fay, Divine Visitation, Fisher's Talent in a token-copy event)
+     * @param added        whether a replacement added the tokens to the event (Chatterfang's Squirrels, Queen Allenal's
+     *                     Soldier), or they replace tokens one added: they aren't "it" or "that token" of the creating
+     *                     effect's "create a token, then attach this to it"
      */
     public record TokenGroup(CreateTokenEffect blueprint, int count, Card copyOf, boolean copyCreature,
-                             boolean substitute) {
+                             boolean substitute, boolean added) {
 
         public TokenGroup(CreateTokenEffect blueprint, int count) {
-            this(blueprint, count, null, false, false);
+            this(blueprint, count, null, false, false, false);
+        }
+
+        /** {@code count} tokens of {@code blueprint} a replacement added to the event (Chatterfang's Squirrels). */
+        public static TokenGroup added(CreateTokenEffect blueprint, int count) {
+            return new TokenGroup(blueprint, count, null, false, false, true);
         }
 
         /** {@code count} copies of {@code copyOf}, whose kind {@code kind} describes. */
         public static TokenGroup copies(CreateTokenEffect kind, int count, Card copyOf, boolean creature) {
-            return new TokenGroup(kind, count, copyOf, creature, false);
+            return new TokenGroup(kind, count, copyOf, creature, false, false);
         }
 
         /**
@@ -90,7 +99,16 @@ public record TokenCreationEvent(UUID controllerId, int tokenCount, Set<String> 
          * copies of {@code replacedCopyOf}, or tokens a replacement added when it is {@code null}.
          */
         public static TokenGroup substitutes(CreateTokenEffect blueprint, int count, Card replacedCopyOf) {
-            return new TokenGroup(blueprint, count, replacedCopyOf, false, true);
+            return new TokenGroup(blueprint, count, replacedCopyOf, false, true, false);
+        }
+
+        /**
+         * {@code count} tokens of {@code blueprint} created in place of this group's tokens (Jinnie Fay, Divine
+         * Visitation, Fisher's Talent): a substitute group of the card this group's copies copied, or a blueprint
+         * group; added tokens' substitutes are still added.
+         */
+        public TokenGroup replacedBy(CreateTokenEffect replacement, int newCount, boolean asSubstitute) {
+            return new TokenGroup(replacement, newCount, copyOf, false, asSubstitute, added);
         }
 
         /** Whether the group's tokens are copies of {@link #copyOf()} rather than created from {@link #blueprint()}. */
@@ -104,11 +122,12 @@ public record TokenCreationEvent(UUID controllerId, int tokenCount, Set<String> 
 
         /** This group with {@code newCount} tokens. */
         public TokenGroup withCount(int newCount) {
-            return new TokenGroup(blueprint, newCount, copyOf, copyCreature, substitute);
+            return new TokenGroup(blueprint, newCount, copyOf, copyCreature, substitute, added);
         }
 
         private boolean sameTokens(TokenGroup other) {
-            return copyOf == other.copyOf && substitute == other.substitute && blueprint.equals(other.blueprint);
+            return copyOf == other.copyOf && substitute == other.substitute && added == other.added
+                    && blueprint.equals(other.blueprint);
         }
     }
 
@@ -197,10 +216,10 @@ public record TokenCreationEvent(UUID controllerId, int tokenCount, Set<String> 
                 sourceSetCode, List.of(), newCreatureToken, addedTokens, copyOf, copyBatch);
     }
 
-    /** This event with {@code count} more tokens of {@code blueprint}. */
+    /** This event with {@code count} more tokens of {@code blueprint}, added by a replacement ({@link TokenGroup#added}). */
     public TokenCreationEvent plus(CreateTokenEffect blueprint, int count) {
         List<TokenGroup> groups = new ArrayList<>(addedTokens);
-        groups.add(new TokenGroup(blueprint, count));
+        groups.add(TokenGroup.added(blueprint, count));
         return withAddedTokens(groups);
     }
 

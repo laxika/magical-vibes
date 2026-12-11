@@ -637,9 +637,12 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
 
     /**
      * "Those tokens" after an earlier step of the same resolution created them: every permanent the stack entry
-     * recorded as created this resolution, those still on the battlefield. A step result.
+     * recorded as created this resolution, those still on the battlefield. A step result. With {@code byEffectOnly},
+     * "it" of "create a token, then attach this to it": only the tokens the creating effects made themselves, not those
+     * a replacement added (Chatterfang's Squirrels; CR 702.92a for living weapon). A doubler's second token and the
+     * tokens created instead of the effect's (Esix's copies, Divine Visitation's Angels) are the effect's own.
      */
-    record CreatedThisResolution() implements PermanentSubject {
+    record CreatedThisResolution(boolean byEffectOnly) implements PermanentSubject {
 
         @Override
         public boolean needsStackEntry() {

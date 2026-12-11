@@ -54,7 +54,9 @@ public final class Subjects {
     private static final PermanentSubject EXILED_THIS_RESOLUTION = new PermanentSubject.ExiledThisResolution();
     private static final PermanentSubject TRIGGERING_ATTACKERS = new PermanentSubject.TriggeringAttackers(null);
     private static final PermanentSubject TRIGGERING_SPELL_TARGETS = new PermanentSubject.TriggeringSpellTargets();
-    private static final PermanentSubject CREATED_THIS_RESOLUTION = new PermanentSubject.CreatedThisResolution();
+    private static final PermanentSubject CREATED_THIS_RESOLUTION = new PermanentSubject.CreatedThisResolution(false);
+    private static final PermanentSubject CREATED_BY_EFFECT_THIS_RESOLUTION =
+            new PermanentSubject.CreatedThisResolution(true);
     private static final PermanentSubject SEARCHED = new PermanentSubject.Searched();
     private static final PermanentSubject ATTACHED_AND_SHARING_CREATURE_TYPE =
             new PermanentSubject.AttachedAndSharingCreatureType();
@@ -275,9 +277,20 @@ public final class Subjects {
         return TRIGGERING_SPELL_TARGETS;
     }
 
-    /** "Those tokens": the permanents an earlier step of the same resolution created. */
+    /**
+     * "Those tokens": the permanents an earlier step of the same resolution created, those a replacement added included
+     * ("that token gains haste" applies to Chatterfang's Squirrels too, its ruling).
+     */
     public static PermanentSubject createdThisResolution() {
         return CREATED_THIS_RESOLUTION;
+    }
+
+    /**
+     * "It" of "create a token, then attach this to it": the permanents an earlier step of the same resolution created
+     * itself, not those a replacement added to the creation (Chatterfang's Squirrels).
+     */
+    public static PermanentSubject createdByEffectThisResolution() {
+        return CREATED_BY_EFFECT_THIS_RESOLUTION;
     }
 
     /** "It", "that land": the permanents a search of the same resolution put onto the battlefield. */
