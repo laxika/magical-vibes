@@ -489,14 +489,13 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 How to fold, and where the history is: entry 47's opening paragraph.
 
-**Problem.** 7 records cast at resolution, or carry a cost choice, in ways the casting path can't express yet
-(missing-features entry 104; Jadzi's two were folded onto `CastCardEffect.byPayingRatherThanManaCost` on 2026-12-11, and
-Dream Halls' onto `AlternativeCostForSpellsEffect.discardCard`, a named hand alternative cost, the same day):
+**Problem.** 6 records cast at resolution, or carry a cost choice, in ways the casting path can't express yet
+(missing-features entry 104; Jadzi's two were folded onto `CastCardEffect.byPayingRatherThanManaCost` on 2026-12-11, Dream
+Halls' onto `AlternativeCostForSpellsEffect.discardCard`, a named hand alternative cost, the same day, and Jaya's emblem onto
+`CastSpellsFromGraveyardEffect.exilingSpellsCastThisWay()`, read from emblems by `findFilteredGraveyardPermission`, too):
 
 - `WebSlingingEffect` (Amazing Spider-Man): a web-slinging grant to each legendary coloured spell (CR 702.188a), a cast that is a
   web-slinging cast (Scarlet Spider reads it).
-- `EmblemGrantsFlashbackEffect` (Jaya's emblem): `CastSpellsFromGraveyardEffect(instant or sorcery)` with an exile-instead option,
-  once emblem graveyard permissions are read.
 - `CastUpToTwoInstantOrSorceriesFromHandOrGraveyardWithoutPayingManaCostEffect` (Invoke Calamity; its engine-built router
   `CastInvokeCalamityChosenSpellEffect` goes with it): two free casts from a hand and a graveyard under one total cap.
 - `RevealCardsChooseOneToCastEffect` (Extract Brain): the target chooses which cards you look at, then you cast one free.

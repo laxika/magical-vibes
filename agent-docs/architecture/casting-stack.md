@@ -61,9 +61,14 @@ Owner: `GameQueryService.handAlternativeCosts`, `SpellCastingService.chooseHandA
 Why: the engine picked by affordability, so some costs a card had could never be chosen.
 
 ### A graveyard cast names the permission it uses (CR 601.2b, 118.9a)
-The ways a graveyard card can be cast (its flashback, a grant, an emblem, a permission) are one list of kind ids that the view and the cast path read; a request names one (`castPermissionId`, announced by `GameService.castThroughGraveyardPermission`), which turns off every other way and the stand-in guesses; one that names none falls back through them in list order.
+The ways a graveyard card can be cast (its flashback, a grant, a permission of a permanent, plane, emblem or effect) are one list of kind ids that the view and the cast path read; a request names one (`castPermissionId`, announced by `GameService.castThroughGraveyardPermission`), which turns off every other way and the stand-in guesses; one that names none falls back through them in list order.
 Owner: `CastingPermissionService.graveyardCastPermissions`, `SpellCastingService.playFlashbackSpellFromLocationOnce`, `GraveyardCastPermission`.
 Why: the engine picked for the caster, so a payable printed flashback hid the other permissions.
+
+### An emblem's graveyard-cast permission is read like a permanent's (CR 114.4)
+An emblem's `CastSpellsFromGraveyardPermission` is found with those of permanents, planes and effects, so it is the `filtered-permission` kind: cast for the mana cost with normal timing, not flashback, and not lost when graveyard cards lose their abilities.
+Owner: `CastingPermissionService.findFilteredGraveyardPermission`.
+Why: read as granted flashback, an emblem's cast needed its own branch and took flashback's cost changes.
 
 ### "Mana of any type" pays {C}; "as though any color" doesn't (CR 118.14, 107.4c)
 A permission to spend mana on a spell carries its wording as `AnyManaSpending`; payment pays every symbol as generic for `ANY_TYPE` and converts only colored symbols for `AS_THOUGH_ANY_COLOR`; castability readers ask `ManaCost.canPayWithSpending`.

@@ -31,8 +31,6 @@ public record GraveyardCastPermission(Kind kind, String manaCost) {
         GRANTED_FLASHBACK("granted-flashback", "Granted flashback"),
         /** Flashback a permanent or plane grants the cards in a graveyard, with its own cost. */
         STATIC_FLASHBACK("static-flashback", "Flashback"),
-        /** An emblem's "you may cast ... from your graveyard", for the card's mana cost. */
-        EMBLEM("emblem", "Emblem"),
         /** A permission an effect gave this one card. */
         CARD_PERMISSION("card-permission", "Permission"),
         /** "You may play cards from your graveyard" (Yawgmoth's Will). */
@@ -41,7 +39,10 @@ public record GraveyardCastPermission(Kind kind, String manaCost) {
         GRAVEYARD_CAST("graveyard-cast", "Graveyard cast"),
         /** A permanent's "cast a permanent spell of each type from your graveyard" (Muldrotha). */
         PERMANENT_CAST("permanent-cast", "Permanent cast"),
-        /** A permanent's filtered "once each turn, you may cast ... from your graveyard" (Lurrus, Kess). */
+        /**
+         * A filtered "you may cast ... from your graveyard" of a permanent, plane, emblem or effect, once each turn
+         * or not (Lurrus, Kess, Jaya Ballard's emblem).
+         */
         FILTERED_PERMISSION("filtered-permission", "Permission"),
         /** "You may cast the top instant or sorcery card of your graveyard" (Bösium Strip). */
         TOP_OF_GRAVEYARD("top-of-graveyard", "Top of graveyard");

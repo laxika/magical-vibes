@@ -59,7 +59,6 @@ import com.github.laxika.magicalvibes.model.effect.PerpetualAnyManaTypeToCastSel
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DampingEngineEffect;
 import com.github.laxika.magicalvibes.model.effect.DefendingPlayerCantCastSpellsWhileAttackingEffect;
-import com.github.laxika.magicalvibes.model.effect.EmblemGrantsCastingOptionEffect;
 import com.github.laxika.magicalvibes.model.effect.FirstMatchingSpellFlashGrant;
 import com.github.laxika.magicalvibes.model.effect.FlashCastWithCleanupSacrificeEffect;
 import com.github.laxika.magicalvibes.model.effect.GlobalLandPlayRestrictionEffect;
@@ -1713,17 +1712,18 @@ public class CastingPermissionService {
     }
 
     /**
-     * Returns true if the player controls a permanent granting permission to cast this card from
+     * Returns true if a permanent, plane, emblem or effect of the player's grants permission to cast this card from
      * their graveyard as a spell matching a {@link CastSpellsFromGraveyardPermission} filter
-     * (Abandoned Sarcophagus). Lands that are not also another permanent type are not spells.
+     * (Abandoned Sarcophagus, Jaya Ballard's emblem). Lands that are not also another permanent type are not spells.
      */
     public boolean canCastViaFilteredGraveyardPermission(GameData gameData, UUID playerId, Card card) {
         return findFilteredGraveyardPermission(gameData, playerId, card).isPresent();
     }
 
     /**
-     * Returns the permanent granting this player permission to cast {@code card} from their graveyard
-     * via a {@link CastSpellsFromGraveyardPermission}, or empty if none applies. A once-per-your-turn
+     * Returns the permanent or plane granting this player permission to cast {@code card} from their graveyard
+     * via a {@link CastSpellsFromGraveyardPermission}, or empty if none applies; a permission from an effect or an
+     * emblem has no source id. A once-per-your-turn
      * permission (Gisa and Geralf) only applies during its controller's own turn and only while that
      * permanent's use for the turn is unspent; the returned id keys that per-instance tracking.
      */
@@ -1732,7 +1732,11 @@ public class CastingPermissionService {
                 .map(FilteredGraveyardPermission::sourcePermanentId);
     }
 
-    /** Returns the matching graveyard-cast permission, including its additional cast costs. */
+    /**
+     * Returns the matching graveyard-cast permission, including its additional cast costs: a permanent's, then an
+     * effect's, a plane's and an emblem's. The source id is the permanent's or plane's ({@code null} for an effect or
+     * an emblem); it keys the once-per-turn tracking, which no emblem permission has.
+     */
     public Optional<FilteredGraveyardPermission> findFilteredGraveyardPermission(
             GameData gameData, UUID playerId, Card card) {
         if (!isCastableSpellCard(card)) {
@@ -1783,6 +1787,24 @@ public class CastingPermissionService {
                             && isGraveyardPermissionAvailable(gameData, playerId, planar.getId(), permission)) {
                         return Optional.of(new FilteredGraveyardPermission(planar.getId(), permission));
                     }
+                }
+            }
+        }
+
+        // An emblem's static ability works from the command zone (CR 114.4); it is the emblem's, not the card's,
+        // so it still applies while cards in graveyards have lost all abilities.
+        for (Emblem emblem : gameData.emblems) {
+            if (!emblem.controllerId().equals(playerId)) {
+                continue;
+            }
+            UUID emblemSourceId = emblem.sourceCard() != null ? emblem.sourceCard().getId() : null;
+            for (CardEffect effect : emblem.staticEffects()) {
+                if (effect instanceof CastSpellsFromGraveyardPermission permission
+                        && predicateEvaluationService.matchesCardPredicate(
+                        card, permission.filter(), emblemSourceId, gameData, cardOwnerId)
+                        && matchesGraveyardPermission(gameData, playerId, card, permission)
+                        && isGraveyardPermissionAvailable(gameData, playerId, null, permission)) {
+                    return Optional.of(new FilteredGraveyardPermission(null, permission));
                 }
             }
         }
@@ -1972,16 +1994,7 @@ public class CastingPermissionService {
                         && predicateEvaluationService.matchesCardPredicate(card, permission.filter(), null, gameData))) {
             return true;
         }
-        if (card.hasType(CardType.LAND) && canPlayLandsFromGraveyard(gameData, playerId, card)) {
-            return true;
-        }
-        return isCastableSpellCard(card) && gameData.emblems.stream()
-                .filter(emblem -> emblem.controllerId().equals(playerId))
-                .flatMap(emblem -> emblem.staticEffects().stream())
-                .filter(CastSpellsFromGraveyardPermission.class::isInstance)
-                .map(CastSpellsFromGraveyardPermission.class::cast)
-                .anyMatch(permission -> predicateEvaluationService.matchesCardPredicate(
-                        card, permission.filter(), null, gameData));
+        return card.hasType(CardType.LAND) && canPlayLandsFromGraveyard(gameData, playerId, card);
     }
 
     private boolean cardWasPutIntoGraveyardFromLibraryThisTurn(GameData gameData, Card card) {
@@ -2092,25 +2105,15 @@ public class CastingPermissionService {
         return Optional.empty();
     }
 
+    /** The flashback a permanent or plane grants {@code card} in {@code playerId}'s graveyard, with its cost. */
     public Optional<FlashbackCast> findGrantedFlashback(GameData gameData, UUID playerId, Card card) {
-        Optional<FlashbackCast> fromStatic = findGrantedFlashback(gameData, playerId, card, false);
-        return fromStatic.isPresent() ? fromStatic : findGrantedFlashback(gameData, playerId, card, true);
-    }
-
-    /**
-     * The flashback {@code card} in {@code playerId}'s graveyard has from an emblem of theirs when {@code fromEmblem},
-     * else from a permanent or plane: {@link #findGrantedFlashback(GameData, UUID, Card)} restricted to one source.
-     */
-    public Optional<FlashbackCast> findGrantedFlashback(GameData gameData, UUID playerId, Card card,
-                                                        boolean fromEmblem) {
         if (!isCastableSpellCard(card)) {
             return Optional.empty();
         }
         if (!playerId.equals(gameQueryService.findGraveyardOwnerById(gameData, card.getId()))) {
             return Optional.empty();
         }
-        return fromEmblem ? findEmblemGrantedFlashback(gameData, playerId, card)
-                : findStaticGrantedFlashback(gameData, playerId, card);
+        return findStaticGrantedFlashback(gameData, playerId, card);
     }
 
     /**
@@ -2146,8 +2149,7 @@ public class CastingPermissionService {
             }
             if (card.getCastingOption(Retrace.class).isPresent()
                     || gameQueryService.hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.RETRACE,
-                    Zone.GRAVEYARD)
-                    || hasGrantedRetrace(gameData, playerId, card)) {
+                    Zone.GRAVEYARD)) {
                 permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.RETRACE, manaCost));
             }
         }
@@ -2156,11 +2158,8 @@ public class CastingPermissionService {
             permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.GRANTED_FLASHBACK, manaCost));
         }
         if (!abilitiesLost) {
-            findGrantedFlashback(gameData, playerId, card, false).ifPresent(flashback -> permissions.add(
+            findGrantedFlashback(gameData, playerId, card).ifPresent(flashback -> permissions.add(
                     new GraveyardCastPermission(GraveyardCastPermission.Kind.STATIC_FLASHBACK, manaCostOf(flashback))));
-            if (findGrantedFlashback(gameData, playerId, card, true).isPresent()) {
-                permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.EMBLEM, manaCost));
-            }
         }
         if (hasGrantedGraveyardCardCastPermission(gameData, card, playerId)) {
             permissions.add(new GraveyardCastPermission(GraveyardCastPermission.Kind.CARD_PERMISSION, manaCost));
@@ -2190,16 +2189,6 @@ public class CastingPermissionService {
 
     private String manaCostOf(CastingOption option) {
         return option.getCost(ManaCastingCost.class).map(ManaCastingCost::manaCost).orElse(null);
-    }
-
-    /**
-     * True when the card's flashback option comes only from an emblem. Such a spell is cast for its
-     * mana cost and the emblem's own exile-instead-of-graveyard replacement applies; it is not cast
-     * with flashback (CR 702.34a), so it is not treated as a flashback cast.
-     */
-    public boolean isFlashbackGrantedOnlyByEmblem(GameData gameData, UUID playerId, Card card) {
-        return findGrantedFlashback(gameData, playerId, card).isPresent()
-                && findStaticGrantedFlashback(gameData, playerId, card).isEmpty();
     }
 
     private Optional<FlashbackCast> findStaticGrantedFlashback(GameData gameData, UUID playerId, Card card) {
@@ -2234,38 +2223,6 @@ public class CastingPermissionService {
             }
         }
         return Optional.empty();
-    }
-
-    private Optional<FlashbackCast> findEmblemGrantedFlashback(GameData gameData, UUID playerId, Card card) {
-        for (Emblem emblem : gameData.emblems) {
-            if (!emblem.controllerId().equals(playerId)) continue;
-            for (CardEffect effect : emblem.staticEffects()) {
-                if (effect instanceof EmblemGrantsCastingOptionEffect grant
-                        && grant.cardTypes().stream().anyMatch(card::hasType)
-                        && grant.castingOption(gameData, card).orElse(null) instanceof FlashbackCast flashback) {
-                    return Optional.of(flashback);
-                }
-            }
-        }
-        return Optional.empty();
-    }
-
-    public boolean hasGrantedRetrace(GameData gameData, UUID playerId, Card card) {
-        if (!isCastableSpellCard(card)
-                || !playerId.equals(gameQueryService.findGraveyardOwnerById(gameData, card.getId()))) {
-            return false;
-        }
-        for (Emblem emblem : gameData.emblems) {
-            if (!emblem.controllerId().equals(playerId)) continue;
-            for (CardEffect effect : emblem.staticEffects()) {
-                if (effect instanceof EmblemGrantsCastingOptionEffect grant
-                        && grant.cardTypes().stream().anyMatch(card::hasType)
-                        && grant.castingOption(gameData, card).orElse(null) instanceof Retrace) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 
     /**

@@ -1,11 +1,13 @@
 package com.github.laxika.magicalvibes.cards.j;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.s.ShivanFire;
 import com.github.laxika.magicalvibes.cards.w.WarlordsFury;
 import com.github.laxika.magicalvibes.cards.r.Remand;
 import com.github.laxika.magicalvibes.cards.k.KeldonRaider;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
+import com.github.laxika.magicalvibes.cards.y.YixlidJailer;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -115,6 +117,7 @@ class JayaBallardTest extends BaseCardTest {
 
 
     @Test
+    @DisplayName("The emblem lets a sorcery be cast from the graveyard after Jaya is gone, and exiles it as it resolves")
     void emblemCastsSorceryAndExilesItAfterJayaLeaves() {
         createEmblem();
         WarlordsFury spell = new WarlordsFury();
@@ -132,6 +135,7 @@ class JayaBallardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The emblem lets an instant be cast from the graveyard and exiles it as it resolves")
     void emblemCastsInstantAndExilesItAfterResolution() {
         createEmblem();
         ShivanFire spell = new ShivanFire();
@@ -147,6 +151,59 @@ class JayaBallardTest extends BaseCardTest {
     }
 
     @Test
+    @CardUsed({YixlidJailer.class})
+    @DisplayName("The emblem still lets an instant be cast from the graveyard while graveyard cards have lost all abilities")
+    void emblemCastsWhileGraveyardCardsHaveNoAbilities() {
+        createEmblem();
+        harness.addToBattlefield(player2, new YixlidJailer());
+        ShivanFire spell = new ShivanFire();
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new KeldonRaider());
+        harness.setGraveyard(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castFromGraveyardTargeting(player1, 0, target.getId());
+        harness.passBothPriorities();
+
+        assertThat(target.getMarkedDamage()).isEqualTo(2);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(spell);
+    }
+
+    @Test
+    @CardUsed({Cancel.class})
+    @DisplayName("A spell cast through the emblem that is countered is exiled instead of put into the graveyard")
+    void emblemSpellCounteredIsExiled() {
+        createEmblem();
+        WarlordsFury spell = new WarlordsFury();
+        harness.setHand(player1, List.of(new Cancel()));
+        harness.setGraveyard(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castFromGraveyard(player1, 0);
+        harness.castInstant(player1, 0, spell.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(spell);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(spell);
+    }
+
+    @Test
+    @DisplayName("The emblem doesn't let a sorcery be cast from the graveyard at instant speed")
+    void emblemKeepsSorceryTiming() {
+        createEmblem();
+        WarlordsFury spell = new WarlordsFury();
+        harness.setGraveyard(player1, List.of(spell));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+
+        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0)).isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(spell);
+    }
+
+    @Test
+    @DisplayName("A spell cast through the emblem and returned to hand by Remand goes to the hand, not exile")
     @CardUsed({Remand.class})
     void emblemSpellCounteredByRemandReturnsToHand() {
         createEmblem();
@@ -167,6 +224,7 @@ class JayaBallardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Jaya's restricted mana pays for a sorcery cast through the emblem")
     void jayaManaPaysForSorceryCastUsingEmblem() {
         createEmblem();
         addReadyJaya(player1);
@@ -184,6 +242,7 @@ class JayaBallardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Jaya's mana pays for a sorcery from hand but not a creature")
     void manaCanPayForSorceryFromHandButNotCreature() {
         addReadyJaya(player1);
         harness.setHand(player1, List.of(new KeldonRaider(), new WarlordsFury()));
@@ -201,6 +260,7 @@ class JayaBallardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The rummage discards at most three and draws only after every discard")
     void rummageDiscardsAtMostThreeAndDrawsOnlyAfterAllDiscards() {
         addReadyJaya(player1);
         Card first = new KeldonRaider();
@@ -286,7 +346,7 @@ class JayaBallardTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        harness.castFromGraveyardThrough(player1, 0, "emblem");
+        harness.castFromGraveyardThrough(player1, 0, "filtered-permission");
 
         assertThat(gd.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.isCastWithFlashback()).isFalse());
@@ -342,7 +402,7 @@ class JayaBallardTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        assertThatThrownBy(() -> harness.castFromGraveyardThrough("emblem",
+        assertThatThrownBy(() -> harness.castFromGraveyardThrough("filtered-permission",
                 () -> harness.castFromGraveyardThrough(player1, 0, "flashback")))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
@@ -360,7 +420,7 @@ class JayaBallardTest extends BaseCardTest {
 
         assertThat(graveyard.get(0).castPermissions())
                 .extracting(CastPermissionView::id, CastPermissionView::manaCost)
-                .containsExactly(tuple("flashback", "{2}{U}"), tuple("emblem", "{1}{U}"));
+                .containsExactly(tuple("flashback", "{2}{U}"), tuple("filtered-permission", "{1}{U}"));
         assertThat(graveyard.get(1).castPermissions()).isEmpty();
     }
 

@@ -54,6 +54,13 @@ printed discard cost such as Foil's there). A request naming Foil's printed cost
 playability preview pays the spell's cost increases (`DreamHallsTest`). `SharedColorDiscardAlternativeCostEffect` is folded
 (refactors-to-do.md entry 48).
 
+**Done (2026-12-11):** Jaya's emblem. `CastingPermissionService.findFilteredGraveyardPermission` reads an emblem's
+`CastSpellsFromGraveyardPermission` with those of permanents, planes and effects (CR 114.4), so an emblem's graveyard cast is the
+`filtered-permission` kind for the mana cost with normal timing, not flashback, and still works while graveyard cards have lost
+all abilities (`JayaBallardTest`, Yixlid Jailer). Jaya's emblem is `CastSpellsFromGraveyardEffect(instant or sorcery)
+.exilingSpellsCastThisWay()`; `EmblemGrantsFlashbackEffect`, `GraveyardCastPermission.Kind.EMBLEM` and
+`SpellCastingService`'s emblem-only flashback branch (`isFlashbackGrantedOnlyByEmblem`) are gone.
+
 **Failing tests:**
 - None yet. Add one per remaining part below as it is started.
 
@@ -69,22 +76,20 @@ static ability of the spell, an alternative cost that also returns a tapped crea
   free cast from another player's hand of a card that player chose to show (Extract Brain);
 - cost choices carried on the cast request: a web-slinging cast granted to other spells (Amazing Spider-Man; it should become
   a named hand alternative cost like `GRANTED_DISCARD`, whose return the request carries; the hand view now shows a permanent's
-  discard before a web-slinging grant), Jaya's emblem flashback (emblem graveyard permissions aren't read
-  by `CastingPermissionService.findFilteredGraveyardPermission`; `SpellCastingService.isFlashbackGrantedOnlyByEmblem`
-  special-cases it), and a perpetually granted additional cost read by the cast path in every zone (Cottontail Caretaker's
-  offspring, today a runtime copy of the hand card);
+  discard before a web-slinging grant), and a perpetually granted additional cost read by the cast path in every zone
+  (Cottontail Caretaker's offspring, today a runtime copy of the hand card);
 - copies cast from the zone the card is in: God-Eternal Kefnet's copy is created in and cast from the hand with {2} less to pay,
   Spellweaver Volute's from the graveyard (the survivor `CopyImprintedCardAndMayCastCopyEffect` parks every copy in exile).
 
 **Why it's large.** Each part goes through the casting path (`SpellCastingService`, the free-cast pauses, the request, the
-projection, the AI, the client). Refactors-to-do.md entry 48 lists the 7 records that fold once they exist.
+projection, the AI, the client). Refactors-to-do.md entry 48 lists the 6 records that fold once they exist.
 
 **Prompt to start it:**
 
 ```
-Do the next part of missing-features-to-do.md entry 104 (the paid library cast and the Dream Halls cost choice are done): take
-one remaining casting part at a time, starting with the web-slinging cast granted to other spells, built as a named hand
-alternative cost the way GRANTED_DISCARD is. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the casting
+Do the next part of missing-features-to-do.md entry 104 (the paid library cast, the Dream Halls cost choice and Jaya's emblem
+are done): take one remaining casting part at a time, starting with the web-slinging cast granted to other spells, built as
+a named hand alternative cost the way GRANTED_DISCARD is. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the casting
 topic file it names first. Verify every CR number with get_rule and check each card's rulings with get_rulings. Start each part
 with a failing test, then fold its records listed in refactors-to-do.md entry 48. Run only the touched test classes by FQCN.
 Don't commit.

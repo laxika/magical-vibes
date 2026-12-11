@@ -16,9 +16,11 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.GraveyardCast;
+import com.github.laxika.magicalvibes.model.GraveyardCastPermission;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -1010,6 +1012,72 @@ class CastingPermissionServiceTest {
             when(conditionEvaluationService.isMet(eq(gd), eq(card.getCastCondition()), any()))
                     .thenReturn(true);
             assertThat(svc.canCastWithCastCondition(gd, player1Id, card)).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("findFilteredGraveyardPermission — an emblem's graveyard-cast permission")
+    class EmblemGraveyardCastPermissions {
+
+        private final CardPredicate filter = new CardTypePredicate(CardType.INSTANT);
+        private final Card emblemSource = new Card();
+        private final Card spell = new Card();
+
+        @BeforeEach
+        void setUpSpell() {
+            spell.setType(CardType.INSTANT);
+            spell.setManaCost("{1}{R}");
+        }
+
+        private void giveEmblem(UUID controllerId) {
+            gd.emblems.add(new Emblem(controllerId,
+                    List.of(new CastSpellsFromGraveyardEffect(filter).exilingSpellsCastThisWay()), emblemSource));
+        }
+
+        @Test
+        @DisplayName("Lets the emblem's controller cast a matching card from their graveyard, with no source id")
+        void appliesToControllersGraveyardCard() {
+            giveEmblem(player1Id);
+            when(gameQueryService.findGraveyardOwnerById(gd, spell.getId())).thenReturn(player1Id);
+            when(predicateEvaluationService.matchesCardPredicate(spell, filter, emblemSource.getId(), gd, player1Id))
+                    .thenReturn(true);
+
+            var permission = svc.findFilteredGraveyardPermission(gd, player1Id, spell).orElseThrow();
+
+            assertThat(permission.sourcePermanentId()).isNull();
+            assertThat(permission.permission().exileAfterResolution()).isTrue();
+        }
+
+        @Test
+        @DisplayName("Doesn't let a player cast through another player's emblem")
+        void doesNotApplyToAnotherPlayersEmblem() {
+            giveEmblem(player2Id);
+
+            assertThat(svc.findFilteredGraveyardPermission(gd, player1Id, spell)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Doesn't reach a card in another player's graveyard")
+        void doesNotReachAnotherPlayersGraveyard() {
+            giveEmblem(player1Id);
+            when(gameQueryService.findGraveyardOwnerById(gd, spell.getId())).thenReturn(player2Id);
+            when(predicateEvaluationService.matchesCardPredicate(spell, filter, emblemSource.getId(), gd, player2Id))
+                    .thenReturn(true);
+
+            assertThat(svc.findFilteredGraveyardPermission(gd, player1Id, spell)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Is listed as a graveyard cast permission for the mana cost while graveyard cards have no abilities")
+        void isListedWhileGraveyardCardsHaveLostAllAbilities() {
+            giveEmblem(player1Id);
+            when(gameQueryService.graveyardCardsHaveLostAllAbilities(gd)).thenReturn(true);
+            when(gameQueryService.findGraveyardOwnerById(gd, spell.getId())).thenReturn(player1Id);
+            when(predicateEvaluationService.matchesCardPredicate(spell, filter, emblemSource.getId(), gd, player1Id))
+                    .thenReturn(true);
+
+            assertThat(svc.graveyardCastPermissions(gd, player1Id, spell)).containsExactly(
+                    new GraveyardCastPermission(GraveyardCastPermission.Kind.FILTERED_PERMISSION, "{1}{R}"));
         }
     }
 

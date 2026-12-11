@@ -8,12 +8,19 @@ import java.util.List;
 
 /**
  * Static effect that lets the controller cast matching spells from their graveyard for their
- * normal mana costs.
+ * normal mana costs. It is read the same way from a permanent, a plane and an emblem (Jaya Ballard's,
+ * Wrenn and Realmbreaker's). The permission is not flashback (CR 702.34a): the spell is cast for its
+ * mana cost with its normal timing.
+ *
+ * @param exileAfterResolution whether a spell cast this way that would be put into its owner's graveyard
+ *                             is exiled instead ("If a spell cast this way would be put into your graveyard,
+ *                             exile it instead"); see {@link #exilingSpellsCastThisWay()}
  */
 public record CastSpellsFromGraveyardEffect(CardPredicate filter, List<CastingCost> additionalCosts,
                                             CounterType enterWithCounter, int enterWithCounterCount,
                                             boolean onlyDuringControllerTurn,
-                                            boolean requiresLifeLossAbilityMana)
+                                            boolean requiresLifeLossAbilityMana,
+                                            boolean exileAfterResolution)
         implements CastSpellsFromGraveyardPermission {
 
     public CastSpellsFromGraveyardEffect {
@@ -24,6 +31,14 @@ public record CastSpellsFromGraveyardEffect(CardPredicate filter, List<CastingCo
         if (enterWithCounter == null && enterWithCounterCount != 0) {
             throw new IllegalArgumentException("A counter type is required when counters are added");
         }
+    }
+
+    public CastSpellsFromGraveyardEffect(CardPredicate filter, List<CastingCost> additionalCosts,
+                                         CounterType enterWithCounter, int enterWithCounterCount,
+                                         boolean onlyDuringControllerTurn,
+                                         boolean requiresLifeLossAbilityMana) {
+        this(filter, additionalCosts, enterWithCounter, enterWithCounterCount, onlyDuringControllerTurn,
+                requiresLifeLossAbilityMana, false);
     }
 
     public CastSpellsFromGraveyardEffect(CardPredicate filter) {
@@ -50,5 +65,15 @@ public record CastSpellsFromGraveyardEffect(CardPredicate filter, List<CastingCo
                                          List<? extends CastingCost> additionalCosts,
                                          boolean onlyDuringControllerTurn) {
         this(filter, List.copyOf(additionalCosts), null, 0, onlyDuringControllerTurn, false);
+    }
+
+    /**
+     * This permission with "If a spell cast this way would be put into your graveyard, exile it instead": a
+     * replacement on the spell's own move to the graveyard only, so a spell returned to its owner's hand while on
+     * the stack goes there.
+     */
+    public CastSpellsFromGraveyardEffect exilingSpellsCastThisWay() {
+        return new CastSpellsFromGraveyardEffect(filter, additionalCosts, enterWithCounter, enterWithCounterCount,
+                onlyDuringControllerTurn, requiresLifeLossAbilityMana, true);
     }
 }

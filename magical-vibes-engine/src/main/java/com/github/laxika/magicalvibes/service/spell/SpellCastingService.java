@@ -10515,10 +10515,12 @@ public class SpellCastingService {
         var disturbOpt = graveyardAbilitiesSuppressed
                 ? Optional.<DisturbCast>empty()
                 : card.getCastingOption(DisturbCast.class);
-        // Disturb is an alternative cost the caster chooses. With a graveyard-play permission (Yawgmoth's Will)
-        // the front face can instead be cast for its normal cost, which applies when the disturb cost can't be paid.
+        // Disturb is an alternative cost the caster chooses. With a graveyard-play or graveyard-cast permission
+        // (Yawgmoth's Will, Wrenn and Realmbreaker's emblem) the front face can instead be cast for its normal cost,
+        // which applies when the disturb cost can't be paid.
         if (announcedPermission == null && disturbOpt.isPresent() && flashbackOpt.isEmpty()
-                && castingPermissionService.hasGraveyardPlayPermission(gameData, card, playerId)
+                && (castingPermissionService.hasGraveyardPlayPermission(gameData, card, playerId)
+                || castingPermissionService.findFilteredGraveyardPermission(gameData, playerId, card).isPresent())
                 && disturbOpt.get().getCost(ManaCastingCost.class)
                 .map(c -> !new ManaCost(c.manaCost()).canPay(gameData.playerManaPools.get(playerId), 0))
                 .orElse(false)) {
@@ -10535,12 +10537,8 @@ public class SpellCastingService {
                 : card.getCastingOption(HarmonizeCast.class);
         boolean isDisturb = allows.test(GraveyardCastPermission.Kind.DISTURB) && disturbOpt.isPresent() && flashbackOpt.isEmpty();
         Optional<FlashbackCast> grantedFlashbackOption = flashbackOpt.isEmpty() && !isDisturb
-                ? announcedPermission == GraveyardCastPermission.Kind.STATIC_FLASHBACK || announcedPermission == GraveyardCastPermission.Kind.EMBLEM
-                ? castingPermissionService.findGrantedFlashback(gameData, playerId, card,
-                        announcedPermission == GraveyardCastPermission.Kind.EMBLEM)
-                : announcedPermission == null
+                && (announcedPermission == null || announcedPermission == GraveyardCastPermission.Kind.STATIC_FLASHBACK)
                 ? castingPermissionService.findGrantedFlashback(gameData, playerId, card)
-                : Optional.<FlashbackCast>empty()
                 : Optional.empty();
         boolean grantedHarmonize = !graveyardAbilitiesSuppressed && allows.test(GraveyardCastPermission.Kind.HARMONIZE)
                 && harmonizeOpt.isEmpty() && flashbackOpt.isEmpty() && !isDisturb
@@ -10557,8 +10555,7 @@ public class SpellCastingService {
                 && !castingPermissionService.hasGrantedGraveyardCardCastPermission(gameData, card, playerId));
         boolean isRetrace = !graveyardAbilitiesSuppressed && allows.test(GraveyardCastPermission.Kind.RETRACE)
                 && (card.getCastingOption(Retrace.class).isPresent()
-                || hasSpellCastingAbilityGrantForCard(gameData, playerId, card, Keyword.RETRACE, Zone.GRAVEYARD)
-                || castingPermissionService.hasGrantedRetrace(gameData, playerId, card))
+                || hasSpellCastingAbilityGrantForCard(gameData, playerId, card, Keyword.RETRACE, Zone.GRAVEYARD))
                 && flashbackOpt.isEmpty() && !isDisturb && !isHarmonize && !isJumpStart;
         boolean grantedFlashback = (!graveyardAbilitiesSuppressed
                 || gameData.hasFlashbackGrantDespiteLostAbilities(card.getId()))
@@ -10567,18 +10564,15 @@ public class SpellCastingService {
                 && !isDisturb
                 && !isHarmonize
                 && gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.FLASHBACK);
-        boolean emblemFlashback = !graveyardAbilitiesSuppressed
+        boolean staticFlashback = !graveyardAbilitiesSuppressed
                 && flashbackOpt.isEmpty() && !isDisturb && !grantedFlashback
                 && !isHarmonize
                 && grantedFlashbackOption.isPresent();
-        boolean emblemOnlyFlashback = emblemFlashback && (announcedPermission == null
-                ? castingPermissionService.isFlashbackGrantedOnlyByEmblem(gameData, playerId, card)
-                : announcedPermission == GraveyardCastPermission.Kind.EMBLEM);
         boolean grantedGraveyardCardCast = allows.test(GraveyardCastPermission.Kind.CARD_PERMISSION) && flashbackOpt.isEmpty()
                 && !isDisturb
                 && !isHarmonize
                 && !grantedFlashback
-                && !emblemFlashback
+                && !staticFlashback
                 && castingPermissionService.hasGrantedGraveyardCardCastPermission(gameData, card, playerId);
         GameData.GraveyardCardCastPermission grantedGraveyardCardCastPermission = grantedGraveyardCardCast
                 ? gameData.graveyardCardCastPermission(card.getId(), playerId).orElse(null)
@@ -10590,7 +10584,7 @@ public class SpellCastingService {
                 && !isDisturb
                 && !isHarmonize
                 && !grantedFlashback
-                && !emblemFlashback
+                && !staticFlashback
                 && !grantedGraveyardCardCast
                 && castingPermissionService.hasGraveyardPlayPermission(gameData, card, playerId);
         Optional<GameData.GraveyardCastFilterPermission> grantedFilterPermission =
@@ -10616,7 +10610,7 @@ public class SpellCastingService {
                 && graveyardCastOpt.isPresent() && flashbackOpt.isEmpty()
                 && !isDisturb
                 && !isHarmonize
-                && !grantedFlashback && !emblemFlashback && !grantedGraveyardCardCast
+                && !grantedFlashback && !staticFlashback && !grantedGraveyardCardCast
                 && !isGrantedGraveyardPlay
                 && !(announcedPermission == null && chosenGraveyardType != null && castingPermissionService
                         .findGraveyardCastSourcePermanentId(gameData, playerId, card).isPresent())
@@ -10635,7 +10629,7 @@ public class SpellCastingService {
         boolean isGrantedGraveyardCast = false;
         Optional<UUID> graveyardCastSourceId = Optional.empty();
         if (allows.test(GraveyardCastPermission.Kind.PERMANENT_CAST)
-                && flashbackOpt.isEmpty() && !isDisturb && !isHarmonize && !grantedFlashback && !emblemFlashback && !grantedGraveyardCardCast
+                && flashbackOpt.isEmpty() && !isDisturb && !isHarmonize && !grantedFlashback && !staticFlashback && !grantedGraveyardCardCast
                 && !isGrantedGraveyardPlay && !isGraveyardCast) {
             graveyardCastSourceId = castingPermissionService.findGraveyardCastSourcePermanentId(gameData, playerId, card);
             isGrantedGraveyardCast = graveyardCastSourceId.isPresent();
@@ -10644,7 +10638,7 @@ public class SpellCastingService {
         // Abandoned Sarcophagus: cast spells with cycling from graveyard (any number, normal cost)
         Optional<CastingPermissionService.FilteredGraveyardPermission> filteredGraveyardPermission =
                 allows.test(GraveyardCastPermission.Kind.FILTERED_PERMISSION) && flashbackOpt.isEmpty() && !isDisturb && !isHarmonize
-                        && !grantedFlashback && !emblemFlashback && !grantedGraveyardCardCast
+                        && !grantedFlashback && !staticFlashback && !grantedGraveyardCardCast
                         && !isGrantedGraveyardPlay && !isGraveyardCast && !isGrantedGraveyardCast
                         ? availableFilteredPermission
                         : Optional.empty();
@@ -10658,7 +10652,7 @@ public class SpellCastingService {
         // Bösium Strip: cast the top instant/sorcery of your graveyard until end of turn
         boolean isMayCastTopInstantOrSorcery = allows.test(GraveyardCastPermission.Kind.TOP_OF_GRAVEYARD)
                 && flashbackOpt.isEmpty() && !isDisturb && !isHarmonize
-                && !grantedFlashback && !emblemFlashback && !grantedGraveyardCardCast
+                && !grantedFlashback && !staticFlashback && !grantedGraveyardCardCast
                 && !isGrantedGraveyardPlay && !isGraveyardCast && !isGrantedGraveyardCast
                 && !isGrantedCyclingGraveyardCast && !isJumpStart && !isRetrace
                 && castingPermissionService.canCastTopInstantOrSorceryFromGraveyard(gameData, playerId, card);
@@ -10678,7 +10672,7 @@ public class SpellCastingService {
                     gameData, playerId, card, alternativeCostDiscardHandCardIndex, -1);
         }
 
-        if (flashbackOpt.isEmpty() && !isDisturb && !isHarmonize && !grantedFlashback && !emblemFlashback && !grantedGraveyardCardCast
+        if (flashbackOpt.isEmpty() && !isDisturb && !isHarmonize && !grantedFlashback && !staticFlashback && !grantedGraveyardCardCast
                 && !isGraveyardCast && !isGrantedGraveyardCast && !isGrantedGraveyardPlay && !isRetrace
                 && !isJumpStart && !isGrantedCyclingGraveyardCast && !isMayCastTopInstantOrSorcery) {
             throw new IllegalStateException("Card cannot be cast from graveyard");
@@ -10942,8 +10936,7 @@ public class SpellCastingService {
         }
 
         // Validate and pay flashback / disturb / graveyard cast cost
-        boolean paysFlashbackCost = flashbackOpt.isPresent() || grantedFlashback
-                || emblemFlashback && !emblemOnlyFlashback;
+        boolean paysFlashbackCost = flashbackOpt.isPresent() || grantedFlashback || staticFlashback;
         // A surcharge that belongs to the card's own graveyard permission (Risen Executioner) does not
         // apply when another source's permission lets the card be cast from the graveyard.
         Zone costSourceZone = graveyardCastOpt.isPresent() && !isGraveyardCast ? null : Zone.GRAVEYARD;
@@ -11025,7 +11018,7 @@ public class SpellCastingService {
         List<ManaColor> convokeContributions = planConvokeContributions(
                 gameData, playerId, card, convokeCreatureIds);
         boolean paysPrintedFlashbackCosts = flashbackOpt.isPresent() && !isHarmonize && !isDisturb
-                && graveyardBestowManaCost == null && !isGraveyardCast && !grantedFlashback && !emblemFlashback
+                && graveyardBestowManaCost == null && !isGraveyardCast && !grantedFlashback && !staticFlashback
                 && !grantedGraveyardCardCast && !isGrantedGraveyardCast && !isGrantedGraveyardPlay && !isRetrace
                 && !isJumpStart && !isGrantedCyclingGraveyardCast && !isMayCastTopInstantOrSorcery;
         Set<UUID> graveyardCostSacrificeIds = graveyardCastCostSacrificeIds(
@@ -11094,7 +11087,7 @@ public class SpellCastingService {
         effectiveXValue = payFlashbackOrGraveyardCastCost(gameData, player, card, flashbackOpt,
                 grantedFlashbackOption, harmonizeOpt,
                 disturbOpt, graveyardCastOpt,
-                grantedFlashback, emblemFlashback, grantedGraveyardCardCast, isGrantedGraveyardCast, isGrantedGraveyardPlay,
+                grantedFlashback, staticFlashback, grantedGraveyardCardCast, isGrantedGraveyardCast, isGrantedGraveyardPlay,
                 isGraveyardCast, isHarmonize, isRetrace, isJumpStart, isDisturb, isGrantedCyclingGraveyardCast, isMayCastTopInstantOrSorcery,
                 withoutPayingManaCost, graveyardBestowManaCost,
                 effectiveXValue, additionalCost, delveReduction, convokeContributions,
@@ -11807,9 +11800,7 @@ public class SpellCastingService {
                 || isMayCastTopInstantOrSorcery
                 || (isGraveyardCast && graveyardCastOpt.orElseThrow().exileAfterResolution())) {
             stackEntry.setExileInsteadOfGraveyard(true);
-        } else if (emblemOnlyFlashback) {
-            stackEntry.setExileInsteadOfGraveyard(true);
-        } else if (flashbackOpt.isPresent() || grantedFlashback || emblemFlashback || isJumpStart) {
+        } else if (flashbackOpt.isPresent() || grantedFlashback || staticFlashback || isJumpStart) {
             stackEntry.setCastWithFlashback(true);
         } else {
             stackEntry.setCastWithFlashback(!isRetrace || isHarmonize);
@@ -17559,7 +17550,7 @@ public class SpellCastingService {
                                                 Optional<HarmonizeCast> harmonizeOpt,
                                                 Optional<DisturbCast> disturbOpt,
                                                 Optional<GraveyardCast> graveyardCastOpt,
-                                                boolean grantedFlashback, boolean emblemFlashback,
+                                                boolean grantedFlashback, boolean staticFlashback,
                                                 boolean grantedGraveyardCardCast, boolean isGrantedGraveyardCast,
                                                 boolean isGrantedGraveyardPlay, boolean isGraveyardCast,
                                                 boolean isHarmonize, boolean isRetrace, boolean isJumpStart, boolean isDisturb, boolean isGrantedCyclingGraveyardCast,
@@ -17591,7 +17582,7 @@ public class SpellCastingService {
                 .filter(PayLifeEqualToSpellManaValueCost.class::isInstance)
                 .isPresent();
         boolean usesNormalManaCost = (isGraveyardCast && graveyardAlternateManaCost == null)
-                || grantedFlashback || emblemFlashback || grantedGraveyardCardCast
+                || grantedFlashback || staticFlashback || grantedGraveyardCardCast
                 || isGrantedGraveyardCast || isGrantedGraveyardPlay || isRetrace || isJumpStart
                 || isGrantedCyclingGraveyardCast || isMayCastTopInstantOrSorcery;
         int manaSpent = 0;
@@ -17717,10 +17708,8 @@ public class SpellCastingService {
         }
 
         if (usesNormalManaCost) {
-            boolean cardHasFlashback = flashbackOpt.isPresent() || grantedFlashback
-                    || emblemFlashback && !castingPermissionService.isFlashbackGrantedOnlyByEmblem(
-                    gameData, player.getId(), card);
-            String grantedFlashbackManaCost = emblemFlashback
+            boolean cardHasFlashback = flashbackOpt.isPresent() || grantedFlashback || staticFlashback;
+            String grantedFlashbackManaCost = staticFlashback
                     ? grantedFlashbackOpt.flatMap(flashback -> flashback.getCost(ManaCastingCost.class)
                     .map(ManaCastingCost::manaCost)).orElse(gameData.baseManaCostOf(card))
                     : grantedFlashback

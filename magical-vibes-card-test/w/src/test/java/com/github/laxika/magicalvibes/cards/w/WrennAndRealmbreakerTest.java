@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.cards.b.BelovedBeggar;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -215,6 +216,24 @@ class WrennAndRealmbreakerTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4).contains(oldPermanent);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed({BelovedBeggar.class})
+    @DisplayName("The emblem casts a disturb card's front face for its mana cost when the disturb cost can't be paid")
+    void emblemCastsFrontFaceWhenDisturbIsUnaffordable() {
+        addReadyWrenn(player1, 7);
+        Card beggar = new BelovedBeggar();
+        harness.setGraveyard(player1, List.of(beggar));
+        harness.activateAbility(player1, 0, 2, null, null);
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castFromGraveyard(player1, gd.playerGraveyards.get(player1.getId()).indexOf(beggar));
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Beloved Beggar");
     }
 
     @Test
