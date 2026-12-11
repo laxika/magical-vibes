@@ -36,6 +36,7 @@ public sealed interface DynamicAmount permits
         CreatureTypesAmongControlledCreatures,
         CardsDrawnThisResolution,
         AmountThisWay,
+        NthChosenPower,
         VotesFor,
         VotesReceived,
         CardsDrawnThisTurn,

@@ -50,7 +50,8 @@ import java.util.UUID;
  * of it", "each opponent who accepted creates one", "target opponent creates a token that's a copy of it"): each of
  * them creates the copies, owns them and controls them (CR 111.2), in the order the subject names them;
  * {@code itsChooser()} over {@code thisWay(CHOOSE)} has each permanent copied by the player who chose it ("each player
- * creates a token that's a copy of the creature they chose"). {@code null} is the effect's controller.
+ * creates a token that's a copy of the creature they chose"), and over {@code nthChosenByEach(n)} each player's
+ * {@code n}th choice ("a copy of the first creature they chose"). {@code null} is the effect's controller.
  *
  * <p>{@code exceptions} holds the copy exceptions the flat components don't spell (CR 707.9b; {@link CopyExceptions}),
  * and {@code dynamicInitialCounters} the counters each token enters with whose number is measured as the effect
@@ -147,7 +148,8 @@ public record CreateTokenCopyOfTargetPermanentEffect(
         if (tokenController instanceof PlayerSubject.You) {
             tokenController = null;
         }
-        if (tokenController instanceof PlayerSubject.ItsChooser && !(subject instanceof PermanentSubject.ThisWay)) {
+        if (tokenController instanceof PlayerSubject.ItsChooser && !(subject instanceof PermanentSubject.ThisWay)
+                && !(subject instanceof PermanentSubject.NthChosenByEach)) {
             throw new IllegalArgumentException("Each chooser copies what they chose this way: " + subject);
         }
         if (tokenController != null && (createForTargetController || chooseAttackTarget || tappedAndAttacking)) {
@@ -161,13 +163,14 @@ public record CreateTokenCopyOfTargetPermanentEffect(
                 && !(subject instanceof PermanentSubject.Attached)
                 && !(subject instanceof PermanentSubject.Named)
                 && !(subject instanceof PermanentSubject.ThisWay)
+                && !(subject instanceof PermanentSubject.NthChosenByEach)
                 && !(subject instanceof PermanentSubject.DepartedThisWay)
                 && !(subject instanceof PermanentSubject.ControlledBy)
                 && !(subject instanceof PermanentSubject.Returned)
                 && !(subject instanceof PermanentSubject.Except)) {
             throw new IllegalArgumentException("A token copy copies target(), source(), triggering(), triggeringAll(), "
-                    + "attached(), named(id), thisWay(kind), departedThisWay(kind), controlledBy(players, filter), returned() or "
-                    + "except(...): " + subject);
+                    + "attached(), named(id), thisWay(kind), nthChosenByEach(n), departedThisWay(kind), "
+                    + "controlledBy(players, filter), returned() or except(...): " + subject);
         }
         if (animateIfNotCreature != null
                 && (!(animateIfNotCreature.power() instanceof Fixed)

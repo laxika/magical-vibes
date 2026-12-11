@@ -110,9 +110,9 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
             throw new IllegalArgumentException("Counters put by each chooser go on what was chosen this way: "
                     + subject);
         }
-        if (amountForEachRecipient && !subject.isSet()) {
-            throw new IllegalArgumentException("Only a set's amount is worked out for each of its permanents: "
-                    + subject);
+        if (amountForEachRecipient && !subject.isSet() && placer == Placer.CONTROLLER) {
+            throw new IllegalArgumentException("Only a set's amount, or one each controller or chooser puts, is worked "
+                    + "out for each of its permanents: " + subject);
         }
         if ((targetsPlayer || declaresPermanentTarget) && !(subject instanceof PermanentSubject.Source)) {
             throw new IllegalArgumentException("Only counters on the source declare a target they don't go on: "
@@ -385,7 +385,11 @@ public record PutCountersEffect(CounterType counterType, DynamicAmount amount,
 
     /**
      * "Put a number of counters on each [permanent] equal to that permanent's [quality]": the amount worked out for
-     * each permanent of the set, that permanent its source, instead of once for the whole set.
+     * each permanent of the set, that permanent its source, instead of once for the whole set. Each permanent's amount
+     * is also worked out for the player who puts the counters on it, as "they": with {@link #placedByEachController()}
+     * or {@link #placedByEachChooser()} (called first), "each player who chose a second creature puts a number of
+     * +1/+1 counters on the token they created equal to the power of the second creature they chose" over
+     * {@code createdThisResolution()} with {@code NthChosenPower(2)} (Human-Time Lord Meta-Crisis).
      */
     public PutCountersEffect evaluatedForEach() {
         return new PutCountersEffect(counterType, amount, predicate, targetPredicate,

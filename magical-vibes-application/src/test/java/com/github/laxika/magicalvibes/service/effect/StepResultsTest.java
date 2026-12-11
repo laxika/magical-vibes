@@ -35,6 +35,8 @@ import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.effect.ChoosePlayerAtRandomEffect;
 import com.github.laxika.magicalvibes.model.amount.VotesFor;
+import com.github.laxika.magicalvibes.model.amount.NthChosenPower;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
 import com.github.laxika.magicalvibes.model.condition.NotCondition;
 import com.github.laxika.magicalvibes.model.condition.VoteResult;
@@ -1576,6 +1578,53 @@ class StepResultsTest extends BaseCardTest {
             assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
             assertThat(otherBears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
             assertThat(gd.getLife(player1.getId())).isEqualTo(22);
+        }
+    }
+
+    @Nested
+    @DisplayName("Choices kept in the order each player made them")
+    class OrderedChoices {
+
+        @Test
+        @DisplayName("\"Each player chooses one or two creatures ... counters on the first equal to the second's power\"")
+        void eachPutsCountersOnTheirFirstEqualToTheirSecondsPower() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+            Permanent opponentBears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            Permanent opponentGiant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+
+            resolve(player1, null, null,
+                    ChoosePermanentsEffect.eachChoosesBetween(Subjects.eachPlayer(), 1, 2,
+                            Subjects.controlledBy(Subjects.eachPlayer(), new PermanentIsCreaturePredicate()),
+                            "one or two creatures"),
+                    new PutCountersEffect(Subjects.nthChosenByEach(1), CounterType.PLUS_ONE_PLUS_ONE,
+                            new NthChosenPower(2)).placedByEachController().evaluatedForEach());
+            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId(), giant.getId()));
+            harness.handleMultiplePermanentsChosen(player2, List.of(opponentGiant.getId(), opponentBears.getId()));
+
+            assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+            assertThat(giant.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+            assertThat(opponentGiant.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+            assertThat(opponentBears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        }
+
+        @Test
+        @DisplayName("The second creature's power is read as it last existed once it has left the battlefield")
+        void aDepartedSecondChoiceCountsItsLastKnownPower() {
+            Permanent anthem = harness.addToBattlefieldAndReturn(player1, new GloriousAnthem());
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+
+            resolve(player1, null, anthem.getId(),
+                    ChoosePermanentsEffect.eachChoosesBetween(Subjects.you(), 1, 2,
+                            Subjects.controlledBy(Subjects.you(), new PermanentIsCreaturePredicate()),
+                            "one or two creatures"),
+                    new SacrificeSelfEffect(Subjects.thisWay(StepKind.CHOOSE)),
+                    PutCountersEffect.onSelf(CounterType.CHARGE, new NthChosenPower(2)));
+            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId(), giant.getId()));
+
+            assertThat(gqs.findPermanentById(gd, giant.getId())).isNull();
+            assertThat(anthem.getCounterCount(CounterType.CHARGE)).isEqualTo(4);
         }
     }
 

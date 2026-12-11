@@ -179,9 +179,6 @@ public class MultiPermanentChoiceHandlerService {
     private final AmountEvaluationService amountEvaluationService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final AbilityActivationService abilityActivationService;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .EachPlayerChoosesOneOrTwoCreaturesCreatesTokenCopyEffectHandler
-            humanTimeLordMetaCrisisHandler;
     private final ChooseUpToThreeNonlandPermanentsThenOpponentChoosesOneEffectHandler
             chooseUpToThreeNonlandPermanentsThenOpponentChoosesOneEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.ExileForEachLifeLostEffectHandler
@@ -278,10 +275,6 @@ public class MultiPermanentChoiceHandlerService {
         if (context instanceof MultiPermanentChoiceContext.ChoosePlayersAsEnter
                 && permanentIds.size() != 2) {
             throw new IllegalStateException("Exactly two players must be selected");
-        }
-        if (context instanceof MultiPermanentChoiceContext.EachPlayerChoosesOneOrTwoCreaturesCreatesTokenCopyChoice
-                && (permanentIds.isEmpty() || permanentIds.size() > 2)) {
-            throw new IllegalStateException("Choose one or two creatures");
         }
         if (context instanceof MultiPermanentChoiceContext.SagaChapterTargetSelection sagaTarget
                 && permanentIds.size() < sagaTarget.minTargets()) {
@@ -666,12 +659,6 @@ public class MultiPermanentChoiceHandlerService {
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
         } else if (killsBeforeChangingAnything(context)) {
             completeAskingDeathReplacementsFirst(gameData, multiPermanentChoice, permanentIds);
-        } else if (context instanceof MultiPermanentChoiceContext
-                .EachPlayerChoosesOneOrTwoCreaturesCreatesTokenCopyChoice ctx) {
-            humanTimeLordMetaCrisisHandler.completeChoice(gameData, permanentIds, ctx);
-            if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-            }
         } else if (context instanceof MultiPermanentChoiceContext.ForcedReturnToHand ctx) {
             handleForcedReturnToHand(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.ObjectVoteChoice ctx) {

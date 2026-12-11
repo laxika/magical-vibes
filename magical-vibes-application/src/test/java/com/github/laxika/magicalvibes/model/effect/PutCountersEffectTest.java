@@ -37,6 +37,19 @@ class PutCountersEffectTest {
     }
 
     @Test
+    @DisplayName("An amount worked out for each permanent needs a set, or counters each controller or chooser puts")
+    void amountForEachPermanentNeedsASetOrEachPlacer() {
+        assertThatThrownBy(() -> new PutCountersEffect(Subjects.createdThisResolution(), CounterType.PLUS_ONE_PLUS_ONE)
+                .evaluatedForEach())
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(new PutCountersEffect(Subjects.createdThisResolution(), CounterType.PLUS_ONE_PLUS_ONE)
+                .placedByEachController().evaluatedForEach().amountForEachRecipient()).isTrue();
+        assertThat(new PutCountersEffect(Subjects.thisWay(StepKind.CHOOSE), CounterType.PLUS_ONE_PLUS_ONE)
+                .placedByEachChooser().evaluatedForEach().amountForEachRecipient()).isTrue();
+    }
+
+    @Test
     @DisplayName("Without a placer the effect's controller puts the counters")
     void controllerPlacesByDefault() {
         assertThat(new PutCountersEffect(CounterType.PLUS_ONE_PLUS_ONE).placer())

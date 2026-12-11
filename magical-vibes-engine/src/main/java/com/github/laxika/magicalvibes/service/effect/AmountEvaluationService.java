@@ -47,6 +47,7 @@ import com.github.laxika.magicalvibes.model.amount.CardsDelved;
 import com.github.laxika.magicalvibes.model.amount.CardsDiscardedByTargetPlayerThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CardsDiscardedOrCycledThisTurn;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
+import com.github.laxika.magicalvibes.model.amount.NthChosenPower;
 import com.github.laxika.magicalvibes.model.amount.VotesFor;
 import com.github.laxika.magicalvibes.model.amount.VotesReceived;
 import com.github.laxika.magicalvibes.model.amount.CardsDrawnThisResolution;
@@ -630,6 +631,7 @@ public class AmountEvaluationService {
                     ctx.stackEntry() == null ? 0 : ctx.stackEntry().getDrawnCardIdsThisResolution().size();
             case AmountThisWay thisWay ->
                     ctx.stackEntry() == null ? 0 : amountThisWay(gameData, ctx, thisWay);
+            case NthChosenPower nth -> ctx.stackEntry() == null ? 0 : nthChosenPower(gameData, ctx, nth.position());
             case VotesFor votes -> ctx.stackEntry() == null ? 0
                     : ctx.stackEntry().getResolutionResults().outcome(StepKind.VOTE).votesFor(votes.option());
             case VotesReceived received -> ctx.stackEntry() == null ? 0
@@ -1822,6 +1824,35 @@ public class AmountEvaluationService {
      * last existed on the battlefield (CR 608.2h), which the trigger's matcher recorded on the entry as the ability
      * triggered (a dying creature's last-known power) or the departure recorded since.
      */
+    /**
+     * {@link NthChosenPower}: the power of the {@code position}th permanent the amount's player chose in the entry's
+     * most recent CHOOSE step, as it is, else as it last existed on the battlefield (CR 608.2h), at least 0
+     * (CR 107.1b); 0 for a permanent that isn't a creature, and when that player chose fewer.
+     */
+    private int nthChosenPower(GameData gameData, AmountContext ctx, int position) {
+        StackEntry entry = ctx.stackEntry();
+        UUID chosenId = entry.getResolutionResults().outcome(StepKind.CHOOSE)
+                .nthChoices(position, entry.getControllerId()).stream()
+                .filter(choice -> choice.chooserId().equals(ctx.controllerId()))
+                .map(StepOutcome.Choice::objectId)
+                .findFirst()
+                .orElse(null);
+        if (chosenId == null) {
+            return 0;
+        }
+        Permanent chosen = gameQueryService.findPermanentById(gameData, chosenId);
+        if (chosen != null) {
+            return gameQueryService.isCreature(gameData, chosen)
+                    ? Math.max(0, gameQueryService.getEffectivePower(gameData, chosen)) : 0;
+        }
+        for (Permanent departed : gameData.departedPermanentSnapshots.values()) {
+            if (departed.getId().equals(chosenId) && departed.getLastKnownPower() != null) {
+                return Math.max(0, departed.getLastKnownPower());
+            }
+        }
+        return 0;
+    }
+
     private int triggeringPermanentPower(GameData gameData, AmountContext ctx, boolean allowNegative) {
         StackEntry entry = ctx.stackEntry();
         if (entry == null) {

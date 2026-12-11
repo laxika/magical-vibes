@@ -82,3 +82,21 @@ permission to cast its creature face"
 played as a land, not cast. The permission `StackResolutionService` grants (`ExilePlayPermissionEffect...withNotAsAdventure`)
 is already right; only its log line is wrong. It always says "cast its creature face", which also misnames an
 enchantment, artifact or land card with an Adventure. Word it from the card's types, or "may play it".
+
+## 6. Each player's token copy enters one player after another, not at the same time
+
+**Status:** open · **Found:** 2026-12-11, doing missing-features-to-do.md entry 103: with Human-Time Lord Meta-Crisis's
+encounter, player 1 copying Thalia, Heretic Cathar and player 2 copying Grizzly Bears, player 2's Bears token entered tapped
+(a probe test, since removed)
+
+**Failing tests:**
+- None yet. Add to `HumanTimeLordMetaCrisisTest` (and `CaughtInAParallelUniverseTest`): when one player copies Thalia, Heretic
+  Cathar, the other player's token copy enters untapped.
+
+**What the rules require.** CR 101.4: each player chooses in APNAP order, "then the actions happen simultaneously", so every
+player's token is created at once. CR 614.12: a replacement effect that modifies how a permanent enters comes from continuous
+effects that already exist (Orb of Dreams doesn't affect itself), so a token entering alongside Thalia's copy isn't tapped by
+it. `CreateTokenCopyOfTargetPermanentEffect...forController(itsChooser())` creates each chooser's copies as that player's own
+token creation (so each player orders their own replacements, CR 616.1), but the first player's token is on the battlefield
+before the next player's enters. Both Human-Time Lord Meta-Crisis and Caught in a Parallel Universe read this path; the deleted
+bespoke Meta-Crisis handler did the same.

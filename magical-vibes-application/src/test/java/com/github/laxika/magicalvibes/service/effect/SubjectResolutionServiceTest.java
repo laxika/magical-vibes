@@ -1148,6 +1148,50 @@ class SubjectResolutionServiceTest extends BaseCardTest {
     }
 
     @Nested
+    @DisplayName("nthChosenByEach(position)")
+    class NthChosenByEach {
+
+        @Test
+        @DisplayName("Names each chooser's choice at that place in the order they chose, only those still there")
+        void eachChoosersNthChoice() {
+            Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+            Permanent giant = addCreatureReady(player1, new HillGiant());
+            Permanent opponentBears = addCreatureReady(player2, new GrizzlyBears());
+            Permanent opponentGiant = addCreatureReady(player2, new HillGiant());
+            StackEntry entry = entry(player1, null, null);
+            entry.recordStep(StepKind.CHOOSE, StepOutcome.ofChoices(List.of(
+                    new StepOutcome.Choice(player1.getId(), giant.getId()),
+                    new StepOutcome.Choice(player1.getId(), bears.getId()),
+                    new StepOutcome.Choice(player2.getId(), opponentBears.getId()),
+                    new StepOutcome.Choice(player2.getId(), opponentGiant.getId())),
+                    List.of(player1.getId(), player2.getId())));
+
+            assertThat(permanents(entry, Subjects.nthChosenByEach(1))).containsExactly(giant, opponentBears);
+            assertThat(permanents(entry, Subjects.nthChosenByEach(2))).containsExactly(bears, opponentGiant);
+
+            leaveBattlefield(opponentGiant);
+
+            assertThat(permanents(entry, Subjects.nthChosenByEach(2))).containsExactly(bears);
+        }
+
+        @Test
+        @DisplayName("Names nothing for a chooser who chose fewer, and reads one player's lone choice as theirs")
+        void fewerChoicesAndALoneChooser() {
+            Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+            Permanent giant = addCreatureReady(player1, new HillGiant());
+            StackEntry entry = entry(player1, null, null);
+            entry.recordStep(StepKind.CHOOSE, StepOutcome.ofObjects(List.of(bears.getId(), giant.getId()),
+                    List.of(player1.getId())));
+
+            assertThat(permanents(entry, Subjects.nthChosenByEach(2))).containsExactly(giant);
+            assertThat(permanents(entry, Subjects.nthChosenByEach(3))).isEmpty();
+            assertThat(permanents(entry(player1, null, null), Subjects.nthChosenByEach(1))).isEmpty();
+            assertThat(Subjects.nthChosenByEach(1).declaresTarget()).isFalse();
+            assertThatThrownBy(() -> Subjects.nthChosenByEach(0)).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Nested
     @DisplayName("departedThisWay(kind)")
     class DepartedThisWay {
 

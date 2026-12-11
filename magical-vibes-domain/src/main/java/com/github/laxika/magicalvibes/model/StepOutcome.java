@@ -332,6 +332,26 @@ public record StepOutcome(int amount, List<UUID> objectIds, List<UUID> playerIds
         return choices.stream().filter(choice -> objectId.equals(choice.objectId())).map(Choice::chooserId).toList();
     }
 
+    /**
+     * Each chooser's {@code position}th choice of an object in this choice step, counted from 1, in the order they
+     * chose ("the second creature they chose"), the choosers in the order they first chose; of a step one player made
+     * alone, which records no choices, its {@code position}th object as {@code soleChooserId}'s. A chooser who chose
+     * fewer has none.
+     */
+    public List<Choice> nthChoices(int position, UUID soleChooserId) {
+        List<Choice> made = choices.isEmpty()
+                ? objectIds.stream().map(objectId -> new Choice(soleChooserId, objectId)).toList()
+                : choices.stream().filter(choice -> choice.objectId() != null).toList();
+        Map<UUID, Integer> counted = new HashMap<>();
+        List<Choice> nth = new ArrayList<>();
+        for (Choice choice : made) {
+            if (counted.merge(choice.chooserId(), 1, Integer::sum) == position) {
+                nth.add(choice);
+            }
+        }
+        return nth;
+    }
+
     /** How many of this vote step's votes are for {@code choice} ("for each [option] vote"). */
     public int votesFor(String choice) {
         return (int) votes.stream().filter(vote -> vote.choice().equals(choice)).count();

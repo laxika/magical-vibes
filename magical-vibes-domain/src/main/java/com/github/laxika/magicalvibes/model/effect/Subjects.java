@@ -334,6 +334,15 @@ public final class Subjects {
     }
 
     /**
+     * "The first creature they chose", "the second creature they chose": the {@code position}th permanent each chooser
+     * chose in the most recent choice step, counted from 1, in the order they chose (see
+     * {@link PermanentSubject.NthChosenByEach}). A step result.
+     */
+    public static PermanentSubject nthChosenByEach(int position) {
+        return new PermanentSubject.NthChosenByEach(position);
+    }
+
+    /**
      * "Each nontoken artifact destroyed this way", "a duplicate of it" after a return to a hand: the permanents the most
      * recent {@code kind} step moved off the battlefield, as they last existed there (see
      * {@link PermanentSubject.DepartedThisWay}). A step result.

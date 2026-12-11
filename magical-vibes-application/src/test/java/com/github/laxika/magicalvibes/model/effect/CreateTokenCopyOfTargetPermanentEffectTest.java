@@ -61,6 +61,16 @@ class CreateTokenCopyOfTargetPermanentEffectTest {
                     .forController(Subjects.itsChooser()))
                     .isInstanceOf(IllegalArgumentException.class);
         }
+
+        @Test
+        @DisplayName("Each chooser may copy the creature they chose first, and nothing is targeted")
+        void itsChooserCopiesTheirFirstChoice() {
+            CreateTokenCopyOfTargetPermanentEffect copy = new CreateTokenCopyOfTargetPermanentEffect()
+                    .withSubject(Subjects.nthChosenByEach(1))
+                    .forController(Subjects.itsChooser());
+
+            assertThat(copy.targetSpec()).isEqualTo(TargetSpec.NONE);
+        }
     }
 
     @Nested

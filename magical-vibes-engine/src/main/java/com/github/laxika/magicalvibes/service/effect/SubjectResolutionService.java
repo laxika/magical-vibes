@@ -2385,6 +2385,11 @@ public class SubjectResolutionService {
             case PermanentSubject.Picked picked -> pickedIds(ctx, picked);
             case PermanentSubject.AttachedAndSharingCreatureType ignored -> attachedAndSharingCreatureTypeIds(ctx);
             case PermanentSubject.ThisWay thisWay -> thisWayIds(ctx, thisWay);
+            case PermanentSubject.NthChosenByEach nth -> ctx.entry().getResolutionResults().outcome(StepKind.CHOOSE)
+                    .nthChoices(nth.position(), ctx.entry().getControllerId()).stream()
+                    .map(StepOutcome.Choice::objectId)
+                    .distinct()
+                    .toList();
             case PermanentSubject.DepartedThisWay departed -> departedThisWayIds(ctx, departed);
             case PermanentSubject.TargetDeclaredElsewhere ignored -> targetIds(ctx, null);
             case PermanentSubject.PaidAsCost ignored -> paidAsCostIds(ctx.entry());

@@ -630,6 +630,46 @@ class ChoosePermanentsEffectHandlerTest {
         }
 
         @Test
+        @DisplayName("One or two of their own: asked for one to two, a lone one taken unasked, each one's order kept")
+        void eachChoosesOneOrTwoKeepingTheirOrder() {
+            Permanent yoursToo = land("Forest");
+            choose = ChoosePermanentsEffect.eachChoosesBetween(Subjects.eachPlayer(), 1, 2, Subjects.allLands(),
+                    "one or two lands");
+            entry = entry(choose);
+            gd.pendingEffectResolutionEntry = entry;
+            when(subjectResolutionService.permanents(gd, entry, choose, choose.candidates()))
+                    .thenReturn(List.of(yours, yoursToo, theirs));
+            when(subjectResolutionService.players(gd, entry, choose, Subjects.eachPlayer()))
+                    .thenReturn(List.of(controllerId, opponentId));
+            when(gameQueryService.findPermanentById(eq(gd), any())).thenAnswer(invocation -> {
+                UUID id = invocation.getArgument(1);
+                return List.of(yours, yoursToo, theirs).stream().filter(p -> p.getId().equals(id)).findFirst()
+                        .orElse(null);
+            });
+            lenient(yours, controllerId);
+            lenient(yoursToo, controllerId);
+            lenient(theirs, opponentId);
+            when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(2);
+
+            handler.resolve(gd, entry, choose);
+
+            var asked = ArgumentCaptor.forClass(MultiPermanentChoiceContext.class);
+            verify(playerInputService).beginMultiPermanentChoice(eq(gd), eq(controllerId),
+                    eq(List.of(yours.getId(), yoursToo.getId())), eq(2), asked.capture(), any(GameText.class));
+            var context = (MultiPermanentChoiceContext.ChoosePermanents) asked.getValue();
+            assertThat(context.minimum()).isEqualTo(1);
+
+            assertThat(handler.completeMultiChoice(gd, List.of(yoursToo.getId(), yours.getId()), context)).isFalse();
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).choices()).containsExactly(
+                    new StepOutcome.Choice(controllerId, yoursToo.getId()),
+                    new StepOutcome.Choice(controllerId, yours.getId()),
+                    new StepOutcome.Choice(opponentId, theirs.getId()));
+            assertThatThrownBy(() -> ChoosePermanentsEffect.eachChoosesBetween(Subjects.eachPlayer(), 2, 1,
+                    Subjects.allLands(), "lands")).isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
         @DisplayName("A choice with a total power limit rejects more power, a negative power subtracting from it")
         void totalPowerLimit() {
             Permanent negative = land("Negative");

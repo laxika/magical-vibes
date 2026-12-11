@@ -788,21 +788,6 @@ public sealed interface MultiPermanentChoiceContext {
           }
       }
 
-    /** Human—Time Lord Meta-Crisis: each player chooses one or two creatures for an ordered copy. */
-    record EachPlayerChoosesOneOrTwoCreaturesCreatesTokenCopyChoice(
-            java.util.List<UUID> playerIds, int playerIndex,
-            java.util.Map<UUID, java.util.List<UUID>> chosenByPlayer,
-            Card sourceCard, UUID controllerId)
-            implements MultiPermanentChoiceContext {
-        public EachPlayerChoosesOneOrTwoCreaturesCreatesTokenCopyChoice {
-            playerIds = java.util.List.copyOf(playerIds);
-            java.util.Map<UUID, java.util.List<UUID>> copiedChoices = new java.util.LinkedHashMap<>();
-            chosenByPlayer.forEach((playerId, chosenIds) ->
-                    copiedChoices.put(playerId, java.util.List.copyOf(chosenIds)));
-            chosenByPlayer = java.util.Collections.unmodifiableMap(copiedChoices);
-        }
-    }
-
     /**
      * One player casts a vote for an object or a player ({@code VoteEffect} over permanents, cards or players, CR
      * 701.38a, 701.38b). Its queue of voters still to vote lets an answer be replayed with the same voter voting again

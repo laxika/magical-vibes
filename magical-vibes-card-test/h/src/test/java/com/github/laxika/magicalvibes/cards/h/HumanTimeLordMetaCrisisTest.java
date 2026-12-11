@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.h;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.Mycoloth;
 import com.github.laxika.magicalvibes.cards.p.Panopticon;
 import com.github.laxika.magicalvibes.cards.p.ParallelLives;
 import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
@@ -18,6 +19,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -25,8 +27,8 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({HumanTimeLordMetaCrisis.class, GrizzlyBears.class, Panopticon.class, ParallelLives.class,
-        QueenAllenalOfRuadach.class})
+@CardUsed({HumanTimeLordMetaCrisis.class, GrizzlyBears.class, HillGiant.class, Mycoloth.class, Panopticon.class,
+        ParallelLives.class, QueenAllenalOfRuadach.class})
 class HumanTimeLordMetaCrisisTest extends BaseCardTest {
 
     private PlanechaseService planar;
@@ -43,6 +45,7 @@ class HumanTimeLordMetaCrisisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Copies the first chosen creature without legendary and adds counters equal to the second's power")
     void copiesFirstChoiceAndAddsCountersFromSecondChoicePower() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, legendaryBears());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -53,7 +56,7 @@ class HumanTimeLordMetaCrisisTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        harness.handleMultiplePermanentsChosen(player1, java.util.List.of(first.getId(), second.getId()));
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
         Permanent token = findPermanents(player1, "Grizzly Bears").stream()
@@ -70,6 +73,21 @@ class HumanTimeLordMetaCrisisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Copies the creature its chooser picked first, not the one listed first")
+    void copiesTheCreaturePickedFirstWhateverItsPlaceOnTheBattlefield() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+
+        encounterAndChoose(giant, bears);
+
+        assertThat(tokensOf(player1, "Grizzly Bears")).isEmpty();
+        assertThat(tokensOf(player1, "Hill Giant")).singleElement()
+                .matches(token -> token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) == 2);
+    }
+
+    @Test
+    @DisplayName("A player with one creature copies it unasked and puts no counters on the copy")
     void oneChosenCreatureCreatesAnUnboostedCopy() {
         harness.addToBattlefield(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new GrizzlyBears());
@@ -89,6 +107,25 @@ class HumanTimeLordMetaCrisisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Reads the second creature's power as it last existed when the copy devoured it")
+    void secondCreatureDevouredByTheCopyStillCountsItsPower() {
+        Permanent mycoloth = harness.addToBattlefieldAndReturn(player1, new Mycoloth());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        encounterAndChoose(mycoloth, bears);
+
+        PendingInteraction.MultiPermanentChoice devour =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(devour.playerId()).isEqualTo(player1.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
+
+        assertThat(findPermanents(player1, "Grizzly Bears")).isEmpty();
+        assertThat(tokensOf(player1, "Mycoloth")).singleElement()
+                .matches(token -> token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) == 4);
+    }
+
+    @Test
+    @DisplayName("Asks the creating player to order their token replacements before the copy is created")
     void asksTheCreatingPlayerToOrderTokenReplacementsBeforeTheCopyIsCreated() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -104,6 +141,7 @@ class HumanTimeLordMetaCrisisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Queen Allenal first: the doubled copies and Soldiers all get the counters")
     void queenFirstDoublesCopyAndSoldierAndEveryTokenGetsTheCounters() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -123,6 +161,7 @@ class HumanTimeLordMetaCrisisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Parallel Lives first: one undoubled Soldier is added and it gets the counters too")
     void parallelLivesFirstAddsOneUndoubledSoldierThatGetsTheCountersToo() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -140,6 +179,7 @@ class HumanTimeLordMetaCrisisTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The next player orders their own creation, and no counters are put until every token has entered")
     void nextPlayerOrdersTheirOwnCreationAndCountersWaitUntilEveryTokenHasEntered() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());

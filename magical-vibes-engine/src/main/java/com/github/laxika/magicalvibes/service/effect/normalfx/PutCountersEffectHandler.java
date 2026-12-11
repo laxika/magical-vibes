@@ -185,8 +185,9 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * Each chooser puts the effect's amount, worked out against the permanent, on what they chose; {@code true} when a
-     * placement waits for a replacement order.
+     * Each chooser puts the effect's amount, worked out against the permanent (and for that chooser when the effect works
+     * its amount out for each permanent), on what they chose; {@code true} when a placement waits for a replacement
+     * order.
      */
     private boolean placeForChoices(GameData gameData, StackEntry entry, PutCountersEffect e,
                                     List<StepOutcome.Choice> choices, List<ChoiceContext.CounterPlacement> batch) {
@@ -196,8 +197,9 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
             if (permanent == null) {
                 continue;
             }
+            AmountContext context = AmountContext.forStackEntry(entry, permanent);
             int count = amountEvaluationService.evaluate(gameData, e.amount(),
-                    AmountContext.forStackEntry(entry, permanent));
+                    e.amountForEachRecipient() ? context.withControllerId(choice.chooserId()) : context);
             if (placeOnTarget(gameData, entry, permanent.getId(), e, count, choice.chooserId(), List.of(),
                     choices.subList(i + 1, choices.size()), false, batch)) {
                 return true;
@@ -284,15 +286,17 @@ public class PutCountersEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * Places on each of {@code named} still on the battlefield, the count evaluated against that permanent. Returns
+     * Places on each of {@code named} still on the battlefield, the count evaluated against that permanent, and for the
+     * player who puts the counters on it when the effect works its amount out for each permanent. Returns
      * {@code true} when a placement waits for its controller to order counter replacements.
      */
     private boolean placeOnNamed(GameData gameData, StackEntry entry, PutCountersEffect e,
                                  List<Permanent> named, List<ChoiceContext.CounterPlacement> batch) {
         for (int i = 0; i < named.size(); i++) {
             Permanent permanent = named.get(i);
-            int count = amountEvaluationService.evaluate(gameData, e.amount(),
-                    AmountContext.forStackEntry(entry, permanent));
+            AmountContext context = AmountContext.forStackEntry(entry, permanent);
+            int count = amountEvaluationService.evaluate(gameData, e.amount(), e.amountForEachRecipient()
+                    ? context.withControllerId(placerOf(gameData, entry, e, permanent)) : context);
             List<UUID> later = named.subList(i + 1, named.size()).stream().map(Permanent::getId).toList();
             if (placeOnTarget(gameData, entry, permanent.getId(), e, count, null, later, List.of(), false, batch)) {
                 return true;

@@ -537,6 +537,21 @@ public record ChoosePermanentsEffect(PermanentSubject candidates, DynamicAmount 
     }
 
     /**
+     * "Each [of players] chooses one or two [of candidates] they control": as {@link #eachChoosesOne}, each choosing at
+     * least {@code least} and at most {@code most} of their own, or all of them unasked when they have no more than
+     * {@code least}. The step keeps each chooser's choices in the order they made them, so a later step reads "the
+     * first creature they chose" as {@code Subjects.nthChosenByEach(1)} and "the power of the second creature they
+     * chose" as {@code NthChosenPower(2)} (Human-Time Lord Meta-Crisis).
+     */
+    public static ChoosePermanentsEffect eachChoosesBetween(PlayerSubject players, int least, int most,
+                                                            PermanentSubject candidates, String label) {
+        if (least < 0 || most < Math.max(1, least)) {
+            throw new IllegalArgumentException("Each chooses between " + least + " and " + most);
+        }
+        return eachChooses(players, candidates, label, Among.OWN, new Fixed(least), new Fixed(most));
+    }
+
+    /**
      * "Each [of players] chooses any number of [candidates] they control": as {@link #eachChoosesOne}, each asked
      * which of their own, if any.
      */

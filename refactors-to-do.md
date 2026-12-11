@@ -425,7 +425,7 @@ then hold only Llanowar Elves. Run only the touched test classes by FQCN. Don't 
 
 ## 47. Fold the per-player records once a step sequence runs once per player
 
-**Status:** open, each record blocked on the piece its line names (most are missing-features-to-do.md entry 103's) · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
+**Status:** open, each record blocked on the piece its line names (none is a to-do entry yet) · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
 
 Entries 47 to 55 are what was left of entry 16 at step C124 (its last version: `git show 63bad900f3f:refactors-to-do.md`; what
 the effect cleanup built is in `agent-docs/architecture/effect-building-blocks.md`). Each line is a record whose latest verdict in
@@ -434,7 +434,7 @@ the record and its handler, adds a ledger row (step name `entry <N> <run>`), upd
 `EffectCountRatchetTest`'s baselines. The owner decided (2026-12-05) that one-card records fold too, onto a general option named
 in rules terms, never one named after the card. Multiplayer-only cases go to `required-by-multiplayer.md`.
 
-**Problem.** 6 records run "each player chooses, then all act" (CR 101.4) or a per-player sequence in their own handler. The step
+**Problem.** 5 records run "each player chooses, then all act" (CR 101.4) or a per-player sequence in their own handler. The step
 repeat over players, `RepeatEffect.forEachPlayer`, landed on 2026-12-11 (Grave Sifter, Orzhov Advokist, Agitator Ant and
 Protection Racket folded, ledger step `entry 47 1`), then one reflexive ability per permanent, `QueueReflexiveAbilityEffect.eachAbout`
 with `ChoosePermanentsEffect.upToOneOfThemForEach` (Nihiloor and Explosion of Riches folded, ledger step `entry 47 2`), then a
@@ -443,8 +443,10 @@ by each player and kept by player, `ChooseCardNameAtResolutionEffect.by` with `C
 (Conundrum Sphinx folded, ledger step `entry 47 4`), then piles every player separates before any is chosen,
 `SeparateIntoPilesEffect.eachSeparatesTheirOwn` (Make an Example folded, ledger step `entry 47 5`), then a cast offered to each
 player in turn, `forEachPlayer` over `CastCardEffect.castBy(triggeringPlayer())`, with a shuffle step that records its
-permanents for `controllerOf(departedThisWay(SHUFFLE_INTO_LIBRARY))` (Guff Rewrites History folded, ledger step `entry 47 6`);
-each record below still needs the piece its line names:
+permanents for `controllerOf(departedThisWay(SHUFFLE_INTO_LIBRARY))` (Guff Rewrites History folded, ledger step `entry 47 6`),
+then each player's picks kept in the order made, `ChoosePermanentsEffect.eachChoosesBetween` read by `Subjects.nthChosenByEach(n)`
+and `NthChosenPower(n)`, with `PutCountersEffect...placedByEachController().evaluatedForEach()` working the amount out for each
+placer (Human-Time Lord Meta-Crisis folded, ledger step `entry 47 7`); each record below still needs the piece its line names:
 
 - `EachOpponentChoosesCreatureCreateTokenCopyWithTotalPowerToughnessEffect` (Benthic Anomaly): `oneForEach(eachOpponent(), ...)`
   fits the choice; left: a total power / toughness over the chosen set (`AmountThisWay` POWER / TOUGHNESS read only card steps and
@@ -456,8 +458,6 @@ each record below still needs the piece its line names:
   controller (`ApplyRuleToPermanentEffect` refuses a set; no `Duration` ends "for as long as it has a [kind] counter on it").
   Fold with it the three handlers that float `CreaturesCantAttackControllerUnlessPredicateEffect` by hand (Illusionist's Gambit, the
   d20 restriction, the until-next-turn record).
-- `EachPlayerChoosesOneOrTwoCreaturesCreatesTokenCopyEffect` (Human-Time Lord Meta-Crisis): each chooser's copy is
-  `forController(itsChooser())` (C48); left: the order of one player's picks and counters on "the token they created".
 - `EachPlayerExilesPermanentsOrCardsFromHandEffect` (Nicol Bolas, Dragon-God; Descent into Madness): no choice step spans
   permanents and hand cards, and no exile step takes both at once.
 - `EachPlayerShufflesOwnedCreaturesIntoLibraryThenRevealsCreatureEffect` (Collision of Realms): a shuffle step over
@@ -467,15 +467,15 @@ each record below still needs the piece its line names:
   left: target objects, one draw per payer who chose it, every draw before the returns (its ruling), and whether an opponent may
   choose "you draw" when you can't draw.
 
-**Why it matters.** 8 handlers each keep their own APNAP loop.
+**Why it matters.** 7 handlers each keep their own APNAP loop.
 
-**Proposed direction.** Build the missing pieces of missing-features entry 103, then fold these onto them with the choice steps,
+**Proposed direction.** Build the piece each record's line names, then fold it onto that with the choice steps,
 `thisWay(CHOOSE)` and `RepeatEffect.forEachPlayer` (that player `triggeringPlayer()` in their run).
 
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 47: fold each record whose missing piece (missing-features-to-do.md entry 103) has landed onto
+Do refactors-to-do.md entry 47: build the piece one record's line names, then fold that record onto it,
 RepeatEffect.forEachPlayer and the existing choice steps. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
 agent-docs/architecture/effect-building-blocks.md first; read each record and handler to the end and its ledger note in
 scripts/effect-audit-ledger.csv. Check Oracle text with get_card and rulings with get_rulings, verify CR numbers with get_rule.

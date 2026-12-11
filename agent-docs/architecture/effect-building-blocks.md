@@ -159,7 +159,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `.eachChoosesOneTheyDontControl` among those another player controls, `.offeringEachOnce()` for "that hasn't been chosen this
   way": Fortunate Few, entry 16 C47), or several of
   their own each (`.eachChooses(players, n, ...)`, `n` a `DynamicAmount` such as `LeastAmongPlayers(...)` for Balance's "as many as the
-  player with the fewest", `.eachChoosesUpTo`, `.eachChoosesAnyNumber`, `.withTotalPowerAtMost(n)`; paid for: `.eachChoosesWhichToPayFor(players, objects,
+  player with the fewest", `.eachChoosesUpTo`, `.eachChoosesAnyNumber`, `.eachChoosesBetween(players, least, most, ...)` ("one or two creatures", each chooser's picks kept in the order made: "the first creature they chose" `nthChosenByEach(1)`, "the power of the second creature they chose" `NthChosenPower(2)`), `.withTotalPowerAtMost(n)`; paid for: `.eachChoosesWhichToPayFor(players, objects,
   ransom, label)` and `.payingForEach(ransom)`, a plain mana cost or life, each chooser offered only what they could pay for, then each
   paying once for all theirs, `AmountThisWay.notPaidFor()` the unpaid ones each was asked about: Killing Wave, Fade Away, Feather, entry 16
   C49), or one of their own for each quality (`.eachChoosesOneOfEach` /
@@ -170,8 +170,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   they exiled" `DealDamageEffect.eachEvaluatedFor(AmountThisWay.exiledPower().controlledByYou(), eachOpponent())` after
   the exile, Ol Rin's Searing Light; "each player gains control of / creates a token copy of the creature they chose", each
   object to its own chooser, is the verb's player as `itsChooser()`: `GainControlOfTargetEffect...gainedBy(itsChooser())`, one
-  control change for all, and `CreateTokenCopyOfTargetPermanentEffect...forController(itsChooser())`: Order of Succession,
-  Caught in a Parallel Universe, entry 16 C48), or "the rest" over `except(set, thisWay(CHOOSE))` (`SacrificeSelfEffect` sacrifices such a set, each by its controller), and `EachPlayerMayEffect` (each says yes or no, then X once over `acceptedPlayers()`; "each who doesn't" a later step over
+  control change for all, and `CreateTokenCopyOfTargetPermanentEffect...forController(itsChooser())` (over `thisWay(CHOOSE)` or
+  `nthChosenByEach(n)`): Order of Succession, Caught in a Parallel Universe, Human-Time Lord Meta-Crisis, entry 16 C48), or "the rest" over `except(set, thisWay(CHOOSE))` (`SacrificeSelfEffect` sacrifices such a set, each by its controller), and `EachPlayerMayEffect` (each says yes or no, then X once over `acceptedPlayers()`; "each who doesn't" a later step over
   `except(players, acceptedPlayers())`, "for each who did" `PlayerCount(acceptedPlayers())`; only those who could do X as deciders,
   `matching(eachPlayer(), new PlayerCanBeMadeToDiscardPredicate())` or `new PlayerHasCardsInZoneAtLeastPredicate(GRAVEYARD, n)`, CR 608.2d; Carrion Rats, Rebirth, and Disorienting Choice's "its controller may exile it" over `controllerOf(allTargets())`, entry 16 C110). The candidates of a choice whose chosen permanents then get counters are narrowed by `PermanentCanHaveCountersPredicate(kind)` ("each opponent blights 1", High Perfect Morcant, with `PutCountersEffect...placedByEachController()`). An "X or Y" offer to each opponent whose "who didn't"
   get the rest is `UnlessPaysEffect.eachUnless` with the offer as the ransom (`AnyOfCost` for "discard a card or sacrifice a permanent").
@@ -277,7 +277,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `thisWay(kind)`). One placement: counter events, the CR 616.1 order, PUT_COUNTERS, the source snapshot refreshed; the mana-ability
   path places it inline. A source-relative amount after a token or return step is noted first (`NoteAmountEffect`). Run C2: the
   mass forms `onEachYouControl` / `onEach` / `onEachTargetPlayerControls` (any set subject); a set's amount once against the source
-  unless `.evaluatedForEach()` (CR 608.2h); one resolution's placements one batch: one Hero / loyalty event (CR 603.2c), across an order prompt.
+  unless `.evaluatedForEach()` (CR 608.2h), which after `placedByEachController()` / `placedByEachChooser()` also works it out for
+  the player putting the counters, on any non-target subject ("on the token they created equal to the power of the second creature
+  they chose": `NthChosenPower(2)`, Human-Time Lord Meta-Crisis); one resolution's placements one batch: one Hero / loyalty event (CR 603.2c), across an order prompt.
   "Choose a creature type. Put a counter on each creature you control of that type" is `ChooseCreatureTypeAtResolutionEffect` +
   `onEachYouControl` filtered by `PermanentHasTypeChosenThisResolutionPredicate` (Littjara, entry 16 P10).
 - `RemoveCountersEffect` (run Remove counters): `fromSelf(kind, int | DynamicAmount)`, `fromSelfCountingTargetPlayer(kind, amount)`,

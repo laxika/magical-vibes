@@ -280,7 +280,7 @@ Test: in a three-player game, the second opponent's Flailing Soldier is offered,
 
 ## 20. Several reflexive abilities of one resolution go on the stack in the order they were made
 
-**Found:** 2026-12-11, missing-features-to-do.md entry 103 (Nihiloor's and Explosion of Riches' folds)
+**Found:** 2026-12-11, refactors-to-do.md entry 47 run 2 (Nihiloor's and Explosion of Riches' folds)
 
 **Problem.** A resolution that makes several reflexive abilities at once puts them on the stack one step at a time, in
 the order its steps name them: `QueueReflexiveAbilityEffect.eachAbout` in the order of the tapped creatures (Nihiloor),

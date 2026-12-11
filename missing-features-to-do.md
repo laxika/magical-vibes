@@ -36,53 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 103. Per-player loops beyond one run per player
-
-**Status:** open, partly done · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
-
-**Done (2026-12-11).** `RepeatEffect.forEachPlayer(players, effect)` runs a step sequence once for each player in turn order,
-that player `triggeringPlayer()` in their run, each run reading only the steps before the loop and its own, the runs' results
-added up after the loop (`StackEntry.beginPlayerRun`, `ResolutionResults.afterRuns`). Grave Sifter and Protection Racket use
-it; Orzhov Advokist and Agitator Ant now choose in APNAP order before any counters are put (both order defects fixed).
-`QueueReflexiveAbilityEffect.eachAbout(effect, permanents)` makes one reflexive ability per permanent an earlier step named, each
-about that permanent and the player `ChoosePermanentsEffect.upToOneOfThemForEach` chose it for (Nihiloor: every creature chosen,
-then all tapped at once, then one ability per creature tapped); Explosion of Riches adds its draws up into one DRAW step and
-repeats a reflexive ability that many times, its opponent target filter bound only to the reflexive damage. The order of several
-such abilities is required-by-multiplayer.md entry 20. `RepeatEffect.untilNoOne(kind, effect)` repeats a step until a repetition in
-which its `kind` step didn't happen, the repetitions' steps added up (Plague of Vermin: rounds of `EachPlayerPaysAnyManaEffect`
-starting with you until a round in which no one pays, then every player's Rats at once). `ChooseCardNameAtResolutionEffect.by(chooser)`
-records a NAME step of who chose which name, so after a `forEachPlayer` loop every player's name is kept;
-`CardHasNameChosenThisResolutionPredicate.byItsOwner()` compares a card with its own player's name (Conundrum Sphinx: every name,
-then all top cards revealed at once and shown to every player, each to hand or bottom by its own player's name).
-`SeparateIntoPilesEffect.eachSeparatesTheirOwn(set, chooser, label)` has every player separate their own permanents in APNAP
-order before the chooser chooses any pile (Make an Example: then every chosen pile sacrificed at once; an opponent whom
-opponents' effects can't make sacrifice now keeps it). A cast offered to each player in turn is `forEachPlayer(ownersOf(cards),
-CastCardEffect.of(ownedBy(cards, triggeringPlayer())).castBy(triggeringPlayer()))`, and a shuffle step records its permanents, so
-`controllerOf(departedThisWay(SHUFFLE_INTO_LIBRARY))` is "each player who controlled one of those permanents" (Guff Rewrites
-History: every player exiles before any puts lands back, then each is offered their own card from the active player).
-
-**Failing tests:**
-- None yet. Add one for the card below before its fix.
-
-**What the rules require.** CR 101.4: when several players make choices, each makes theirs in APNAP order and then the actions
-happen together; CR 608.2e: a spell with several steps involving several players makes the choices of each step in APNAP order
-and processes that step before the next. Still missing:
-
-- the order of one player's picks and "the token they created" read per chooser (Human-Time Lord Meta-Crisis).
-
-**Why it's large.** Per-chooser token reads need the order of one player's picks kept on the choice step and a token read
-back by who chose it. Refactors-to-do.md entry 47 lists the records that fold once it exists.
-
-**Prompt to start it:**
-
-```
-Do the last item of missing-features-to-do.md entry 103: the order of one player's picks and "the token they created" read per
-chooser (Human-Time Lord Meta-Crisis). Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
-agent-docs/architecture/effect-building-blocks.md first. Verify CR numbers with get_rule and check each card's rulings with
-get_rulings. Start with a failing test for the card, then fold the record in refactors-to-do.md entry 47 that it unblocks. Run
-only the touched test classes by FQCN. Don't commit.
-```
-
 ## 104. A resolution can't cast a card by paying a cost, and the cast request can't carry some cost choices
 
 **Status:** open · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)

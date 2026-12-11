@@ -26,7 +26,8 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
         PermanentSubject.AllOf, PermanentSubject.Except, PermanentSubject.OneOf, PermanentSubject.TriggeringAttackers,
         PermanentSubject.TriggeringSpellTargets, PermanentSubject.CreatedThisResolution, PermanentSubject.BandmatesOf, PermanentSubject.PairedWith,
         PermanentSubject.WithCreaturesSharingAColor, PermanentSubject.OtherPermanentsSharing, PermanentSubject.AttachedAndSharingCreatureType,
-        PermanentSubject.Searched, PermanentSubject.Picked, PermanentSubject.ThisWay, PermanentSubject.DepartedThisWay,
+        PermanentSubject.Searched, PermanentSubject.Picked, PermanentSubject.ThisWay, PermanentSubject.NthChosenByEach,
+        PermanentSubject.DepartedThisWay,
         PermanentSubject.TargetDeclaredElsewhere, PermanentSubject.PaidAsCost, PermanentSubject.Voted,
         PermanentSubject.Convoked, PermanentSubject.FlippedFor, PermanentSubject.CombatOpponentsOf {
 
@@ -939,6 +940,28 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
             Objects.requireNonNull(tally, "tally");
             if (tally == VoteEffect.Tally.NONE) {
                 throw new IllegalArgumentException("The permanents that received no votes are not recorded");
+            }
+        }
+
+        @Override
+        public boolean needsStackEntry() {
+            return true;
+        }
+    }
+
+    /**
+     * "The first creature they chose", "the second creature they chose": of the most recent {@link StepKind#CHOOSE}
+     * step of the same resolution, the {@code position}th permanent each chooser chose, in the order they chose them
+     * ({@code StepOutcome.choices}; a step one player made alone is theirs in the order it records), those still on the
+     * battlefield as the same objects (CR 400.7). A chooser who chose fewer names nothing. A step result.
+     *
+     * @param position which of each chooser's choices, counted from 1
+     */
+    record NthChosenByEach(int position) implements PermanentSubject {
+
+        public NthChosenByEach {
+            if (position < 1) {
+                throw new IllegalArgumentException("A chooser's choices are counted from the first: " + position);
             }
         }
 
