@@ -1163,6 +1163,7 @@ public class TokenCopySupport {
         tokenCard.setLoyalty(sourceCard.getLoyalty());
         tokenCard.setAttachRestriction(sourceCard.getAttachRestriction());
         tokenCard.setCardText(sourceCard.getCardText());
+        tokenCard.copyMorphFrom(sourceCard);
         tokenCard.setSetCode(sourceCard.getSetCode());
         tokenCard.setCollectorNumber(sourceCard.getCollectorNumber());
 

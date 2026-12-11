@@ -229,6 +229,7 @@ public class PermanentCopierService {
         copy.setLoyalty(target.getLoyalty());
         copy.setToken(clonePerm.getCard().isToken());
         copy.setKeywords(target.getKeywords());
+        copy.copyMorphFrom(target);
         copy.setSetCode(target.getSetCode());
         copy.setCollectorNumber(target.getCollectorNumber());
         boolean hasPTOverride = powerOverride != null || toughnessOverride != null;

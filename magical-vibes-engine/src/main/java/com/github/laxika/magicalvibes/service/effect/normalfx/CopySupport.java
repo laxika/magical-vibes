@@ -546,6 +546,7 @@ public class CopySupport {
             copiedKeywords.remove(Keyword.EPIC);
         }
         copy.setKeywords(copiedKeywords);
+        copy.copyMorphFrom(original);
         copy.setLoyalty(original.getLoyalty());
         copy.setXColorRestrictions(original.getXColorRestrictions());
         copy.setSpellCastTimingRestriction(original.getSpellCastTimingRestriction());

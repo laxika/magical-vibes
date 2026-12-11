@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.cards.b.Backslide;
 import com.github.laxika.magicalvibes.cards.b.BenalishCavalry;
-import com.github.laxika.magicalvibes.cards.c.CyberConversion;
 import com.github.laxika.magicalvibes.cards.f.FathomSeer;
 import com.github.laxika.magicalvibes.cards.g.GlimpseTheUnthinkablePlaytest;
 import com.github.laxika.magicalvibes.cards.h.HoodedHydra;
@@ -22,7 +22,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({VesuvanShapeshifter.class, BenalishCavalry.class, FathomSeer.class, Island.class,
-        HoodedHydra.class, Ixidron.class, GlimpseTheUnthinkablePlaytest.class, CyberConversion.class})
+        HoodedHydra.class, Ixidron.class, GlimpseTheUnthinkablePlaytest.class, Backslide.class})
 class VesuvanShapeshifterTest extends BaseCardTest {
 
     @Test
@@ -294,8 +294,8 @@ class VesuvanShapeshifterTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Turned face down by another card's effect, its copy ends")
-    void cyberConversionEndsTheCopy() {
+    @DisplayName("Copying a morph creature, it has morph, so Backslide can turn it face down, which ends its copy")
+    void backslideTargetsTheCopyAndEndsIt() {
         Permanent seer = addCreatureReady(player2, new FathomSeer());
         harness.setHand(player1, List.of(new VesuvanShapeshifter()));
         harness.addMana(player1, ManaColor.BLUE, 2);
@@ -306,7 +306,7 @@ class VesuvanShapeshifterTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, seer.getId());
         Permanent shapeshifter = findPermanent(player1, "Fathom Seer");
 
-        harness.setHand(player1, List.of(new CyberConversion()));
+        harness.setHand(player1, List.of(new Backslide()));
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.castAndResolveInstant(player1, 0, shapeshifter.getId());
 

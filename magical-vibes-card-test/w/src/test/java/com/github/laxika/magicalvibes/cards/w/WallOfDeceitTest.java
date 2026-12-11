@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.cards.c.CacklingCounterpart;
 import com.github.laxika.magicalvibes.cards.c.Clone;
+import com.github.laxika.magicalvibes.cards.d.DoubleMajor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -14,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({WallOfDeceit.class, Clone.class})
+@CardUsed({WallOfDeceit.class, Clone.class, CacklingCounterpart.class, DoubleMajor.class})
 class WallOfDeceitTest extends BaseCardTest {
 
     @Test
@@ -170,5 +172,76 @@ class WallOfDeceitTest extends BaseCardTest {
         assertThat(clone.isFaceDown()).isTrue();
         assertThat(gqs.getEffectivePower(gd, clone)).isEqualTo(2);
         assertThat(clone.getCard().getName()).isEqualTo("Wall of Deceit");
+    }
+
+    @Test
+    @DisplayName("A Clone copying Wall of Deceit has its morph, so it can be turned face up again for {U}")
+    void cloneTurnedFaceDownCanBeTurnedFaceUpForTheCopiedMorphCost() {
+        Permanent wall = harness.addToBattlefieldAndReturn(player2, new WallOfDeceit());
+        harness.castFromHand(player1, new Clone(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, wall.getId());
+        Permanent clone = findPermanent(player1, "Wall of Deceit");
+
+        turnFaceDownAndBackUp(clone);
+
+        assertThat(clone.isFaceDown()).isFalse();
+        assertThat(clone.getCard().getName()).isEqualTo("Wall of Deceit");
+        assertThat(gqs.getEffectivePower(gd, clone)).isZero();
+        assertThat(gqs.getEffectiveToughness(gd, clone)).isEqualTo(5);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A token copy of Wall of Deceit has its morph, so it can be turned face up again for {U}")
+    void tokenCopyTurnedFaceDownCanBeTurnedFaceUpForTheCopiedMorphCost() {
+        Permanent wall = harness.addToBattlefieldAndReturn(player1, new WallOfDeceit());
+        harness.setHand(player1, List.of(new CacklingCounterpart()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.castAndResolveInstant(player1, 0, wall.getId());
+        Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().isToken())
+                .findFirst()
+                .orElseThrow();
+
+        turnFaceDownAndBackUp(token);
+
+        assertThat(token.isFaceDown()).isFalse();
+        assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(5);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A token copy of a Wall of Deceit spell has its morph, so it can be turned face up again for {U}")
+    void spellTokenCopyTurnedFaceDownCanBeTurnedFaceUpForTheCopiedMorphCost() {
+        WallOfDeceit spell = new WallOfDeceit();
+        harness.setHand(player1, List.of(spell, new DoubleMajor()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.castCreature(player1, 0);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.castAndResolveInstant(player1, 0, spell.getId());
+        harness.passBothPriorities();
+        Permanent token = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().isToken())
+                .findFirst()
+                .orElseThrow();
+
+        turnFaceDownAndBackUp(token);
+
+        assertThat(token.isFaceDown()).isFalse();
+        assertThat(gqs.getEffectiveToughness(gd, token)).isEqualTo(5);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    private void turnFaceDownAndBackUp(Permanent permanent) {
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(permanent), 0, null, null);
+        harness.passBothPriorities();
+        assertThat(permanent.isFaceDown()).isTrue();
+
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.turnFaceUp(player1, gd.playerBattlefields.get(player1.getId()).indexOf(permanent));
     }
 }

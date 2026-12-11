@@ -2322,6 +2322,23 @@ public class Card {
         addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{3}"))));
     }
 
+    /**
+     * Gives this copy {@code source}'s morph, spellmorph or disguise ability: its face-up cost and every component of
+     * it. The ability is rules text, so it is one of the copiable values (CR 707.2), and a face-down copy can be turned
+     * face up for it (CR 702.37e). The face-down casting option is not copied: a copy is never cast from a hand.
+     */
+    public void copyMorphFrom(Card source) {
+        assertMutable();
+        this.morphCost = source.morphCost;
+        this.spellmorph = source.spellmorph;
+        this.morphCostReduction = source.morphCostReduction;
+        this.morphRevealCost = source.morphRevealCost;
+        this.morphAdditionalCost = source.morphAdditionalCost;
+        this.morphSacrificeCost = source.morphSacrificeCost;
+        this.morphDiscardCost = source.morphDiscardCost;
+        this.morphLifeCost = source.morphLifeCost;
+    }
+
     public <T extends CastingOption> Optional<T> getCastingOption(Class<T> type) {
         return castingOptions.stream()
                 .filter(type::isInstance)
