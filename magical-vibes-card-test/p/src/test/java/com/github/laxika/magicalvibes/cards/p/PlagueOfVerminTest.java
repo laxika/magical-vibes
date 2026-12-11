@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MysticReflection;
 import com.github.laxika.magicalvibes.cards.s.StaffOfTheStoryteller;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -20,7 +21,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({PlagueOfVermin.class, StaffOfTheStoryteller.class, PlatinumEmperion.class, MysticReflection.class})
+@CardUsed({PlagueOfVermin.class, StaffOfTheStoryteller.class, PlatinumEmperion.class, MysticReflection.class,
+        GrizzlyBears.class})
 class PlagueOfVerminTest extends BaseCardTest {
 
     private void cast(Player caster) {
@@ -273,5 +275,28 @@ class PlagueOfVerminTest extends BaseCardTest {
         assertThat(countPermanents(player1, "Platinum Emperion")).isEqualTo(3);
         assertThat(ratCount(player1)).isZero();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed({PlagueOfVermin.class, MysticReflection.class, GrizzlyBears.class})
+    @DisplayName("Every player's Rats enter at the same time, after the last round")
+    void everyPlayersRatsEnterTogether() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new MysticReflection()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0, bears.getId());
+
+        cast(player1);
+        harness.handleXValueChosen(player1, 2);
+        harness.handleXValueChosen(player2, 1);
+        harness.handleXValueChosen(player1, 0);
+        harness.handleXValueChosen(player2, 0);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(ratCount(player1)).isZero();
+        assertThat(ratCount(player2)).isZero();
+        assertThat(countPermanents(player1, "Grizzly Bears")).isEqualTo(2);
+        assertThat(countPermanents(player2, "Grizzly Bears")).isEqualTo(2);
     }
 }

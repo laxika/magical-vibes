@@ -9026,3 +9026,5 @@ NihiloorEnterEffect,absorbed,entry 47 2,"entry 47 run 2: Nihiloor = ChoosePerman
 NihiloorEnterEffectHandler,absorbed,entry 47 2,"entry 47 run 2: deleted with its record"
 NihiloorTapAndStealEffect,absorbed,entry 47 2,"entry 47 run 2: deleted with NihiloorEnterEffect"
 NihiloorTapAndStealEffectHandler,absorbed,entry 47 2,"entry 47 run 2: deleted with its record, with MultiPermanentChoiceContext.NihiloorTapChoice and its routing in MultiPermanentChoiceHandlerService"
+EachPlayerPaysAnyLifeForTokensEffect,absorbed,entry 47 3,"entry 47 run 3: Plague of Vermin = RepeatEffect.untilNoOne(PAY_LIFE, new EachPlayerPaysAnyManaEffect(true, eachPlayer(), LIFE)) + CreateTokenEffect(Rat).withAmount(AmountThisWay.lifePaid().controlledByYou()).forController(eachPlayer()): rounds starting with you until a round in which no one pays, the rounds' payments added up, then every player's Rats enter at once (its rulings); deleted with EachPlayerPayLifeState and GameData.eachPlayerPayLife"
+EachPlayerPaysAnyLifeForTokensEffectHandler,absorbed,entry 47 3,"entry 47 run 3: deleted with its record"

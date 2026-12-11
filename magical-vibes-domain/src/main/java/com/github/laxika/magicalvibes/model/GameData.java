@@ -1253,8 +1253,6 @@ public class GameData {
     public final CaitCageBrawlerState caitCageBrawler = new CaitCageBrawlerState();
     /** Progress state for Eumidian Wastewaker's attack-trigger discard-or-sacrifice choices. */
     public final EumidianWastewakerState eumidianWastewaker = new EumidianWastewakerState();
-    /** Progress state for Plague of Vermin's "each player may pay any amount of life" flow. */
-    public final EachPlayerPayLifeState eachPlayerPayLife = new EachPlayerPayLifeState();
     /** Progress state for single-pass per-player mana-payment effects. */
     public final EachPlayerPayManaState eachPlayerPayMana = new EachPlayerPayManaState();
     /** Progress state for Goblin Game's hidden item-count choices. */
@@ -10419,14 +10417,6 @@ public class GameData {
         copy.eumidianWastewaker.sacrificedCardIds.addAll(this.eumidianWastewaker.sacrificedCardIds);
         copy.eumidianWastewaker.landCardsPutIntoGraveyard =
                 this.eumidianWastewaker.landCardsPutIntoGraveyard;
-        copy.eachPlayerPayLife.active = this.eachPlayerPayLife.active;
-        copy.eachPlayerPayLife.order.addAll(this.eachPlayerPayLife.order);
-        copy.eachPlayerPayLife.index = this.eachPlayerPayLife.index;
-        copy.eachPlayerPayLife.playersActedThisRound = this.eachPlayerPayLife.playersActedThisRound;
-        copy.eachPlayerPayLife.paidThisRound = this.eachPlayerPayLife.paidThisRound;
-        copy.eachPlayerPayLife.lifePaid.putAll(this.eachPlayerPayLife.lifePaid);
-        copy.eachPlayerPayLife.currentPlayerId = this.eachPlayerPayLife.currentPlayerId;
-        copy.eachPlayerPayLife.sourceSetCode = this.eachPlayerPayLife.sourceSetCode;
         copy.eachPlayerPayMana.active = this.eachPlayerPayMana.active;
         copy.eachPlayerPayMana.order.addAll(this.eachPlayerPayMana.order);
         copy.eachPlayerPayMana.index = this.eachPlayerPayMana.index;

@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
@@ -74,6 +76,16 @@ public class RepeatEffectHandler implements NormalEffectHandlerBean {
                 }
             }
             case RepeatEffect.ForEachPlayerEnds ignored -> entry.endPlayerRuns();
+            case RepeatEffect.UntilNoOne until -> repeatOnce(entry, repeat.effect(), until.kind(), StepOutcome.NONE);
+            case RepeatEffect.UntilNoOneAgain again -> {
+                StepOutcome latest = entry.getResolutionResults().outcome(again.kind());
+                StepOutcome total = again.soFar().plus(latest);
+                if (latest.happened()) {
+                    repeatOnce(entry, repeat.effect(), again.kind(), total);
+                } else {
+                    entry.recordStep(again.kind(), total);
+                }
+            }
             case RepeatEffect.MayRepeat may -> {
                 CardEffect again = new MayEffect(repeat, may.prompt());
                 if (may.offeredWhile() != null) {
@@ -82,6 +94,15 @@ public class RepeatEffectHandler implements NormalEffectHandlerBean {
                 insertNext(entry, List.of(repeat.effect(), again));
             }
         }
+    }
+
+    /**
+     * One more repetition of an {@link RepeatEffect.UntilNoOne} loop and the check after it; the {@code kind} step is
+     * nothing until the repetition records its own, so the check never reads an earlier step's.
+     */
+    private void repeatOnce(StackEntry entry, CardEffect effect, StepKind kind, StepOutcome soFar) {
+        entry.recordStep(kind, StepOutcome.NONE);
+        insertNext(entry, List.of(effect, new RepeatEffect(new RepeatEffect.UntilNoOneAgain(kind, soFar), effect)));
     }
 
     private int repetitions(GameData gameData, StackEntry entry, DynamicAmount times) {

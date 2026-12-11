@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.condition.Condition;
 
@@ -23,9 +24,11 @@ import java.util.UUID;
  *   <li>{@link ForEachPlayer}: once for each player its subject names, in turn order from the active player, that
  *       player being {@code Subjects.triggeringPlayer()} ("that player") in their run; each run reads only its own
  *       steps' results, and after the last run what the runs did adds up ({@link #forEachPlayer}).</li>
+ *   <li>{@link UntilNoOne}: once, then again after each repetition whose step of its kind happened, the repetitions'
+ *       steps of that kind adding up ("repeat this process until no one pays life": {@link #untilNoOne}).</li>
  * </ul>
- * {@link BoundTo}, {@link AddingUpEnds}, {@link ForPlayer} and {@link ForEachPlayerEnds} are the steps a resolving loop
- * puts in its place; no card builds them.
+ * {@link BoundTo}, {@link AddingUpEnds}, {@link ForPlayer}, {@link ForEachPlayerEnds} and {@link UntilNoOneAgain} are
+ * the steps a resolving loop puts in its place; no card builds them.
  *
  * @param loop   how often the effect is performed
  * @param effect the effect performed each time; {@code null} only for {@link AddingUpEnds}, {@link ForEachPlayerEnds}
@@ -35,8 +38,8 @@ public record RepeatEffect(Loop loop, CardEffect effect) implements CardEffect {
 
     /** How often a {@link RepeatEffect} performs its effect. */
     public sealed interface Loop
-            permits Times, AddingUp, ForEachTarget, MayRepeat, ForEachPlayer, BoundTo, AddingUpEnds, ForPlayer,
-            ForEachPlayerEnds {
+            permits Times, AddingUp, ForEachTarget, MayRepeat, ForEachPlayer, UntilNoOne, BoundTo, AddingUpEnds,
+            ForPlayer, ForEachPlayerEnds, UntilNoOneAgain {
     }
 
     /** The evaluated number of times. */
@@ -95,6 +98,33 @@ public record RepeatEffect(Loop loop, CardEffect effect) implements CardEffect {
             if (players.declaresTarget()) {
                 throw new IllegalArgumentException("A run for each player names no target: " + players);
             }
+        }
+    }
+
+    /**
+     * Once, then again each time the repetition just done did something of {@code kind} (its {@code kind} step
+     * happened), so the loop ends after the first repetition in which nobody did ("starting with you, each player may
+     * pay any amount of life. Repeat this process until no one pays life": a repetition is every player's turn to pay,
+     * and one player paying nothing doesn't end it, Plague of Vermin's ruling). After the loop {@code thisWay(kind)}
+     * is every repetition's step added up ("for each 1 life they paid this way").
+     */
+    public record UntilNoOne(StepKind kind) implements Loop {
+
+        public UntilNoOne {
+            Objects.requireNonNull(kind, "kind");
+        }
+    }
+
+    /**
+     * After a repetition of an {@link UntilNoOne} loop: when its {@code kind} step happened the effect is done again,
+     * else the loop ends with the {@code kind} step being {@code soFar}, the earlier repetitions' added up, plus this
+     * one's.
+     */
+    public record UntilNoOneAgain(StepKind kind, StepOutcome soFar) implements Loop {
+
+        public UntilNoOneAgain {
+            Objects.requireNonNull(kind, "kind");
+            Objects.requireNonNull(soFar, "soFar");
         }
     }
 
@@ -161,6 +191,15 @@ public record RepeatEffect(Loop loop, CardEffect effect) implements CardEffect {
      */
     public static RepeatEffect forEachPlayer(PlayerSubject players, CardEffect effect) {
         return new RepeatEffect(new ForEachPlayer(players), Objects.requireNonNull(effect, "effect"));
+    }
+
+    /**
+     * "[Effect]. Repeat this process until no one [does it]": performs {@code effect} again after each repetition
+     * whose {@code kind} step happened; after the loop {@code thisWay(kind)} is all of them added up
+     * ({@link UntilNoOne}).
+     */
+    public static RepeatEffect untilNoOne(StepKind kind, CardEffect effect) {
+        return new RepeatEffect(new UntilNoOne(kind), Objects.requireNonNull(effect, "effect"));
     }
 
     /** "[Effect]. You may repeat this process any number of times.": asked after each repetition. */

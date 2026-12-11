@@ -27,6 +27,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -282,6 +283,70 @@ class RepeatEffectHandlerTest {
 
             assertThat(entry.getEffectsToResolve()).containsExactly(run);
             assertThat(entry.getTriggeringPlayerId()).isNull();
+        }
+
+        private void runAt(StackEntry entry, int index) {
+            entry.setResolvingEffectIndex(index);
+            handler.resolve(gd, entry, entry.getEffectsToResolve().get(index));
+        }
+    }
+
+    @Nested
+    @DisplayName("Until no one does it")
+    class UntilNoOne {
+
+        @Test
+        @DisplayName("Puts one repetition and the check after it, the step of its kind begun as nothing")
+        void insertsOneRepetitionThenTheCheck() {
+            RepeatEffect repeat = RepeatEffect.untilNoOne(StepKind.PAY_LIFE, DRAW);
+            StackEntry entry = resolving(repeat);
+            entry.recordStep(StepKind.PAY_LIFE, StepOutcome.ofAmounts(Map.of(activeId, 4)));
+
+            handler.resolve(gd, entry, repeat);
+
+            assertThat(entry.getEffectsToResolve()).containsExactly(repeat, DRAW,
+                    new RepeatEffect(new RepeatEffect.UntilNoOneAgain(StepKind.PAY_LIFE, StepOutcome.NONE), DRAW));
+            assertThat(entry.getResolutionResults().outcome(StepKind.PAY_LIFE).happened()).isFalse();
+        }
+
+        @Test
+        @DisplayName("Repeats after a repetition whose step happened, and ends after one whose step didn't")
+        void repeatsUntilARepetitionDoesNothing() {
+            RepeatEffect repeat = RepeatEffect.untilNoOne(StepKind.PAY_LIFE, DRAW);
+            StackEntry entry = resolving(repeat);
+            handler.resolve(gd, entry, repeat);
+
+            entry.recordStep(StepKind.PAY_LIFE, StepOutcome.ofAmounts(Map.of(activeId, 3, otherId, 0)));
+            runAt(entry, 2);
+            assertThat(entry.getEffectsToResolve()).hasSize(5);
+            assertThat(entry.getEffectsToResolve().get(3)).isEqualTo(DRAW);
+            assertThat(entry.getResolutionResults().outcome(StepKind.PAY_LIFE).happened()).isFalse();
+
+            entry.recordStep(StepKind.PAY_LIFE, StepOutcome.ofAmounts(Map.of(activeId, 0, otherId, 2)));
+            runAt(entry, 4);
+            assertThat(entry.getEffectsToResolve()).hasSize(7);
+
+            entry.recordStep(StepKind.PAY_LIFE, StepOutcome.ofAmounts(Map.of(activeId, 0, otherId, 0)));
+            runAt(entry, 6);
+
+            assertThat(entry.getEffectsToResolve()).hasSize(7);
+            StepOutcome total = entry.getResolutionResults().outcome(StepKind.PAY_LIFE);
+            assertThat(total.amount()).isEqualTo(5);
+            assertThat(total.amountByPlayer()).containsEntry(activeId, 3).containsEntry(otherId, 2);
+        }
+
+        @Test
+        @DisplayName("A first repetition that does nothing ends the loop with nothing done")
+        void aFirstRepetitionThatDoesNothingEndsTheLoop() {
+            RepeatEffect repeat = RepeatEffect.untilNoOne(StepKind.PAY_LIFE, DRAW);
+            StackEntry entry = resolving(repeat);
+            handler.resolve(gd, entry, repeat);
+
+            entry.recordStep(StepKind.PAY_LIFE, StepOutcome.ofAmounts(Map.of(activeId, 0, otherId, 0)));
+            runAt(entry, 2);
+
+            assertThat(entry.getEffectsToResolve()).hasSize(3);
+            assertThat(entry.getResolutionResults().outcome(StepKind.PAY_LIFE).happened()).isFalse();
         }
 
         private void runAt(StackEntry entry, int index) {
