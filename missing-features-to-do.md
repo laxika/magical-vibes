@@ -36,132 +36,40 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 104. Some resolution casts and cast-request cost choices are missing
+## 104. A few kicker and repeated-cost payments outside the hand need request fields of their own
 
-**Status:** open, partly done · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
+**Status:** open, mostly done · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
 
-**Done (2026-12-11):** the paid library cast. `CastCardEffect.byPayingRatherThanManaCost(n)` casts a card still revealed in a
-library for {n} through every pause of the free library cast (`LibrarySearchParams.castBaseGenericCost`,
-`PayFreeCastCostIncreaseEffect.LibraryCast.baseGenericCost`), so its cost increases and reductions apply; Jadzi is folded onto it
-(`JadziTest`: Thalia makes the {1} cast cost {2}).
-
-**Done (2026-12-11):** the Dream Halls cost choice on the cast request. A permanent's discard alternative cost
-(`AlternativeCostForSpellsEffect.discardCard`, Dream Halls with `CardSharesColorWithSpellPredicate`) is one of the hand card's
-named alternative costs (`HandAlternativeCost.Source.GRANTED_DISCARD`, id `granted-discard`), so the view, the AI's route filter
-and the cast path read it from `GameQueryService.handAlternativeCosts`; a request names it by `alternativeCostId` and carries the
-discarded card in `alternativeCostDiscardHandCardIndex` (renamed from `sharedColorDiscardHandCardIndex`; the client already sent a
-printed discard cost such as Foil's there). A request naming Foil's printed cost with Dream Halls out now pays Foil's, and the
-playability preview pays the spell's cost increases (`DreamHallsTest`). `SharedColorDiscardAlternativeCostEffect` is folded
-(effect-audit-ledger step `entry 48`).
-
-**Done (2026-12-11):** Jaya's emblem. `CastingPermissionService.findFilteredGraveyardPermission` reads an emblem's
-`CastSpellsFromGraveyardPermission` with those of permanents, planes and effects (CR 114.4), so an emblem's graveyard cast is the
-`filtered-permission` kind for the mana cost with normal timing, not flashback, and still works while graveyard cards have lost
-all abilities (`JayaBallardTest`, Yixlid Jailer). Jaya's emblem is `CastSpellsFromGraveyardEffect(instant or sorcery)
-.exilingSpellsCastThisWay()`; `EmblemGrantsFlashbackEffect`, `GraveyardCastPermission.Kind.EMBLEM` and
-`SpellCastingService`'s emblem-only flashback branch (`isFlashbackGrantedOnlyByEmblem`) are gone.
-
-**Done (2026-12-11):** the web-slinging cast granted to other spells. Amazing Spider-Man is
-`AlternativeCostForSpellsEffect.webSlinging("{G}{W}{U}", legendary and coloured)` (the record's `castKeyword`, which replaced
-`castsWithWarp`, names the keyword); the grant is one of the hand card's named alternative costs
-(`HandAlternativeCost.Source.GRANTED_WEB_SLINGING`, id `granted-web-slinging`, from
-`GameQueryService.findGrantedWebSlingingAlternateCast`), listed after a printed web-slinging, so Scarlet Spider can be cast for
-either. A request names it by `alternativeCostId` and carries the returned creature in `alternateCostSacrificePermanentIds` (one
-that names none but chooses a permanent, on a card with no alternative cost of its own, pays it), and it is paid through the
-printed web-slinging path with the spell's cost increases and reductions (CR 601.2f, 118.9d). A cast paying it is a web-slinging
-cast (CR 702.188a): it keeps the returned creature's mana value, and the new `CastUsingWebSlinging` condition (Scarlet Spider,
-Spiders-Man; `CastForAlternateCost` reads only the card's own costs) reads it (`PeterParkerTest`). The inferred
-`usingWebSlingingCost` route, its validate and pay helpers, `CastingCostService.canAffordWebSlingingCost` and the projection's
-special case are gone; `WebSlingingEffect` is folded (effect-audit-ledger step `entry 48`).
-
-**Done (2026-12-11):** the perpetually granted offspring. Cottontail Caretaker is `ChooseCardEffect.announced(white creature card
-in your hand)` + `PerpetuallyGrantOffspringEffect(cardsThisWay(CHOOSE), "{1}")`: the grant is kept in `GameData`'s perpetual
-store by card id, not a runtime copy of the hand card, so it follows the card to any zone and a copy of the spell doesn't copy it
-(CR 707.2). Every kicker reader asks `GameData.kickerOf(card)` (the card's own `KickerEffect`, else a perpetual one), so the
-granted offspring is offered as the card view's `kickerCost`, validated and paid on a hand, exile or library-top cast, and the
-client offers it as printed offspring; a granted `KickerEffect` doesn't kick the spell (CR 702.33d, `StackEntry.wasKicked`,
-`SpellTriggers`). A later instance, or one on a card with a kicker, is a one-payment `RepeatableAdditionalManaCost` that
-`AdditionalSpellCostService.extractAndRemove` reads from the perpetual store (CR 702.175b) (`CottontailCaretakerTest`: Vizier of
-the Menagerie's library-top cast pays it, Double Major's copy makes no offspring, Bloodstone Goblin doesn't see a kick).
-`GrantOffspringToWhiteCreatureCardInHandEffect` and `PendingInteraction.PerpetualOffspringCardChoice` are folded
-(effect-audit-ledger step `entry 48`).
-
-**Done (2026-12-11):** copies cast from the zone the card is in. `CopyImprintedCardAndMayCastCopyEffect` reads a card subject
-through `SubjectResolutionService.cardsToDuplicate`, so a card that left its zone is copied as it last existed there (CR 608.2h),
-and the copy is created in, and cast from, that zone (CR 707.12, `castCopyCreationZones`). God-Eternal Kefnet is
-`of(triggeringCardsInHand()).payingItsCosts().costingLess(2)`: the new `costingLess(n)` takes {n} off the copy's total cost after
-its increases (CR 601.2f), and the copy of a revealed card that went to a graveyard is still created in the hand
-(`GodEternalKefnetTest`: Thalia's {1} is paid before the {2} comes off, Grafdigger's Cage doesn't stop it). Spellweaver Volute is
-`of(enchantedCard()).ifCastThen(exile the enchanted card + choose another instant card in a graveyard +
-AttachSourceEquipmentToTargetCreatureEffect.toCard)`: the new `Subjects.enchantedCard()` reads the card the Aura enchants as the
-Aura is or last existed, `toCard` attaches an Aura to a graveyard card it could enchant (`EquipSupport.canAttachToGraveyardCard`),
-and copying is no longer a "may", only the cast is (`SpellweaverVoluteTest`). `CopyDrawnInstantOrSorceryAndMayCastCopyEffect`,
-`CopyEnchantedInstantAndMayCastCopyEffect`, their four handlers, `PendingSpellweaverVoluteReattachment` and
-`SpellweaverVoluteSupport` are folded (effect-audit-ledger step `entry 48`).
-
-**Done (2026-12-11):** Invoke Calamity's free casts from a hand and a graveyard. Invoke Calamity is
-`CastCardsWithoutPayingManaCostEffect.upTo(2, allOf(cardsInYourGraveyard(null), cardsInYourHand(null)))
-.ofSpellsMatching(instantOrSorcery()).withTotalManaValueAtMost(new Fixed(6)).exilingInsteadOfGraveyard()` + `ExileSpellEffect`.
-The new `Subjects.allOf(CardSubject...)` names the cards of several card subjects; the cast-now step offers hand cards in the
-one-at-a-time rounds it already made for graveyard cards (one choice group, `PendingMayAbility.offersCastInChoiceGroup`), so each
-spell is chosen as it is cast (CR 608.2g) and a card discarded to the first spell's cost can be the second; a total mana-value
-limit over several spells is checked as each is cast, against the spells cast from the earlier rounds' cards still on the stack
-(`castFromCardIds`, the half cast, CR 709.3a); `.exilingInsteadOfGraveyard()` exiles each spell cast from a graveyard or hand
-(CR 614.1a). Hand offers judge the face cast (`HandFreeCastOfferSupport`, shared with
-`MayCastAnySpellFromHandWithoutPayingManaCostEffect`: split halves, modal double-faced back faces, Adventures) and a graveyard
-adventurer card is cast as its Adventure (`InvokeCalamityTest`: Bonecrusher Giant's Stomp, Flamescroll Celebrant's Revel in
-Silence, Blaze with X = 0). `CastUpToTwoInstantOrSorceriesFromHandOrGraveyardWithoutPayingManaCostEffect`,
-`CastInvokeCalamityChosenSpellEffect`, their handlers and `PendingInteraction.InvokeCalamityCastChoice` are folded
-(effect-audit-ledger step `entry 48`). A graveyard card's modal double-faced back face is still never offered (bugs-to-fix.md entry 12).
-
-**Done (2026-12-11):** Extract Brain's cast from another player's hand. Extract Brain is
-`ChooseCardEffect.exactly(cardsInHands(targetPlayer(), null), new XValue(), ...).by(targetPlayerDeclaredElsewhere())` +
-`RevealCardsFromHandEffect.cards(targetPlayerDeclaredElsewhere(), cardsThisWay(CHOOSE)).seenOnlyBy(you())` +
-`CastCardsWithoutPayingManaCostEffect.upTo(1, cardsThisWay(CHOOSE))`: the opponent chooses (X over the hand size takes the whole
-hand), only the caster looks at the chosen cards (CR 701.20e, the log naming none), and the cast-now rounds offer them from that
-hand (`HandFreeCastOfferSupport`: an Adventure, a split half or a modal double-faced back face too, a land never), cast while the
-spell resolves (CR 608.2g) under the caster's control. A resolution cast from another player's hand now records its owner
-(`MayCastHandlerService.keepOwnerOfForeignHandCard`, `StackEntry.ownerIdOverride`), so a permanent it becomes returns to its
-caster when another player's control effect on it ends (CR 110.2; `ExtractBrainTest`, Mindclaw Shaman too). The AI choosing
-for another player's cast from among its hand gives up its least valuable cards. `RevealCardsChooseOneToCastEffect`, its handler
-and `RevealCardsDiscardChoice`'s KEEP_IN_HAND stage (its `destination` component, private reveal, free-cast offer and prompt)
-are folded (effect-audit-ledger step `entry 48`).
-
-**Done (2026-12-11):** the generic base of a paid resolution cast beyond a library.
-`CastCardEffect.byPayingRatherThanManaCost(n)` now also offers a named card in exile, a graveyard or a hand, each cast as that
-zone's free cast for {n} with its cost increases and reductions (CR 118.9, 118.9d, 601.2f) and X = 0 (CR 107.3b): the exile offer
-carries it (`MayPlayExiledCardWithoutPayingManaCostEffect.baseGenericCost`, `FreeCastKickerOffer`, `ExileFreeCastFaceChoice`), a
-graveyard cast reads it from the effect (`PausedCast.GraveyardCardCast`, `GraveyardCastSpellTarget.baseGenericCost`, a chosen
-tier's mana paid with it), a hand card is offered through `HandFreeCastOfferSupport` and paid through
-`FreeCastCostIncreaseSupport.payOrAsk` (`MayCastFromHandWithoutPayingManaCostEffect.baseGenericCost`, `PausedCast.HandOfferCast`),
-and a split half through `SplitCardCast.baseGenericCost` (`PaidResolutionCastTest`: Thalia makes the {2} cost {3}, Baral {1},
-lands may be tapped while the payment is asked). No printed card needs these zones yet (Wizard's Spellbook and Blue Mage's Cane
-cast copies, through `CopyImprintedCardAndMayCastCopyEffect`).
+**Done (2026-12-11):** every part of the original entry: the paid library cast, the Dream Halls cost choice, Jaya's emblem, the
+granted web-slinging cast, Cottontail Caretaker's perpetually granted offspring, copies cast from the card's zone, Invoke
+Calamity's and Extract Brain's resolution casts, the generic base of a paid exile, graveyard and hand cast, and kicker and
+repeatable additional costs on graveyard, exile and library-top casts. A graveyard cast (flashback, a graveyard cast permission)
+reads the request's `kicked` and `repeatedAdditionalCosts` through `CastCostChoices`, adds their mana to the cost it pays and
+records both on its stack entry; exile and library-top casts pay repeated mana; the card view's `repeatableCostOptions` and the
+client's prompt let a player multikick or pay offspring from any zone, and kick from exile, a library top or a graveyard
+(`BurstLightningTest`, `JoragaWarcallerTest`, `CottontailCaretakerTest`).
 
 **Failing tests:**
 - None yet. Add one per remaining part below as it is started.
 
-**What the rules require.** A spell cast by paying an alternative cost (CR 118.9) has its total cost worked out as any other
-cast: the alternative cost plus additional costs and increases, less reductions (CR 601.2f). Casting a copy of an object while a
-spell or ability resolves follows the casting rules, the copy created in the zone the object is in (CR 707.12). Web-slinging is a
-static ability of the spell, an alternative cost that also returns a tapped creature (CR 702.188a). What's missing:
+**What the rules require.** A kicker and a cost paid any number of times are additional costs, paid with any alternative cost
+(CR 118.9d, 601.2f, 702.33a, 702.33c, 702.175b), and a player names the objects each cost uses as the spell is cast (CR 601.2b).
+The cast request has one set of object fields, so what's left is:
 
-- kicker and repeatable additional costs on a graveyard cast: the flashback and graveyard-permission path
-  (`playFlashbackSpell`) announces neither, printed or perpetually granted, and the exile and library-top casts decline a
-  repeatable cost, so a second perpetually granted offspring is payable only from a hand (and the client has no UI for
-  repeated additional costs).
+- a kicker with a sacrifice, tap, return, discard or forage cost on a graveyard cast whose own cost also names objects (retrace,
+  jump-start, harmonize, escape, a non-mana flashback cost, a graveyard permission's additional cost), refused today;
+- a repeated payment that also exiles graveyard cards or discards (Ruthless Radrat, Thrill-Kill Disciple) on an exile or
+  library-top cast, or beside a graveyard cast cost naming objects, refused today;
+- either on an Adventure cast from a graveyard, refused today;
+- the client's prompts for those, and for a kicker naming a permanent outside the hand.
 
-**Why it's large.** Each part goes through the casting path (`SpellCastingService`, the free-cast pauses, the request, the
-projection, the AI, the client). No folded record waits on the remaining parts.
+**Why it's large.** Each needs its own request fields through the dispatch, `CastCostChoices`, the cast path and the client.
 
 **Prompt to start it:**
 
 ```
-Do the next part of missing-features-to-do.md entry 104 (the paid library cast, the Dream Halls cost choice, Jaya's emblem,
-the granted web-slinging cast, Cottontail Caretaker's perpetually granted offspring, the copies cast from the card's zone,
-Invoke Calamity's free casts from a hand and a graveyard, Extract Brain's cast from another player's hand and the generic base of
-a paid exile, graveyard and hand cast are done): the last remaining part is kicker and repeatable additional costs on a
-graveyard cast.
+Do the next part of missing-features-to-do.md entry 104: give a kicker's and a repeated payment's objects request fields of
+their own on graveyard, exile and library-top casts, so they combine with route costs that name objects.
 Read AGENTS.md, agent-docs/ARCHITECTURE.md and the casting topic file it names first. Verify every CR number with get_rule and
 check each card's rulings with get_rulings. Start each part with a failing test. Run only the touched test classes by FQCN.
 Don't commit.

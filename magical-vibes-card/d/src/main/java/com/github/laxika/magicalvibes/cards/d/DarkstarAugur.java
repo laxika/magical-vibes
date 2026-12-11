@@ -21,7 +21,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class DarkstarAugur extends Card {
 
     public DarkstarAugur() {
-        addStaticEffect(new KickerEffect("{B}"));
+        addStaticEffect(new KickerEffect("{B}", false));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),
                 CreateTokenCopyOfTargetPermanentEffect.offspringCopy());

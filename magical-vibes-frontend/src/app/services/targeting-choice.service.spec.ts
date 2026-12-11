@@ -1065,3 +1065,70 @@ describe('TargetingChoiceService "choose X" modal spell', () => {
     expect(casts()).toEqual([expect.objectContaining({ xValue: -1, modalXValue: 0 })]);
   });
 });
+
+describe('TargetingChoiceService kicker and repeatable costs outside the hand', () => {
+  function zoneService() {
+    const sent: any[] = [];
+    const ws = { currentUser: { userId: ME }, send: (message: any) => sent.push(message) } as unknown as WebsocketService;
+    const service = new TargetingChoiceService(ws);
+    service.init(signal(gameWithPriority()), () => [], () => [], () => 0);
+    return { service, sent };
+  }
+
+  function warcaller(overrides: Partial<Card> = {}): Card {
+    return { id: 'warcaller', name: 'Joraga Warcaller', type: 'CREATURE', manaCost: '{G}', keywords: [],
+      activatedAbilities: [], repeatableCostOptions: [{ manaCost: '{1}{G}', maxPayments: 2, multikicker: true }],
+      ...overrides } as unknown as Card;
+  }
+
+  it('asks how many times to pay a repeatable cost before casting from exile, and sends the payments', () => {
+    const { service, sent } = zoneService();
+    service.startExilePlay(warcaller());
+    expect(service.choosingRepeatedCosts).toBe(true);
+    expect(sent).toEqual([]);
+
+    service.changeRepeatedCostCount(0, 1);
+    service.changeRepeatedCostCount(0, 1);
+    service.changeRepeatedCostCount(0, 1);
+    expect(service.repeatedCostCounts).toEqual([2]);
+    service.confirmRepeatedCosts();
+
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, fromExileCardId: 'warcaller',
+      repeatedAdditionalCosts: ['{1}{G}', '{1}{G}'] });
+    expect(service.choosingRepeatedCosts).toBe(false);
+  });
+
+  it('offers a mana kicker for a cast from the top of the library and sends it kicked', () => {
+    const { service, sent } = zoneService();
+    service.startLibraryTopPlay(warcaller({ kickerCost: '{4}', repeatableCostOptions: [] }));
+    expect(service.choosingKicker).toBe(true);
+
+    service.confirmKicker();
+
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, fromLibraryTop: true, kicked: true });
+  });
+
+  it('announces the kicker, then the repeated payments, of a graveyard cast', () => {
+    const { service, sent } = zoneService();
+    service.announceOptionalCosts(warcaller({ kickerCost: '{1}' }), () => service.playFromGraveyard(0));
+    service.confirmKicker();
+    expect(service.choosingRepeatedCosts).toBe(true);
+    service.changeRepeatedCostCount(0, 1);
+    service.confirmRepeatedCosts();
+
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, cardIndex: 0, flashback: true,
+      kicked: true, repeatedAdditionalCosts: ['{1}{G}'] });
+  });
+
+  it('sends nothing when the payments are cancelled, and a later cast carries none of them', () => {
+    const { service, sent } = zoneService();
+    service.startExilePlay(warcaller());
+    service.changeRepeatedCostCount(0, 1);
+    service.cancelRepeatedCosts();
+    expect(sent).toEqual([]);
+
+    service.startExilePlay(warcaller({ repeatableCostOptions: [] }));
+    expect(sent[sent.length - 1].fromExileCardId).toBe('warcaller');
+    expect(sent[sent.length - 1].repeatedAdditionalCosts).toBeUndefined();
+  });
+});

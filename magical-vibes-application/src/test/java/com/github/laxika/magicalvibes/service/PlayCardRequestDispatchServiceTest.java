@@ -219,7 +219,8 @@ class PlayCardRequestDispatchServiceTest {
         cast.getValue().run();
         verify(gameService).playFlashbackSpell(eq(gameData), eq(player), eq(1), isNull(), isNull(),
                 eq(List.of()), isNull(), isNull(), eq(List.of()), isNull(), isNull(),
-                eq(List.of()), isNull(), eq(List.of()), eq(List.of()), isNull(), eq(List.of()));
+                eq(List.of()), isNull(), eq(List.of()), eq(List.of()), isNull(), eq(List.of()),
+                eq(CastCostChoices.NONE));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -252,7 +253,40 @@ class PlayCardRequestDispatchServiceTest {
 
         verify(gameService).playFlashbackSpell(eq(gameData), eq(player), eq(2), eq(1), eq(targetId),
                 eq(List.of()), eq(List.of(4)), eq(CardType.CREATURE), eq(List.of(tapPayment)), eq(3), isNull(),
-                eq(List.of()), isNull(), eq(List.of()), eq(List.of()), isNull(), eq(List.of()));
+                eq(List.of()), isNull(), eq(List.of()), eq(List.of()), isNull(), eq(List.of()),
+                eq(new CastCostChoices(null, List.of(tapPayment), List.of(4), 3, false)));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A kicked graveyard cast routes with its kicker and repeated payments announced in its cost choices")
+    void kickedGraveyardCastRoutesWithTheKickerAndRepeatedPayments() {
+        UUID sacrificed = UUID.randomUUID();
+        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null, sacrificed, null, null,
+                null, true, null, true, null, null, null, null, null, null, List.of("{1}{G}", "{1}{G}"), null);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playFlashbackSpell(eq(gameData), eq(player), eq(0), isNull(), isNull(),
+                eq(List.of()), isNull(), isNull(), eq(List.of()), isNull(), eq(sacrificed),
+                eq(List.of()), isNull(), eq(List.of()), eq(List.of()), isNull(), eq(List.of()),
+                eq(new CastCostChoices(sacrificed, List.of(), List.of(), null, false, true,
+                        List.of("{1}{G}", "{1}{G}"))));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A cast from exile paying a repeatable cost routes with the payments as cost choices")
+    void exileCastPayingRepeatedCostsRoutesWithThePayments() {
+        UUID exileCardId = UUID.randomUUID();
+        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null, null, null, exileCardId,
+                null, null, null, null, null, null, null, null, null, null, List.of("{1}"), null);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCardFromExile(eq(gameData), eq(player), eq(exileCardId), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), eq(List.of()), eq(false),
+                eq(CastCostChoices.paying(false, List.of("{1}"))));
         verifyNoMoreInteractions(gameService);
     }
 

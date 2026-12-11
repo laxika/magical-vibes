@@ -1,12 +1,16 @@
 package com.github.laxika.magicalvibes.cards.j;
 
 import com.github.laxika.magicalvibes.cards.a.ArborElf;
+import com.github.laxika.magicalvibes.cards.l.LurrusOfTheDreamDen;
 import com.github.laxika.magicalvibes.cards.s.Smother;
 import com.github.laxika.magicalvibes.cards.s.SnappingCreeper;
 import com.github.laxika.magicalvibes.cards.s.StrengthOfTheTajuru;
+import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -15,9 +19,10 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({JoragaWarcaller.class, ArborElf.class, SnappingCreeper.class,
-        StrengthOfTheTajuru.class, Smother.class})
+        StrengthOfTheTajuru.class, Smother.class, LurrusOfTheDreamDen.class})
 class JoragaWarcallerTest extends BaseCardTest {
 
     @Test
@@ -56,6 +61,61 @@ class JoragaWarcallerTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, ownNonElf)).isEqualTo(3);
         assertThat(gqs.getEffectivePower(gd, opponentElf)).isEqualTo(1);
         assertThat(gqs.getEffectiveToughness(gd, opponentElf)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Cast from the graveyard with Lurrus of the Dream-Den, it is multikicked like a cast from hand")
+    void multikickedFromGraveyardWithLurrus() {
+        harness.addToBattlefield(player1, new LurrusOfTheDreamDen());
+        harness.setGraveyard(player1, List.of(new JoragaWarcaller()));
+        prepareMainPhase();
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castFromGraveyardPaying(player1, 0, null, CastCostChoices.paying(false, List.of("{1}{G}", "{1}{G}")));
+        harness.passBothPriorities();
+
+        Permanent warcaller = findPermanent(player1, "Joraga Warcaller");
+        assertThat(warcaller.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("Cast from the graveyard, multikicker payments it can't afford are refused before anything is paid")
+    void unaffordableMultikickerFromGraveyardIsRefused() {
+        harness.addToBattlefield(player1, new LurrusOfTheDreamDen());
+        JoragaWarcaller warcaller = new JoragaWarcaller();
+        harness.setGraveyard(player1, List.of(warcaller));
+        prepareMainPhase();
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.castFromGraveyardPaying(player1, 0, null,
+                CastCostChoices.paying(false, List.of("{1}{G}", "{1}{G}"))))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(warcaller);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(3);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Cast from exile with a play permission, it is multikicked like a cast from hand")
+    void multikickedFromExile() {
+        JoragaWarcaller warcaller = new JoragaWarcaller();
+        harness.setExile(player1, List.of(warcaller));
+        gd.grantExilePlayPermission(warcaller.getId(), player1.getId(), Duration.PERMANENT);
+        prepareMainPhase();
+        harness.addMana(player1, ManaColor.GREEN, 4);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.castFromExilePaying(player1, warcaller.getId(), null,
+                CastCostChoices.paying(false, List.of("{1}{G}", "{1}{G}", "{1}{G}")));
+        harness.passBothPriorities();
+
+        Permanent permanent = findPermanent(player1, "Joraga Warcaller");
+        assertThat(permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }
 
     @Test
@@ -116,5 +176,11 @@ class JoragaWarcallerTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, second)).isEqualTo(2);
         assertThat(gqs.getEffectivePower(gd, elf)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, elf)).isEqualTo(2);
+    }
+
+    private void prepareMainPhase() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
     }
 }

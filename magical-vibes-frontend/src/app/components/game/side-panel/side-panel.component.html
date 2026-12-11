@@ -504,6 +504,23 @@
       </div>
     }
 
+    @if (choice.targeting.choosingRepeatedCosts) {
+      <div class="side-prompt prompt-targeting">
+        <span class="side-prompt-text">Cast {{ choice.targeting.repeatedCostCardName }} &mdash; how many times to pay each additional cost?</span>
+        @for (option of choice.targeting.repeatedCostOptions; track $index) {
+          <div class="side-prompt-buttons">
+            <span class="side-prompt-text">{{ option.multikicker ? 'Multikicker' : 'Pay' }} {{ option.manaCost }} &times; {{ choice.targeting.repeatedCostCounts[$index] }}</span>
+            <button class="btn-side-prompt" (click)="choice.targeting.changeRepeatedCostCount($index, -1)" [disabled]="choice.targeting.repeatedCostCounts[$index] === 0">&minus;</button>
+            <button class="btn-side-prompt" (click)="choice.targeting.changeRepeatedCostCount($index, 1)" [disabled]="choice.targeting.repeatedCostCounts[$index] >= option.maxPayments">+</button>
+          </div>
+        }
+        <div class="side-prompt-buttons side-prompt-buttons-stacked">
+          <button class="btn-side-prompt" (click)="choice.targeting.confirmRepeatedCosts()">Cast</button>
+          <button class="btn-side-prompt" (click)="choice.targeting.cancelRepeatedCosts()">Cancel</button>
+        </div>
+      </div>
+    }
+
     @if (choice.targeting.choosingKickerPermanent) {
       <div class="side-prompt prompt-targeting">
         <span class="side-prompt-text">Select {{ choice.targeting.kickerPermanentDescription }}</span>

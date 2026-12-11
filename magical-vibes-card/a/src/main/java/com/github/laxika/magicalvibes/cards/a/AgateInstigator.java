@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class AgateInstigator extends Card {
 
     public AgateInstigator() {
-        addStaticEffect(new KickerEffect("{1}{R}"));
+        addStaticEffect(new KickerEffect("{1}{R}", false));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),
                 CreateTokenCopyOfTargetPermanentEffect.offspringCopy());

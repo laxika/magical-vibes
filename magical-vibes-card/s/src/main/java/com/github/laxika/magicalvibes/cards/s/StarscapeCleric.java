@@ -16,7 +16,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class StarscapeCleric extends Card {
 
     public StarscapeCleric() {
-        addStaticEffect(new KickerEffect("{2}{B}"));
+        addStaticEffect(new KickerEffect("{2}{B}", false));
         addStaticEffect(new CantBlockEffect());
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),

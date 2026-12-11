@@ -2567,7 +2567,8 @@ public class GameData {
      * costs were validated and before any of them was paid, so that a permanent it sacrifices as a cost could have its
      * death replacement chosen first (CR 616.1, CR 601.2h): the cast request to make again once every answer is in.
      * Plain data: the card by id in {@code graveyardOwnerId}'s graveyard, permanents by id. {@code castPermissionId} is
-     * the graveyard cast permission the cast announced ({@link #announcedCastPermissionId}), or {@code null}.
+     * the graveyard cast permission the cast announced ({@link #announcedCastPermissionId}), or {@code null};
+     * {@code costChoices} its announced kicker and repeatable additional cost payments.
      */
     public record GraveyardCastReplay(Player player, UUID graveyardOwnerId, UUID castCardId, Integer xValue,
                                       UUID targetId, java.util.List<UUID> targetIds,
@@ -2578,7 +2579,7 @@ public class GameData {
                                       java.util.List<Integer> beholdHandCardIndices,
                                       java.util.List<Integer> discardHandCardIndices,
                                       java.util.List<UUID> convokeCreatureIds, Integer alternativeCostDiscardHandCardIndex,
-                                      String castPermissionId)
+                                      String castPermissionId, CastCostChoices costChoices)
             implements DeathReplacementChoiceReplay {
     }
 
@@ -11187,6 +11188,7 @@ public class GameData {
         copy.graveyardTargetOperation.permanentTargetIds = this.graveyardTargetOperation.permanentTargetIds == null
                 ? null : new ArrayList<>(this.graveyardTargetOperation.permanentTargetIds);
         copy.graveyardTargetOperation.kicked = this.graveyardTargetOperation.kicked;
+        copy.graveyardTargetOperation.repeatedAdditionalCosts = this.graveyardTargetOperation.repeatedAdditionalCosts;
         copy.graveyardTargetOperation.resolutionTimeCollectEvidenceResume =
                 this.graveyardTargetOperation.resolutionTimeCollectEvidenceResume;
         copy.graveyardTargetOperation.collectEvidenceAsResolutionCost =

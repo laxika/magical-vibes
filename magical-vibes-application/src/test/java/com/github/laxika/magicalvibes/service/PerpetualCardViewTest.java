@@ -7,7 +7,9 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
+import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.networking.model.CardView;
+import com.github.laxika.magicalvibes.networking.model.RepeatableCostOptionView;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -78,6 +80,22 @@ class PerpetualCardViewTest {
 
         assertThat(view.keywords()).containsExactly(Keyword.HASTE);
         assertThat(view.power()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A further perpetually granted offspring is offered as a payment of a repeatable cost")
+    void showsFurtherPerpetualOffspringAsRepeatableCost() {
+        gameData.grantPerpetualAbility(card.getId(), StaticAbility.of(new KickerEffect("{1}", false)));
+        gameData.grantPerpetualAbility(card.getId(),
+                StaticAbility.of(RepeatableAdditionalManaCost.singlePayment(List.of("{1}"))));
+        gameData.grantPerpetualAbility(card.getId(),
+                StaticAbility.of(RepeatableAdditionalManaCost.singlePayment(List.of("{1}"))));
+
+        CardView view = GameViewProjectionFactory.withPerpetualCharacteristics(gameData, card, printed);
+
+        assertThat(printed.repeatableCostOptions()).isEmpty();
+        assertThat(view.kickerCost()).isEqualTo("{1}");
+        assertThat(view.repeatableCostOptions()).containsExactly(new RepeatableCostOptionView("{1}", 2, false));
     }
 
     @Test

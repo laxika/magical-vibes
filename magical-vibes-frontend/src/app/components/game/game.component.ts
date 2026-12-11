@@ -712,6 +712,14 @@ export class GameComponent implements OnInit, OnDestroy {
   }
 
   private castFromGraveyard(index: number, card: Card | undefined): void {
+    if (!card) {
+      this.choice.targeting.playFromGraveyard(index);
+      return;
+    }
+    this.choice.targeting.announceOptionalCosts(card, () => this.continueGraveyardCast(index, card));
+  }
+
+  private continueGraveyardCast(index: number, card: Card | undefined): void {
     if (card?.needsTarget || card?.additionalBeholdFlashbackOnly || card?.graveyardCastRequiresDiscard
         || (card?.graveyardCastExileCount ?? 0) > 0 || card?.graveyardCastRequiresPermanentExile
         || card?.hasHarmonize) {
@@ -1818,6 +1826,7 @@ export class GameComponent implements OnInit, OnDestroy {
     if (t.choosingAdditionalSacrifice) { t.cancelAdditionalSacrifice(); return true; }
     if (t.choosingCostAlternative || t.pickingCostAlternative) { t.cancelCostAlternative(); return true; }
     if (t.choosingKicker) { t.cancelKicker(); return true; }
+    if (t.choosingRepeatedCosts) { t.cancelRepeatedCosts(); return true; }
     if (t.choosingBuybackSacrifice) { t.cancelBuybackSacrifice(); return true; }
     if (t.choosingBuybackDiscard) { t.cancelBuybackDiscard(); return true; }
     if (t.choosingBuyback) { t.cancelBuyback(); return true; }
@@ -1854,6 +1863,7 @@ export class GameComponent implements OnInit, OnDestroy {
       || c.damage.assigningCombatDamage || c.damage.distributingDamage
       || t.selectingTarget || t.targetingSpell || t.multiTargeting || t.convoking || t.harmonizing || t.payingForCast || t.payingForAbility
       || t.choosingAbility || t.choosingXValue || t.choosingMode || t.choosingKicker || t.choosingKickerPermanent || t.choosingBuyback
+      || t.choosingRepeatedCosts
       || t.selectingTarget || t.targetingSpell || t.multiTargeting || t.convoking || t.payingForCast || t.payingForAbility
       || t.choosingAbility || t.choosingXValue || t.choosingMode || t.choosingKicker || t.choosingKickerPermanent
       || t.choosingBuyback || t.choosingBuybackSacrifice || t.choosingBuybackDiscard

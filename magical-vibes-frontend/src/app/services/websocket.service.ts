@@ -258,6 +258,9 @@ export interface Card {
   /** The ways a card in the viewer's graveyard can be cast, when there is more than one to choose among, each sent
    *  back as {@code castPermissionId} to name the one used. */
   castPermissions?: CastPermissionView[];
+  /** The mana payments of a cost the card may pay any number of times (multikicker, offspring, squad), each sent
+   *  back in {@code repeatedAdditionalCosts} once per time it is paid. */
+  repeatableCostOptions?: RepeatableCostOptionView[];
   /** On a card in the viewer's hand: the ways to pay its "[A] or [B]" additional cast cost (not a
    *  life-or-mana one), in Oracle order, each with what can pay it now. */
   additionalCostAlternatives?: AdditionalCostAlternativeView[];
@@ -289,6 +292,13 @@ export interface AdditionalCostAlternativeView {
 }
 
 /** One way a card in the viewer's graveyard can be cast: flashback, an emblem's permission, retrace, … */
+/** One mana payment of a cost a card may pay any number of times; {@code maxPayments} caps how often. */
+export interface RepeatableCostOptionView {
+  manaCost: string;
+  maxPayments: number;
+  multikicker: boolean;
+}
+
 export interface CastPermissionView {
   id: string;
   label: string;

@@ -1350,6 +1350,7 @@ public class GraveyardChoiceHandlerService {
         Card pendingPhysicalCard = gameData.graveyardTargetOperation.physicalCard;
         boolean pendingAdventure = gameData.graveyardTargetOperation.castWithAdventure;
         boolean pendingKicked = gameData.graveyardTargetOperation.kicked;
+        List<String> pendingRepeatedAdditionalCosts = gameData.graveyardTargetOperation.repeatedAdditionalCosts;
         gameData.graveyardTargetOperation.onceEachTurnActionKey = null;
         Integer pendingGraveyardTargetMaxManaValue = gameData.graveyardTargetOperation.graveyardTargetMaxManaValue;
         StackEntry pendingTriggerRecord = gameData.graveyardTargetOperation.triggerRecord;
@@ -1398,6 +1399,7 @@ public class GraveyardChoiceHandlerService {
         gameData.graveyardTargetOperation.physicalCard = null;
         gameData.graveyardTargetOperation.castWithAdventure = false;
         gameData.graveyardTargetOperation.kicked = false;
+        gameData.graveyardTargetOperation.repeatedAdditionalCosts = List.of();
         gameData.graveyardTargetOperation.sourcePermanentId = null;
         gameData.graveyardTargetOperation.attackedTargetId = null;
         gameData.graveyardTargetOperation.sourceAlternateCostAtTrigger = false;
@@ -1473,6 +1475,7 @@ public class GraveyardChoiceHandlerService {
             if (pendingKicked) {
                 spellEntry.setKicked(true);
             }
+            spellEntry.setRepeatedAdditionalCosts(pendingRepeatedAdditionalCosts);
             spellEntry.setSourceZone(pendingFlashback ? Zone.GRAVEYARD : Zone.HAND);
             gameData.stack.add(spellEntry);
 

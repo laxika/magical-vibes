@@ -107,6 +107,8 @@ public class GraveyardTargetOperationState {
     public boolean castWithAdventure;
     /** Whether the pending spell's optional kicker-style cost was paid. */
     public boolean kicked;
+    /** The payments of the pending spell's repeatable additional costs, one entry per payment. */
+    public List<String> repeatedAdditionalCosts = List.of();
     /** Source permanent ID for saga chapter graveyard targets (used in SBA check CR 715.4). */
     public UUID sourcePermanentId;
     /**

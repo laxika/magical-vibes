@@ -30,7 +30,7 @@ public class PawpatchRecruit extends Card {
                 new PermanentNotPredicate(new PermanentIsTriggeringPermanentPredicate())
         ));
 
-        addStaticEffect(new KickerEffect("{2}"));
+        addStaticEffect(new KickerEffect("{2}", false));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),
                 CreateTokenCopyOfTargetPermanentEffect.offspringCopy());

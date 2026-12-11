@@ -2,6 +2,7 @@ import { Injectable, Signal, signal } from '@angular/core';
 import {
   WebsocketService, Game, MessageType, DelayedTriggerPayment, Card, Permanent, StackEntry, ActivatedAbilityView,
   ValidTargetsResponse, ModalOptionView, AlternativeCostView, AdditionalCostAlternativeView, CastPermissionView,
+  RepeatableCostOptionView,
   AdditionalCostAlternativeKind
 } from './websocket.service';
 import { isPermanentArtifact, isPermanentCreature } from '../components/game/battlefield.utils';
@@ -120,6 +121,10 @@ export class TargetingChoiceService {
     this.kickerPermanentDescription = '';
     this.kickerPermanentSelectedId.set(null);
     this.pendingKickerPermanentId = null;
+    this.kickerContinuation = null;
+    this.clearRepeatedCostPrompt();
+    this.pendingRepeatedAdditionalCosts = [];
+    this.repeatedCostsAnnouncedFor = null;
     // Buyback
     this.choosingBuyback = false;
     this.buybackCardIndex = -1;
@@ -398,6 +403,17 @@ export class TargetingChoiceService {
   kickerPermanentDescription = '';
   kickerPermanentSelectedId = signal<string | null>(null);
   private pendingKickerPermanentId: string | null = null;
+  /** Goes on with a cast from a graveyard, exile or a library top once its kicker is paid or declined. */
+  private kickerContinuation: (() => void) | null = null;
+
+  /** Repeatable additional costs (multikicker, offspring, squad): how many times each is paid. */
+  choosingRepeatedCosts = false;
+  repeatedCostCardName = '';
+  repeatedCostOptions: RepeatableCostOptionView[] = [];
+  repeatedCostCounts: number[] = [];
+  private pendingRepeatedAdditionalCosts: string[] = [];
+  private repeatedCostsAnnouncedFor: string | null = null;
+  private repeatedCostContinuation: (() => void) | null = null;
 
   choosingBuyback = false;
   buybackCardIndex = -1;
@@ -746,6 +762,8 @@ export class TargetingChoiceService {
       const card = this.castingCard(index);
       if (!card) return;
       this.pendingCostAlternative = null;
+      this.pendingRepeatedAdditionalCosts = [];
+      this.repeatedCostsAnnouncedFor = null;
 
       // Check for alternate casting cost — offer choice before anything else
       this.pendingAlternativeCostId = null;
@@ -819,6 +837,8 @@ export class TargetingChoiceService {
     if (!g) return;
     const card = this.castingCard(index);
     if (!card) return;
+
+    if (this.offerRepeatedCosts(card, () => this.continuePlayCard(index))) return;
 
     // "[A] or [B]" additional cost — announce which alternative is paid, and pick what pays it
     if ((card.additionalCostAlternatives?.length ?? 0) > 0
@@ -934,6 +954,11 @@ export class TargetingChoiceService {
   }
 
   confirmKicker(): void {
+    if (this.kickerContinuation) {
+      this.pendingKicked = true;
+      this.continueAfterKicker();
+      return;
+    }
     this.pendingKicked = true;
     const savedIndex = this.kickerCardIndex;
     const card = this.castingCard(savedIndex);
@@ -952,6 +977,11 @@ export class TargetingChoiceService {
   }
 
   skipKicker(): void {
+    if (this.kickerContinuation) {
+      this.pendingKicked = false;
+      this.continueAfterKicker();
+      return;
+    }
     this.pendingKicked = false;
     const savedIndex = this.kickerCardIndex;
     this.choosingKicker = false;
@@ -962,6 +992,10 @@ export class TargetingChoiceService {
   }
 
   cancelKicker(): void {
+    if (this.kickerContinuation) {
+      this.kickerContinuation = null;
+      this.clearZoneCastSource();
+    }
     this.pendingCommandCardId = null;
     this.pendingHandOwnerId = null;
     this.choosingKicker = false;
@@ -970,6 +1004,102 @@ export class TargetingChoiceService {
     this.kickerCost = '';
     this.pendingKicked = false;
     this.pendingKickerPermanentId = null;
+  }
+
+  private continueAfterKicker(): void {
+    const next = this.kickerContinuation;
+    this.kickerContinuation = null;
+    this.choosingKicker = false;
+    this.kickerCardIndex = -1;
+    this.kickerCardName = '';
+    this.kickerCost = '';
+    next?.();
+  }
+
+  /**
+   * For a cast from a graveyard, exile or the top of a library: offers the card's mana kicker, then the payments of
+   * its repeatable costs, then goes on with {@code continueCast}, the cast then naming what was announced.
+   */
+  announceOptionalCosts(card: Card, continueCast: () => void): void {
+    this.pendingKicked = false;
+    this.pendingRepeatedAdditionalCosts = [];
+    this.repeatedCostsAnnouncedFor = null;
+    const afterKicker = () => {
+      if (!this.offerRepeatedCosts(card, continueCast)) continueCast();
+    };
+    if (card.kickerCost?.startsWith('{') && !card.kickerRequiresTap && !card.kickerRequiresReturn) {
+      this.choosingKicker = true;
+      this.kickerCardIndex = -1;
+      this.kickerCardName = card.name;
+      this.kickerCost = card.kickerCost;
+      this.kickerContinuation = afterKicker;
+      return;
+    }
+    afterKicker();
+  }
+
+  /** Offers, once per cast, how many times to pay each of the card's repeatable costs; true while that is asked. */
+  private offerRepeatedCosts(card: Card, continueCast: () => void): boolean {
+    const options = card.repeatableCostOptions ?? [];
+    const key = card.id ?? card.name;
+    if (options.length === 0 || this.repeatedCostsAnnouncedFor === key) return false;
+    this.repeatedCostsAnnouncedFor = key;
+    this.choosingRepeatedCosts = true;
+    this.repeatedCostCardName = card.name;
+    this.repeatedCostOptions = options;
+    this.repeatedCostCounts = options.map(() => 0);
+    this.repeatedCostContinuation = continueCast;
+    return true;
+  }
+
+  /** Pays the repeatable cost at {@code optionIndex} {@code delta} more (or fewer) times, within its limits. */
+  changeRepeatedCostCount(optionIndex: number, delta: number): void {
+    const option = this.repeatedCostOptions[optionIndex];
+    if (!option) return;
+    const next = (this.repeatedCostCounts[optionIndex] ?? 0) + delta;
+    if (next < 0 || next > option.maxPayments) return;
+    this.repeatedCostCounts = this.repeatedCostCounts.map((count, i) => i === optionIndex ? next : count);
+  }
+
+  confirmRepeatedCosts(): void {
+    if (!this.choosingRepeatedCosts) return;
+    this.pendingRepeatedAdditionalCosts = this.repeatedCostOptions.flatMap((option, i) =>
+      Array<string>(this.repeatedCostCounts[i] ?? 0).fill(option.manaCost));
+    const next = this.repeatedCostContinuation;
+    this.clearRepeatedCostPrompt();
+    next?.();
+  }
+
+  cancelRepeatedCosts(): void {
+    if (!this.choosingRepeatedCosts) return;
+    this.clearRepeatedCostPrompt();
+    this.pendingRepeatedAdditionalCosts = [];
+    this.repeatedCostsAnnouncedFor = null;
+    this.pendingKicked = false;
+    this.pendingKickerPermanentId = null;
+    this.pendingCommandCardId = null;
+    this.pendingHandOwnerId = null;
+    this.clearZoneCastSource();
+  }
+
+  private clearRepeatedCostPrompt(): void {
+    this.choosingRepeatedCosts = false;
+    this.repeatedCostCardName = '';
+    this.repeatedCostOptions = [];
+    this.repeatedCostCounts = [];
+    this.repeatedCostContinuation = null;
+  }
+
+  /** Forgets the exile, library-top or graveyard source of a cast given up before it was sent. */
+  private clearZoneCastSource(): void {
+    this.pendingFromExileCardId = null;
+    this.pendingFromExileFlashforward = false;
+    this.pendingFromExileAdventure = false;
+    this.pendingFromLibraryTop = false;
+    this.pendingLibraryTopAdventure = false;
+    this.pendingLibraryTopOwnerId = null;
+    this.pendingFlashback = false;
+    this.pendingCastPermissionId = null;
   }
 
   toggleKickerPermanent(permanentId: string): void {
@@ -1656,6 +1786,13 @@ export class TargetingChoiceService {
       message.castPermissionId = this.pendingCastPermissionId;
       this.pendingCastPermissionId = null;
     }
+    if (message.type === MessageType.PLAY_CARD) {
+      if (this.pendingRepeatedAdditionalCosts.length > 0) {
+        message.repeatedAdditionalCosts = this.pendingRepeatedAdditionalCosts;
+      }
+      this.pendingRepeatedAdditionalCosts = [];
+      this.repeatedCostsAnnouncedFor = null;
+    }
     this.websocketService.send(message);
   }
 
@@ -1685,7 +1822,9 @@ export class TargetingChoiceService {
 
   /** Casts the graveyard card at {@code graveyardIndex} with nothing more to choose. */
   playFromGraveyard(graveyardIndex: number): void {
-    this.sendMessage({ type: MessageType.PLAY_CARD, cardIndex: graveyardIndex, targetId: null, flashback: true });
+    const msg: any = { type: MessageType.PLAY_CARD, cardIndex: graveyardIndex, targetId: null, flashback: true };
+    this.addPendingKickedToMsg(msg);
+    this.sendMessage(msg);
   }
   startCommanderPlay(card: Card): void {
     if (!card.id) return;
@@ -1721,7 +1860,7 @@ export class TargetingChoiceService {
     this.pendingFromLibraryTop = false;
     this.pendingLibraryTopAdventure = false;
     this.pendingLibraryTopOwnerId = null;
-    this.continueZonePlay(card);
+    this.announceOptionalCosts(card, () => this.continueZonePlay(card));
   }
 
   /** Cast the top card of the library (AllowCastFromTopOfLibraryEffect). */
@@ -1734,7 +1873,7 @@ export class TargetingChoiceService {
     this.pendingFromLibraryTop = true;
     this.pendingLibraryTopAdventure = card.castAsAdventure === true;
     this.pendingLibraryTopOwnerId = card.libraryOwnerId ?? null;
-    this.continueZonePlay(card);
+    this.announceOptionalCosts(card, () => this.continueZonePlay(card));
   }
 
   private continueZonePlay(card: Card): void {
@@ -2070,6 +2209,9 @@ export class TargetingChoiceService {
     }
     if (msg.kicked && card.kickerCost) {
       clientCheckedCost = (clientCheckedCost ?? card.manaCost ?? '') + card.kickerCost;
+    }
+    if (this.pendingRepeatedAdditionalCosts.length > 0) {
+      clientCheckedCost = (clientCheckedCost ?? card.manaCost ?? '') + this.pendingRepeatedAdditionalCosts.join('');
     }
     if (msg.buyback && card.buybackCost && !card.buybackRequiresSacrifice
         && !(card.buybackDiscardCount && card.buybackDiscardCount > 0)) {

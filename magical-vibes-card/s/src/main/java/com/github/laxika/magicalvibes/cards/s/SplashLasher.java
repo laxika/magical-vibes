@@ -18,7 +18,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class SplashLasher extends Card {
 
     public SplashLasher() {
-        addStaticEffect(new KickerEffect("{1}{U}"));
+        addStaticEffect(new KickerEffect("{1}{U}", false));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),
                 CreateTokenCopyOfTargetPermanentEffect.offspringCopy());

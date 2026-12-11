@@ -158,7 +158,7 @@ public class PlayCardRequestDispatchService {
                     request.damageAssignments(), listOrEmpty(request.beholdPermanentIds()),
                     listOrEmpty(request.beholdHandCardIndices()),
                     nullIfEmpty(request.discardHandCardIndices()),
-                    listOrEmpty(request.convokeCreatureIds()));
+                    listOrEmpty(request.convokeCreatureIds()), costChoices(request));
             return;
         }
         if (request.fromExileCardId() != null) {
@@ -325,14 +325,15 @@ public class PlayCardRequestDispatchService {
     }
 
     /**
-     * The objects a cast from exile or from the top of a library names to pay its additional costs, and whether it is
-     * kicked, read from the fields a cast from hand names them with, so both announce an "[A] or [B]" alternative and
-     * a kicker alike (CR 601.2b).
+     * The objects a cast from a graveyard, from exile or from the top of a library names to pay its additional costs,
+     * whether it is kicked and the payments of its repeatable costs, read from the fields a cast from hand names them
+     * with, so each announces an "[A] or [B]" alternative, a kicker and repeated payments alike (CR 601.2b).
      */
     private static CastCostChoices costChoices(PlayCardRequest request) {
         return new CastCostChoices(request.sacrificePermanentId(), request.alternateCostSacrificePermanentIds(),
                 request.exileGraveyardCardIndices(), request.discardHandCardIndex(),
-                Boolean.TRUE.equals(request.payLifeForAdditionalCost()), Boolean.TRUE.equals(request.kicked()));
+                Boolean.TRUE.equals(request.payLifeForAdditionalCost()), Boolean.TRUE.equals(request.kicked()),
+                listOrEmpty(request.repeatedAdditionalCosts()));
     }
 
     private static <T> List<T> listOrEmpty(List<T> list) {

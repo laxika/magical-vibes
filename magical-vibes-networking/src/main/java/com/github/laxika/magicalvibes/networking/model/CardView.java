@@ -42,6 +42,9 @@ import java.util.UUID;
  *                                   viewer's hand only, empty on every other view
  * @param castPermissions the ways a card in its viewer's graveyard can be cast, each under the id the cast request
  *                        names it by, when there is more than one to choose among; empty on every other view
+ * @param repeatableCostOptions the mana payments of a cost the card may pay any number of times (multikicker,
+ *                              offspring, squad) that the client offers as the card is cast, merged by mana cost; empty
+ *                              for a card with none, or whose payments also name cards or are bought by its targets
  */
 @Builder(toBuilder = true)
 public record CardView(
@@ -123,6 +126,7 @@ public record CardView(
         UUID libraryOwnerId,
         List<AlternativeCostView> alternativeCosts,
         List<AdditionalCostAlternativeView> additionalCostAlternatives,
-        List<CastPermissionView> castPermissions
+        List<CastPermissionView> castPermissions,
+        List<RepeatableCostOptionView> repeatableCostOptions
 ) {
 }

@@ -18,7 +18,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class IridescentVinelasher extends Card {
 
     public IridescentVinelasher() {
-        addStaticEffect(new KickerEffect("{2}"));
+        addStaticEffect(new KickerEffect("{2}", false));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),
                 CreateTokenCopyOfTargetPermanentEffect.offspringCopy());

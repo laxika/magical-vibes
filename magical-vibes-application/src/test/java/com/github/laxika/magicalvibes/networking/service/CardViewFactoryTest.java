@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
+import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -22,6 +23,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.networking.model.ActivatedAbilityView;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.model.ModalOptionView;
+import com.github.laxika.magicalvibes.networking.model.RepeatableCostOptionView;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
@@ -177,6 +179,35 @@ class CardViewFactoryTest {
     private static OracleData splitHalf(String name, String manaCost) {
         return new OracleData(name, CardType.INSTANT, Set.of(), manaCost, null, List.of(), List.of(),
                 Set.of(), List.of(), "", null, null, Set.of(), null, null, null);
+    }
+
+    @Test
+    @DisplayName("A multikicker is offered as a repeatable cost paid any number of times")
+    void multikickerIsOfferedAsRepeatableCost() {
+        Card card = card("Joraga Warcaller", CardType.CREATURE);
+        card.addCastingCost(RepeatableAdditionalManaCost.multikicker(List.of("{1}{G}")));
+
+        assertThat(factory.create(card).repeatableCostOptions())
+                .containsExactly(new RepeatableCostOptionView("{1}{G}", Integer.MAX_VALUE, true));
+    }
+
+    @Test
+    @DisplayName("A repeatable cost whose payments also exile graveyard cards is not offered")
+    void repeatableCostNamingCardsIsNotOffered() {
+        Card card = card("Graveyard Eater", CardType.SORCERY);
+        card.addCastingCost(RepeatableAdditionalManaCost.graveyardExile(2));
+
+        assertThat(factory.create(card).repeatableCostOptions()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A multikicker whose payments are bought by extra targets is not offered")
+    void multikickerBoughtByTargetsIsNotOffered() {
+        Card card = card("Strength Spell", CardType.INSTANT);
+        card.addCastingCost(RepeatableAdditionalManaCost.multikicker(List.of("{1}")));
+        card.setAdditionalCostPerExtraTarget(1);
+
+        assertThat(factory.create(card).repeatableCostOptions()).isEmpty();
     }
 
     @Test

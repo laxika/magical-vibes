@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.cards.s.SnapcasterMage;
+import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -144,7 +146,7 @@ class BurstLightningTest extends BaseCardTest {
 
     @Nested
     @DisplayName("Kicked outside the hand")
-    @CardUsed({BurstLightning.class, HillGiant.class, ZiatorasEnvoy.class, FutureSight.class})
+    @CardUsed({BurstLightning.class, HillGiant.class, ZiatorasEnvoy.class, FutureSight.class, SnapcasterMage.class})
     class KickedOutsideTheHand {
 
         @Test
@@ -235,6 +237,66 @@ class BurstLightningTest extends BaseCardTest {
             harness.assertLife(player1, 19);
             harness.passBothPriorities();
             harness.assertNotOnBattlefield(player2, "Hill Giant");
+        }
+
+        @Test
+        @DisplayName("Cast with flashback granted by Snapcaster Mage, it is kicked by paying {4} beside the flashback cost")
+        void flashbackCastIsKicked() {
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+            BurstLightning burstLightning = grantFlashbackWithSnapcasterMage();
+            harness.addMana(player1, ManaColor.RED, 5);
+
+            harness.castFromGraveyardPaying(player1, 0, giant.getId(), CastCostChoices.paying(true, List.of()));
+
+            assertThat(gd.stack.getLast().isKicked()).isTrue();
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+            harness.passBothPriorities();
+            harness.assertNotOnBattlefield(player2, "Hill Giant");
+            assertThat(gd.getPlayerExiledCards(player1.getId())).contains(burstLightning);
+        }
+
+        @Test
+        @DisplayName("Cast with flashback, a kicker it can't pay is refused before anything is paid")
+        void unpayableKickerWithFlashbackIsRefused() {
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+            BurstLightning burstLightning = grantFlashbackWithSnapcasterMage();
+            harness.addMana(player1, ManaColor.RED, 4);
+
+            assertThatThrownBy(() -> harness.castFromGraveyardPaying(player1, 0, giant.getId(),
+                    CastCostChoices.paying(true, List.of())))
+                    .isInstanceOf(IllegalStateException.class);
+
+            assertThat(gd.playerGraveyards.get(player1.getId())).contains(burstLightning);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(4);
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Cast with flashback and not kicked, it deals 2 damage")
+        void flashbackCastWithoutKickerDealsTwo() {
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+            grantFlashbackWithSnapcasterMage();
+            harness.addMana(player1, ManaColor.RED, 5);
+
+            harness.castFromGraveyardPaying(player1, 0, giant.getId(), CastCostChoices.NONE);
+            harness.passBothPriorities();
+
+            assertThat(giant.getMarkedDamage()).isEqualTo(2);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(4);
+        }
+
+        /** Puts Burst Lightning into player 1's graveyard and gives it flashback with Snapcaster Mage. */
+        private BurstLightning grantFlashbackWithSnapcasterMage() {
+            BurstLightning burstLightning = new BurstLightning();
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+            harness.setGraveyard(player1, List.of(burstLightning));
+            harness.castFromHand(player1, new SnapcasterMage(), "{1}{U}");
+            harness.passBothPriorities();
+            harness.handleMultipleCardsChosen(player1, List.of(burstLightning.getId()));
+            harness.passBothPriorities();
+            return burstLightning;
         }
 
         private void prepareLibraryTopCast() {

@@ -284,6 +284,14 @@ public class AdditionalSpellCostService {
 
         /** True when the spell has an additional cost that is not charged per extra mode. */
         public boolean hasNonEscalateCost() {
+            return repeatableManaCost != null || hasCostBesidesRepeatableOrEscalate();
+        }
+
+        /**
+         * True when the spell has a cost other than one it may pay any number of times (multikicker, squad, offspring,
+         * replicate), whose payments a cast announces with its kicker, and other than escalate.
+         */
+        public boolean hasCostBesidesRepeatableOrEscalate() {
             return sacrificeAllCost != null
                     || casualtyCost != null
                     || sacrificePermanentCost != null || exilePermanentCost != null
@@ -303,7 +311,7 @@ public class AdditionalSpellCostService {
                     || collectEvidenceCost != null || exileNCardsCost != null
                     || discardCost != null || discardRandomCost != null
                     || discardHand || discardXCardsCost != null
-                    || repeatableManaCost != null || chooseXValueCost != null
+                    || chooseXValueCost != null
                     || beholdCost != null || beholdSelectionCost != null || delveCost != null
                     || chosenCreatureOrWarpedCardCost != null
                     || revealCardCost != null || chooseCreatureTypeCost != null

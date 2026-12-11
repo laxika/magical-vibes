@@ -17,7 +17,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class FinchFormation extends Card {
 
     public FinchFormation() {
-        addStaticEffect(new KickerEffect("{3}"));
+        addStaticEffect(new KickerEffect("{3}", false));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),
                 CreateTokenCopyOfTargetPermanentEffect.offspringCopy());

@@ -1301,13 +1301,32 @@ public class GameService {
                                     Map<UUID, Integer> damageAssignments,
                                     List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices,
                                     List<Integer> discardHandCardIndices, List<UUID> convokeCreatureIds) {
+        playFlashbackSpell(gameData, player, graveyardCardIndex, xValue, targetId, targetIds,
+                exileGraveyardCardIndices, chosenGraveyardType, tapPermanentIds, retraceDiscardHandCardIndex,
+                sacrificePermanentId, additionalCostSacrificePermanentIds, damageAssignments, beholdPermanentIds,
+                beholdHandCardIndices, discardHandCardIndices, convokeCreatureIds, CastCostChoices.NONE);
+    }
+
+    /**
+     * As the overload without {@code costChoices}, the cast also announcing its kicker and the payments of its
+     * repeatable additional costs in {@code costChoices} (CR 601.2b), as a hand cast does.
+     */
+    public void playFlashbackSpell(GameData gameData, Player player, int graveyardCardIndex, Integer xValue,
+                                    UUID targetId, List<UUID> targetIds,
+                                    List<Integer> exileGraveyardCardIndices, CardType chosenGraveyardType,
+                                    List<UUID> tapPermanentIds, Integer retraceDiscardHandCardIndex,
+                                    UUID sacrificePermanentId, List<UUID> additionalCostSacrificePermanentIds,
+                                    Map<UUID, Integer> damageAssignments,
+                                    List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices,
+                                    List<Integer> discardHandCardIndices, List<UUID> convokeCreatureIds,
+                                    CastCostChoices costChoices) {
         Player actionPlayer = player;
         if (runAsActionIfNeeded(gameData,
                 () -> playFlashbackSpell(gameData, actionPlayer, graveyardCardIndex, xValue, targetId,
                         targetIds, exileGraveyardCardIndices, chosenGraveyardType, tapPermanentIds,
                         retraceDiscardHandCardIndex, sacrificePermanentId, additionalCostSacrificePermanentIds,
                         damageAssignments, beholdPermanentIds, beholdHandCardIndices,
-                        discardHandCardIndices, convokeCreatureIds))) return;
+                        discardHandCardIndices, convokeCreatureIds, costChoices))) return;
         synchronized (gameData) {
             player = resolveActingPlayer(gameData, player);
             requirePriority(gameData, player);
@@ -1315,7 +1334,7 @@ public class GameService {
                     targetIds, exileGraveyardCardIndices, chosenGraveyardType, tapPermanentIds,
                     retraceDiscardHandCardIndex, sacrificePermanentId, additionalCostSacrificePermanentIds,
                     damageAssignments, beholdPermanentIds, beholdHandCardIndices, discardHandCardIndices,
-                    convokeCreatureIds);
+                    convokeCreatureIds, costChoices);
         }
     }
 

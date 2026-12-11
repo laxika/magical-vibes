@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.b.BloodstoneGoblin;
 import com.github.laxika.magicalvibes.cards.d.DoubleMajor;
 import com.github.laxika.magicalvibes.cards.g.GlorySeeker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LurrusOfTheDreamDen;
 import com.github.laxika.magicalvibes.cards.p.PaintersServant;
 import com.github.laxika.magicalvibes.cards.v.VizierOfTheMenagerie;
 import com.github.laxika.magicalvibes.model.Card;
@@ -12,6 +13,8 @@ import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -23,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({CottontailCaretaker.class, BloodstoneGoblin.class, DoubleMajor.class, GlorySeeker.class,
-        GrizzlyBears.class, PaintersServant.class, VizierOfTheMenagerie.class})
+        GrizzlyBears.class, PaintersServant.class, VizierOfTheMenagerie.class, LurrusOfTheDreamDen.class})
 class CottontailCaretakerTest extends BaseCardTest {
 
     @Test
@@ -101,6 +104,79 @@ class CottontailCaretakerTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Glory Seeker");
         assertThat(tokens()).singleElement()
                 .satisfies(token -> assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(1));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("The granted offspring follows the card to the graveyard and is paid when cast from there")
+    void grantedOffspringIsPaidWhenCastFromTheGraveyard() {
+        GlorySeeker seeker = new GlorySeeker();
+        harness.addToBattlefield(player1, new LurrusOfTheDreamDen());
+        harness.setHand(player1, List.of(new CottontailCaretaker(), seeker));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        castCaretakerAndChoose(seeker);
+        gd.playerHands.get(player1.getId()).remove(seeker);
+        gd.playerGraveyards.get(player1.getId()).add(seeker);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castFromGraveyardPaying(player1, gd.playerGraveyards.get(player1.getId()).indexOf(seeker), null,
+                CastCostChoices.paying(true, List.of()));
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Glory Seeker");
+        assertThat(tokens()).singleElement()
+                .satisfies(token -> assertThat(gqs.getEffectivePower(gd, token)).isEqualTo(1));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("Cast from exile, a second granted offspring is paid as a repeated cost and makes a second token")
+    void secondGrantedOffspringIsPaidWhenCastFromExile() {
+        GlorySeeker seeker = new GlorySeeker();
+        harness.setHand(player1, List.of(new CottontailCaretaker(), new CottontailCaretaker(), seeker));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        castCaretakerAndChoose(seeker);
+        castCaretakerAndChoose(seeker);
+        gd.playerHands.get(player1.getId()).remove(seeker);
+        harness.setExile(player1, List.of(seeker));
+        gd.grantExilePlayPermission(seeker.getId(), player1.getId(), Duration.PERMANENT);
+
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.castFromExilePaying(player1, seeker.getId(), null, CastCostChoices.paying(true, List.of("{1}")));
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Glory Seeker");
+        assertThat(tokens()).hasSize(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("Cast from the top of the library, a second granted offspring is paid as a repeated cost")
+    void secondGrantedOffspringIsPaidWhenCastFromTheTopOfTheLibrary() {
+        GlorySeeker seeker = new GlorySeeker();
+        harness.addToBattlefield(player1, new VizierOfTheMenagerie());
+        harness.setHand(player1, List.of(new CottontailCaretaker(), new CottontailCaretaker(), seeker));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        castCaretakerAndChoose(seeker);
+        castCaretakerAndChoose(seeker);
+        gd.playerHands.get(player1.getId()).remove(seeker);
+        gd.playerDecks.get(player1.getId()).addFirst(seeker);
+
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        gs.playCardFromLibraryTop(gd, player1, null, null, List.of(), List.of(), false, false, null,
+                CastCostChoices.paying(true, List.of("{1}")));
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Glory Seeker");
+        assertThat(tokens()).hasSize(2);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 

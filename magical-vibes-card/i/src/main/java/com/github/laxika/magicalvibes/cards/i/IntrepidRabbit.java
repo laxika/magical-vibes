@@ -15,7 +15,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 public class IntrepidRabbit extends Card {
 
     public IntrepidRabbit() {
-        addStaticEffect(new KickerEffect("{1}"));
+        addStaticEffect(new KickerEffect("{1}", false));
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),
                 CreateTokenCopyOfTargetPermanentEffect.offspringCopy());

@@ -75,6 +75,26 @@ class AdditionalSpellCostServiceTest {
         }
 
         @Test
+        @DisplayName("A repeatable cost alone is a cost, but no cost besides a repeatable one")
+        void repeatableCostAloneIsNoCostBesidesIt() {
+            AdditionalSpellCostService.ExtractedCosts costs = svc.extractAndRemove(
+                    new ArrayList<>(List.of(RepeatableAdditionalManaCost.multikicker(List.of("{1}{G}")))));
+
+            assertThat(costs.any()).isTrue();
+            assertThat(costs.hasCostBesidesRepeatableOrEscalate()).isFalse();
+        }
+
+        @Test
+        @DisplayName("A sacrifice beside a repeatable cost is a cost besides the repeatable one")
+        void sacrificeBesideRepeatableCostIsACostBesidesIt() {
+            AdditionalSpellCostService.ExtractedCosts costs = svc.extractAndRemove(new ArrayList<>(List.of(
+                    RepeatableAdditionalManaCost.multikicker(List.of("{1}")),
+                    new SacrificePermanentCost(new PermanentIsCreaturePredicate(), "a creature"))));
+
+            assertThat(costs.hasCostBesidesRepeatableOrEscalate()).isTrue();
+        }
+
+        @Test
         @DisplayName("A several-permanent sacrifice alone leaves the one-permanent sacrifice empty")
         void multipleSacrificeAloneIsNotTheSingleSacrifice() {
             SacrificePermanentCost several = SacrificePermanentCost.of(3, new PermanentIsLandPredicate());

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service;
 
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
+import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardGrantFreePlayUntilEndOfTurnEffect;
@@ -1383,7 +1384,7 @@ public class GameViewProjectionFactory {
      * {@code view} of {@code card} with the colours, mana cost, supertypes, power, toughness, keywords and kicker the
      * card perpetually has, which {@link GameData} keeps apart from the card; {@code view} itself for a card with none
      * of them, so an ordinary card's view stays the shared one. A perpetually granted offspring is offered as its
-     * kicker, as a printed one is (CR 702.175a).
+     * kicker, as a printed one is (CR 702.175a), and a further one as a repeatable cost's payment (CR 702.175b).
      */
     static CardView withPerpetualCharacteristics(GameData gameData, Card card, CardView view) {
         UUID cardId = card.getId();
@@ -1396,8 +1397,13 @@ public class GameViewProjectionFactory {
         boolean keywordsChanged = gameData.perpetualCardKeywords.containsKey(cardId)
                 || gameData.perpetualCardRemovedKeywords.containsKey(cardId);
         KickerEffect perpetualKicker = view.kickerCost() == null ? gameData.kickerOf(card) : null;
+        List<RepeatableAdditionalManaCost> perpetualRepeatableCosts = gameData.perpetualStaticEffects(cardId).stream()
+                .filter(RepeatableAdditionalManaCost.class::isInstance)
+                .map(RepeatableAdditionalManaCost.class::cast)
+                .toList();
         if (!colorsChanged && !manaCostChanged && !supertypesChanged && basePowerToughness == null
-                && powerToughnessModifier == null && !keywordsChanged && perpetualKicker == null) {
+                && powerToughnessModifier == null && !keywordsChanged && perpetualKicker == null
+                && perpetualRepeatableCosts.isEmpty()) {
             return view;
         }
         CardView.CardViewBuilder builder = view.toBuilder();
@@ -1434,6 +1440,14 @@ public class GameViewProjectionFactory {
         }
         if (perpetualKicker != null && perpetualKicker.hasManaCost()) {
             builder.kickerCost(perpetualKicker.cost());
+        }
+        if (!perpetualRepeatableCosts.isEmpty()) {
+            List<RepeatableAdditionalManaCost> repeatableCosts = new ArrayList<>(card.getCastingCosts().stream()
+                    .filter(RepeatableAdditionalManaCost.class::isInstance)
+                    .map(RepeatableAdditionalManaCost.class::cast)
+                    .toList());
+            repeatableCosts.addAll(perpetualRepeatableCosts);
+            builder.repeatableCostOptions(CardViewFactory.repeatableCostOptions(card, repeatableCosts));
         }
         return builder.build();
     }

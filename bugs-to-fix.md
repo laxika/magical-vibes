@@ -154,22 +154,6 @@ alternative cost (printed, perpetual, or granted: prowl, blitz, evoke, freerunni
 granted discard and collect-evidence routes do pay them. No card with a per-target cost has a hand alternative cost today, so
 it shows only through a granted one; the deleted inferred web-slinging route paid it.
 
-## 10. Paying a printed offspring cost counts as kicking the spell
-
-**Status:** open · **Found:** 2026-12-11, doing missing-features-to-do.md entry 104 (Cottontail Caretaker's perpetually
-granted offspring): reading the offspring cards' `KickerEffect`s
-
-**Failing tests:**
-- None yet. Add to `IntrepidRabbitTest` (or `PawpatchRecruitTest`): with Bloodstone Goblin on the battlefield, casting the
-  creature with its offspring paid neither boosts the Goblin nor gives it menace.
-
-**What the rules require.** CR 702.33d: a spell is "kicked" only when its controller pays one of its kicker costs; offspring
-(CR 702.175a) is a different optional additional cost. Offspring is modelled as a `KickerEffect` plus an enters trigger if
-`Kicked`; eleven offspring cards (Agate Instigator, Darkstar Augur, Finch Formation, Intrepid Rabbit, Iridescent Vinelasher,
-Manifold Mouse, Pawpatch Recruit, Prosperous Bandit, Splash Lasher, Starscape Cleric, Steelburr Champion) build it with
-`new KickerEffect(cost)`, whose `countsAsKicker` is true, so `SpellTriggers` fires "if that spell was kicked" triggers
-(Bloodstone Goblin, Hallar, Verazol) when their offspring is paid; the others pass `false`. Pass `false` on those eleven too.
-
 ## 11. Zinnia's granted offspring is read only from a hand, and only on a card without a kicker
 
 **Status:** open · **Found:** 2026-12-11, doing missing-features-to-do.md entry 104 (Cottontail Caretaker's perpetually

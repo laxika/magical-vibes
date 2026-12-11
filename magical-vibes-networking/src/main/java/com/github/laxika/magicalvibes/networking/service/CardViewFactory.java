@@ -42,6 +42,8 @@ import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.networking.model.ActivatedAbilityView;
 import com.github.laxika.magicalvibes.networking.model.AlternativeCostView;
 import com.github.laxika.magicalvibes.networking.model.CardView;
+import com.github.laxika.magicalvibes.networking.model.RepeatableCostOptionView;
+import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.networking.model.ModalOptionView;
 import java.util.EnumSet;
 import java.util.UUID;
@@ -53,6 +55,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -378,7 +381,36 @@ public class CardViewFactory {
                 additionalSacrificeCreature,
                 collectEvidenceAlternativeCost != null,
                 collectEvidenceAlternativeCost != null ? collectEvidenceAlternativeCost.minimumManaValue() : 0,
-                prepareSpellView, false, null, List.of(), List.of(), List.of());
+                prepareSpellView, false, null, List.of(), List.of(), List.of(),
+                repeatableCostOptions(card, card.getCastingCosts().stream()
+                        .filter(RepeatableAdditionalManaCost.class::isInstance)
+                        .map(RepeatableAdditionalManaCost.class::cast)
+                        .toList()));
+    }
+
+    /**
+     * The mana payments of {@code costs}, {@code card}'s costs it may pay any number of times, that a client offers as
+     * the card is cast: one per mana cost, its payment limits summed. None when a payment also exiles or discards
+     * cards, which the client names no cards for, or when each multikicker payment is bought by another target
+     * (Strength of the Tajuru) or the payments set an X that counts its targets, which the cast's targets decide.
+     */
+    public static List<RepeatableCostOptionView> repeatableCostOptions(Card card,
+                                                                       List<RepeatableAdditionalManaCost> costs) {
+        if (costs.isEmpty() || costs.stream().anyMatch(cost -> cost.repeatedGraveyardCardCount() > 0
+                || cost.repeatedHandCardCount() > 0)
+                || card.getAdditionalCostPerExtraTarget() > 0
+                || card.getTargetGroups().stream().anyMatch(group -> group.isXScaled()
+                && group.getMinTargets() == group.getMaxTargets())) {
+            return List.of();
+        }
+        Map<String, RepeatableCostOptionView> options = new LinkedHashMap<>();
+        costs.stream().flatMap(cost -> cost.paymentOptions().stream()).forEach(option -> options.merge(
+                option.manaCost(),
+                new RepeatableCostOptionView(option.manaCost(), option.maxPayments(), option.multikicker()),
+                (merged, added) -> new RepeatableCostOptionView(merged.manaCost(),
+                        (int) Math.min(Integer.MAX_VALUE, (long) merged.maxPayments() + added.maxPayments()),
+                        merged.multikicker() || added.multikicker())));
+        return List.copyOf(options.values());
     }
 
     /**

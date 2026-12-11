@@ -828,6 +828,17 @@ public class GameTestHarness {
     }
 
     /**
+     * Casts the graveyard card at {@code graveyardCardIndex} (flashback or a graveyard cast permission), announcing
+     * its kicker and the payments of its repeatable additional costs in {@code costChoices} (CR 601.2b).
+     */
+    public void castFromGraveyardPaying(Player player, int graveyardCardIndex, UUID targetId,
+                                        CastCostChoices costChoices) {
+        ensurePriority(player);
+        gameService.playFlashbackSpell(gameData, player, graveyardCardIndex, null, targetId, List.of(), null, null,
+                List.of(), null, null, List.of(), null, List.of(), List.of(), null, List.of(), costChoices);
+    }
+
+    /**
      * Casts the graveyard card at {@code graveyardCardIndex} through the graveyard cast permission with the id
      * {@code castPermissionId} ({@code GraveyardCastPermission.id()}, CR 601.2b, 118.9a).
      */
@@ -925,6 +936,16 @@ public class GameTestHarness {
     public void castFromExile(Player player, UUID exileCardId) {
         ensurePriority(player);
         gameService.playCardFromExile(gameData, player, exileCardId, null, null);
+    }
+
+    /**
+     * Casts the exiled card {@code exileCardId}, announcing its kicker and the payments of its repeatable additional
+     * costs in {@code costChoices} (CR 601.2b).
+     */
+    public void castFromExilePaying(Player player, UUID exileCardId, UUID targetId, CastCostChoices costChoices) {
+        ensurePriority(player);
+        gameService.playCardFromExile(gameData, player, exileCardId, null, targetId, List.of(), List.of(), List.of(),
+                false, costChoices);
     }
 
     public void castFromExile(Player player, UUID exileCardId, List<UUID> counterCostPermanentIds) {
