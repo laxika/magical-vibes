@@ -51,8 +51,9 @@ public class ThePit extends Card {
 
         addTrigger(Triggers.planeswalkToThis(),
                 ChooseOptionEffect.each(Subjects.eachPlayer(), ANGEL, DEMON).startingWithYou(),
-                angel.forController(Subjects.playersWhoChose(ANGEL)),
-                demon.forController(Subjects.playersWhoChose(DEMON)));
+                SequenceEffect.simultaneous(
+                        angel.forController(Subjects.playersWhoChose(ANGEL)),
+                        demon.forController(Subjects.playersWhoChose(DEMON))));
         addTrigger(Triggers.chaosEnsues(),
                 new SacrificePermanentsEffect(1, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(),

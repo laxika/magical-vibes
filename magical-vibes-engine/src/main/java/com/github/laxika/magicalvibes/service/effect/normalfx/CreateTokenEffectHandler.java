@@ -88,10 +88,23 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
             first = Math.max(0, creators.indexOf(gameQueryService.findPermanentController(
                     gameData, gameData.pendingTokenCreationReplacement.replacementPermanentId())));
         }
-        for (UUID creatorId : creators.subList(first, creators.size())) {
-            resolveForController(gameData, entry, e, creatorId);
-            if (gameData.pendingTokenCreationReplacement != null) {
-                break;
+        // Every creator's tokens enter at the same time ("each player creates …", The Pit's ruling): one event, the
+        // tokens of each creation hidden from the others' placement and their enters abilities checked once all are on
+        // the battlefield (CR 614.12, 603.6a). A creation that stops for a replacement choice ends the event there.
+        boolean together = creators.size() > 1;
+        if (together) {
+            gameData.beginSimultaneousTokenEntry();
+        }
+        try {
+            for (UUID creatorId : creators.subList(first, creators.size())) {
+                resolveForController(gameData, entry, e, creatorId);
+                if (gameData.pendingTokenCreationReplacement != null) {
+                    break;
+                }
+            }
+        } finally {
+            if (together) {
+                gameData.endSimultaneousTokenEntry();
             }
         }
         recordCreated(gameData, entry, createdBefore);

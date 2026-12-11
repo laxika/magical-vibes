@@ -36,30 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 95. Tokens several players create in one step enter one player after another
-
-**Status:** open · **Found:** 2026-12-03, refactors entry 16 C35 (The Pit)
-
-**Failing tests:** none yet.
-
-**What the rules require.** When one effect has several players create tokens ("each player creates…", The Pit's
-"each player creates the token they chose"), all of those tokens enter the battlefield at the same time (The Pit's
-ruling). `CreateTokenEffect` over several players (`forController(players)`) creates them per creator, one event
-after another. The difference shows with an "enters" trigger or replacement that sees other permanents entering at the
-same time, and with "whenever one or more tokens enter" triggers, which should fire once per event.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 95: make CreateTokenEffect over several players put every player's tokens onto
-the battlefield as one simultaneous event. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then the battlefield
-entry docs (grep BattlefieldEntryBatchSupport). Check The Pit's rulings with get_rulings and verify any CR number
-with get_rule. Write failing card tests first (a "whenever one or more tokens enter" trigger firing once for The Pit's
-tokens), then fix. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 96. A mana ability with a sacrifice cost can't be activated while a resolution asks for mana
 
 **Status:** open · **Found:** 2026-12-04, refactors entry 16 C49 (Fade Away)

@@ -24,6 +24,11 @@ Once a batch is on the battlefield, each member's as-enters choices ("choose a c
 Owner: `BattlefieldEntryBatchSupport.continueAsEntersChoices`, `InputCompletionService`.
 Why: a member asked while another's prompt is open would enter without its choice.
 
+### Tokens created together enter as one event (CR 614.12, 603.6a)
+Token creations of one effect over several players, or of the steps of one simultaneous event, share a `SimultaneousTokenEntry`: each placement hides every token placed before it, and their entry notifications run once all are on the battlefield. Create through `applyCreateToken` / `TokenCopySupport`, which join it.
+Owner: `GameData.beginSimultaneousTokenEntry`, `CreateTokenEffectHandler`, `EffectResolutionService` (`SimultaneousEventBatch`).
+Why: The Pit's Angels and Demons enter at the same time (ruling), so a "one or more tokens enter" ability triggers once.
+
 ### Each-player choices are simultaneous (CR 101.4)
 Every player chooses in APNAP order before any card moves; picks are only recorded (`deferredDiscardSelections`, `stagedHandExiles`, `heldHandBattlefieldPuts`) and applied as one batch.
 Owner: `CardChoiceHandlerService` (`discardDeferredSelections`), `PutCardsOntoBattlefieldTogetherEffectHandler`.

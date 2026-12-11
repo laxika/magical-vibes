@@ -261,11 +261,11 @@ public class GameData {
     public final Map<UUID, Integer> additionalLandsThisTurn = new ConcurrentHashMap<>();
     public final Map<UUID, List<Card>> permanentsEnteredBattlefieldThisTurn = new ConcurrentHashMap<>();
     /**
-     * While non-null, token creation puts its tokens onto the battlefield but queues the entry notifications here,
-     * so one effect that creates tokens for several players can run them all once every token is on the battlefield
-     * (CR 603.6a). Only touched while the game's mutation lock is held.
+     * The open event in which several token creations put their tokens onto the battlefield together, or
+     * {@code null} ({@link #beginSimultaneousTokenEntry}). Only open within one synchronous engine call made while the
+     * game's mutation lock is held, so never at a decision a simulation copy is taken at.
      */
-    public List<Runnable> deferredTokenEntryNotifications;
+    public SimultaneousTokenEntry simultaneousTokenEntry;
     /** Permanents sacrificed by each player this turn, retaining last-known card characteristics. */
     public final Map<UUID, List<Card>> permanentsSacrificedThisTurn = new ConcurrentHashMap<>();
     /** Permanent card ids currently being sacrificed as an additional cost of a spell cast. */
@@ -2244,6 +2244,56 @@ public class GameData {
                                       Map<UUID, Permanent> creatures, Map<UUID, UUID> creatureControllers,
                                       Map<UUID, Integer> powers, Map<UUID, Map<Keyword, Integer>> keywordInstances,
                                       Map<UUID, List<TriggeredAbility>> grantedZoneChangeAbilities) {
+    }
+
+    /**
+     * Opens one event in which the token creations until the matching {@link #endSimultaneousTokenEntry} put their
+     * tokens onto the battlefield together ({@link SimultaneousTokenEntry}). Scopes nest; only the outermost one ends
+     * the event.
+     */
+    public void beginSimultaneousTokenEntry() {
+        if (simultaneousTokenEntry == null) {
+            simultaneousTokenEntry = new SimultaneousTokenEntry();
+        }
+        simultaneousTokenEntry.open();
+    }
+
+    /**
+     * Closes what {@link #beginSimultaneousTokenEntry} opened. The outermost scope ends the event: every token of it is
+     * on the battlefield, so the entry notifications it held run now, as one event's entries, a "one or more" ability
+     * that sees several of them triggering once (CR 603.6a, 603.2c).
+     */
+    public void endSimultaneousTokenEntry() {
+        SimultaneousTokenEntry closing = simultaneousTokenEntry;
+        if (closing == null || !closing.close()) {
+            return;
+        }
+        simultaneousTokenEntry = null;
+        boolean alreadyCollectingEntries = collectingSimultaneousCreatureEntryTriggers;
+        collectingSimultaneousCreatureEntryTriggers = true;
+        if (!alreadyCollectingEntries) {
+            simultaneousCreatureEntryTriggers.clear();
+        }
+        try {
+            closing.entryNotifications().forEach(Runnable::run);
+        } finally {
+            collectingSimultaneousCreatureEntryTriggers = alreadyCollectingEntries;
+            if (!alreadyCollectingEntries) {
+                simultaneousCreatureEntryTriggers.clear();
+            }
+        }
+    }
+
+    /**
+     * Runs a token creation's entry notifications now, or holds them until the open simultaneous token entry ends
+     * ({@link #beginSimultaneousTokenEntry}).
+     */
+    public void notifyTokensEntered(Runnable notifications) {
+        if (simultaneousTokenEntry != null) {
+            simultaneousTokenEntry.deferEntryNotifications(notifications);
+        } else {
+            notifications.run();
+        }
     }
 
     /**

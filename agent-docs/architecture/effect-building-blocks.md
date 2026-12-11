@@ -178,7 +178,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   or fortune", "each player creates their choice of [token] or [token]" is `ChooseOptionEffect.each(players, options...)`
   (`.startingWithYou()` for "starting with you"; its own CHOOSE_OPTION step), then each act over `playersWhoChose(option)`
   ("that player") or `PlayerCount(playersWhoChose(option))` ("for each player who chose"): Master of Ceremonies, Seize the
-  Spotlight, The Pit. A cost sacrificing several permanents leaves as one batch (`SpellCastingService.paySacrificeCostTogether`); a
+  Spotlight, The Pit (its creations over the choosers are one `SequenceEffect.simultaneous`, so all the tokens enter
+  together). A cost sacrificing several permanents leaves as one batch (`SpellCastingService.paySacrificeCostTogether`); a
   handler's own loop of single removals runs inside `PermanentRemovalService.removeTogether`, which also judges each as all were
   before any left (CR 608.2h).
 - A choice with one possible answer is made unasked; a permanent that can't be chosen is neither offered, counted nor drawn at random

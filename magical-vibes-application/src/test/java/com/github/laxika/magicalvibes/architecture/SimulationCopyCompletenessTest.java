@@ -67,9 +67,9 @@ class SimulationCopyCompletenessTest {
             Map.entry("triggerRecordHandedOff",
                     "Restored by endTriggerRouting in the same try/finally as triggerRoutingDepth, so it is always "
                             + "false when the AI takes a copy."),
-            Map.entry("deferredTokenEntryNotifications",
-                    "Runnables closing over the live game, set and drained within one token-creating effect while "
-                            + "the mutation lock is held; it never spans a decision a copy is taken at."),
+            Map.entry("simultaneousTokenEntry",
+                    "Open only within one synchronous engine call that creates tokens together, while the mutation "
+                            + "lock is held; it never spans a decision a copy is taken at (documented on the field)."),
             Map.entry("faceUpSchemeSourceViews",
                     "A lazily rebuilt cache of Permanent views of the live game's schemes; copies start empty "
                             + "(documented on the field)."),

@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.SimultaneousTokenEntry;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -176,11 +177,15 @@ public class PermanentControlSupport {
                                     List<TokenCreationEvent.TokenGroup> addedTokens) {
         List<UUID> createdIds = new ArrayList<>();
         CreateTokenEffect evaluatedToken = token.withPowerToughness(power, toughness);
-        Set<CardType> enterTappedTypesSnapshot = EnumSet.noneOf(CardType.class);
-        enterTappedTypesSnapshot.addAll(battlefieldEntryService.snapshotEnterTappedTypes(gameData));
         // CR 614.12: all tokens from one effect are created simultaneously, so none of them may
-        // apply its own replacement/static abilities to the others as they enter.
-        List<Permanent> batch = new ArrayList<>();
+        // apply its own replacement/static abilities to the others as they enter. Inside a simultaneous token entry
+        // that is every token of the event, whichever creation placed it.
+        SimultaneousTokenEntry together = gameData.simultaneousTokenEntry;
+        Set<CardType> enterTappedTypesSnapshot = EnumSet.noneOf(CardType.class);
+        enterTappedTypesSnapshot.addAll(together != null
+                ? together.enterTappedTypes(() -> battlefieldEntryService.snapshotEnterTappedTypes(gameData))
+                : battlefieldEntryService.snapshotEnterTappedTypes(gameData));
+        List<Permanent> batch = together != null ? together.entered() : new ArrayList<>();
         List<CreateTokenEffect> tokenBlueprints = new ArrayList<>();
         for (int i = 0; i < tokenCount; i++) {
             tokenBlueprints.add(evaluatedToken);
@@ -272,7 +277,7 @@ public class PermanentControlSupport {
                 String logEntry = "A " + blueprintPower + "/" + blueprintToughness + " " + colorDesc + tokenBlueprint.tokenName() + " creature token enters the battlefield" + tappedAttackingDesc + ".";
             if (!hasNativeDevour) gameLogService.append(gameData, GameLog.text(logEntry));
 
-                if (!hasNativeDevour) battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, controllerId, tokenPermanent.getCard(), null, false);
+                    if (!hasNativeDevour) notifyEntered(gameData, controllerId, tokenPermanent);
             } else {
                 String tokenTypeDesc = tokenBlueprint.primaryType().name().charAt(0) + tokenBlueprint.primaryType().name().substring(1).toLowerCase();
                 String logEntry = "A " + colorDesc + tokenBlueprint.tokenName() + " " + tokenTypeDesc.toLowerCase() + " token enters the battlefield.";
@@ -281,7 +286,7 @@ public class PermanentControlSupport {
                 // Fire ally-artifact / equipment / etc. enters triggers (e.g. Voldaren Bloodcaster
                 // watching Blood tokens). Same entry pipeline as creature tokens — type checks
                 // inside BattlefieldEntryService gate creature-only slots.
-                if (!hasNativeDevour) battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, controllerId, tokenPermanent.getCard(), null, false);
+                if (!hasNativeDevour) notifyEntered(gameData, controllerId, tokenPermanent);
             }
             if (hasNativeDevour) {
                 nativeEntries.add(new com.github.laxika.magicalvibes.model.BattlefieldEntryCard(
@@ -296,5 +301,14 @@ public class PermanentControlSupport {
 
         log.info("Game {} - {} token(s) created for player {}", gameData.id, createdIds.size(), controllerId);
         return createdIds;
+    }
+
+    /**
+     * Processes the token's entry ({@code BattlefieldEntryService.handleCreatureEnteredBattlefield}) now, or once the
+     * open simultaneous token entry has put all of its tokens onto the battlefield (CR 603.6a).
+     */
+    private void notifyEntered(GameData gameData, UUID controllerId, Permanent tokenPermanent) {
+        gameData.notifyTokensEntered(() -> battlefieldEntryService.handleCreatureEnteredBattlefield(
+                gameData, controllerId, tokenPermanent.getCard(), null, false));
     }
 }

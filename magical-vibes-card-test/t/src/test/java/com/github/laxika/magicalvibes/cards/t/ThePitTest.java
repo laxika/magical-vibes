@@ -3,11 +3,17 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.a.AssaultSuit;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
 import com.github.laxika.magicalvibes.model.planar.PlanechaseState;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
+import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
+import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.planar.PlanechaseService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -261,6 +267,48 @@ class ThePitTest extends BaseCardTest {
                 .contains(secondBears).doesNotContain(secondOtherBears);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(firstBears.getCard());
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(secondOtherBears.getCard());
+    }
+
+    @Test
+    @DisplayName("Tokens of players who chose the same token enter together, so a \"one or more tokens\" ability triggers once")
+    void sameChoiceTokensEnterAsOneEvent() {
+        harness.addToBattlefield(player1, tokenWatcher());
+        int lifeBefore = gd.playerLifeTotals.get(player1.getId());
+
+        triggerPlaneswalkTo();
+        harness.handleListChoice(player1, ANGEL);
+        harness.handleListChoice(player2, ANGEL);
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Angel")).hasSize(1);
+        assertThat(findPermanents(player2, "Angel")).hasSize(1);
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore + 1);
+    }
+
+    @Test
+    @DisplayName("The Angel and the Demon enter together, so a \"one or more tokens\" ability triggers once")
+    void angelAndDemonEnterAsOneEvent() {
+        harness.addToBattlefield(player1, tokenWatcher());
+        int lifeBefore = gd.playerLifeTotals.get(player1.getId());
+
+        triggerPlaneswalkTo();
+        harness.handleListChoice(player1, DEMON);
+        harness.handleListChoice(player2, ANGEL);
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Demon")).hasSize(1);
+        assertThat(findPermanents(player2, "Angel")).hasSize(1);
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore + 1);
+    }
+
+    /** "Whenever one or more tokens enter, you gain 1 life." */
+    private static Card tokenWatcher() {
+        Card card = new Card();
+        card.setName("Token Watcher");
+        card.setType(CardType.ENCHANTMENT);
+        card.addTrigger(new TriggerCondition(Triggers.enters(Triggers.TOKEN, ObjectRelation.ANY)),
+                TriggerOptions.ONE_OR_MORE, new GainLifeEffect(1));
+        return card;
     }
 
     private void triggerPlaneswalkTo() {

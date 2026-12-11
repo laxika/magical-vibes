@@ -1045,11 +1045,7 @@ public class TokenCopySupport {
                 }
             }
         };
-        if (gameData.deferredTokenEntryNotifications != null) {
-            gameData.deferredTokenEntryNotifications.add(entryNotifications);
-        } else {
-            entryNotifications.run();
-        }
+        gameData.notifyTokensEntered(entryNotifications);
         animateTokensThatAreNotCreatures(gameData, entry, tokens, tokenControllerId, effect);
         if (afterEntry != null) {
             afterEntry.accept(gameData, tokens);
