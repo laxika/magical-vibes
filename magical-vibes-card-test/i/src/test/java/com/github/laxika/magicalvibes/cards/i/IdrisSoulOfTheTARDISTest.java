@@ -13,7 +13,9 @@ import com.github.laxika.magicalvibes.cards.s.SolRing;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -86,10 +88,83 @@ class IdrisSoulOfTheTARDISTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The imprint trigger goes on the stack without a target")
+    void imprintTriggerGoesOnTheStackWithoutATarget() {
+        harness.addToBattlefield(player1, new SolRing());
+        harness.castFromHand(player1, new IdrisSoulOfTheTARDIS(), "{1}{U}{R}");
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
+        assertThat(gd.stack).hasSize(1);
+        StackEntry trigger = gd.stack.getFirst();
+        assertThat(trigger.getCard().getName()).isEqualTo("Idris, Soul of the TARDIS");
+        assertThat(trigger.getTargetId()).isNull();
+        assertThat(trigger.getTargetIds()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Chooses among the artifacts its controller controls as the trigger resolves")
+    void choosesAmongControlledArtifactsOnResolution() {
+        Permanent ring = harness.addToBattlefieldAndReturn(player1, new SolRing());
+        Permanent bauble = harness.addToBattlefieldAndReturn(player1, new ConjurersBauble());
+        Permanent river = harness.addToBattlefieldAndReturn(player1, new RiverSong());
+        Permanent opponentRing = harness.addToBattlefieldAndReturn(player2, new SolRing());
+        harness.castFromHand(player1, new IdrisSoulOfTheTARDIS(), "{1}{U}{R}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.validPermanentIds())
+                .containsExactlyInAnyOrder(ring.getId(), bauble.getId())
+                .doesNotContain(river.getId(), opponentRing.getId(),
+                        findPermanent(player1, "Idris, Soul of the TARDIS").getId());
+    }
+
+    @Test
+    @DisplayName("An artifact that arrived after the trigger was put on the stack can be exiled")
+    void artifactArrivingAfterTriggerCanBeExiled() {
+        harness.addToBattlefield(player1, new ConjurersBauble());
+        harness.castFromHand(player1, new IdrisSoulOfTheTARDIS(), "{1}{U}{R}");
+        harness.passBothPriorities();
+        assertThat(gd.stack).hasSize(1);
+
+        Permanent ring = harness.addToBattlefieldAndReturn(player1, new SolRing());
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, ring.getId());
+        resolveAllTriggers();
+
+        Permanent idris = findPermanent(player1, "Idris, Soul of the TARDIS");
+        assertThat(findPermanents(player1, "Sol Ring")).isEmpty();
+        assertThat(findPermanents(player1, "Conjurer's Bauble")).hasSize(1);
+        assertThat(gqs.getEffectivePower(gd, idris)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("Still exiles an artifact when the one it could have chosen earlier left before resolution")
+    void stillExilesWhenEarlierArtifactLeftBeforeResolution() {
+        Permanent bauble = harness.addToBattlefieldAndReturn(player1, new ConjurersBauble());
+        Permanent ring = harness.addToBattlefieldAndReturn(player1, new SolRing());
+        harness.castFromHand(player1, new IdrisSoulOfTheTARDIS(), "{1}{U}{R}");
+        harness.passBothPriorities();
+
+        gd.playerBattlefields.get(player1.getId()).remove(bauble);
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        Permanent idris = findPermanent(player1, "Idris, Soul of the TARDIS");
+        assertThat(findPermanents(player1, "Sol Ring")).isEmpty();
+        assertThat(gd.getCardsExiledByPermanent(idris.getId())).contains(ring.getCard());
+        assertThat(gqs.getEffectivePower(gd, idris)).isEqualTo(4);
+    }
+
+    @Test
     @DisplayName("Rejects a nonartifact choice during resolution")
     void rejectsNonArtifactChoiceDuringResolution() {
         Permanent river = harness.addToBattlefieldAndReturn(player1, new RiverSong());
         Permanent ring = harness.addToBattlefieldAndReturn(player1, new SolRing());
+        harness.addToBattlefield(player1, new ConjurersBauble());
         harness.castFromHand(player1, new IdrisSoulOfTheTARDIS(), "{1}{U}{R}");
         harness.passBothPriorities();
         harness.passBothPriorities();
@@ -99,6 +174,7 @@ class IdrisSoulOfTheTARDISTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, ring.getId());
         resolveAllTriggers();
         assertThat(findPermanents(player1, "Sol Ring")).isEmpty();
+        assertThat(findPermanents(player1, "Conjurer's Bauble")).hasSize(1);
         assertThat(findPermanents(player1, "River Song")).hasSize(1);
     }
 
@@ -262,7 +338,9 @@ class IdrisSoulOfTheTARDISTest extends BaseCardTest {
         harness.castFromHand(player1, new IdrisSoulOfTheTARDIS(), "{1}{U}{R}");
         harness.passBothPriorities();
         harness.passBothPriorities();
-        harness.handlePermanentChosen(player1, artifactId);
+        if (gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class) != null) {
+            harness.handlePermanentChosen(player1, artifactId);
+        }
         resolveAllTriggers();
     }
 }

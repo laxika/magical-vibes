@@ -36,31 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 101. Idris, Soul of the TARDIS targets the artifact its imprint trigger exiles
-
-**Status:** open · **Found:** 2026-12-05, refactors entry 16 C94 (Idris onto `GainActivatedAbilitiesOfExiledCardsEffect.andTriggered`)
-
-**Failing tests:** none; `IdrisSoulOfTheTARDISTest` chooses the artifact as a target.
-
-**What the rules require.** Idris's Oracle text reads "Imprint — When Idris enters, exile another artifact you control
-until Idris leaves the battlefield." There is no "target": the artifact is chosen as the ability resolves. The card
-declares a target (`target(ControlledPermanentPredicateTargetFilter(artifact))`), so the artifact is chosen when the
-trigger is put on the stack, and the trigger does nothing if that artifact leaves before it resolves. The choice should
-happen on resolution, among the artifacts its controller controls then.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 101: Idris, Soul of the TARDIS (WHO) chooses "another artifact you control" as its
-imprint trigger resolves, not as a target. Read AGENTS.md first. Write failing card tests first (the trigger goes on the
-stack without a target; the artifact is chosen on resolution; an artifact that arrived after the trigger was put on the
-stack can be chosen), then rewrite it with ChoosePermanentsEffect.exactly + the imprint exile over thisWay(CHOOSE),
-keeping the imprint link GainActivatedAbilitiesOfExiledCardsEffect.andTriggered and ImprintedCardManaValue read.
-Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 102. A spell whose player target only its effects' subjects read may be castable with no target
 
 **Status:** open (unconfirmed) · **Found:** 2026-12-05, refactors entry 16 C98 (Dubious Challenge)
