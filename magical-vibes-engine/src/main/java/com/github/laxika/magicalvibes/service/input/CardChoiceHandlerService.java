@@ -30,18 +30,14 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentAction;
 import com.github.laxika.magicalvibes.model.action.DelayedPermanentActionKind;
 import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
-import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardsFromTargetHandEffect;
-import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardToTopOfLibraryInsteadEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.EnterBattlefieldOnDiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.HandChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastFromHandWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayCardFromHandByWordOfCommandEffect;
@@ -52,8 +48,6 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
-import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -179,50 +173,6 @@ public class CardChoiceHandlerService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.battlefield.SagaChapterService sagaChapterService;
-
-    /** Gives the chosen card in hand a persistent offspring-as-kicker implementation. */
-    public void handlePerpetualOffspringCardChosen(GameData gameData, Player player, int cardIndex) {
-        PendingInteraction.PerpetualOffspringCardChoice choice =
-                gameData.interaction.activeInteraction(PendingInteraction.PerpetualOffspringCardChoice.class);
-        if (choice == null || !player.getId().equals(choice.playerId())) {
-            throw new IllegalStateException("Not your turn to choose");
-        }
-        if (!choice.validIndices().contains(cardIndex)) {
-            throw new IllegalStateException("Invalid card index: " + cardIndex);
-        }
-
-        List<Card> hand = gameData.playerHands.get(player.getId());
-        if (hand == null || cardIndex >= hand.size()) {
-            throw new IllegalStateException("Invalid card index: " + cardIndex);
-        }
-
-        Card modifiedCard = hand.get(cardIndex).createRuntimeCopy();
-        com.github.laxika.magicalvibes.model.condition.Condition offspringPaid;
-        if (modifiedCard.getStaticEffects().stream().noneMatch(KickerEffect.class::isInstance)) {
-            modifiedCard.addStaticEffect(new KickerEffect(choice.offspringCost(), false));
-            offspringPaid = new Kicked();
-        } else {
-            int paymentOrdinal = 1 + (int) modifiedCard.getOwnEntryEffects().stream()
-                    .filter(ConditionalEffect.class::isInstance).map(ConditionalEffect.class::cast)
-                    .map(ConditionalEffect::condition)
-                    .filter(com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid.class::isInstance)
-                    .map(com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid.class::cast)
-                    .filter(paid -> paid.manaCost().equals(choice.offspringCost())).count();
-            modifiedCard.addCastingCost(com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost.singlePayment(
-                            List.of(choice.offspringCost())));
-            offspringPaid = new com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid(
-                    choice.offspringCost(), paymentOrdinal);
-        }
-        modifiedCard.addTrigger(Triggers.enters(ObjectRelation.THIS),
-                TriggerOptions.DEFAULT.withInterveningIf(offspringPaid),
-                CreateTokenCopyOfTargetPermanentEffect.offspringCopy());
-
-        gameData.interaction.clearAwaitingInput();
-        hand.set(cardIndex, modifiedCard);
-        gameLogService.append(gameData,
-                chosenHandCardLog(player, "perpetually gains offspring " + choice.offspringCost() + "."));
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
 
     /** Answers Retraced Image's mandatory hand reveal and conditional battlefield entry. */
     /** Applies a perpetual power/keyword modification to a chosen creature card in hand. */

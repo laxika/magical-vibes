@@ -153,3 +153,36 @@ alternative cost (printed, perpetual, or granted: prowl, blitz, evoke, freerunni
 `perTargetCost` / `perTargetManaCost` (`Card.getAdditionalCostPerExtraTarget`, `getAdditionalManaCostPerExtraTarget`); the
 granted discard and collect-evidence routes do pay them. No card with a per-target cost has a hand alternative cost today, so
 it shows only through a granted one; the deleted inferred web-slinging route paid it.
+
+## 10. Paying a printed offspring cost counts as kicking the spell
+
+**Status:** open · **Found:** 2026-12-11, doing missing-features-to-do.md entry 104 (Cottontail Caretaker's perpetually
+granted offspring): reading the offspring cards' `KickerEffect`s
+
+**Failing tests:**
+- None yet. Add to `IntrepidRabbitTest` (or `PawpatchRecruitTest`): with Bloodstone Goblin on the battlefield, casting the
+  creature with its offspring paid neither boosts the Goblin nor gives it menace.
+
+**What the rules require.** CR 702.33d: a spell is "kicked" only when its controller pays one of its kicker costs; offspring
+(CR 702.175a) is a different optional additional cost. Offspring is modelled as a `KickerEffect` plus an enters trigger if
+`Kicked`; eleven offspring cards (Agate Instigator, Darkstar Augur, Finch Formation, Intrepid Rabbit, Iridescent Vinelasher,
+Manifold Mouse, Pawpatch Recruit, Prosperous Bandit, Splash Lasher, Starscape Cleric, Steelburr Champion) build it with
+`new KickerEffect(cost)`, whose `countsAsKicker` is true, so `SpellTriggers` fires "if that spell was kicked" triggers
+(Bloodstone Goblin, Hallar, Verazol) when their offspring is paid; the others pass `false`. Pass `false` on those eleven too.
+
+## 11. Zinnia's granted offspring is read only from a hand, and only on a card without a kicker
+
+**Status:** open · **Found:** 2026-12-11, doing missing-features-to-do.md entry 104 (Cottontail Caretaker's perpetually
+granted offspring): reading `HandCastCardCharacteristicsService.effectiveCard`
+
+**Failing tests:**
+- None yet. Add to `ZinniaValleysVoiceTest`: a creature with printed offspring (Pawpatch Recruit) cast with both offspring
+  costs paid makes two 1/1 copies; a creature card cast from the top of a library (Vizier of the Menagerie) can pay Zinnia's
+  offspring.
+
+**What the rules require.** CR 702.175b: a spell with several instances of offspring pays each separately, and each triggers on
+its own payment. Zinnia, Valley's Voice gives creature spells offspring {2} wherever they are cast from. The engine
+materializes the grant on the hand cast's runtime copy only (`HandCastCardCharacteristicsService.effectiveCard`), and skips it
+when the card already has a kicker (`gameData.kickerOf(effective) != null`), so a creature with printed or perpetually granted
+offspring gets no second instance, and a creature cast from exile, a graveyard or a library gets none. The perpetual offspring's
+`RepeatableAdditionalManaCost` route (`PerpetuallyGrantOffspringEffectHandler.grant`) is the model for the second instance.

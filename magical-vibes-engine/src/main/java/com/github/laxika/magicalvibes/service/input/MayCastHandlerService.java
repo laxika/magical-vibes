@@ -1529,7 +1529,7 @@ public class MayCastHandlerService {
             }
         }
         com.github.laxika.magicalvibes.model.effect.KickerEffect kicker =
-                FreeCastCostAnnouncementSupport.kicker(spellCard);
+                FreeCastCostAnnouncementSupport.kicker(gameData, spellCard);
         if (!castEffect.withoutPayingManaCost() && kicker != null && kicker.hasManaCost()
                 && gameData.freeCastKickedIds.contains(cardToCast.getId())) {
             tieredManaCost = tieredManaCost

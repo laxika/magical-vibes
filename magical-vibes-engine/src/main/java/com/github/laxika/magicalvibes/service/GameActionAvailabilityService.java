@@ -909,11 +909,7 @@ public class GameActionAvailabilityService {
 
     private boolean canAffordKickerCost(GameData gameData, UUID playerId, Card card,
                                         ManaPool pool, int additionalGenericCost) {
-        KickerEffect kicker = card.getStaticEffects().stream()
-                .filter(KickerEffect.class::isInstance)
-                .map(KickerEffect.class::cast)
-                .findFirst()
-                .orElse(null);
+        KickerEffect kicker = gameData.kickerOf(card);
         if (kicker == null) {
             return false;
         }
@@ -1242,10 +1238,7 @@ public class GameActionAvailabilityService {
         boolean isMyr = gameQueryService.cardHasSubtype(card, CardSubtype.MYR, gameData, playerId);
         boolean hasRestrictedRedContext = isArtifact
                 || card.hasType(CardType.CREATURE);
-        boolean hasKicker = false;
-        for (CardEffect e : card.getStaticEffects()) {
-            if (e instanceof KickerEffect) { hasKicker = true; break; }
-        }
+        boolean hasKicker = gameData.kickerOf(card) != null;
         boolean kickedOnlyGreen = hasKicker && pool.getKickedOnlyManaTotal() > 0;
         boolean instantSorceryOnlyColorless = (card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY))
                 && (pool.getInstantSorceryOnlyColorless() > 0 || pool.getInstantSorceryOnlyColoredTotal() > 0);

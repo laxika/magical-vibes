@@ -578,6 +578,10 @@ public class AdditionalSpellCostService {
         if (hasCreatureSpellAdditionalCountersCost(gameData, playerId, card)) {
             effects.add(new RepeatableAdditionalManaCost(List.of("{1}")));
         }
+        // An offspring perpetually granted to a card that has a kicker of its own (CR 702.175a, 702.175b).
+        gameData.perpetualStaticEffects(card.getId()).stream()
+                .filter(RepeatableAdditionalManaCost.class::isInstance)
+                .forEach(effects::add);
         ManaCost ownManaCost = gameData.manaCostOf(card);
         if (ownManaCost != null) {
             gameQueryService.getSpellCastingAbilityGrantValues(gameData, playerId, card, Keyword.REPLICATE)

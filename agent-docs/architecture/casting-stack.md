@@ -110,6 +110,11 @@ The request's cost fields a hand cast uses, and its `kicked`, become `CastCostCh
 Owner: `PlayCardRequestDispatchService`, `SpellCastingService`, `GameViewProjectionFactory`.
 Why: one set of fields, one reading of them, whichever zone the spell is cast from.
 
+### A perpetually granted offspring is read off the card in every zone (CR 702.175a, 702.175b)
+Every kicker reader asks `GameData.kickerOf(card)`: the card's own `KickerEffect`, else the first one in its perpetual store, so a granted offspring is offered, validated and paid wherever the card is cast from, and shown as the card view's `kickerCost`. A granted `KickerEffect` doesn't count as kicking (`countsAsKicker` false, CR 702.33d). A later instance, or one on a card that has a kicker, is a one-payment `RepeatableAdditionalManaCost` that `AdditionalSpellCostService.extractAndRemove(gameData, ...)` adds from the perpetual store; only a hand cast pays those.
+Owner: `GameData`, `PerpetuallyGrantOffspringEffectHandler`, `AdditionalSpellCostService`.
+Why: the grant used to be a runtime copy of the hand card, which a spell copy copied (CR 707.2) and no other zone's cast path read.
+
 ### A queued exile cast waits for its discard
 The spell stays off the stack (`DiscardFollowUp.pendingSpellCast`) until its mandatory discard is paid.
 Owner: `CardChoiceHandlerService`.

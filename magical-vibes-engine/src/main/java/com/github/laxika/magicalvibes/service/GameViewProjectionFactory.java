@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service;
 
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardGrantFreePlayUntilEndOfTurnEffect;
@@ -1379,9 +1380,10 @@ public class GameViewProjectionFactory {
     }
 
     /**
-     * {@code view} of {@code card} with the colours, mana cost, supertypes, power, toughness and keywords the card
-     * perpetually has, which {@link GameData} keeps apart from the card; {@code view} itself for a card with none of
-     * them, so an ordinary card's view stays the shared one.
+     * {@code view} of {@code card} with the colours, mana cost, supertypes, power, toughness, keywords and kicker the
+     * card perpetually has, which {@link GameData} keeps apart from the card; {@code view} itself for a card with none
+     * of them, so an ordinary card's view stays the shared one. A perpetually granted offspring is offered as its
+     * kicker, as a printed one is (CR 702.175a).
      */
     static CardView withPerpetualCharacteristics(GameData gameData, Card card, CardView view) {
         UUID cardId = card.getId();
@@ -1393,8 +1395,9 @@ public class GameViewProjectionFactory {
         CardPowerToughnessModifier powerToughnessModifier = gameData.perpetualCardPowerToughnessModifiers.get(cardId);
         boolean keywordsChanged = gameData.perpetualCardKeywords.containsKey(cardId)
                 || gameData.perpetualCardRemovedKeywords.containsKey(cardId);
+        KickerEffect perpetualKicker = view.kickerCost() == null ? gameData.kickerOf(card) : null;
         if (!colorsChanged && !manaCostChanged && !supertypesChanged && basePowerToughness == null
-                && powerToughnessModifier == null && !keywordsChanged) {
+                && powerToughnessModifier == null && !keywordsChanged && perpetualKicker == null) {
             return view;
         }
         CardView.CardViewBuilder builder = view.toBuilder();
@@ -1428,6 +1431,9 @@ public class GameViewProjectionFactory {
             keywords.addAll(gameData.perpetualCardKeywords.getOrDefault(cardId, Set.of()));
             keywords.removeAll(gameData.perpetualCardRemovedKeywords.getOrDefault(cardId, Set.of()));
             builder.keywords(Set.copyOf(keywords));
+        }
+        if (perpetualKicker != null && perpetualKicker.hasManaCost()) {
+            builder.kickerCost(perpetualKicker.cost());
         }
         return builder.build();
     }

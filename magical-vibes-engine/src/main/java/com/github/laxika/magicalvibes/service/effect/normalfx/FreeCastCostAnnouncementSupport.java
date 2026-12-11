@@ -181,7 +181,7 @@ public class FreeCastCostAnnouncementSupport {
      */
     public boolean asksBeforeTargets(GameData gameData, UUID playerId, Card card, UUID cardId, Zone zone,
                                      PayFreeCastCostIncreaseEffect.PausedCast resume) {
-        KickerEffect kicker = kicker(card);
+        KickerEffect kicker = kicker(gameData, card);
         boolean paysManaCost = paysKickerManaWithManaCost(resume);
         // A kicker that adds targets is offered only when the kicked spell's targets can all be chosen (CR 601.2c).
         if (kicker != null && !gameData.freeCastKickerDecidedIds.contains(cardId)
@@ -217,7 +217,7 @@ public class FreeCastCostAnnouncementSupport {
      */
     public boolean asksKickerBeforeModes(GameData gameData, UUID playerId, Card card, UUID cardId, Zone zone,
                                          PayFreeCastCostIncreaseEffect.PausedCast resume) {
-        KickerEffect kicker = kicker(card);
+        KickerEffect kicker = kicker(gameData, card);
         boolean paysManaCost = paysKickerManaWithManaCost(resume);
         if (kicker == null || !kickerChangesModeCount(card) || gameData.freeCastKickerDecidedIds.contains(cardId)
                 || !(paysManaCost ? kickerPayableWithManaCost(gameData, playerId, card, kicker, spending(resume))
@@ -271,7 +271,7 @@ public class FreeCastCostAnnouncementSupport {
                                     MayPayKickerForFreeCastEffect offer, boolean accepted) {
         UUID cardId = ability.targetCardId();
         gameData.freeCastKickerDecidedIds.add(cardId);
-        KickerEffect kicker = kicker(ability.sourceCard());
+        KickerEffect kicker = kicker(gameData, ability.sourceCard());
         if (accepted && kicker != null && (paysKickerManaWithManaCost(offer.resume())
                 || payKickerMana(gameData, player, kicker, announcedKickerMana(gameData, kicker, cardId)))) {
             gameData.freeCastKickedIds.add(cardId);
@@ -294,7 +294,7 @@ public class FreeCastCostAnnouncementSupport {
         }
         gameData.interaction.clearAwaitingInput();
         UUID cardId = context.cardId();
-        KickerEffect kicker = kicker(context.card());
+        KickerEffect kicker = kicker(gameData, context.card());
         if (DECLINE_KICKER.equals(choice) || kicker == null) {
             gameData.freeCastKickerDecidedIds.add(cardId);
             resume(gameData, player, cardId, context.card(), context.zone(), context.resume());
@@ -454,7 +454,7 @@ public class FreeCastCostAnnouncementSupport {
                 announced.set(announced.indexOf(anyOf), chosen.alternative());
             }
         }
-        KickerEffect kicker = kicker(card);
+        KickerEffect kicker = kicker(gameData, card);
         if (kicker != null && gameData.freeCastKickedIds.contains(cardId)) {
             announced.addAll(nonManaKickerCosts(kicker));
         }
@@ -618,10 +618,9 @@ public class FreeCastCostAnnouncementSupport {
         gameData.freeCastCostsLeftToPay.remove(cardId);
     }
 
-    /** {@code card}'s kicker, or null. */
-    public static KickerEffect kicker(Card card) {
-        return card.getStaticEffects().stream().filter(KickerEffect.class::isInstance).map(KickerEffect.class::cast)
-                .findFirst().orElse(null);
+    /** {@code card}'s kicker, its own or perpetually granted ({@link GameData#kickerOf}), or null. */
+    public static KickerEffect kicker(GameData gameData, Card card) {
+        return gameData.kickerOf(card);
     }
 
     /** {@code card}'s "[A] or [B]" additional cost when it is the only casting cost, else null. */

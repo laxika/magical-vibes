@@ -209,8 +209,6 @@ public class InteractionPromptProjectionRegistry {
                 this::projectPerpetualHandOrGraveyardCardChoice);
         register(PendingInteraction.WordOfCommandCardChoice.class,
                 this::projectWordOfCommandCardChoice);
-        register(PendingInteraction.PerpetualOffspringCardChoice.class,
-                (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
         register(PendingInteraction.StrongholdGambitCardChoice.class,
                 (gameData, interaction) -> projectHandChoice(interaction, interaction.prompt(), false));
         register(PendingInteraction.MasterOfPredicamentsCardChoice.class,

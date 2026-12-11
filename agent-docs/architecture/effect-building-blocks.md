@@ -749,7 +749,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - Perpetual verbs over card subjects, each with one store keyed by the physical card id: `PerpetuallyGrantAbilitiesEffect`
   (`perpetualAbilityGrants`; a graveyard ability with `AbilityZones.GRAVEYARD`, never seeded onto a permanent), `PerpetuallyChangeCastCostEffect`
   / `PerpetualCardCastCostSupport`, `PerpetuallyBoostCardEffect.toCards`, `PerpetuallyGrantAlternateCastEffect` (`perpetualAlternateCasts`),
-  `PerpetuallyGrantAnyColorManaToCastEffect`, `GameData.grantPerpetualKeywords`; `GrantGraveyardAbilityToCardsEffect` (`PerCard`, scavenge
+  `PerpetuallyGrantAnyColorManaToCastEffect`, `PerpetuallyGrantOffspringEffect` (a kicker read through `GameData.kickerOf`, or a
+  one-payment `RepeatableAdditionalManaCost` once the card has one), `GameData.grantPerpetualKeywords`; `GrantGraveyardAbilityToCardsEffect` (`PerCard`, scavenge
   included), `GrantSupertypeEffect` (`(T, attached())` for "enchanted permanent is"). "This card perpetually gets" is
   `PerpetuallyBoostCardEffect(this, …)` or `.toCards(sourceObjectCard(), …)`, a layer-7c modifier in every zone (run PO). "This creature
   perpetually gains [keyword]" is `PerpetuallyGrantKeywordsToTriggeringCardEffect.toCards(sourceObjectCard(), …)`, "this card perpetually

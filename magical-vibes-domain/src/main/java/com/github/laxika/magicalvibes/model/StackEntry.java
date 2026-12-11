@@ -377,13 +377,16 @@ public class StackEntry {
     /** Whether this spell's optional Gift was promised while casting it. */
     @Setter private boolean giftPromised;
 
-    /** Whether this spell paid a kicker or multikicker cost. */
+    /**
+     * Whether this spell paid a kicker or multikicker cost (CR 702.33d). An optional cost paid that is not the spell's
+     * own kicker, such as an offspring perpetually granted to its card (CR 702.175a), doesn't kick it.
+     */
     public boolean wasKicked() {
         if (kicked && card.getStaticEffects().stream()
                 .filter(com.github.laxika.magicalvibes.model.effect.KickerEffect.class::isInstance)
                 .map(com.github.laxika.magicalvibes.model.effect.KickerEffect.class::cast)
                 .findFirst().map(com.github.laxika.magicalvibes.model.effect.KickerEffect::countsAsKicker)
-                .orElse(true)) {
+                .orElse(false)) {
             return true;
         }
         if (repeatedAdditionalCosts.isEmpty()) {

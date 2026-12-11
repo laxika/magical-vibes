@@ -1,18 +1,21 @@
 package com.github.laxika.magicalvibes.service.effect.cost;
 
 import com.github.laxika.magicalvibes.service.GameActionException;
+import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
+import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -177,6 +180,19 @@ class AdditionalSpellCostServiceTest {
 
             assertThat(costs.lifeOrManaCost()).isNull();
             assertThat(costs.anyOfCost()).isSameAs(lifeOrSacrifice);
+        }
+
+        @Test
+        @DisplayName("An additional mana cost perpetually granted to the card is one of its costs, whichever zone it is in")
+        void readsPerpetuallyGrantedAdditionalManaCost() {
+            Card card = new Card();
+            RepeatableAdditionalManaCost offspring = RepeatableAdditionalManaCost.singlePayment(List.of("{1}"));
+            gd.grantPerpetualAbility(card.getId(), new StaticAbility(List.of(offspring), AbilityZones.STACK));
+
+            AdditionalSpellCostService.ExtractedCosts costs =
+                    svc.extractAndRemove(gd, UUID.randomUUID(), card, new ArrayList<>());
+
+            assertThat(costs.repeatableManaCost()).isEqualTo(offspring);
         }
     }
 

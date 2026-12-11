@@ -84,8 +84,7 @@ public final class HandCastCardCharacteristicsService {
             }
             effective = copy;
         }
-        if (offspringCost != null && effective.getStaticEffects().stream()
-                .noneMatch(KickerEffect.class::isInstance)) {
+        if (offspringCost != null && gameData.kickerOf(effective) == null) {
             Card copy = effective.createRuntimeCopy();
             copy.addStaticEffect(new KickerEffect(offspringCost, false));
             copy.addTrigger(Triggers.enters(ObjectRelation.THIS), TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),

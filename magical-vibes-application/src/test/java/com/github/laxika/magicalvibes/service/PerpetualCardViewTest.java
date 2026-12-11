@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.StaticAbility;
+import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
 import org.junit.jupiter.api.BeforeEach;
@@ -76,5 +78,16 @@ class PerpetualCardViewTest {
 
         assertThat(view.keywords()).containsExactly(Keyword.HASTE);
         assertThat(view.power()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A perpetually granted offspring is offered as the card's kicker, as a printed one is")
+    void showsPerpetualOffspringAsKicker() {
+        gameData.grantPerpetualAbility(card.getId(), StaticAbility.of(new KickerEffect("{1}", false)));
+
+        CardView view = GameViewProjectionFactory.withPerpetualCharacteristics(gameData, card, printed);
+
+        assertThat(printed.kickerCost()).isNull();
+        assertThat(view.kickerCost()).isEqualTo("{1}");
     }
 }

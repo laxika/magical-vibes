@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.rules.RulesObserver;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
 import com.github.laxika.magicalvibes.model.action.PendingExileReturn;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.MustAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -11970,6 +11971,28 @@ public class GameData {
     /** The effects of the static abilities perpetually granted to the card {@code cardId}, in grant order. */
     public List<CardEffect> perpetualStaticEffects(UUID cardId) {
         return AbilityEffects.staticEffectsIn(perpetualAbilities(cardId));
+    }
+
+    /**
+     * The kicker {@code card} is cast with (CR 702.33a): its own, else the optional additional cost of an offspring
+     * perpetually granted to it (CR 702.175a), which the cast path, the view and the playability check read like a
+     * printed one in whichever zone the card is cast from. {@code null} for a card with neither.
+     */
+    public KickerEffect kickerOf(Card card) {
+        if (card == null) {
+            return null;
+        }
+        for (CardEffect effect : card.getStaticEffects()) {
+            if (effect instanceof KickerEffect kicker) {
+                return kicker;
+            }
+        }
+        for (CardEffect effect : perpetualStaticEffects(card.getId())) {
+            if (effect instanceof KickerEffect kicker) {
+                return kicker;
+            }
+        }
+        return null;
     }
 
     private static List<Ability> concatAbilities(List<Ability> existing, List<Ability> added) {

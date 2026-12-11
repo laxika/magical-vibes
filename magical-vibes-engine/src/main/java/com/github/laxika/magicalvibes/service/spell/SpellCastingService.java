@@ -695,7 +695,7 @@ public class SpellCastingService {
      */
     private void stampKickerDiscardedCard(GameData gameData, StackEntry entry, boolean kicked) {
         Card discarded = gameData.pendingDiscardedCostCards.remove(entry.getCard().getId());
-        KickerEffect kickerEffect = findKickerEffect(entry.getCard());
+        KickerEffect kickerEffect = findKickerEffect(gameData, entry.getCard());
         if (kicked && discarded != null && kickerEffect != null && kickerEffect.hasDiscardCost()) {
             entry.setDiscardedCardSnapshot(discarded.createCardCopy());
         }
@@ -4233,8 +4233,7 @@ public class SpellCastingService {
                 if (!convokePlayable.contains(cardIndex)) {
                     throw new IllegalStateException("Card is not playable even with casting assistance");
                 }
-            } else if (kicked && cardCheck.getStaticEffects().stream()
-                    .anyMatch(KickerEffect.class::isInstance)) {
+            } else if (kicked && gameData.kickerOf(cardCheck) != null) {
                 // Allow the cast-time kicker choice to determine the final cost below.
             } else if (hasCostReduction) {
                 // Allow — cost reduction will be validated during casting
@@ -4392,7 +4391,7 @@ public class SpellCastingService {
         }
         effectiveXValue = resolveCastTimeXValue(gameData, card, playerId, effectiveXValue);
         boolean xOnlyInUnpaidKicker = !kicked && (gameData.manaCostOf(card) == null
-                || !gameData.manaCostOf(card).hasX()) && findKickerEffect(card) != null;
+                || !gameData.manaCostOf(card).hasX()) && findKickerEffect(gameData, card) != null;
         validateXValueCap(gameData, card, playerId, effectiveXValue, !xOnlyInUnpaidKicker);
         // A split card's chosen half decides the timing (e.g. an instant half of a sorcery // instant card).
         Card timingCharacteristics = selectedModeTimingCharacteristics(card, effectiveXValue);
@@ -4772,7 +4771,7 @@ public class SpellCastingService {
                 .map(ReturnTargetCardsFromGraveyardToHandEffect.class::cast)
                 .findFirst()
                 .ifPresent(effect -> validateGraveyardReturnTargets(
-                        gameData, playerId, card, effect, kicked && findKickerEffect(card) != null, giftPromised));
+                        gameData, playerId, card, effect, kicked && findKickerEffect(gameData, card) != null, giftPromised));
 
         // Compute targeting tax from effects like Kopala, Warden of Waves and Kaervek's Torch. It changes whichever
         // cost is paid, an alternative cost included (CR 601.2f), so the alternative cost's checks below read it too.
@@ -5646,7 +5645,7 @@ public class SpellCastingService {
             throw new IllegalStateException(card.getName() + " doesn't have convoke");
         }
         if (!convokeCreatureIds.isEmpty() && (hasConvoke || hasImprovise)) {
-            KickerEffect convokeKicker = findKickerEffect(card);
+            KickerEffect convokeKicker = findKickerEffect(gameData, card);
             boolean convokePaysKicker = kicked && convokeKicker != null && convokeKicker.hasManaCost()
                     && !usingAlternateCost && !new ManaCost(convokeKicker.cost()).hasX();
             kickerManaFoldedIntoSpellCost = convokePaysKicker;
@@ -5955,7 +5954,7 @@ public class SpellCastingService {
             // CR 601.2h: a cast either completes or leaves the game state untouched — reject an
             // unpayable non-mana additional cost up front, before any cost is consumed. A throw
             // later in the pay chain would keep the mana (and costs) already paid.
-            KickerEffect kickerEffect = findKickerEffect(card);
+            KickerEffect kickerEffect = findKickerEffect(gameData, card);
             int collectEvidenceMinimumManaValue = additionalSpellCostService
                     .resolveCollectEvidenceMinimumManaValue(
                             gameData, additionalCosts.collectEvidenceCost(), targetId, targetIds);
@@ -6388,7 +6387,7 @@ public class SpellCastingService {
             // CR 601.2h: a cast either completes or leaves the game state untouched — reject an
             // unpayable non-mana additional cost up front, before any cost is consumed. A throw
             // later in the pay chain would keep the mana (and costs) already paid.
-            KickerEffect kickerEffect = findKickerEffect(card);
+            KickerEffect kickerEffect = findKickerEffect(gameData, card);
             int collectEvidenceMinimumManaValue = additionalSpellCostService
                     .resolveCollectEvidenceMinimumManaValue(
                             gameData, additionalCosts.collectEvidenceCost(), targetId, targetIds);
@@ -12388,7 +12387,7 @@ public class SpellCastingService {
         // A card whose only {X} is in its kicker has no X to hold to its minimum unless it is kicked.
         validateXValueCap(gameData, card, playerId, effectiveXValue, costChoices.kicked()
                 || gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX()
-                || findKickerEffect(card) == null);
+                || findKickerEffect(gameData, card) == null);
         if (castingPermissionService.isOpponentsSpellMatchingPredicateRestricted(
                 gameData, playerId, card, effectiveXValue)
                 || castingPermissionService.isSpellTypeRestricted(gameData, playerId, card)
@@ -13840,7 +13839,7 @@ public class SpellCastingService {
         // A card whose only {X} is in its kicker has no X to hold to its minimum unless it is kicked.
         validateXValueCap(gameData, card, playerId, effectiveXValue, costChoices.kicked()
                 || gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX()
-                || findKickerEffect(card) == null);
+                || findKickerEffect(gameData, card) == null);
         if (!targetIds.isEmpty()) {
             // Several targets, such as those a kicked target group adds, are held to the target groups of the spell
             // as it is announced (CR 601.2c).
@@ -13925,7 +13924,7 @@ public class SpellCastingService {
         }
         // A kicker whose other costs name a permanent names it with the request's sacrificed permanent, which then
         // pays no other cost (validateAnnouncedKicker refuses such a kicker beside other additional costs).
-        KickerEffect requestKicker = costChoices.kicked() ? findKickerEffect(card) : null;
+        KickerEffect requestKicker = costChoices.kicked() ? findKickerEffect(gameData, card) : null;
         boolean kickerNamesPermanent = requestKicker != null
                 && !FreeCastCostAnnouncementSupport.nonManaKickerCosts(requestKicker).isEmpty();
         List<UUID> topLibrarySacrificeIds = additionalCostSacrificePermanentIds != null
@@ -16078,11 +16077,9 @@ public class SpellCastingService {
         return null;
     }
 
-    private KickerEffect findKickerEffect(Card card) {
-        return card.getStaticEffects().stream()
-                .filter(e -> e instanceof KickerEffect)
-                .map(e -> (KickerEffect) e)
-                .findFirst().orElse(null);
+    /** The kicker {@code card} is cast with, its own or perpetually granted ({@link GameData#kickerOf}). */
+    private static KickerEffect findKickerEffect(GameData gameData, Card card) {
+        return gameData.kickerOf(card);
     }
 
     private BuybackEffect findBuybackEffect(Card card) {
@@ -16554,7 +16551,7 @@ public class SpellCastingService {
         if (!costChoices.kicked()) {
             return null;
         }
-        KickerEffect kicker = findKickerEffect(card);
+        KickerEffect kicker = findKickerEffect(gameData, card);
         if (kicker == null) {
             throw new IllegalStateException(card.getName() + " has no kicker");
         }

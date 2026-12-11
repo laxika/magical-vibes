@@ -83,7 +83,6 @@ class PlayerTextArchTest {
             entry("PerpetualCreatureCardChoice#prompt", FIXED),
             entry("PerpetualCreatureCardOrPermanentChoice#prompt", FIXED),
             entry("PerpetualHandOrGraveyardCardChoice#prompt", FIXED),
-            entry("PerpetualOffspringCardChoice#prompt", FIXED),
             entry("PerpetualPowerToughnessChoice#prompt", FIXED),
             entry("PerpetualStaticEffectCardChoice#prompt", FIXED),
             entry("PlanarAbilityHandCardChoice#prompt", FIXED),

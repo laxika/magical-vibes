@@ -74,6 +74,18 @@ Spiders-Man; `CastForAlternateCost` reads only the card's own costs) reads it (`
 `usingWebSlingingCost` route, its validate and pay helpers, `CastingCostService.canAffordWebSlingingCost` and the projection's
 special case are gone; `WebSlingingEffect` is folded (refactors-to-do.md entry 48).
 
+**Done (2026-12-11):** the perpetually granted offspring. Cottontail Caretaker is `ChooseCardEffect.announced(white creature card
+in your hand)` + `PerpetuallyGrantOffspringEffect(cardsThisWay(CHOOSE), "{1}")`: the grant is kept in `GameData`'s perpetual
+store by card id, not a runtime copy of the hand card, so it follows the card to any zone and a copy of the spell doesn't copy it
+(CR 707.2). Every kicker reader asks `GameData.kickerOf(card)` (the card's own `KickerEffect`, else a perpetual one), so the
+granted offspring is offered as the card view's `kickerCost`, validated and paid on a hand, exile or library-top cast, and the
+client offers it as printed offspring; a granted `KickerEffect` doesn't kick the spell (CR 702.33d, `StackEntry.wasKicked`,
+`SpellTriggers`). A later instance, or one on a card with a kicker, is a one-payment `RepeatableAdditionalManaCost` that
+`AdditionalSpellCostService.extractAndRemove` reads from the perpetual store (CR 702.175b) (`CottontailCaretakerTest`: Vizier of
+the Menagerie's library-top cast pays it, Double Major's copy makes no offspring, Bloodstone Goblin doesn't see a kick).
+`GrantOffspringToWhiteCreatureCardInHandEffect` and `PendingInteraction.PerpetualOffspringCardChoice` are folded
+(refactors-to-do.md entry 48).
+
 **Failing tests:**
 - None yet. Add one per remaining part below as it is started.
 
@@ -87,21 +99,23 @@ static ability of the spell, an alternative cost that also returns a tapped crea
   limited to cards still in a library;
 - free casts from a hand and a graveyard under one total mana-value cap with an exile-instead replacement (Invoke Calamity), and a
   free cast from another player's hand of a card that player chose to show (Extract Brain);
-- a cost choice carried on the cast request: a perpetually granted additional cost read by the cast path in every zone
-  (Cottontail Caretaker's offspring, today a runtime copy of the hand card);
+- kicker and repeatable additional costs on a graveyard cast: the flashback and graveyard-permission path
+  (`playFlashbackSpell`) announces neither, printed or perpetually granted, and the exile and library-top casts decline a
+  repeatable cost, so a second perpetually granted offspring is payable only from a hand (and the client has no UI for
+  repeated additional costs);
 - copies cast from the zone the card is in: God-Eternal Kefnet's copy is created in and cast from the hand with {2} less to pay,
   Spellweaver Volute's from the graveyard (the survivor `CopyImprintedCardAndMayCastCopyEffect` parks every copy in exile).
 
 **Why it's large.** Each part goes through the casting path (`SpellCastingService`, the free-cast pauses, the request, the
-projection, the AI, the client). Refactors-to-do.md entry 48 lists the 5 records that fold once they exist.
+projection, the AI, the client). Refactors-to-do.md entry 48 lists the 4 records that fold once they exist.
 
 **Prompt to start it:**
 
 ```
-Do the next part of missing-features-to-do.md entry 104 (the paid library cast, the Dream Halls cost choice, Jaya's emblem
-and the granted web-slinging cast are done): take one remaining casting part at a time, starting with Cottontail Caretaker's
-perpetually granted offspring, an additional cost the cast path reads in every zone instead of a runtime copy of the hand
-card. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the casting topic file it names first. Verify every CR number with get_rule and check each card's rulings with get_rulings. Start each part
+Do the next part of missing-features-to-do.md entry 104 (the paid library cast, the Dream Halls cost choice, Jaya's emblem,
+the granted web-slinging cast and Cottontail Caretaker's perpetually granted offspring are done): take one remaining casting
+part at a time, starting with God-Eternal Kefnet's copy created in and cast from the hand with {2} less to pay, then
+Spellweaver Volute's from the graveyard. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the casting topic file it names first. Verify every CR number with get_rule and check each card's rulings with get_rulings. Start each part
 with a failing test, then fold its records listed in refactors-to-do.md entry 48. Run only the touched test classes by FQCN.
 Don't commit.
 ```

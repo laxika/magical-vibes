@@ -1003,10 +1003,14 @@ public class SpellTriggers {
     }
 
     private int kickedCount(StackEntry spellEntry) {
-        boolean nonKickerAdditionalCost = spellEntry.getCard().getStaticEffects().stream()
-                .anyMatch(effect -> effect instanceof com.github.laxika.magicalvibes.model.effect.KickerEffect kicker
-                        && !kicker.countsAsKicker());
-        int count = spellEntry.isKicked() && !nonKickerAdditionalCost
+        // Only the spell's own kicker kicks it (CR 702.33d): not an optional cost that isn't kicker, nor one perpetually
+        // granted to its card (offspring, CR 702.175a).
+        boolean ownKickerPaid = spellEntry.getCard().getStaticEffects().stream()
+                .filter(com.github.laxika.magicalvibes.model.effect.KickerEffect.class::isInstance)
+                .map(com.github.laxika.magicalvibes.model.effect.KickerEffect.class::cast)
+                .findFirst().map(com.github.laxika.magicalvibes.model.effect.KickerEffect::countsAsKicker)
+                .orElse(false);
+        int count = spellEntry.isKicked() && ownKickerPaid
                 && !spellEntry.getCard().getKeywords().contains(Keyword.BARGAIN) ? 1 : 0;
         int repeatedMultikickerCount = spellEntry.getCard().getCastingCosts().stream()
                 .filter(RepeatableAdditionalManaCost.class::isInstance)
