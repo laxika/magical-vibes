@@ -103,7 +103,7 @@ bespoke Meta-Crisis handler did the same.
 
 ## 7. A cast request with an alternative-cost discard drops its other cost choices
 
-**Status:** open · **Found:** 2026-12-11, doing missing-features-to-do.md entry 104 (the Dream Halls cost choice): reading
+**Status:** open · **Found:** 2026-12-11, doing the former missing-features-to-do.md entry 104 (the Dream Halls cost choice): reading
 `PlayCardRequestDispatchService.dispatch`
 
 **Failing tests:**
@@ -121,7 +121,7 @@ dropped and the cast is refused or pays the other way. Carry the field on the ma
 
 ## 8. A modal double-faced card cast as its back face is judged by its front face's granted alternative costs
 
-**Status:** open · **Found:** 2026-12-11, doing missing-features-to-do.md entry 104 (the granted web-slinging cast): reading
+**Status:** open · **Found:** 2026-12-11, doing the former missing-features-to-do.md entry 104 (the granted web-slinging cast): reading
 `SpellCastingService.playCardInternalImpl`
 
 **Failing tests:**
@@ -139,7 +139,7 @@ web-slinging route picked the back face for its grant; the named route doesn't y
 
 ## 9. A spell cast for a hand alternative cost skips its "for each target beyond the first" cost
 
-**Status:** open · **Found:** 2026-12-11, doing missing-features-to-do.md entry 104 (the granted web-slinging cast): reading
+**Status:** open · **Found:** 2026-12-11, doing the former missing-features-to-do.md entry 104 (the granted web-slinging cast): reading
 `SpellCastingService.payAlternateCastingCost`
 
 **Failing tests:**
@@ -156,7 +156,7 @@ it shows only through a granted one; the deleted inferred web-slinging route pai
 
 ## 11. Zinnia's granted offspring is read only from a hand, and only on a card without a kicker
 
-**Status:** open · **Found:** 2026-12-11, doing missing-features-to-do.md entry 104 (Cottontail Caretaker's perpetually
+**Status:** open · **Found:** 2026-12-11, doing the former missing-features-to-do.md entry 104 (Cottontail Caretaker's perpetually
 granted offspring): reading `HandCastCardCharacteristicsService.effectiveCard`
 
 **Failing tests:**
@@ -173,7 +173,7 @@ offspring gets no second instance, and a creature cast from exile, a graveyard o
 
 ## 12. A resolution cast from a graveyard never offers a modal double-faced card's back face
 
-**Status:** open · **Found:** 2026-12-11, doing missing-features-to-do.md entry 104 (Invoke Calamity's free casts from a hand
+**Status:** open · **Found:** 2026-12-11, doing the former missing-features-to-do.md entry 104 (Invoke Calamity's free casts from a hand
 and a graveyard): reading `MayCastHandlerService.handleCastCardFromGraveyardChoice`
 
 **Failing tests:**
@@ -188,7 +188,7 @@ is an instant or sorcery.
 
 ## 13. A graveyard cast that fails after it is accepted uses up one of "up to N" spells
 
-**Status:** open · **Found:** 2026-12-11, doing missing-features-to-do.md entry 104 (Invoke Calamity's free casts from a hand
+**Status:** open · **Found:** 2026-12-11, doing the former missing-features-to-do.md entry 104 (Invoke Calamity's free casts from a hand
 and a graveyard): reading `MayCastHandlerService.handleCastCardFromGraveyardChoice`
 
 **Failing tests:**
@@ -203,7 +203,7 @@ the round's other offers when it fails.
 
 ## 14. A split card cast from a hand without paying its mana cost pays its cost increases twice
 
-**Status:** open · **Found:** 2026-12-11, doing missing-features-to-do.md entry 104 (the generic base of a paid exile, graveyard
+**Status:** open · **Found:** 2026-12-11, doing the former missing-features-to-do.md entry 104 (the generic base of a paid exile, graveyard
 and hand cast): reading `MayCastHandlerService.handleMayCastFromHandWithoutPaying`
 
 **Failing tests:**

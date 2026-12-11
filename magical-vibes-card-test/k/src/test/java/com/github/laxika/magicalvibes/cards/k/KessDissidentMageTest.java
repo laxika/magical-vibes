@@ -6,8 +6,11 @@ import com.github.laxika.magicalvibes.cards.h.HeartsDesire;
 import com.github.laxika.magicalvibes.cards.l.LovestruckBeast;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
+import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.List;
@@ -259,6 +262,43 @@ class KessDissidentMageTest extends BaseCardTest {
         assertThat(gd.findExiledCard(beast.getId())).isNotNull();
         assertThatThrownBy(() -> harness.castFromGraveyardTargeting(player1, 0, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("A request to cast an Adventure from the graveyard casts it from there")
+    void adventureRequestFromTheGraveyardCastsItFromThere() {
+        harness.addToBattlefield(player1, new KessDissidentMage());
+        LovestruckBeast beast = new LovestruckBeast();
+        harness.setGraveyard(player1, List.of(beast));
+        harness.setHand(player1, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        prepareMainPhase(player1);
+
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, null, null, null,
+                null, true, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, true, null));
+        harness.passBothPriorities();
+
+        assertThat(gd.findExiledCard(beast.getId())).isNotNull();
+        harness.assertInHand(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("An Adventure cast from the graveyard announcing a kicker its Adventure lacks is refused unpaid")
+    void adventureFromTheGraveyardRefusesAKickerItLacks() {
+        harness.addToBattlefield(player1, new KessDissidentMage());
+        LovestruckBeast beast = new LovestruckBeast();
+        harness.setGraveyard(player1, List.of(beast));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        prepareMainPhase(player1);
+
+        assertThatThrownBy(() -> gs.playAdventureCardFromGraveyard(gd, player1, 0, null, null, List.of(), null,
+                CastCostChoices.paying(true, List.of())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("has no kicker");
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(beast);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
     }
 
     private void prepareMainPhase(com.github.laxika.magicalvibes.model.Player activePlayer) {

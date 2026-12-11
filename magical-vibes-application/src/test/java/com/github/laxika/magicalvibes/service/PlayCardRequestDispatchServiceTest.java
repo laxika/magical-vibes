@@ -291,6 +291,67 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
+    @DisplayName("A kicked graveyard cast routes with its kicker's and its repeated payments' objects apart")
+    void graveyardCastRoutesWithTheOptionalCostObjectsApart() {
+        UUID kickerLand = UUID.randomUUID();
+        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null, null, null, null,
+                null, true, List.of(0, 1, 2), true, null, null, null, null, null, null, List.of("{0}"), null)
+                .withOptionalCostObjects(List.of(kickerLand), 2, List.of(5), List.of(1), List.of(3, 4));
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playFlashbackSpell(eq(gameData), eq(player), eq(0), isNull(), isNull(),
+                eq(List.of()), eq(List.of(0, 1, 2)), isNull(), eq(List.of()), isNull(), isNull(),
+                eq(List.of()), isNull(), eq(List.of()), eq(List.of()), isNull(), eq(List.of()),
+                eq(new CastCostChoices(null, List.of(), List.of(0, 1, 2), null, false, true, List.of("{0}"),
+                        new CastCostChoices.CostObjects(List.of(kickerLand), List.of(2), List.of(5)),
+                        new CastCostChoices.CostObjects(List.of(), List.of(1), List.of(3, 4)))));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A cast from exile naming only its repeated payments' objects routes with them as cost choices")
+    void exileCastNamingRepeatedPaymentObjectsRoutesWithThem() {
+        UUID exileCardId = UUID.randomUUID();
+        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null, null, null, exileCardId,
+                null, null, null, null, null, null, null, null, null, null, List.of("{1}"), null)
+                .withOptionalCostObjects(null, null, null, List.of(0), null);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCardFromExile(eq(gameData), eq(player), eq(exileCardId), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), eq(List.of()), eq(false),
+                eq(CastCostChoices.paying(false, List.of("{1}")).withRepeatedPayments(List.of("{1}"),
+                        new CastCostChoices.CostObjects(List.of(), List.of(0), List.of()))));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("An Adventure cast from a graveyard routes with its cost choices")
+    void graveyardAdventureCastRoutesWithItsCostChoices() {
+        PlayCardRequest request = new PlayCardRequest(1, null, null, null, null, null, true, null, null, null,
+                null, null, null, true, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, true, null);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playAdventureCardFromGraveyard(eq(gameData), eq(player), eq(1), isNull(), isNull(),
+                eq(List.of()), isNull(), eq(CastCostChoices.paying(true, List.of())));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A cast from hand naming its optional costs' objects apart is refused")
+    void handCastNamingOptionalCostObjectsApartIsRefused() {
+        PlayCardRequest request = plainCast(0).withOptionalCostObjects(List.of(UUID.randomUUID()), null, null,
+                null, null);
+
+        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, request))
+                .isInstanceOf(IllegalArgumentException.class);
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
     @DisplayName("Cast from library top routes to playCardFromLibraryTop")
     void fromLibraryTopRoutes() {
         PlayCardRequest request = new PlayCardRequest(0, 2, null, null, null, null, null,

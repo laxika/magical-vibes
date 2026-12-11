@@ -1469,15 +1469,27 @@ public class GameService {
     public void playAdventureCardFromGraveyard(GameData gameData, Player player, int cardIndex,
                                                 Integer xValue, UUID targetId, List<UUID> targetIds,
                                                 Map<UUID, Integer> damageAssignments) {
+        playAdventureCardFromGraveyard(gameData, player, cardIndex, xValue, targetId, targetIds, damageAssignments,
+                CastCostChoices.NONE);
+    }
+
+    /**
+     * As the overload without {@code costChoices}, the cast also announcing the kicker and the payments of a
+     * repeatable cost the Adventure has, and the objects they name, in {@code costChoices} (CR 601.2b).
+     */
+    public void playAdventureCardFromGraveyard(GameData gameData, Player player, int cardIndex,
+                                                Integer xValue, UUID targetId, List<UUID> targetIds,
+                                                Map<UUID, Integer> damageAssignments, CastCostChoices costChoices) {
         Player actionPlayer = player;
         if (runAsActionIfNeeded(gameData,
                 () -> playAdventureCardFromGraveyard(gameData, actionPlayer, cardIndex, xValue,
-                        targetId, targetIds, damageAssignments))) return;
+                        targetId, targetIds, damageAssignments, costChoices))) return;
         synchronized (gameData) {
             player = resolveActingPlayer(gameData, player);
             requirePriority(gameData, player);
             spellCastingService.playAdventureCardFromGraveyard(gameData, player, cardIndex, xValue,
-                    targetId, targetIds != null ? targetIds : List.of(), damageAssignments);
+                    targetId, targetIds != null ? targetIds : List.of(), damageAssignments,
+                    costChoices != null ? costChoices : CastCostChoices.NONE);
         }
     }
 

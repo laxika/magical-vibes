@@ -1131,4 +1131,92 @@ describe('TargetingChoiceService kicker and repeatable costs outside the hand', 
     expect(sent[sent.length - 1].fromExileCardId).toBe('warcaller');
     expect(sent[sent.length - 1].repeatedAdditionalCosts).toBeUndefined();
   });
+
+  const sacrificeLandKicker = { label: 'Sacrifice a land', permanentCount: 1, tapsPermanents: false,
+    handCardCount: 0, graveyardCardCount: 0, forage: false };
+
+  it('offers a kicker that sacrifices a permanent on a graveyard cast and sends it apart from the cast\'s costs', () => {
+    const { service, sent } = zoneService();
+    service.announceOptionalCosts(warcaller({ kickerCost: 'Sacrifice a land', kickerObjects: sacrificeLandKicker,
+      repeatableCostOptions: [] }), () => service.playFromGraveyard(0), 0);
+    expect(service.choosingKicker).toBe(true);
+    service.confirmKicker();
+    expect(service.pickingOptionalCostObjects?.permanents).toBe(1);
+    expect(service.canConfirmOptionalCostObjects()).toBe(false);
+
+    service.toggleOptionalCostPermanent({ id: 'land', tapped: false } as Permanent);
+    service.confirmOptionalCostObjects();
+
+    expect(sent[sent.length - 1]).toMatchObject({ type: MessageType.PLAY_CARD, flashback: true, kicked: true,
+      kickerPermanentIds: ['land'] });
+    expect(sent[sent.length - 1].sacrificePermanentId).toBeUndefined();
+  });
+
+  it('asks for no kicker objects when the kicker is declined', () => {
+    const { service, sent } = zoneService();
+    service.startExilePlay(warcaller({ kickerCost: 'Sacrifice a land', kickerObjects: sacrificeLandKicker,
+      repeatableCostOptions: [] }));
+    service.skipKicker();
+
+    expect(service.pickingOptionalCostObjects).toBeNull();
+    expect(sent[sent.length - 1].kicked).toBeUndefined();
+    expect(sent[sent.length - 1].kickerPermanentIds).toBeUndefined();
+  });
+
+  it('asks for the graveyard cards each squad payment exiles, shifted past the card cast from the graveyard', () => {
+    const { service, sent } = zoneService();
+    service.announceOptionalCosts(warcaller({ repeatableCostOptions: [{ manaCost: '{0}', maxPayments: 2147483647,
+      multikicker: false, graveyardCardsPerPayment: 2, handCardsPerPayment: 0 }] }),
+      () => service.playFromGraveyard(1), 1);
+    service.changeRepeatedCostCount(0, 1);
+    service.confirmRepeatedCosts();
+    expect(service.pickingOptionalCostObjects?.graveyardCards).toBe(2);
+    expect(service.isOptionalCostGraveyardCardSelectable(1)).toBe(false);
+
+    service.toggleOptionalCostGraveyardCard(0);
+    service.toggleOptionalCostGraveyardCard(2);
+    service.confirmOptionalCostObjects();
+
+    expect(sent[sent.length - 1]).toMatchObject({ flashback: true, repeatedAdditionalCosts: ['{0}'],
+      repeatedCostGraveyardCardIndices: [0, 1] });
+  });
+
+  it('asks for the hand cards squad discards on a cast from exile', () => {
+    const { service, sent } = zoneService();
+    service.startExilePlay(warcaller({ repeatableCostOptions: [{ manaCost: '{1}', maxPayments: 2147483647,
+      multikicker: false, graveyardCardsPerPayment: 0, handCardsPerPayment: 1 }] }));
+    service.changeRepeatedCostCount(0, 1);
+    service.confirmRepeatedCosts();
+    service.toggleOptionalCostHandCard(3);
+    service.confirmOptionalCostObjects();
+
+    expect(sent[sent.length - 1]).toMatchObject({ fromExileCardId: 'warcaller', repeatedCostHandCardIndices: [3] });
+  });
+
+  it('a forage kicker takes either one Food or all its graveyard cards', () => {
+    const { service } = zoneService();
+    service.startExilePlay(warcaller({ kickerCost: 'Forage', repeatableCostOptions: [], kickerObjects: {
+      label: 'Forage', permanentCount: 1, tapsPermanents: false, handCardCount: 0, graveyardCardCount: 3,
+      forage: true } }));
+    service.confirmKicker();
+
+    service.toggleOptionalCostGraveyardCard(0);
+    expect(service.canConfirmOptionalCostObjects()).toBe(false);
+    service.toggleOptionalCostPermanent({ id: 'food', tapped: false } as Permanent);
+    expect(service.optionalCostSelectedGraveyardIndices()).toEqual([]);
+    expect(service.canConfirmOptionalCostObjects()).toBe(true);
+  });
+
+  it('cancelling the object choice sends nothing and forgets the announced costs', () => {
+    const { service, sent } = zoneService();
+    service.startExilePlay(warcaller({ kickerCost: 'Sacrifice a land', kickerObjects: sacrificeLandKicker,
+      repeatableCostOptions: [] }));
+    service.confirmKicker();
+    service.cancelOptionalCostObjects();
+    expect(sent).toEqual([]);
+
+    service.startExilePlay(warcaller({ repeatableCostOptions: [] }));
+    expect(sent[sent.length - 1].kicked).toBeUndefined();
+    expect(sent[sent.length - 1].kickerPermanentIds).toBeUndefined();
+  });
 });

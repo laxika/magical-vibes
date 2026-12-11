@@ -13,15 +13,18 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.networking.model.ActivatedAbilityView;
 import com.github.laxika.magicalvibes.networking.model.CardView;
+import com.github.laxika.magicalvibes.networking.model.KickerObjectsView;
 import com.github.laxika.magicalvibes.networking.model.ModalOptionView;
 import com.github.laxika.magicalvibes.networking.model.RepeatableCostOptionView;
 import org.junit.jupiter.api.DisplayName;
@@ -192,12 +195,45 @@ class CardViewFactoryTest {
     }
 
     @Test
-    @DisplayName("A repeatable cost whose payments also exile graveyard cards is not offered")
-    void repeatableCostNamingCardsIsNotOffered() {
+    @DisplayName("A repeatable cost whose payments also exile graveyard cards is offered with how many each exiles")
+    void repeatableCostNamingCardsIsOfferedWithItsCardCount() {
         Card card = card("Graveyard Eater", CardType.SORCERY);
         card.addCastingCost(RepeatableAdditionalManaCost.graveyardExile(2));
 
-        assertThat(factory.create(card).repeatableCostOptions()).isEmpty();
+        assertThat(factory.create(card).repeatableCostOptions()).singleElement()
+                .satisfies(option -> {
+                    assertThat(option.graveyardCardsPerPayment()).isEqualTo(2);
+                    assertThat(option.handCardsPerPayment()).isZero();
+                });
+    }
+
+    @Test
+    @DisplayName("A kicker that sacrifices a land tells the client to ask for one permanent")
+    void sacrificeKickerAsksForOnePermanent() {
+        Card card = card("Land Kicker", CardType.INSTANT);
+        card.addStaticEffect(new KickerEffect(new PermanentIsLandPredicate(), "a land"));
+
+        assertThat(factory.create(card).kickerObjects())
+                .isEqualTo(new KickerObjectsView("Sacrifice a land", 1, false, 0, 0, false));
+    }
+
+    @Test
+    @DisplayName("A forage kicker tells the client to ask for a Food or three graveyard cards")
+    void forageKickerAsksForAFoodOrThreeGraveyardCards() {
+        Card card = card("Forage Kicker", CardType.SORCERY);
+        card.addStaticEffect(KickerEffect.forage());
+
+        assertThat(factory.create(card).kickerObjects())
+                .isEqualTo(new KickerObjectsView("Forage", 1, false, 0, 3, true));
+    }
+
+    @Test
+    @DisplayName("A mana kicker names no objects")
+    void manaKickerNamesNoObjects() {
+        Card card = card("Mana Kicker", CardType.SORCERY);
+        card.addStaticEffect(new KickerEffect("{2}"));
+
+        assertThat(factory.create(card).kickerObjects()).isNull();
     }
 
     @Test

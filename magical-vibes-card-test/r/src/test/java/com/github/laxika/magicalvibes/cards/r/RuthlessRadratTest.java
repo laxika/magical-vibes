@@ -1,20 +1,29 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
+import com.github.laxika.magicalvibes.cards.u.UnderworldBreach;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({RuthlessRadrat.class})
+@CardUsed({RuthlessRadrat.class, Forest.class, FutureSight.class, UnderworldBreach.class})
 class RuthlessRadratTest extends BaseCardTest {
 
     @Test
@@ -146,5 +155,130 @@ class RuthlessRadratTest extends BaseCardTest {
 
         assertThat(firstBlocker.isBlocking()).isTrue();
         assertThat(secondBlocker.isBlocking()).isTrue();
+    }
+
+    @Nested
+    @DisplayName("Squad paid on a cast outside the hand")
+    class SquadOutsideTheHand {
+
+        @Test
+        @DisplayName("Cast from exile, squad exiles the four graveyard cards named for it and makes a token copy")
+        void squadIsPaidWhenCastFromExile() {
+            RuthlessRadrat radrat = new RuthlessRadrat();
+            harness.setExile(player1, List.of(radrat));
+            gd.grantExilePlayPermission(radrat.getId(), player1.getId(), Duration.PERMANENT);
+            harness.setGraveyard(player1, forests(4));
+            prepareCast();
+
+            dispatch(new PlayCardRequest(0, null, null, null, null, null, null, null, null, radrat.getId(), null,
+                    null, null, null, null, null, null, null, null, null, List.of("{0}"), null)
+                    .withOptionalCostObjects(null, null, null, null, List.of(0, 1, 2, 3)));
+            harness.passBothPriorities();
+            resolveAllTriggers();
+
+            assertThat(findPermanents(player1, "Ruthless Radrat"))
+                    .filteredOn(permanent -> permanent.getCard().isToken()).hasSize(1);
+            assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Cast from the top of the library with Future Sight, squad exiles the graveyard cards named for it")
+        void squadIsPaidWhenCastFromTheTopOfTheLibrary() {
+            harness.addToBattlefield(player1, new FutureSight());
+            harness.setLibrary(player1, List.of(new RuthlessRadrat()));
+            harness.setGraveyard(player1, forests(4));
+            prepareCast();
+
+            dispatch(new PlayCardRequest(0, null, null, null, null, null, null, null, null, null, null, null, null,
+                    null, true, null, null, null, null, null, List.of("{0}"), null)
+                    .withOptionalCostObjects(null, null, null, null, List.of(0, 1, 2, 3)));
+            harness.passBothPriorities();
+            resolveAllTriggers();
+
+            assertThat(findPermanents(player1, "Ruthless Radrat")).hasSize(2);
+            assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Escaped with Underworld Breach, squad exiles other graveyard cards than escape does")
+        void squadIsPaidBesideEscape() {
+            harness.addToBattlefield(player1, new UnderworldBreach());
+            List<Card> graveyard = new ArrayList<>(List.of(new RuthlessRadrat()));
+            graveyard.addAll(forests(7));
+            harness.setGraveyard(player1, graveyard);
+            prepareCast();
+
+            dispatch(escapeRequest(List.of(3, 4, 5, 6)));
+            harness.passBothPriorities();
+            resolveAllTriggers();
+
+            assertThat(findPermanents(player1, "Ruthless Radrat"))
+                    .filteredOn(permanent -> permanent.getCard().isToken()).hasSize(1);
+            assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+            assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(7);
+        }
+
+        @Test
+        @DisplayName("Escaped, squad can't exile a card escape exiles, and nothing is paid")
+        void squadCannotExileACardEscapeExiles() {
+            harness.addToBattlefield(player1, new UnderworldBreach());
+            List<Card> graveyard = new ArrayList<>(List.of(new RuthlessRadrat()));
+            graveyard.addAll(forests(7));
+            harness.setGraveyard(player1, graveyard);
+            prepareCast();
+
+            assertThatThrownBy(() -> dispatch(escapeRequest(List.of(2, 3, 4, 5))))
+                    .isInstanceOf(IllegalStateException.class);
+
+            assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(8);
+            assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("Cast from exile, squad paid without naming graveyard cards is refused and nothing is paid")
+        void squadWithoutNamedCardsIsRefusedFromExile() {
+            RuthlessRadrat radrat = new RuthlessRadrat();
+            harness.setExile(player1, List.of(radrat));
+            gd.grantExilePlayPermission(radrat.getId(), player1.getId(), Duration.PERMANENT);
+            harness.setGraveyard(player1, forests(4));
+            prepareCast();
+
+            assertThatThrownBy(() -> dispatch(new PlayCardRequest(0, null, null, null, null, null, null, null,
+                    null, radrat.getId(), null, null, List.of(0, 1, 2, 3), null, null, null, null, null, null, null,
+                    List.of("{0}"), null)))
+                    .isInstanceOf(IllegalStateException.class);
+
+            assertThat(gd.findExiledCard(radrat.getId())).isNotNull();
+            assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
+        }
+
+        /** Escapes the Radrat at graveyard index 0 exiling three others, paying squad once with {@code squadCards}. */
+        private PlayCardRequest escapeRequest(List<Integer> squadCards) {
+            return new PlayCardRequest(0, null, null, null, null, null, null, null, null, null, null, true,
+                    List.of(0, 1, 2), null, null, null, null, null, null, null, List.of("{0}"), null)
+                    .withOptionalCostObjects(null, null, null, null, squadCards);
+        }
+
+        private void prepareCast() {
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+            harness.addMana(player1, ManaColor.BLACK, 2);
+        }
+
+        private void dispatch(PlayCardRequest request) {
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, request);
+        }
+
+        private List<Card> forests(int count) {
+            List<Card> cards = new ArrayList<>();
+            for (int i = 0; i < count; i++) {
+                cards.add(new Forest());
+            }
+            return cards;
+        }
     }
 }

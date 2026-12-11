@@ -8,6 +8,31 @@ import {
 import { isPermanentArtifact, isPermanentCreature } from '../components/game/battlefield.utils';
 
 /** The alternative of an "[A] or [B]" additional cost a hand cast pays, and what was picked to pay it. */
+/**
+ * One step of naming what a kicker or the repeated payments of a repeatable cost pay with: the permanents, hand cards
+ * and graveyard cards it takes. A forage step takes one Food or {@code graveyardCards} graveyard cards.
+ */
+export interface OptionalCostObjectsStep {
+  prompt: string;
+  forKicker: boolean;
+  permanents: number;
+  tapsPermanents: boolean;
+  handCards: number;
+  graveyardCards: number;
+  forage: boolean;
+}
+
+/** The objects named for a cast's kicker and repeated payments, in the indices the cast request names them by. */
+interface PendingOptionalCostObjects {
+  kickerPermanentIds: string[];
+  kickerHandCardIndex: number | null;
+  kickerGraveyardCardIndices: number[];
+  repeatedHandCardIndices: number[];
+  repeatedGraveyardCardIndices: number[];
+  /** The graveyard slot of a card cast from its owner's graveyard, which shifts the graveyard indices sent. */
+  castGraveyardIndex: number;
+}
+
 interface PendingCostAlternative {
   cardId: string | null;
   kind: AdditionalCostAlternativeKind;
@@ -123,6 +148,8 @@ export class TargetingChoiceService {
     this.pendingKickerPermanentId = null;
     this.kickerContinuation = null;
     this.clearRepeatedCostPrompt();
+    this.clearOptionalCostObjectsPrompt();
+    this.pendingOptionalCostObjects = null;
     this.pendingRepeatedAdditionalCosts = [];
     this.repeatedCostsAnnouncedFor = null;
     // Buyback
@@ -405,6 +432,16 @@ export class TargetingChoiceService {
   private pendingKickerPermanentId: string | null = null;
   /** Goes on with a cast from a graveyard, exile or a library top once its kicker is paid or declined. */
   private kickerContinuation: (() => void) | null = null;
+  /** The step of naming what a kicker or repeated payments pay with, while one is asked. */
+  pickingOptionalCostObjects: OptionalCostObjectsStep | null = null;
+  optionalCostSelectedPermanentIds = signal<string[]>([]);
+  optionalCostSelectedHandIndices = signal<number[]>([]);
+  optionalCostSelectedGraveyardIndices = signal<number[]>([]);
+  private optionalCostSteps: OptionalCostObjectsStep[] = [];
+  private optionalCostContinuation: (() => void) | null = null;
+  /** The hand slot of the card being cast from hand, which can't pay its own costs. */
+  private optionalCostCastHandIndex = -1;
+  private pendingOptionalCostObjects: PendingOptionalCostObjects | null = null;
 
   /** Repeatable additional costs (multikicker, offspring, squad): how many times each is paid. */
   choosingRepeatedCosts = false;
@@ -838,7 +875,9 @@ export class TargetingChoiceService {
     const card = this.castingCard(index);
     if (!card) return;
 
-    if (this.offerRepeatedCosts(card, () => this.continuePlayCard(index))) return;
+    if (this.offerRepeatedCosts(card, () => this.pickOptionalCostObjects(card, false, -1,
+      this.pendingCommandCardId == null && this.pendingHandOwnerId == null ? index : -1,
+      () => this.continuePlayCard(index)))) return;
 
     // "[A] or [B]" additional cost — announce which alternative is paid, and pick what pays it
     if ((card.additionalCostAlternatives?.length ?? 0) > 0
@@ -1017,25 +1056,262 @@ export class TargetingChoiceService {
   }
 
   /**
-   * For a cast from a graveyard, exile or the top of a library: offers the card's mana kicker, then the payments of
-   * its repeatable costs, then goes on with {@code continueCast}, the cast then naming what was announced.
+   * For a cast from a graveyard, exile or the top of a library: offers the card's kicker, then the payments of its
+   * repeatable costs, then asks what the kicker and the payments name, then goes on with {@code continueCast}, the
+   * cast then naming what was announced. {@code graveyardIndex} is the card's slot when it is cast from its
+   * owner's graveyard, which it can't pay its own costs with.
    */
-  announceOptionalCosts(card: Card, continueCast: () => void): void {
+  announceOptionalCosts(card: Card, continueCast: () => void, graveyardIndex = -1): void {
     this.pendingKicked = false;
     this.pendingRepeatedAdditionalCosts = [];
     this.repeatedCostsAnnouncedFor = null;
+    this.pendingOptionalCostObjects = null;
+    const afterRepeatedCosts = () => this.pickOptionalCostObjects(card, true, graveyardIndex, -1, continueCast);
     const afterKicker = () => {
-      if (!this.offerRepeatedCosts(card, continueCast)) continueCast();
+      if (!this.offerRepeatedCosts(card, afterRepeatedCosts)) afterRepeatedCosts();
     };
-    if (card.kickerCost?.startsWith('{') && !card.kickerRequiresTap && !card.kickerRequiresReturn) {
+    const manaKicker = card.kickerCost?.startsWith('{') && !card.kickerRequiresTap && !card.kickerRequiresReturn;
+    if (manaKicker || card.kickerObjects) {
       this.choosingKicker = true;
       this.kickerCardIndex = -1;
       this.kickerCardName = card.name;
-      this.kickerCost = card.kickerCost;
+      this.kickerCost = card.kickerCost ?? card.kickerObjects?.label ?? '';
       this.kickerContinuation = afterKicker;
       return;
     }
     afterKicker();
+  }
+
+  /**
+   * Asks, one step at a time, what the kicker of a kicked cast outside the hand ({@code zoneCast}) and the
+   * announced repeated payments name, then goes on with {@code continueCast}. {@code castGraveyardIndex} and
+   * {@code castHandIndex} are the slots of the card being cast, which can't pay for itself.
+   */
+  private pickOptionalCostObjects(card: Card, zoneCast: boolean, castGraveyardIndex: number, castHandIndex: number,
+                                  continueCast: () => void): void {
+    const steps: OptionalCostObjectsStep[] = [];
+    const kicker = card.kickerObjects;
+    if (zoneCast && this.pendingKicked && kicker) {
+      steps.push({
+        prompt: kicker.forage
+          ? `Kicker: choose a Food to sacrifice or ${kicker.graveyardCardCount} cards to exile from your graveyard`
+          : `Kicker: ${kicker.label}`,
+        forKicker: true, permanents: kicker.permanentCount, tapsPermanents: kicker.tapsPermanents,
+        handCards: kicker.handCardCount, graveyardCards: kicker.graveyardCardCount, forage: kicker.forage
+      });
+    }
+    let repeatedHandCards = 0;
+    let repeatedGraveyardCards = 0;
+    for (const option of card.repeatableCostOptions ?? []) {
+      const payments = this.pendingRepeatedAdditionalCosts.filter(cost => cost === option.manaCost).length;
+      repeatedHandCards += payments * (option.handCardsPerPayment ?? 0);
+      repeatedGraveyardCards += payments * (option.graveyardCardsPerPayment ?? 0);
+    }
+    if (repeatedHandCards > 0) {
+      steps.push({
+        prompt: `${card.name}: choose ${repeatedHandCards} card(s) to discard`, forKicker: false, permanents: 0,
+        tapsPermanents: false, handCards: repeatedHandCards, graveyardCards: 0, forage: false
+      });
+    }
+    if (repeatedGraveyardCards > 0) {
+      steps.push({
+        prompt: `${card.name}: choose ${repeatedGraveyardCards} card(s) to exile from your graveyard`,
+        forKicker: false, permanents: 0, tapsPermanents: false, handCards: 0, graveyardCards: repeatedGraveyardCards,
+        forage: false
+      });
+    }
+    if (steps.length === 0) {
+      continueCast();
+      return;
+    }
+    this.pendingOptionalCostObjects = {
+      kickerPermanentIds: [], kickerHandCardIndex: null, kickerGraveyardCardIndices: [],
+      repeatedHandCardIndices: [], repeatedGraveyardCardIndices: [], castGraveyardIndex
+    };
+    this.optionalCostSteps = steps;
+    this.optionalCostContinuation = continueCast;
+    this.optionalCostCastHandIndex = castHandIndex;
+    this.nextOptionalCostStep();
+  }
+
+  private nextOptionalCostStep(): void {
+    const step = this.optionalCostSteps.shift() ?? null;
+    this.optionalCostSelectedPermanentIds.set([]);
+    this.optionalCostSelectedHandIndices.set([]);
+    this.optionalCostSelectedGraveyardIndices.set([]);
+    this.pickingOptionalCostObjects = step;
+    if (step) return;
+    const next = this.optionalCostContinuation;
+    this.optionalCostContinuation = null;
+    this.optionalCostCastHandIndex = -1;
+    next?.();
+  }
+
+  /** Graveyard and hand cards already named for another step of this cast, which can't pay twice. */
+  private optionalCostNamedHandIndices(): number[] {
+    const named = this.pendingOptionalCostObjects;
+    if (!named) return [];
+    return [...named.repeatedHandCardIndices, ...(named.kickerHandCardIndex != null ? [named.kickerHandCardIndex] : [])];
+  }
+
+  private optionalCostNamedGraveyardIndices(): number[] {
+    const named = this.pendingOptionalCostObjects;
+    return named ? [...named.kickerGraveyardCardIndices, ...named.repeatedGraveyardCardIndices] : [];
+  }
+
+  isOptionalCostPermanentChoosable(permanent: Permanent): boolean {
+    const step = this.pickingOptionalCostObjects;
+    if (!step || step.permanents === 0) return false;
+    return !step.tapsPermanents || !permanent.tapped;
+  }
+
+  isOptionalCostPermanentSelected(permanentId: string): boolean {
+    return this.pickingOptionalCostObjects != null && this.optionalCostSelectedPermanentIds().includes(permanentId);
+  }
+
+  toggleOptionalCostPermanent(permanent: Permanent): void {
+    const step = this.pickingOptionalCostObjects;
+    if (!step || !this.isOptionalCostPermanentChoosable(permanent)) return;
+    const selected = this.optionalCostSelectedPermanentIds();
+    if (selected.includes(permanent.id)) {
+      this.optionalCostSelectedPermanentIds.set(selected.filter(id => id !== permanent.id));
+    } else if (selected.length < step.permanents) {
+      this.optionalCostSelectedPermanentIds.set([...selected, permanent.id]);
+    } else if (step.permanents === 1) {
+      this.optionalCostSelectedPermanentIds.set([permanent.id]);
+    }
+    if (step.forage) this.optionalCostSelectedGraveyardIndices.set([]);
+  }
+
+  isOptionalCostHandCardSelectable(handIndex: number): boolean {
+    const step = this.pickingOptionalCostObjects;
+    return step != null && step.handCards > 0 && handIndex !== this.optionalCostCastHandIndex
+      && !this.optionalCostNamedHandIndices().includes(handIndex);
+  }
+
+  isOptionalCostHandCardSelected(handIndex: number): boolean {
+    return this.pickingOptionalCostObjects != null && this.optionalCostSelectedHandIndices().includes(handIndex);
+  }
+
+  toggleOptionalCostHandCard(handIndex: number): void {
+    const step = this.pickingOptionalCostObjects;
+    if (!step || !this.isOptionalCostHandCardSelectable(handIndex)) return;
+    const selected = this.optionalCostSelectedHandIndices();
+    if (selected.includes(handIndex)) {
+      this.optionalCostSelectedHandIndices.set(selected.filter(index => index !== handIndex));
+    } else if (selected.length < step.handCards) {
+      this.optionalCostSelectedHandIndices.set([...selected, handIndex]);
+    } else if (step.handCards === 1) {
+      this.optionalCostSelectedHandIndices.set([handIndex]);
+    }
+  }
+
+  isOptionalCostGraveyardCardSelectable(graveyardIndex: number): boolean {
+    const step = this.pickingOptionalCostObjects;
+    return step != null && step.graveyardCards > 0
+      && graveyardIndex !== this.pendingOptionalCostObjects?.castGraveyardIndex
+      && !this.optionalCostNamedGraveyardIndices().includes(graveyardIndex);
+  }
+
+  isOptionalCostGraveyardCardSelected(graveyardIndex: number): boolean {
+    return this.pickingOptionalCostObjects != null
+      && this.optionalCostSelectedGraveyardIndices().includes(graveyardIndex);
+  }
+
+  toggleOptionalCostGraveyardCard(graveyardIndex: number): void {
+    const step = this.pickingOptionalCostObjects;
+    if (!step || !this.isOptionalCostGraveyardCardSelectable(graveyardIndex)) return;
+    const selected = this.optionalCostSelectedGraveyardIndices();
+    if (selected.includes(graveyardIndex)) {
+      this.optionalCostSelectedGraveyardIndices.set(selected.filter(index => index !== graveyardIndex));
+    } else if (selected.length < step.graveyardCards) {
+      this.optionalCostSelectedGraveyardIndices.set([...selected, graveyardIndex]);
+    }
+    if (step.forage) this.optionalCostSelectedPermanentIds.set([]);
+  }
+
+  /** Whether what is chosen pays the current step: a forage takes one Food or all its graveyard cards. */
+  canConfirmOptionalCostObjects(): boolean {
+    const step = this.pickingOptionalCostObjects;
+    if (!step) return false;
+    const permanents = this.optionalCostSelectedPermanentIds().length;
+    const graveyardCards = this.optionalCostSelectedGraveyardIndices().length;
+    if (step.forage) {
+      return (permanents === 1 && graveyardCards === 0) || (permanents === 0 && graveyardCards === step.graveyardCards);
+    }
+    return permanents === step.permanents && graveyardCards === step.graveyardCards
+      && this.optionalCostSelectedHandIndices().length === step.handCards;
+  }
+
+  confirmOptionalCostObjects(): void {
+    const step = this.pickingOptionalCostObjects;
+    const named = this.pendingOptionalCostObjects;
+    if (!step || !named || !this.canConfirmOptionalCostObjects()) return;
+    if (step.forKicker) {
+      named.kickerPermanentIds = this.optionalCostSelectedPermanentIds();
+      named.kickerHandCardIndex = this.optionalCostSelectedHandIndices()[0] ?? null;
+      named.kickerGraveyardCardIndices = this.optionalCostSelectedGraveyardIndices();
+    } else {
+      named.repeatedHandCardIndices = [...named.repeatedHandCardIndices, ...this.optionalCostSelectedHandIndices()];
+      named.repeatedGraveyardCardIndices = [...named.repeatedGraveyardCardIndices,
+        ...this.optionalCostSelectedGraveyardIndices()];
+    }
+    this.nextOptionalCostStep();
+  }
+
+  cancelOptionalCostObjects(): void {
+    if (!this.pickingOptionalCostObjects) return;
+    this.clearOptionalCostObjectsPrompt();
+    this.pendingOptionalCostObjects = null;
+    this.pendingRepeatedAdditionalCosts = [];
+    this.repeatedCostsAnnouncedFor = null;
+    this.pendingKicked = false;
+    this.pendingKickerPermanentId = null;
+    this.pendingCommandCardId = null;
+    this.pendingHandOwnerId = null;
+    this.clearZoneCastSource();
+  }
+
+  private clearOptionalCostObjectsPrompt(): void {
+    this.pickingOptionalCostObjects = null;
+    this.optionalCostSteps = [];
+    this.optionalCostContinuation = null;
+    this.optionalCostCastHandIndex = -1;
+    this.optionalCostSelectedPermanentIds.set([]);
+    this.optionalCostSelectedHandIndices.set([]);
+    this.optionalCostSelectedGraveyardIndices.set([]);
+  }
+
+  /**
+   * Names the objects chosen for the kicker and the repeated payments on {@code message}: in fields of their own
+   * on a cast from a graveyard, exile or a library top, and in the cast's discard and graveyard exile fields on a
+   * cast from hand, whose kicker names its permanent on the existing prompt. Graveyard indices of a card cast from
+   * its owner's graveyard are those after the spell leaves it, like its other graveyard costs.
+   */
+  private addOptionalCostObjectsToMsg(message: any, named: PendingOptionalCostObjects): void {
+    const slot = named.castGraveyardIndex;
+    const graveyardIndices = (indices: number[]) =>
+      slot >= 0 ? indices.map(index => index > slot ? index - 1 : index) : indices;
+    const zoneCast = message.flashback || message.fromExileCardId != null || message.fromLibraryTop;
+    if (!zoneCast) {
+      if (named.repeatedHandCardIndices.length > 0) {
+        message.discardHandCardIndices = [...(message.discardHandCardIndices ?? []), ...named.repeatedHandCardIndices];
+      }
+      if (named.repeatedGraveyardCardIndices.length > 0) {
+        message.exileGraveyardCardIndices = [...(message.exileGraveyardCardIndices ?? []),
+          ...named.repeatedGraveyardCardIndices];
+      }
+      return;
+    }
+    if (named.kickerPermanentIds.length > 0) message.kickerPermanentIds = named.kickerPermanentIds;
+    if (named.kickerHandCardIndex != null) message.kickerHandCardIndex = named.kickerHandCardIndex;
+    if (named.kickerGraveyardCardIndices.length > 0) {
+      message.kickerGraveyardCardIndices = graveyardIndices(named.kickerGraveyardCardIndices);
+    }
+    if (named.repeatedHandCardIndices.length > 0) message.repeatedCostHandCardIndices = named.repeatedHandCardIndices;
+    if (named.repeatedGraveyardCardIndices.length > 0) {
+      message.repeatedCostGraveyardCardIndices = graveyardIndices(named.repeatedGraveyardCardIndices);
+    }
   }
 
   /** Offers, once per cast, how many times to pay each of the card's repeatable costs; true while that is asked. */
@@ -1789,6 +2065,10 @@ export class TargetingChoiceService {
     if (message.type === MessageType.PLAY_CARD) {
       if (this.pendingRepeatedAdditionalCosts.length > 0) {
         message.repeatedAdditionalCosts = this.pendingRepeatedAdditionalCosts;
+      }
+      if (this.pendingOptionalCostObjects) {
+        this.addOptionalCostObjectsToMsg(message, this.pendingOptionalCostObjects);
+        this.pendingOptionalCostObjects = null;
       }
       this.pendingRepeatedAdditionalCosts = [];
       this.repeatedCostsAnnouncedFor = null;

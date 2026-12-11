@@ -31,6 +31,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
+import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeCost;
 import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
@@ -40,6 +41,7 @@ import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.networking.model.ActivatedAbilityView;
+import com.github.laxika.magicalvibes.networking.model.KickerObjectsView;
 import com.github.laxika.magicalvibes.networking.model.AlternativeCostView;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.model.RepeatableCostOptionView;
@@ -385,31 +387,60 @@ public class CardViewFactory {
                 repeatableCostOptions(card, card.getCastingCosts().stream()
                         .filter(RepeatableAdditionalManaCost.class::isInstance)
                         .map(RepeatableAdditionalManaCost.class::cast)
-                        .toList()));
+                        .toList()),
+                kickerObjects(kickerEffect));
+    }
+
+    /**
+     * What {@code kicker} names besides its mana, as the client asks for it on a kicked cast outside the hand; none
+     * when there is no kicker or it names nothing (a mana or life kicker).
+     */
+    public static KickerObjectsView kickerObjects(KickerEffect kicker) {
+        if (kicker == null) {
+            return null;
+        }
+        if (kicker.hasSacrificeCost()) {
+            return new KickerObjectsView("Sacrifice " + kicker.sacrificeDescription(),
+                    Math.max(1, kicker.sacrificeCount()), false, 0, 0, false);
+        }
+        if (kicker.hasTapCost()) {
+            return new KickerObjectsView("Tap " + kicker.tapDescription(), 1, true, 0, 0, false);
+        }
+        if (kicker.hasReturnCost()) {
+            return new KickerObjectsView("Return " + kicker.returnDescription(), 1, false, 0, 0, false);
+        }
+        if (kicker.hasDiscardCost()) {
+            return new KickerObjectsView("Discard " + kicker.discardDescription(), 0, false, 1, 0, false);
+        }
+        if (kicker.hasForageCost()) {
+            return new KickerObjectsView("Forage", 1, false, 0, ForageCost.GRAVEYARD_CARD_COUNT, true);
+        }
+        return null;
     }
 
     /**
      * The mana payments of {@code costs}, {@code card}'s costs it may pay any number of times, that a client offers as
-     * the card is cast: one per mana cost, its payment limits summed. None when a payment also exiles or discards
-     * cards, which the client names no cards for, or when each multikicker payment is bought by another target
-     * (Strength of the Tajuru) or the payments set an X that counts its targets, which the cast's targets decide.
+     * the card is cast: one per mana cost and the cards each payment exiles and discards, its payment limits
+     * summed. None when each multikicker payment is bought by another target (Strength of the Tajuru) or the payments
+     * set an X that counts its targets, which the cast's targets decide.
      */
     public static List<RepeatableCostOptionView> repeatableCostOptions(Card card,
                                                                        List<RepeatableAdditionalManaCost> costs) {
-        if (costs.isEmpty() || costs.stream().anyMatch(cost -> cost.repeatedGraveyardCardCount() > 0
-                || cost.repeatedHandCardCount() > 0)
+        if (costs.isEmpty()
                 || card.getAdditionalCostPerExtraTarget() > 0
                 || card.getTargetGroups().stream().anyMatch(group -> group.isXScaled()
                 && group.getMinTargets() == group.getMaxTargets())) {
             return List.of();
         }
-        Map<String, RepeatableCostOptionView> options = new LinkedHashMap<>();
-        costs.stream().flatMap(cost -> cost.paymentOptions().stream()).forEach(option -> options.merge(
-                option.manaCost(),
-                new RepeatableCostOptionView(option.manaCost(), option.maxPayments(), option.multikicker()),
+        Map<List<Object>, RepeatableCostOptionView> options = new LinkedHashMap<>();
+        costs.forEach(cost -> cost.paymentOptions().forEach(option -> options.merge(
+                List.of(option.manaCost(), cost.repeatedGraveyardCardCount(), cost.repeatedHandCardCount()),
+                new RepeatableCostOptionView(option.manaCost(), option.maxPayments(), option.multikicker(),
+                        cost.repeatedGraveyardCardCount(), cost.repeatedHandCardCount()),
                 (merged, added) -> new RepeatableCostOptionView(merged.manaCost(),
                         (int) Math.min(Integer.MAX_VALUE, (long) merged.maxPayments() + added.maxPayments()),
-                        merged.multikicker() || added.multikicker())));
+                        merged.multikicker() || added.multikicker(), merged.graveyardCardsPerPayment(),
+                        merged.handCardsPerPayment()))));
         return List.copyOf(options.values());
     }
 

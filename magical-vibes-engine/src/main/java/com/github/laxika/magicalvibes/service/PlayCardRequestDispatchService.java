@@ -93,7 +93,14 @@ public class PlayCardRequestDispatchService {
                     costChoices(request), true);
             return;
         }
+        if (Boolean.TRUE.equals(request.adventure()) && Boolean.TRUE.equals(request.fromGraveyard())) {
+            gameService.playAdventureCardFromGraveyard(gameData, player, request.cardIndex(), request.xValue(),
+                    request.targetId(), listOrEmpty(request.targetIds()), request.damageAssignments(),
+                    costChoices(request));
+            return;
+        }
         if (Boolean.TRUE.equals(request.adventure()) && !Boolean.TRUE.equals(request.fromLibraryTop())) {
+            requireNoOptionalCostObjectsApart(request);
             gameService.playCardWithAdventure(gameData, player, request.cardIndex(), request.xValue(),
                     request.targetId(), request.damageAssignments(), listOrEmpty(request.targetIds()),
                     request.sacrificePermanentId());
@@ -141,11 +148,6 @@ public class PlayCardRequestDispatchService {
                 gameService.playCardFromLibraryTop(gameData, player, request.xValue(), request.targetId(),
                         counterCostPermanentIds, additionalCostSacrificePermanentIds);
             }
-            return;
-        }
-        if (Boolean.TRUE.equals(request.adventure()) && Boolean.TRUE.equals(request.fromGraveyard())) {
-            gameService.playAdventureCardFromGraveyard(gameData, player, request.cardIndex(), request.xValue(),
-                    request.targetId(), listOrEmpty(request.targetIds()), request.damageAssignments());
             return;
         }
         if (Boolean.TRUE.equals(request.flashback())) {
@@ -207,6 +209,7 @@ public class PlayCardRequestDispatchService {
             }
             return;
         }
+        requireNoOptionalCostObjectsApart(request);
         if (Boolean.TRUE.equals(request.alternateCost())) {
             gameService.playCardWithAlternateCost(gameData, player, request.cardIndex(), request.xValue(),
                     request.targetId(), request.damageAssignments(), listOrEmpty(request.targetIds()),
@@ -327,13 +330,32 @@ public class PlayCardRequestDispatchService {
     /**
      * The objects a cast from a graveyard, from exile or from the top of a library names to pay its additional costs,
      * whether it is kicked and the payments of its repeatable costs, read from the fields a cast from hand names them
-     * with, so each announces an "[A] or [B]" alternative, a kicker and repeated payments alike (CR 601.2b).
+     * with, so each announces an "[A] or [B]" alternative, a kicker and repeated payments alike (CR 601.2b); the
+     * objects its kicker and its repeated payments name come from fields of their own.
      */
     private static CastCostChoices costChoices(PlayCardRequest request) {
         return new CastCostChoices(request.sacrificePermanentId(), request.alternateCostSacrificePermanentIds(),
                 request.exileGraveyardCardIndices(), request.discardHandCardIndex(),
                 Boolean.TRUE.equals(request.payLifeForAdditionalCost()), Boolean.TRUE.equals(request.kicked()),
-                listOrEmpty(request.repeatedAdditionalCosts()));
+                listOrEmpty(request.repeatedAdditionalCosts()),
+                new CastCostChoices.CostObjects(request.kickerPermanentIds(),
+                        request.kickerHandCardIndex() == null ? List.of() : List.of(request.kickerHandCardIndex()),
+                        request.kickerGraveyardCardIndices()),
+                new CastCostChoices.CostObjects(List.of(), request.repeatedCostHandCardIndices(),
+                        request.repeatedCostGraveyardCardIndices()));
+    }
+
+    /**
+     * Refuses a cast from hand that names its kicker's or its repeated payments' objects in the fields a cast from a
+     * graveyard, from exile or from the top of a library uses for them, which a cast from hand doesn't read.
+     */
+    private static void requireNoOptionalCostObjectsApart(PlayCardRequest request) {
+        if (!listOrEmpty(request.kickerPermanentIds()).isEmpty() || request.kickerHandCardIndex() != null
+                || !listOrEmpty(request.kickerGraveyardCardIndices()).isEmpty()
+                || !listOrEmpty(request.repeatedCostHandCardIndices()).isEmpty()
+                || !listOrEmpty(request.repeatedCostGraveyardCardIndices()).isEmpty()) {
+            throw new IllegalArgumentException("A cast from hand names its optional costs' objects with its other costs");
+        }
     }
 
     private static <T> List<T> listOrEmpty(List<T> list) {

@@ -658,6 +658,10 @@ export class GameComponent implements OnInit, OnDestroy {
       this.choice.targeting.selectCostAlternativeHandCard(index);
       return;
     }
+    if (this.choice.targeting.pickingOptionalCostObjects) {
+      this.choice.targeting.toggleOptionalCostHandCard(index);
+      return;
+    }
     if (this.choice.targeting.selectingBeholdHandCard) {
       this.choice.targeting.selectBeholdHandCard(index);
       return;
@@ -716,7 +720,7 @@ export class GameComponent implements OnInit, OnDestroy {
       this.choice.targeting.playFromGraveyard(index);
       return;
     }
-    this.choice.targeting.announceOptionalCosts(card, () => this.continueGraveyardCast(index, card));
+    this.choice.targeting.announceOptionalCosts(card, () => this.continueGraveyardCast(index, card), index);
   }
 
   private continueGraveyardCast(index: number, card: Card | undefined): void {
@@ -1521,6 +1525,12 @@ export class GameComponent implements OnInit, OnDestroy {
       }
       return;
     }
+    if (this.choice.targeting.pickingOptionalCostObjects) {
+      if (perm) {
+        this.choice.targeting.toggleOptionalCostPermanent(perm);
+      }
+      return;
+    }
     if (this.choice.targeting.choosingBuybackSacrifice) {
       if (perm && isPermanentLand(perm)) {
         this.choice.targeting.toggleBuybackSacrifice(perm.id);
@@ -1827,6 +1837,7 @@ export class GameComponent implements OnInit, OnDestroy {
     if (t.choosingCostAlternative || t.pickingCostAlternative) { t.cancelCostAlternative(); return true; }
     if (t.choosingKicker) { t.cancelKicker(); return true; }
     if (t.choosingRepeatedCosts) { t.cancelRepeatedCosts(); return true; }
+    if (t.pickingOptionalCostObjects) { t.cancelOptionalCostObjects(); return true; }
     if (t.choosingBuybackSacrifice) { t.cancelBuybackSacrifice(); return true; }
     if (t.choosingBuybackDiscard) { t.cancelBuybackDiscard(); return true; }
     if (t.choosingBuyback) { t.cancelBuyback(); return true; }
@@ -1863,7 +1874,7 @@ export class GameComponent implements OnInit, OnDestroy {
       || c.damage.assigningCombatDamage || c.damage.distributingDamage
       || t.selectingTarget || t.targetingSpell || t.multiTargeting || t.convoking || t.harmonizing || t.payingForCast || t.payingForAbility
       || t.choosingAbility || t.choosingXValue || t.choosingMode || t.choosingKicker || t.choosingKickerPermanent || t.choosingBuyback
-      || t.choosingRepeatedCosts
+      || t.choosingRepeatedCosts || t.pickingOptionalCostObjects != null
       || t.selectingTarget || t.targetingSpell || t.multiTargeting || t.convoking || t.payingForCast || t.payingForAbility
       || t.choosingAbility || t.choosingXValue || t.choosingMode || t.choosingKicker || t.choosingKickerPermanent
       || t.choosingBuyback || t.choosingBuybackSacrifice || t.choosingBuybackDiscard

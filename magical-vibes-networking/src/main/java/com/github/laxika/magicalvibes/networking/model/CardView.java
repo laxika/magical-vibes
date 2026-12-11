@@ -44,7 +44,9 @@ import java.util.UUID;
  *                        names it by, when there is more than one to choose among; empty on every other view
  * @param repeatableCostOptions the mana payments of a cost the card may pay any number of times (multikicker,
  *                              offspring, squad) that the client offers as the card is cast, merged by mana cost; empty
- *                              for a card with none, or whose payments also name cards or are bought by its targets
+ *                              for a card with none, or whose payments are bought by its targets
+ * @param kickerObjects what the card's kicker names besides its mana, which the client asks for on a kicked cast from
+ *                      a graveyard, from exile or from the top of a library; null when its kicker names nothing
  */
 @Builder(toBuilder = true)
 public record CardView(
@@ -127,6 +129,7 @@ public record CardView(
         List<AlternativeCostView> alternativeCosts,
         List<AdditionalCostAlternativeView> additionalCostAlternatives,
         List<CastPermissionView> castPermissions,
-        List<RepeatableCostOptionView> repeatableCostOptions
+        List<RepeatableCostOptionView> repeatableCostOptions,
+        KickerObjectsView kickerObjects
 ) {
 }

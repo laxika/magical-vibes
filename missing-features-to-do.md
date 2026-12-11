@@ -36,45 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 104. A few kicker and repeated-cost payments outside the hand need request fields of their own
-
-**Status:** open, mostly done · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
-
-**Done (2026-12-11):** every part of the original entry: the paid library cast, the Dream Halls cost choice, Jaya's emblem, the
-granted web-slinging cast, Cottontail Caretaker's perpetually granted offspring, copies cast from the card's zone, Invoke
-Calamity's and Extract Brain's resolution casts, the generic base of a paid exile, graveyard and hand cast, and kicker and
-repeatable additional costs on graveyard, exile and library-top casts. A graveyard cast (flashback, a graveyard cast permission)
-reads the request's `kicked` and `repeatedAdditionalCosts` through `CastCostChoices`, adds their mana to the cost it pays and
-records both on its stack entry; exile and library-top casts pay repeated mana; the card view's `repeatableCostOptions` and the
-client's prompt let a player multikick or pay offspring from any zone, and kick from exile, a library top or a graveyard
-(`BurstLightningTest`, `JoragaWarcallerTest`, `CottontailCaretakerTest`).
-
-**Failing tests:**
-- None yet. Add one per remaining part below as it is started.
-
-**What the rules require.** A kicker and a cost paid any number of times are additional costs, paid with any alternative cost
-(CR 118.9d, 601.2f, 702.33a, 702.33c, 702.175b), and a player names the objects each cost uses as the spell is cast (CR 601.2b).
-The cast request has one set of object fields, so what's left is:
-
-- a kicker with a sacrifice, tap, return, discard or forage cost on a graveyard cast whose own cost also names objects (retrace,
-  jump-start, harmonize, escape, a non-mana flashback cost, a graveyard permission's additional cost), refused today;
-- a repeated payment that also exiles graveyard cards or discards (Ruthless Radrat, Thrill-Kill Disciple) on an exile or
-  library-top cast, or beside a graveyard cast cost naming objects, refused today;
-- either on an Adventure cast from a graveyard, refused today;
-- the client's prompts for those, and for a kicker naming a permanent outside the hand.
-
-**Why it's large.** Each needs its own request fields through the dispatch, `CastCostChoices`, the cast path and the client.
-
-**Prompt to start it:**
-
-```
-Do the next part of missing-features-to-do.md entry 104: give a kicker's and a repeated payment's objects request fields of
-their own on graveyard, exile and library-top casts, so they combine with route costs that name objects.
-Read AGENTS.md, agent-docs/ARCHITECTURE.md and the casting topic file it names first. Verify every CR number with get_rule and
-check each card's rulings with get_rulings. Start each part with a failing test. Run only the touched test classes by FQCN.
-Don't commit.
-```
-
 ## 105. As-enters choices and some static abilities have no shared record
 
 **Status:** open · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)

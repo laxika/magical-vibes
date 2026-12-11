@@ -1441,6 +1441,9 @@ public class GameViewProjectionFactory {
         if (perpetualKicker != null && perpetualKicker.hasManaCost()) {
             builder.kickerCost(perpetualKicker.cost());
         }
+        if (perpetualKicker != null && view.kickerObjects() == null) {
+            builder.kickerObjects(CardViewFactory.kickerObjects(perpetualKicker));
+        }
         if (!perpetualRepeatableCosts.isEmpty()) {
             List<RepeatableAdditionalManaCost> repeatableCosts = new ArrayList<>(card.getCastingCosts().stream()
                     .filter(RepeatableAdditionalManaCost.class::isInstance)

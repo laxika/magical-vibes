@@ -261,6 +261,8 @@ export interface Card {
   /** The mana payments of a cost the card may pay any number of times (multikicker, offspring, squad), each sent
    *  back in {@code repeatedAdditionalCosts} once per time it is paid. */
   repeatableCostOptions?: RepeatableCostOptionView[];
+  /** What the card's kicker names besides its mana; null when it names nothing. */
+  kickerObjects?: KickerObjectsView | null;
   /** On a card in the viewer's hand: the ways to pay its "[A] or [B]" additional cast cost (not a
    *  life-or-mana one), in Oracle order, each with what can pay it now. */
   additionalCostAlternatives?: AdditionalCostAlternativeView[];
@@ -297,6 +299,21 @@ export interface RepeatableCostOptionView {
   manaCost: string;
   maxPayments: number;
   multikicker: boolean;
+  /** The cards from the caster's graveyard each payment exiles (Ruthless Radrat's squad). */
+  graveyardCardsPerPayment?: number;
+  /** The cards from the caster's hand each payment discards (Thrill-Kill Disciple's squad). */
+  handCardsPerPayment?: number;
+}
+
+/** What a card's kicker names besides its mana, asked for when it is kicked outside the hand. */
+export interface KickerObjectsView {
+  label: string;
+  permanentCount: number;
+  tapsPermanents: boolean;
+  handCardCount: number;
+  graveyardCardCount: number;
+  /** One Food or {@code graveyardCardCount} graveyard cards. */
+  forage: boolean;
 }
 
 export interface CastPermissionView {

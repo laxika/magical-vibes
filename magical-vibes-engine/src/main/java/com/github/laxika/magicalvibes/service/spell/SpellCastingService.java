@@ -2922,15 +2922,28 @@ public class SpellCastingService {
     public void playAdventureCardFromGraveyard(GameData gameData, Player player, int graveyardCardIndex,
                                                 Integer xValue, UUID targetId, List<UUID> targetIds,
                                                 Map<UUID, Integer> damageAssignments) {
+        playAdventureCardFromGraveyard(gameData, player, graveyardCardIndex, xValue, targetId, targetIds,
+                damageAssignments, CastCostChoices.NONE);
+    }
+
+    /**
+     * As the overload without {@code costChoices}, the cast also announcing the kicker and the payments of a
+     * repeatable cost the Adventure has (CR 601.2b, 716.3b) in {@code costChoices}.
+     */
+    public void playAdventureCardFromGraveyard(GameData gameData, Player player, int graveyardCardIndex,
+                                                Integer xValue, UUID targetId, List<UUID> targetIds,
+                                                Map<UUID, Integer> damageAssignments, CastCostChoices costChoices) {
         List<Card> graveyard = gameData.playerGraveyards.get(player.getId());
         playAdventureCardFromGraveyardInternal(gameData, player, graveyard, graveyardCardIndex,
-                xValue, targetId, targetIds, damageAssignments, null, List.of(), null);
+                xValue, targetId, targetIds, damageAssignments, null, List.of(), null, costChoices);
     }
 
     /**
      * Casts a card's Adventure from a graveyard. {@code castStart} is set when the cast is a graveyard cast that can
      * stop before its costs to ask its sacrifices' death replacements first ({@link #askCastCostSacrificesFirst});
-     * otherwise {@code null}.
+     * otherwise {@code null}. Cast as an Adventure, the spell has only the Adventure's characteristics (CR 716.3b), so
+     * the kicker and repeatable cost {@code costChoices} announces are the Adventure's, paid as a graveyard cast pays
+     * them: their mana with the mana cost (CR 601.2f), their objects in fields of their own.
      */
     private void playAdventureCardFromGraveyardInternal(GameData gameData, Player player, List<Card> graveyard,
                                                         int graveyardCardIndex, Integer xValue, UUID targetId,
@@ -2938,7 +2951,9 @@ public class SpellCastingService {
                                                         Map<UUID, Integer> damageAssignments,
                                                         UUID sacrificePermanentId,
                                                         List<UUID> additionalCostSacrificePermanentIds,
-                                                        CastStartState castStart) {
+                                                        CastStartState castStart, CastCostChoices costChoices) {
+        if (costChoices == null) costChoices = CastCostChoices.NONE;
+        if (additionalCostSacrificePermanentIds == null) additionalCostSacrificePermanentIds = List.of();
         if (gameData.status != GameStatus.RUNNING) {
             throw new IllegalStateException("Game is not running");
         }
@@ -3028,7 +3043,7 @@ public class SpellCastingService {
             declaredTargetIds = List.of();
         } else if (!declaredTargetIds.isEmpty()) {
             targetLegalityService.validateMultiSpellTargets(
-                    gameData, adventureCard, declaredTargetIds, playerId, effectiveXValue);
+                    gameData, adventureCard, declaredTargetIds, playerId, effectiveXValue, costChoices.kicked());
         } else if (targetId != null) {
             if (adventureNeedsExileTargeting) {
                 targetLegalityService.validateEffectTargetInZone(
@@ -3057,6 +3072,7 @@ public class SpellCastingService {
                 ? List.of()
                 : filteredAdventurePermission.map(permission -> permission.permission().additionalCosts())
                 .orElse(List.of());
+        Set<UUID> sacrificeIds = new java.util.LinkedHashSet<>();
         if (!filteredAdventureAdditionalCosts.isEmpty()) {
             validateGraveyardCastAdditionalCosts(gameData, player, filteredAdventureAdditionalCosts,
                     null, List.of(), sacrificePermanentId, additionalCostSacrificePermanentIds);
@@ -3064,14 +3080,41 @@ public class SpellCastingService {
             if (sacrificePermanentId != null) {
                 selectedSacrificeIds.add(sacrificePermanentId);
             }
-            if (additionalCostSacrificePermanentIds != null) {
-                selectedSacrificeIds.addAll(additionalCostSacrificePermanentIds);
-            }
-            Set<UUID> sacrificeIds = new java.util.LinkedHashSet<>();
+            selectedSacrificeIds.addAll(additionalCostSacrificePermanentIds);
             addCastingCostSacrificeIds(sacrificeIds, filteredAdventureAdditionalCosts, selectedSacrificeIds);
-            askCastCostSacrificesFirst(gameData, player, castStart == null, castStart, sacrificeIds);
         }
-        paySpellManaCostFromNonHandZone(gameData, playerId, adventureCard, effectiveXValue, Zone.GRAVEYARD);
+        int ownGraveyardSlot = graveyard == gameData.playerGraveyards.get(playerId) ? graveyardCardIndex : -1;
+        CastCostChoices.CostObjects kickerObjects = filteredAdventureAdditionalCosts.isEmpty()
+                ? costChoices.kickerCostObjects() : costChoices.kickerObjects();
+        KickerEffect announcedKicker = validateAnnouncedKicker(gameData, player, adventureCard, costChoices.kicked(),
+                kickerObjects, true, ownGraveyardSlot);
+        List<UUID> adventureTargets = !declaredTargetIds.isEmpty() ? declaredTargetIds
+                : targetId == null ? List.of() : List.of(targetId);
+        if (announcedKicker != null && FreeCastCostAnnouncementSupport.kickerChangesTargetGroups(adventureCard)) {
+            // The kicked spell's targets are held to its kicked target groups (CR 601.2c), before anything is paid.
+            targetLegalityService.validateMultiSpellTargets(gameData, adventureCard, adventureTargets, playerId,
+                    effectiveXValue, true);
+        }
+        NamedCostCards kickerCards = announcedKicker == null ? NamedCostCards.none(playerId)
+                : NamedCostCards.of(gameData, playerId, kickerObjects, ownGraveyardSlot);
+        RepeatableAdditionalManaCost repeatableCost = additionalSpellCostService.extractAndRemove(gameData, playerId,
+                adventureCard, new ArrayList<>(adventureCard.getCastingCostsAndSpellEffects())).repeatableManaCost();
+        List<String> repeatedPayments = validateAnnouncedRepeatedPayments(adventureCard, repeatableCost,
+                costChoices.repeatedAdditionalCosts(), adventureTargets, effectiveXValue);
+        NamedCostCards repeatedCards = validateRepeatedPaymentObjects(gameData, player, adventureCard,
+                repeatableCost, repeatedPayments, costChoices.repeatedCostObjects(), ownGraveyardSlot);
+        validateGraveyardOptionalCostObjects(gameData, player, adventureCard, kickerObjects, kickerCards,
+                repeatedCards, filteredAdventureAdditionalCosts.isEmpty() ? GraveyardRouteObjects.NONE
+                        : new GraveyardRouteObjects(Stream.concat(Stream.ofNullable(sacrificePermanentId),
+                        additionalCostSacrificePermanentIds.stream()).toList(), List.of(), List.of(), List.of(),
+                        false), ownGraveyardSlot);
+        String optionalCostMana = additionalSpellCostService.repeatedAdditionalCostSuffix(adventureCard,
+                repeatableCost, repeatedPayments) + withAnnouncedKickerMana("", announcedKicker, effectiveXValue);
+        sacrificeIds.addAll(announcedKickerSacrificeIds(announcedKicker, kickerObjects));
+        askCastCostSacrificesFirst(gameData, player, castStart == null, castStart, sacrificeIds,
+                announcedKickerLifePayments(announcedKicker));
+        paySpellManaCostFromNonHandZone(gameData, playerId, adventureCard, effectiveXValue, Zone.GRAVEYARD, false,
+                null, optionalCostMana.isEmpty() ? null : optionalCostMana);
         int manaSpent = gameData.getSpellCastManaSpent(adventureCard.getId());
         gameData.clearSpellCastManaSpent(adventureCard.getId());
         gameData.addSpellCastManaSpent(physicalCard.getId(), manaSpent);
@@ -3079,6 +3122,8 @@ public class SpellCastingService {
             payGraveyardCastAdditionalCosts(gameData, player, physicalCard, filteredAdventureAdditionalCosts,
                     null, List.of(), sacrificePermanentId, additionalCostSacrificePermanentIds);
         }
+        payAnnouncedKickerOtherCosts(gameData, player, adventureCard, announcedKicker, kickerObjects, kickerCards);
+        payRepeatedPaymentObjects(gameData, player, adventureCard, repeatableCost, repeatedPayments, repeatedCards);
         permanentRemovalService.removeCardFromGraveyardById(gameData, physicalCard.getId());
         if (!stripAdventure) {
             filteredAdventurePermission.flatMap(permission -> Optional.ofNullable(permission.sourcePermanentId()))
@@ -3109,6 +3154,7 @@ public class SpellCastingService {
         }
         entry.setCastWithAdventure(true);
         entry.setSourceZone(Zone.GRAVEYARD);
+        stampAnnouncedOptionalCosts(entry, announcedKicker != null, repeatedPayments);
         entry.setExileInsteadOfGraveyard(stripAdventure
                 || filteredAdventurePermission.isPresent()
                 && filteredAdventurePermission.get().permission().exileAfterResolution());
@@ -10419,13 +10465,9 @@ public class SpellCastingService {
                 && castingPermissionService.findFilteredGraveyardPermission(gameData, playerId, card).isEmpty()
                 && castingPermissionService.findFilteredGraveyardPermission(gameData, playerId,
                 card.createRuntimeCopyWithFace(card.getBackFaceCard())).isPresent())) {
-            if (costChoices.kicked() || !costChoices.repeatedAdditionalCosts().isEmpty()) {
-                throw new IllegalStateException("Paying a kicker or a repeatable additional cost is not supported "
-                        + "for an Adventure cast from the graveyard");
-            }
             playAdventureCardFromGraveyardInternal(gameData, player, graveyard, graveyardCardIndex,
                     xValue, targetId, targetIds, damageAssignments,
-                    sacrificePermanentId, additionalCostSacrificePermanentIds, castStart);
+                    sacrificePermanentId, additionalCostSacrificePermanentIds, castStart, costChoices);
             return;
         }
         UUID graveyardOwnerId = resolveGraveyardOwner(gameData, graveyard, card.getId());
@@ -10935,9 +10977,9 @@ public class SpellCastingService {
                     discardHandCardIndices);
         }
         // A kicker and the payments of a repeatable cost are additional costs, so they combine with flashback or
-        // whichever cost a graveyard cast pays (CR 601.2b, 118.9d): their mana joins that cost (CR 601.2f), a
-        // kicker's other costs are paid after it. A kicker's or a repeated payment's objects are named with the
-        // request fields the graveyard cast's own costs read, so they are refused beside a cost naming objects there.
+        // whichever cost a graveyard cast pays (CR 601.2b, 118.9d): their mana joins that cost (CR 601.2f), their other
+        // costs are paid after it. The objects they name come in request fields of their own; a kicker's may come in
+        // the shared ones when this cast's own costs name none there.
         boolean flashbackNamesObjects = flashbackOpt.isPresent() && !flashbackOpt.get().costs().stream()
                 .allMatch(cost -> cost instanceof ManaCastingCost || cost instanceof LifeCastingCost);
         boolean graveyardRouteNamesObjects = isRetrace || isJumpStart || isHarmonize || flashbackNamesObjects
@@ -10946,12 +10988,17 @@ public class SpellCastingService {
                 || graveyardCounterCost != null || flashbackCounterCost != null
                 || isGraveyardCast && !graveyardCastOpt.orElseThrow().additionalCosts().isEmpty()
                 || graveyardEscalate != null
-                && (graveyardEscalate.taps() || graveyardEscalate.sacrifices() || graveyardEscalate.discards());
-        KickerEffect announcedKicker = validateAnnouncedKicker(gameData, player, card, costChoices, true);
-        if (announcedKicker != null && graveyardRouteNamesObjects && kickerNamesObjects(announcedKicker)) {
-            throw new IllegalStateException("Paying " + card.getName()
-                    + "'s kicker beside the costs of this graveyard cast is not supported");
-        }
+                && (graveyardEscalate.taps() || graveyardEscalate.sacrifices() || graveyardEscalate.discards())
+                || exileNCost != null || additionalCosts.delveCost() != null
+                || additionalCosts.discardCost() != null || additionalCosts.discardXCardsCost() != null
+                || additionalCosts.tapMultipleCost() != null || additionalCosts.sacrificeAnyNumberCost() != null
+                || additionalCosts.sacrificePermanentCost() != null || additionalCosts.casualtyCost() != null
+                || additionalCosts.beholdSelectionCost() != null;
+        int ownGraveyardSlot = graveyard == gameData.playerGraveyards.get(playerId) ? graveyardCardIndex : -1;
+        CastCostChoices.CostObjects kickerObjects = graveyardRouteNamesObjects
+                ? costChoices.kickerObjects() : costChoices.kickerCostObjects();
+        KickerEffect announcedKicker = validateAnnouncedKicker(gameData, player, card, costChoices.kicked(),
+                kickerObjects, true, ownGraveyardSlot);
         if (announcedKicker != null && FreeCastCostAnnouncementSupport.kickerChangesTargetGroups(card)) {
             // The kicked spell's targets are held to its kicked target groups (CR 601.2c), before anything is paid.
             targetLegalityService.validateMultiSpellTargets(gameData, castHalf,
@@ -10959,33 +11006,30 @@ public class SpellCastingService {
                     effectiveXValue, true);
         }
         boolean graveyardKicked = announcedKicker != null;
+        NamedCostCards kickerCards = graveyardKicked
+                ? NamedCostCards.of(gameData, playerId, kickerObjects, ownGraveyardSlot)
+                : NamedCostCards.none(playerId);
         RepeatableAdditionalManaCost graveyardRepeatableCost = additionalCosts.repeatableManaCost();
         List<String> graveyardRepeatedPayments = validateAnnouncedRepeatedPayments(castHalf, graveyardRepeatableCost,
                 costChoices.repeatedAdditionalCosts(), targetIds, effectiveXValue);
-        ExileCardsFromGraveyardCost repeatedGraveyardExileCost = null;
-        if (!graveyardRepeatedPayments.isEmpty() && graveyardRepeatableCost.repeatedGraveyardCardCount() > 0) {
-            if (exileNCost != null || escapeExileIndices != null || additionalCosts.delveCost() != null
-                    || effectiveForageCost != null || graveyardRouteNamesObjects) {
-                throw new IllegalStateException("Exiling graveyard cards for " + castHalf.getName()
-                        + "'s repeated cost beside the costs of this graveyard cast is not supported");
-            }
-            repeatedGraveyardExileCost = new ExileCardsFromGraveyardCost(Math.multiplyExact(
-                    graveyardRepeatableCost.repeatedGraveyardCardCount(), graveyardRepeatedPayments.size()), null);
-            additionalSpellCostService.validateExileNCardsFromGraveyardCost(gameData, player, castHalf,
-                    repeatedGraveyardExileCost, exileGraveyardCardIndices,
-                    graveyard == gameData.playerGraveyards.get(playerId) ? graveyardCardIndex : -1);
-        }
-        boolean paysRepeatedDiscards = !graveyardRepeatedPayments.isEmpty()
-                && graveyardRepeatableCost.repeatedHandCardCount() > 0;
-        if (paysRepeatedDiscards) {
-            if (additionalCosts.discardCost() != null || additionalCosts.discardXCardsCost() != null
-                    || graveyardRouteNamesObjects) {
-                throw new IllegalStateException("Discarding cards for " + castHalf.getName()
-                        + "'s repeated cost beside the costs of this graveyard cast is not supported");
-            }
-            additionalSpellCostService.validateRepeatableHandDiscardCost(gameData, player, castHalf,
-                    graveyardRepeatableCost, graveyardRepeatedPayments, discardHandCardIndices, -1);
-        }
+        NamedCostCards repeatedCostCards = validateRepeatedPaymentObjects(gameData, player, castHalf,
+                graveyardRepeatableCost, graveyardRepeatedPayments, costChoices.repeatedCostObjects(),
+                ownGraveyardSlot);
+        validateGraveyardOptionalCostObjects(gameData, player, card, kickerObjects, kickerCards, repeatedCostCards,
+                graveyardRouteNamesObjects ? new GraveyardRouteObjects(
+                        Stream.concat(Stream.ofNullable(sacrificePermanentId),
+                                additionalCostSacrificePermanentIds.stream()).toList(),
+                        Stream.concat(tapPermanentIds.stream(), convokeCreatureIds.stream()).toList(),
+                        Stream.concat(Stream.of(retraceDiscardHandCardIndex, alternativeCostDiscardHandCardIndex)
+                                        .filter(java.util.Objects::nonNull), discardHandCardIndices.stream()).toList(),
+                        escapeExileIndices != null || exileNCost != null || effectiveForageCost != null
+                                ? exileGraveyardCardIndices == null ? List.of() : exileGraveyardCardIndices
+                                : List.of(),
+                        additionalCosts.delveCost() != null
+                                || flashbackOpt.flatMap(flashback -> flashback.getCost(
+                                ExileXCardsFromGraveyardCastingCost.class)).isPresent()
+                                || isGraveyardCast && !graveyardCastOpt.orElseThrow().additionalCosts().isEmpty())
+                        : GraveyardRouteObjects.NONE, ownGraveyardSlot);
         String graveyardOptionalCostMana = graveyardEscalateMana
                 + additionalSpellCostService.repeatedAdditionalCostSuffix(
                         castHalf, graveyardRepeatableCost, graveyardRepeatedPayments)
@@ -11087,7 +11131,7 @@ public class SpellCastingService {
         if (graveyardEscalate != null && graveyardEscalate.sacrifices()) {
             graveyardCostSacrificeIds.addAll(additionalCostSacrificePermanentIds);
         }
-        graveyardCostSacrificeIds.addAll(announcedKickerSacrificeIds(announcedKicker, costChoices));
+        graveyardCostSacrificeIds.addAll(announcedKickerSacrificeIds(announcedKicker, kickerObjects));
         askCastCostSacrificesFirst(gameData, player, false, castStart, graveyardCostSacrificeIds,
                 announcedKickerLifePayments(announcedKicker) + graveyardCastLifePayments(gameData, card, targetingLifeTax,
                 paysPrintedFlashbackCosts ? flashbackOpt.get() : null,
@@ -11152,11 +11196,6 @@ public class SpellCastingService {
                 additionalCostSacrificePermanentIds, discardHandCardIndices, graveyardOptionalCostMana);
         if (usingGrantedDiscardAlternativeCost) {
             payGrantedDiscardAlternativeCost(gameData, player, card, alternativeCostDiscardHandCardIndex, -1);
-        }
-        payAnnouncedKickerOtherCosts(gameData, player, card, announcedKicker, costChoices);
-        if (paysRepeatedDiscards) {
-            payRepeatableHandDiscardCost(gameData, player, castHalf, graveyardRepeatableCost,
-                    graveyardRepeatedPayments, discardHandCardIndices, -1);
         }
         if (additionalCosts.tapMultipleCost() != null) {
             payTapMultiplePermanentsCost(gameData, player, castHalf, additionalCosts.tapMultipleCost(),
@@ -11231,8 +11270,6 @@ public class SpellCastingService {
         } else {
             payExileNCardsFromGraveyardCost(gameData, player, card, exileNCost, exileGraveyardCardIndices);
         }
-        payExileNCardsFromGraveyardCost(gameData, player, castHalf, repeatedGraveyardExileCost,
-                exileGraveyardCardIndices);
         payForageCost(gameData, player, card, effectiveForageCost, graveyardCostSelection);
         if (graveyardManaAlternative != null) {
             payAdditionalManaAfterBase(gameData, player, card, graveyardManaAlternative, null);
@@ -11268,6 +11305,10 @@ public class SpellCastingService {
                     gameData, player, castHalf, additionalCosts.sacrificeAnyNumberCost(),
                     additionalCostSacrificePermanentIds);
         }
+        // Paid last: the cast's own costs name hand and graveyard cards by index, which these payments would shift.
+        payAnnouncedKickerOtherCosts(gameData, player, card, announcedKicker, kickerObjects, kickerCards);
+        payRepeatedPaymentObjects(gameData, player, castHalf, graveyardRepeatableCost, graveyardRepeatedPayments,
+                repeatedCostCards);
 
         boolean grantedPermanentCast = grantedGraveyardCardCast
                 && castHalf.getType().isPermanentType() && castHalf.getType() != CardType.LAND;
@@ -12546,7 +12587,11 @@ public class SpellCastingService {
             additionalSpellCostService.validateAll(gameData, player, card, additionalCosts, exileCostSelection);
         }
         // A kicker with {X} pays the X the cast announces (its own mana cost having none, CR 601.2b).
-        KickerEffect announcedKicker = validateAnnouncedKicker(gameData, player, card, costChoices, true);
+        CastCostChoices.CostObjects exileKickerObjects = costChoices.kickerCostObjects();
+        KickerEffect announcedKicker = validateAnnouncedKicker(gameData, player, card, costChoices.kicked(),
+                exileKickerObjects, true, -1);
+        NamedCostCards exileKickerCards = announcedKicker == null ? NamedCostCards.none(playerId)
+                : NamedCostCards.of(gameData, playerId, exileKickerObjects, -1);
         if (announcedKicker != null && FreeCastCostAnnouncementSupport.kickerChangesTargetGroups(card)) {
             // The kicked spell's targets are held to its kicked target groups (CR 601.2c), before anything is paid
             // (CR 601.2h).
@@ -12583,7 +12628,12 @@ public class SpellCastingService {
         List<String> exileRepeatedPayments = validateAnnouncedRepeatedPayments(card,
                 additionalCosts.repeatableManaCost(), costChoices.repeatedAdditionalCosts(),
                 !targetIds.isEmpty() ? targetIds : targetId == null ? List.of() : List.of(targetId), effectiveXValue);
-        requireManaOnlyRepeatedPayments(card, additionalCosts.repeatableManaCost(), exileRepeatedPayments);
+        NamedCostCards exileRepeatedCards = validateRepeatedPaymentObjects(gameData, player, card,
+                additionalCosts.repeatableManaCost(), exileRepeatedPayments, costChoices.repeatedCostObjects(), -1);
+        if (exileKickerCards.overlaps(exileRepeatedCards)) {
+            throw new IllegalStateException("The kicker and the repeated cost of " + card.getName()
+                    + " can't use the same card");
+        }
         String exileRepeatedMana = additionalSpellCostService.repeatedAdditionalCostSuffix(
                 card, additionalCosts.repeatableManaCost(), exileRepeatedPayments);
         boolean supportedDeclinedSacrificeAnyNumberCost = additionalCosts.sacrificeAnyNumberCost() != null
@@ -12824,7 +12874,7 @@ public class SpellCastingService {
                 : flashforwardManaCost != null ? new ManaCost(flashforwardManaCost)
                 : gameData.baseManaCostOf(card) != null ? new ManaCost(gameData.baseManaCostOf(card)) : null;
         Set<UUID> exileCastSacrificeIds = new java.util.LinkedHashSet<>(
-                announcedKickerSacrificeIds(announcedKicker, costChoices));
+                announcedKickerSacrificeIds(announcedKicker, exileKickerObjects));
         if (exilePaysOtherAlternative && exileCostSelection.sacrificePermanentId() != null
                 && sacrificesItsNamedPermanent(exileChosenAlternative)) {
             exileCastSacrificeIds.add(exileCostSelection.sacrificePermanentId());
@@ -12953,7 +13003,7 @@ public class SpellCastingService {
             restoreExileRestrictedMana(pool, exileCardId, exactExileOnly, exileSpellOnly, promotedPool);
         }
 
-        payAnnouncedKickerOtherCosts(gameData, player, card, announcedKicker, costChoices);
+        payAnnouncedKickerOtherCosts(gameData, player, card, announcedKicker, exileKickerObjects, exileKickerCards);
         int stackBeforeCounterCost = gameData.stack.size();
         payExileCounterCost(gameData, player, card, additionalCounterCost, exileCounterCostPermanentIds,
                 chosenCounterTypes);
@@ -12961,6 +13011,8 @@ public class SpellCastingService {
         if (exilePaysOtherAlternative) {
             payAdditionalCosts(gameData, player, card, additionalCosts, exileCostSelection, effectiveXValue);
         }
+        payRepeatedPaymentObjects(gameData, player, card, additionalCosts.repeatableManaCost(),
+                exileRepeatedPayments, exileRepeatedCards);
 
         StackEntryType entryType = cardTypeToStackEntryType(card.getType());
 
@@ -14055,7 +14107,7 @@ public class SpellCastingService {
         // A kicker whose other costs name a permanent names it with the request's sacrificed permanent, which then
         // pays no other cost (validateAnnouncedKicker refuses such a kicker beside other additional costs).
         KickerEffect requestKicker = costChoices.kicked() ? findKickerEffect(gameData, card) : null;
-        boolean kickerNamesPermanent = requestKicker != null
+        boolean kickerNamesPermanent = requestKicker != null && costChoices.kickerObjects().isEmpty()
                 && !FreeCastCostAnnouncementSupport.nonManaKickerCosts(requestKicker).isEmpty();
         List<UUID> topLibrarySacrificeIds = additionalCostSacrificePermanentIds != null
                 && !additionalCostSacrificePermanentIds.isEmpty() ? additionalCostSacrificePermanentIds
@@ -14100,8 +14152,11 @@ public class SpellCastingService {
                 }
             }
         }
-        KickerEffect announcedKicker = validateAnnouncedKicker(gameData, player, card, costChoices,
-                !freeTopPlay && !useManaValueLifeAlternative && !castFaceDown);
+        CastCostChoices.CostObjects libraryKickerObjects = costChoices.kickerCostObjects();
+        KickerEffect announcedKicker = validateAnnouncedKicker(gameData, player, card, costChoices.kicked(),
+                libraryKickerObjects, !freeTopPlay && !useManaValueLifeAlternative && !castFaceDown, -1);
+        NamedCostCards libraryKickerCards = announcedKicker == null ? NamedCostCards.none(playerId)
+                : NamedCostCards.of(gameData, playerId, libraryKickerObjects, -1);
         if (announcedKicker != null && targetIds.isEmpty()
                 && FreeCastCostAnnouncementSupport.kickerChangesTargetGroups(card)) {
             // A kicked spell gets the targets its kicker adds (CR 601.2c): one target is held to its kicked target
@@ -14119,8 +14174,14 @@ public class SpellCastingService {
                 onlyRepeatableCost ? additionalCosts.repeatableManaCost() : null,
                 costChoices.repeatedAdditionalCosts(),
                 !targetIds.isEmpty() ? targetIds : targetId == null ? List.of() : List.of(targetId), effectiveXValue);
+        NamedCostCards libraryRepeatedCards = validateRepeatedPaymentObjects(gameData, player, card,
+                onlyRepeatableCost ? additionalCosts.repeatableManaCost() : null, libraryRepeatedPayments,
+                costChoices.repeatedCostObjects(), -1);
+        if (libraryKickerCards.overlaps(libraryRepeatedCards)) {
+            throw new IllegalStateException("The kicker and the repeated cost of " + card.getName()
+                    + " can't use the same card");
+        }
         if (onlyRepeatableCost) {
-            requireManaOnlyRepeatedPayments(card, additionalCosts.repeatableManaCost(), libraryRepeatedPayments);
             additionalLibraryManaCost += additionalSpellCostService.repeatedAdditionalCostSuffix(
                     card, additionalCosts.repeatableManaCost(), libraryRepeatedPayments);
         }
@@ -14154,7 +14215,7 @@ public class SpellCastingService {
         if (libraryTopForageFoodId != null) {
             topLibrarySacrificedIds.add(libraryTopForageFoodId);
         }
-        topLibrarySacrificedIds.addAll(announcedKickerSacrificeIds(announcedKicker, costChoices));
+        topLibrarySacrificedIds.addAll(announcedKickerSacrificeIds(announcedKicker, libraryKickerObjects));
         int topLibraryLifePayments = announcedKickerLifePayments(announcedKicker)
                 + (useManaValueLifeAlternative && gameData.manaValueOf(card) > 0 ? 1 : 0)
                 + (libraryTopLifeCost != null && libraryTopLifeCost.fixedAmount() > 0 ? 1 : 0)
@@ -14192,7 +14253,8 @@ public class SpellCastingService {
                 castingPermissionService.markTopLibraryCastPermissionUsed(gameData, playerId, card);
             }
         }
-        payAnnouncedKickerOtherCosts(gameData, player, card, announcedKicker, costChoices);
+        payAnnouncedKickerOtherCosts(gameData, player, card, announcedKicker, libraryKickerObjects,
+                libraryKickerCards);
         payTopLibraryAdditionalCosts(gameData, player, card, topLibraryAdditionalCosts, topLibrarySacrificeIds);
         if (libraryTopLifeCost != null) {
             payLifeCost(gameData, player, card, libraryTopLifeCost);
@@ -14203,6 +14265,8 @@ public class SpellCastingService {
         if (libraryTopOtherSelection != null) {
             payAdditionalCosts(gameData, player, card, additionalCosts, libraryTopOtherSelection, effectiveXValue);
         }
+        payRepeatedPaymentObjects(gameData, player, card, additionalCosts.repeatableManaCost(),
+                libraryRepeatedPayments, libraryRepeatedCards);
         int stackBeforeCounterCost = gameData.stack.size();
         payExileCounterCost(gameData, player, card, additionalCounterCost, counterCostPermanentIds, counterKinds);
         deferSpellCastCostTriggers(gameData, stackBeforeCounterCost);
@@ -16680,20 +16744,21 @@ public class SpellCastingService {
     }
 
     /**
-     * The kicker a cast from exile or from the top of a library announces through {@code costChoices} (CR 601.2b,
+     * The kicker a cast from a graveyard, from exile or from the top of a library announces ({@code kicked}, CR 601.2b,
      * 702.33a), validated before anything is paid (CR 601.2h); null when the cast isn't kicked. Its mana is paid with
-     * the spell's mana cost, as part of the total cost (CR 601.2f); its other costs are named with the fields a hand
-     * cast's kicker uses and paid by {@link #payAnnouncedKickerOtherCosts}. A kicker with {X} is paid only by a cast
-     * that announces that X as the cast's X (the spell's own mana cost having none, CR 601.2b); a non-mana kicker
-     * beside other additional costs naming objects through the same fields (no printed card has one), and a kicker
-     * whose spell effects need a target only kicked or only unkicked, are refused. The targets a kicked target group adds are checked by the
-     * caller (CR 601.2c).
+     * the spell's mana cost, as part of the total cost (CR 601.2f); its other costs name {@code objects} and are paid by
+     * {@link #payAnnouncedKickerOtherCosts}. A kicker with {X} is paid only by a cast that announces that X as the
+     * cast's X (the spell's own mana cost having none, CR 601.2b); a non-mana kicker beside the spell's other
+     * additional costs (no printed card has one), and a kicker whose spell effects need a target only kicked or only
+     * unkicked, are refused. The targets a kicked target group adds are checked by the caller (CR 601.2c).
      *
-     * @param announcesKickerX whether the cast pays its kicker's {X} with the X it announces
+     * @param announcesKickerX       whether the cast pays its kicker's {X} with the X it announces
+     * @param excludedGraveyardIndex the graveyard index of the card being cast, which a forage can't exile, or -1
      */
-    private KickerEffect validateAnnouncedKicker(GameData gameData, Player player, Card card,
-                                                 CastCostChoices costChoices, boolean announcesKickerX) {
-        if (!costChoices.kicked()) {
+    private KickerEffect validateAnnouncedKicker(GameData gameData, Player player, Card card, boolean kicked,
+                                                 CastCostChoices.CostObjects objects, boolean announcesKickerX,
+                                                 int excludedGraveyardIndex) {
+        if (!kicked) {
             return null;
         }
         KickerEffect kicker = findKickerEffect(gameData, card);
@@ -16719,26 +16784,25 @@ public class SpellCastingService {
         }
         if (kicker.hasForageCost()) {
             additionalSpellCostService.validateForageCost(gameData, player, card, kicker.forageCost(),
-                    new AdditionalSpellCostService.CostSelection(costChoices.sacrificePermanentId(),
-                            costChoices.exileGraveyardCardIndices(), null, null, 0, -1,
-                            costChoices.sacrificePermanentIds()), -1);
+                    new AdditionalSpellCostService.CostSelection(objects.permanentId(),
+                            objects.graveyardCardIndices(), null, null, 0, -1, objects.permanentIds()),
+                    excludedGraveyardIndex);
         }
         if (kicker.hasSacrificeCost()) {
-            validateKickerSacrificeCost(gameData, player, card, kicker, costChoices.sacrificePermanentId(),
-                    costChoices.sacrificePermanentIds());
+            validateKickerSacrificeCost(gameData, player, card, kicker, objects.permanentId(), objects.permanentIds());
         }
         if (kicker.hasTapCost()) {
             additionalSpellCostService.validateSingleTapCost(gameData, player, card, kicker.tapPredicate(),
-                    costChoices.sacrificePermanentId());
+                    objects.permanentId());
         }
         if (kicker.hasReturnCost()) {
             additionalSpellCostService.validateReturnPermanentToHandCost(gameData, player, card,
-                    new ReturnPermanentToHandCost(kicker.returnPredicate()), costChoices.sacrificePermanentId());
+                    new ReturnPermanentToHandCost(kicker.returnPredicate()), objects.permanentId());
         }
         if (kicker.hasDiscardCost()) {
             additionalSpellCostService.validateDiscardCost(gameData, player, card,
                     new DiscardCardTypeCost(kicker.discardPredicate(), kicker.discardDescription()),
-                    costChoices.discardHandCardIndex(), -1);
+                    objects.handCardIndex(), -1);
         }
         return kicker;
     }
@@ -16755,12 +16819,6 @@ public class SpellCastingService {
         if (!repeatedAdditionalCosts.isEmpty()) {
             entry.setRepeatedAdditionalCosts(List.copyOf(repeatedAdditionalCosts));
         }
-    }
-
-    /** Whether {@code kicker} has a cost that names an object: a permanent, a hand card or graveyard cards. */
-    private static boolean kickerNamesObjects(KickerEffect kicker) {
-        return kicker.hasSacrificeCost() || kicker.hasTapCost() || kicker.hasReturnCost() || kicker.hasDiscardCost()
-                || kicker.hasForageCost();
     }
 
     /**
@@ -16793,19 +16851,6 @@ public class SpellCastingService {
             throw new IllegalStateException("X must be " + (1 + payments.size()) + " for the additional costs paid");
         }
         return List.copyOf(payments);
-    }
-
-    /**
-     * Refuses {@code payments} of a repeatable cost each of which also exiles graveyard cards or discards hand cards,
-     * which a cast from exile or from the top of a library names no objects for.
-     */
-    private static void requireManaOnlyRepeatedPayments(Card card, RepeatableAdditionalManaCost repeatableCost,
-                                                        List<String> payments) {
-        if (!payments.isEmpty() && (repeatableCost.repeatedGraveyardCardCount() > 0
-                || repeatableCost.repeatedHandCardCount() > 0)) {
-            throw new IllegalStateException("Paying " + card.getName()
-                    + "'s repeated cost with cards is not supported from this zone");
-        }
     }
 
     /**
@@ -16846,21 +16891,16 @@ public class SpellCastingService {
     }
 
     /** The permanents an announced {@code kicker} sacrifices, asked about before anything is paid (CR 616.1). */
-    private static Set<UUID> announcedKickerSacrificeIds(KickerEffect kicker, CastCostChoices costChoices) {
+    private static Set<UUID> announcedKickerSacrificeIds(KickerEffect kicker, CastCostChoices.CostObjects objects) {
         if (kicker == null) {
             return Set.of();
         }
         Set<UUID> ids = new java.util.LinkedHashSet<>();
         if (kicker.hasSacrificeCost()) {
-            if (kicker.sacrificeCount() == 1 && costChoices.sacrificePermanentId() != null) {
-                ids.add(costChoices.sacrificePermanentId());
-            } else {
-                ids.addAll(costChoices.sacrificePermanentIds());
-            }
+            ids.addAll(objects.permanentIds());
         }
-        if (kicker.hasForageCost() && costChoices.sacrificePermanentId() != null
-                && costChoices.exileGraveyardCardIndices().isEmpty()) {
-            ids.add(costChoices.sacrificePermanentId());
+        if (kicker.hasForageCost() && objects.permanentId() != null && objects.graveyardCardIndices().isEmpty()) {
+            ids.add(objects.permanentId());
         }
         return ids;
     }
@@ -16884,15 +16924,176 @@ public class SpellCastingService {
                 : baseCost + kicker.cost().replace("{X}", "{" + xValue + "}");
     }
 
-    /** Pays an announced kicker's costs other than its mana, after the total mana cost (CR 601.2h). */
+    /**
+     * Pays an announced kicker's costs other than its mana, after the total mana cost (CR 601.2h), with the permanents
+     * {@code objects} names and the hand and graveyard cards {@code cards} holds, found again where they now are.
+     */
     private void payAnnouncedKickerOtherCosts(GameData gameData, Player player, Card card, KickerEffect kicker,
-                                              CastCostChoices costChoices) {
+                                              CastCostChoices.CostObjects objects, NamedCostCards cards) {
         if (kicker == null || FreeCastCostAnnouncementSupport.nonManaKickerCosts(kicker).isEmpty()) {
             return;
         }
-        payKickerCost(gameData, player, card, kicker.withoutManaCost(), costChoices.sacrificePermanentId(),
-                costChoices.discardHandCardIndex(), costChoices.sacrificePermanentIds(),
-                costChoices.exileGraveyardCardIndices(), -1, null, 0);
+        List<Integer> handIndices = cards.handIndices(gameData);
+        payKickerCost(gameData, player, card, kicker.withoutManaCost(), objects.permanentId(),
+                handIndices.isEmpty() ? null : handIndices.getFirst(), objects.permanentIds(),
+                cards.graveyardIndices(gameData), -1, null, 0);
+    }
+
+    /**
+     * The hand and graveyard cards an optional cost of a cast outside the hand names, as they are when the cast is
+     * announced (CR 601.2b). A cost paid before it moves cards, so it is paid with their indices found again.
+     */
+    private record NamedCostCards(UUID playerId, List<Card> handCards, List<Card> graveyardCards) {
+
+        static NamedCostCards none(UUID playerId) {
+            return new NamedCostCards(playerId, List.of(), List.of());
+        }
+
+        /**
+         * The cards {@code objects} names in {@code playerId}'s hand and graveyard, a graveyard index counting the
+         * graveyard without {@code excludedGraveyardIndex}, the card being cast (-1 when it isn't there). The indices
+         * are validated before.
+         */
+        static NamedCostCards of(GameData gameData, UUID playerId, CastCostChoices.CostObjects objects,
+                                 int excludedGraveyardIndex) {
+            List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
+            List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
+            return new NamedCostCards(playerId,
+                    objects.handCardIndices().stream()
+                            .filter(index -> index >= 0 && index < hand.size())
+                            .map(hand::get).toList(),
+                    objects.graveyardCardIndices().stream()
+                            .map(index -> excludedGraveyardIndex >= 0 && index >= excludedGraveyardIndex
+                                    ? index + 1 : index)
+                            .filter(index -> index >= 0 && index < graveyard.size())
+                            .map(graveyard::get).toList());
+        }
+
+        List<Integer> handIndices(GameData gameData) {
+            return indicesIn(gameData.playerHands.getOrDefault(playerId, List.of()), handCards);
+        }
+
+        List<Integer> graveyardIndices(GameData gameData) {
+            return indicesIn(gameData.playerGraveyards.getOrDefault(playerId, List.of()), graveyardCards);
+        }
+
+        private static List<Integer> indicesIn(List<Card> zone, List<Card> cards) {
+            List<Integer> indices = new ArrayList<>();
+            for (Card named : cards) {
+                for (int i = 0; i < zone.size(); i++) {
+                    if (zone.get(i).getId().equals(named.getId())) {
+                        indices.add(i);
+                        break;
+                    }
+                }
+            }
+            return indices;
+        }
+
+        /** Whether this and {@code other} name a common hand or graveyard card. */
+        boolean overlaps(NamedCostCards other) {
+            return handCards.stream().anyMatch(card -> other.handCards.stream()
+                    .anyMatch(o -> o.getId().equals(card.getId())))
+                    || graveyardCards.stream().anyMatch(card -> other.graveyardCards.stream()
+                    .anyMatch(o -> o.getId().equals(card.getId())));
+        }
+    }
+
+    /**
+     * Checks, before anything is paid (CR 601.2h), the objects {@code objects} names to pay {@code payments} of
+     * {@code repeatableCost} on a cast outside the hand: the graveyard cards each payment exiles and the hand cards
+     * each discards (squad, CR 702.157a), none named without a payment needing it.
+     *
+     * @param excludedGraveyardIndex the graveyard index of the card being cast, or -1 when it isn't in the graveyard
+     * @return the cards named, to pay with
+     */
+    private NamedCostCards validateRepeatedPaymentObjects(GameData gameData, Player player, Card card,
+                                                          RepeatableAdditionalManaCost repeatableCost,
+                                                          List<String> payments, CastCostChoices.CostObjects objects,
+                                                          int excludedGraveyardIndex) {
+        if (!objects.permanentIds().isEmpty()) {
+            throw new IllegalStateException(card.getName() + "'s repeated cost names no permanents");
+        }
+        int graveyardCount = repeatableCost == null ? 0
+                : Math.multiplyExact(repeatableCost.repeatedGraveyardCardCount(), payments.size());
+        if (graveyardCount > 0) {
+            additionalSpellCostService.validateExileNCardsFromGraveyardCost(gameData, player, card,
+                    new ExileCardsFromGraveyardCost(graveyardCount, null), objects.graveyardCardIndices(),
+                    excludedGraveyardIndex);
+        } else if (!objects.graveyardCardIndices().isEmpty()) {
+            throw new IllegalStateException("No repeated payment of " + card.getName() + " exiles graveyard cards");
+        }
+        if (repeatableCost == null && !objects.handCardIndices().isEmpty()) {
+            throw new IllegalStateException("No repeated payment of " + card.getName() + " discards cards");
+        }
+        additionalSpellCostService.validateRepeatableHandDiscardCost(gameData, player, card, repeatableCost, payments,
+                objects.handCardIndices(), -1);
+        return NamedCostCards.of(gameData, player.getId(), objects, excludedGraveyardIndex);
+    }
+
+    /**
+     * The objects a graveyard cast's own costs name through the request's shared fields: the permanents they may
+     * sacrifice or return ({@code consumedPermanentIds}) and those they only tap ({@code tappedPermanentIds}), the
+     * hand cards they discard and the graveyard cards they exile, those counted without the card being cast;
+     * {@code exilesCountingTheCastCard} when some of its costs exile graveyard cards counted with it (delve,
+     * flashback's exile-X, the card's own graveyard cast costs).
+     */
+    private record GraveyardRouteObjects(List<UUID> consumedPermanentIds, List<UUID> tappedPermanentIds,
+                                         List<Integer> handCardIndices, List<Integer> graveyardCardIndices,
+                                         boolean exilesCountingTheCastCard) {
+
+        static final GraveyardRouteObjects NONE = new GraveyardRouteObjects(List.of(), List.of(), List.of(),
+                List.of(), false);
+    }
+
+    /**
+     * Checks, before anything is paid (CR 601.2h), that a graveyard cast's kicker ({@code kickerObjects},
+     * {@code kickerCards}), its repeated payments ({@code repeatedCards}) and its own costs ({@code route}) name
+     * different objects: a card is discarded or exiled once, and a permanent is sacrificed, returned or tapped once.
+     * The kicker's costs are paid after the cast's own, so a permanent those tap may still be sacrificed or returned
+     * for the kicker.
+     */
+    private void validateGraveyardOptionalCostObjects(GameData gameData, Player player, Card card,
+                                                      CastCostChoices.CostObjects kickerObjects,
+                                                      NamedCostCards kickerCards, NamedCostCards repeatedCards,
+                                                      GraveyardRouteObjects route, int ownGraveyardSlot) {
+        if (kickerCards.overlaps(repeatedCards)) {
+            throw new IllegalStateException("The kicker and the repeated cost of " + card.getName()
+                    + " can't use the same card");
+        }
+        KickerEffect kicker = findKickerEffect(gameData, card);
+        boolean kickerTaps = kicker != null && kicker.hasTapCost();
+        if (kickerObjects.permanentIds().stream().anyMatch(id -> route.consumedPermanentIds().contains(id)
+                || kickerTaps && route.tappedPermanentIds().contains(id))) {
+            throw new IllegalStateException("A permanent paying the kicker of " + card.getName()
+                    + " can't pay its other costs too");
+        }
+        if (route.exilesCountingTheCastCard() && (!kickerCards.graveyardCards().isEmpty()
+                || !repeatedCards.graveyardCards().isEmpty())) {
+            throw new IllegalStateException("Exiling graveyard cards for " + card.getName()
+                    + "'s optional costs beside the costs of this graveyard cast is not supported");
+        }
+        NamedCostCards routeCards = NamedCostCards.of(gameData, player.getId(),
+                new CastCostChoices.CostObjects(List.of(), route.handCardIndices(), route.graveyardCardIndices()),
+                ownGraveyardSlot);
+        if (routeCards.overlaps(kickerCards) || routeCards.overlaps(repeatedCards)) {
+            throw new IllegalStateException("A card paying an optional cost of " + card.getName()
+                    + " can't pay its other costs too");
+        }
+    }
+
+    /** Pays the card parts of a repeatable cost's payments: the {@code cards} they exile and discard. */
+    private void payRepeatedPaymentObjects(GameData gameData, Player player, Card card,
+                                           RepeatableAdditionalManaCost repeatableCost, List<String> payments,
+                                           NamedCostCards cards) {
+        if (!cards.handCards().isEmpty()) {
+            payRepeatableHandDiscardCost(gameData, player, card, repeatableCost, payments, cards.handIndices(gameData),
+                    -1);
+        }
+        if (!cards.graveyardCards().isEmpty()) {
+            payRepeatableGraveyardExileCost(gameData, player, card, repeatableCost, payments,
+                    cards.graveyardIndices(gameData));
+        }
     }
 
     private void payKickerCost(GameData gameData, Player player, Card card, KickerEffect kickerEffect,

@@ -10,24 +10,71 @@ import java.util.UUID;
  * sacrifice, a blight or the Food of a forage; {@code sacrificePermanentIds} the permanents a tap alternative taps;
  * {@code exileGraveyardCardIndices} the graveyard cards a graveyard-exile alternative or a forage exiles;
  * {@code discardHandCardIndex} a discard; {@code payLifeForAdditionalCost} the life alternative. With none filled in,
- * the mana alternative is paid. {@code kicked} announces the kicker (CR 702.33a), whose other costs are paid with the
- * same fields a hand cast's kicker uses; {@code repeatedAdditionalCosts} the payments of a cost that may be paid any
- * number of times, such as multikicker (CR 702.33c), or of a later instance of offspring (CR 702.175b), one entry per
- * payment, as a hand cast names them.
+ * the mana alternative is paid. {@code kicked} announces the kicker (CR 702.33a); {@code repeatedAdditionalCosts} the
+ * payments of a cost that may be paid any number of times, such as multikicker (CR 702.33c), squad or a later instance
+ * of offspring (CR 702.175b), one entry per payment, as a hand cast names them.
+ *
+ * <p>The objects the kicker's costs name are {@code kickerObjects}, and those the repeated payments name (the
+ * graveyard cards squad exiles, the hand cards it discards) are {@code repeatedCostObjects}: fields of their own, so
+ * they combine with a cast whose own costs name objects through the fields above (retrace, jump-start, escape).
  */
 public record CastCostChoices(UUID sacrificePermanentId, List<UUID> sacrificePermanentIds,
                               List<Integer> exileGraveyardCardIndices, Integer discardHandCardIndex,
                               boolean payLifeForAdditionalCost, boolean kicked,
-                              List<String> repeatedAdditionalCosts) {
+                              List<String> repeatedAdditionalCosts, CostObjects kickerObjects,
+                              CostObjects repeatedCostObjects) {
 
     /** No objects named: an "[A] or [B]" cost pays its mana alternative, else its life one. */
     public static final CastCostChoices NONE = new CastCostChoices(null, List.of(), List.of(), null, false);
+
+    /**
+     * The objects one optional cost names: the permanents it sacrifices, taps or returns (a forage's Food), the hand
+     * cards it discards and the graveyard cards it exiles. A graveyard index on a cast from a graveyard counts that
+     * graveyard without the card being cast, which has left it by the time the cost is paid (CR 601.2a).
+     */
+    public record CostObjects(List<UUID> permanentIds, List<Integer> handCardIndices,
+                              List<Integer> graveyardCardIndices) {
+
+        /** Names no object. */
+        public static final CostObjects NONE = new CostObjects(List.of(), List.of(), List.of());
+
+        public CostObjects {
+            permanentIds = permanentIds == null ? List.of() : List.copyOf(permanentIds);
+            handCardIndices = handCardIndices == null ? List.of() : List.copyOf(handCardIndices);
+            graveyardCardIndices = graveyardCardIndices == null ? List.of() : List.copyOf(graveyardCardIndices);
+        }
+
+        /** The one permanent named, or null when none or several are. */
+        public UUID permanentId() {
+            return permanentIds.size() == 1 ? permanentIds.getFirst() : null;
+        }
+
+        /** The one hand card named, or null when none or several are. */
+        public Integer handCardIndex() {
+            return handCardIndices.size() == 1 ? handCardIndices.getFirst() : null;
+        }
+
+        /** Whether no object is named. */
+        public boolean isEmpty() {
+            return permanentIds.isEmpty() && handCardIndices.isEmpty() && graveyardCardIndices.isEmpty();
+        }
+    }
 
     public CastCostChoices {
         sacrificePermanentIds = sacrificePermanentIds == null ? List.of() : List.copyOf(sacrificePermanentIds);
         exileGraveyardCardIndices = exileGraveyardCardIndices == null ? List.of()
                 : List.copyOf(exileGraveyardCardIndices);
         repeatedAdditionalCosts = repeatedAdditionalCosts == null ? List.of() : List.copyOf(repeatedAdditionalCosts);
+        kickerObjects = kickerObjects == null ? CostObjects.NONE : kickerObjects;
+        repeatedCostObjects = repeatedCostObjects == null ? CostObjects.NONE : repeatedCostObjects;
+    }
+
+    /** As the canonical constructor, the kicker and the repeated payments naming no objects of their own. */
+    public CastCostChoices(UUID sacrificePermanentId, List<UUID> sacrificePermanentIds,
+                           List<Integer> exileGraveyardCardIndices, Integer discardHandCardIndex,
+                           boolean payLifeForAdditionalCost, boolean kicked, List<String> repeatedAdditionalCosts) {
+        this(sacrificePermanentId, sacrificePermanentIds, exileGraveyardCardIndices, discardHandCardIndex,
+                payLifeForAdditionalCost, kicked, repeatedAdditionalCosts, CostObjects.NONE, CostObjects.NONE);
     }
 
     /** As the canonical constructor, paying no repeatable cost. */
@@ -56,10 +103,37 @@ public record CastCostChoices(UUID sacrificePermanentId, List<UUID> sacrificePer
         return new CastCostChoices(null, List.of(), List.of(), null, false, kicked, repeatedAdditionalCosts);
     }
 
+    /** These choices with the kicker announced, its costs naming {@code objects}. */
+    public CastCostChoices withKicker(CostObjects objects) {
+        return new CastCostChoices(sacrificePermanentId, sacrificePermanentIds, exileGraveyardCardIndices,
+                discardHandCardIndex, payLifeForAdditionalCost, true, repeatedAdditionalCosts, objects,
+                repeatedCostObjects);
+    }
+
+    /** These choices with {@code payments} of a repeatable cost, naming {@code objects} to pay them. */
+    public CastCostChoices withRepeatedPayments(List<String> payments, CostObjects objects) {
+        return new CastCostChoices(sacrificePermanentId, sacrificePermanentIds, exileGraveyardCardIndices,
+                discardHandCardIndex, payLifeForAdditionalCost, kicked, payments, kickerObjects, objects);
+    }
+
+    /**
+     * The objects the kicker's costs name: {@code kickerObjects}, or, when it names none, the shared fields, as a cast
+     * whose own costs name no objects may name them. A cast whose own costs read the shared fields reads
+     * {@code kickerObjects} alone.
+     */
+    public CostObjects kickerCostObjects() {
+        if (!kickerObjects.isEmpty()) {
+            return kickerObjects;
+        }
+        List<UUID> permanents = sacrificePermanentId != null ? List.of(sacrificePermanentId) : sacrificePermanentIds;
+        return new CostObjects(permanents, discardHandCardIndex == null ? List.of() : List.of(discardHandCardIndex),
+                exileGraveyardCardIndices);
+    }
+
     /** Whether no field is filled in, the kicker isn't announced and no repeatable cost is paid. */
     public boolean isEmpty() {
         return sacrificePermanentId == null && sacrificePermanentIds.isEmpty() && exileGraveyardCardIndices.isEmpty()
                 && discardHandCardIndex == null && !payLifeForAdditionalCost && !kicked
-                && repeatedAdditionalCosts.isEmpty();
+                && repeatedAdditionalCosts.isEmpty() && kickerObjects.isEmpty() && repeatedCostObjects.isEmpty();
     }
 }

@@ -357,6 +357,16 @@
       </div>
     }
 
+    @if (choice.targeting.pickingOptionalCostObjects && choice.targeting.pickingOptionalCostObjects.graveyardCards === 0) {
+      <div class="side-prompt prompt-targeting">
+        <span class="side-prompt-text">{{ choice.targeting.pickingOptionalCostObjects.prompt }}</span>
+        <div class="side-prompt-buttons side-prompt-buttons-stacked">
+          <button class="btn-side-prompt" (click)="choice.targeting.confirmOptionalCostObjects()" [disabled]="!choice.targeting.canConfirmOptionalCostObjects()">Confirm</button>
+          <button class="btn-side-prompt" (click)="choice.targeting.cancelOptionalCostObjects()">Cancel</button>
+        </div>
+      </div>
+    }
+
     @if (choice.targeting.pickingCostAlternativePermanents || choice.targeting.pickingCostAlternativeHandCard) {
       <div class="side-prompt prompt-targeting">
         <span class="side-prompt-text">{{ choice.targeting.costAlternativePickPrompt }}</span>

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.m.MeteorCrater;
 import com.github.laxika.magicalvibes.cards.s.SilverDrake;
 import com.github.laxika.magicalvibes.cards.s.SlingshotGoblin;
+import com.github.laxika.magicalvibes.cards.u.UnderworldBreach;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -255,6 +256,67 @@ class FallingTimberTest extends BaseCardTest {
 
             harness.assertOnBattlefield(player1, "Meteor Crater");
             assertThat(gd.findExiledCard(fallingTimber.getId())).isNotNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("Escaped with Underworld Breach")
+    @CardUsed({FallingTimber.class, AlphaKavu.class, MeteorCrater.class, SilverDrake.class, UnderworldBreach.class})
+    class EscapedWithUnderworldBreach {
+
+        @Test
+        @DisplayName("Kicked by sacrificing the land named for the kicker, it takes two targets beside escape's exiles")
+        void kickedBySacrificingALandBesideEscape() {
+            Permanent land = harness.addToBattlefieldAndReturn(player1, new MeteorCrater());
+            Permanent firstTarget = addCreatureReady(player2, new AlphaKavu());
+            Permanent secondTarget = addCreatureReady(player2, new AlphaKavu());
+            prepareEscape();
+
+            dispatch(escapeRequest(List.of(firstTarget.getId(), secondTarget.getId()))
+                    .withOptionalCostObjects(List.of(land.getId()), null, null, null, null));
+            harness.passBothPriorities();
+            declareAttackers(player2, List.of(0, 1));
+            resolveCombat(player2);
+
+            assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
+            harness.assertInGraveyard(player1, "Meteor Crater");
+            assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(3);
+        }
+
+        @Test
+        @DisplayName("Kicked with no land named for the kicker, it is refused before anything is paid")
+        void kickedWithoutAKickerLandIsRefused() {
+            Permanent land = harness.addToBattlefieldAndReturn(player1, new MeteorCrater());
+            Permanent firstTarget = addCreatureReady(player2, new AlphaKavu());
+            Permanent secondTarget = addCreatureReady(player2, new AlphaKavu());
+            prepareEscape();
+
+            PlayCardRequest request = new PlayCardRequest(0, null, null, null,
+                    List.of(firstTarget.getId(), secondTarget.getId()), null, null, land.getId(), null, null, null,
+                    true, List.of(0, 1, 2), true, null, null, null, null, null, null);
+            assertThatThrownBy(() -> dispatch(request)).isInstanceOf(IllegalStateException.class);
+
+            harness.assertOnBattlefield(player1, "Meteor Crater");
+            assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
+            assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
+        }
+
+        private void prepareEscape() {
+            harness.addToBattlefield(player1, new UnderworldBreach());
+            harness.setGraveyard(player1, List.of(new FallingTimber(), new SilverDrake(), new SilverDrake(),
+                    new SilverDrake()));
+            addBaseMana();
+        }
+
+        /** Escapes the Falling Timber at graveyard index 0, exiling the three other cards, kicked. */
+        private PlayCardRequest escapeRequest(List<java.util.UUID> targetIds) {
+            return new PlayCardRequest(0, null, null, null, targetIds, null, null, null, null, null, null, true,
+                    List.of(0, 1, 2), true, null, null, null, null, null, null);
+        }
+
+        private void dispatch(PlayCardRequest request) {
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, request);
         }
     }
 }
