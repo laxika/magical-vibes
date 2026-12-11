@@ -122,6 +122,7 @@ public sealed interface CardPredicate permits
         CardSharesCardTypeWithTriggeringSpellPredicate,
         CardManaValueEqualsTriggeringSpellPredicate,
         CardManaValueEqualsEventValuePredicate,
+        CardSharesColorWithSpellPredicate,
         CardManaValueAtMostEventValuePredicate,
         CardManaValueAtMostAmountPredicate,
         CardSharesNameWithTriggeringPermanentPredicate,

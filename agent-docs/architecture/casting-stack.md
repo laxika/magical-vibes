@@ -56,7 +56,7 @@ Owner: `ActivatedAbilityExecutionService.completeActivationAfterCosts`, `Ability
 Why: a mid-payment question cannot be undone; separate sacrifices miss each other's dies triggers.
 
 ### A hand cast names the alternative cost it pays (CR 601.2b, 118.9a)
-A hand card's alternative costs (printed, perpetual, granted by a permanent) are one list of ids that the view, the AI and the cast path read; a request names one (`alternativeCostId`, announced by `GameService.castForAlternativeCost`), and an unprinted one pays none of the printed one's parts and sets none of its "if its [keyword] cost was paid" facts.
+A hand card's alternative costs (printed, perpetual, granted by a permanent, a permanent's discard such as Dream Halls') are one list of ids that the view, the AI and the cast path read; a request names one (`alternativeCostId`, announced by `GameService.castForAlternativeCost`), and an unprinted one pays none of the printed one's parts and sets none of its "if its [keyword] cost was paid" facts. The card an alternative cost discards travels in the request's `alternativeCostDiscardHandCardIndex`, whichever cost it is.
 Owner: `GameQueryService.handAlternativeCosts`, `SpellCastingService.chooseHandAlternativeCost`, `StackEntry.isAlternateCost` (`grantedAlternativeCost`).
 Why: the engine picked by affordability, so some costs a card had could never be chosen.
 

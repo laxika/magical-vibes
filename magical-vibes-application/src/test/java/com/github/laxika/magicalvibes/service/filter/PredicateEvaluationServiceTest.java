@@ -43,6 +43,7 @@ import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardDoesNotShareColorWithSourceControlledCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesCreatureTypeWithSourcePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardSharesColorWithSpellPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenCardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasTypeChosenThisResolutionPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasExactlyTwoColorsPredicate;
@@ -668,6 +669,25 @@ class PredicateEvaluationServiceTest {
             assertThat(evaluator.matchesCardPredicate(bears, unnamed, null, gd)).isFalse();
             assertThat(PredicateEvaluationService.bindSourceChosenName(new CardTypePredicate(CardType.CREATURE),
                     null)).isEqualTo(new CardTypePredicate(CardType.CREATURE));
+        }
+
+        @Test
+        @DisplayName("bindSpellColors fixes \"shares a color with that spell\" to the spell's colors, and a colorless spell's to none")
+        void bindSpellColorsFixesTheSpellsColors() {
+            Card bears = createCreature("Grizzly Bears", 2, 2, CardColor.GREEN);
+            Card shock = createCreature("Red Card", 1, 1, CardColor.RED);
+            CardPredicate filter = new CardSharesColorWithSpellPredicate();
+
+            assertThat(evaluator.matchesCardPredicate(bears, filter, null, gd)).isFalse();
+            CardPredicate bound = PredicateEvaluationService.bindSpellColors(filter,
+                    Set.of(CardColor.GREEN, CardColor.WHITE));
+            assertThat(evaluator.matchesCardPredicate(bears, bound, null, gd)).isTrue();
+            assertThat(evaluator.matchesCardPredicate(shock, bound, null, gd)).isFalse();
+
+            CardPredicate colorless = PredicateEvaluationService.bindSpellColors(filter, Set.of());
+            assertThat(evaluator.matchesCardPredicate(bears, colorless, null, gd)).isFalse();
+            assertThat(PredicateEvaluationService.bindSpellColors(new CardTypePredicate(CardType.CREATURE), Set.of()))
+                    .isEqualTo(new CardTypePredicate(CardType.CREATURE));
         }
 
         @Test

@@ -70,7 +70,6 @@ import com.github.laxika.magicalvibes.model.effect.ModifyOwnCastCostForTargeting
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.RequirePaymentToAttackEffect;
 import com.github.laxika.magicalvibes.model.effect.RequirePhyrexianPaymentToAttackEffect;
-import com.github.laxika.magicalvibes.model.effect.SharedColorDiscardAlternativeCostEffect;
 import com.github.laxika.magicalvibes.model.effect.WebSlingingEffect;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -1760,49 +1759,61 @@ public class CastingCostService {
     }
 
     /**
-     * True when a battlefield permanent offers the shared-color discard alternative for the spell.
-     * The source is symmetric: the effect is available to every spell controller.
+     * The card a permanent lets {@code playerId} discard rather than pay {@code card}'s mana cost
+     * ({@code AlternativeCostForSpellsEffect.discardCard}, {@link GameQueryService#findGrantedDiscardAlternateCast}),
+     * judged against the spell's colors, or {@code null} when none is offered for it.
      */
-    public boolean hasSharedColorDiscardAlternativeCostFromBattlefield(GameData gameData, UUID playerId, Card card) {
-        if (gameQueryService.getEffectiveCardColors(gameData, card).isEmpty()) {
-            return false;
-        }
-        return !gameQueryService.activeStaticEffects(gameData, SharedColorDiscardAlternativeCostEffect.class)
-                .isEmpty();
+    public DiscardCardCastingCost findDiscardAlternativeCost(GameData gameData, UUID playerId, Card card) {
+        return gameQueryService.findGrantedDiscardAlternateCast(gameData, playerId, card)
+                .flatMap(cast -> cast.getCost(DiscardCardCastingCost.class))
+                .orElse(null);
+    }
+
+    /** Whether a permanent lets {@code playerId} discard a card rather than pay {@code card}'s mana cost. */
+    public boolean hasDiscardAlternativeCostFromBattlefield(GameData gameData, UUID playerId, Card card) {
+        return findDiscardAlternativeCost(gameData, playerId, card) != null;
     }
 
     /**
-     * True when the player has a card in hand other than the spell that shares a color with it.
+     * Whether {@code playerId} has a card in hand other than {@code card} that the discard a permanent offers rather
+     * than {@code card}'s mana cost accepts.
      */
-    public boolean canPaySharedColorDiscardAlternativeCostFromBattlefield(GameData gameData, UUID playerId, Card card) {
-        if (!hasSharedColorDiscardAlternativeCostFromBattlefield(gameData, playerId, card)) {
-            return false;
-        }
-        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
-        for (Card candidate : hand) {
-            if (candidate.getId().equals(card.getId())) {
-                continue;
-            }
-            if (gameQueryService.getEffectiveCardColors(gameData, candidate).stream()
-                    .anyMatch(gameQueryService.getEffectiveCardColors(gameData, card)::contains)) {
-                return true;
-            }
-        }
-        return false;
+    public boolean canPayDiscardAlternativeCostFromBattlefield(GameData gameData, UUID playerId, Card card) {
+        DiscardCardCastingCost discard = findDiscardAlternativeCost(gameData, playerId, card);
+        return discard != null && gameData.playerHands.getOrDefault(playerId, List.of()).stream()
+                .anyMatch(candidate -> !candidate.getId().equals(card.getId())
+                        && discardAlternativeCostAccepts(gameData, discard, candidate));
     }
 
     /**
-     * Validates the selected pre-removal hand index and returns its index in the current hand.
-     * This works both before and after the spell itself has been removed from the hand.
+     * Whether {@code playerId} can cast {@code card} from hand for the discard a permanent offers rather than its mana
+     * cost: a card in hand it accepts, and the spell's cost increases paid from {@code pool}, as they apply to an
+     * alternative cost too (CR 118.9d).
      */
-    public int validateSharedColorDiscardAlternativeCost(GameData gameData, UUID playerId, Card card,
-                                                         Integer discardHandCardIndex, int spellCardIndex) {
-        if (!hasSharedColorDiscardAlternativeCostFromBattlefield(gameData, playerId, card)) {
-            throw new IllegalStateException("Shared-color discard alternative cost is not available");
+    public boolean canPayHandDiscardAlternativeCost(GameData gameData, UUID playerId, Card card, ManaPool pool) {
+        return gameQueryService.findGrantedDiscardAlternateCast(gameData, playerId, card)
+                .map(cast -> canPayHandAlternativeCost(gameData, playerId, card,
+                        HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_DISCARD, cast), 0, pool))
+                .orElse(false);
+    }
+
+    /**
+     * Validates the hand card chosen for the discard a permanent offers rather than {@code card}'s mana cost, given by
+     * its index before the spell left the hand, and returns its index in the current hand. This works both before and
+     * after the spell itself has been removed from the hand ({@code spellCardIndex}, or -1 when the spell isn't cast
+     * from that hand).
+     */
+    public int validateDiscardAlternativeCost(GameData gameData, UUID playerId, Card card,
+                                              Integer discardHandCardIndex, int spellCardIndex) {
+        DiscardCardCastingCost discard = findDiscardAlternativeCost(gameData, playerId, card);
+        if (discard == null) {
+            throw new IllegalStateException("No permanent offers a discard rather than the mana cost");
         }
         List<Card> hand = gameData.playerHands.get(playerId);
+        String required = "Must discard " + (discard.label() != null ? discard.label() : "a card")
+                + " to cast " + card.getName();
         if (discardHandCardIndex == null || hand == null) {
-            throw new IllegalStateException("Must discard a card sharing a color with " + card.getName());
+            throw new IllegalStateException(required);
         }
         boolean spellStillInHand = spellCardIndex >= 0 && spellCardIndex < hand.size()
                 && hand.get(spellCardIndex).getId().equals(card.getId());
@@ -1810,15 +1821,18 @@ public class CastingCostService {
                 ? discardHandCardIndex - 1 : discardHandCardIndex;
         int selectedIndex = spellStillInHand ? discardHandCardIndex : effectiveIndex;
         if (selectedIndex < 0 || selectedIndex >= hand.size()) {
-            throw new IllegalStateException("Must discard a card sharing a color with " + card.getName());
+            throw new IllegalStateException(required);
         }
         Card selected = hand.get(selectedIndex);
-        if (selected.getId().equals(card.getId())
-                || gameQueryService.getEffectiveCardColors(gameData, selected).stream()
-                .noneMatch(gameQueryService.getEffectiveCardColors(gameData, card)::contains)) {
-            throw new IllegalStateException("Discarded card must share a color with " + card.getName());
+        if (selected.getId().equals(card.getId()) || !discardAlternativeCostAccepts(gameData, discard, selected)) {
+            throw new IllegalStateException(required);
         }
         return selectedIndex;
+    }
+
+    private boolean discardAlternativeCostAccepts(GameData gameData, DiscardCardCastingCost discard, Card candidate) {
+        return discard.predicate() == null || predicateEvaluationService.matchesCardPredicate(
+                candidate, discard.predicate(), candidate.getId(), gameData);
     }
 
     /**

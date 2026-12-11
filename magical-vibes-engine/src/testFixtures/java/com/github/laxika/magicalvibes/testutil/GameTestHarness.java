@@ -1383,12 +1383,12 @@ public class GameTestHarness {
     }
 
     public void castSorceryWithSharedColorDiscardAndDiscard(Player player, int cardIndex,
-                                                            int sharedColorDiscardHandCardIndex,
+                                                            int alternativeCostDiscardHandCardIndex,
                                                             int additionalDiscardHandCardIndex) {
         ensurePriority(player);
         gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false,
                 null, null, List.of(), List.of(), false, additionalDiscardHandCardIndex, null,
-                null, null, List.of(), false, sharedColorDiscardHandCardIndex);
+                null, null, List.of(), false, alternativeCostDiscardHandCardIndex);
     }
 
     /** Cast a targeted instant, discarding the hand card at {@code discardHandCardIndex} as an additional cost. */

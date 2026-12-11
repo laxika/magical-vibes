@@ -34,6 +34,11 @@ import com.github.laxika.magicalvibes.model.effect.CantBeChosenEffect;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.effect.AlternativeCostForSpellsEffect;
+import com.github.laxika.magicalvibes.model.filter.CardSharesColorWithSpellPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
+import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -4653,6 +4658,49 @@ class GameQueryServiceTest {
             assertThat(gqs.handAlternativeCosts(gd, player1Id, card, null))
                     .extracting(HandAlternativeCost::id)
                     .containsExactly("printed", "perpetual-0", "perpetual-1");
+        }
+
+        @Test
+        @DisplayName("Lists an opponent's symmetric discard last, its card judged against the spell's colors")
+        void listsSymmetricDiscardJudgedAgainstSpellColors() {
+            Card halls = new Card();
+            halls.addStaticEffect(AlternativeCostForSpellsEffect.discardCard(
+                    new CardSharesColorWithSpellPredicate(), "a card that shares a color", true));
+            addPermanent(player2Id, halls);
+            Card spell = createCreature("Red Spell", 2, 2, CardColor.RED);
+
+            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).containsExactly(
+                    HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_DISCARD,
+                            new AlternateHandCast(List.of(new DiscardCardCastingCost(
+                                    new CardAnyOfPredicate(List.of(new CardColorPredicate(CardColor.RED))),
+                                    "a card that shares a color")))));
+        }
+
+        @Test
+        @DisplayName("Doesn't list a discard that must share a color for a colorless spell")
+        void colorlessSpellHasNoSharedColorDiscard() {
+            Card halls = new Card();
+            halls.addStaticEffect(AlternativeCostForSpellsEffect.discardCard(
+                    new CardSharesColorWithSpellPredicate(), "a card that shares a color", true));
+            addPermanent(player1Id, halls);
+            Card spell = new Card();
+            spell.setType(CardType.ARTIFACT);
+
+            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Doesn't list an opponent's discard that only its controller may make")
+        void opponentsOwnDiscardIsNotListed() {
+            Card source = new Card();
+            source.addStaticEffect(AlternativeCostForSpellsEffect.discardCard(null, "a card", false));
+            addPermanent(player2Id, source);
+            Card spell = createCreature("Red Spell", 2, 2, CardColor.RED);
+
+            assertThat(gqs.handAlternativeCosts(gd, player1Id, spell, null)).isEmpty();
+            assertThat(gqs.handAlternativeCosts(gd, player2Id, spell, null))
+                    .extracting(HandAlternativeCost::id)
+                    .containsExactly("granted-discard");
         }
 
         @Test

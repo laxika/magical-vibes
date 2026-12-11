@@ -4,9 +4,12 @@ import com.github.laxika.magicalvibes.cards.c.CaveIn;
 import com.github.laxika.magicalvibes.cards.e.EnsnaringBridge;
 import com.github.laxika.magicalvibes.cards.e.Evermind;
 import com.github.laxika.magicalvibes.cards.f.FanningTheFlames;
+import com.github.laxika.magicalvibes.cards.f.Foil;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.ManaLeak;
 import com.github.laxika.magicalvibes.cards.m.MantisRider;
+import com.github.laxika.magicalvibes.cards.m.Mulldrifter;
 import com.github.laxika.magicalvibes.cards.m.MycosynthLattice;
 import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -15,6 +18,7 @@ import com.github.laxika.magicalvibes.cards.s.SliverQueen;
 import com.github.laxika.magicalvibes.cards.s.SphereOfResistance;
 import com.github.laxika.magicalvibes.cards.t.TormentingVoice;
 import com.github.laxika.magicalvibes.cards.y.YawgmothsWill;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -29,7 +33,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({DreamHalls.class, Divination.class, Opt.class, GrizzlyBears.class,
         TormentingVoice.class, Shock.class, MantisRider.class, Evermind.class, YawgmothsWill.class,
         CaveIn.class, FanningTheFlames.class, ManaLeak.class, EnsnaringBridge.class, MycosynthLattice.class, Sift.class,
-        SliverQueen.class, SphereOfResistance.class})
+        SliverQueen.class, SphereOfResistance.class, Mulldrifter.class, Foil.class, Island.class})
 class DreamHallsTest extends BaseCardTest {
 
     @Test
@@ -334,5 +338,73 @@ class DreamHallsTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A spell cast through Dream Halls isn't cast for its own evoke cost")
+    void evokeCreatureCastThroughDreamHallsIsNotEvoked() {
+        harness.addToBattlefield(player1, new DreamHalls());
+        Mulldrifter mulldrifter = new Mulldrifter();
+        harness.setHand(player1, List.of(mulldrifter, new Opt()));
+        harness.setLibrary(player1, List.of(new Opt(), new Opt()));
+
+        harness.castSorceryWithSharedColorDiscard(player1, 0, 1);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Mulldrifter");
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(mulldrifter);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("The cast request can name Dream Halls' cost among the card's alternative costs")
+    void namesDreamHallsCostAmongAlternativeCosts() {
+        harness.addToBattlefield(player1, new DreamHalls());
+        CaveIn spell = new CaveIn();
+        Shock discarded = new Shock();
+        harness.setHand(player1, List.of(spell, discarded));
+
+        gs.castForAlternativeCost(gd, HandAlternativeCost.Source.GRANTED_DISCARD.id(),
+                () -> harness.castSorceryWithSharedColorDiscard(player1, 0, 1));
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(spell);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discarded);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A request naming the card's own discard cost pays that cost, not Dream Halls'")
+    void requestNamingPrintedDiscardCostPaysIt() {
+        harness.addToBattlefield(player1, new DreamHalls());
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(bears));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.setHand(player2, List.of(new Foil(), new Island(), new Shock()));
+        harness.castCreature(player1, 0);
+        harness.passPriority(player1);
+
+        gs.castForAlternativeCost(gd, HandAlternativeCost.PRINTED_ID,
+                () -> gs.playCard(gd, player2, 0, 0, bears.getId(), null, List.of(), List.of(), false,
+                        null, null, List.of(), List.of(), false, null, List.of(2), null, null,
+                        List.of(), false, 1));
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Grizzly Bears");
+        harness.assertInGraveyard(player2, "Foil");
+        harness.assertInGraveyard(player2, "Island");
+        harness.assertInGraveyard(player2, "Shock");
+    }
+
+    @Test
+    @DisplayName("A spell isn't playable through Dream Halls when its cost increase can't be paid")
+    void notPlayableWhenCostIncreaseUnpayable() {
+        harness.addToBattlefield(player1, new DreamHalls());
+        harness.addToBattlefield(player2, new SphereOfResistance());
+        harness.setHand(player1, List.of(new Sift(), new ManaLeak()));
+
+        assertThat(harness.getGameActionAvailabilityService()
+                .getPlayableCardIndices(gd, player1.getId())).doesNotContain(0);
     }
 }

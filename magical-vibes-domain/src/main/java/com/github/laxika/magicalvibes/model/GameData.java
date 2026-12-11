@@ -2579,7 +2579,7 @@ public class GameData {
                                       Map<UUID, Integer> damageAssignments, java.util.List<UUID> beholdPermanentIds,
                                       java.util.List<Integer> beholdHandCardIndices,
                                       java.util.List<Integer> discardHandCardIndices,
-                                      java.util.List<UUID> convokeCreatureIds, Integer sharedColorDiscardHandCardIndex,
+                                      java.util.List<UUID> convokeCreatureIds, Integer alternativeCostDiscardHandCardIndex,
                                       String castPermissionId)
             implements DeathReplacementChoiceReplay {
     }
@@ -2642,7 +2642,7 @@ public class GameData {
                                   java.util.List<UUID> imposedSacrificePermanentIds,
                                   java.util.List<UUID> additionalCostSacrificePermanentIds,
                                   java.util.List<String> repeatedAdditionalCosts, boolean buyback, boolean overloaded,
-                                  java.util.List<UUID> spliceCostPermanentIds, Integer sharedColorDiscardHandCardIndex,
+                                  java.util.List<UUID> spliceCostPermanentIds, Integer alternativeCostDiscardHandCardIndex,
                                   UUID beholdPermanentId, Integer beholdHandCardIndex,
                                   java.util.List<UUID> beholdPermanentIds, java.util.List<Integer> beholdHandCardIndices,
                                   CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType,
@@ -2661,7 +2661,7 @@ public class GameData {
                     discardHandCardIndex, discardHandCardIndices, forceAlternateCost, conspireCreatureIds,
                     modalXValue, spliceHandCardIndices, imposedSacrificePermanentIds,
                     additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, overloaded,
-                    spliceCostPermanentIds, sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex,
+                    spliceCostPermanentIds, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex,
                     beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType,
                     waterbendPaid, payLifeForAdditionalCost, adventure, giftPromised, chosenAdditionalCostObjectId,
                     casualtyCreatureIds, castCardId, playerId, commandCastCardId, foreignHandOwnerId,

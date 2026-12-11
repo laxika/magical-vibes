@@ -489,11 +489,10 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 How to fold, and where the history is: entry 47's opening paragraph.
 
-**Problem.** 8 records cast at resolution, or carry a cost choice, in ways the casting path can't express yet
-(missing-features entry 104; Jadzi's two were folded onto `CastCardEffect.byPayingRatherThanManaCost` on 2026-12-11):
+**Problem.** 7 records cast at resolution, or carry a cost choice, in ways the casting path can't express yet
+(missing-features entry 104; Jadzi's two were folded onto `CastCardEffect.byPayingRatherThanManaCost` on 2026-12-11, and
+Dream Halls' onto `AlternativeCostForSpellsEffect.discardCard`, a named hand alternative cost, the same day):
 
-- `SharedColorDiscardAlternativeCostEffect` (Dream Halls): a non-mana alternative cost whose discard choice the cast request
-  carries.
 - `WebSlingingEffect` (Amazing Spider-Man): a web-slinging grant to each legendary coloured spell (CR 702.188a), a cast that is a
   web-slinging cast (Scarlet Spider reads it).
 - `EmblemGrantsFlashbackEffect` (Jaya's emblem): `CastSpellsFromGraveyardEffect(instant or sorcery)` with an exile-instead option,

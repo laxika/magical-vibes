@@ -1121,7 +1121,7 @@ public class GameActionAvailabilityService {
             // Card with no mana cost but has alternate cost (e.g. some future cards)
             return (castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card)
                     || castingCostService.canPayAlternateHandCast(gameData, playerId, card, pool)
-                    || castingCostService.canPaySharedColorDiscardAlternativeCostFromBattlefield(gameData, playerId, card)
+                    || castingCostService.canPayHandDiscardAlternativeCost(gameData, playerId, card, pool)
                     || castingCostService.canPayCollectEvidenceAlternativeCost(gameData, playerId, card)
                     || castingCostService.canAffordWebSlingingCost(
                             gameData, playerId, card, pool, additionalGenericCost))
@@ -1166,7 +1166,7 @@ public class GameActionAvailabilityService {
             return true;
         }
 
-        if (castingCostService.canPaySharedColorDiscardAlternativeCostFromBattlefield(gameData, playerId, card)) {
+        if (castingCostService.canPayHandDiscardAlternativeCost(gameData, playerId, card, pool)) {
             return true;
         }
 
@@ -2065,7 +2065,7 @@ public class GameActionAvailabilityService {
                     : cost.canPayFromGraveyard(finalPaymentPool, additionalCost);
             if (!card.isRequiresNoMana()
                     && !cardHasFlashback && !isDisturb && !isHarmonize && graveyardAlternateManaCost == null) {
-                canPayMana |= castingCostService.canPaySharedColorDiscardAlternativeCostFromBattlefield(
+                canPayMana |= castingCostService.canPayDiscardAlternativeCostFromBattlefield(
                         gameData, playerId, castHalf);
             }
             if (isHarmonize) {

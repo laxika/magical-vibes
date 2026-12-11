@@ -114,6 +114,7 @@ import com.github.laxika.magicalvibes.model.filter.CardManaValueLessThanSourcePo
 import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostAmountPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueAtMostEventValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueEqualsEventValuePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardSharesColorWithSpellPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueEqualsTriggeringSpellPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueEqualsXPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardManaValueLessThanXPredicate;
@@ -704,6 +705,29 @@ public class PredicateEvaluationService {
             case CardAnyOfPredicate any -> new CardAnyOfPredicate(any.predicates().stream()
                     .map(part -> bindEventValue(part, eventValue)).toList());
             case CardNotPredicate not -> new CardNotPredicate(bindEventValue(not.predicate(), eventValue));
+            default -> filter;
+        };
+    }
+
+    /**
+     * {@code filter} with "a card that shares a color with that spell" ({@link CardSharesColorWithSpellPredicate})
+     * fixed to {@code spellColors}, the colors of the spell the cost is paid for: a card of any of them. A colorless
+     * spell shares a color with no card (CR 105.2c). A filter without the predicate is returned as it is.
+     */
+    public static CardPredicate bindSpellColors(CardPredicate filter, Set<CardColor> spellColors) {
+        return switch (filter) {
+            case null -> null;
+            case CardSharesColorWithSpellPredicate ignored -> spellColors.isEmpty()
+                    ? new CardNotPredicate(new CardTruePredicate())
+                    : new CardAnyOfPredicate(spellColors.stream()
+                            .sorted()
+                            .<CardPredicate>map(CardColorPredicate::new)
+                            .toList());
+            case CardAllOfPredicate all -> new CardAllOfPredicate(all.predicates().stream()
+                    .map(part -> bindSpellColors(part, spellColors)).toList());
+            case CardAnyOfPredicate any -> new CardAnyOfPredicate(any.predicates().stream()
+                    .map(part -> bindSpellColors(part, spellColors)).toList());
+            case CardNotPredicate not -> new CardNotPredicate(bindSpellColors(not.predicate(), spellColors));
             default -> filter;
         };
     }
@@ -1487,6 +1511,8 @@ public class PredicateEvaluationService {
             case CardManaValueEqualsTriggeringSpellPredicate ignored -> false;
             // Bound to the event's value by the matchesCardPredicate overload that is given one (bindEventValue).
             case CardManaValueEqualsEventValuePredicate ignored -> false;
+            // Bound to the spell's colors where its alternative cost is offered (bindSpellColors).
+            case CardSharesColorWithSpellPredicate ignored -> false;
             case CardManaValueAtMostEventValuePredicate ignored -> false;
             // Bound to its amount by the handler that has the resolving entry (AmountEvaluationService.bindAmounts).
             case CardManaValueAtMostAmountPredicate ignored -> false;

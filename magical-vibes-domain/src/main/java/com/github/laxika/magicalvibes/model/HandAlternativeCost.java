@@ -31,12 +31,23 @@ public record HandAlternativeCost(String id, Source source, AlternateHandCast ca
         /** Evoke a permanent its caster controls grants it. */
         GRANTED_EVOKE("granted-evoke"),
         /** Freerunning a permanent its caster controls grants it. */
-        GRANTED_FREERUNNING("granted-freerunning");
+        GRANTED_FREERUNNING("granted-freerunning"),
+        /**
+         * A discard a permanent lets the spell's controller make rather than pay its mana cost
+         * ({@code AlternativeCostForSpellsEffect.discardCard}); the cast request carries the discarded card in its
+         * alternative-cost discard field.
+         */
+        GRANTED_DISCARD("granted-discard");
 
         private final String id;
 
         Source(String id) {
             this.id = id;
+        }
+
+        /** The id a cast request names a cost of this kind by; a perpetual one's adds its place in grant order. */
+        public String id() {
+            return id;
         }
     }
 
@@ -75,6 +86,7 @@ public record HandAlternativeCost(String id, Source source, AlternateHandCast ca
         if (cast.blitz()) return "Blitz";
         if (!cast.prowlDamageSubtypes().isEmpty()) return "Prowl";
         if (source == Source.GRANTED_FREERUNNING) return "Freerunning";
+        if (source == Source.GRANTED_DISCARD) return "Discard";
         if (cast.spectacle()) return "Spectacle";
         if (cast.sneak()) return "Sneak";
         if (cast.mutate()) return "Mutate";

@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.trigger.ChapterTrigger;
 import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -268,7 +269,10 @@ import com.github.laxika.magicalvibes.model.effect.TargetingSourceKind;
 import com.github.laxika.magicalvibes.model.effect.TokenCreationReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.TwistBasicLandManaColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.WallOnlyTargetingRestrictionEffect;
+import com.github.laxika.magicalvibes.model.effect.AlternativeCostForSpellsEffect;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardSharesColorWithSpellPredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
@@ -2148,7 +2152,8 @@ public class GameQueryService {
      * Every alternative cost {@code card} can be cast from {@code playerId}'s hand for (CR 118.9), each under the id a
      * cast request names it by (CR 601.2b, 118.9a): the printed one, then the prowl and blitz its caster's permanents
      * grant it, then its perpetual ones in grant order ({@code GameData.perpetualAlternateCasts}), then the evoke and
-     * freerunning its caster's permanents grant it. A request that names none falls back through them in this order.
+     * freerunning its caster's permanents grant it, then the discard a permanent lets its caster make
+     * ({@link #findGrantedDiscardAlternateCast}). A request that names none falls back through them in this order.
      * {@code xValue} is the X chosen for the spell, read by a blitz grant's filter (CR 202.3e), or {@code null}.
      */
     public List<HandAlternativeCost> handAlternativeCosts(GameData gameData, UUID playerId, Card card,
@@ -2174,7 +2179,41 @@ public class GameQueryService {
         findGrantedFreerunningAlternateCast(gameData, playerId, card)
                 .map(cast -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_FREERUNNING, cast))
                 .ifPresent(costs::add);
+        findGrantedDiscardAlternateCast(gameData, playerId, card)
+                .map(cast -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_DISCARD, cast))
+                .ifPresent(costs::add);
         return List.copyOf(costs);
+    }
+
+    /**
+     * The discard a permanent lets {@code playerId} make rather than pay {@code card}'s mana cost
+     * ({@link AlternativeCostForSpellsEffect#discardCard}; an opponent's only when it applies to every player), as the
+     * alternative cost it is (CR 118.9): one card from hand, judged against the colors {@code card} has now when it
+     * must share a color with the spell. None for a colorless spell then, which shares a color with no card
+     * (CR 105.2c).
+     */
+    public Optional<AlternateHandCast> findGrantedDiscardAlternateCast(GameData gameData, UUID playerId, Card card) {
+        if (card == null) {
+            return Optional.empty();
+        }
+        for (ActiveStaticEffect<AlternativeCostForSpellsEffect> active
+                : activeStaticEffects(gameData, AlternativeCostForSpellsEffect.class)) {
+            AlternativeCostForSpellsEffect grant = active.effect();
+            if (!(grant.nonManaCost() instanceof DiscardCardTypeCost discard)
+                    || !(grant.appliesToAllPlayers() || playerId.equals(active.controllerId()))
+                    || !predicateEvaluationService.matchesCardPredicate(card, grant.filter(), null, gameData,
+                            playerId)) {
+                continue;
+            }
+            Set<CardColor> spellColors = getEffectiveCardColors(gameData, card);
+            if (discard.predicate() instanceof CardSharesColorWithSpellPredicate && spellColors.isEmpty()) {
+                continue;
+            }
+            return Optional.of(new AlternateHandCast(List.of(new DiscardCardCastingCost(
+                    PredicateEvaluationService.bindSpellColors(discard.predicate(), spellColors),
+                    discard.label(), discard.count()))));
+        }
+        return Optional.empty();
     }
 
     /** The evoke a permanent of {@code playerId}'s grants {@code card}. */

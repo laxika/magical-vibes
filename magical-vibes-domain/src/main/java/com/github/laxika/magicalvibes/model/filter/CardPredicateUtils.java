@@ -212,6 +212,9 @@ public final class CardPredicateUtils {
         if (predicate instanceof CardManaValueEqualsTriggeringSpellPredicate) {
             return "card with that spell's mana value";
         }
+        if (predicate instanceof CardSharesColorWithSpellPredicate) {
+            return "card that shares a color with that spell";
+        }
         if (predicate instanceof CardManaValueEqualsEventValuePredicate) {
             return "card with mana value equal to the event's value";
         }

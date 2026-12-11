@@ -1460,9 +1460,14 @@ public class GameViewProjectionFactory {
         CardView view = withAdditionalCostAlternatives(gameData, playerId, card,
                 withPerpetualCharacteristics(gameData, card, cardViewFactory.create(card, grantedSubtypes, List.of(),
                         gameQueryService.computeGrantedHandAbilitiesForOwnedCard(gameData, playerId, card))));
-        // Every alternative cost the card has, for the player to name the one they pay (CR 601.2b, 118.9a).
+        // Every alternative cost the card has, for the player to name the one they pay (CR 601.2b, 118.9a); a
+        // permanent's discard only while the hand holds a card it accepts, so it doesn't ask about every spell.
         List<HandAlternativeCost> alternativeCosts =
-                gameQueryService.handAlternativeCosts(gameData, playerId, card, null);
+                gameQueryService.handAlternativeCosts(gameData, playerId, card, null).stream()
+                        .filter(cost -> cost.source() != HandAlternativeCost.Source.GRANTED_DISCARD
+                                || castingCostService.canPayDiscardAlternativeCostFromBattlefield(
+                                        gameData, playerId, card))
+                        .toList();
         if (!alternativeCosts.isEmpty()) {
             view = view.toBuilder()
                     .alternativeCosts(alternativeCosts.stream()
@@ -1490,21 +1495,13 @@ public class GameViewProjectionFactory {
         }
         WebSlingingEffect webSlinging = castingCostService.findWebSlingingEffectFromBattlefield(
                 gameData, playerId, card);
-        if (webSlinging != null) {
-            return view.toBuilder()
-                    .hasAlternateCastingCost(true)
-                    .alternateCostReturnCount(1)
-                    .alternateCostManaCost(webSlinging.manaCost())
-                    .build();
-        }
-        if (!castingCostService.canPaySharedColorDiscardAlternativeCostFromBattlefield(gameData, playerId, card)) {
+        if (webSlinging == null) {
             return view;
         }
         return view.toBuilder()
                 .hasAlternateCastingCost(true)
-                .alternateCostExileHandCount(1)
-                .alternateCostExileHandLabel("a card that shares a color")
-                .alternateCostDiscardsHandCard(true)
+                .alternateCostReturnCount(1)
+                .alternateCostManaCost(webSlinging.manaCost())
                 .build();
     }
 

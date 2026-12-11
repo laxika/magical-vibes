@@ -1862,7 +1862,7 @@ export class TargetingChoiceService {
       const alternateHandCardIndices = [this.pendingAlternateExileHandIndex,
         ...this.pendingAlternateHandCardIndices];
       if (this.pendingAlternateHandCardDiscards || this.alternateCostDiscardsHandCard) {
-        msg.sharedColorDiscardHandCardIndex = alternateHandCardIndices[0];
+        msg.alternativeCostDiscardHandCardIndex = alternateHandCardIndices[0];
         if (alternateHandCardIndices.length > 1) {
           msg.discardHandCardIndices = alternateHandCardIndices.slice(1);
         }
@@ -2008,7 +2008,7 @@ export class TargetingChoiceService {
     const isZonePlay = msg.flashback || msg.commandCardId != null || msg.handOwnerId != null
         || msg.fromExileCardId != null || msg.fromLibraryTop
         || (msg.discardHandCardIndex != null && costAlternative?.kind !== 'DISCARD')
-        || msg.sharedColorDiscardHandCardIndex != null
+        || msg.alternativeCostDiscardHandCardIndex != null
         || msg.morph === true
         || (msg.alternateCostSacrificePermanentIds?.length ?? 0) > 0;
     const additionalManaCost = costAlternative?.kind === 'PAY_MANA' ? costAlternative.manaCost : null;

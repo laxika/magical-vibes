@@ -173,6 +173,20 @@ public record AlternativeCostForSpellsEffect(String manaCost, CardPredicate filt
                 false, false, null, new CollectEvidenceCost(minimumManaValue), null, false, false);
     }
 
+    /**
+     * An alternative cost of discarding a card matching {@code discardPredicate}, described to the player as
+     * {@code label}, offered to every spell's controller when {@code appliesToAllPlayers} ("Rather than pay the mana
+     * cost for a spell, its controller may discard a card that shares a color with that spell": Dream Halls, with
+     * {@link com.github.laxika.magicalvibes.model.filter.CardSharesColorWithSpellPredicate}), otherwise only to the
+     * source's controller. A cast from hand names it among the card's alternative costs
+     * ({@code HandAlternativeCost.Source.GRANTED_DISCARD}) and its request carries the card it discards.
+     */
+    public static AlternativeCostForSpellsEffect discardCard(CardPredicate discardPredicate, String label,
+                                                             boolean appliesToAllPlayers) {
+        return new AlternativeCostForSpellsEffect(null, null, null, false, false, appliesToAllPlayers,
+                false, false, null, new DiscardCardTypeCost(discardPredicate, label, false, 1), null, false, false);
+    }
+
     /** A zero alternative cost for spells whose mana value is at most a dynamic amount. */
     public static AlternativeCostForSpellsEffect zeroManaValueAtMost(CardPredicate filter,
                                                                      DynamicAmount cap) {

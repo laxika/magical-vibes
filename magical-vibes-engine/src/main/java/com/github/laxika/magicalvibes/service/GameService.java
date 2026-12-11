@@ -950,7 +950,7 @@ public class GameService {
                 beholdPermanentId, beholdHandCardIndex, List.of(), List.of(), null);
     }
 
-    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices, boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices, List<UUID> imposedSacrificePermanentIds, List<UUID> additionalCostSacrificePermanentIds, List<String> repeatedAdditionalCosts, boolean buyback, Integer sharedColorDiscardHandCardIndex) {
+    public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId, Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices, boolean kicked, Integer discardHandCardIndex, List<Integer> discardHandCardIndices, List<UUID> imposedSacrificePermanentIds, List<UUID> additionalCostSacrificePermanentIds, List<String> repeatedAdditionalCosts, boolean buyback, Integer alternativeCostDiscardHandCardIndex) {
         Player actionPlayer = player;
         if (runAsActionIfNeeded(gameData,
                 () -> playCard(gameData, actionPlayer, cardIndex, xValue, targetId, damageAssignments,
@@ -959,7 +959,7 @@ public class GameService {
                         exileGraveyardCardIndices, kicked,
                         discardHandCardIndex, discardHandCardIndices,
                         imposedSacrificePermanentIds, additionalCostSacrificePermanentIds,
-                        repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex))) return;
+                        repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex))) return;
         synchronized (gameData) {
             requireNotControlledByAnotherPlayer(gameData, player);
             player = resolveActingPlayer(gameData, player);
@@ -969,7 +969,7 @@ public class GameService {
                     alternateCostSacrificePermanentIds, exileGraveyardCardIndices,
                     kicked, discardHandCardIndex, discardHandCardIndices, null,
                     imposedSacrificePermanentIds, additionalCostSacrificePermanentIds,
-                    repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex);
+                    repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex);
         }
     }
 
@@ -1135,7 +1135,7 @@ public class GameService {
                                      List<UUID> imposedSacrificePermanentIds,
                                      List<UUID> additionalCostSacrificePermanentIds,
                                      List<String> repeatedAdditionalCosts, boolean buyback,
-                                     Integer sharedColorDiscardHandCardIndex,
+                                     Integer alternativeCostDiscardHandCardIndex,
                                      UUID beholdPermanentId, Integer beholdHandCardIndex,
                                      List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices,
                                      CardSubtype beholdChosenSubtype, List<UUID> casualtyCreatureIds) {
@@ -1147,7 +1147,7 @@ public class GameService {
                         exileGraveyardCardIndices, kicked, discardHandCardIndex,
                         discardHandCardIndices, imposedSacrificePermanentIds,
                         additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
-                        sharedColorDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex,
+                        alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex,
                         beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype,
                         casualtyCreatureIds))) return;
         synchronized (gameData) {
@@ -1159,7 +1159,7 @@ public class GameService {
                     phyrexianLifeCount, alternateCostSacrificePermanentIds,
                     exileGraveyardCardIndices, kicked, discardHandCardIndex, discardHandCardIndices,
                     imposedSacrificePermanentIds, additionalCostSacrificePermanentIds,
-                    repeatedAdditionalCosts, buyback, sharedColorDiscardHandCardIndex,
+                    repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex,
                     beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices,
                     beholdChosenSubtype, casualtyCreatureIds);
         }

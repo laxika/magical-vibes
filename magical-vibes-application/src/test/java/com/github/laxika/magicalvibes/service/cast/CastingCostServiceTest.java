@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.cast;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
@@ -89,6 +90,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -2132,6 +2134,66 @@ class CastingCostServiceTest {
 
             gd.playerGraveyards.get(player1Id).add(graveyardCard("Bolt", CardType.INSTANT));
             assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("Discard alternative cost a permanent offers")
+    class DiscardAlternativeCost {
+
+        private final Card spell = new Card();
+        private final Card instant = cardOfType(CardType.INSTANT);
+        private final Card land = cardOfType(CardType.LAND);
+        private final AlternateHandCast discardInstant = new AlternateHandCast(List.of(
+                new DiscardCardCastingCost(new CardTypePredicate(CardType.INSTANT), "an instant card")));
+
+        @BeforeEach
+        void offerTheDiscard() {
+            evaluateCardTypePredicates();
+            lenient().when(gameQueryService.findGrantedDiscardAlternateCast(gd, player1Id, spell))
+                    .thenReturn(Optional.of(discardInstant));
+            gd.playerHands.get(player1Id).addAll(List.of(spell, land, instant));
+        }
+
+        private static Card cardOfType(CardType type) {
+            Card card = new Card();
+            card.setType(type);
+            return card;
+        }
+
+        @Test
+        @DisplayName("Is payable only with another card in hand it accepts, and with the spell's cost increases")
+        void payableWithAcceptedCardAndIncreases() {
+            assertThat(svc.canPayHandDiscardAlternativeCost(gd, player1Id, spell,
+                    gd.playerManaPools.get(player1Id))).isTrue();
+
+            gd.playerHands.get(player1Id).remove(instant);
+            assertThat(svc.canPayHandDiscardAlternativeCost(gd, player1Id, spell,
+                    gd.playerManaPools.get(player1Id))).isFalse();
+        }
+
+        @Test
+        @DisplayName("Isn't payable when no permanent offers it")
+        void notPayableWhenNotOffered() {
+            Card other = new Card();
+            when(gameQueryService.findGrantedDiscardAlternateCast(gd, player1Id, other)).thenReturn(Optional.empty());
+
+            assertThat(svc.canPayHandDiscardAlternativeCost(gd, player1Id, other,
+                    gd.playerManaPools.get(player1Id))).isFalse();
+            assertThat(svc.hasDiscardAlternativeCostFromBattlefield(gd, player1Id, other)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Validates the chosen card by its index before the spell left the hand")
+        void validatesChosenCard() {
+            assertThat(svc.validateDiscardAlternativeCost(gd, player1Id, spell, 2, 0)).isEqualTo(2);
+            assertThatThrownBy(() -> svc.validateDiscardAlternativeCost(gd, player1Id, spell, 1, 0))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThatThrownBy(() -> svc.validateDiscardAlternativeCost(gd, player1Id, spell, 0, 0))
+                    .isInstanceOf(IllegalStateException.class);
+
+            gd.playerHands.get(player1Id).remove(spell);
+            assertThat(svc.validateDiscardAlternativeCost(gd, player1Id, spell, 2, 0)).isEqualTo(1);
         }
     }
 
