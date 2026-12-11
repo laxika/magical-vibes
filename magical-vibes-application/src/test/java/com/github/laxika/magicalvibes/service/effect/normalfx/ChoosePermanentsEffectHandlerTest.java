@@ -886,6 +886,31 @@ class ChoosePermanentsEffectHandlerTest {
         }
 
         @Test
+        @DisplayName("A mana cost is offered as many times as the mana the chooser could make pays it, a sacrifice for"
+                + " mana included")
+        void offersNoMoreThanTheResolutionPaymentManaPays() {
+            ChoosePermanentsEffect paidWithMana = ChoosePermanentsEffect.eachChoosesWhichToPayFor(
+                    Subjects.eachPlayer(), Subjects.allCreatures(), new PayManaCost("{1}"), "any number of creatures");
+            StackEntry manaEntry = entry(paidWithMana);
+            gd.pendingEffectResolutionEntry = manaEntry;
+            gd.playerManaPools.put(controllerId, new com.github.laxika.magicalvibes.model.ManaPool());
+            com.github.laxika.magicalvibes.model.VirtualManaPool potential =
+                    new com.github.laxika.magicalvibes.model.VirtualManaPool();
+            potential.add(com.github.laxika.magicalvibes.model.ManaColor.BLACK, 2);
+            when(potentialManaService.buildResolutionPaymentManaPool(gd, controllerId)).thenReturn(potential);
+            when(subjectResolutionService.permanents(gd, manaEntry, paidWithMana, paidWithMana.candidates()))
+                    .thenReturn(List.of(first, second, third));
+            when(subjectResolutionService.players(gd, manaEntry, paidWithMana, Subjects.eachPlayer()))
+                    .thenReturn(List.of(controllerId, opponentId));
+
+            handler.resolve(gd, manaEntry, paidWithMana);
+
+            verify(playerInputService).beginRuleMultiPermanentChoice(eq(gd), eq(controllerId),
+                    eq(List.of(first.getId(), second.getId(), third.getId())), eq(2), any(),
+                    any(com.github.laxika.magicalvibes.model.text.GameText.class));
+        }
+
+        @Test
         @DisplayName("A mana answer the chooser's mana pool doesn't pay now is rejected")
         void rejectsMoreThanThePoolPays() {
             ChoosePermanentsEffect paidWithMana = ChoosePermanentsEffect.anyNumber(Subjects.allCreatures(),

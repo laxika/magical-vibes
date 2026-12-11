@@ -541,8 +541,8 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
 
     /**
      * How many of {@code most} permanents {@code payerId} could pay the choice's {@link ChoosePermanentsEffect.PaidFor}
-     * ransom for (CR 118.3): a mana cost as many times as their pool and the mana they could still make pay it (they
-     * may activate mana abilities while asked, CR 605.3a), life no more than their life total and none while they
+     * ransom for (CR 118.3): a mana cost as many times as their pool and the mana they could still make pay it, a
+     * sacrifice for mana included (they may activate mana abilities while asked, CR 605.3a), life no more than their life total and none while they
      * can't lose life (CR 119.4, 119.8), any number at 0 life.
      */
     private int timesPayable(GameData gameData, StackEntry entry, ChoosePermanentsEffect choose, UUID payerId,
@@ -562,7 +562,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         if (gameData.playerManaPools.get(payerId) == null) {
             return 0;
         }
-        ManaPool potential = potentialManaService.buildVirtualManaPool(gameData, payerId);
+        ManaPool potential = potentialManaService.buildResolutionPaymentManaPool(gameData, payerId);
         ManaCost each = manaCost(paidFor, 1);
         int times = 0;
         while (times < most && each.canPayResolutionCost(potential)) {

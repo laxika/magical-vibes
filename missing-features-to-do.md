@@ -36,30 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 96. A mana ability with a sacrifice cost can't be activated while a resolution asks for mana
-
-**Status:** open · **Found:** 2026-12-04, refactors entry 16 C49 (Fade Away)
-
-**Failing tests:** none yet.
-
-**What the rules require.** A player may activate a mana ability whenever a rule or effect asks for a mana payment,
-even in the middle of resolving a spell (CR 605.3a). Fade Away's ruling relies on it: a creature sacrificed for mana
-while its controller pays still counts toward the sacrifices. Since C49 the paid-for choice
-(`ChoosePermanentsEffect.eachChoosesWhichToPayFor`) opens a mana window while the choice is asked, but a mana ability
-with a sacrifice cost (Blood Pet) is refused there with "awaiting input", so that ruling can't be reproduced.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 96: let a mana ability whose cost sacrifices a permanent (Blood Pet, Ashnod's Altar)
-be activated in the mana window of a mid-resolution payment (CR 605.3a — verify with get_rule), the same as a tap
-mana ability. Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Write a failing card test first (Fade Away: its
-controller sacrifices Blood Pet for mana while choosing, and the sacrifice count is still the creatures they had as it
-resolved), then fix. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 97. A copy of a morph or disguise creature loses its morph cost
 
 **Status:** open · **Found:** 2026-12-04, refactors entry 16 C61 (turn-face-down verb)

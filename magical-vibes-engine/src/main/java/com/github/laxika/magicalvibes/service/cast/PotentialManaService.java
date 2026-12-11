@@ -29,11 +29,14 @@ import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsLandsCouldPr
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
+import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.replacement.mana.LandManaReplacementService;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityEffectHandlerRegistry;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 import org.springframework.beans.factory.annotation.Autowired;
 import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
@@ -71,6 +74,11 @@ public class PotentialManaService {
     @Autowired
     @Lazy
     private AmountEvaluationService amountEvaluationService;
+
+    /** Counts the permanents a sacrifice-for-mana cost could take; absent in unit tests that build this service by hand. */
+    @Autowired(required = false)
+    @Lazy
+    private PredicateEvaluationService predicateEvaluationService;
 
     /** Previews land mana through the replacement pool; absent in unit tests that build this service by hand. */
     @Autowired(required = false)
@@ -143,6 +151,106 @@ public class PotentialManaService {
      */
     public VirtualManaPool buildVirtualManaPoolForSpecialAction(GameData gameData, UUID playerId) {
         return buildVirtualManaPool(gameData, playerId, null, true, null);
+    }
+
+    /**
+     * The mana {@code playerId} could have to pay a cost a resolving spell or ability asks them for: the
+     * {@link #buildVirtualManaPool} pool plus the mana of their mana abilities that neither tap nor cost mana and can be
+     * activated now, such as a sacrifice-for-mana ability (Blood Pet, Ashnod's Altar). Any mana ability may be
+     * activated while an effect asks for a mana payment (CR 605.3a), so a payment question bounded by this pool never
+     * leaves out mana the player could make. An ability whose cost sacrifices other permanents counts once for each
+     * set of permanents the cost could take. The pool may overcount (a creature fed to two such abilities, or
+     * sacrificed after its own mana was counted); the payment itself is checked against the real pool.
+     */
+    public VirtualManaPool buildResolutionPaymentManaPool(GameData gameData, UUID playerId) {
+        return gameQueryService.withQueryScope(gameData, () -> {
+            VirtualManaPool virtual = buildVirtualManaPoolInScope(gameData, playerId, null, false, null);
+            for (Permanent permanent : List.copyOf(gameData.playerBattlefields.getOrDefault(playerId, List.of()))) {
+                if (!gameQueryService.canActivateManaAbility(gameData, permanent)) {
+                    continue;
+                }
+                boolean isCreature = gameQueryService.isCreature(gameData, permanent);
+                List<ActivatedAbility> abilities = activatedAbilitiesFor(gameData, permanent, permanent.getCard());
+                for (int abilityIndex = 0; abilityIndex < abilities.size(); abilityIndex++) {
+                    ActivatedAbility ability = abilities.get(abilityIndex);
+                    if (ability.isRequiresTap() || ability.getManaCost() != null
+                            || !AbilityActivationService.isManaAbility(ability)
+                            || !abilityActivationService.canActivateAbility(
+                            gameData, playerId, permanent, abilityIndex, NO_MANA_AVAILABLE)) {
+                        continue;
+                    }
+                    List<EnumMap<ManaColor, Integer>> options = manaOptionsFor(ability, permanent, gameData, playerId,
+                            false);
+                    for (int activation = activationsPayable(gameData, playerId, permanent, ability);
+                         activation > 0; activation--) {
+                        addOneActivationToVirtualPool(virtual, gameData, permanent, isCreature, options);
+                    }
+                }
+            }
+            return virtual;
+        });
+    }
+
+    /**
+     * How many times in a row {@code ability}, legal to activate now, could be activated for its costs: once when it
+     * sacrifices its source or pays any other cost, else once for each set of permanents its exact-count
+     * {@link SacrificePermanentCost} could take.
+     */
+    private int activationsPayable(GameData gameData, UUID playerId, Permanent source, ActivatedAbility ability) {
+        int activations = Integer.MAX_VALUE;
+        for (CardEffect effect : ability.getEffects()) {
+            if (effect instanceof SacrificePermanentCost cost && cost.exactCount()
+                    && predicateEvaluationService != null) {
+                FilterContext context = FilterContext.of(gameData).withSourcePermanentId(source.getId());
+                long candidates = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
+                        .filter(permanent -> !cost.excludeSource() || !permanent.getId().equals(source.getId()))
+                        .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
+                                permanent, cost.filter(), context))
+                        .filter(permanent -> gameQueryService.canChooseToSacrificeForCosts(
+                                gameData, permanent, cost.filter()))
+                        .count();
+                activations = Math.min(activations, (int) (candidates / cost.count()));
+            }
+        }
+        return activations == Integer.MAX_VALUE ? 1 : Math.max(1, activations);
+    }
+
+    /**
+     * Adds the mana one activation could yield, given as its mutually exclusive {@code options}, recording the
+     * over-count of offering every option so the pool still holds the single outcome the activation produces.
+     */
+    private void addOneActivationToVirtualPool(VirtualManaPool virtual, GameData gameData, Permanent permanent,
+                                               boolean isCreature, List<EnumMap<ManaColor, Integer>> options) {
+        EnumMap<ManaColor, Integer> totalByColor = new EnumMap<>(ManaColor.class);
+        EnumMap<ManaColor, Integer> maxByColor = new EnumMap<>(ManaColor.class);
+        int total = 0;
+        int maxOption = 0;
+        for (EnumMap<ManaColor, Integer> option : options) {
+            int optionTotal = 0;
+            for (Map.Entry<ManaColor, Integer> e : option.entrySet()) {
+                addManaToVirtualPool(virtual, gameData, permanent, e.getKey(), e.getValue());
+                if (isCreature) {
+                    virtual.addCreatureMana(e.getKey(), e.getValue());
+                }
+                totalByColor.merge(e.getKey(), e.getValue(), Integer::sum);
+                maxByColor.merge(e.getKey(), e.getValue(), Integer::max);
+                optionTotal += e.getValue();
+            }
+            total += optionTotal;
+            maxOption = Math.max(maxOption, optionTotal);
+        }
+        if (total > maxOption) {
+            virtual.addFlexibleOvercount(total - maxOption);
+        }
+        totalByColor.forEach((color, amount) -> {
+            int overcount = amount - maxByColor.getOrDefault(color, 0);
+            if (overcount > 0) {
+                virtual.addPerColorOvercount(color, overcount);
+            }
+        });
+        if (isCreature) {
+            virtual.addCreatureManaOvercount(total - maxOption);
+        }
     }
 
     /**

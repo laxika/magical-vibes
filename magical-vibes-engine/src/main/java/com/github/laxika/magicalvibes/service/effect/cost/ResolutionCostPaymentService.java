@@ -1849,11 +1849,14 @@ public class ResolutionCostPaymentService {
         return canPayLife(gameQueryService, gameData, playerId, amount);
     }
 
-    /** Whether {@code payerId} could pay {@code cost} from their pool or with the mana they could still make. */
+    /**
+     * Whether {@code payerId} could pay {@code cost} from their pool or with the mana they could still make, a sacrifice
+     * for mana included (they may activate any mana ability while asked, CR 605.3a).
+     */
     public boolean canPayMana(GameData gameData, UUID payerId, ManaCost cost) {
         return cost.canPayResolutionCost(gameData.playerManaPools.get(payerId))
                 || potentialManaService != null
-                && cost.canPay(potentialManaService.buildVirtualManaPool(gameData, payerId));
+                && cost.canPay(potentialManaService.buildResolutionPaymentManaPool(gameData, payerId));
     }
 
     /**

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
+import com.github.laxika.magicalvibes.cards.b.BloodPet;
 import com.github.laxika.magicalvibes.cards.c.CityOfTraitors;
 import com.github.laxika.magicalvibes.cards.r.RagingGoblin;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
@@ -15,7 +17,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({FadeAway.class, RagingGoblin.class, Spellbook.class, CityOfTraitors.class})
+@CardUsed({FadeAway.class, RagingGoblin.class, Spellbook.class, CityOfTraitors.class, BloodPet.class,
+        AshnodsAltar.class})
 class FadeAwayTest extends BaseCardTest {
 
     @Test
@@ -193,5 +196,55 @@ class FadeAwayTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
                 .isEqualTo(player2.getId());
         harness.assertOnBattlefield(player2, "Raging Goblin");
+    }
+
+    @Test
+    @DisplayName("A creature sacrificed for mana while choosing still counts toward the sacrifices")
+    void creatureSacrificedForManaWhileChoosingStillCounts() {
+        Permanent bloodPet = harness.addToBattlefieldAndReturn(player2, new BloodPet());
+        Permanent goblin = harness.addToBattlefieldAndReturn(player2, new RagingGoblin());
+        Permanent spellbook = harness.addToBattlefieldAndReturn(player2, new Spellbook());
+
+        harness.castFromHand(player1, new FadeAway(), "{2}{U}");
+        harness.passBothPriorities();
+
+        gs.activateAbility(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(bloodPet),
+                null, null, null, null);
+        assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLACK)).isEqualTo(1);
+        harness.assertInGraveyard(player2, "Blood Pet");
+
+        harness.handleMultiplePermanentsChosen(player2, List.of(goblin.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).maxCount())
+                .isEqualTo(1);
+        harness.handleMultiplePermanentsChosen(player2, List.of(spellbook.getId()));
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(goblin).doesNotContain(spellbook, bloodPet);
+        harness.assertInGraveyard(player2, "Spellbook");
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A creature sacrificed to Ashnod's Altar while choosing still counts toward the sacrifices")
+    void creatureSacrificedToAltarWhileChoosingStillCounts() {
+        Permanent altar = harness.addToBattlefieldAndReturn(player2, new AshnodsAltar());
+        Permanent fodder = harness.addToBattlefieldAndReturn(player2, new RagingGoblin());
+        Permanent keptCreature = harness.addToBattlefieldAndReturn(player2, new RagingGoblin());
+
+        harness.castFromHand(player1, new FadeAway(), "{2}{U}");
+        harness.passBothPriorities();
+
+        gs.activateAbility(gd, player2, gd.playerBattlefields.get(player2.getId()).indexOf(altar),
+                null, null, null, null);
+        harness.handlePermanentChosen(player2, fodder.getId());
+        assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.COLORLESS)).isEqualTo(2);
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(fodder);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).playerId())
+                .isEqualTo(player2.getId());
+        harness.handleMultiplePermanentsChosen(player2, List.of(keptCreature.getId()));
+        harness.handleMultiplePermanentsChosen(player2, List.of(altar.getId()));
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).containsExactly(keptCreature);
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isEqualTo(1);
     }
 }
