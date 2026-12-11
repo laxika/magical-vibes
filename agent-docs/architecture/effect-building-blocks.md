@@ -266,7 +266,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `PutCounterOnOpponentCreatureCost`; the engine-internal `PlayersLoseLifeEffect`; and three records fixed in place under the
   owner's "it" decision (`ConjureCardIntoGraveyardThenDoubleAndShuffleEffect`, `PerpetuallyBoostTriggeringCardByPowerEffect`,
   `PerpetuallyGainKeywordsOfTriggeringCreatureEffect`). The records still waiting for a part are refactors-to-do.md entries 47
-  to 55.
+  and 49 to 55.
 
 ## Shared pieces (reuse before adding)
 
@@ -688,7 +688,11 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   limit checked as each is cast against what the spells already cast left, the split half judged as cast, CR 709.3a; a face over X
   never offered, an Adventure alone fitting cast as it, CR 716.3a: Ryan Sinclair; `ofSpellsMatching` and `eachWithManaValueAtMost`
   limit each spell by the face or half cast: Epic Experiment; `.exilingInsteadOfGraveyard()` for a graveyard or hand cast, CR
-  614.1a; "from your graveyard and/or hand" is `Subjects.allOf(cardsInYourGraveyard(f), cardsInYourHand(f))`: Invoke Calamity),
+  614.1a; "from your graveyard and/or hand" is `Subjects.allOf(cardsInYourGraveyard(f), cardsInYourHand(f))`: Invoke Calamity;
+  a card in another player's hand is cast from that hand by the controller: "target opponent chooses X cards from their hand.
+  Look at those cards. You may cast a spell from among them" is `ChooseCardEffect.exactly(cardsInHands(targetPlayer(), null), X,
+  ...).by(targetPlayerDeclaredElsewhere())` + `RevealCardsFromHandEffect.cards(..., cardsThisWay(CHOOSE)).seenOnlyBy(you())` +
+  `upTo(1, cardsThisWay(CHOOSE))`: Extract Brain),
   `CastCardEffect.of(CardSubject[, filter])` (`.ifCast`; `.copyingEach(n)`: each spell cast from a graveyard this way copied
   once every cast is made, Finale of Promise; `.offeringEach()`: each named card its own "may", Diluvian Primordial;
   "cast target instant or sorcery card from a graveyard" is `.of(targetCard(instantOrSorcery(), scope))`, entry 16 C63; free, a card in exile too, or one still revealed in a library, cast from

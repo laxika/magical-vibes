@@ -3167,6 +3167,17 @@ public class MayCastHandlerService {
         }
     }
 
+    /**
+     * A spell cast from another player's hand (Extract Brain, Mindclaw Shaman) records its owner, so a permanent it
+     * becomes stays with the player it entered under (CR 110.2) and its card goes to its owner's zones (CR 400.3).
+     */
+    static void keepOwnerOfForeignHandCard(GameData gameData, StackEntry entry) {
+        UUID ownerId = gameData.ownerOf(entry.getPhysicalCard());
+        if (ownerId != null && !ownerId.equals(entry.getControllerId()) && gameData.playerIds.contains(ownerId)) {
+            entry.setOwnerIdOverride(ownerId);
+        }
+    }
+
     private void castCardFromHandWithoutPaying(GameData gameData, Player player, Card card,
                                                boolean exileInsteadOfGraveyard) {
         castCardFromHandWithoutPaying(gameData, player, card, exileInsteadOfGraveyard, null);
@@ -3415,6 +3426,7 @@ public class MayCastHandlerService {
             entry.setPhysicalCard(adventurePhysicalCard);
             entry.setCastWithAdventure(true);
         }
+        keepOwnerOfForeignHandCard(gameData, entry);
         if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
         gameData.stack.add(entry);
 

@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardsFromTargetHandEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterBattlefieldOnDiscardEffect;
-import com.github.laxika.magicalvibes.model.effect.HandChoiceDestination;
 import com.github.laxika.magicalvibes.model.effect.OpponentMayPlayCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -889,16 +888,6 @@ public class PlayerInteractionSupport {
      * begins immediately.
      */
     public void beginRevealCardsChooseDiscard(GameData gameData, StackEntry entry, int revealCount, int discardCount) {
-        beginRevealCardsChooseDiscard(gameData, entry, revealCount, discardCount, HandChoiceDestination.DISCARD);
-    }
-
-    /**
-     * As {@link #beginRevealCardsChooseDiscard(GameData, StackEntry, int, int)}, but the controller's pick goes to
-     * {@code destination}: {@code KEEP_IN_HAND} leaves it in the target's hand and offers it for a free cast
-     * (Extract Brain).
-     */
-    public void beginRevealCardsChooseDiscard(GameData gameData, StackEntry entry, int revealCount, int discardCount,
-                                              HandChoiceDestination destination) {
         UUID targetPlayerId = entry.getTargetId();
         UUID controllerId = entry.getControllerId();
         List<Card> hand = gameData.playerHands.get(targetPlayerId);
@@ -911,20 +900,17 @@ public class PlayerInteractionSupport {
         }
 
         // A discard forced by an opponent enables replacement effects (e.g. Obstinate Baloth).
-        if (destination == HandChoiceDestination.DISCARD) {
-            if (!gameQueryService.canEffectCauseDiscard(gameData, targetPlayerId, controllerId)) {
-                gameLogService.append(gameData, GameLog.text(targetName + " can't be made to discard cards."));
-                log.info("Game {} - {} can't be made to discard by reveal-and-discard", gameData.id, targetName);
-                return;
-            }
-            gameData.discardCausedByOpponent = !controllerId.equals(targetPlayerId);
+        if (!gameQueryService.canEffectCauseDiscard(gameData, targetPlayerId, controllerId)) {
+            gameLogService.append(gameData, GameLog.text(targetName + " can't be made to discard cards."));
+            log.info("Game {} - {} can't be made to discard by reveal-and-discard", gameData.id, targetName);
+            return;
         }
+        gameData.discardCausedByOpponent = !controllerId.equals(targetPlayerId);
 
         if (hand.size() <= revealCount) {
             // Whole hand is revealed â€” no choice for the target player.
             List<UUID> revealedCardIds = hand.stream().map(Card::getId).toList();
-            beginRevealCardsDiscardStage(gameData, targetPlayerId, controllerId, revealedCardIds, discardCount,
-                    destination);
+            beginRevealCardsDiscardStage(gameData, targetPlayerId, controllerId, revealedCardIds, discardCount);
             return;
         }
 
@@ -937,7 +923,7 @@ public class PlayerInteractionSupport {
         // sibling â€” carried forward once the reveal picks complete (see the discard-stage begin).
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.RevealCardsDiscardChoice(
                 targetPlayerId, targetPlayerId, controllerId, true, validIndices, revealCount,
-                new ArrayList<>(), discardCount, destination));
+                new ArrayList<>(), discardCount));
 
         log.info("Game {} - {} choosing {} cards to reveal for reveal-and-discard",
                 gameData.id, targetName, revealCount);
@@ -945,12 +931,10 @@ public class PlayerInteractionSupport {
 
     /**
      * Reveals exactly the selected set and begins the controller's choice over it (the rest of the
-     * target's hand stays hidden). For {@link HandChoiceDestination#KEEP_IN_HAND}, the reveal is
-     * private and only nonland cards are offered for the follow-up free-cast choice.
+     * target's hand stays hidden).
      */
     public boolean beginRevealCardsDiscardStage(GameData gameData, UUID targetPlayerId,
-                                                UUID controllerId, List<UUID> revealedCardIds, int discardCount,
-                                                HandChoiceDestination destination) {
+                                                UUID controllerId, List<UUID> revealedCardIds, int discardCount) {
         List<Card> hand = gameData.playerHands.get(targetPlayerId);
         String targetName = gameData.playerIdToName.get(targetPlayerId);
 
@@ -958,23 +942,14 @@ public class PlayerInteractionSupport {
                 .map(id -> hand.stream().filter(c -> c.getId().equals(id)).findFirst().orElse(null))
                 .filter(java.util.Objects::nonNull)
                 .toList();
-        boolean privateCastChoice = destination == HandChoiceDestination.KEEP_IN_HAND;
-        if (privateCastChoice) {
-            cardRevealService.revealToPlayer(gameData, targetPlayerId, GameEventFact.RevealZone.HAND,
-                    revealedCards, controllerId);
-        } else {
-            GameLog.Builder revealBuilder = GameLog.builder().text(targetName + " reveals ");
-            appendCardList(revealBuilder, revealedCards);
-            revealBuilder.text(".");
-            gameLogService.append(gameData, revealBuilder.build());
-        }
+        GameLog.Builder revealBuilder = GameLog.builder().text(targetName + " reveals ");
+        appendCardList(revealBuilder, revealedCards);
+        revealBuilder.text(".");
+        gameLogService.append(gameData, revealBuilder.build());
 
         List<Integer> validIndices = new ArrayList<>();
         for (int i = 0; i < revealedCardIds.size(); i++) {
-            Card card = revealedCards.size() > i ? revealedCards.get(i) : null;
-            if (!privateCastChoice || (card != null && !card.hasType(CardType.LAND))) {
-                validIndices.add(i);
-            }
+            validIndices.add(i);
         }
 
         int toDiscard = Math.min(discardCount, validIndices.size());
@@ -983,26 +958,8 @@ public class PlayerInteractionSupport {
         }
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.RevealCardsDiscardChoice(
                 controllerId, targetPlayerId, controllerId, false, validIndices, toDiscard,
-                new ArrayList<>(revealedCardIds), toDiscard, destination));
+                new ArrayList<>(revealedCardIds), toDiscard));
         return true;
-    }
-
-    /**
-     * Begins the next discard pick over the still-revealed cards (used when the controller discards
-     * more than one, e.g. Noggin Whack). Unlike {@link #beginRevealCardsDiscardStage} this does not
-     * re-log the reveal â€” the cards were already revealed at the start of the discard stage.
-     */
-    public void beginRevealCardsDiscardStageContinuation(GameData gameData, UUID targetPlayerId,
-                                                         UUID controllerId, List<UUID> revealedCardIds,
-                                                         int remainingDiscards, int discardCount,
-                                                         HandChoiceDestination destination) {
-        List<Integer> validIndices = new ArrayList<>();
-        for (int i = 0; i < revealedCardIds.size(); i++) {
-            validIndices.add(i);
-        }
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.RevealCardsDiscardChoice(
-                controllerId, targetPlayerId, controllerId, false, validIndices, remainingDiscards,
-                new ArrayList<>(revealedCardIds), discardCount, destination));
     }
 
     public DiscardFollowUp startNextEachPlayerDiscard(GameData gameData, DiscardFollowUp followUp) {

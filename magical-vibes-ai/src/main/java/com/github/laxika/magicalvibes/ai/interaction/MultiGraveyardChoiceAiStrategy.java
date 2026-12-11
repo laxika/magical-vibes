@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.BattlefieldAndGraveyardCardChoosingEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
+import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.IndependentlyTargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
@@ -131,7 +132,9 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
      * player's revealed hand or of its own graveyard; any other cards keep the order they are offered in. Choosing
      * among its own hand, as each player does for "each player chooses up to seven cards in their hand" or "each
      * player discards any number of cards", it takes its most valuable cards first, or its least valuable where the
-     * next step discards what was chosen, whoever's effect it is.
+     * next step discards what was chosen, whoever's effect it is, or where another player's effect lets that player
+     * cast a spell from among them ("target opponent chooses X cards from their hand ... you may cast a spell from
+     * among them").
      */
     private List<UUID> mostValuableFirst(List<UUID> validIds, PendingInteraction.MultiGraveyardChoice interaction,
                                          AiInteractionContext ctx) {
@@ -145,7 +148,8 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         if (ownHand.containsAll(validIds)) {
             Comparator<UUID> byManaValue = byManaValue(interaction, gameData);
             return validIds.stream()
-                    .sorted(nextStepDiscardsChosen(resolving) ? byManaValue : byManaValue.reversed())
+                    .sorted(nextStepDiscardsChosen(resolving) || othersMayCastChosen(resolving, ctx.aiPlayerId())
+                            ? byManaValue : byManaValue.reversed())
                     .toList();
         }
         if (!ctx.aiPlayerId().equals(resolving.getControllerId())) {
@@ -180,6 +184,17 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
                 && effects.get(next) instanceof DiscardCardsEffect discard
                 && discard.cards() instanceof CardSubject.CardsThisWay thisWay
                 && thisWay.kind() == StepKind.CHOOSE;
+    }
+
+    /** Whether a later step of another player's resolving effect lets that player cast from among the chosen cards. */
+    private static boolean othersMayCastChosen(StackEntry resolving, UUID aiPlayerId) {
+        List<CardEffect> effects = resolving.getEffectsToResolve();
+        int next = resolving.getResolvingEffectIndex() + 1;
+        return !aiPlayerId.equals(resolving.getControllerId()) && next > 0 && next < effects.size()
+                && effects.subList(next, effects.size()).stream()
+                .anyMatch(effect -> effect instanceof CastCardsWithoutPayingManaCostEffect cast
+                        && cast.cards() instanceof CardSubject.CardsThisWay thisWay
+                        && thisWay.kind() == StepKind.CHOOSE);
     }
 
     private List<UUID> applyMaximumTotalManaValue(

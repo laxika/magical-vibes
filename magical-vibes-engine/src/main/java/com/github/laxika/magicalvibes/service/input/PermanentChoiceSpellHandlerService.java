@@ -1085,6 +1085,7 @@ public class PermanentChoiceSpellHandlerService {
             entry.setExileInsteadOfGraveyard(hct.exileInsteadOfGraveyard());
             entry.setSourceZone(hct.sourceZone());
             markAdventureCast(entry, hct);
+            MayCastHandlerService.keepOwnerOfForeignHandCard(gameData, entry);
             if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
             gameData.stack.add(entry);
 
@@ -1192,6 +1193,7 @@ public class PermanentChoiceSpellHandlerService {
         entry.setExileInsteadOfGraveyard(context.exileInsteadOfGraveyard());
         entry.setSourceZone(context.sourceZone());
         markAdventureCast(entry, context);
+        MayCastHandlerService.keepOwnerOfForeignHandCard(gameData, entry);
         if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
         gameData.stack.add(entry);
         gameData.recordSpellCast(context.controllerId(), context.cardToCast());

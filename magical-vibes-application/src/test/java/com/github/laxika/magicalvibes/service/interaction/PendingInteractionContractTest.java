@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.HandChoiceDestination;
 import com.github.laxika.magicalvibes.model.PendingKarnRestart;
 import com.github.laxika.magicalvibes.model.PendingMemoriesReturningChoice;
 import com.github.laxika.magicalvibes.model.PendingKnowledgePoolCast;
@@ -207,8 +206,7 @@ class PendingInteractionContractTest {
             assertThat(revealedHand.decidingPlayerId()).isEqualTo(chooser);
 
             PendingInteraction revealDiscard = new PendingInteraction.RevealCardsDiscardChoice(
-                    chooser, target, chooser, false, List.of(0), 1, List.of(), 1,
-                    HandChoiceDestination.DISCARD);
+                    chooser, target, chooser, false, List.of(0), 1, List.of(), 1);
             assertThat(revealDiscard.decidingPlayerId()).isEqualTo(chooser);
 
             PendingInteraction attackers = new PendingInteraction.AttackerDeclaration(chooser);

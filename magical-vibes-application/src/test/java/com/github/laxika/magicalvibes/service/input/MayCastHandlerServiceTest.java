@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.MayCastFromHandWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -1057,6 +1058,45 @@ class MayCastHandlerServiceTest {
             assertThat(stackEntry.getOwnerIdOverride()).isEqualTo(PLAYER2_ID);
             assertThat(stackEntry.getSourceZone()).isEqualTo(Zone.GRAVEYARD);
             verify(permanentRemovalService).removeCardFromGraveyardById(gd, card.getId());
+        }
+    }
+
+    @Nested
+    @DisplayName("Casting a hand card without paying its mana cost")
+    class HandFreeCast {
+
+        @Test
+        @DisplayName("A card cast from another player's hand is controlled by the caster and records its owner")
+        void castFromAnotherPlayersHandRecordsOwner() {
+            Card creature = createCreature("Borrowed Bear");
+            creature.setOwnerId(PLAYER2_ID);
+            gd.playerHands.get(PLAYER2_ID).add(creature);
+            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, creature)).thenReturn(true);
+
+            svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(creature, PLAYER1_ID,
+                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false)), GameText.plain("Cast it?")));
+
+            assertThat(gd.playerHands.get(PLAYER2_ID)).isEmpty();
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(creature);
+                assertThat(entry.getControllerId()).isEqualTo(PLAYER1_ID);
+                assertThat(entry.getOwnerIdOverride()).isEqualTo(PLAYER2_ID);
+            });
+        }
+
+        @Test
+        @DisplayName("A card cast from the caster's own hand records no other owner")
+        void castFromOwnHandRecordsNoOtherOwner() {
+            Card creature = createCreature("Own Bear");
+            creature.setOwnerId(PLAYER1_ID);
+            gd.playerHands.get(PLAYER1_ID).add(creature);
+            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, creature)).thenReturn(true);
+
+            svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(creature, PLAYER1_ID,
+                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false)), GameText.plain("Cast it?")));
+
+            assertThat(gd.stack).singleElement().satisfies(entry ->
+                    assertThat(entry.getOwnerIdOverride()).isNull());
         }
     }
 }

@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.BidLifeEffect;
-import com.github.laxika.magicalvibes.model.effect.HandChoiceDestination;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessage;
 import com.github.laxika.magicalvibes.networking.model.InteractionShape;
@@ -176,8 +175,7 @@ class SpecializedInteractionProjectionTest {
                         List.of(0, 1),
                         2,
                         List.of(),
-                        1,
-                        HandChoiceDestination.DISCARD));
+                        1));
         InteractionPromptMessage continuedReveal = prompt(
                 new PendingInteraction.RevealCardsDiscardChoice(
                         opponentId,
@@ -187,8 +185,7 @@ class SpecializedInteractionProjectionTest {
                         List.of(1),
                         1,
                         List.of(UUID.randomUUID()),
-                        1,
-                        HandChoiceDestination.DISCARD));
+                        1));
         InteractionPromptMessage discard = prompt(
                 new PendingInteraction.RevealCardsDiscardChoice(
                         controllerId,
@@ -198,8 +195,7 @@ class SpecializedInteractionProjectionTest {
                         List.of(0),
                         1,
                         List.of(),
-                        1,
-                        HandChoiceDestination.DISCARD));
+                        1));
 
         assertThat(initialReveal.prompt()).isEqualTo("Choose 2 cards to reveal.");
         assertThat(continuedReveal.prompt()).isEqualTo("Choose another card to reveal.");

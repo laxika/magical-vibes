@@ -427,7 +427,7 @@ then hold only Llanowar Elves. Run only the touched test classes by FQCN. Don't 
 
 **Status:** open, each record blocked on the piece its line names (none is a to-do entry yet) · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
 
-Entries 47 to 55 are what was left of entry 16 at step C124 (its last version: `git show 63bad900f3f:refactors-to-do.md`; what
+Entries 47 and 49 to 55 are what was left of entry 16 at step C124 (its last version: `git show 63bad900f3f:refactors-to-do.md`; what
 the effect cleanup built is in `agent-docs/architecture/effect-building-blocks.md`). Each line is a record whose latest verdict in
 `scripts/effect-audit-ledger.csv` is `blocked-*`; read its full note there before starting it. A fold rewrites the cards, deletes
 the record and its handler, adds a ledger row (step name `entry <N> <run>`), updates agent-docs and lowers
@@ -477,43 +477,6 @@ placer (Human-Time Lord Meta-Crisis folded, ledger step `entry 47 7`); each reco
 ```
 Do refactors-to-do.md entry 47: build the piece one record's line names, then fold that record onto it,
 RepeatEffect.forEachPlayer and the existing choice steps. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
-agent-docs/architecture/effect-building-blocks.md first; read each record and handler to the end and its ledger note in
-scripts/effect-audit-ledger.csv. Check Oracle text with get_card and rulings with get_rulings, verify CR numbers with get_rule.
-Rewrite the cards, delete the records and handlers, add a ledger row per class, update agent-docs, lower EffectCountRatchetTest.
-Run the test classes of every card that used a deleted class (python3 -I scripts/effect-inventory.py --tests-for). Don't commit.
-```
-
-## 48. Fold the resolution-cast and cast-cost records once the casting path takes them
-
-**Status:** open, blocked on missing-features-to-do.md entry 104 · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
-
-How to fold, and where the history is: entry 47's opening paragraph.
-
-**Problem.** 1 record casts at resolution in a way the casting path can't express yet
-(missing-features entry 104; Jadzi's two were folded onto `CastCardEffect.byPayingRatherThanManaCost` on 2026-12-11, Dream
-Halls' onto `AlternativeCostForSpellsEffect.discardCard`, a named hand alternative cost, the same day, Jaya's emblem onto
-`CastSpellsFromGraveyardEffect.exilingSpellsCastThisWay()`, read from emblems by `findFilteredGraveyardPermission`, too, and
-Amazing Spider-Man's web-slinging grant onto `AlternativeCostForSpellsEffect.webSlinging`, the named hand alternative cost
-`GRANTED_WEB_SLINGING` read by `CastUsingWebSlinging`, also that day, and Cottontail Caretaker's onto
-`PerpetuallyGrantOffspringEffect` over `cardsThisWay(CHOOSE)`, kept by card id and read by every zone's cast path through
-`GameData.kickerOf`, that day as well, and God-Eternal Kefnet's and Spellweaver Volute's onto
-`CopyImprintedCardAndMayCastCopyEffect` (`.costingLess(2)` over `triggeringCardsInHand()`; `enchantedCard()` with
-`AttachSourceEquipmentToTargetCreatureEffect.toCard`), each copy created in and cast from its card's zone, also that day, and
-Invoke Calamity's onto `CastCardsWithoutPayingManaCostEffect` over `allOf(cardsInYourGraveyard, cardsInYourHand)`, its rounds
-taking hand cards and a total limit over several spells, `.exilingInsteadOfGraveyard()`, that day as well):
-
-- `RevealCardsChooseOneToCastEffect` (Extract Brain): the target chooses which cards you look at, then you cast one free.
-
-**Why it matters.** It copies casting rules the shared cast steps already have.
-
-**Proposed direction.** Build its part of missing-features entry 104, then fold it onto `CastCardEffect`,
-`CastCardsWithoutPayingManaCostEffect` and `CastSpellsFromGraveyardEffect` options.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 48 for the records whose casting part (missing-features-to-do.md entry 104) has landed: fold them
-onto the shared cast steps. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
 agent-docs/architecture/effect-building-blocks.md first; read each record and handler to the end and its ledger note in
 scripts/effect-audit-ledger.csv. Check Oracle text with get_card and rulings with get_rulings, verify CR numbers with get_rule.
 Rewrite the cards, delete the records and handlers, add a ledger row per class, update agent-docs, lower EffectCountRatchetTest.

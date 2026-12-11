@@ -37,8 +37,6 @@ import com.github.laxika.magicalvibes.model.effect.DiscardToTopOfLibraryInsteadE
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.EnterBattlefieldOnDiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
-import com.github.laxika.magicalvibes.model.effect.HandChoiceDestination;
-import com.github.laxika.magicalvibes.model.effect.MayCastFromHandWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayCardFromHandByWordOfCommandEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardToBattlefieldEffect;
@@ -1976,11 +1974,11 @@ public class CardChoiceHandlerService {
                 newValid.remove(Integer.valueOf(cardIndex));
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.RevealCardsDiscardChoice(
                         choice.decidingPlayerId(), targetPlayerId, choice.controllerId(), true,
-                        newValid, remaining, revealed, choice.discardCount(), choice.destination()));
+                        newValid, remaining, revealed, choice.discardCount()));
             } else {
                 gameData.interaction.clearAwaitingInput();
                 boolean hasChoice = playerInteractionSupport.beginRevealCardsDiscardStage(gameData, targetPlayerId,
-                        choice.controllerId(), revealed, choice.discardCount(), choice.destination());
+                        choice.controllerId(), revealed, choice.discardCount());
                 if (!hasChoice) {
                     if (gameData.pendingEffectResolutionEntry != null) {
                         effectResolutionService.resolveEffectsFrom(gameData,
@@ -2003,8 +2001,7 @@ public class CardChoiceHandlerService {
         remainingRevealed.remove(chosenId);
         gameData.interaction.clearAwaitingInput();
 
-        if (choice.destination() != HandChoiceDestination.KEEP_IN_HAND
-                && remainingDiscards > 0 && !remainingRevealed.isEmpty()) {
+        if (remainingDiscards > 0 && !remainingRevealed.isEmpty()) {
             List<UUID> chosenIds = new ArrayList<>(choice.chosenCardIds());
             chosenIds.add(chosenId);
             List<Integer> validIndices = new ArrayList<>();
@@ -2013,8 +2010,7 @@ public class CardChoiceHandlerService {
             }
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.RevealCardsDiscardChoice(
                     choice.controllerId(), targetPlayerId, choice.controllerId(), false, validIndices,
-                    remainingDiscards, remainingRevealed, choice.discardCount(), choice.destination(),
-                    chosenIds));
+                    remainingDiscards, remainingRevealed, choice.discardCount(), chosenIds));
             return;
         }
 
@@ -2022,13 +2018,6 @@ public class CardChoiceHandlerService {
         toDiscard.add(chosenId);
         for (UUID id : toDiscard) {
             applyRevealedDiscardChoice(gameData, player, choice, id);
-        }
-
-        if (remainingDiscards > 0 && !remainingRevealed.isEmpty()) {
-            playerInteractionSupport.beginRevealCardsDiscardStageContinuation(gameData, targetPlayerId,
-                    choice.controllerId(), remainingRevealed, remainingDiscards, choice.discardCount(),
-                    choice.destination());
-            return;
         }
 
         // Process any pending self-discard triggers (e.g. Guerrilla Tactics)
@@ -2043,10 +2032,7 @@ public class CardChoiceHandlerService {
         inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 
-    /**
-     * Applies one card the controller picked in the discard stage of a reveal-and-discard choice.
-     * A KEEP_IN_HAND pick offers a free cast and leaves the card in hand; otherwise the target discards it.
-     */
+    /** Discards one card the controller picked in the discard stage of a reveal-and-discard choice. */
     private void applyRevealedDiscardChoice(GameData gameData, Player player,
                                             PendingInteraction.RevealCardsDiscardChoice choice, UUID cardId) {
         UUID targetPlayerId = choice.targetPlayerId();
@@ -2064,19 +2050,6 @@ public class CardChoiceHandlerService {
             return;
         }
         Card card = targetHand.get(handIndex);
-        if (choice.destination() == HandChoiceDestination.KEEP_IN_HAND) {
-            gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                    card,
-                    choice.controllerId(),
-                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false)),
-                    GameText.builder()
-                            .text("Cast ")
-                            .ref(FaceDownVisibility.ref(gameData, card))
-                            .text(" without paying its mana cost?")
-                            .build()));
-            return;
-        }
-
         targetHand.remove(handIndex);
         String controllerName = player.getUsername();
 

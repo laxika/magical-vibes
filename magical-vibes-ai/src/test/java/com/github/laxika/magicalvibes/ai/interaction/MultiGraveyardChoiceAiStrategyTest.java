@@ -10,8 +10,10 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.BattlefieldAndGraveyardCardChoosingEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -216,6 +218,49 @@ class MultiGraveyardChoiceAiStrategyTest {
                 aiPlayerId, List.of(expensive, cheap), 1, "Choose up to 1: cards to discard.", 0), context());
 
         assertChosen(cheap.getId());
+    }
+
+    @Test
+    @DisplayName("Choosing among its own hand for another player to cast from, the AI gives up its least valuable cards")
+    void ownHandChoiceForAnotherPlayersCastGivesUpLeastValuable() throws Exception {
+        Card cheap = cardWithManaValue(1);
+        Card expensive = cardWithManaValue(5);
+        gameData.playerHands.put(aiPlayerId, new ArrayList<>(List.of(expensive, cheap)));
+        resolvingCardChoiceOf(UUID.randomUUID());
+        gameData.pendingEffectResolutionEntry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(),
+                UUID.randomUUID(), "Source", List.of(
+                ChooseCardEffect.exactly(Subjects.cardsInHands(Subjects.targetPlayer(), null), 1, "cards")
+                        .by(Subjects.targetPlayerDeclaredElsewhere()),
+                RevealCardsFromHandEffect.cards(Subjects.targetPlayerDeclaredElsewhere(),
+                        Subjects.cardsThisWay(StepKind.CHOOSE)).seenOnlyBy(Subjects.you()),
+                CastCardsWithoutPayingManaCostEffect.upTo(1, Subjects.cardsThisWay(StepKind.CHOOSE))),
+                (UUID) null, (UUID) null);
+        gameData.pendingEffectResolutionEntry.setResolvingEffectIndex(0);
+
+        strategy.answer(new PendingInteraction.MultiGraveyardChoice(
+                aiPlayerId, List.of(expensive, cheap), 1, "Choose cards.", 1), context());
+
+        assertChosen(cheap.getId());
+    }
+
+    @Test
+    @DisplayName("Choosing among its own hand for its own cast from among them, the AI takes its most valuable cards")
+    void ownHandChoiceForOwnCastTakesMostValuable() throws Exception {
+        Card cheap = cardWithManaValue(1);
+        Card expensive = cardWithManaValue(5);
+        gameData.playerHands.put(aiPlayerId, new ArrayList<>(List.of(cheap, expensive)));
+        resolvingCardChoiceOf(aiPlayerId);
+        gameData.pendingEffectResolutionEntry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(),
+                aiPlayerId, "Source", List.of(
+                ChooseCardEffect.upTo(Subjects.cardsInYourHand(null), 1, "cards"),
+                CastCardsWithoutPayingManaCostEffect.upTo(1, Subjects.cardsThisWay(StepKind.CHOOSE))),
+                (UUID) null, (UUID) null);
+        gameData.pendingEffectResolutionEntry.setResolvingEffectIndex(0);
+
+        strategy.answer(new PendingInteraction.MultiGraveyardChoice(
+                aiPlayerId, List.of(cheap, expensive), 1, "Choose up to 1: cards.", 0), context());
+
+        assertChosen(expensive.getId());
     }
 
     @Test

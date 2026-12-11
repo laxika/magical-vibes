@@ -52,7 +52,7 @@ and the cast path read it from `GameQueryService.handAlternativeCosts`; a reques
 discarded card in `alternativeCostDiscardHandCardIndex` (renamed from `sharedColorDiscardHandCardIndex`; the client already sent a
 printed discard cost such as Foil's there). A request naming Foil's printed cost with Dream Halls out now pays Foil's, and the
 playability preview pays the spell's cost increases (`DreamHallsTest`). `SharedColorDiscardAlternativeCostEffect` is folded
-(refactors-to-do.md entry 48).
+(effect-audit-ledger step `entry 48`).
 
 **Done (2026-12-11):** Jaya's emblem. `CastingPermissionService.findFilteredGraveyardPermission` reads an emblem's
 `CastSpellsFromGraveyardPermission` with those of permanents, planes and effects (CR 114.4), so an emblem's graveyard cast is the
@@ -72,7 +72,7 @@ printed web-slinging path with the spell's cost increases and reductions (CR 601
 cast (CR 702.188a): it keeps the returned creature's mana value, and the new `CastUsingWebSlinging` condition (Scarlet Spider,
 Spiders-Man; `CastForAlternateCost` reads only the card's own costs) reads it (`PeterParkerTest`). The inferred
 `usingWebSlingingCost` route, its validate and pay helpers, `CastingCostService.canAffordWebSlingingCost` and the projection's
-special case are gone; `WebSlingingEffect` is folded (refactors-to-do.md entry 48).
+special case are gone; `WebSlingingEffect` is folded (effect-audit-ledger step `entry 48`).
 
 **Done (2026-12-11):** the perpetually granted offspring. Cottontail Caretaker is `ChooseCardEffect.announced(white creature card
 in your hand)` + `PerpetuallyGrantOffspringEffect(cardsThisWay(CHOOSE), "{1}")`: the grant is kept in `GameData`'s perpetual
@@ -84,7 +84,7 @@ client offers it as printed offspring; a granted `KickerEffect` doesn't kick the
 `AdditionalSpellCostService.extractAndRemove` reads from the perpetual store (CR 702.175b) (`CottontailCaretakerTest`: Vizier of
 the Menagerie's library-top cast pays it, Double Major's copy makes no offspring, Bloodstone Goblin doesn't see a kick).
 `GrantOffspringToWhiteCreatureCardInHandEffect` and `PendingInteraction.PerpetualOffspringCardChoice` are folded
-(refactors-to-do.md entry 48).
+(effect-audit-ledger step `entry 48`).
 
 **Done (2026-12-11):** copies cast from the zone the card is in. `CopyImprintedCardAndMayCastCopyEffect` reads a card subject
 through `SubjectResolutionService.cardsToDuplicate`, so a card that left its zone is copied as it last existed there (CR 608.2h),
@@ -97,7 +97,7 @@ AttachSourceEquipmentToTargetCreatureEffect.toCard)`: the new `Subjects.enchante
 Aura is or last existed, `toCard` attaches an Aura to a graveyard card it could enchant (`EquipSupport.canAttachToGraveyardCard`),
 and copying is no longer a "may", only the cast is (`SpellweaverVoluteTest`). `CopyDrawnInstantOrSorceryAndMayCastCopyEffect`,
 `CopyEnchantedInstantAndMayCastCopyEffect`, their four handlers, `PendingSpellweaverVoluteReattachment` and
-`SpellweaverVoluteSupport` are folded (refactors-to-do.md entry 48).
+`SpellweaverVoluteSupport` are folded (effect-audit-ledger step `entry 48`).
 
 **Done (2026-12-11):** Invoke Calamity's free casts from a hand and a graveyard. Invoke Calamity is
 `CastCardsWithoutPayingManaCostEffect.upTo(2, allOf(cardsInYourGraveyard(null), cardsInYourHand(null)))
@@ -112,7 +112,20 @@ limit over several spells is checked as each is cast, against the spells cast fr
 adventurer card is cast as its Adventure (`InvokeCalamityTest`: Bonecrusher Giant's Stomp, Flamescroll Celebrant's Revel in
 Silence, Blaze with X = 0). `CastUpToTwoInstantOrSorceriesFromHandOrGraveyardWithoutPayingManaCostEffect`,
 `CastInvokeCalamityChosenSpellEffect`, their handlers and `PendingInteraction.InvokeCalamityCastChoice` are folded
-(refactors-to-do.md entry 48). A graveyard card's modal double-faced back face is still never offered (bugs-to-fix.md entry 12).
+(effect-audit-ledger step `entry 48`). A graveyard card's modal double-faced back face is still never offered (bugs-to-fix.md entry 12).
+
+**Done (2026-12-11):** Extract Brain's cast from another player's hand. Extract Brain is
+`ChooseCardEffect.exactly(cardsInHands(targetPlayer(), null), new XValue(), ...).by(targetPlayerDeclaredElsewhere())` +
+`RevealCardsFromHandEffect.cards(targetPlayerDeclaredElsewhere(), cardsThisWay(CHOOSE)).seenOnlyBy(you())` +
+`CastCardsWithoutPayingManaCostEffect.upTo(1, cardsThisWay(CHOOSE))`: the opponent chooses (X over the hand size takes the whole
+hand), only the caster looks at the chosen cards (CR 701.20e, the log naming none), and the cast-now rounds offer them from that
+hand (`HandFreeCastOfferSupport`: an Adventure, a split half or a modal double-faced back face too, a land never), cast while the
+spell resolves (CR 608.2g) under the caster's control. A resolution cast from another player's hand now records its owner
+(`MayCastHandlerService.keepOwnerOfForeignHandCard`, `StackEntry.ownerIdOverride`), so a permanent it becomes returns to its
+caster when another player's control effect on it ends (CR 110.2; `ExtractBrainTest`, Mindclaw Shaman too). The AI choosing
+for another player's cast from among its hand gives up its least valuable cards. `RevealCardsChooseOneToCastEffect`, its handler
+and `RevealCardsDiscardChoice`'s KEEP_IN_HAND stage (its `destination` component, private reveal, free-cast offer and prompt)
+are folded (effect-audit-ledger step `entry 48`).
 
 **Failing tests:**
 - None yet. Add one per remaining part below as it is started.
@@ -125,24 +138,24 @@ static ability of the spell, an alternative cost that also returns a tapped crea
 - the generic base of a paid resolution cast is carried only by the library flow (`LibraryCast`, its modes and split halves
   included): the exile, graveyard and hand flows and `SplitCardCastSupport` still pay {0}, so `byPayingRatherThanManaCost` is
   limited to cards still in a library;
-- a free cast from another player's hand of a card that player chose to show (Extract Brain);
 - kicker and repeatable additional costs on a graveyard cast: the flashback and graveyard-permission path
   (`playFlashbackSpell`) announces neither, printed or perpetually granted, and the exile and library-top casts decline a
   repeatable cost, so a second perpetually granted offspring is payable only from a hand (and the client has no UI for
   repeated additional costs).
 
 **Why it's large.** Each part goes through the casting path (`SpellCastingService`, the free-cast pauses, the request, the
-projection, the AI, the client). Refactors-to-do.md entry 48 lists the record that folds once its part exists.
+projection, the AI, the client). No folded record waits on the remaining parts.
 
 **Prompt to start it:**
 
 ```
 Do the next part of missing-features-to-do.md entry 104 (the paid library cast, the Dream Halls cost choice, Jaya's emblem,
 the granted web-slinging cast, Cottontail Caretaker's perpetually granted offspring, the copies cast from the card's zone and
-Invoke Calamity's free casts from a hand and a graveyard are done): take one remaining casting part at a time, starting with
-Extract Brain's cast from another player's hand, then the generic base of a paid exile, graveyard and hand cast, then kicker and
-repeatable additional costs on a graveyard cast. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the casting topic file it names first. Verify every CR number with get_rule and check each card's rulings with get_rulings. Start each part
-with a failing test, then fold its records listed in refactors-to-do.md entry 48. Run only the touched test classes by FQCN.
+Invoke Calamity's free casts from a hand and a graveyard and Extract Brain's cast from another player's hand are done): take one
+remaining casting part at a time, starting with the generic base of a paid exile, graveyard and hand cast
+(`CastCardEffect.byPayingRatherThanManaCost` beyond a library), then kicker and repeatable additional costs on a graveyard cast.
+Read AGENTS.md, agent-docs/ARCHITECTURE.md and the casting topic file it names first. Verify every CR number with get_rule and
+check each card's rulings with get_rulings. Start each part with a failing test. Run only the touched test classes by FQCN.
 Don't commit.
 ```
 

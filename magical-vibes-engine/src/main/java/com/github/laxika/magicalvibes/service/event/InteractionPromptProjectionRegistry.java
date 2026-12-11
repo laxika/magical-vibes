@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.Duration;
-import com.github.laxika.magicalvibes.model.effect.HandChoiceDestination;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.networking.message.AttackTarget;
 import com.github.laxika.magicalvibes.networking.message.AvailableAttackersMessage;
@@ -1676,11 +1675,6 @@ public class InteractionPromptProjectionRegistry {
         }
         String targetName =
                 gameData.playerIdToName.getOrDefault(interaction.targetPlayerId(), "that player");
-        if (interaction.destination() == HandChoiceDestination.KEEP_IN_HAND) {
-            return interaction.remainingCount() < interaction.discardCount()
-                    ? "Choose another revealed spell to cast without paying its mana cost."
-                    : "Choose a revealed spell to cast without paying its mana cost.";
-        }
         if (interaction.remainingCount() < interaction.discardCount()) {
             return "Choose another card for " + targetName + " to discard.";
         }
