@@ -81,6 +81,7 @@ import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentBecomesType
 import com.github.laxika.magicalvibes.model.effect.NonbasicLandsBecomeTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.PlayersCantCastSpellsFromZonesEffect;
+import com.github.laxika.magicalvibes.model.effect.OpponentsCantCastOrActivateDuringYourTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleDamageToOpponentsAndTheirPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaReflectionEffect;
@@ -4587,6 +4588,50 @@ class GameQueryServiceTest {
 
             assertThat(gqs.canCastSpellFromZone(gd, own, Zone.GRAVEYARD, player2Id)).isFalse();
             assertThat(gqs.canCastSpellFromZone(gd, other, Zone.GRAVEYARD, player2Id)).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("nonManaAbilityLockRefusal")
+    class NonManaAbilityLockRefusal {
+
+        @Test
+        @DisplayName("a lock on the enchanted player refuses that player's non-loyalty abilities only")
+        void enchantedPlayerLockExceptsLoyaltyAbilities() {
+            Permanent curse = addPermanent(player1Id, createEnchantmentWithStaticEffect("Test Curse",
+                    OpponentsCantCastOrActivateDuringYourTurnEffect.activating(Subjects.enchantedPlayer(),
+                            PlayerRestriction.activatingNonManaNonLoyaltyAbilities())));
+            curse.setAttachedTo(player2Id);
+
+            assertThat(gqs.nonManaAbilityLockRefusal(gd, player2Id, false))
+                    .isEqualTo("You can't activate abilities that aren't mana abilities or loyalty abilities");
+            assertThat(gqs.nonManaAbilityLockRefusal(gd, player2Id, true)).isNull();
+            assertThat(gqs.nonManaAbilityLockRefusal(gd, player1Id, false)).isNull();
+        }
+
+        @Test
+        @DisplayName("a lock on the enchanted player follows the Aura to the player it enchants now")
+        void enchantedPlayerLockFollowsTheAura() {
+            Permanent curse = addPermanent(player1Id, createEnchantmentWithStaticEffect("Test Curse",
+                    OpponentsCantCastOrActivateDuringYourTurnEffect.activating(Subjects.enchantedPlayer(),
+                            PlayerRestriction.activatingNonManaNonLoyaltyAbilities())));
+            curse.setAttachedTo(player2Id);
+
+            curse.setAttachedTo(player1Id);
+
+            assertThat(gqs.nonManaAbilityLockRefusal(gd, player2Id, false)).isNull();
+            assertThat(gqs.nonManaAbilityLockRefusal(gd, player1Id, false)).isNotNull();
+        }
+
+        @Test
+        @DisplayName("a lock on abilities that aren't mana abilities refuses loyalty abilities too")
+        void nonManaLockRefusesLoyaltyAbilities() {
+            addPermanent(player1Id, createEnchantmentWithStaticEffect("Test Lock",
+                    OpponentsCantCastOrActivateDuringYourTurnEffect.activating(Subjects.eachPlayer(),
+                            PlayerRestriction.activatingNonManaAbilities())));
+
+            assertThat(gqs.nonManaAbilityLockRefusal(gd, player2Id, true))
+                    .isEqualTo("You can't activate abilities that aren't mana abilities");
         }
     }
 

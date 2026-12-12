@@ -489,15 +489,15 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 How to fold, and where the history is: entry 47's opening paragraph.
 
-**Problem.** 6 records are as-enters replacements or statics that no shared record expresses (missing-features entry 105). The
+**Problem.** 5 records are as-enters replacements or statics that no shared record expresses (missing-features entry 105). The
 as-enters player choices folded onto `ChoosePlayerOnEnterEffect` on 2026-12-12 (ledger step `entry 49 1`), Mariposa Military
 Base's enter-tapped choice onto `MayHaveItEnterTappedEffect` (ledger step `entry 49 2`), Metamorphic Alteration's choice and
-copy onto `ChoosePermanentOnEnterEffect` and an Aura's `AsThisBecomesAttachedEffect` (ledger step `entry 49 3`), and Caduceus's
-quoted prevention onto a granted `PreventDamageToRecipientsEffect.to(Subjects.source())` (ledger step `entry 49 4`).
+copy onto `ChoosePermanentOnEnterEffect` and an Aura's `AsThisBecomesAttachedEffect` (ledger step `entry 49 3`), Caduceus's
+quoted prevention onto a granted `PreventDamageToRecipientsEffect.to(Subjects.source())` (ledger step `entry 49 4`), and
+Overwhelming Splendor's ability lock onto `OpponentsCantCastOrActivateDuringYourTurnEffect.activating(Subjects.enchantedPlayer(),
+PlayerRestriction.activatingNonManaNonLoyaltyAbilities())` (ledger step `entry 49 5`).
 
 - `MayReturnPermanentToHandAndEnterWithCountersEffect` (Rescuer Sphinx): asked after entry today; also waits for entry 39.
-- `EnchantedPlayerCantActivateNonManaNonLoyaltyAbilitiesEffect` (Overwhelming Splendor): a static player restriction over
-  `enchantedPlayer()` that excepts loyalty abilities (`PlayerRestriction.Kind.ACTIVATE_NON_MANA_ABILITIES` includes them).
 - `AllowPlayFromAnyLibraryTopEffect` (a plane, each player) and `GrantControllerLibraryTopPermissionForTargetPlayerUntilEndOfTurnEffect`
   (a floated target player, plus "spend mana as though it were mana of any color"): a library-owner option on
   `AllowCastFromTopOfLibraryEffect` / `PlayLandsFromTopOfLibraryEffect`.

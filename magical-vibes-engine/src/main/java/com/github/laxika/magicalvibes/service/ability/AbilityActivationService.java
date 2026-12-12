@@ -1540,8 +1540,6 @@ public class AbilityActivationService {
 
         validateNotBlockedByNameLock(gameData, card, isManaAbility(ability));
 
-        // Overwhelming Splendor: the enchanted player may activate only mana / loyalty abilities
-        validateEnchantedPlayerAbilityRestriction(gameData, playerId, ability);
         validateNotBlockedByNonManaAbilityLock(gameData, playerId, ability);
 
         // Identify permanent-choice costs (e.g. return lands to hand)
@@ -2284,7 +2282,6 @@ public class AbilityActivationService {
                 gameData, playerId, ability, ability.getEffects(), targetId, null, card, effectiveXValue);
         validateGraveyardTimingRestrictions(gameData, playerId, ability, card);
 
-        validateEnchantedPlayerAbilityRestriction(gameData, playerId, ability);
         validateNotBlockedByNameLock(gameData, card, isManaAbility(ability));
         validateNotBlockedByNonManaAbilityLock(gameData, playerId, ability);
 
@@ -2406,9 +2403,7 @@ public class AbilityActivationService {
             throw new IllegalStateException("Suspend X requires X to be at least 1");
         }
 
-        // Overwhelming Splendor: the enchanted player may activate only mana / loyalty abilities
         if (!ability.isSuspendsSourceFromHand() && !ability.isDiscardSourceAsSpecialAction()) {
-            validateEnchantedPlayerAbilityRestriction(gameData, playerId, ability);
             validateNotBlockedByNonManaAbilityLock(gameData, playerId, ability);
         }
         if (ability.isSuspendsSourceFromHand()) {
@@ -3038,8 +3033,6 @@ public class AbilityActivationService {
         validateNotBlockedByCyclingRestriction(gameData, ability);
         List<CardEffect> abilityEffects = ability.getEffects();
 
-        // Overwhelming Splendor: the enchanted player may activate only mana / loyalty abilities
-        validateEnchantedPlayerAbilityRestriction(gameData, playerId, ability);
         validateNotBlockedByNonManaAbilityLock(gameData, playerId, ability);
         validateHandTimingRestriction(gameData, playerId, ability);
         validateHandActivationLimitPerTurn(gameData, card, ability, idx);
@@ -6952,8 +6945,6 @@ public class AbilityActivationService {
 
         validateNotBlockedByStaticAbilityLock(gameData, permanent, isManaAbility(ability));
 
-        // Overwhelming Splendor: the enchanted player may activate only mana / loyalty abilities
-        validateEnchantedPlayerAbilityRestriction(gameData, playerId, ability);
         validateNotBlockedByNonManaAbilityLock(gameData, playerId, ability);
 
         // Activation timing restrictions (e.g. "Activate only during your upkeep")
@@ -10694,24 +10685,9 @@ public class AbilityActivationService {
     }
 
     /**
-     * Overwhelming Splendor: the enchanted player can activate only mana abilities and loyalty
-     * abilities. {@code ability} is the activated ability being played, or {@code null} for
-     * activations that are never mana or loyalty abilities.
-     */
-    private void validateEnchantedPlayerAbilityRestriction(GameData gameData, UUID playerId, ActivatedAbility ability) {
-        if (ability != null && (isManaAbility(ability) || ability.getLoyaltyCost() != null)) {
-            return;
-        }
-        if (gameQueryService.playerCantActivateNonManaOrLoyaltyAbilities(gameData, playerId)) {
-            throw new IllegalStateException(
-                    "You can only activate mana abilities and loyalty abilities (Overwhelming Splendor)");
-        }
-    }
-
-    /**
-     * Abeyance, Hand to Hand: a player locked out can't activate abilities that aren't mana abilities
-     * (loyalty abilities included). {@code ability} is the activated ability being played, or
-     * {@code null} for activations that are never mana abilities.
+     * Abeyance, Hand to Hand, Overwhelming Splendor: a player locked out can't activate abilities that aren't mana
+     * abilities (CR 602.5), loyalty abilities included unless the lock excepts them. {@code ability} is the activated
+     * ability being played, or {@code null} for activations that are never mana or loyalty abilities.
      */
     private void validateNotBlockedByNonManaAbilityLock(GameData gameData, UUID playerId, ActivatedAbility ability) {
         if (ability != null && isManaAbility(ability)) return;
@@ -10720,7 +10696,8 @@ public class AbilityActivationService {
             throw new IllegalStateException(
                     "You can't activate abilities that aren't mana abilities while a spell with split second is on the stack");
         }
-        String refusal = gameQueryService.nonManaAbilityLockRefusal(gameData, playerId);
+        String refusal = gameQueryService.nonManaAbilityLockRefusal(gameData, playerId,
+                ability != null && ability.getLoyaltyCost() != null);
         if (refusal != null) {
             throw new IllegalStateException(refusal);
         }

@@ -738,10 +738,12 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `AllowCastTargetCardFromGraveyardThisTurnEffect` (CR 716.3); `SpendAnyManaTypeToCastEffect`, `SpendManaAsAnyColorEffect`,
   `SpendManaAsAnyColorForActivatedAbilitiesEffect`.
 - `PlayerRestrictionEffect(players, PlayerRestriction, duration)` (`PlayerRestriction.castingSpells()`, `castingNoncreatureSpells()`,
-  `castingSpellsMatching`, `playingCardsFrom`, `activatingAbilities()` / `activatingAbilitiesOf(types…)`), stored in
+  `castingSpellsMatching`, `playingCardsFrom`, `activatingAbilities()` / `activatingAbilitiesOf(types…)`, `activatingNonManaAbilities()`,
+  `activatingNonManaNonLoyaltyAbilities()`), stored in
   `GameData.restrictionsOnPlayer`; static locks `PlayersCantCastSpellsFromZonesEffect`, `OpponentsCantCastOrActivateDuringYourTurnEffect`,
   `OpponentsCantCastSpellsMatchingPredicateEffect`, `CantSearchLibrariesEffect`, `PlayersCantPayLifeEffect`; readers
-  `GameQueryService.isPlayerRestricted`, `findRestriction`, `abilityLockRefusal`, `isHeldToSorceryTiming`; conditions `StackIsEmpty`,
+  `GameQueryService.isPlayerRestricted`, `findRestriction`, `abilityLockRefusal`, `nonManaAbilityLockRefusal`, `isHeldToSorceryTiming`;
+  a static lock over `enchantedPlayer()` (`OpponentsCantCastOrActivateDuringYourTurnEffect.activating`) follows its Aura; conditions `StackIsEmpty`,
   `TargetPlayerCouldCastSorcery` (CR 307.5), `TargetPlayerMatches(PlayerPredicate)`.
 - `GrantStaticEffectToPlayerEffect` (`untilEndOfTurn`, `untilYourNextTurn`, `untilPlaneswalk`, `PERMANENT`, `WHILE_SOURCE_REMAINS`:
   nothing begins if the source left, CR 611.2b): a resolution's "until …, you [rule]" floats the rule's static record on the player, its

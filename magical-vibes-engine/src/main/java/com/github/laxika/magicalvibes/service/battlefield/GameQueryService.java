@@ -180,7 +180,6 @@ import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentBecomesCrea
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentToughnessBecomesLoyaltyEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentBecomesTypeEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentConditionalEffect;
-import com.github.laxika.magicalvibes.model.effect.EnchantedPlayerCantActivateNonManaNonLoyaltyAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.BlitzGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.EvokeGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.FreerunningGrantingEffect;
@@ -2937,12 +2936,14 @@ public class GameQueryService {
     }
 
     /**
-     * Why {@code playerId} can't activate abilities that aren't mana abilities now (loyalty abilities included), or
-     * {@code null}: a resolved restriction (Abeyance) or a static lock (Hand to Hand during combat).
+     * Why {@code playerId} can't activate an ability that isn't a mana ability now, or {@code null}: a resolved
+     * restriction (Abeyance) or a static lock (Hand to Hand during combat; Overwhelming Splendor on the player it
+     * enchants, which lets a loyalty ability through). {@code loyaltyAbility} tells whether the ability is a loyalty
+     * ability (CR 606.2).
      */
-    public String nonManaAbilityLockRefusal(GameData gameData, UUID playerId) {
+    public String nonManaAbilityLockRefusal(GameData gameData, UUID playerId, boolean loyaltyAbility) {
         return refusal(findRestriction(gameData, playerId,
-                restriction -> restriction.kind() == PlayerRestriction.Kind.ACTIVATE_NON_MANA_ABILITIES));
+                restriction -> restriction.stopsNonManaAbility(loyaltyAbility)));
     }
 
     private static String refusal(RestrictionInForce found) {
@@ -13034,17 +13035,6 @@ public class GameQueryService {
     }
 
     private static final PermanentPredicate NO_PERMANENT = new PermanentNotPredicate(new PermanentTruePredicate());
-
-    /**
-     * True if {@code playerId} is enchanted by a Curse carrying
-     * {@link EnchantedPlayerCantActivateNonManaNonLoyaltyAbilitiesEffect} (Overwhelming Splendor):
-     * that player may activate only mana abilities and loyalty abilities.
-     */
-    public boolean playerCantActivateNonManaOrLoyaltyAbilities(GameData gameData, UUID playerId) {
-        return gameData.anyPermanentMatches(p ->
-                p.isAttached() && playerId.equals(p.getAttachedTo())
-                        && hasActiveStaticEffect(gameData, p, EnchantedPlayerCantActivateNonManaNonLoyaltyAbilitiesEffect.class));
-    }
 
     /**
      * Applies the global damage multiplier to the given damage amount.

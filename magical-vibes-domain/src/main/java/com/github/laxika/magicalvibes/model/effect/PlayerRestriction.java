@@ -19,8 +19,8 @@ import java.util.stream.Collectors;
  * What a {@link PlayerRestrictionEffect} stops its players doing: casting spells (every spell, those of some card
  * types, those matching a filter, or noncreature spells), playing lands, playing cards (lands and spells, CR 701.18b)
  * from some zones, activating abilities (every ability, or those of permanents of some card types, mana abilities
- * included), or activating abilities that aren't mana abilities. Built through the factories; each reader in the
- * engine answers one of these questions.
+ * included), or activating abilities that aren't mana abilities (loyalty abilities included or not). Built through the
+ * factories; each reader in the engine answers one of these questions.
  *
  * <p>A spell, land or card-play restriction may name the zones it applies to ({@link #from}, {@link #fromAnywhereBut}):
  * "can't cast spells from anywhere other than their hands" (Avatar's Wrath, Drannith Magistrate), "can't play land
@@ -64,6 +64,11 @@ public record PlayerRestriction(Kind kind, List<CardType> spellTypes, CardPredic
         /** "Can't activate abilities that aren't mana abilities" (loyalty abilities included). */
         ACTIVATE_NON_MANA_ABILITIES,
         /**
+         * "Can't activate abilities that aren't mana abilities or loyalty abilities": a loyalty ability (CR 606.2) stays
+         * usable, as a mana ability (CR 605.1a) does.
+         */
+        ACTIVATE_NON_MANA_NON_LOYALTY_ABILITIES,
+        /**
          * "Can't activate abilities [of {@link #abilitySourceTypes}]": mana abilities included, so a mana ability can't
          * be activated even during a payment (CR 605.3a gives no exception to a "can't", CR 101.2).
          */
@@ -94,7 +99,8 @@ public record PlayerRestriction(Kind kind, List<CardType> spellTypes, CardPredic
             throw new IllegalArgumentException("An ability source type is named once: " + abilitySourceTypes);
         }
         if (zones != null && (zones.isEmpty() || kind == Kind.ACTIVATE_NON_MANA_ABILITIES
-                || kind == Kind.ACTIVATE_ABILITIES || !spellTypes.isEmpty() || spellFilter != null)) {
+                || kind == Kind.ACTIVATE_NON_MANA_NON_LOYALTY_ABILITIES || kind == Kind.ACTIVATE_ABILITIES
+                || !spellTypes.isEmpty() || spellFilter != null)) {
             throw new IllegalArgumentException("Only a plain spell, land or card-play restriction names zones: " + kind);
         }
         if (kind == Kind.PLAY_CARDS && zones == null) {
@@ -166,6 +172,11 @@ public record PlayerRestriction(Kind kind, List<CardType> spellTypes, CardPredic
         return new PlayerRestriction(Kind.ACTIVATE_NON_MANA_ABILITIES, List.of());
     }
 
+    /** "Can't activate abilities that aren't mana abilities or loyalty abilities". */
+    public static PlayerRestriction activatingNonManaNonLoyaltyAbilities() {
+        return new PlayerRestriction(Kind.ACTIVATE_NON_MANA_NON_LOYALTY_ABILITIES, List.of());
+    }
+
     /** "Can't activate abilities": every activated ability in every zone, mana abilities included. */
     public static PlayerRestriction activatingAbilities() {
         return new PlayerRestriction(Kind.ACTIVATE_ABILITIES, List.of());
@@ -202,6 +213,15 @@ public record PlayerRestriction(Kind kind, List<CardType> spellTypes, CardPredic
     /** Whether this stops every spell, from every zone. */
     public boolean stopsEverySpell() {
         return kind == Kind.CAST_SPELLS && spellTypes.isEmpty() && spellFilter == null && zones == null;
+    }
+
+    /**
+     * Whether this stops activating an ability that isn't a mana ability, {@code loyaltyAbility} telling whether it is a
+     * loyalty ability (CR 606.2).
+     */
+    public boolean stopsNonManaAbility(boolean loyaltyAbility) {
+        return kind == Kind.ACTIVATE_NON_MANA_ABILITIES
+                || kind == Kind.ACTIVATE_NON_MANA_NON_LOYALTY_ABILITIES && !loyaltyAbility;
     }
 
     /** Whether this restriction is limited to some zones. */
@@ -265,6 +285,8 @@ public record PlayerRestriction(Kind kind, List<CardType> spellTypes, CardPredic
             case PLAY_LANDS -> zones == null ? "play lands" : "play land cards";
             case PLAY_CARDS -> "play cards";
             case ACTIVATE_NON_MANA_ABILITIES -> "activate abilities that aren't mana abilities";
+            case ACTIVATE_NON_MANA_NON_LOYALTY_ABILITIES ->
+                    "activate abilities that aren't mana abilities or loyalty abilities";
             case ACTIVATE_ABILITIES -> abilitySourceTypes.isEmpty() ? "activate abilities"
                     : "activate abilities of " + pluralList(abilitySourceTypes);
         };

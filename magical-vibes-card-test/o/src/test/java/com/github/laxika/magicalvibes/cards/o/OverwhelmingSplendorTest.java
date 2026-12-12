@@ -89,7 +89,7 @@ class OverwhelmingSplendorTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player2, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Overwhelming Splendor");
+                .hasMessageContaining("aren't mana abilities or loyalty abilities");
     }
 
     @Test
@@ -143,7 +143,7 @@ class OverwhelmingSplendorTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateHandAbility(player2, 0, null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Overwhelming Splendor");
+                .hasMessageContaining("aren't mana abilities or loyalty abilities");
 
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(riverwinder);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLUE)).isEqualTo(1);
@@ -162,7 +162,7 @@ class OverwhelmingSplendorTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateGraveyardAbility(player2, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Overwhelming Splendor");
+                .hasMessageContaining("aren't mana abilities or loyalty abilities");
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(champion);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLUE)).isEqualTo(7);
@@ -204,6 +204,24 @@ class OverwhelmingSplendorTest extends BaseCardTest {
 
         harness.activateAbility(player2, 0, null, null);
 
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Non-mana activation restriction moves with the curse to the player it enchants now")
+    void activationRestrictionFollowsTheCurse() {
+        harness.addToBattlefield(player1, new JayemdaeTome());
+        harness.addToBattlefield(player2, new JayemdaeTome());
+        Permanent curse = placeCurseOnPlayer(player1, player2);
+        harness.addMana(player1, ManaColor.WHITE, 4);
+        harness.addMana(player2, ManaColor.WHITE, 4);
+
+        curse.setAttachedTo(player1.getId());
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("aren't mana abilities or loyalty abilities");
+        harness.activateAbility(player2, 0, null, null);
         assertThat(gd.stack).hasSize(1);
     }
 
