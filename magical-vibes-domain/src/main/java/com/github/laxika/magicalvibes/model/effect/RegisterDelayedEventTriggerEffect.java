@@ -14,13 +14,15 @@ import java.util.Objects;
  *       exiled to (CR 603.7c); none is made when the step exiled nothing;</li>
  *   <li>"that creature", the permanent {@code permanent} names as this resolves ({@link #aboutWhenSourceLeaves}, …):
  *       "when this artifact leaves the battlefield this turn, destroy that creature". Its effects name that permanent
- *       as {@code Subjects.triggering()}, and don't affect it once it has left the battlefield, even if it came back
- *       (CR 603.7c, 400.7); none is made when {@code permanent} names none.</li>
+ *       as {@code Subjects.triggering()}, and of several ("exile those tokens when this creature leaves the
+ *       battlefield") all of them as {@code Subjects.triggeringAll()}; they don't affect one once it has left the
+ *       battlefield, even if it came back (CR 603.7c, 400.7). None is made when {@code permanent} names none.</li>
  *   <li>the leaving or the dying of the permanent {@code permanent} names ({@link Event#PERMANENT_LEAVES},
- *       {@link #whenLeavesThisTurn}; {@link Event#PERMANENT_DIES}, {@link #whenDies}): "when that creature leaves the
- *       battlefield this turn, sacrifice this creature", "when that creature dies, draw a card". It is about that
- *       permanent, and its effects' "this" is the ability's source (CR 603.7e); none is made when {@code permanent}
- *       names none.</li>
+ *       {@link #whenLeaves}, {@link #whenLeavesThisTurn}; {@link Event#PERMANENT_DIES}, {@link #whenDies}): "when that
+ *       creature leaves the battlefield this turn, sacrifice this creature", "when that creature dies, draw a card".
+ *       One is made about each permanent it names ("when that token leaves the battlefield" after a creation a
+ *       doubler made two of), and its effects' "this" is the ability's source (CR 603.7e); none is made when
+ *       {@code permanent} names none.</li>
  * </ul>
  * None is made when its event can no longer happen: the source left the battlefield before this resolved (CR 603.7a).
  * One whose event already happened before this resolved ("becomes untapped") waits for the next time (CR 603.7a).
@@ -29,7 +31,8 @@ import java.util.Objects;
  * @param effects   what it does
  * @param permanent "that creature" it is about, as this resolves: the target another effect of the ability declares
  *                  ({@code Subjects.target()}; this one declares none), or the permanent an earlier step put onto the
- *                  battlefield ({@code Subjects.returned()}); {@code null} for one about the exile step
+ *                  battlefield ({@code Subjects.returned()}), or those an earlier step created
+ *                  ({@code Subjects.createdThisResolution()}); {@code null} for one about the exile step
  * @param thisTurn  whether it has the stated duration "this turn": it ends with the turn if it hasn't triggered;
  *                  without it, it triggers only the next time its event occurs (CR 603.7b)
  * @param interveningIf the "if" after its trigger condition ("when that creature dies, if it has an egg counter on
@@ -130,6 +133,17 @@ public record RegisterDelayedEventTriggerEffect(Event event, List<CardEffect> ef
     }
 
     /**
+     * "Exile those tokens when this creature leaves the battlefield" (Stangg, Mysterio, Master of Illusion), about the
+     * permanents {@code permanent} names ({@code Subjects.createdThisResolution()}), with no stated duration
+     * (CR 603.7b): its effects name them as {@code Subjects.triggeringAll()}.
+     */
+    public static RegisterDelayedEventTriggerEffect aboutWhenSourceLeaves(PermanentSubject permanent,
+                                                                         CardEffect... effects) {
+        return new RegisterDelayedEventTriggerEffect(Event.SOURCE_LEAVES, List.of(effects),
+                Objects.requireNonNull(permanent, "permanent"), false);
+    }
+
+    /**
      * "When this [permanent] leaves the battlefield this turn, [effects] that creature" (War Barge, Phantasmal Mount),
      * about the permanent {@code permanent} names.
      */
@@ -137,6 +151,16 @@ public record RegisterDelayedEventTriggerEffect(Event event, List<CardEffect> ef
                                                                                  CardEffect... effects) {
         return new RegisterDelayedEventTriggerEffect(Event.SOURCE_LEAVES, List.of(effects),
                 Objects.requireNonNull(permanent, "permanent"), true);
+    }
+
+    /**
+     * "When that token leaves the battlefield, [effects]" (Stangg's "sacrifice Stangg", Splintering Wind, Mechtitan
+     * Core), one about each permanent {@code permanent} names as this resolves ({@code Subjects.createdThisResolution()}),
+     * with no stated duration (CR 603.7b).
+     */
+    public static RegisterDelayedEventTriggerEffect whenLeaves(PermanentSubject permanent, CardEffect... effects) {
+        return new RegisterDelayedEventTriggerEffect(Event.PERMANENT_LEAVES, List.of(effects),
+                Objects.requireNonNull(permanent, "permanent"), false);
     }
 
     /**

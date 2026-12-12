@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.LinkedChoice;
  * the source on the battlefield, else from the stack entry's source as it last existed
  * ({@code StackEntry.getSourcePermanentSnapshot()}, the leaves-the-battlefield trigger), and removes that linked
  * permanent according to {@link Mode} (exile or sacrifice). The link is cleared, so a second trigger is a no-op.
- * {@code SACRIFICE_PARTNER} is a linked token's own "when this leaves the battlefield, sacrifice [its creator]".
  *
  * @param mode how the linked permanent is removed, and which linked choice names it
  */
@@ -21,12 +20,7 @@ public record RemoveLinkedPermanentEffect(Mode mode) implements CardEffect {
         /** Exile the creature put onto the battlefield with the source (Diabolic Servitude). */
         EXILE(LinkedChoice.PUT_ONTO_BATTLEFIELD),
         /** Sacrifice the linked permanent (Tyrannical Pitlord: the leaving creature sacrifices its chosen creature). */
-        SACRIFICE(LinkedChoice.CHOSEN_PERMANENT),
-        /**
-         * Sacrifice the linked permanent, where the ability belongs to the linked permanent itself (token leaves →
-         * sacrifice the enchantment). The ability is therefore controlled by the linked permanent's controller.
-         */
-        SACRIFICE_PARTNER(LinkedChoice.CREATOR);
+        SACRIFICE(LinkedChoice.CHOSEN_PERMANENT);
 
         private final LinkedChoice link;
 

@@ -486,10 +486,8 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 How to fold, and where the history is: entry 47's opening paragraph.
 
-**Problem.** 6 records (missing-features entry 109):
+**Problem.** 5 records (missing-features entry 109):
 
-- `CreateTokenAndLinkToSourceEffect` (Stangg, Tetravus, Splintering Wind, Mysterio, Mechtitan Core): `CreateTokenEffect` + a link
-  step over `createdThisResolution()` + per-token `RegisterDelayedEventTriggerEffect` abouts.
 - `PutCommanderFromCommandZoneOntoBattlefieldEffect` (Hellkite Courser; the choice is `PendingInteraction.CommanderBattlefieldChoice`,
   the return the engine-built `RETURN_TO_COMMAND_ZONE_AT_END_STEP` action).
 - `PutLesserManaValueCreatureFromHandOrCommandZoneAndReturnAuraEffect` (Next of Kin).

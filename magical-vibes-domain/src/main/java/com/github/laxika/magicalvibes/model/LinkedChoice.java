@@ -19,11 +19,6 @@ public enum LinkedChoice {
      */
     PUT_ONTO_BATTLEFIELD,
     /**
-     * The permanent whose ability created this token ({@code CreateTokenAndLinkToSourceEffect}), which a token linked
-     * to it refers to in "when this leaves the battlefield, sacrifice [that permanent]".
-     */
-    CREATOR,
-    /**
      * "Choose a creature card exiled with this" and "this has all abilities of the last chosen card" (Koh, the Face
      * Stealer): a card id.
      */

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.e.ElvishBard;
+import com.github.laxika.magicalvibes.cards.p.ParallelLives;
 import com.github.laxika.magicalvibes.cards.r.RayOfCommand;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -17,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({SplinteringWind.class, ElvishBard.class, RayOfCommand.class})
+@CardUsed({SplinteringWind.class, ElvishBard.class, RayOfCommand.class, ParallelLives.class})
 class SplinteringWindTest extends BaseCardTest {
 
     @BeforeEach
@@ -131,6 +132,33 @@ class SplinteringWindTest extends BaseCardTest {
         harness.assertLife(player2, opponentLife);
         assertThat(ownBard.getMarkedDamage()).isEqualTo(1);
         assertThat(bard.getMarkedDamage()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("With a token doubler, each Splinter's leaving deals its own damage")
+    void eachDoubledSplinterHasItsOwnLeavesAbility() {
+        Permanent bard = harness.addToBattlefieldAndReturn(player2, new ElvishBard());
+        harness.addToBattlefield(player1, new SplinteringWind());
+        harness.addToBattlefield(player1, new ParallelLives());
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.activateAbility(player1, 0, null, bard.getId());
+        harness.passBothPriorities();
+        List<Permanent> splinters = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getCard().getName().equals("Splinter"))
+                .toList();
+        assertThat(splinters).hasSize(2);
+        int lifeBefore = gd.getLife(player1.getId());
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToExile(gd,
+                splinters.getFirst()));
+        harness.passBothPriorities();
+        harness.assertLife(player1, lifeBefore - 1);
+        harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToExile(gd,
+                splinters.getLast()));
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, lifeBefore - 2);
     }
 
     @Test

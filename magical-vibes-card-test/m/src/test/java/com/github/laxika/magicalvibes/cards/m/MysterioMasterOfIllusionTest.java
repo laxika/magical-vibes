@@ -56,6 +56,23 @@ class MysterioMasterOfIllusionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Exiles every one of several tokens it created when it leaves the battlefield")
+    void exilesEveryCreatedTokenWhenItLeaves() {
+        harness.addToBattlefield(player1, new DocOckSinisterScientist());
+        harness.castFromHand(player1, new MysterioMasterOfIllusion(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        Permanent mysterio = findPermanent(player1, "Mysterio, Master of Illusion");
+        assertThat(findPermanents(player1, "Illusion Villain")).hasSize(2);
+
+        harness.inMutationScope(() -> harness.getPermanentRemovalService()
+                .removePermanentToGraveyard(gd, mysterio));
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Illusion Villain")).isEmpty();
+    }
+
+    @Test
     @DisplayName("A created token leaving does not affect Mysterio")
     void createdTokenLeavingDoesNotAffectMysterio() {
         harness.castFromHand(player1, new MysterioMasterOfIllusion(), "{3}{U}");

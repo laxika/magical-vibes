@@ -38,7 +38,7 @@ agent-docs/ARCHITECTURE.md first.
 
 ## 109. Delayed abilities about put or created objects, and draw-replacement payload steps, are missing
 
-**Status:** open · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
+**Status:** open, part 1 (the token link step) landed 2026-12-12 · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
 
 **Failing tests:**
 - None yet; each record handles its own case today.
@@ -47,9 +47,6 @@ agent-docs/ARCHITECTURE.md first.
 it was expected in (CR 603.7c); a draw replaced within a sequence of draws is completed before the sequence resumes (CR 121.6b).
 What's missing:
 
-- a link step over `createdThisResolution()` with per-token delayed abilities (Stangg, Tetravus, Splintering Wind, Mysterio,
-  Mechtitan Core; the paired leaves-the-battlefield sacrifice and `ExileTetraviteTokensToPutCountersOnSelfEffect` read
-  `sourceCreatedTokens` and the CREATOR link);
 - a command-zone put verb with a choice among commanders, a delayed return to the command zone, and a card subject over a hand and
   the command zone together (Hellkite Courser; Next of Kin, whose return is attached to what the put step put);
 - a player choice when no graveyard card is targeted (Lodestone Bauble's ruling still has a player chosen);
@@ -58,13 +55,13 @@ What's missing:
   nonland card whose types the payload reads (Unpredictable Cyclone); both still run inline in `DrawService`.
 
 **Why it's large.** Several unrelated services (`StepTriggerService`, the commander zone, `DrawService`) each need one part.
-Refactors-to-do.md entry 53 lists the 6 records that fold once they exist.
+Refactors-to-do.md entry 53 lists the 5 records that fold once they exist.
 
 **Prompt to start it:**
 
 ```
-Do missing-features-to-do.md entry 109, one part at a time, starting with the token link step over createdThisResolution() and
-per-token delayed abilities. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the topic file it names for delayed triggers first.
+Do missing-features-to-do.md entry 109, one part at a time, starting with the command-zone put verb and its delayed return
+(Hellkite Courser, Next of Kin). Read AGENTS.md, agent-docs/ARCHITECTURE.md and the topic file it names for delayed triggers first.
 Verify CR 603.7c and 121.6b with get_rule; check each card's rulings with get_rulings. Then fold the records in
 refactors-to-do.md entry 53 that it unblocks. Run only the touched test classes by FQCN. Don't commit.
 ```
@@ -208,6 +205,46 @@ library-top and graveyard cast routes. Read AGENTS.md and agent-docs/ARCHITECTUR
 PlayCardRequestDispatchService, TargetingChoiceService (continuePlayCard, confirmModes, pendingModalXValue) and
 AiDecisionEngine (announcedModalXValue, paidXValue, prepareModalSpellCast). Verify CR 601.2b with get_rule. Add engine,
 AI and frontend tests. Run only touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 114. "When it leaves the battlefield, it deals damage to you" can't have the token deal the damage
+
+**Status:** open · **Found:** 2026-12-12, doing entry 109 part 1 (Splintering Wind's fold)
+
+**Failing tests:**
+- None yet. Add one to `SplinteringWindTest`: with Beloved Chaplain (protection from creatures) on its activator's
+  battlefield, a Splinter leaving deals it no damage; the existing stolen-Splinter test must still pass.
+
+**What the rules require.** Splintering Wind (`ALL` 99): "When it leaves the battlefield, it deals 1 damage to you and each
+creature you control." "It" is the Splinter token, as it last existed (CR 608.2h: "if an ability states that an object does
+something, it's the object as it exists—or as it most recently existed—that does it, not the ability"), and "you" is the
+player who activated Splintering Wind, the controller of the delayed ability (CR 603.7e), even if someone else controls the
+token. The engine has Splintering Wind deal the damage instead (the green enchantment), so protection from creatures, a
+"whenever a creature deals damage" trigger or a lifelink or infect grant the token had are all judged wrongly.
+- `DealDamageEffect.byTriggeringPermanent()` makes the token the dealer, but `DealDamageEffectHandler.damageEachPermanent`
+  then resolves the set and `andTo` players with the dealer's entry, whose controller is the token's controller, so a
+  stolen Splinter would damage the thief and their creatures.
+- `dealtBy(Subjects.triggering())` resolves the recipients with the ability's entry, but `DealDamageEffect` refuses a
+  triggering-permanent dealer, and a `RegisterDelayedEventTriggerEffect.whenLeaves` entry records the token only as its
+  triggering permanent snapshot, not as `triggeringPermanentId` (what `Subjects.triggering()` and
+  `DamageSupport.entryDealtByTriggeringPermanent` read).
+
+**Why it's large.** Either fix changes a shared damage path ("each creature blocking it" of Ib Halfheart and Arcbond's set
+are found with the dealer as the source), or every leaves/dies delayed ability's record, with the cards using those paths to
+re-run.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 114: make Splintering Wind's Splinter deal its own "when it leaves the battlefield"
+damage while "you" stays the delayed ability's controller. Read AGENTS.md, agent-docs/ARCHITECTURE.md and
+agent-docs/architecture/effect-building-blocks.md first, then DealDamageEffectHandler (damageEachPermanent, damageByDealers),
+DamageSupport.entryDealtByTriggeringPermanent, RegisterDelayedEventTriggerEffectHandler.registerOnPermanentEvent and
+EventAbilitySupport.DelayedRecord. Verify CR 608.2h and 603.7e with get_rule. Add the Beloved Chaplain test to
+SplinteringWindTest, and re-run the test classes of every card using byTriggeringPermanent() or whenLeaves/whenDies. Run
+only touched test classes by FQCN. Don't commit.
 ```
 
 ---

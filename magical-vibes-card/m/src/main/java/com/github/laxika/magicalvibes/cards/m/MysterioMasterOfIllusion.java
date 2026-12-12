@@ -6,9 +6,10 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenAndLinkToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileTokensCreatedWithSourceEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedEventTriggerEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsTokenPredicate;
@@ -33,8 +34,8 @@ public class MysterioMasterOfIllusion extends Card {
                         CountScope.CONTROLLER),
                 "Illusion Villain", 3, 3, CardColor.BLUE,
                 List.of(CardSubtype.ILLUSION, CardSubtype.VILLAIN), Set.of(), Set.of());
-        addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new CreateTokenAndLinkToSourceEffect(illusionVillain, false, null,
-                        new ExileTokensCreatedWithSourceEffect()));
+        addTrigger(Triggers.enters(ObjectRelation.THIS), illusionVillain,
+                RegisterDelayedEventTriggerEffect.aboutWhenSourceLeaves(Subjects.createdThisResolution(),
+                        new ExileTargetPermanentEffect(Subjects.triggeringAll())));
     }
 }

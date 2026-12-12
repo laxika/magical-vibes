@@ -864,7 +864,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   a RETURN step put into a hand, `PutCardsIntoHandEffect` included, each in its hand stay), `aboutConjured` (the conjured
   cards)); `.ofThatPlayer(subject)` binds a
   player found as it registers to the delayed ability, which its effects name as `triggeringPlayer()` ("its controller may
-  draw ...": `controllerOf(targetSpell())`; `targetPlayer()` declares the target) and a `CHOSEN_PLAYER` step waits for; `RegisterDelayedEventTriggerEffect` (`aboutWhenSourceLeavesThisTurn`, `whenLeavesThisTurn`, `whenDies` with an intervening "if", ...);
+  draw ...": `controllerOf(targetSpell())`; `targetPlayer()` declares the target) and a `CHOSEN_PLAYER` step waits for; `RegisterDelayedEventTriggerEffect` (`aboutWhenSourceLeaves` / `aboutWhenSourceLeavesThisTurn` about every permanent named, `whenLeaves` / `whenLeavesThisTurn` / `whenDies` with an intervening "if" one about each, ...);
   `RegisterGlobalTriggeredAbilityEffect` with a `Duration`, `.nextThisTurn(ability)` (used up once, CR 603.7b),
   `.untilEndOfYourNextTurn(ability)` and `.untilEndOfNextTurnOf(player, ability)` (watches that player, ends with their next turn);
   `ScheduleCreatedPermanentsEffect`, `SacrificeCreatedPermanentsAtEndStepEffect`; `AiUtils.withEffectsDelayedAboutTheTarget`;

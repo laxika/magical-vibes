@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
@@ -27,7 +26,6 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.EntryFacts;
 import com.github.laxika.magicalvibes.model.effect.GraveyardCardChoosingEffect;
-import com.github.laxika.magicalvibes.model.effect.RemoveLinkedPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.filter.AnyTargetPredicateTargetFilter;
@@ -204,7 +202,7 @@ public class TriggeredAbilityStackService extends StackDoor {
         TriggeredAbilityRequest.TriggerRecord record = ownZoneChangeRecord(gameData, candidate, event);
         // A delayed ability about the permanent (CR 603.7c) has its maker's source as its own (CR 603.7d, 603.7e).
         TriggeredAbilityRequest request = new TriggeredAbilityRequest(candidate.ability(), card,
-                candidate.sourcePermanent(), abilityControllerId(gameData, candidate), card.getName() + "'s ability",
+                candidate.sourcePermanent(), candidate.controllerId(), card.getName() + "'s ability",
                 context, candidate.delayed() == null ? record
                 : EventAbilitySupport.delayedRecord(candidate.delayed(), aboutRecord(gameData, record, event)));
         if (creatureDied) {
@@ -1660,27 +1658,6 @@ public class TriggeredAbilityStackService extends StackDoor {
     /** Whether {@code record}, the record a choice was made with, belongs to an ability this door parked. */
     public static boolean parkedAtDoor(StackEntry record) {
         return record != null && record.isParkedAtStackDoor();
-    }
-
-    /**
-     * The controller of {@code candidate}'s ability: its source's controller, but for a linked token's "when this
-     * leaves the battlefield, sacrifice [its creator]" ({@link RemoveLinkedPermanentEffect.Mode#SACRIFICE_PARTNER}),
-     * which is controlled by its creator's controller while that is on the battlefield.
-     */
-
-    private UUID abilityControllerId(GameData gameData, TriggerCandidate candidate) {
-        List<EffectRegistration> effects = candidate.ability().effects();
-        if (effects.size() == 1 && effects.getFirst().effect() instanceof RemoveLinkedPermanentEffect remove
-                && remove.mode() == RemoveLinkedPermanentEffect.Mode.SACRIFICE_PARTNER
-                && candidate.sourcePermanent() != null
-                && candidate.sourcePermanent().getLinkedChoice(LinkedChoice.CREATOR) != null) {
-            UUID partnerControllerId = gameQueryService.findPermanentController(gameData,
-                    candidate.sourcePermanent().getLinkedChoice(LinkedChoice.CREATOR));
-            if (partnerControllerId != null) {
-                return partnerControllerId;
-            }
-        }
-        return candidate.controllerId();
     }
 
     /** Whether every leaves-the-battlefield condition of {@code ability} is a move to exile. */

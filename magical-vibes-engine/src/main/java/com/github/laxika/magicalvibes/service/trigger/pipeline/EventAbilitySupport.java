@@ -393,7 +393,8 @@ class EventAbilitySupport {
     /**
      * {@code record} of an event of {@code delayed}'s ability, with what the delayed ability itself records: it was
      * made by a resolution, its maker's source's linked exiled card (CR 603.7c), the permanent it is about when that
-     * isn't its event's ({@code DelayedReferents.triggeringPermanentId}) as its triggering permanent, and the
+     * isn't its event's ({@code DelayedReferents.triggeringPermanentId}) as its triggering permanent (and, of several it
+     * is about, all of them as its triggering permanents), and the
      * registration's target filter, which restricts the targets the door chooses (CR 603.3d). The door reads
      * {@link DelayedRecord#delayed} to end an ability that triggers only once (CR 603.7b).
      */
@@ -418,6 +419,10 @@ class EventAbilitySupport {
                 // battlefield, destroy that creature"), whose controller is read as it resolves.
                 entry.setTriggeringPermanentId(aboutId);
                 entry.setTriggeringPermanentControllerId(null);
+            }
+            if (aboutId != null && delayed.referents().permanentIds().size() > 1) {
+                // "Exile those tokens": every permanent it is about is a triggering permanent.
+                entry.setTriggeringPermanentIds(delayed.referents().permanentIds());
             }
             if (delayed.linkedExiledCardId() != null) {
                 entry.setLinkedExiledCardId(delayed.linkedExiledCardId());

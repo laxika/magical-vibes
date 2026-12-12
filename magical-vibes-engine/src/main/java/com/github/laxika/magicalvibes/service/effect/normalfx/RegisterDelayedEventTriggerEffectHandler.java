@@ -29,9 +29,9 @@ import java.util.UUID;
 
 /**
  * Registers the delayed triggered ability with what the exile step did, each card bound to its stay (CR 603.7c), so
- * its effects read that step as {@link RegisterDelayedStepTriggerEffectHandler}'s do; or, for one about a permanent,
- * about the source with that permanent as its entry's triggering permanent, which it doesn't affect once it has left
- * the battlefield (CR 603.7c, 400.7); or, for one on that permanent's leaving or dying, about that permanent.
+ * its effects read that step as {@link RegisterDelayedStepTriggerEffectHandler}'s do; or, for one about permanents,
+ * about the source with those permanents as its entry's triggering permanents, which it doesn't affect once they have
+ * left the battlefield (CR 603.7c, 400.7); or, for one on a permanent's leaving or dying, one about each of them.
  */
 @Component
 @RequiredArgsConstructor
@@ -99,7 +99,8 @@ public class RegisterDelayedEventTriggerEffectHandler implements NormalEffectHan
 
     /**
      * "When this leaves the battlefield [this turn] / becomes untapped / you lose control of it, [effects] that
-     * creature": about the source, "that creature" the permanent the subject names now. None is made once the source has
+     * creature" ("those tokens"): about the source, "that creature" the permanents the subject names now, the first its
+     * triggering permanent and, of several, all of them its triggering permanents. None is made once the source has
      * left the battlefield, as none of its events can happen any more (CR 603.7a), nor when the subject names nothing,
      * as it could affect nothing; one made while the source is untapped waits for its next untap (CR 603.7a).
      */
@@ -135,14 +136,15 @@ public class RegisterDelayedEventTriggerEffectHandler implements NormalEffectHan
                 new TriggeredAbility(conditions, options(register),
                         register.effects().stream().map(EffectRegistration::new).toList()),
                 sourceId, sourceId, register.thisTurn())
-                .withReferents(DelayedReferents.NONE.withTriggeringPermanent(about.getFirst())));
+                .withReferents(DelayedReferents.permanents(about).withTriggeringPermanent(about.getFirst())));
     }
 
     /**
      * "When that creature leaves the battlefield [this turn], sacrifice this creature", "when that creature dies, if it
-     * has an egg counter on it, draw a card": about the permanent the subject names now, its source the ability's
-     * (CR 603.7e). None is made when the subject names nothing, nor for an ability with no source permanent; one whose
-     * source has already left is still made (Xira's ruling), and its "this" then affects nothing (CR 400.7).
+     * has an egg counter on it, draw a card": one about each permanent the subject names now ("when that token leaves
+     * the battlefield" of every token a doubled creation made), its source the ability's (CR 603.7e). None is made when
+     * the subject names nothing, nor for an ability with no source permanent; one whose source has already left is
+     * still made (Xira's ruling), and its "this" then affects nothing (CR 400.7).
      */
     private void registerOnPermanentEvent(GameData gameData, StackEntry entry,
                                           RegisterDelayedEventTriggerEffect register) {
@@ -153,10 +155,12 @@ public class RegisterDelayedEventTriggerEffectHandler implements NormalEffectHan
         }
         var trigger = register.event() == RegisterDelayedEventTriggerEffect.Event.PERMANENT_DIES
                 ? Triggers.dies(ObjectRelation.THIS) : Triggers.leavesBattlefield(ObjectRelation.THIS);
-        gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
-                entry.getControllerId(), entry.getCard(),
-                new TriggeredAbility(trigger, options(register), register.effects().toArray(CardEffect[]::new)),
-                about.getFirst(), sourceId, register.thisTurn()));
+        for (UUID permanentId : about) {
+            gameData.temporaryGlobalTriggeredAbilities.add(TemporaryGlobalTriggeredAbility.about(
+                    entry.getControllerId(), entry.getCard(),
+                    new TriggeredAbility(trigger, options(register), register.effects().toArray(CardEffect[]::new)),
+                    permanentId, sourceId, register.thisTurn()));
+        }
     }
 
     /** The ability's intervening "if", checked as it triggers and as it resolves (CR 603.4). */

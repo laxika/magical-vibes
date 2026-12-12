@@ -9,14 +9,11 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenAndLinkToSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.CumulativeUpkeepEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedEventTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -29,22 +26,21 @@ public class SplinteringWind extends Card {
 
     public SplinteringWind() {
         // The Splinter token carries its own cumulative upkeep. "When it leaves the battlefield" is a
-        // delayed triggered ability of this ability (CR 603.7), so "you" stays the activating player
+        // delayed triggered ability of this ability (CR 603.7e), so "you" stays the activating player
         // even if the token has changed controllers.
         List<Ability> splinterEffects = List.of(new TriggeredAbility(Triggers.upkeep(ActivePlayer.YOU),
                 new CumulativeUpkeepEffect("{G}")));
-        CardEffect splinterLeaves = SequenceEffect.simultaneous(
-                DealDamageEffect.to(Subjects.you(), 1),
-                DealDamageEffect.toEachCreature(1, new PermanentAllOfPredicate(List.of(
-                        new PermanentIsCreaturePredicate(),
-                        new PermanentControlledBySourceControllerPredicate()))));
+        CardEffect splinterLeaves = DealDamageEffect.toEach(
+                        Subjects.controlledBy(Subjects.you(), new PermanentIsCreaturePredicate()), 1)
+                .andTo(Subjects.you());
 
         CreateTokenEffect splinter = new CreateTokenEffect(1, "Splinter", 1, 1, CardColor.GREEN,
                 List.of(CardSubtype.SPLINTER), Set.of(Keyword.FLYING), Set.of(), splinterEffects);
 
         addActivatedAbility(new ActivatedAbility(false, "{2}{G}",
-                List.of(DealDamageEffect.toTargetCreature(1),
-                        new CreateTokenAndLinkToSourceEffect(splinter, false, splinterLeaves)),
+                List.of(DealDamageEffect.toTargetCreature(1), splinter,
+                        RegisterDelayedEventTriggerEffect.whenLeaves(Subjects.createdThisResolution(),
+                                splinterLeaves)),
                 "{2}{G}: Splintering Wind deals 1 damage to target creature. Create a 1/1 green "
                         + "Splinter creature token. It has flying and \"Cumulative upkeep {G}.\" When it "
                         + "leaves the battlefield, it deals 1 damage to you and each creature you control."));

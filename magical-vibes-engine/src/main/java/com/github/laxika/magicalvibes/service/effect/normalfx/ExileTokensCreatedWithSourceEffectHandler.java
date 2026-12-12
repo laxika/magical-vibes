@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
@@ -73,7 +72,6 @@ public class ExileTokensCreatedWithSourceEffectHandler implements NormalEffectHa
                 .forEach(tokens::add));
 
         for (Permanent token : tokens) {
-            token.setLinkedChoice(LinkedChoice.CREATOR, null);
             if (permanentRemovalService.removePermanentToExile(gameData, token)) {
                 gameLogService.append(gameData, GameLog.cardThen(token.getCard(), " is exiled."));
             }

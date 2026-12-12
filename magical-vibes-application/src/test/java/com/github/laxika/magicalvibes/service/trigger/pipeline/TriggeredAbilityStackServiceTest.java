@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
-import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.CreateXTokenWithXCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
@@ -61,7 +60,6 @@ import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnTargetForEachDyingSourceCounterEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTriggeringCardFromGraveyardIntoLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.RemoveLinkedPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnAllCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
@@ -773,24 +771,6 @@ class TriggeredAbilityStackServiceTest {
         assertThat(entry.triggeringPermanentCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(entry.getTriggeringCardId()).isEqualTo(card.getId());
         assertThat(entry.getDyingPermanentManaValue()).isEqualTo(card.getManaValue());
-    }
-
-    @Test
-    @DisplayName("The ability Dance of Many gives its token is controlled by the enchantment's controller")
-    void danceOfManyTokenAbilityIsTheEnchantments() {
-        Card token = createCreature("Token Copy", 2, 2);
-        Permanent tokenPermanent = new Permanent(token);
-        UUID enchantmentId = UUID.randomUUID();
-        tokenPermanent.setLinkedChoice(LinkedChoice.CREATOR, enchantmentId);
-        when(gameQueryService.findPermanentController(gd, enchantmentId)).thenReturn(PLAYER2_ID);
-        var effect = new RemoveLinkedPermanentEffect(RemoveLinkedPermanentEffect.Mode.SACRIFICE_PARTNER);
-
-        trigger(leaves(tokenPermanent, PLAYER1_ID), effect);
-
-        assertThat(gd.stack).hasSize(1);
-        assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(PLAYER2_ID);
-        assertThat(gd.stack.getFirst().getSourcePermanentSnapshot().getLinkedChoice(LinkedChoice.CREATOR))
-                .isEqualTo(enchantmentId);
     }
 
     /** A blocker's ability handed to the stack door, with the attacker it blocked as "that creature". */
