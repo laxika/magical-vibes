@@ -1,10 +1,14 @@
 package com.github.laxika.magicalvibes.mechanics;
 
+import com.github.laxika.magicalvibes.cards.p.ParallelLives;
+import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
 import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -50,6 +54,26 @@ class SimultaneousTokenEntryMechanicTest extends BaseCardTest {
 
         harness.assertLife(player1, 21);
         harness.assertLife(player2, 21);
+    }
+
+    @Test
+    @DisplayName("A player who orders their token replacements still creates at the same time as the other player")
+    void aPlayerWhoOrdersReplacementsStillCreatesAtTheSameTime() {
+        harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
+        harness.addToBattlefield(player1, new ParallelLives());
+        castSpell(token("Greeter", greeter()).forController(Subjects.eachPlayer()));
+
+        PendingInteraction.ColorChoice order = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(order.playerId()).isEqualTo(player1.getId());
+        assertThat(order.context()).isInstanceOf(ChoiceContext.ReplacementEffectOrder.class);
+        harness.handleListChoice(player1, order.options().stream()
+                .filter(option -> option.startsWith("Parallel Lives")).findFirst().orElseThrow());
+        resolveAllTriggers();
+
+        // Two Greeters and a Soldier for player 1, a Greeter for player 2, all entering together: each Greeter sees
+        // the three other tokens enter.
+        harness.assertLife(player1, 26);
+        harness.assertLife(player2, 23);
     }
 
     @Test

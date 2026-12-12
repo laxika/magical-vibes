@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.p.Panopticon;
+import com.github.laxika.magicalvibes.cards.p.ParallelLives;
+import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
 import com.github.laxika.magicalvibes.cards.t.ThaliaHereticCathar;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -21,7 +23,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({CaughtInAParallelUniverse.class, GrizzlyBears.class, LlanowarElves.class, Panopticon.class,
-        ThaliaHereticCathar.class})
+        ParallelLives.class, QueenAllenalOfRuadach.class, ThaliaHereticCathar.class})
 class CaughtInAParallelUniverseTest extends BaseCardTest {
 
     private PlanechaseService planar;
@@ -100,6 +102,36 @@ class CaughtInAParallelUniverseTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(findPermanents(player1, "Thalia, Heretic Cathar"))
                 .singleElement().matches(token -> token.getCard().isToken());
+        assertThat(findPermanents(player2, "Grizzly Bears")).singleElement()
+                .matches(token -> token.getCard().isToken() && !token.isTapped());
+    }
+
+    @Test
+    @DisplayName("A player who orders their replacements still creates at the same time, so a copied Thalia doesn't tap the other copy")
+    void aPlayerWhoOrdersReplacementsStillCreatesAtTheSameTime() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
+        harness.addToBattlefield(player1, new ParallelLives());
+        harness.addToBattlefield(player2, new ThaliaHereticCathar());
+        gd.planechase.deck.addFirst(new CaughtInAParallelUniverse());
+
+        harness.inMutationScope(() -> planar.reveal(gd, true));
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player2, bears.getId());
+        harness.passBothPriorities();
+
+        PendingInteraction.ColorChoice order = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(order.playerId()).isEqualTo(player1.getId());
+        harness.handleListChoice(player1, order.options().stream()
+                .filter(option -> option.startsWith("Parallel Lives")).findFirst().orElseThrow());
+
+        PendingInteraction.PermanentChoice legendRule =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, legendRule.validPermanentIds().getFirst());
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(findPermanents(player1, "Thalia, Heretic Cathar"))
+                .singleElement().matches(permanent -> permanent.getCard().isToken());
         assertThat(findPermanents(player2, "Grizzly Bears")).singleElement()
                 .matches(token -> token.getCard().isToken() && !token.isTapped());
     }

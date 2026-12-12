@@ -213,6 +213,7 @@ public class EffectResolutionService {
             // player input (pendingEffectResolutionEntry set). On a pause the flag stays set so the
             // suppression survives until the resumed resolution drains and completes here.
             if (gameData.effectResolutionDepth == 0 && gameData.pendingEffectResolutionEntry == null) {
+                gameData.endPausedSimultaneousTokenEntry();
                 // The last damage event's lifelink, gained before the loss check below so it counts
                 // toward the controller's life total.
                 damageSupport.endDamageEvent(gameData);
@@ -259,6 +260,9 @@ public class EffectResolutionService {
             if (gameData.gameResult != null) {
                 return;
             }
+            // Tokens whose creation paused for an answer enter with the rest of their step's creations; once the
+            // resolution goes on to another step, that event is over.
+            gameData.endSimultaneousTokenEntryPausedIn(entry, entry.damageEventAt(i));
             // A new damage event ends the open one first; held simultaneous damage that prompts its
             // player brings the resolution back to this effect once answered.
             if (!damageSupport.beginDamageEvent(gameData, entry, i)) {
@@ -656,6 +660,7 @@ public class EffectResolutionService {
                 return;
             }
         }
+        gameData.endSimultaneousTokenEntryPausedIn(entry);
         if (!damageSupport.endOpenDamageEvent(gameData)) {
             parkResolution(gameData, entry, effects.size());
             return;
@@ -707,7 +712,7 @@ public class EffectResolutionService {
      * isolated batch of their own ({@code PermanentRemovalService.beginPermanentLeaveBatch}), and the tokens the steps
      * create enter together ({@link GameData#beginSimultaneousTokenEntry}: The Pit's Angels and Demons). The batch
      * closes at the next event's first step, or when this resolution stops or ends; a step that waits for an answer
-     * therefore splits its event's batch there.
+     * therefore splits its event's batch there, though not its token entry, which stays open across the answer.
      */
     private static final class SimultaneousEventBatch {
 

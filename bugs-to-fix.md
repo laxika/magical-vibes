@@ -7,39 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 27. Tokens created together stop entering as one event once a creation pauses for a choice
-
-**Status:** open · **Found:** 2026-12-12, fixing entry 6 (each player's token copy entering one after another)
-
-**Failing tests:**
-- `SimultaneousTokenEntryMechanicTest`'s `nextPlayerOrdersTheirOwnCreationAndCountersWaitUntilEveryTokenHasEntered` shows player
-  1's tokens on the battlefield before player 2 orders their replacements; turn it into a failing test of simultaneous entry.
-
-**What the rules require.** CR 101.4 and 614.12: tokens that several players create at once enter simultaneously, and an
-enter replacement from one of them doesn't apply to the others. Entry 6's fix opens one `SimultaneousTokenEntry` around every
-creator's token copies, but the event lives only within one synchronous call: when a creation pauses (replacement ordering, an
-Esix or Mirrormind offer, an Aura host or attack target choice), the event closes and that creator's tokens enter on their own
-after the answer. `CreateTokenEffectHandler` behaves the same way. Fixing it needs the event kept open across prompts.
-
-## 28. A modal double-faced card's back face still misses some per-face cost readings
-
-**Status:** open · **Found:** 2026-12-12, fixing entry 8 (granted alternative costs judged by the face being cast): reading
-`GameActionAvailabilityService`, `SpellCastingService` and the client's cast flow
-
-**Failing tests:**
-- None yet. Add card tests with Extus, Oriq Overlord (or another modal double-faced card whose faces differ): a perpetually
-  granted alternative cost on the card is offered by the playability preview for its back face; a granted discard or collect
-  evidence cast of the back face applies the back face's cost modifiers; a battlefield alternative cost is judged by the back
-  face when it is cast.
-
-**What the rules require.** CR 712.8c: only the face being cast is evaluated to see whether it can be cast, and its costs are
-that face's. Entry 8's fix passes the cast face to the hand alternative-cost choice and the view, but: the playability
-preview checks the raw back-face object, which has its own id, so an alternative cost perpetually granted to the physical card
-isn't seen for the back face; the granted discard and collect-evidence routes' mana portion and cost modifiers still read the
-front face (`getCastCostModifier(card)`); battlefield alternative costs (`findAffordableAlternativeCostSelection`) look at the
-front face; and the client offers the alternative-cost choice before the face choice, so a cost listed for one face can be
-named with the other (the engine refuses that cast). Read from the code, not reproduced.
-
 ## 32. A free hand cast whose target is gone leaves the hand
 
 **Status:** open · **Found:** 2026-12-12, fixing entry 26 (free hand and exile casts that fail): reading
@@ -88,3 +55,36 @@ reproduced.
 face is evaluated, its mana value included. Knowledge Pool, the exile free-cast queue and `ExileFreeCastSupport` offer the back
 face only through a face-choice modal, which these cards' spells don't have, and `castWithManaValueLimit` doesn't check the back
 face's mana value through the mode prompt. Read from the code, not reproduced.
+
+## 35. Tokens created before a creation pauses are on the battlefield while the next player answers
+
+**Status:** open · **Found:** 2026-12-12, fixing entry 27 (token entry across pauses): reading
+`PermanentControlSupport.createTokens` and `TokenCopySupport`
+
+**Failing tests:**
+- None yet. Add to `SimultaneousTokenEntryMechanicTest`: while an each-player token creation waits for the second player's
+  replacement order, the first player's tokens from the same event can't be chosen (an Aura host, a target) and aren't counted.
+
+**What the rules require.** CR 603.6a: one event puts all the tokens onto the battlefield at once. The open
+`SimultaneousTokenEntry` now survives a pause, but each token is still placed on the battlefield as it is prepared and only
+hidden from the rest of its own batch, so a choice made during the pause can see the tokens created before it. Keeping them off
+the battlefield until the event closes needs prepare and commit phases in `PermanentControlSupport.createTokens` and the
+`TokenCopySupport` placement. Also, the rules-event batch around `SequenceEffect.simultaneous` steps (The Pit) still splits when
+a step pauses. Read from the code, not reproduced.
+
+## 36. A modal double-faced card's back face misses a free cast and per-face payment readings
+
+**Status:** open · **Found:** 2026-12-12, fixing entry 28 (MDFC per-face cost readings): reading `SpellCastingService`
+and the client's `targeting-choice.service.ts`
+
+**Failing tests:**
+- None yet. Add to `EsikaGodOfTheTreeTest`: with Omniscience, The Prismatic Bridge can be cast without paying its mana cost;
+  a perpetual mana-cost change on the physical card applies to a back-face cast's payment.
+
+**What the rules require.** CR 712.8c: only the face being cast is evaluated, and CR 118.9: a free cast is an alternative cost
+that face may use. The back face's mode index rides in `effectiveXValue`, and both the zero-cost guard and
+`consumeFreeCastFromBattlefield` require X to be 0, so Omniscience can't cast a back face (reproduced while fixing entry 28,
+test dropped). The normal payment (`paySpellManaCost`) uses the raw back face, missing cost changes keyed by the physical card's
+id, and the cast validation near the payment reads the front face's cost. The client asks for the alternative cost before the
+face, from one list merged across faces (`CardView.alternativeCosts`), so it can offer a cost the chosen face can't use; fixing
+that needs each cost tagged with its face in the view and the face choice moved first.

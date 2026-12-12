@@ -90,6 +90,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -1820,5 +1821,34 @@ class GameDataDeepCopyTest {
 
         assertThat(gd.unreplacedDrawnCards).containsOnlyKeys(cardId);
         assertThat(gd.simulationCopy().unreplacedDrawnCards).containsOnlyKeys(cardId);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps a token entry paused for an answer, which then ends in the copy with the copy's tokens")
+    void deepCopyKeepsAPausedSimultaneousTokenEntryIndependently() {
+        Permanent token = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        StackEntry parked = new StackEntry(
+                StackEntryType.SORCERY_SPELL, new GrizzlyBears(), player1.getId(), "Parked spell", List.of());
+        gd.pendingEffectResolutionEntry = parked;
+        gd.resolvingEntry = parked;
+        gd.effectResolutionDepth = 1;
+        gd.waitingForSubgame = true;
+        List<GameData> notifiedGames = new ArrayList<>();
+        gd.beginSimultaneousTokenEntry();
+        gd.simultaneousTokenEntry.entered().add(token);
+        gd.notifyTokensEntered(notifiedGames::add);
+        gd.endSimultaneousTokenEntry();
+        gd.resolvingEntry = null;
+        gd.effectResolutionDepth = 0;
+        gd.waitingForSubgame = false;
+
+        GameData copy = gd.simulationCopy();
+
+        assertThat(copy.simultaneousTokenEntry.entered()).singleElement()
+                .isNotSameAs(token).extracting(Permanent::getId).isEqualTo(token.getId());
+        copy.endSimultaneousTokenEntryPausedIn(copy.pendingEffectResolutionEntry);
+        assertThat(copy.simultaneousTokenEntry).isNull();
+        assertThat(notifiedGames).containsExactly(copy);
+        assertThat(gd.simultaneousTokenEntry).isNotNull();
     }
 }

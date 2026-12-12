@@ -90,7 +90,8 @@ public class CreateTokenEffectHandler implements NormalEffectHandlerBean {
         }
         // Every creator's tokens enter at the same time ("each player creates …", The Pit's ruling): one event, the
         // tokens of each creation hidden from the others' placement and their enters abilities checked once all are on
-        // the battlefield (CR 614.12, 603.6a). A creation that stops for a replacement choice ends the event there.
+        // the battlefield (CR 614.12, 603.6a). A creation that stops for a replacement choice keeps the event open, and
+        // the creations after the answer join it.
         boolean together = creators.size() > 1;
         if (together) {
             gameData.beginSimultaneousTokenEntry();

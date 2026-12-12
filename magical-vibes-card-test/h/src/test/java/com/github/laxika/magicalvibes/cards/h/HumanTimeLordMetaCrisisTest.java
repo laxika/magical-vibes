@@ -180,13 +180,13 @@ class HumanTimeLordMetaCrisisTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("The next player orders their own creation, and no counters are put until every token has entered")
-    void nextPlayerOrdersTheirOwnCreationAndCountersWaitUntilEveryTokenHasEntered() {
+    @DisplayName("The next player orders their own creation, and every player's tokens still enter as one event")
+    void nextPlayerOrdersTheirOwnCreationAndEveryPlayersTokensStillEnterAsOneEvent() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player1, new QueenAllenalOfRuadach());
         harness.addToBattlefield(player1, new ParallelLives());
-        Permanent opponentFirst = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent opponentFirst = harness.addToBattlefieldAndReturn(player2, new SoulWarden());
         Permanent opponentSecond = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addToBattlefield(player2, new QueenAllenalOfRuadach());
         harness.addToBattlefield(player2, new ParallelLives());
@@ -198,20 +198,21 @@ class HumanTimeLordMetaCrisisTest extends BaseCardTest {
         PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
         assertThat(choice.playerId()).isEqualTo(player2.getId());
         assertThat(choice.context()).isInstanceOf(ChoiceContext.ReplacementEffectOrder.class);
-        assertThat(tokensOf(player1, "Grizzly Bears")).hasSize(2)
-                .allMatch(token -> token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) == 0);
-        assertThat(tokensOf(player2, "Grizzly Bears")).isEmpty();
+        assertThat(tokensOf(player2, "Soul Warden")).isEmpty();
 
         chooseReplacement(player2, "Parallel Lives");
+        resolveAllTriggers();
 
         assertThat(tokensOf(player1, "Grizzly Bears")).hasSize(2)
                 .allMatch(token -> token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) == 2);
         assertThat(tokensOf(player1, "Soldier")).hasSize(2)
                 .allMatch(token -> token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) == 2);
-        assertThat(tokensOf(player2, "Grizzly Bears")).hasSize(2)
+        assertThat(tokensOf(player2, "Soul Warden")).hasSize(2)
                 .allMatch(token -> token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) == 2);
         assertThat(tokensOf(player2, "Soldier")).singleElement()
                 .matches(token -> token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) == 2);
+        // Seven tokens enter together: the Soul Warden sees all seven, and each copy the six others.
+        harness.assertLife(player2, 20 + 7 + 6 + 6);
     }
 
     @Test

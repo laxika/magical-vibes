@@ -1062,13 +1062,16 @@ public class TokenCopySupport {
                     : GameLog.textCardText("A token copy of ", sourceCard, " is created."));
         }
         List<Permanent> enteredTokens = tokens;
-        Runnable entryNotifications = () -> {
-            for (Permanent tokenPermanent : enteredTokens) {
+        // Run in the game the entry ends in, which may be a simulated copy of this one: each token is read from it.
+        Consumer<GameData> entryNotifications = game -> {
+            for (Permanent enteredToken : enteredTokens) {
+                Permanent current = gameQueryService.findPermanentById(game, enteredToken.getId());
+                Permanent tokenPermanent = current != null ? current : enteredToken;
                 Card sourceCard = tokenPermanent.getCard();
                 battlefieldEntryService.handleCreatureEnteredBattlefield(
-                        gameData, tokenControllerId, sourceCard, null, false);
+                        game, tokenControllerId, sourceCard, null, false);
                 if (sourceCard.isSaga()) {
-                    sagaChapterService.initializeSaga(gameData, tokenPermanent, sourceCard, tokenControllerId);
+                    sagaChapterService.initializeSaga(game, tokenPermanent, sourceCard, tokenControllerId);
                 }
             }
         };

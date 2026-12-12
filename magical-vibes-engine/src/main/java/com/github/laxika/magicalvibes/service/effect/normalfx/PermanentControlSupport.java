@@ -318,7 +318,18 @@ public class PermanentControlSupport {
      * open simultaneous token entry has put all of its tokens onto the battlefield (CR 603.6a).
      */
     private void notifyEntered(GameData gameData, UUID controllerId, Permanent tokenPermanent) {
-        gameData.notifyTokensEntered(() -> battlefieldEntryService.handleCreatureEnteredBattlefield(
-                gameData, controllerId, tokenPermanent.getCard(), null, false));
+        UUID tokenId = tokenPermanent.getId();
+        gameData.notifyTokensEntered(game -> battlefieldEntryService.handleCreatureEnteredBattlefield(
+                game, controllerId, inGame(game, tokenId, tokenPermanent).getCard(), null, false));
+    }
+
+    /**
+     * The token {@code tokenId} as {@code game} has it, or {@code entered}, the token as it entered, once it has left
+     * the battlefield. A simultaneous token entry runs its notifications in the game it ends in, which may be a
+     * simulated copy of the one the token entered.
+     */
+    private Permanent inGame(GameData game, UUID tokenId, Permanent entered) {
+        Permanent current = gameQueryService.findPermanentById(game, tokenId);
+        return current != null ? current : entered;
     }
 }

@@ -263,8 +263,8 @@ public class GameData {
     public final Map<UUID, List<Card>> permanentsEnteredBattlefieldThisTurn = new ConcurrentHashMap<>();
     /**
      * The open event in which several token creations put their tokens onto the battlefield together, or
-     * {@code null} ({@link #beginSimultaneousTokenEntry}). Only open within one synchronous engine call made while the
-     * game's mutation lock is held, so never at a decision a simulation copy is taken at.
+     * {@code null} ({@link #beginSimultaneousTokenEntry}). It stays open across an answer one of its creations waits
+     * for, until the resolution step that paused it is over ({@link #endSimultaneousTokenEntryPausedIn}).
      */
     public SimultaneousTokenEntry simultaneousTokenEntry;
     /** Permanents sacrificed by each player this turn, retaining last-known card characteristics. */
@@ -2266,13 +2266,59 @@ public class GameData {
     /**
      * Closes what {@link #beginSimultaneousTokenEntry} opened. The outermost scope ends the event: every token of it is
      * on the battlefield, so the entry notifications it held run now, as one event's entries, a "one or more" ability
-     * that sees several of them triggering once (CR 603.6a, 603.2c).
+     * that sees several of them triggering once (CR 603.6a, 603.2c). If a creation of the event is waiting for an
+     * answer as an effect resolves, or the event was already kept open for such an answer, the event stays open
+     * instead: the creations that go on after the answer belong to it (CR 101.4), and it ends once the step that
+     * paused is over ({@link #endSimultaneousTokenEntryPausedIn}).
      */
     public void endSimultaneousTokenEntry() {
         SimultaneousTokenEntry closing = simultaneousTokenEntry;
         if (closing == null || !closing.close()) {
             return;
         }
+        if (effectResolutionDepth > 0 && resolvingEntry != null && awaitsAnswerDuringResolution()) {
+            closing.pause(resolvingEntry, resolvingEntry.getResolvingDamageEvent());
+        }
+        if (!closing.isPaused()) {
+            finishSimultaneousTokenEntry(closing);
+        }
+    }
+
+    /**
+     * Ends the token entry a creation of {@code entry}'s resolution paused, unless the resolution is about to go on
+     * with that same step or simultaneous event ({@code continuingEvent}, as {@link StackEntry#damageEventAt} numbers
+     * them), whose creations still belong to it.
+     */
+    public void endSimultaneousTokenEntryPausedIn(StackEntry entry, int continuingEvent) {
+        SimultaneousTokenEntry paused = simultaneousTokenEntry;
+        if (paused != null && paused.isPaused() && paused.pausedIn() == entry
+                && !paused.pausedIn(entry, continuingEvent)) {
+            finishSimultaneousTokenEntry(paused);
+        }
+    }
+
+    /** Ends the token entry a creation of {@code entry}'s resolution paused, that resolution being over. */
+    public void endSimultaneousTokenEntryPausedIn(StackEntry entry) {
+        SimultaneousTokenEntry paused = simultaneousTokenEntry;
+        if (paused != null && paused.isPaused() && paused.pausedIn() == entry) {
+            finishSimultaneousTokenEntry(paused);
+        }
+    }
+
+    /** Ends a paused token entry whatever paused it: no resolution is left to go on with it. */
+    public void endPausedSimultaneousTokenEntry() {
+        SimultaneousTokenEntry paused = simultaneousTokenEntry;
+        if (paused != null && paused.isPaused()) {
+            finishSimultaneousTokenEntry(paused);
+        }
+    }
+
+    /** Whether the resolving effect stopped for an answer, which the resolution then waits for. */
+    private boolean awaitsAnswerDuringResolution() {
+        return interaction.isAwaitingInput() || !pendingMayAbilities.isEmpty() || waitingForSubgame;
+    }
+
+    private void finishSimultaneousTokenEntry(SimultaneousTokenEntry closing) {
         simultaneousTokenEntry = null;
         boolean alreadyCollectingEntries = collectingSimultaneousCreatureEntryTriggers;
         collectingSimultaneousCreatureEntryTriggers = true;
@@ -2280,7 +2326,7 @@ public class GameData {
             simultaneousCreatureEntryTriggers.clear();
         }
         try {
-            closing.entryNotifications().forEach(Runnable::run);
+            closing.entryNotifications().forEach(notifications -> notifications.accept(this));
         } finally {
             collectingSimultaneousCreatureEntryTriggers = alreadyCollectingEntries;
             if (!alreadyCollectingEntries) {
@@ -2291,13 +2337,13 @@ public class GameData {
 
     /**
      * Runs a token creation's entry notifications now, or holds them until the open simultaneous token entry ends
-     * ({@link #beginSimultaneousTokenEntry}).
+     * ({@link #beginSimultaneousTokenEntry}). They are given the game they run in.
      */
-    public void notifyTokensEntered(Runnable notifications) {
+    public void notifyTokensEntered(java.util.function.Consumer<GameData> notifications) {
         if (simultaneousTokenEntry != null) {
             simultaneousTokenEntry.deferEntryNotifications(notifications);
         } else {
-            notifications.run();
+            notifications.accept(this);
         }
     }
 
@@ -11796,6 +11842,10 @@ public class GameData {
                 permanent == null ? null : copiedCombatPermanents.computeIfAbsent(
                         permanent.getId(), ignored -> new Permanent(permanent));
         copy.pendingCombatDamageState = copyCombatDamageState(this.pendingCombatDamageState, copyCombatPermanent);
+        copy.simultaneousTokenEntry = this.simultaneousTokenEntry == null ? null
+                : this.simultaneousTokenEntry.copy(copyCombatPermanent::apply,
+                        paused -> paused == this.pendingEffectResolutionEntry ? copy.pendingEffectResolutionEntry
+                                : copyOnStack(copy, paused, paused));
         copy.rulesEvents.resume();
         copy.rulesEvents.copyFrom(this.rulesEvents);
         return copy;
