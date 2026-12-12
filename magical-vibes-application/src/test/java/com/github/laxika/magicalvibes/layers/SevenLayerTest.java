@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.layers;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.a.AmoeboidChangeling;
 import com.github.laxika.magicalvibes.cards.b.BloodMoon;
+import com.github.laxika.magicalvibes.cards.c.CaduceusStaffOfHermes;
 import com.github.laxika.magicalvibes.cards.c.Clone;
 import com.github.laxika.magicalvibes.cards.c.ColossusHammer;
 import com.github.laxika.magicalvibes.cards.c.CoralMerfolk;
@@ -53,6 +54,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -70,7 +72,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *
  * <p>Each nested class covers one layer (or layer-7 sublayer) with scenarios whose outcome
  * depends on layer ordering, timestamps (CR 613.7), or dependency (CR 613.8). The layered
- * refactor is complete: all 101 tests are GREEN and MUST STAY GREEN — this suite pins the
+ * refactor is complete: all 103 tests are GREEN and MUST STAY GREEN — this suite pins the
  * rules-correct behavior of the layered pass ({@code LayerSystemService} and the floating
  * continuous-effect lifecycle; see {@code agent-docs/LAYER_SYSTEM.md}). Never weaken an
  * expectation to make a change pass; the only permitted corrections are oracle-wrong card
@@ -1038,6 +1040,32 @@ class SevenLayerTest extends BaseCardTest {
             attach(player1, new Dub(), bears);
 
             assertThat(hasKeyword(bears, Keyword.FIRST_STRIKE)).isTrue();
+        }
+
+        @Test
+        @DisplayName("A conditionally granted ability from an Equipment attached after a lose-all Aura applies")
+        @CardUsed({CaduceusStaffOfHermes.class, DeepFreeze.class, GrizzlyBears.class})
+        void conditionalGrantAfterLoseAllApplies() {
+            harness.setLife(player1, 30);
+            Permanent bears = addReady(player1, new GrizzlyBears());
+            attach(player2, new DeepFreeze(), bears);
+            attach(player1, new CaduceusStaffOfHermes(), bears);
+
+            // Caduceus's "as long as you have 30 or more life" grant reads a life total, so the layered pass doesn't
+            // order it; its later timestamp still keeps it past the earlier ability loss (CR 613.7).
+            assertThat(bonus(bears).grantedEffects()).hasAtLeastOneElementOfType(PreventDamageToRecipientsEffect.class);
+        }
+
+        @Test
+        @DisplayName("A conditionally granted ability from an Equipment attached before a lose-all Aura is removed")
+        @CardUsed({CaduceusStaffOfHermes.class, DeepFreeze.class, GrizzlyBears.class})
+        void conditionalGrantBeforeLoseAllIsRemoved() {
+            harness.setLife(player1, 30);
+            Permanent bears = addReady(player1, new GrizzlyBears());
+            attach(player1, new CaduceusStaffOfHermes(), bears);
+            attach(player2, new DeepFreeze(), bears);
+
+            assertThat(bonus(bears).grantedEffects()).noneMatch(PreventDamageToRecipientsEffect.class::isInstance);
         }
 
         @Test

@@ -234,7 +234,10 @@ Step 17 narrowed that skip rather than removing it: `admitsConditionalWrapper` a
 condition reads nothing outside the fingerprint (default-deny; `Metalcraft` is the only leaf
 condition listed today). Everything else — every layer-5/6/7 conditional grant, every wrapper
 with a volatile condition, and `EnchantedPermanentConditionalEffect` entirely — stays
-legacy-additive as before. `GameQueryService.hasKeyword` answers from `bonus.keywords()`;
+legacy-additive as before. A granted ability such an unmanaged grant adds keeps its source's timestamp
+(`StaticBonusAccumulator.getGrantedEffectTimestamps`, CR 613.7a), so the merge drops it only when the target
+lost its abilities after it (Caduceus attached after Turn to Frog keeps its quoted prevention).
+`GameQueryService.hasKeyword` answers from `bonus.keywords()`;
 `getEffectiveColors`/`getEffectiveColor(GameData, Permanent)`/`hasColor` are the layered color
 queries used by protection (`hasProtectionFromSource` checks every source color), fear/
 intimidate, color predicates, chosen-color boosts, convoke, and color-based damage prevention.

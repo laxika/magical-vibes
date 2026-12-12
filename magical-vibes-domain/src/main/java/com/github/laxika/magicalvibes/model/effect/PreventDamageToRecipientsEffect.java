@@ -20,7 +20,10 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
  * prevented from each source's damage separately (combat damage from several sources is one event with a portion per
  * source). The prevention of damage dealt by a source is an option of each recipient's pool too, so it is the
  * recipient's controller (or the player) who orders it (CR 616.1). A face-up plane's static ability is read as the
- * planar controller's. A permanent that loses its own ability of this kind
+ * planar controller's. One another object grants a permanent as a quoted ability (Caduceus, Staff of Hermes's
+ * {@code GrantEffectEffect(to(Subjects.source()), Subjects.attachedCreature())}) is that permanent's own: it is the
+ * holder, so {@code source()} names it, and an ability loss with a later timestamp ends it. A permanent that loses its
+ * own ability of this kind
  * ({@code SuppressStaticEffectUntilEndOfTurnEffect(PreventDamageToRecipientsEffect.class)}, Glittering Lion) loses all of
  * them.
  *

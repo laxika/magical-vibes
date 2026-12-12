@@ -6,6 +6,11 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToTargetFromColorlessSourcesEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageCantBePreventedThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
+import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.Prevention;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -98,6 +103,43 @@ class DamagePreventionSpecTest extends BaseCardTest {
 
             assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
             assertThat(gd.playerDamagePreventionShields().get(player2.getId())).isEqualTo(3);
+        }
+    }
+
+    @Nested
+    @DisplayName("A prevention granted as a quoted ability")
+    class GrantedPrevention {
+
+        @Test
+        @DisplayName("\"Prevent all damage that would be dealt to this creature\" granted by a resolved effect protects that creature")
+        void grantedPreventionProtectsTheCreatureThatHasIt() {
+            Permanent bears = addCreature(player2);
+            grantOnPermanent(new GrantEffectEffect(PreventDamageToRecipientsEffect.to(Subjects.source()),
+                    Subjects.target()), bears);
+
+            shockPermanent(bears.getId());
+
+            assertThat(bears.getMarkedDamage()).isZero();
+            assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears);
+        }
+
+        @Test
+        @DisplayName("A later \"loses all abilities\" ends a granted prevention")
+        void laterAbilityLossEndsGrantedPrevention() {
+            Permanent bears = addCreature(player2);
+            grantOnPermanent(new GrantEffectEffect(PreventDamageToRecipientsEffect.to(Subjects.source()),
+                    Subjects.target()), bears);
+            grantOnPermanent(new LosesAllAbilitiesEffect(Subjects.target(), Duration.UNTIL_END_OF_TURN), bears);
+
+            shockPermanent(bears.getId());
+
+            assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(bears);
+        }
+
+        private void grantOnPermanent(CardEffect effect, Permanent permanent) {
+            gd.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(), "Test grant", null,
+                    player2.getId(), effect, permanent.getId(), null, null, Duration.UNTIL_END_OF_TURN,
+                    gd.nextTimestamp()));
         }
     }
 

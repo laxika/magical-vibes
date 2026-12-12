@@ -6010,6 +6010,30 @@ public class GameQueryService {
         });
     }
 
+    /**
+     * Every static ability of {@code type} that another object's effect grants a battlefield permanent (an Equipment's
+     * "equipped creature has '...'", a resolved effect's "gains '...'"), with the permanent that has it as its source and
+     * that permanent's controller, in turn order and then each battlefield's order. The layered pass decides which
+     * grants survive: a later "loses all abilities" or a removal of that ability ends an earlier grant (CR 613.7).
+     */
+    public <T extends CardEffect> List<ActiveStaticEffect<T>> grantedStaticEffects(GameData gameData, Class<T> type) {
+        return withQueryScope(gameData, () -> {
+            List<ActiveStaticEffect<T>> found = new ArrayList<>();
+            for (UUID playerId : gameData.orderedPlayerIds) {
+                List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
+                if (battlefield == null) continue;
+                for (Permanent permanent : battlefield) {
+                    for (CardEffect effect : computeStaticBonus(gameData, permanent).grantedEffects()) {
+                        if (type.isInstance(effect)) {
+                            found.add(new ActiveStaticEffect<>(type.cast(effect), permanent, playerId));
+                        }
+                    }
+                }
+            }
+            return found;
+        });
+    }
+
     private <T extends CardEffect> void collectBattlefieldStaticEffects(GameData gameData, UUID controllerId,
                                                                        Class<T> type, List<ActiveStaticEffect<T>> found) {
         List<Permanent> battlefield = controllerId == null ? null : gameData.playerBattlefields.get(controllerId);
@@ -7810,6 +7834,8 @@ public class GameQueryService {
                     }
                 }
             }
+            // CR 613.7a: what another permanent's own static abilities grant has that permanent's timestamp.
+            accumulator.setGrantTimestamp(source.getId().equals(target.getId()) ? null : source.getTimestamp());
             for (CardEffect effect : source.getCard().getStaticEffects()) {
                 if (source.isFaceDown()) {
                     continue;
@@ -7863,6 +7889,7 @@ public class GameQueryService {
                     }
                 }
             }
+            accumulator.setGrantTimestamp(null);
             if (beforeSource != null) {
                 GameText sourceText = GameText.of(FaceDownVisibility.ref(gameData, source));
                 ModifierLine line = beforeSource.diff(sourceText, accumulator, false);
@@ -8282,13 +8309,14 @@ public class GameQueryService {
             for (CardEffect effect : state.getGrantedStaticEffects()) {
                 layeredOccurrences.merge(effect, 1, Integer::sum);
             }
-            if (!abilityGainProhibited && !state.isLosesAllAbilities()
-                    && !state.isLosesAllNonManaAbilities()) {
-                for (CardEffect effect : accumulator.getGrantedEffects()) {
+            if (!abilityGainProhibited) {
+                List<CardEffect> assembled = accumulator.getGrantedEffects();
+                for (int i = 0; i < assembled.size(); i++) {
+                    CardEffect effect = assembled.get(i);
                     int overlap = layeredOccurrences.getOrDefault(effect, 0);
                     if (overlap > 0) {
                         layeredOccurrences.put(effect, overlap - 1);
-                    } else {
+                    } else if (survivesAbilityLoss(state, accumulator.getGrantedEffectTimestamps().get(i))) {
                         mergedEffects.add(effect);
                     }
                 }
@@ -14543,6 +14571,21 @@ public class GameQueryService {
     }
 
     /** Whether a continuously granted non-mana ability survives later ability removal. */
+    /**
+     * Whether an ability the static-bonus assembly granted outside the layered pass (a conditional one) at
+     * {@code grantTimestamp} is still the permanent's: an effect that made it lose its abilities removes only the abilities
+     * granted before it (CR 613.7), and one with no known timestamp.
+     */
+    private static boolean survivesAbilityLoss(CharacteristicState state, Long grantTimestamp) {
+        if (!state.isLosesAllAbilities() && !state.isLosesAllNonManaAbilities()) {
+            return true;
+        }
+        return grantTimestamp != null
+                && (!state.isLosesAllAbilities() || grantTimestamp > state.getLosesAllAbilitiesTimestamp())
+                && (!state.isLosesAllNonManaAbilities()
+                || grantTimestamp > state.getLosesAllNonManaAbilitiesTimestamp());
+    }
+
     public boolean grantedAbilitySurvivesRemoval(GameData gameData, Permanent permanent, long grantTimestamp) {
         LayerSystemService.Pass pass = layerSystemService.beginPass(gameData);
         try {

@@ -6,11 +6,12 @@ import com.github.laxika.magicalvibes.model.EquipActivatedAbility;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.condition.ControllerLifeAtLeast;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToAttachedCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDamageToRecipientsEffect;
 import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
-
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+
 import java.util.Set;
 
 @CardRegistration(set = "ACR", collectorNumber = "2")
@@ -23,7 +24,8 @@ public class CaduceusStaffOfHermes extends Card {
         addStaticEffect(new ConditionalEffect(condition,
                 new StaticBoostEffect(5, 5, Set.of(Keyword.INDESTRUCTIBLE), Subjects.attachedCreature())));
         addStaticEffect(new ConditionalEffect(condition,
-                new PreventAllDamageToAttachedCreatureEffect()));
+                new GrantEffectEffect(PreventDamageToRecipientsEffect.to(Subjects.source()),
+                        Subjects.attachedCreature())));
 
         addActivatedAbility(new EquipActivatedAbility("{W}{W}"));
     }

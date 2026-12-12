@@ -126,6 +126,7 @@ class CaduceusStaffOfHermesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Lifelink combat damage that brings its controller to 30 life turns the rider on")
     void lifelinkDamageCrossesThresholdAndActivatesRider() {
         harness.setLife(player1, 28);
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
@@ -142,6 +143,7 @@ class CaduceusStaffOfHermesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Damage dealt as lifelink lifts its controller to 30 isn't prevented, but indestructible saves the creature")
     void simultaneousLifelinkGainDoesNotRetroactivelyPreventCombatDamage() {
         harness.setLife(player1, 28);
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
@@ -162,6 +164,7 @@ class CaduceusStaffOfHermesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Below 30 life the equipped creature's damage isn't prevented")
     void droppingBelowThresholdStopsDamagePrevention() {
         harness.setLife(player1, 30);
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
@@ -176,6 +179,7 @@ class CaduceusStaffOfHermesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The rider reads the life of the Equipment's controller, not the creature's")
     void riderUsesEquipmentControllersLifeRatherThanCreatureControllersLife() {
         harness.setLife(player1, 30);
         harness.setLife(player2, 20);
@@ -196,6 +200,7 @@ class CaduceusStaffOfHermesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A later \"loses all abilities\" on the creature ends its granted damage prevention")
     void laterAbilityRemovalRemovesGrantedDamagePrevention() {
         harness.setLife(player1, 30);
         Permanent creature = addCreatureReady(player1, new GrizzlyBears());
@@ -210,6 +215,30 @@ class CaduceusStaffOfHermesTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, creature)).isEqualTo(6);
         assertThat(creature.getMarkedDamage()).isEqualTo(2);
         harness.assertOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("Equipping the creature after it lost all abilities grants the prevention again")
+    void equippingAfterAbilityLossGrantsPrevention() {
+        harness.setLife(player1, 30);
+        Permanent creature = addCreatureReady(player1, new GrizzlyBears());
+        Permanent staff = addStaffReady(player1);
+        harness.setHand(player2, List.of(new TurnToFrog()));
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.castAndResolveInstant(player2, 0, creature.getId());
+
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(staff), null,
+                creature.getId());
+        harness.passBothPriorities();
+
+        castAtCreature(player2, new Shock(), creature);
+
+        assertThat(staff.getAttachedTo()).isEqualTo(creature.getId());
+        assertThat(creature.getMarkedDamage()).isZero();
     }
 
     private void castAtCreature(Player caster, com.github.laxika.magicalvibes.model.Card spell,

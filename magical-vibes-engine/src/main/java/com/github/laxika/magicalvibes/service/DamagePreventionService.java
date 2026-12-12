@@ -44,7 +44,6 @@ import com.github.laxika.magicalvibes.model.SourcePermanentAndControllerNextDama
 import com.github.laxika.magicalvibes.model.SourceNextDamageToAnyTargetShield;
 import com.github.laxika.magicalvibes.model.TargetSourceDamagePreventionShield;
 import com.github.laxika.magicalvibes.model.TurnDamageRedirectToCreatureShield;
-import com.github.laxika.magicalvibes.model.effect.PreventAllDamageToAttachedCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCommanderPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
@@ -321,8 +320,8 @@ public class DamagePreventionService {
     }
 
     /**
-     * A {@link PreventDamageToRecipientsEffect} that is in force: a battlefield permanent's active static ability, or a
-     * face-up plane's, whose controller is the planar controller.
+     * A {@link PreventDamageToRecipientsEffect} that is in force: a battlefield permanent's active static ability (its own,
+     * or one another object grants it), or a face-up plane's, whose controller is the planar controller.
      *
      * @param permanent the permanent with the effect, or {@code null} for a plane
      * @param card      the permanent's or the plane's card
@@ -342,6 +341,13 @@ public class DamagePreventionService {
             }
             holders.add(new StaticPreventionHolder(active.effect(), active.source(), active.source().getCard(),
                     active.source().getId(), active.controllerId()));
+        }
+        for (GameQueryService.ActiveStaticEffect<PreventDamageToRecipientsEffect> granted
+                : gameQueryService.grantedStaticEffects(gameData, PreventDamageToRecipientsEffect.class)) {
+            // A quoted ability another object grants (Caduceus's equipped creature has "Prevent all damage that would
+            // be dealt to this creature") is the recipient's own: "this creature" is the permanent that has it.
+            holders.add(new StaticPreventionHolder(granted.effect(), granted.source(), granted.source().getCard(),
+                    granted.source().getId(), granted.controllerId()));
         }
         if (gameData.planechase != null && gameData.planechase.controllerId != null) {
             for (PlanarObject plane : gameData.planechase.faceUp) {
@@ -816,10 +822,6 @@ public class DamagePreventionService {
         steps.add(preventAll("DesertsToCamelOrBanded", "Prevent damage from Deserts",
                 (gd, c, damage) -> preventable(gd, c) && gameQueryService.isDamageFromDesertsToCamelOrBandedCreaturePrevented(
                         gd, c.permanent(), null, c.damageSource(), c.combatDamage())));
-        steps.add(preventAll("AttachedPrevention", "Prevent all damage to the equipped or enchanted creature",
-                (gd, c, damage) -> preventable(gd, c) && gameQueryService.hasAuraWithEffect(
-                        gd, c.permanent(), PreventAllDamageToAttachedCreatureEffect.class)
-                        && grantedAttachedPreventionSurvives(gd, c.permanent())));
         steps.add(preventAll("Hope", "Hope: prevent damage to the attacking creature",
                 (gd, c, damage) -> preventable(gd, c) && c.permanent().isAttacking()
                         && gameQueryService.hasKeyword(gd, c.permanent(), Keyword.HOPE)));
@@ -2998,17 +3000,6 @@ public class DamagePreventionService {
             gameData.plusOnePlusOneCountersPutOnControlledCreaturesThisTurn.merge(
                     controllerId, count, Integer::sum);
         }
-    }
-
-    /**
-     * Caduceus grants the equipped creature "Prevent all damage that would be dealt to this
-     * creature", so ability removal with a later timestamp than the Equipment ends the prevention.
-     */
-    private boolean grantedAttachedPreventionSurvives(GameData gameData, Permanent creature) {
-        return gameData.anyPermanentMatches(p -> p.isAttached() && p.getAttachedTo().equals(creature.getId())
-                && gameQueryService.getActiveStaticEffects(gameData, p).stream()
-                .anyMatch(PreventAllDamageToAttachedCreatureEffect.class::isInstance)
-                && gameQueryService.grantedAbilitySurvivesRemoval(gameData, creature, p.getTimestamp()));
     }
 
     /**

@@ -31,6 +31,7 @@ public class StaticBonusAccumulator {
     private boolean selfBecomeCreature;
     private final List<ActivatedAbility> grantedActivatedAbilities = new ArrayList<>();
     private final List<CardEffect> grantedEffects = new ArrayList<>();
+    private final List<Long> grantedEffectTimestamps = new ArrayList<>();
     private final List<CardEffect> nonAbilityEffects = new ArrayList<>();
     private final Set<CardColor> grantedColors = EnumSet.noneOf(CardColor.class);
     private final List<CardSubtype> grantedSubtypes = new ArrayList<>();
@@ -59,6 +60,16 @@ public class StaticBonusAccumulator {
 
     public void setLayeredOutputsSuppressed(boolean layeredOutputsSuppressed) {
         this.layeredOutputsSuppressed = layeredOutputsSuppressed;
+    }
+
+    /**
+     * The timestamp of the static abilities whose handlers run next (CR 613.7a: their source's), given to each effect
+     * they grant ({@link #getGrantedEffectTimestamps()}); {@code null} when the assembly doesn't know it.
+     */
+    private Long grantTimestamp;
+
+    public void setGrantTimestamp(Long grantTimestamp) {
+        this.grantTimestamp = grantTimestamp;
     }
 
     public void addPower(int amount) {
@@ -160,10 +171,19 @@ public class StaticBonusAccumulator {
     public void addGrantedEffect(CardEffect effect) {
         if (layeredOutputsSuppressed) return;
         grantedEffects.add(effect);
+        grantedEffectTimestamps.add(grantTimestamp);
     }
 
     public List<CardEffect> getGrantedEffects() {
         return grantedEffects;
+    }
+
+    /**
+     * The timestamp of each of {@link #getGrantedEffects()}, in the same order: its grant's, or {@code null} when it is
+     * unknown, so that an effect making the permanent lose its abilities removes it whatever its timestamp.
+     */
+    public List<Long> getGrantedEffectTimestamps() {
+        return grantedEffectTimestamps;
     }
 
     /**
