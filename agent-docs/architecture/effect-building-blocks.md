@@ -313,7 +313,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `eachEvaluatedFor(amount, set)` (per permanent, the permanent the amount's source), riders `andTo(PlayerSubject)` (players in the set's
   event), `exilingDamagedCreaturesThatWouldDie()` / `exilingPermanentsDealtDamage()` / `cantBeRegenerated()` on a set; `sweepsBoard()` for
   an all-player set (`BoardWipeEffect`). Run Damage R: the rider `dealtBy(PermanentSubject dealers)` (each dealer deals its own
-  damage through `entryDealtByPermanent`, amount per dealer, recipients found once; a target dealer nothing once gone, CR 608.2b, unless an earlier step of the resolution removed it: then as it last existed, CR 608.2h, `ResolutionResults.removedThisResolution`; Goblin Tinkerer), factories
+  damage through `entryDealtByPermanent`, amount per dealer, recipients found once; a target dealer nothing once gone, CR 608.2b, unless an earlier step of the resolution removed it: then as it last existed, CR 608.2h, `ResolutionResults.removedThisResolution`; Goblin Tinkerer), its card form `dealtBy(CardSubject)` (each card outside the battlefield a
+  non-target subject names deals its own damage as it is there, CR 400.7j, its owner the damage's controller, CR 108.4a, the
+  amount `SourceCardPower`; Selfless Exorcist), factories
   `bite([g, g'[, n]])`, `toTargetOfGroup`, `toTargetPermanentOfGroup`, `targetCreatureToItself(n)`, `toEachOther(dealer, set, amount)`;
   entry 16 P11: `eachToItself(set, amount)` (each dealer of a non-target set to itself only, at once; entry 16 C124
   `eachToAttachedCreature(set, amount)`: each to the creature it is attached to), a target dealer to the

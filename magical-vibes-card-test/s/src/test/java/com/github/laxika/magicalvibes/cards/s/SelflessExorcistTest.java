@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.c.CentaurRootcaster;
+import com.github.laxika.magicalvibes.cards.c.ChildOfNight;
 import com.github.laxika.magicalvibes.cards.e.Envelop;
 import com.github.laxika.magicalvibes.cards.g.GoretuskFirebeast;
 import com.github.laxika.magicalvibes.cards.k.KraulStinger;
@@ -19,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CentaurRootcaster.class, Envelop.class, GoretuskFirebeast.class, KraulStinger.class, Mortivore.class, PhantomNomad.class, SelflessExorcist.class})
+@CardUsed({CentaurRootcaster.class, ChildOfNight.class, Envelop.class, GoretuskFirebeast.class, KraulStinger.class, Mortivore.class, PhantomNomad.class, SelflessExorcist.class})
 class SelflessExorcistTest extends BaseCardTest {
 
     @Test
@@ -50,6 +51,21 @@ class SelflessExorcistTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(exorcist);
+    }
+
+    @Test
+    @DisplayName("The exiled creature card's lifelink gains its owner life")
+    void exiledCreatureCardsLifelinkGainsItsOwnerLife() {
+        Permanent exorcist = addReadyExorcist();
+        Card child = new ChildOfNight();
+        harness.setGraveyard(player2, List.of(child));
+
+        harness.activateAbility(player1, 0, null, child.getId(), Zone.GRAVEYARD);
+        harness.passBothPriorities();
+
+        assertThat(exorcist.getMarkedDamage()).isEqualTo(2);
+        assertThat(gd.getLife(player2.getId())).isEqualTo(22);
+        assertThat(gd.getLife(player1.getId())).isEqualTo(20);
     }
 
     @Test

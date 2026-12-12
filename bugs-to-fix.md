@@ -215,3 +215,18 @@ and hand cast): reading `MayCastHandlerService.handleMayCastFromHandWithoutPayin
 offer of a split card first pays the increases on a `{0}` copy of the whole card (the `taxPayment` block) and then
 `SplitCardCastSupport` pays the chosen half's increases again as the half is cast (CR 709.3a), so every increase is paid twice.
 The `taxPayment` block should be skipped for a split card, as it already is for one cast for generic mana.
+
+## 15. "The power of the card" off the battlefield ignores perpetual changes
+
+**Status:** open · **Found:** 2026-12-12, doing missing-features-to-do.md entry 106 (Selfless Exorcist part): reading
+`AmountEvaluationService.sourceCardPower`
+
+**Failing tests:**
+- None yet. Add to `SelflessExorcistTest`: a creature card in a graveyard whose power was perpetually raised (e.g. by a
+  `perpetualCardPowerToughnessModifiers` boost) deals damage equal to its boosted power when Selfless Exorcist exiles it.
+
+**What the rules require.** A card's power off the battlefield is its current power, and a perpetual change is part of the card
+in every zone. `sourceCardPower` (used by `SourceCardPower` when it isn't reading an exiled cost card) returns only a
+characteristic-defining power or the printed power; it ignores `perpetualCardBasePowerToughness` and
+`perpetualCardPowerToughnessModifiers`, which `GameQueryService.getEffectiveCardPower` includes. The exiled-cost branch beside it
+already reads `getEffectiveCardPower`. Scavenge-style and Exorcist-style "its power" amounts read the printed power instead.

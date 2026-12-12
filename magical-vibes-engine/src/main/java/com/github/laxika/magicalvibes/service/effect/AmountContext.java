@@ -245,6 +245,17 @@ public record AmountContext(
                 List.of(), sourceCard);
     }
 
+    /**
+     * This context with {@code card}, a card outside the battlefield, as the amount's source and no source permanent:
+     * "that card deals damage equal to its power" read from the card that deals it ({@code SourceCardPower}).
+     */
+    public AmountContext withSourceCard(Card card) {
+        return new AmountContext(controllerId, null, targetPermanentId, xValue, eventValue,
+                staticEvaluation, chosenPermanentId, repeatedAdditionalCosts, card, stackEntry,
+                chosenPermanentPowerAtTrigger, triggeringPermanentPowerAtTrigger, sacrificedPower,
+                sacrificedToughness, targetCardIds, madness, convokeCreatureCount, targetIds);
+    }
+
     /** This context of {@code entry}, whose step results "that many" and "the exiled creature's power" read. */
     public AmountContext withStackEntry(StackEntry entry) {
         return new AmountContext(controllerId, sourcePermanent, targetPermanentId, xValue, eventValue,

@@ -987,6 +987,17 @@ public class DamageSupport {
         return damageEntry;
     }
 
+    /**
+     * The entry a card outside the battlefield deals its own damage through ("that card deals damage equal to its
+     * power"): {@code card} is its source as it is now (CR 120.1, 608.2h), with no source permanent, so its colours
+     * and its lifelink, deathtouch, infect and wither apply from any zone (CR 702.15d, 702.2d, 702.90e, 702.80c); its
+     * owner, {@code ownerId}, is the damage's controller, as a card has no controller (CR 108.4a).
+     */
+    public StackEntry entryDealtByCard(GameData gameData, Card card, UUID ownerId) {
+        return StackEntry.carrier(card, ownerId, FaceDownVisibility.ref(gameData, card).renderPublic() + "'s ability",
+                List.of(), null, (UUID) null);
+    }
+
     public void gainLifeForTargetSpellDamage(GameData gameData, StackEntry entry, int damage) {
         if (damage <= 0) return;
         var shield = gameQueryService.getTargetSpellDamagePreventionShield(gameData, entry);

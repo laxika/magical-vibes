@@ -38,7 +38,7 @@ agent-docs/ARCHITECTURE.md first.
 
 ## 106. No step loops over objects that left the battlefield, and some last-known reads are missing
 
-**Status:** open, Stench of Evil's and Murderous Spoils' parts landed 2026-12-12 · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
+**Status:** open, Stench of Evil's, Murderous Spoils' and Selfless Exorcist's parts landed 2026-12-12 · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
 
 **Failing tests:**
 - None yet; each record handles its own case today.
@@ -48,26 +48,27 @@ each one's payer its last-known controller (the step's `DepartureResult`, read b
 CHOOSE step counts each player's unpaid objects for `AmountThisWay.notPaidFor()` (Stench of Evil, ledger step `entry 50 1`).
 A removal step's `DepartureResult` carries the Auras and Equipment attached to each permanent as it left (`lastKnownAttachments`),
 and `attachmentsOf` over a permanent an earlier step removed names those still on the battlefield (Murderous Spoils, ledger step
-`entry 50 2`).
+`entry 50 2`). `DealDamageEffect.dealtBy(CardSubject)` has each card a subject names deal its own damage as it is in its zone, its
+owner the damage's controller (`DamageSupport.entryDealtByCard`, the amount read with `AmountContext.withSourceCard`; Selfless
+Exorcist, ledger step `entry 50 3`).
 
 **What the rules require.** An effect that needs information from an object that left its zone uses the object's last known
 information, and "an object does something" means the object as it last existed (CR 608.2h). What's missing:
 
-- a card as a damage source (Selfless Exorcist: the exiled card deals the damage);
 - a triggering permanent's last-known card in `FilterContext` (Mana Echoes after the entering creature was bounced: its LKI
   creature types);
 - a spell on the stack as a copy source after it left (The Myriad Pools: `CardsOf` names a spell only while it is there);
 - a permanent subject that falls back from `returnedThisResolution()` to the source as it last existed (Bail Out's dealer).
 
 **Why it's large.** Departed objects are snapshots, not permanents; each subject, amount and verb that takes them needs a snapshot
-path that doesn't fall through to "nothing". Refactors-to-do.md entry 50 lists the 4 records that fold once it exists.
+path that doesn't fall through to "nothing". Refactors-to-do.md entry 50 lists the 3 records that fold once it exists.
 
 **Prompt to start it:**
 
 ```
-Do missing-features-to-do.md entry 106, starting with Selfless Exorcist: let a card an earlier step exiled be the source
-of a later step's damage ("that card deals damage equal to its power to this creature"), read as it is in exile. Read AGENTS.md,
-agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
+Do missing-features-to-do.md entry 106, starting with Mana Echoes: put the triggering permanent's last-known card in
+FilterContext, so "creatures you control that share a creature type with it" reads the entering creature as it last existed
+once it has left the battlefield. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
 agent-docs/architecture/effect-building-blocks.md first. Verify CR 608.2h with get_rule; check rulings with get_rulings. Then
 fold the records in refactors-to-do.md entry 50 that it unblocks. Run only the touched test classes by FQCN. Don't commit.
 ```

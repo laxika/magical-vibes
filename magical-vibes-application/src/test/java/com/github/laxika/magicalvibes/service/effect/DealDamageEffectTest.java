@@ -1,12 +1,15 @@
 package com.github.laxika.magicalvibes.service.effect;
 
 import com.github.laxika.magicalvibes.cards.b.BlessingOfLeeches;
+import com.github.laxika.magicalvibes.cards.c.ChildOfNight;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.v.VampireNighthawk;
 import com.github.laxika.magicalvibes.cards.w.WildGrowth;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -14,11 +17,13 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.amount.SourceCardPower;
 import com.github.laxika.magicalvibes.model.amount.SourcePower;
 import com.github.laxika.magicalvibes.model.condition.EventValueAtLeast;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -26,6 +31,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -36,7 +42,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** The damage a triggered ability has the permanent its trigger event was about deal (CR 608.2h). */
 @CardUsed({GrizzlyBears.class, HillGiant.class, VampireNighthawk.class, BlessingOfLeeches.class, WildGrowth.class,
-        Forest.class})
+        Forest.class, ChildOfNight.class})
 class DealDamageEffectTest extends BaseCardTest {
 
     @BeforeEach
@@ -212,5 +218,56 @@ class DealDamageEffectTest extends BaseCardTest {
     void attackedRecipientRefusesATargetSubject() {
         assertThatThrownBy(() -> DealDamageEffect.toPlayerOrPlaneswalkerAttackedBy(Subjects.target(), 1))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Nested
+    @DisplayName("Damage a card outside the battlefield deals")
+    class DealtByCards {
+
+        @Test
+        @DisplayName("A card a step exiled deals damage equal to its power, its lifelink gaining its owner life")
+        void exiledCardDealsItsPowerWithItsOwnersLifelink() {
+            Card child = new ChildOfNight();
+            harness.setGraveyard(player2, List.of(child));
+
+            gd.stack.add(TestStackDoor.triggered(child, player1.getId(), "Exile it; it deals damage",
+                    List.of(ExileCardsEffect.cards(Subjects.sourceCard()),
+                            DealDamageEffect.to(Subjects.you(), new SourceCardPower())
+                                    .dealtBy(Subjects.cardsThisWay(StepKind.EXILE)),
+                            new GainLifeEffect(new AmountThisWay(StepKind.DEAL_DAMAGE))),
+                    null, (UUID) null));
+            harness.passBothPriorities();
+
+            assertThat(gd.getPlayerExiledCards(player2.getId())).extracting(Card::getId).contains(child.getId());
+            // 2 damage, then the step's 2 damage gained back.
+            assertThat(gd.getLife(player1.getId())).isEqualTo(20);
+            assertThat(gd.getLife(player2.getId())).isEqualTo(22);
+        }
+
+        @Test
+        @DisplayName("With no card exiled this way, no damage is dealt")
+        void noCardDealsNoDamage() {
+            resolveDealtBy(harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()), null,
+                    DealDamageEffect.to(Subjects.you(), new SourceCardPower())
+                            .dealtBy(Subjects.cardsThisWay(StepKind.EXILE)));
+
+            assertThat(gd.getLife(player1.getId())).isEqualTo(20);
+        }
+
+        @Test
+        @DisplayName("A card that deals damage declares no target")
+        void cardDealerRefusesATarget() {
+            assertThatThrownBy(() -> DealDamageEffect.to(Subjects.source(), new SourceCardPower())
+                    .dealtBy(Subjects.targetCard(null, GraveyardSearchScope.ALL_GRAVEYARDS)))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+
+        @Test
+        @DisplayName("Damage a card deals takes no rider")
+        void cardDealerRefusesARider() {
+            assertThatThrownBy(() -> DealDamageEffect.toAnyTarget(2).unpreventable()
+                    .dealtBy(Subjects.cardsThisWay(StepKind.EXILE)))
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
     }
 }
