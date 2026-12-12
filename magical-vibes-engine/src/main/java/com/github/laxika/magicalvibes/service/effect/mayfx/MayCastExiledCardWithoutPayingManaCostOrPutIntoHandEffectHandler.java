@@ -42,7 +42,7 @@ public class MayCastExiledCardWithoutPayingManaCostOrPutIntoHandEffectHandler
         ExiledCardEntry exiled = ability.targetCardId() == null
                 ? null : gameData.findExiledCard(ability.targetCardId());
         if (exiled != null) {
-            exileFreeCastSupport.returnExiledCardToHand(gameData, exiled.card().getId());
+            ExileFreeCastSupport.returnExiledCardToHand(gameData, exiled.card().getId());
             // A card exiled face down goes to the hand unrevealed, so the log every player reads doesn't name it
             // (CR 406.3).
             gameLogService.append(gameData, exiled.faceDown()

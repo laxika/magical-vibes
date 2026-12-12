@@ -423,7 +423,9 @@ public class ExileFreeCastSupport {
             }
 
             // Its cost increases are paid after its targets are chosen (CR 601.2c, 601.2g): when the pool can't pay
-            // them, the target choice asks, and the card stays exiled until then.
+            // them, the target choice asks. The card stays exiled until its targets are chosen, when the
+            // ExileCastSpellTarget flow puts it on the stack, so a cast that can't be completed leaves it there
+            // (CR 601.2, 734.1).
             FreeCastCostIncreaseSupport.Payment payment = freeCastCostIncreaseSupport.payOrDefer(gameData, playerId,
                     card, exileCardId, Zone.EXILE, new PayFreeCastCostIncreaseEffect.ExileCast(
                             new FreeCastKickerOffer(grantHaste, returnToHandIfUnable, suspendHaste, true, face,
@@ -434,15 +436,6 @@ public class ExileFreeCastSupport {
                 return;
             }
             gameData.freeCastKickerDecidedIds.remove(exileCardId);
-            if (payment == FreeCastCostIncreaseSupport.Payment.PAID) {
-                // Remove from exile now that it will be cast; the ExileCastSpellTarget flow puts it on the stack.
-                gameData.removeFromExile(exileCardId);
-                if (exileInsteadOfGraveyard) {
-                    // Leaving exile ended it (CR 400.7); it follows the card onto the stack as the spell it becomes.
-                    gameData.exileInsteadOfGraveyard(card.getName(), playerId, exileCardId);
-                }
-                gameData.recordCardPlayedFromExile(playerId);
-            }
             if (grantHaste && card.hasType(CardType.CREATURE)) {
                 gameData.spellsGrantedHasteOnEntry.add(exileCardId);
             }
@@ -451,7 +444,7 @@ public class ExileFreeCastSupport {
             }
             freeCastTargetSupport.begin(gameData, playerId, new PermanentChoiceContext.ExileCastSpellTarget(
                     card, playerId, spellEffects, spellType, false, List.of(), 0, false, 0,
-                    false, false, null, exiledEntry.sourcePermanentId(), 0, physicalCard),
+                    false, false, null, exiledEntry.sourcePermanentId(), 0, physicalCard, returnToHandIfUnable),
                     card, spellEffects, 0, gameData.freeCastKickedIds.contains(card.getId()) || gameData.freeCastKickedIds.contains(exileCardId), firstCandidates,
                     "Choose a target for " + card.getName() + ".");
 
@@ -612,7 +605,8 @@ public class ExileFreeCastSupport {
         }
     }
 
-    public boolean returnExiledCardToHand(GameData gameData, UUID exileCardId) {
+    /** Puts the exiled card {@code exileCardId} into its owner's hand; returns whether it was still exiled. */
+    public static boolean returnExiledCardToHand(GameData gameData, UUID exileCardId) {
         ExiledCardEntry exiledEntry = gameData.findExiledCard(exileCardId);
         if (exiledEntry == null) {
             return false;

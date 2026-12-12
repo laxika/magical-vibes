@@ -74,6 +74,7 @@ import java.util.Set;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 @Slf4j
 @Service
@@ -1678,8 +1679,21 @@ public class MayCastHandlerService {
     public void handlePlayFromGraveyardChoice(GameData gameData, Player player, boolean accepted,
                                               PendingMayAbility ability,
                                               PlayTargetCardFromGraveyardWithoutPayingManaCostEffect effect) {
+        handlePlayFromGraveyardChoice(gameData, player, accepted, ability, effect, null);
+    }
+
+    /**
+     * As {@link #handlePlayFromGraveyardChoice(GameData, Player, boolean, PendingMayAbility,
+     * PlayTargetCardFromGraveyardWithoutPayingManaCostEffect)}, for an offer of a single spell from among several
+     * zones that withdraws the pending offers {@code withdrawnOffers} matches once its spell is cast (Kaya's emblem);
+     * {@code null} for none.
+     */
+    public void handlePlayFromGraveyardChoice(GameData gameData, Player player, boolean accepted,
+                                              PendingMayAbility ability,
+                                              PlayTargetCardFromGraveyardWithoutPayingManaCostEffect effect,
+                                              Predicate<PendingMayAbility> withdrawnOffers) {
         handlePlayFromGraveyardChoice(gameData, player, accepted, ability, effect.filter(),
-                player.getId(), effect.exileInsteadOfGraveyard(), true);
+                player.getId(), effect.exileInsteadOfGraveyard(), true, withdrawnOffers);
     }
 
     /**
@@ -1687,7 +1701,7 @@ public class MayCastHandlerService {
      * are its whole total cost), from the pool or after a question during which mana abilities may be activated
      * (CR 601.2g). Returns whether the cast goes on; {@code false} when it paused on the question (its answer comes
      * back through {@link #resumeGraveyardCastAfterCostIncreaseDecision}) or when the increase can't be paid, which
-     * leaves the card in the graveyard and ends the input.
+     * leaves the card in the graveyard, its offer no longer proposed, and ends the input.
      */
     private boolean payGraveyardCostIncrease(GameData gameData, Player player, Card card,
                                              PayFreeCastCostIncreaseEffect.PausedCast paused) {
@@ -1712,6 +1726,7 @@ public class MayCastHandlerService {
             return true;
         }
         if (payment == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
+            CastOfferRounds.forget(gameData, card.getId());
             gameLogService.append(gameData, GameLog.cardThen(card, COST_INCREASE_NOT_PAYABLE));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
         }
@@ -1746,7 +1761,7 @@ public class MayCastHandlerService {
                     player, paid, cast.ability(), cast.castEffect(), cast.chosenX(), cast.chosenModes());
             case PayFreeCastCostIncreaseEffect.GraveyardPlay play -> handlePlayFromGraveyardChoice(gameData, player,
                     paid, play.ability(), play.filter(), play.graveyardOwnerId(), play.exileInsteadOfGraveyard(),
-                    play.allowLand());
+                    play.allowLand(), CastOfferRounds.withdrawnOffers(gameData, play.ability().sourceCard().getId()));
             default -> throw new IllegalStateException("Not a graveyard cast: " + paused);
         }
     }
@@ -1763,14 +1778,20 @@ public class MayCastHandlerService {
     public void handleCastFromSpecificGraveyardChoice(GameData gameData, Player player, boolean accepted,
                                                       PendingMayAbility ability, UUID graveyardOwnerId) {
         handlePlayFromGraveyardChoice(gameData, player, accepted, ability, null,
-                graveyardOwnerId, true, false);
+                graveyardOwnerId, true, false, null);
     }
 
+    /**
+     * Plays the graveyard card of an accepted offer. Once nothing short of its cast stops it, the cast is proposed,
+     * withdrawing the pending offers {@code withdrawnOffers} matches ({@code null} for none) only once its spell is
+     * cast (CR 601.2).
+     */
     private void handlePlayFromGraveyardChoice(GameData gameData, Player player, boolean accepted,
                                                PendingMayAbility ability, CardPredicate filter,
                                                UUID expectedGraveyardOwnerId,
                                                boolean exileInsteadOfGraveyard,
-                                               boolean allowLand) {
+                                               boolean allowLand,
+                                               Predicate<PendingMayAbility> withdrawnOffers) {
         Card cardToPlay = ability.sourceCard();
         String playerName = player.getUsername();
 
@@ -1832,12 +1853,14 @@ public class MayCastHandlerService {
             return;
         }
 
+        CastOfferRounds.propose(gameData, cardToPlay.getId(), null, null, withdrawnOffers);
         if (SplitCardCastSupport.isSplitCard(cardToPlay)) {
             if (splitCardCastSupport.begin(gameData, new SplitCardCast(player.getId(), cardToPlay,
                     Zone.GRAVEYARD, setAsideFromGraveyard(gameData, graveyardOwnerId, graveyardCard),
                     graveyardOwnerId, exileInsteadOfGraveyard, Integer.MAX_VALUE, null, null))) {
                 return;
             }
+            CastOfferRounds.forget(gameData, cardToPlay.getId());
             gameLogService.append(gameData, GameLog.cardThen(cardToPlay,
                     " has no half that can be cast and remains in the graveyard."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -1922,6 +1945,7 @@ public class MayCastHandlerService {
 
             if (validTargets.isEmpty()) {
                 FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToPlay.getId());
+                CastOfferRounds.forget(gameData, cardToPlay.getId());
                 // No valid targets — card stays in, or goes back to, its owner's graveyard.
                 if (gameData.freeCastCostIncreasesAfterTargets.remove(cardToPlay.getId()) == null) {
                     graveyardService.addCardToGraveyard(gameData, graveyardOwnerId, cardToPlay);
@@ -1956,6 +1980,7 @@ public class MayCastHandlerService {
         if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, stackEntry)) {
             return;
         }
+        CastOfferRounds.cast(gameData, cardToPlay.getId());
         gameData.stack.add(stackEntry);
         gameData.recordSpellCast(player.getId(), cardToPlay);
         gameData.priorityPassedBy.clear();

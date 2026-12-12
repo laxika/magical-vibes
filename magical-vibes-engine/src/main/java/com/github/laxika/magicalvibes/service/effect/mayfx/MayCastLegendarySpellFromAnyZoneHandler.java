@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.effect.MayCastLegendarySpellFromAnyZ
 import com.github.laxika.magicalvibes.model.effect.PlayTargetCardFromGraveyardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.MayCastHandlerService;
@@ -51,13 +52,12 @@ public class MayCastLegendarySpellFromAnyZoneHandler implements MayEffectHandler
             return;
         }
 
+        // Only one spell is cast: the emblem's other offers are withdrawn once it is (CR 601.2).
         if (inGraveyard(gameData, player, card)) {
-            if (accepted) {
-                removeRemainingOffers(gameData);
-            }
             mayCastHandlerService.handlePlayFromGraveyardChoice(
                     gameData, player, accepted, ability,
-                    new PlayTargetCardFromGraveyardWithoutPayingManaCostEffect(effect.filter()));
+                    new PlayTargetCardFromGraveyardWithoutPayingManaCostEffect(effect.filter()),
+                    MayCastLegendarySpellFromAnyZoneHandler::isEmblemOffer);
             return;
         }
 
@@ -66,7 +66,8 @@ public class MayCastLegendarySpellFromAnyZoneHandler implements MayEffectHandler
                 && (!exiled.faceDown() || gameData.foretoldCardIds.contains(card.getId())
                 || FaceDownVisibility.mayLookAtExiledCard(gameData, card.getId(), player.getId()))) {
             if (accepted) {
-                removeRemainingOffers(gameData);
+                CastOfferRounds.propose(gameData, card.getId(), null, null,
+                        MayCastLegendarySpellFromAnyZoneHandler::isEmblemOffer);
                 exileFreeCastSupport.castFromExileWithoutPaying(gameData, player, card.getId());
             } else {
                 decline(gameData, player, card, "exile");
@@ -94,9 +95,8 @@ public class MayCastLegendarySpellFromAnyZoneHandler implements MayEffectHandler
                 .anyMatch(candidate -> candidate.getId().equals(card.getId()));
     }
 
-    private static void removeRemainingOffers(GameData gameData) {
-        gameData.pendingMayAbilities.removeIf(pending -> pending.effects().stream()
-                .anyMatch(MayCastLegendarySpellFromAnyZoneEffect.class::isInstance));
+    private static boolean isEmblemOffer(PendingMayAbility pending) {
+        return pending.effects().stream().anyMatch(MayCastLegendarySpellFromAnyZoneEffect.class::isInstance);
     }
 
     private void decline(GameData gameData, Player player, Card card, String zone) {

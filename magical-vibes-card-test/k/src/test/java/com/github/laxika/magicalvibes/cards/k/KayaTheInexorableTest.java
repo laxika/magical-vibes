@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IonasJudgment;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredPlains;
+import com.github.laxika.magicalvibes.cards.t.TeferiTimeRaveler;
 import com.github.laxika.magicalvibes.cards.t.TyvarKell;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -298,6 +299,52 @@ class KayaTheInexorableTest extends BaseCardTest {
 
         harness.assertInHand(player1, "Tyvar Kell");
         assertThat(gameLogContains("declines to cast Tyvar Kell")).isFalse();
+    }
+
+    @Test
+    @DisplayName("A graveyard spell that can't be cast stays there, and another spell may still be cast")
+    @CardUsed({TeferiTimeRaveler.class})
+    void failedGraveyardCastKeepsTheOtherOffers() {
+        createEmblem();
+        KayaTheInexorable kaya = new KayaTheInexorable();
+        harness.setGraveyard(player1, List.of(kaya));
+        harness.setExile(player1, List.of(new TyvarKell()));
+        Permanent teferi = harness.addToBattlefieldAndReturn(player2, new TeferiTimeRaveler());
+        teferi.setCounterCount(CounterType.LOYALTY, 4);
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertInGraveyard(player1, "Kaya the Inexorable");
+        assertThat(gd.proposedCastOfferRounds).doesNotContainKey(kaya.getId());
+        gd.playerBattlefields.get(player2.getId()).remove(teferi);
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Tyvar Kell");
+    }
+
+    @Test
+    @DisplayName("An exiled spell that can't be cast stays exiled, and another spell may still be cast")
+    @CardUsed({TeferiTimeRaveler.class})
+    void failedExileCastKeepsTheOtherOffers() {
+        createEmblem();
+        KayaTheInexorable kaya = new KayaTheInexorable();
+        harness.setExile(player1, List.of(kaya, new TyvarKell()));
+        Permanent teferi = harness.addToBattlefieldAndReturn(player2, new TeferiTimeRaveler());
+        teferi.setCounterCount(CounterType.LOYALTY, 4);
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.findExiledCard(kaya.getId())).isNotNull();
+        gd.playerBattlefields.get(player2.getId()).remove(teferi);
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+
+        harness.assertOnBattlefield(player1, "Tyvar Kell");
     }
 
     /**

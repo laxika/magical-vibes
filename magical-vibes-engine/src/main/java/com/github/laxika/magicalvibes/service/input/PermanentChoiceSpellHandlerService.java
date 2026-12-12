@@ -613,8 +613,8 @@ public class PermanentChoiceSpellHandlerService {
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
                 return;
             }
-            graveyardService.addCardToGraveyard(gameData, ect.controllerId(), ect.cardToCast());
-            gameLogService.append(gameData, GameLog.cardThen(ect.cardToCast(), "'s target is no longer valid. It is put into the graveyard."));
+            gameLogService.append(gameData, GameLog.cardThen(ect.cardToCast(),
+                    "'s target is no longer valid." + returnUncastExileCard(gameData, ect)));
             log.info("Game {} - {} cast-from-exile target no longer exists", gameData.id, ect.cardToCast().getName());
         }
 
@@ -629,6 +629,28 @@ public class PermanentChoiceSpellHandlerService {
         return !ect.copy() && !ect.resolutionCast()
                 && (ect.genericCostReduction() > 0 || ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard()
                 || ect.payManaCost());
+    }
+
+    /**
+     * Puts the card of a free exile cast that can't be completed back where it was cast from (CR 601.2, 734.1), the
+     * offer it was accepted from no longer proposed, and returns the log's account of it: the card is still exiled,
+     * unless the cast puts a card it doesn't cast into its owner's hand, and a card cast from outside the game stays
+     * there. A copy, already out of exile, ceases to exist (CR 707.10a).
+     */
+    private String returnUncastExileCard(GameData gameData, PermanentChoiceContext.ExileCastSpellTarget ect) {
+        if (ect.copy()) {
+            return " The copy ceases to exist.";
+        }
+        if (gameData.mayPlayFromOutsideGame(ect.cardToCast().getId())) {
+            gameData.spendPlayFromOutsideGame(ect.cardToCast().getId());
+            return " It stays outside the game.";
+        }
+        UUID exiledCardId = ect.physicalCard() != null ? ect.physicalCard().getId() : ect.cardToCast().getId();
+        CastOfferRounds.forget(gameData, exiledCardId);
+        if (ect.putIntoHandIfNotCast() && ExileFreeCastSupport.returnExiledCardToHand(gameData, exiledCardId)) {
+            return " It is put into its owner's hand.";
+        }
+        return " It stays exiled.";
     }
 
     /** Whether the exile cast {@code ect} completes casts its adventurer card as its Adventure (CR 716.3). */
@@ -673,7 +695,8 @@ public class PermanentChoiceSpellHandlerService {
                         card, ect.controllerId(), ect.spellEffects(), ect.spellType(), ect.copy(), chosen,
                         ect.genericCostReduction(), ect.resolutionCast(), ect.lifeLossAfterCast(),
                         ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard(), ect.payManaCost(),
-                        ect.afterSuccessfulCastEffect(), ect.sourcePermanentId(), ect.xValue(), ect.physicalCard()));
+                        ect.afterSuccessfulCastEffect(), ect.sourcePermanentId(), ect.xValue(), ect.physicalCard(),
+                        ect.putIntoHandIfNotCast()));
                 playerInputService.beginPermanentChoice(gameData, ect.controllerId(), nextCandidates,
                         "Choose a target for " + card.getName() + ".");
                 gameLogService.append(gameData, GameLog.builder().card(card).text(" targets ")
@@ -687,22 +710,23 @@ public class PermanentChoiceSpellHandlerService {
 
     /**
      * A multi-target spell cast from exile whose targets are gone before they are all chosen can't be legally cast:
-     * a copy ceases to exist (CR 707.10a), a real card goes to its owner's graveyard, and a card a reduced or
-     * normal-cost cast left in exile stays there.
+     * a copy ceases to exist (CR 707.10a), and a real card is back where it was cast from
+     * ({@link #returnUncastExileCard}); a card a reduced or normal-cost cast left in exile stays there.
      */
     private void abandonExileCastTargets(GameData gameData, PermanentChoiceContext.ExileCastSpellTarget ect) {
         Card card = ect.cardToCast();
         FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, card.getId());
         gameData.spellsGrantedHasteOnEntry.remove(card.getId());
         gameData.spellsGrantedSuspendHasteOnEntry.remove(card.getId());
+        String destination = "";
         if (staysExiledWhenNotCast(ect)) {
             gameData.setExilePlayCostModifier(card.getId(), null);
         } else if (ect.payManaCost() && ect.copy()) {
             gameData.removeFromExile(card.getId());
-        } else if (!ect.copy()) {
-            graveyardService.addCardToGraveyard(gameData, ect.controllerId(), card);
+        } else {
+            destination = returnUncastExileCard(gameData, ect);
         }
-        gameLogService.append(gameData, GameLog.cardThen(card, "'s targets are no longer valid."));
+        gameLogService.append(gameData, GameLog.cardThen(card, "'s targets are no longer valid." + destination));
         log.info("Game {} - {} multi-target cast-from-exile has no legal target for a remaining slot",
                 gameData.id, card.getName());
         resumeAfterExileCast(gameData, ect.controllerId());

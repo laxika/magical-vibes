@@ -24,23 +24,6 @@ id, and the cast validation near the payment reads the front face's cost. The cl
 face, from one list merged across faces (`CardView.alternativeCosts`), so it can offer a cost the chosen face can't use; fixing
 that needs each cost tagged with its face in the view and the face choice moved first.
 
-## 37. A free cast that can't be completed loses its payment or leaves exile
-
-**Status:** open · **Found:** 2026-12-12, fixing entry 32 (a failed free hand cast leaves the hand): reading
-`PermanentChoiceSpellHandlerService`, `MayCastLegendarySpellFromAnyZoneHandler` and the miracle, suspend and life-cost casts
-
-**Failing tests:**
-- None yet. Add to `ShellOfTheLastKappaTest`: an exiled card cast for free whose target is gone as it is chosen stays exiled.
-  Add a miracle X spell test: a miracle cast whose target is gone refunds the mana paid.
-
-**What the rules require.** CR 601.2 and 734.1: a cast that can't be completed is reversed, the card returns to the zone it
-came from and payments already made are canceled. An exile free cast whose target is gone (the ExileCastSpellTarget branch when
-`staysExiledWhenNotCast` is false) puts the card into its owner's graveyard, wrong for Shell of the Last Kappa, whose text gives
-no other destination. Miracle with X, suspend and the life-cost artifact cast pay mana or life before the target check and
-don't refund it when the cast fails. Kaya's graveyard branch (`MayCastLegendarySpellFromAnyZoneHandler`) still withdraws the
-remaining offers as soon as a graveyard offer is accepted (`removeRemainingOffers`), not when the spell is cast. Read from the
-code, not reproduced.
-
 ## 38. A searched or copied modal double-faced card misses its back face in a mana-value-limited free cast
 
 **Status:** open · **Found:** 2026-12-12, fixing entry 34 (exile free casts of back faces): reading
@@ -85,3 +68,21 @@ casting the spell, and CR 716.3: an adventurer card may be cast normally or as i
 drops kicker, convoke and the other announcements. An `alternateCost` request that names no alternative cost still means
 "cast the Adventure or Omen face, or plot" for those cards, because the client signals those casts that way, so a card's own
 unnamed alternative cost (Fist of Suns) can't be forced onto an adventurer card. Read from the code, not reproduced.
+
+## 41. A miracle, suspend or life-cost cast pays before its targets are chosen
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 37 (failed free casts): reading
+`MayCastHandlerService.castCardFromHandPayingAlternateCost` and `LibraryChoiceHandlerService`
+
+**Failing tests:**
+- None yet. Add to a miracle X card's test (Bonfire of the Damned): a miracle cast with no legal target refunds nothing because
+  nothing was paid, and no "whenever you pay life" trigger fires for a failed life-cost cast. Add a cascade test: a cascaded
+  adventurer card whose cast fails goes to the bottom of the library.
+
+**What the rules require.** CR 601.2c and 601.2h: targets are chosen before costs are paid, and CR 734.1: a cast that can't be
+completed is reversed with no triggers from it. Miracle (with or without X) and suspend pay mana, and the life-cost artifact
+cast pays life, before `castCardFromHandPayingAlternateCost` chooses targets, so a failed cast keeps the payment and its
+triggers. The fix is to carry the alternative cost (mana, X, life) in `HandCastSpellTarget` and pay it when the targets are
+chosen, as `FreeCastCostIncreaseSupport.payOrDefer` and `askAfterTargets` already do for cost increases. Also, the cascade
+adventurer path calls `castWithManaValueLimit` with `returnToHandIfUnable` set, so a failed or declined hit goes to the hand
+instead of the bottom of the library (CR 702.85a). Reproduced for Bonfire of the Damned while fixing entry 37, test dropped.

@@ -1201,12 +1201,29 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
+    /**
+     * The target choice of a spell cast from exile. {@code putIntoHandIfNotCast} marks a cast whose card goes to its
+     * owner's hand when it isn't cast ("if you don't, put it into your hand"); any other real card that isn't cast
+     * stays exiled.
+     */
     record ExileCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects, StackEntryType spellType,
                                 boolean copy, List<UUID> chosenTargets, int genericCostReduction,
                                 boolean resolutionCast, int lifeLossAfterCast,
                                 boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard, boolean payManaCost,
                                 CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId,
-                                int xValue, Card physicalCard) implements PermanentChoiceContext {
+                                int xValue, Card physicalCard, boolean putIntoHandIfNotCast)
+            implements PermanentChoiceContext {
+        public ExileCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
+                                    StackEntryType spellType, boolean copy, List<UUID> chosenTargets,
+                                    int genericCostReduction, boolean resolutionCast, int lifeLossAfterCast,
+                                    boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard, boolean payManaCost,
+                                    CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId, int xValue,
+                                    Card physicalCard) {
+            this(cardToCast, controllerId, spellEffects, spellType, copy, chosenTargets,
+                    genericCostReduction, resolutionCast, lifeLossAfterCast,
+                    putOnBottomOfOwnersLibraryInsteadOfGraveyard, payManaCost,
+                    afterSuccessfulCastEffect, sourcePermanentId, xValue, physicalCard, false);
+        }
         public ExileCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
                                     StackEntryType spellType, boolean copy, List<UUID> chosenTargets,
                                     int genericCostReduction, boolean resolutionCast, int lifeLossAfterCast,

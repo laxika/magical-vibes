@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.model.effect.TargetPredicates;
 import com.github.laxika.magicalvibes.model.effect.TargetSpec;
 import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayTargetCardFromGraveyardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastFromHandWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
@@ -1174,6 +1175,61 @@ class MayCastHandlerServiceTest {
             assertThat(stackEntry.getOwnerIdOverride()).isEqualTo(PLAYER2_ID);
             assertThat(stackEntry.getSourceZone()).isEqualTo(Zone.GRAVEYARD);
             verify(permanentRemovalService).removeCardFromGraveyardById(gd, card.getId());
+        }
+    }
+
+    @Nested
+    @DisplayName("Playing a graveyard card from an offer that withdraws the other offers")
+    class GraveyardPlayWithdrawingOffers {
+
+        @Test
+        @DisplayName("Once its spell is cast, the other offers are withdrawn")
+        void castWithdrawsTheOtherOffers() {
+            Card card = createSorcery("Borrowed Spell");
+            card.addSpellEffect(new DrawCardEffect(1));
+            PendingMayAbility other = otherOffer();
+            allowPlaying(card);
+
+            svc.handlePlayFromGraveyardChoice(gd, player1, true, abilityFor(card),
+                    new PlayTargetCardFromGraveyardWithoutPayingManaCostEffect(null), pending -> pending == other);
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.pendingMayAbilities).doesNotContain(other);
+            assertThat(gd.proposedCastOfferRounds).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A spell with no legal target stays in the graveyard and keeps the other offers")
+        void untargetableCastKeepsTheOtherOffers() {
+            Card card = createInstant("Shock");
+            card.addSpellEffect(DealDamageEffect.toAnyTarget(2));
+            PendingMayAbility other = otherOffer();
+            allowPlaying(card);
+            when(validTargetService.computeValidTargetsForSpell(any(), any(), any(), any(), any(), any()))
+                    .thenReturn(new ValidTargetsResponse(List.of(), List.of(), 1, 1, ""));
+
+            svc.handlePlayFromGraveyardChoice(gd, player1, true, abilityFor(card),
+                    new PlayTargetCardFromGraveyardWithoutPayingManaCostEffect(null), pending -> pending == other);
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.pendingMayAbilities).containsExactly(other);
+            assertThat(gd.proposedCastOfferRounds).isEmpty();
+        }
+
+        private void allowPlaying(Card card) {
+            when(gameQueryService.canCastSpellFromZone(gd, card, Zone.GRAVEYARD, PLAYER1_ID)).thenReturn(true);
+            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
+            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER1_ID);
+            when(exileFreeCastQueueSupport.preparedCastCostsPayable(gd, PLAYER1_ID, card)).thenReturn(true);
+        }
+
+        /** Another pending offer the accepted one withdraws once its spell is cast. */
+        private PendingMayAbility otherOffer() {
+            PendingMayAbility other = new PendingMayAbility(createSorcery("Tome Scour"), PLAYER1_ID,
+                    List.of(new PlayTargetCardFromGraveyardWithoutPayingManaCostEffect(null)),
+                    GameText.plain("May cast Tome Scour"));
+            gd.pendingMayAbilities.add(other);
+            return other;
         }
     }
 

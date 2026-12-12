@@ -282,4 +282,30 @@ class ShellOfTheLastKappaTest extends BaseCardTest {
 
         harness.assertLife(player2, 18);
     }
+
+    @Test
+    @DisplayName("A spell whose target is gone as it is chosen stays exiled with the Shell")
+    @CardUsed({GrizzlyBears.class})
+    void failedCastStaysExiled() {
+        GlacialRay spell = new GlacialRay();
+        Permanent shell = spellPlayerOneAndExileIt(spell);
+        harness.passBothPriorities();
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        shell.untap();
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.ensurePriority(player1);
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        gd.playerBattlefields.get(player2.getId()).remove(bears);
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        assertThat(gd.stack).isEmpty();
+        harness.assertNotInGraveyard(player2, "Glacial Ray");
+        harness.assertNotInGraveyard(player1, "Glacial Ray");
+        assertThat(gd.exiledCards)
+                .anyMatch(e -> shell.getId().equals(e.sourcePermanentId())
+                        && e.card().getId().equals(spell.getId()));
+    }
 }
