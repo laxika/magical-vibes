@@ -735,10 +735,14 @@ class ResolutionCostPaymentServiceTest {
         void phyrexianManaIsPaidWithLife() {
             when(gameQueryService.canPlayerLoseLife(gd, payerId)).thenReturn(true);
 
+            Card source = new Card();
+            source.setName("Dismember");
+
             assertThat(service.canPay(gd, payerId, new PayManaCost("{W/P}"), null)).isTrue();
-            assertThat(service.pay(gd, payer, new PayManaCost("{W/P}"), payment(null)))
+            assertThat(service.pay(gd, payer, new PayManaCost("{W/P}"),
+                    new ResolutionCostPaymentService.Payment(source, payerId, null, null)))
                     .isEqualTo(ResolutionCostPaymentService.Outcome.PAID);
-            verify(lifeSupport).applyLifePayment(eq(gd), eq(payerId), eq(2), org.mockito.ArgumentMatchers.anyString());
+            verify(lifeSupport).applyLifePayment(gd, payerId, 2, "Dismember");
         }
     }
 
@@ -941,13 +945,15 @@ class ResolutionCostPaymentServiceTest {
     @DisplayName("A life payment is recorded as the entry's PAY_LIFE step (\"that many\")")
     void lifePaymentRecordsPayLife() {
         when(gameQueryService.canPlayerLoseLife(gd, payerId)).thenReturn(true);
-        StackEntry entry = new StackEntry(new GrizzlyBears(), payerId);
+        Card source = new Card();
+        source.setName("Toxic Deluge");
+        StackEntry entry = new StackEntry(source, payerId);
 
         assertThat(service.pay(gd, new Player(payerId, "Payer"), new PayLifeCost(3),
-                new ResolutionCostPaymentService.Payment(new GrizzlyBears(), payerId, null, entry)))
+                new ResolutionCostPaymentService.Payment(source, payerId, null, entry)))
                 .isEqualTo(ResolutionCostPaymentService.Outcome.PAID);
 
-        verify(lifeSupport).applyLifePayment(eq(gd), eq(payerId), eq(3), org.mockito.ArgumentMatchers.anyString());
+        verify(lifeSupport).applyLifePayment(gd, payerId, 3, "Toxic Deluge");
         assertThat(entry.getResolutionResults().outcome(com.github.laxika.magicalvibes.model.StepKind.PAY_LIFE)
                 .amount()).isEqualTo(3);
     }
