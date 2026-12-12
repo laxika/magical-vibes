@@ -294,3 +294,21 @@ Flamefiend's ruling for the same wording: "You may choose zero targets"). Orca, 
 so `StackedDividedDamageTriggerService` requires at least one target and its controller must deal the damage to something.
 Suspected fix: set `allowsZeroTargetsWithPositiveTotal` on the card's effect (the service already reads it), and check the
 other "any number of targets" triggers it announces (`maxTargets` 0) for the same gap.
+
+## 20. Lodestone Bauble's player with no card targeted is chosen as the ability resolves
+
+**Status:** open · **Found:** 2026-12-12, doing missing-features-to-do.md entry 109 (part 3, Lodestone Bauble): its zero-target
+player choice is a `ChoosePlayerEffect` step, asked as the ability resolves
+
+**Failing tests:**
+- None checked in; `LodestoneBaubleTest` "With no card targeted the controller still chooses a player, who draws at the next
+  upkeep" asserts today's timing (the prompt after both players pass).
+
+**What the rules require.** "Up to four target basic land cards from a player's graveyard": "a player" is chosen with the
+targets, and its ruling says that with zero targets "you still choose a player", so it is a choice made as the ability is
+activated (CR 601.2c, 602.2b), not one its effect offers as it resolves (CR 608.2d). Choosing at resolution lets the
+controller pick after seeing the responses, and the opponents respond without knowing who will draw. With one card or more
+targeted the player is their owner, fixed at activation, so only the zero-target case differs. Suspected fix: an activation-time
+player choice for an ability whose graveyard targets are "from a player's graveyard" when none is targeted (a prompt during
+activation, before costs, kept on the stack entry for `playersThisWay(CHOOSE)` to read), with its client and AI answers. Sure of
+the ruling, reasonably sure of the timing; no ruling says when.

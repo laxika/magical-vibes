@@ -486,23 +486,21 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 How to fold, and where the history is: entry 47's opening paragraph.
 
-**Problem.** 3 records (missing-features entry 109; Hellkite Courser's and Next of Kin's folded 2026-12-12, ledger step
-`missing-features 109`):
+**Problem.** 2 records (missing-features entry 109; Hellkite Courser's, Next of Kin's and Lodestone Bauble's folded
+2026-12-12, ledger step `missing-features 109`):
 
-- `RegisterDrawCardsAtNextUpkeepEffect` (Lodestone Bauble; the other 57 cards are `atNextTurnsUpkeep` + `ofThatPlayer`).
 - `SharedFateDrawReplacementEffect` and `UnpredictableCycloneDrawReplacementEffect`: `DrawReplacementEffect` with the payload
   steps of missing-features entry 109, no longer run inline by `DrawService`.
 
-**Why it matters.** Each is a path of its own in `StepTriggerService` or `DrawService`.
+**Why it matters.** Each is a path of its own in `DrawService`.
 
-**Proposed direction.** Build missing-features entry 109, then fold these onto `RegisterDelayedStepTriggerEffect` /
-`RegisterDelayedEventTriggerEffect` abouts and `DrawReplacementEffect`.
+**Proposed direction.** Build missing-features entry 109's payload steps, then fold these onto `DrawReplacementEffect`.
 
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 53 for the records whose part (missing-features-to-do.md entry 109) has landed: fold them onto the
-delayed-ability abouts and DrawReplacementEffect. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md
+Do refactors-to-do.md entry 53 for the records whose part (missing-features-to-do.md entry 109) has landed: fold them onto
+DrawReplacementEffect. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md
 and agent-docs/architecture/effect-building-blocks.md first; read each record and handler to the end and its ledger note in
 scripts/effect-audit-ledger.csv. Check Oracle text with get_card and rulings with get_rulings, verify CR numbers with get_rule.
 Rewrite the cards, delete the records and handlers, add a ledger row per class, update agent-docs, lower EffectCountRatchetTest.

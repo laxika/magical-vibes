@@ -3,9 +3,15 @@ package com.github.laxika.magicalvibes.cards.l;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.StepKind;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
+import com.github.laxika.magicalvibes.model.effect.ChoosePlayerEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutTargetCardsFromGraveyardOnTopOfLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.RegisterDrawCardsAtNextUpkeepEffect;
+import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 
 import java.util.List;
@@ -18,13 +24,21 @@ public class LodestoneBauble extends Card {
         // {1}, {T}, Sacrifice this artifact: Put up to four target basic land cards from a player's
         // graveyard on top of their library in any order. That player draws a card at the beginning
         // of the next turn's upkeep.
-        // The delayed draw is registered first so the graveyard's owner can still be read off the
-        // targets, which the following effect moves out of the graveyard.
+        // "A player" is the owner of the graveyard the targets are in, chosen unasked; with zero targets
+        // a player is still chosen, any player (its ruling): each player but the opponents of the targets'
+        // owner names that owner, or every player when no card is targeted. The choice is made before
+        // the targets move out of the graveyard.
+        CardSubject lands = Subjects.targetGraveyardCards(CardPredicateUtils.basicLand(),
+                GraveyardSearchScope.ALL_GRAVEYARDS, 4).fromASingleGraveyard();
         addActivatedAbility(new ActivatedAbility(
                 true,
                 "{1}",
                 List.of(new SacrificeSelfCost(),
-                        RegisterDrawCardsAtNextUpkeepEffect.targetGraveyardOwner(1),
+                        new ChoosePlayerEffect(Subjects.except(Subjects.eachPlayer(),
+                                Subjects.opponentsOf(Subjects.ownersOf(lands))), "a player"),
+                        RegisterDelayedStepTriggerEffect.atNextTurnsUpkeep(
+                                        new DrawCardEffect(1, Subjects.triggeringPlayer()))
+                                .ofThatPlayer(Subjects.playersThisWay(StepKind.CHOOSE)),
                         PutTargetCardsFromGraveyardOnTopOfLibraryEffect.fromAnyPlayerGraveyard(
                                 CardPredicateUtils.basicLand(), 4)),
                 "{1}, {T}, Sacrifice this artifact: Put up to four target basic land cards from a "

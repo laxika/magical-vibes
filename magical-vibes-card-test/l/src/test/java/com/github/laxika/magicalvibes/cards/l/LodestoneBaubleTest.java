@@ -98,21 +98,93 @@ class LodestoneBaubleTest extends BaseCardTest {
     }
 
     @Test
-    void zeroTargetsStillSchedulesADraw() {
+    @DisplayName("The targets' owner is chosen without a prompt")
+    void targetsOwnerIsChosenUnasked() {
         Permanent bauble = addBauble();
+        Card forest = new Forest();
+        harness.setGraveyard(player2, List.of(forest));
 
-        harness.setLibrary(player1, List.of(new HillGiant()));
+        harness.activateAbilityWithGraveyardTargets(player1, baubleIndex(bauble), 0, List.of(forest.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("With no card targeted the controller still chooses a player, who draws at the next upkeep")
+    void zeroTargetsChosenOpponentDraws() {
+        Permanent bauble = addBauble();
+        harness.setLibrary(player2, List.of(new HillGiant(), new GrizzlyBears()));
 
         harness.activateAbilityWithGraveyardTargets(player1, baubleIndex(bauble), 0, List.of());
         harness.passBothPriorities();
 
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
-        assertThat(gd.playerGraveyards.get(player1.getId()))
-                .extracting(Card::getId)
-                .contains(bauble.getCard().getId());
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.validPlayerIds()).containsExactlyInAnyOrder(player1.getId(), player2.getId());
+        harness.handlePermanentChosen(player1, player2.getId());
+
+        List<TemporaryGlobalTriggeredAbility> scheduled = gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP);
+        assertThat(scheduled).hasSize(1);
+        assertThat(scheduled.getFirst().watchedPlayerId()).isEqualTo(player2.getId());
+
+        int opponentHandBefore = gd.playerHands.get(player2.getId()).size();
+        int ownHandBefore = gd.playerHands.get(player1.getId()).size();
+        advanceToUpkeep(player2);
+        assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player1.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(opponentHandBefore + 1);
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(ownHandBefore);
+        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 
     @Test
+    @DisplayName("With no card targeted the controller may choose themselves to draw")
+    void zeroTargetsControllerMayChooseThemselves() {
+        Permanent bauble = addBauble();
+        harness.setLibrary(player1, List.of(new HillGiant(), new GrizzlyBears()));
+
+        harness.activateAbilityWithGraveyardTargets(player1, baubleIndex(bauble), 0, List.of());
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, player1.getId());
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(bauble.getCard());
+        int handBefore = gd.playerHands.get(player1.getId()).size();
+        advanceToUpkeep(player2);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(handBefore + 1);
+    }
+
+    @Test
+    @DisplayName("The draw waits for the next turn's upkeep, not another upkeep of this turn")
+    void drawWaitsForTheNextTurnsUpkeep() {
+        advanceToUpkeep(player1);
+        Permanent bauble = addBauble();
+        Card forest = new Forest();
+        harness.setGraveyard(player2, List.of(forest));
+        harness.setLibrary(player2, List.of(new HillGiant(), new GrizzlyBears()));
+
+        harness.activateAbilityWithGraveyardTargets(player1, baubleIndex(bauble), 0, List.of(forest.getId()));
+        harness.passBothPriorities();
+        int handBefore = gd.playerHands.get(player2.getId()).size();
+
+        advanceToUpkeep(player1);
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore);
+
+        advanceToUpkeep(player2);
+        harness.passBothPriorities();
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(handBefore + 1).contains(forest);
+    }
+
+    @Test
+    @DisplayName("Basic land cards in either graveyard can be targeted")
     void offersBasicLandsFromEitherGraveyard() {
         Permanent bauble = addBauble();
 
@@ -131,6 +203,7 @@ class LodestoneBaubleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Zero to four cards may be targeted")
     void reportsOptionalTargetRange() {
         Permanent bauble = addBauble();
 
@@ -192,6 +265,7 @@ class LodestoneBaubleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A target still in the graveyard is put back and its owner still draws")
     void remainingLegalTargetIsReturnedAndItsOwnerStillDraws() {
         Permanent bauble = addBauble();
         Card forest = new Forest();
@@ -212,6 +286,7 @@ class LodestoneBaubleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With every target gone the ability does not resolve and nobody draws")
     void allTargetsLeavingTheGraveyardPreventsTheDelayedDraw() {
         Permanent bauble = addBauble();
         Card forest = new Forest();
@@ -228,6 +303,7 @@ class LodestoneBaubleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The activating player controls the delayed draw even when an opponent draws")
     void activatorControlsTheDelayedTriggerEvenWhenOpponentDraws() {
         Permanent bauble = addBauble();
         Card forest = new Forest();
@@ -247,6 +323,7 @@ class LodestoneBaubleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The draw happens at the next upkeep, whoever's turn it is, and only once")
     void ownGraveyardDrawOccursOnOpponentsUpkeepAndOnlyOnce() {
         Permanent bauble = addBauble();
         Card forest = new Forest();
@@ -267,6 +344,7 @@ class LodestoneBaubleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The controller orders the cards on top of the opponent's library")
     void controllerChoosesTheOrderInOpponentsLibrary() {
         Permanent bauble = addBauble();
         Card forest = new Forest();
@@ -289,6 +367,7 @@ class LodestoneBaubleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Four basic lands can be targeted and the costs are paid on activation")
     void canTargetFourBasicLandsAndPaysCostsImmediately() {
         Permanent bauble = addBauble();
         List<Card> lands = List.of(new Forest(), new Forest(), new Island(), new Island());
@@ -311,6 +390,7 @@ class LodestoneBaubleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be activated while tapped")
     void cannotActivateWhileTapped() {
         Permanent bauble = addBauble();
         bauble.tap();
@@ -322,6 +402,7 @@ class LodestoneBaubleTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot be activated without {1}")
     void cannotActivateWithoutOneMana() {
         Permanent bauble = addCreatureReady(player1, new LodestoneBauble());
         int index = baubleIndex(bauble);
