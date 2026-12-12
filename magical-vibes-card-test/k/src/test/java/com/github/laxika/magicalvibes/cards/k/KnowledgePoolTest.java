@@ -30,6 +30,8 @@ import com.github.laxika.magicalvibes.cards.g.GaddockTeeg;
 import com.github.laxika.magicalvibes.cards.f.FlamescrollCelebrant;
 import com.github.laxika.magicalvibes.cards.l.LovestruckBeast;
 import com.github.laxika.magicalvibes.cards.v.ValakutAwakening;
+import com.github.laxika.magicalvibes.cards.r.ReidaneGodOfTheWorthy;
+import com.github.laxika.magicalvibes.cards.v.ValentinDeanOfTheVein;
 
 import java.util.List;
 import java.util.UUID;
@@ -710,5 +712,49 @@ class KnowledgePoolTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                 .singleElement().asString().startsWith("Put any number of cards");
+    }
+
+    @Test
+    @CardUsed({ReidaneGodOfTheWorthy.class})
+    @DisplayName("A modal double-faced card without a face-choice mode may be cast from the pool as its back face")
+    void modalDoubleFacedCardWithoutFaceModeCastAsBackFace() {
+        Card reidane = new ReidaneGodOfTheWorthy();
+        setupKnowledgePoolManually(List.of(reidane));
+
+        harness.setHand(player1, List.of(new CounselOfTheSoratami()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.castSorcery(player1, 0, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(reidane.getId()));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Cast Reidane, God of the Worthy", "Cast Valkmira, Protector's Shield");
+        harness.handleListChoice(player1, "Cast Valkmira, Protector's Shield");
+
+        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Valkmira, Protector's Shield");
+        assertThat(gd.stack.getLast().getEntryType()).isEqualTo(StackEntryType.ARTIFACT_SPELL);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Valkmira, Protector's Shield");
+        harness.assertNotOnBattlefield(player1, "Reidane, God of the Worthy");
+    }
+
+    @Test
+    @CardUsed({ValentinDeanOfTheVein.class})
+    @DisplayName("A modal double-faced card without a face-choice mode may still be cast from the pool as its front face")
+    void modalDoubleFacedCardWithoutFaceModeCastAsFrontFace() {
+        Card valentin = new ValentinDeanOfTheVein();
+        setupKnowledgePoolManually(List.of(valentin));
+
+        harness.setHand(player1, List.of(new CounselOfTheSoratami()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.castSorcery(player1, 0, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(valentin.getId()));
+        harness.handleListChoice(player1, "Cast Valentin, Dean of the Vein");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Valentin, Dean of the Vein");
+        harness.assertNotOnBattlefield(player1, "Lisette, Dean of the Root");
     }
 }

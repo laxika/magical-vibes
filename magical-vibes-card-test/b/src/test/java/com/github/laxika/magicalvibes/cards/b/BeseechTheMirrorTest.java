@@ -8,6 +8,8 @@ import com.github.laxika.magicalvibes.cards.m.Mintstrosity;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.h.HamletGlutton;
 import com.github.laxika.magicalvibes.cards.u.UpTheBeanstalk;
+import com.github.laxika.magicalvibes.cards.v.ValentinDeanOfTheVein;
+import com.github.laxika.magicalvibes.cards.v.ValkiGodOfLies;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -245,6 +247,46 @@ class BeseechTheMirrorTest extends BaseCardTest {
         assertInHand(chosen);
         assertThat(gameLogContains("declines to cast the face-down card and puts it into their hand.")).isTrue();
         assertThat(gameLogContains("Mintstrosity")).isFalse();
+    }
+
+    @Test
+    @CardUsed({ValentinDeanOfTheVein.class})
+    @DisplayName("A bargained search for a modal double-faced card whose faces both have mana value 4 or less may cast its back face")
+    void bargainedModalDoubleFacedCardMayBeCastAsItsBackFace() {
+        // Valentin is mana value 1 and Lisette 4.
+        Card chosen = new ValentinDeanOfTheVein();
+        Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new CandyTrail());
+        prepare(chosen);
+
+        castBargained(sacrifice);
+        resolveAndChoose();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Cast Valentin, Dean of the Vein", "Cast Lisette, Dean of the Root");
+        harness.handleListChoice(player1, "Cast Lisette, Dean of the Root");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Lisette, Dean of the Root");
+        assertThat(gd.findExiledCard(chosen.getId())).isNull();
+    }
+
+    @Test
+    @CardUsed({ValkiGodOfLies.class})
+    @DisplayName("A bargained search casts a modal double-faced card only as a face with mana value 4 or less")
+    void bargainedModalDoubleFacedCardIsNotCastAsItsExpensiveBackFace() {
+        // Valki is mana value 2; Tibalt, Cosmic Impostor is 7.
+        Card chosen = new ValkiGodOfLies();
+        Permanent sacrifice = harness.addToBattlefieldAndReturn(player1, new CandyTrail());
+        prepare(chosen);
+
+        castBargained(sacrifice);
+        resolveAndChoose();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(chosen.getId())
+                && entry.getCard().getName().equals("Valki, God of Lies"));
     }
 
     private void prepare(Card libraryCard) {

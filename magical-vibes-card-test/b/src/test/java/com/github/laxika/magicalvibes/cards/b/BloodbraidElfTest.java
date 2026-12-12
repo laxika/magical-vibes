@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.cards.p.ProsperTomeBound;
 import com.github.laxika.magicalvibes.cards.p.Pyroclasm;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.cards.v.ValkiGodOfLies;
+import com.github.laxika.magicalvibes.cards.v.ValentinDeanOfTheVein;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.cards.w.WearTear;
 import com.github.laxika.magicalvibes.model.Card;
@@ -284,6 +285,24 @@ class BloodbraidElfTest extends BaseCardTest {
         }
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(valki.getId())
                 && entry.getCard().getName().equals("Valki, God of Lies"));
+    }
+
+    @Test
+    @CardUsed({ValentinDeanOfTheVein.class})
+    @DisplayName("A cascade into a modal double-faced card without a face-choice mode casts its front face when its back face costs too much")
+    void cascadeCastsTheFrontFaceWhenTheBackFaceCostsTooMuch() {
+        setupCasterTurn();
+        // Valentin is mana value 1; Lisette is 4, not less than Bloodbraid Elf's 4.
+        Card valentin = new ValentinDeanOfTheVein();
+        harness.setLibrary(player1, List.of(valentin));
+
+        castBloodbraidElf();
+        harness.passBothPriorities();
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(valentin.getId())
+                && entry.getCard().getName().equals("Valentin, Dean of the Vein"));
     }
 
     private void setupCasterTurn() {

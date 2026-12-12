@@ -418,8 +418,9 @@ public sealed interface ChoiceContext {
     }
 
     /**
-     * Chooses a legal front or Adventure spell face for a cast granted during resolution; {@code baseGenericCost} is
-     * the generic mana it is cast for rather than its mana cost (CR 118.9), 0 for a cast without paying it.
+     * Chooses a legal front, Adventure or modal double-faced back spell face for a cast granted during resolution;
+     * {@code baseGenericCost} is the generic mana it is cast for rather than its mana cost (CR 118.9), 0 for a cast
+     * without paying it.
      */
     record ExileFreeCastFaceChoice(UUID exileCardId, Map<String, Integer> faces,
                                   boolean grantHaste, boolean returnToHandIfUnable,

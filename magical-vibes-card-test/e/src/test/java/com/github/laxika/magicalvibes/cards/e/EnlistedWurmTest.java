@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.v.ValentinDeanOfTheVein;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntryType;
@@ -66,6 +67,27 @@ class EnlistedWurmTest extends BaseCardTest {
         assertThat(gd.stack).anyMatch(se -> se.getCard().getName().equals("Hill Giant")
                 && se.getEntryType() == StackEntryType.CREATURE_SPELL);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(belowHit, land, skipped);
+    }
+
+    @Test
+    @CardUsed({ValentinDeanOfTheVein.class})
+    @DisplayName("A cascade into a modal double-faced card whose faces both cost less offers either face, and may cast the back face")
+    void cascadeIntoModalDoubleFacedCardMayCastItsBackFace() {
+        setupCasterTurn();
+        // Valentin is mana value 1 and Lisette 4, both less than Enlisted Wurm's 6.
+        Card valentin = new ValentinDeanOfTheVein();
+        harness.setLibrary(player1, List.of(valentin));
+
+        castEnlistedWurm();
+        harness.passBothPriorities();
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Cast Valentin, Dean of the Vein", "Cast Lisette, Dean of the Root");
+        harness.handleListChoice(player1, "Cast Lisette, Dean of the Root");
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(valentin.getId())
+                && entry.getCard().getName().equals("Lisette, Dean of the Root"));
     }
 
     @Test

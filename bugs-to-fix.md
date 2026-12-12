@@ -25,21 +25,6 @@ casualty or gift; a cast that stops for an opponent-chosen target resumes throug
 choices; and a forced alternative-cost cast of an adventurer card still goes to the Adventure branch. Read from the code, not
 reproduced.
 
-## 34. Some modal double-faced cards can't be cast as their back face by an exile free cast
-
-**Status:** open · **Found:** 2026-12-12, fixing entry 25 (Knowledge Pool's back faces and Adventures): reading
-`ExileFreeCastSupport` and the exile free-cast queue
-
-**Failing tests:**
-- None yet. Add to `KnowledgePoolTest` (or a cascade test): a modal double-faced card whose spell has no face-choice modal
-  (Reidane, God of the Worthy // Valkmira, Protector's Shield; Valentin, Dean of the Vein // Lisette, Dean of the Root) can be cast
-  as its back face; a cascade's mana-value limit is judged by the back face when the back face is cast.
-
-**What the rules require.** CR 712.8b and 712.8c: a player casting a modal double-faced card chooses the face, and only that
-face is evaluated, its mana value included. Knowledge Pool, the exile free-cast queue and `ExileFreeCastSupport` offer the back
-face only through a face-choice modal, which these cards' spells don't have, and `castWithManaValueLimit` doesn't check the back
-face's mana value through the mode prompt. Read from the code, not reproduced.
-
 ## 35. Tokens created before a creation pauses are on the battlefield while the next player answers
 
 **Status:** open · **Found:** 2026-12-12, fixing entry 27 (token entry across pauses): reading
@@ -89,3 +74,17 @@ no other destination. Miracle with X, suspend and the life-cost artifact cast pa
 don't refund it when the cast fails. Kaya's graveyard branch (`MayCastLegendarySpellFromAnyZoneHandler`) still withdraws the
 remaining offers as soon as a graveyard offer is accepted (`removeRemainingOffers`), not when the spell is cast. Read from the
 code, not reproduced.
+
+## 38. A searched or copied modal double-faced card misses its back face in a mana-value-limited free cast
+
+**Status:** open · **Found:** 2026-12-12, fixing entry 34 (exile free casts of back faces): reading
+`LibraryChoiceHandlerService.canCastSearchedFace` and `ExileFreeCastSupport.castWithManaValueLimit`
+
+**Failing tests:**
+- None yet. Add to `BeseechTheMirrorTest`: an MDFC whose front face is over the limit and whose back face is within it is
+  offered as its back face. Add a queue test: a free-cast copy of an MDFC can be cast as its back face.
+
+**What the rules require.** CR 712.8b and 712.8c: a player casting a modal double-faced card, or a copy of one, chooses the face,
+and only that face is evaluated. `canCastSearchedFace` (Beseech the Mirror) checks the front face's mana value and an Adventure
+but not an MDFC's back face; `castWithManaValueLimit` doesn't check the face's card types against `castableTypes`; and the
+free-cast queue casts a copy of an MDFC only as its front face. Read from the code, not reproduced.

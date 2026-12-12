@@ -362,9 +362,11 @@ public class ExileFreeCastQueueSupport {
         }
         boolean backFaceOnly = modalBackFace(card) != null && gameData.pendingFreeCastAdventureIds.contains(cardId);
         boolean frontFaceOnly = gameData.pendingFreeCastFrontFaceIds.remove(cardId);
+        // A modal double-faced card whose spell chooses its face as a mode is cast as its back face through that mode.
         boolean asAdventure = !asCopy && gameData.pendingFreeCastAdventureIds.remove(cardId)
                 && card.getBackFaceCard() != null
-                && card.getCastingOption(AdventureCast.class).isPresent();
+                && (card.getCastingOption(AdventureCast.class).isPresent()
+                || ExileFreeCastSupport.castsModalBackFaceWithoutMode(card));
         Card cardToCast;
         if (asAdventure) {
             cardToCast = card.createRuntimeCopyWithFace(card.getBackFaceCard());
@@ -1843,16 +1845,19 @@ public class ExileFreeCastQueueSupport {
     }
 
     /**
-     * Settles which face the queue's first card is cast as when the effect allows both an adventurer card's faces:
-     * those that can be cast now within the shared mana value limit are offered and the caster chooses (CR 716.3);
-     * when only one can, it is the one cast. The choice's answer is {@link #completeFaceChoice}.
+     * Settles which face the queue's first card is cast as when the effect allows both an adventurer card's faces, or
+     * both spell faces of a modal double-faced card whose spell has no mode choosing its face: those that can be cast
+     * now within the shared mana value limit are offered and the caster chooses (CR 716.3, 712.8b); when only one can,
+     * it is the one cast. The choice's answer is {@link #completeFaceChoice}.
      */
     private boolean asksForFace(GameData gameData, UUID playerId, UUID cardId) {
-        if (!gameData.pendingFreeCastEitherFaceIds.remove(cardId)) {
-            return false;
-        }
         ExiledCardEntry exiled = gameData.findExiledCard(cardId);
-        if (exiled == null) {
+        boolean eitherModalFace = exiled != null && ExileFreeCastSupport.castsModalBackFaceWithoutMode(exiled.card())
+                && !exiled.card().hasType(CardType.LAND)
+                && !gameData.pendingFreeCastAsCopyIds.contains(cardId)
+                && !gameData.pendingFreeCastAdventureIds.contains(cardId)
+                && !gameData.pendingFreeCastFrontFaceIds.contains(cardId);
+        if (!gameData.pendingFreeCastEitherFaceIds.remove(cardId) && !eitherModalFace || exiled == null) {
             return false;
         }
         Card card = exiled.card();
@@ -1887,9 +1892,8 @@ public class ExileFreeCastQueueSupport {
             throw new IllegalStateException("Invalid spell face choice");
         }
         gameData.interaction.clearAwaitingInput();
-        if (adventure) {
-            gameData.pendingFreeCastAdventureIds.add(context.cardId());
-        }
+        // The face chosen is recorded so the queue doesn't ask again (a modal double-faced card's front face too).
+        (adventure ? gameData.pendingFreeCastAdventureIds : gameData.pendingFreeCastFrontFaceIds).add(context.cardId());
         castNextFromQueue(gameData, playerId);
     }
 
@@ -1909,11 +1913,15 @@ public class ExileFreeCastQueueSupport {
                 ? card.createRuntimeCopyWithFace(card.getBackFaceCard()) : null;
     }
 
-    /** The face the queued card will be cast as: its Adventure when the queue says so, else the card. */
+    /**
+     * The face the queued card will be cast as: its Adventure, or the back face of a modal double-faced card whose
+     * spell has no mode choosing its face, when the queue says so; else the card.
+     */
     private static Card queuedFace(GameData gameData, ExiledCardEntry exiled) {
         Card card = exiled.card();
         return gameData.pendingFreeCastAdventureIds.contains(card.getId()) && card.getBackFaceCard() != null
-                && card.getCastingOption(AdventureCast.class).isPresent()
+                && (card.getCastingOption(AdventureCast.class).isPresent()
+                || ExileFreeCastSupport.castsModalBackFaceWithoutMode(card))
                 ? card.createRuntimeCopyWithFace(card.getBackFaceCard()) : card;
     }
 

@@ -104,6 +104,9 @@ public class ExileFreeCastSupport {
      */
     private static final int MODAL_BACK_FACE_MODE = 3;
 
+    /** The {@code face} {@link #castSelectedFace} reads as a spell's mode 0: each mode {@code m} is {@code m + 2}. */
+    private static final int FACE_MODE_OFFSET = 2;
+
     public void castFromExileWithoutPaying(GameData gameData, Player player, UUID exileCardId) {
         castFromExileWithoutPaying(gameData, player, exileCardId, false);
     }
@@ -164,12 +167,13 @@ public class ExileFreeCastSupport {
                                boolean returnToHandIfUnable, boolean suspendHaste, boolean completeInput,
                                int baseGenericCost) {
         ExiledCardEntry exiled = gameData.findExiledCard(exileCardId);
-        if (exiled != null && exiled.card().getBackFaceCard() != null
-                && exiled.card().getCastingOption(AdventureCast.class).isPresent()) {
-            // An Adventure card may be cast as either face (CR 716.3), so the caster picks the creature or the Adventure.
-            java.util.Map<String, Integer> faces = new java.util.LinkedHashMap<>();
-            faces.put("Cast " + exiled.card().getName(), 0);
-            faces.put("Cast " + exiled.card().getBackFaceCard().getName(), 1);
+        java.util.Map<String, Integer> faces = exiled == null
+                || !exiled.card().getCastingOption(AdventureCast.class).isPresent()
+                && !castsModalBackFaceWithoutMode(exiled.card())
+                ? java.util.Map.of() : spellFaces(gameData, exiled.card(), Integer.MAX_VALUE);
+        if (faces.size() > 1) {
+            // An adventurer card may be cast as either face (CR 716.3), and so may a modal double-faced card whose
+            // faces are both spells (CR 712.8b): the caster picks the face.
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                     player.getId(), null, null,
                     new ChoiceContext.ExileFreeCastFaceChoice(exileCardId, faces, grantHaste,
@@ -178,10 +182,45 @@ public class ExileFreeCastSupport {
             return;
         }
         castSelectedFace(gameData, player, exileCardId, grantHaste, returnToHandIfUnable,
-                suspendHaste, completeInput, 0, baseGenericCost);
+                suspendHaste, completeInput, faces.size() == 1 ? faces.values().iterator().next() : 0,
+                baseGenericCost);
     }
 
-    /** Offers every castable Adventure face that satisfies the effect's mana-value restriction. */
+    /**
+     * Whether {@code card} is a modal double-faced card whose back face is a spell and whose spell has no mode
+     * choosing its face, so a cast picks that face before anything else (CR 712.8b).
+     */
+    static boolean castsModalBackFaceWithoutMode(Card card) {
+        return card.isModalDoubleFaced() && card.getBackFaceCard() != null
+                && !card.getBackFaceCard().hasType(CardType.LAND)
+                && card.getSpellEffects().stream().noneMatch(ChooseOneEffect::isCastersModal);
+    }
+
+    /**
+     * The spell faces of {@code card} a cast may choose whose mana value is at most {@code maxManaValue}, each judged
+     * alone (CR 712.8c, 716.3a), keyed by their labels: the card unless it is a land, an adventurer card's Adventure
+     * and a modal double-faced card's nonland back face. A modal double-faced card whose spell chooses its face as a
+     * mode names that mode for its front face, so the cast doesn't offer the other face again.
+     */
+    private static java.util.Map<String, Integer> spellFaces(GameData gameData, Card card, int maxManaValue) {
+        java.util.Map<String, Integer> faces = new java.util.LinkedHashMap<>();
+        Card back = card.getBackFaceCard();
+        boolean modalBackFace = card.isModalDoubleFaced() && back != null && !back.hasType(CardType.LAND);
+        if (!card.hasType(CardType.LAND) && gameData.manaValueOf(card) <= maxManaValue) {
+            faces.put("Cast " + card.getName(),
+                    modalBackFace && !castsModalBackFaceWithoutMode(card) ? FACE_MODE_OFFSET : 0);
+        }
+        if ((modalBackFace || back != null && card.getCastingOption(AdventureCast.class).isPresent())
+                && gameData.manaValueOf(back) <= maxManaValue) {
+            faces.put("Cast " + back.getName(), 1);
+        }
+        return faces;
+    }
+
+    /**
+     * Offers every spell face, an Adventure or a modal double-faced back face included, whose own mana value satisfies
+     * the effect's restriction (CR 712.8c, 716.3a; cascade's "if the resulting spell's mana value is less", CR 702.85a).
+     */
     public void castWithManaValueLimit(GameData gameData, Player player, UUID exileCardId, Integer maxManaValue) {
         castWithManaValueLimit(gameData, player, exileCardId, maxManaValue, true);
     }
@@ -205,14 +244,7 @@ public class ExileFreeCastSupport {
             castSplitCard(gameData, player, card, true, true, maxManaValue, baseGenericCost);
             return;
         }
-        java.util.Map<String, Integer> faces = new java.util.LinkedHashMap<>();
-        if (!card.hasType(CardType.LAND) && gameData.manaValueOf(card) <= maxManaValue) {
-            faces.put("Cast " + card.getName(), 0);
-        }
-        if (card.getCastingOption(AdventureCast.class).isPresent() && card.getBackFaceCard() != null
-                && gameData.manaValueOf(card.getBackFaceCard()) <= maxManaValue) {
-            faces.put("Cast " + card.getBackFaceCard().getName(), 1);
-        }
+        java.util.Map<String, Integer> faces = spellFaces(gameData, card, maxManaValue);
         if (faces.isEmpty()) {
             if (returnToHandIfUnable) returnExiledCardToHand(gameData, exileCardId);
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
