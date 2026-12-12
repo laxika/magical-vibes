@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LindblumIndustrialRegency;
 import com.github.laxika.magicalvibes.cards.m.MageSiege;
 import com.github.laxika.magicalvibes.cards.p.PyriteSpellbomb;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.Stomp;
 import com.github.laxika.magicalvibes.cards.t.ThoughtKnotSeer;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
@@ -27,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({NathanDrakeTreasureHunter.class, Divination.class, GrizzlyBears.class, ZofShade.class,
         TurnToFrog.class, ThoughtKnotSeer.class, PyriteSpellbomb.class, LindblumIndustrialRegency.class,
-        MageSiege.class, BonecrusherGiant.class, Stomp.class})
+        MageSiege.class, BonecrusherGiant.class, Stomp.class, Shock.class})
 class NathanDrakeTreasureHunterTest extends BaseCardTest {
 
     @Test
@@ -85,6 +86,43 @@ class NathanDrakeTreasureHunterTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
         assertThat(gd.stack).anySatisfy(entry ->
+                assertThat(entry.getCard().getId()).isEqualTo(opposingSpell.getId()));
+    }
+
+    @Test
+    @DisplayName("a sorcery cast from the attack trigger goes to its owner's graveyard as it resolves")
+    void castSorceryGoesToGraveyard() {
+        addCreatureReady(player1, new NathanDrakeTreasureHunter());
+        Card ownSpell = new Divination();
+        harness.setLibrary(player1, List.of(ownSpell, new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+        harness.setLibrary(player2, List.of());
+        harness.addMana(player1, ManaColor.BLUE, 3);
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(ownSpell.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(ownSpell);
+        assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(ownSpell);
+    }
+
+    @Test
+    @DisplayName("a targeted spell whose mana can't be paid after its target is chosen stays in exile")
+    void unpaidTargetedSpellStaysExiled() {
+        addCreatureReady(player1, new NathanDrakeTreasureHunter());
+        Card opposingSpell = new Shock();
+        opposingSpell.setOwnerId(player2.getId());
+        harness.setLibrary(player1, List.of());
+        harness.setLibrary(player2, List.of(opposingSpell));
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(opposingSpell.getId()));
+        harness.handlePermanentChosen(player1, player2.getId());
+
+        assertThat(gd.getPlayerExiledCards(player2.getId())).contains(opposingSpell);
+        assertThat(gd.stack).noneSatisfy(entry ->
                 assertThat(entry.getCard().getId()).isEqualTo(opposingSpell.getId()));
     }
 

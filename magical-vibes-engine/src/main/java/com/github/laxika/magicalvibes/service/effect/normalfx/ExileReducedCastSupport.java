@@ -86,9 +86,13 @@ public class ExileReducedCastSupport {
         castFromExileWithCostReduction(gameData, player, exileCardId, genericCostReduction, false);
     }
 
+    /**
+     * Casts an exiled card for its mana cost while an ability resolves. Like any spell it ends up in its owner's
+     * graveyard as it resolves (CR 608.2n), and a cast that can't be completed leaves the card in exile.
+     */
     public void castFromExileWithNormalCostDuringResolution(GameData gameData, Player player,
                                                              UUID exileCardId) {
-        castFromExileWithCostReduction(gameData, player, exileCardId, 0, true);
+        castFromExileWithCostReduction(gameData, player, exileCardId, 0, false);
     }
 
     public void castFromExileWithCostReduction(GameData gameData, Player player, UUID exileCardId,
@@ -197,8 +201,7 @@ public class ExileReducedCastSupport {
             // An Adventure carries its card, which goes on the stack (CR 716.3b).
             freeCastTargetSupport.begin(gameData, playerId, new PermanentChoiceContext.ExileCastSpellTarget(
                     card, playerId, spellEffects, spellType, false, List.of(), genericCostReduction,
-                    putOnBottomOfOwnersLibraryInsteadOfGraveyard, 0,
-                    putOnBottomOfOwnersLibraryInsteadOfGraveyard, false, null, null, 0,
+                    false, 0, putOnBottomOfOwnersLibraryInsteadOfGraveyard, true, null, null, 0,
                     asAdventure ? physicalCard : null),
                     card, spellEffects, 0, false, candidates,
                     "Choose a target for " + card.getName() + ".");

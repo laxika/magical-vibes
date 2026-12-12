@@ -485,7 +485,7 @@ public class PermanentChoiceSpellHandlerService {
                         gameData.spendPlayFromOutsideGame(ect.cardToCast().getId());
                         log.info("Game {} - outside-game cast of {} could not be completed",
                                 gameData.id, ect.cardToCast().getName());
-                    } else if (ect.resolutionCast()) {
+                    } else if (ect.copy()) {
                         gameData.removeFromExile(ect.cardToCast().getId());
                         gameLogService.append(gameData, GameLog.cardThen(ect.cardToCast(),
                                 " can't be cast and ceases to exist."));
@@ -512,7 +512,7 @@ public class PermanentChoiceSpellHandlerService {
                             ect.cardToCast().getId(), ect.xValue(), permanentId);
                     }
                 } catch (IllegalStateException ex) {
-                    if (ect.genericCostReduction() > 0) {
+                    if (staysExiledWhenNotCast(ect)) {
                         gameData.setExilePlayCostModifier(ect.cardToCast().getId(), null);
                     }
                     if (ect.payManaCost() && ect.copy()) {
@@ -596,7 +596,7 @@ public class PermanentChoiceSpellHandlerService {
         } else {
             gameData.spellsGrantedHasteOnEntry.remove(ect.cardToCast().getId());
             gameData.spellsGrantedSuspendHasteOnEntry.remove(ect.cardToCast().getId());
-            if (ect.genericCostReduction() > 0 || ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard()) {
+            if (staysExiledWhenNotCast(ect)) {
                 gameData.setExilePlayCostModifier(ect.cardToCast().getId(), null);
                 gameLogService.append(gameData, GameLog.cardThen(ect.cardToCast(),
                         "'s target is no longer valid and it stays exiled."));
@@ -617,6 +617,16 @@ public class PermanentChoiceSpellHandlerService {
         }
 
         resumeAfterExileCast(gameData, ect.controllerId());
+    }
+
+    /**
+     * Whether the real card of the exile cast {@code ect} stays in exile when the cast can't be completed: a
+     * reduced-cost or normal-cost cast from exile, which returns the game to before the cast (CR 601.2).
+     */
+    private static boolean staysExiledWhenNotCast(PermanentChoiceContext.ExileCastSpellTarget ect) {
+        return !ect.copy() && !ect.resolutionCast()
+                && (ect.genericCostReduction() > 0 || ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard()
+                || ect.payManaCost());
     }
 
     /** Whether the exile cast {@code ect} completes casts its adventurer card as its Adventure (CR 716.3). */
@@ -683,7 +693,7 @@ public class PermanentChoiceSpellHandlerService {
         FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, card.getId());
         gameData.spellsGrantedHasteOnEntry.remove(card.getId());
         gameData.spellsGrantedSuspendHasteOnEntry.remove(card.getId());
-        if (ect.genericCostReduction() > 0 || ect.putOnBottomOfOwnersLibraryInsteadOfGraveyard()) {
+        if (staysExiledWhenNotCast(ect)) {
             gameData.setExilePlayCostModifier(card.getId(), null);
         } else if (ect.payManaCost() && ect.copy()) {
             gameData.removeFromExile(card.getId());
@@ -772,7 +782,7 @@ public class PermanentChoiceSpellHandlerService {
                             card.getId(), ect.xValue(), chosen);
                 }
             } catch (IllegalStateException ex) {
-                if (ect.genericCostReduction() > 0) {
+                if (staysExiledWhenNotCast(ect)) {
                     gameData.setExilePlayCostModifier(card.getId(), null);
                 }
                 if (ect.payManaCost() && ect.copy()) {

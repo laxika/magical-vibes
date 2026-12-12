@@ -7,24 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 4. A spell cast through Nathan Drake, Treasure Hunter's attack trigger goes to the bottom of its owner's library
-
-**Status:** open · **Found:** 2026-12-10, doing missing-features-to-do.md entry 85: a Divination cast through Nathan Drake's
-attack trigger resolved and was then the bottom card of its owner's library, not in the graveyard (a probe test, since removed)
-
-**Failing tests:**
-- None yet. Add to `NathanDrakeTreasureHunterTest`: a Divination cast from the attack trigger is in its owner's graveyard after
-  it resolves; a targeted spell whose cast fails after its target is chosen (its mana can't be paid) stays in exile.
-
-**What the rules require.** CR 608.2n: as the final part of an instant or sorcery spell's resolution, it is put into its
-owner's graveyard; Nathan Drake's "You may cast a spell from among those cards" changes nothing about that. Its cast goes
-`ImprovisationCapstoneCastChoiceInteractionHandler` (the only `payManaCost` user) →
-`ExileReducedCastSupport.castFromExileWithNormalCostDuringResolution`, which passes `true` as
-`putOnBottomOfOwnersLibraryInsteadOfGraveyard`; the same flag stands in for `resolutionCast` in the `ExileCastSpellTarget` it
-builds, so it can't simply be turned off. From reading the code only: on a targeted cast, `handleExileCastSpellTarget`'s
-`resolutionCast` branch then removes a real card from exile when the cast throws ("can't be cast and ceases to exist"), where
-the card should stay exiled.
-
 ## 6. Each player's token copy enters one player after another, not at the same time
 
 **Status:** open · **Found:** 2026-12-11, doing missing-features-to-do.md entry 103: with Human-Time Lord Meta-Crisis's

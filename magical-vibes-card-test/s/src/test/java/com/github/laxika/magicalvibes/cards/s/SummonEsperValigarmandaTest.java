@@ -19,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SummonEsperValigarmanda.class, DarkRitual.class, GrizzlyBears.class, UntamedWilds.class})
+@CardUsed({SummonEsperValigarmanda.class, DarkRitual.class, GrizzlyBears.class, UntamedWilds.class, Shock.class})
 class SummonEsperValigarmandaTest extends BaseCardTest {
 
     @Test
@@ -69,6 +69,24 @@ class SummonEsperValigarmandaTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(ritual);
         assertThat(gd.playerDecks.get(player1.getId())).doesNotContain(ritual);
         assertThat(gd.findExiledCard(ritual.getId())).isNull();
+    }
+
+    @Test
+    @DisplayName("Chapter II casts an exiled targeted spell by paying its mana cost")
+    void chapterIICastsAnExiledTargetedSpellByPayingItsManaCost() {
+        Permanent saga = addSagaWithLore(1);
+        Shock shock = new Shock();
+        gd.addToExile(player2.getId(), shock, saga.getId());
+
+        advanceToNextChapter();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player2.getId());
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(shock);
     }
 
     @Test
