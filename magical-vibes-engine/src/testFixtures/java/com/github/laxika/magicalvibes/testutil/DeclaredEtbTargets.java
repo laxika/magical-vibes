@@ -476,6 +476,7 @@ final class DeclaredEtbTargets {
             case MultiPermanentChoiceContext.DevourSacrifice devour -> devour.entryRequest();
             case MultiPermanentChoiceContext.SacrificeAsEntersForCounters sacrifice -> sacrifice.entryRequest();
             case MultiPermanentChoiceContext.RemoveAllCountersAsEntersForCounters removal -> removal.entryRequest();
+            case MultiPermanentChoiceContext.AsEntersPayment payment -> payment.entryRequest();
             case null, default -> null;
         };
         return request != null && (request.permanent().getCard().getId().equals(cardId)

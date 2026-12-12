@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.TributeEffect;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
-import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -45,7 +44,6 @@ class AsEntersInteractionServiceTest {
     @Mock private GameQueryService gameQueryService;
     @Mock private PlayerInputService playerInputService;
     @Mock private AmountEvaluationService amountEvaluationService;
-    @Mock private PredicateEvaluationService predicateEvaluationService;
     @Mock private PermanentCounterSupport permanentCounterSupport;
     @Mock private EtbTriggerService etbTriggerService;
 
@@ -56,7 +54,7 @@ class AsEntersInteractionServiceTest {
     @BeforeEach
     void setUp() {
         service = new AsEntersInteractionService(gameQueryService, playerInputService,
-                amountEvaluationService, predicateEvaluationService, permanentCounterSupport,
+                amountEvaluationService, permanentCounterSupport,
                 etbTriggerService);
         controllerId = UUID.randomUUID();
         gameData = new GameData(UUID.randomUUID(), "test", controllerId, "Player");

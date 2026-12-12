@@ -73,7 +73,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSelfAndReturnUnderOpponentControlEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GainControlOfDefendingPlayerCreatureAndAttackEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.MayReturnPermanentToHandAndEnterWithCountersEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PopulateSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PreventCombatDamageByTargetCreatureIfSharesColorWithChosenPermanentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutCounterOnEitherTargetPermanentEffectHandler;
@@ -229,8 +228,6 @@ public class PermanentChoiceBattlefieldHandlerService {
     private com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService resolutionCostPaymentService;
 
     private final PutCounterOnEitherTargetPermanentEffectHandler putCounterOnEitherTargetEffectHandler;
-
-    private final MayReturnPermanentToHandAndEnterWithCountersEffectHandler mayReturnPermanentToHandAndEnterWithCountersEffectHandler;
 
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.BlightEffectHandler blightEffectHandler;
@@ -717,26 +714,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         }
 
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleMayReturnPermanentToHandAndEnterWithCounters(
-            GameData gameData, UUID permanentId,
-            PermanentChoiceContext.MayReturnPermanentToHandAndEnterWithCounters context) {
-        Permanent source = gameQueryService.findPermanentById(gameData, context.sourcePermanentId());
-        if (source == null) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        StackEntry entry = StackEntry.carrier(context.sourceCard(),
-                context.controllerId(),
-                context.sourceCard().getName() + "'s ability",
-                List.of(context.effect()),
-                permanentId,
-                context.sourcePermanentId());
-        mayReturnPermanentToHandAndEnterWithCountersEffectHandler.resolve(
-                gameData, entry, context.effect());
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
     /**

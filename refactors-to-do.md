@@ -167,13 +167,13 @@ logs its entry. Run only the touched test classes by FQCN. Don't commit.
 
 ## 39. Post-entry as-enters counter choices still put their counters as separate events
 
-**Status:** open · **Found:** 2026-11-30, doing entry 36
+**Status:** open, Rescuer Sphinx's return landed 2026-12-12 (a static `UnlessPaysEffect` with an `EnterWithCountersEffect`
+"if you do", asked by `PreEntryChoiceSupport`; ledger step `entry 49 9`) · **Found:** 2026-11-30, doing entry 36
 
 **Problem.** Some as-enters choices are still asked after the permanent is on the battlefield and put their counters
 there, apart from the placement's one entry event: `ChooseCounterTypeOnEnterEffect` (escape's "with your choice of"
 counters; `AsEntersInteractionService` → `applyAsEntersChosenCounterType`, one placement per counter), tribute
-(`TributeHandler`), `MayReturnPermanentToHandAndEnterWithCountersEffect` and the subtype-dependent counters of
-`BattlefieldPlacementService.applyDeferredEnterWithCounters`.
+(`TributeHandler`) and the subtype-dependent counters of `BattlefieldPlacementService.applyDeferredEnterWithCounters`.
 
 **Why it matters.** Each is its own counter event, so Hardened Scales adds again and another source's entry counter
 (Grumgully, the Generous) is a separate event; the choice is also made after the permanent entered rather than before
@@ -187,9 +187,8 @@ and instruct the counters with `Permanent.enterWithCounters`.
 
 ```
 Do refactors-to-do.md entry 39: ask the remaining post-entry counter choices (ChooseCounterTypeOnEnterEffect, tribute,
-MayReturnPermanentToHandAndEnterWithCountersEffect, subtype-dependent entry counters) before the permanent enters via
-PreEntryChoiceSupport and instruct their counters. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
-agent-docs/architecture/entry.md. Start with failing Hardened Scales + Grumgully, the Generous card tests for a tribute
+subtype-dependent entry counters) before the permanent enters via PreEntryChoiceSupport and instruct their counters.
+Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then agent-docs/architecture/entry.md. Start with failing Hardened Scales + Grumgully, the Generous card tests for a tribute
 creature whose opponent pays tribute. Run only the touched test classes by FQCN. Don't commit.
 ```
 
@@ -427,7 +426,7 @@ then hold only Llanowar Elves. Run only the touched test classes by FQCN. Don't 
 
 **Status:** open, each record blocked on the piece its line names (none is a to-do entry yet) · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
 
-Entries 47 and 49 to 55 are what was left of entry 16 at step C124 (its last version: `git show 63bad900f3f:refactors-to-do.md`; what
+Entries 47 and 50 to 55 are what is left of entry 16 at step C124 (its last version: `git show 63bad900f3f:refactors-to-do.md`; what
 the effect cleanup built is in `agent-docs/architecture/effect-building-blocks.md`). Each line is a record whose latest verdict in
 `scripts/effect-audit-ledger.csv` is `blocked-*`; read its full note there before starting it. A fold rewrites the cards, deletes
 the record and its handler, adds a ledger row (step name `entry <N> <run>`), updates agent-docs and lowers
@@ -481,44 +480,6 @@ agent-docs/architecture/effect-building-blocks.md first; read each record and ha
 scripts/effect-audit-ledger.csv. Check Oracle text with get_card and rulings with get_rulings, verify CR numbers with get_rule.
 Rewrite the cards, delete the records and handlers, add a ledger row per class, update agent-docs, lower EffectCountRatchetTest.
 Run the test classes of every card that used a deleted class (python3 -I scripts/effect-inventory.py --tests-for). Don't commit.
-```
-
-## 49. Fold the as-enters and static records once they have shared homes
-
-**Status:** open, its last record blocked on missing-features-to-do.md entry 105's last item (and entry 39) · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
-
-How to fold, and where the history is: entry 47's opening paragraph.
-
-**Problem.** 1 record is an as-enters replacement that no shared record expresses (missing-features entry 105). The
-as-enters player choices folded onto `ChoosePlayerOnEnterEffect` on 2026-12-12 (ledger step `entry 49 1`), Mariposa Military
-Base's enter-tapped choice onto `MayHaveItEnterTappedEffect` (ledger step `entry 49 2`), Metamorphic Alteration's choice and
-copy onto `ChoosePermanentOnEnterEffect` and an Aura's `AsThisBecomesAttachedEffect` (ledger step `entry 49 3`), Caduceus's
-quoted prevention onto a granted `PreventDamageToRecipientsEffect.to(Subjects.source())` (ledger step `entry 49 4`),
-Overwhelming Splendor's ability lock onto `OpponentsCantCastOrActivateDuringYourTurnEffect.activating(Subjects.enchantedPlayer(),
-PlayerRestriction.activatingNonManaNonLoyaltyAbilities())` (ledger step `entry 49 5`), Windriddle Palaces' and Xanathar's
-library-top permissions onto `AllowCastFromTopOfLibraryEffect` / `PlayLandsFromTopOfLibraryEffect` `.fromLibrariesOf(owners)`
-(`eachPlayer()` from a plane; a floated `targetPlayerDeclaredElsewhere()` fixed as it begins, with `.withManaAsThoughAnyColor()`;
-ledger step `entry 49 6`), Starfield of Nyx's count-gated animation onto `ConditionalEffect(ControlsPermanentCount(5,
-enchantment), AnimateNoncreatureArtifactsEffect.nonAuraEnchantments(Subjects.otherPermanentsYouControl()))` (ledger step
-`entry 49 7`), and Harbinger of Spring's and Spare from Evil's protection from non-[subtype] creatures onto
-`ProtectionFromPermanentsMatchingEffect(PermanentAllOfPredicate(creature, PermanentNotPredicate(PermanentHasSubtypePredicate(subtype))))`,
-whose quality of only types also covers spells and cards off the battlefield (ledger step `entry 49 8`).
-
-- `MayReturnPermanentToHandAndEnterWithCountersEffect` (Rescuer Sphinx): asked after entry today; also waits for entry 39.
-
-**Why it matters.** It is a reader path of its own in the as-enters services.
-
-**Proposed direction.** Build the last home of missing-features entry 105, then fold it onto that.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 49 for the records whose home (missing-features-to-do.md entry 105) has landed: fold them onto it.
-Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/effect-building-blocks.md first; read each record and its
-readers to the end and its ledger note in scripts/effect-audit-ledger.csv. Check Oracle text with get_card and rulings with
-get_rulings, verify CR numbers with get_rule. Rewrite the cards, delete the records and their readers, add a ledger row per class,
-update agent-docs, lower EffectCountRatchetTest. Run the test classes of every card that used a deleted class
-(python3 -I scripts/effect-inventory.py --tests-for). Don't commit.
 ```
 
 ## 50. Fold the departed-object records once steps loop over them

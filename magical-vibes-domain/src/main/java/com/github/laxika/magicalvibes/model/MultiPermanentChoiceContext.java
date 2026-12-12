@@ -33,6 +33,8 @@ public sealed interface MultiPermanentChoiceContext {
                     sacrifice.controllerId(), sacrifice.entryRequest().deepCopy());
             case RemoveAllCountersAsEntersForCounters removal -> new RemoveAllCountersAsEntersForCounters(
                     removal.effect(), removal.controllerId(), removal.entryRequest().deepCopy());
+            case AsEntersPayment payment -> new AsEntersPayment(payment.effect(), payment.controllerId(),
+                    payment.entryRequest().deepCopy());
             case SacrificePermanentsToEnter sacrifice -> new SacrificePermanentsToEnter(sacrifice.controllerId(),
                     new Permanent(sacrifice.enteringPermanent()), sacrifice.requiredCount());
             case null, default -> context;
@@ -692,6 +694,17 @@ public sealed interface MultiPermanentChoiceContext {
     record RemoveAllCountersAsEntersForCounters(
             com.github.laxika.magicalvibes.model.effect.RemoveAllCountersAsEntersForCountersEffect effect,
             UUID controllerId, BattlefieldEntryRequest entryRequest)
+            implements MultiPermanentChoiceContext {
+    }
+
+    /**
+     * "As this enters, you may [return permanents]. If you do, it enters with [counters]" ({@code effect}, a static
+     * {@code UnlessPaysEffect}): before the permanent enters, its controller chose the permanents to return, none to
+     * decline. They are returned, the entering permanent is instructed to enter with the counters, then the paused
+     * {@code entryRequest} resumes.
+     */
+    record AsEntersPayment(com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect effect, UUID controllerId,
+                           BattlefieldEntryRequest entryRequest)
             implements MultiPermanentChoiceContext {
     }
 

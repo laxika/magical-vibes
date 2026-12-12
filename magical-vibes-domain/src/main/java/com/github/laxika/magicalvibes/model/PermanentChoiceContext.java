@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MeldWithNamedCreatureEffect;
-import com.github.laxika.magicalvibes.model.effect.MayReturnPermanentToHandAndEnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
@@ -242,13 +241,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /** Boreas Charger: choose an opponent before searching for the land-count difference. */
     record ChooseOpponentThenSearchLandDifference(UUID controllerId, CardSubtype subtype,
                                                    String sourceCardName) implements PermanentChoiceContext {}
-    record MayReturnPermanentToHandAndEnterWithCounters(
-            Card sourceCard,
-            UUID controllerId,
-            MayReturnPermanentToHandAndEnterWithCountersEffect effect,
-            UUID sourcePermanentId,
-            UUID targetCardId
-    ) implements PermanentChoiceContext {}
 
     /**
      * Pending choice of a new target for a spell or ability on the stack. When {@code chooseEachTarget} is set,

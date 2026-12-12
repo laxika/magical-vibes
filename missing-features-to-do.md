@@ -36,34 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 105. As-enters choices and some static abilities have no shared record
-
-**Status:** open, the as-enters player choice landed 2026-12-12 (`ChoosePlayerOnEnterEffect`: `player()`, `players(n)`, `opponent()`, `secretOpponent()`, read through `AsEntersPlayerChoiceSupport`; ledger step `entry 49 1`), then "you may have it enter tapped; if you do, [effect]" (`MayHaveItEnterTappedEffect.ifYouDo`, asked by `PreEntryChoiceSupport` before entry; ledger step `entry 49 2`), then the Aura copy pair (`ChoosePermanentOnEnterEffect`
-asked for Auras too, its copy an Aura's `AsThisBecomesAttachedEffect` over `Subjects.chosenPermanent()`; ledger step `entry 49 3`), then a prevention granted as a quoted ability (`GrantEffectEffect(PreventDamageToRecipientsEffect.to(Subjects.source()), ...)`, read by `DamagePreventionService.staticPreventionHolders` through `GameQueryService.grantedStaticEffects`; ledger step `entry 49 4`), then a static player restriction over `enchantedPlayer()` that excepts loyalty abilities (`OpponentsCantCastOrActivateDuringYourTurnEffect.activating(Subjects.enchantedPlayer(), PlayerRestriction.activatingNonManaNonLoyaltyAbilities())`, read by `GameQueryService.nonManaAbilityLockRefusal`; ledger step `entry 49 5`), then playing from the top of another player's library (`AllowCastFromTopOfLibraryEffect` / `PlayLandsFromTopOfLibraryEffect` `.fromLibrariesOf(owners)`, read per grant by `CastingPermissionService.libraryTopGrants` with a face-up plane's for the planar controller, `.withManaAsThoughAnyColor()`, a floated target fixed by `PlayersFixedWhenFloatedEffect`; ledger step `entry 49 6`), then a count-gated animation (`ConditionalEffect(ControlsPermanentCount(5, enchantment), AnimateNoncreatureArtifactsEffect.nonAuraEnchantments(Subjects.otherPermanentsYouControl()))`, a type-only count admitted to the layered pass by `ConditionBoardStability` and judged in layer 4, the wrapper's 7b part its own layer 4 part; ledger step `entry 49 7`), then protection from non-[subtype] creatures (`ProtectionFromPermanentsMatchingEffect(PermanentAllOfPredicate(creature, PermanentNotPredicate(PermanentHasSubtypePredicate(subtype))))`, a quality of only types also judging spells and cards off the battlefield through `offBattlefieldQuality()`, read by `GameQueryService.hasProtectionFromMatchingSource`; ledger step `entry 49 8`) ·
-**Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
-
-**Failing tests:**
-- None (each record works); this is a missing home for them.
-
-**What the rules require.** "As [this] enters" and "[this] enters with" effects are replacement effects (CR 614.1c), as are
-"[this] enters ..." effects (CR 614.1d): their choices are made before the permanent is on the battlefield. A static ability
-applies as long as its source has it, unlike a resolved effect's locked set (CR 611.2c). What's missing:
-
-- a shared as-enters replacement for "you may return a permanent; if you do, it enters with counters" (Rescuer Sphinx, which also
-  waits for refactors-to-do.md entry 39's pre-entry choice).
-
-**Why it's large.** The as-enters records are read by `AsEntersInteractionService`, the put-onto-battlefield support and cleanup;
-the statics by the layer system and `GameQueryService`. Refactors-to-do.md entry 49 lists the 1 record left to fold once it exists.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 105's last item: the as-enters "you may return a permanent; if you do, it enters with
-counters" replacement for Rescuer Sphinx, once refactors-to-do.md entry 39's pre-entry choice has landed. Read AGENTS.md,
-agent-docs/ARCHITECTURE.md and the topic file it names for the area first. Verify CR numbers with get_rule. Fold the last
-record in refactors-to-do.md entry 49 onto it. Run only the touched test classes by FQCN. Don't commit.
-```
-
 ## 106. No step loops over objects that left the battlefield, and some last-known reads are missing
 
 **Status:** open · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)

@@ -408,6 +408,11 @@ public class MultiPermanentChoiceHandlerService {
                 throw new IllegalStateException("A selected permanent is no longer eligible to sacrifice");
             }
         }
+        if (context instanceof MultiPermanentChoiceContext.AsEntersPayment payment
+                && !preEntryChoiceSupport.isValidAsEntersPayment(gameData, permanentIds, payment)) {
+            throw new IllegalStateException("Choose none, or as many permanents as the cost returns that can still "
+                    + "be returned");
+        }
         if (context instanceof MultiPermanentChoiceContext.ResolutionCostPayment payment) {
             resolutionCostPaymentService.validateMultiPermanentChoice(gameData, playerId, permanentIds, payment);
         }
@@ -687,6 +692,8 @@ public class MultiPermanentChoiceHandlerService {
             handleVowCounterCreatureChoice(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.RemoveAllCountersAsEntersForCounters ctx) {
             preEntryChoiceSupport.completeCounterRemoval(gameData, permanentIds, ctx);
+        } else if (context instanceof MultiPermanentChoiceContext.AsEntersPayment ctx) {
+            preEntryChoiceSupport.completeAsEntersPayment(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.PayManaPerCreatureUntap ctx) {
             handlePayManaPerCreatureUntap(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.StaticOrbUntap ctx) {

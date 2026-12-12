@@ -11,7 +11,11 @@ import com.github.laxika.magicalvibes.model.effect.AsEntersGraveyardExileEffect;
 import com.github.laxika.magicalvibes.model.effect.AsEntersOpponentExileToGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileUpToXCreatureCardsFromGraveyardOnEnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileXCreatureCardsFromGraveyardOnEnterWithCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.MayHaveItEnterTappedEffect;
+import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutTwoOpponentOwnedExiledCardsIntoGraveyardEffectHandler;
@@ -55,8 +59,10 @@ import java.util.function.Predicate;
  * (CR 702.82a), "as this enters, sacrifice any number of [permanents]" ({@link
  * SacrificePermanentsAsEntersForCountersEffect}) and "as this enters, remove all counters from any number of
  * [permanents]" or "from all permanents" ({@link RemoveAllCountersAsEntersForCountersEffect}, the latter with no
- * choice to ask), and "you may have this permanent enter tapped. If you do, [effect]" ({@link
- * MayHaveItEnterTappedEffect}, CR 614.1d), whose answer instructs the permanent to enter tapped.
+ * choice to ask), "you may have this permanent enter tapped. If you do, [effect]" ({@link
+ * MayHaveItEnterTappedEffect}, CR 614.1d), whose answer instructs the permanent to enter tapped, and "as this enters,
+ * you may return [permanents] to their owner's hand. If you do, it enters with [counters]" (a static {@link
+ * UnlessPaysEffect} paid by you whose "if you do" is an {@link EnterWithCountersEffect}).
  *
  * <p>They are replacement effects that modify how the permanent enters (CR 614.1c), so {@link #begin} asks them
  * while it is still outside the battlefield and pauses its {@link BattlefieldEntryRequest}. Each answer instructs
@@ -108,7 +114,122 @@ public class PreEntryChoiceSupport {
                 || printedAbilitiesApply && beginCounterRemovalChoice(gameData, request, controllerId)
                 || printedAbilitiesApply && beginOpponentExileChoice(gameData, request, controllerId)
                 || printedAbilitiesApply && beginGraveyardExileChoice(gameData, request, controllerId)
-                || printedAbilitiesApply && beginEnterTappedChoice(gameData, request, controllerId);
+                || printedAbilitiesApply && beginEnterTappedChoice(gameData, request, controllerId)
+                || printedAbilitiesApply && beginAsEntersPayment(gameData, request, controllerId);
+    }
+
+    /**
+     * "As this enters, you may [return permanents you control to their owner's hand]. If you do, it enters with
+     * [counters]" ({@link #asEntersPayment}): its controller chooses among the matching permanents already on the
+     * battlefield (Rescuer Sphinx's ruling: never one entering with it), none to decline; answered by {@link
+     * #completeAsEntersPayment}. With too few to choose from nothing is asked and it enters without the counters.
+     */
+    private boolean beginAsEntersPayment(GameData gameData, BattlefieldEntryRequest request, UUID controllerId) {
+        Permanent entering = request.permanent();
+        if (entering.isEntryChoiceAnswered(UnlessPaysEffect.class)) {
+            return false;
+        }
+        UnlessPaysEffect effect = asEntersPayment(entering.getCard());
+        if (effect == null) {
+            return false;
+        }
+        ReturnPermanentToHandCost toHand = (ReturnPermanentToHandCost) effect.ransom();
+        List<UUID> candidates = returnCandidates(gameData, request, controllerId, toHand);
+        if (candidates.size() < toHand.count()) {
+            entering.answerEntryChoice(UnlessPaysEffect.class);
+            return false;
+        }
+        String description = toHand.description() == null ? "permanent you control" : toHand.description();
+        playerInputService.beginMultiPermanentChoice(gameData, controllerId, candidates, toHand.count(),
+                new MultiPermanentChoiceContext.AsEntersPayment(effect, controllerId,
+                        request.withControllerId(controllerId)),
+                GameText.builder().ref(FaceDownVisibility.ref(gameData, entering))
+                        .text(toHand.count() == 1
+                                ? " — You may return a " + description + " to its owner's hand."
+                                : " — You may return " + toHand.count() + " " + description
+                                + " to their owner's hand.").build());
+        return true;
+    }
+
+    /**
+     * The card's "as this enters, you may [cost]. If you do, it enters with [counters]": a static {@link
+     * UnlessPaysEffect} whose "if you do" is an {@link EnterWithCountersEffect}, or {@code null}. Only its controller
+     * pays, and only by returning permanents they control to their owner's hand.
+     *
+     * @throws IllegalStateException for such a static this entry can't ask
+     */
+    public static UnlessPaysEffect asEntersPayment(Card card) {
+        for (var effect : card.getStaticEffects()) {
+            if (effect instanceof UnlessPaysEffect unless && unless.ifPaid() instanceof EnterWithCountersEffect counters) {
+                if (!(unless.payer() instanceof PlayerSubject.You) || unless.ifNotPaid() != null
+                        || !(unless.ransom() instanceof ReturnPermanentToHandCost toHand)
+                        || toHand.anyController() || toHand.anyNumber()
+                        || counters.cardPredicate() != null || counters.countColorsSpent()) {
+                    throw new IllegalStateException("No as-enters payment asks " + unless);
+                }
+                return unless;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The permanents {@code controllerId} could return for {@code toHand} as this permanent enters: their matching
+     * ones already on the battlefield, judged by current characteristics, never one that can't be chosen.
+     */
+    private List<UUID> returnCandidates(GameData gameData, BattlefieldEntryRequest request, UUID controllerId,
+                                        ReturnPermanentToHandCost toHand) {
+        FilterContext filterContext = FilterContext.of(gameData)
+                .withSourceCardId(request.permanent().getCard().getId())
+                .withSourceControllerId(controllerId);
+        return gameData.playerBattlefields.getOrDefault(controllerId, List.of()).stream()
+                .filter(permanent -> isOnBattlefieldBeforeEntry(request, permanent))
+                .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
+                        permanent, toHand.filter(), filterContext))
+                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
+                .map(Permanent::getId)
+                .toList();
+    }
+
+    /**
+     * Whether {@code permanentIds} may answer the as-enters payment of {@code context}: none (declining), or exactly
+     * the cost's count of permanents its controller could return.
+     */
+    public boolean isValidAsEntersPayment(GameData gameData, List<UUID> permanentIds,
+                                          MultiPermanentChoiceContext.AsEntersPayment context) {
+        if (permanentIds.isEmpty()) {
+            return true;
+        }
+        ReturnPermanentToHandCost toHand = (ReturnPermanentToHandCost) context.effect().ransom();
+        return permanentIds.size() == toHand.count() && returnCandidates(gameData, context.entryRequest(),
+                context.controllerId(), toHand).containsAll(permanentIds);
+    }
+
+    /**
+     * Pays the as-enters cost with the chosen permanents: they are returned to their owner's hand and the entering
+     * permanent is instructed to enter with the counters, which are put with its other entry counters as one event;
+     * choosing none declines. The "if you do" checks the choice to pay, not where the permanents went. Then the entry
+     * resumes.
+     */
+    public void completeAsEntersPayment(GameData gameData, List<UUID> permanentIds,
+                                        MultiPermanentChoiceContext.AsEntersPayment context) {
+        BattlefieldEntryRequest request = context.entryRequest();
+        Permanent entering = request.permanent();
+        entering.answerEntryChoice(UnlessPaysEffect.class);
+        if (!permanentIds.isEmpty()) {
+            for (UUID permanentId : permanentIds) {
+                Permanent returned = gameQueryService.findPermanentById(gameData, permanentId);
+                if (returned != null && permanentRemovalService.removePermanentToHand(gameData, returned)) {
+                    gameLogService.append(gameData,
+                            GameLog.cardThen(returned.getCard(), " is returned to its owner's hand."));
+                }
+            }
+            permanentRemovalService.removeOrphanedAuras(gameData);
+            EnterWithCountersEffect counters = (EnterWithCountersEffect) context.effect().ifPaid();
+            entering.enterWithCounters(counters.type(), amountEvaluationService.evaluate(gameData, counters.count(),
+                    new AmountContext(context.controllerId(), entering, null, request.xValue(), 0)));
+        }
+        resumeEntry(gameData, request);
     }
 
     /**

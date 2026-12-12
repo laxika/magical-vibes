@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.effect.ChooseNonlandPermanentOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePlayerOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseBasicLandTypeOnEnterEffect;
@@ -26,7 +25,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseManaValueParityOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.SubtypeChoiceOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.PowerToughnessFormChoiceEffect;
-import com.github.laxika.magicalvibes.model.effect.MayReturnPermanentToHandAndEnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.NumberChoiceEffect;
 import com.github.laxika.magicalvibes.model.effect.PayAnyAmountOfLifeOnEnterEffect;
 import com.github.laxika.magicalvibes.model.effect.PutPhylacteryCounterOnTargetPermanentEffect;
@@ -42,7 +40,6 @@ import com.github.laxika.magicalvibes.service.effect.entryfx.UpgradeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.TurnFaceDownEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.WerewhatSupport;
-import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import org.springframework.beans.factory.annotation.Autowired;
 import com.github.laxika.magicalvibes.service.effect.entryfx.NoteMostPrevalentCreatureTypeOnEnterEffectHandler;
@@ -63,7 +60,6 @@ public class AsEntersInteractionService {
     private final GameQueryService gameQueryService;
     private final PlayerInputService playerInputService;
     private final AmountEvaluationService amountEvaluationService;
-    private final PredicateEvaluationService predicateEvaluationService;
     private final EquipSupport equipSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport permanentCounterSupport;
     private final EtbTriggerService etbTriggerService;
@@ -79,7 +75,6 @@ public class AsEntersInteractionService {
     public AsEntersInteractionService(GameQueryService gameQueryService,
                                       PlayerInputService playerInputService,
                                       AmountEvaluationService amountEvaluationService,
-                                      PredicateEvaluationService predicateEvaluationService,
                                       @Lazy EquipSupport equipSupport,
                                       @Lazy com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport permanentCounterSupport,
                                       @Lazy EtbTriggerService etbTriggerService,
@@ -87,7 +82,6 @@ public class AsEntersInteractionService {
         this.gameQueryService = gameQueryService;
         this.playerInputService = playerInputService;
         this.amountEvaluationService = amountEvaluationService;
-        this.predicateEvaluationService = predicateEvaluationService;
         this.equipSupport = equipSupport;
         this.permanentCounterSupport = permanentCounterSupport;
         this.etbTriggerService = etbTriggerService;
@@ -97,10 +91,9 @@ public class AsEntersInteractionService {
     public AsEntersInteractionService(GameQueryService gameQueryService,
                                       PlayerInputService playerInputService,
                                       AmountEvaluationService amountEvaluationService,
-                                      PredicateEvaluationService predicateEvaluationService,
                                       @Lazy com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport permanentCounterSupport,
                                       @Lazy EtbTriggerService etbTriggerService) {
-        this(gameQueryService, playerInputService, amountEvaluationService, predicateEvaluationService,
+        this(gameQueryService, playerInputService, amountEvaluationService,
                 null, permanentCounterSupport, etbTriggerService, null);
     }
 
@@ -571,40 +564,6 @@ public class AsEntersInteractionService {
                             etbMode, xValue, kicked, targetIds, counterTypeChoice.choicesRequired(),
                             counterTypeChoice.counterTypes(), true));
             return;
-        }
-
-        MayReturnPermanentToHandAndEnterWithCountersEffect returnChoice =
-                card.getStaticEffects().stream()
-                        .filter(MayReturnPermanentToHandAndEnterWithCountersEffect.class::isInstance)
-                        .map(MayReturnPermanentToHandAndEnterWithCountersEffect.class::cast)
-                        .findFirst().orElse(null);
-        if (returnChoice != null) {
-            Permanent justEntered = enteringPermanent;
-            FilterContext filterContext = FilterContext.of(gameData)
-                    .withSourceCardId(card.getId())
-                    .withSourceControllerId(controllerId)
-                    .withSourcePermanentId(justEntered.getId());
-            boolean hasValidChoice = gameData.playerBattlefields.values().stream()
-                    .flatMap(List::stream)
-                    .filter(permanent -> !gameData.permanentsEnteringSimultaneously.contains(permanent.getId()))
-                    .anyMatch(permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                            permanent, returnChoice.filter(), filterContext));
-            if (hasValidChoice) {
-                gameData.pendingMayAbilities.add(new PendingMayAbility(
-                        card,
-                        controllerId,
-                        List.of(returnChoice),
-                        GameText.builder()
-                                .ref(FaceDownVisibility.ref(gameData, card))
-                                .text(" — Return " + returnChoice.permanentDescription()
-                                        + " you control to its owner's hand?")
-                                .build(),
-                        targetId,
-                        null,
-                        justEntered.getId()));
-                playerInputService.processNextMayAbility(gameData);
-                return;
-            }
         }
 
         // "As this creature enters, pay any amount of life" (Minion of the Wastes). The payment is a
