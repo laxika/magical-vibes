@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.f.FistOfSuns;
 import com.github.laxika.magicalvibes.cards.g.GristTheHungerTide;
 import com.github.laxika.magicalvibes.cards.o.OrnithopterOfParadise;
 import com.github.laxika.magicalvibes.cards.m.MistyRainforest;
+import com.github.laxika.magicalvibes.cards.o.Omniscience;
 import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -25,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({BoneShards.class, GristTheHungerTide.class, OrnithopterOfParadise.class, MistyRainforest.class,
-        FistOfSuns.class})
+        FistOfSuns.class, Omniscience.class})
 class BoneShardsTest extends BaseCardTest {
 
     @Test
@@ -193,6 +194,27 @@ class BoneShardsTest extends BaseCardTest {
             assertThat(gd.playerBattlefields.get(player1.getId()))
                     .noneMatch(p -> p.getId().equals(sacrifice.getId()));
             harness.assertInHand(player1, "Misty Rainforest");
+            assertThat(gd.playerBattlefields.get(player2.getId()))
+                    .noneMatch(p -> p.getId().equals(target.getId()));
+        }
+
+        @Test
+        @DisplayName("Under Omniscience, is cast free through the plain cast, still offering and paying its additional cost")
+        void omniscienceCastStillAsksAndPaysAdditionalCost() {
+            harness.addToBattlefield(player1, new Omniscience());
+            Permanent target = harness.addToBattlefieldAndReturn(player2, new OrnithopterOfParadise());
+            harness.setHand(player1, List.of(new BoneShards(), new MistyRainforest()));
+
+            var view = harness.publishedHand(player1).getFirst();
+            assertThat(view.hasAlternateCastingCost()).isFalse();
+            assertThat(view.additionalCostAlternatives()).extracting(AdditionalCostAlternativeView::kind,
+                            AdditionalCostAlternativeView::payable)
+                    .containsExactly(tuple(Kind.DISCARD, true), tuple(Kind.SACRIFICE, false));
+
+            harness.castInstantWithDiscard(player1, 0, target.getId(), 1);
+            harness.passBothPriorities();
+
+            harness.assertInGraveyard(player1, "Misty Rainforest");
             assertThat(gd.playerBattlefields.get(player2.getId()))
                     .noneMatch(p -> p.getId().equals(target.getId()));
         }

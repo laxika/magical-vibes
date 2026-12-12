@@ -145,6 +145,43 @@ touched test classes by FQCN. Don't commit.
 
 ---
 
+## 116. A player can't decline a permanent's free cast (Omniscience) and pay the mana cost
+
+**Status:** open · **Found:** 2026-12-12, doing entry 112 (the "[A] or [B]" chooser for alternative-cost casts)
+
+**Failing tests:**
+- None yet. Add tests: with Omniscience and Aberrant Manawurm on the battlefield, casting an instant from hand
+  while naming the mana cost spends the mana and pumps the Manawurm; a plain cast is still free; the client offers
+  "Pay Mana" or "Without paying its mana cost" for a hand card a zero-cost grant applies to.
+
+**What the rules require.** CR 118.9: "You may cast [this object] without paying its mana cost" is an alternative
+cost its controller *may* pay rather than the mana cost, and CR 601.2b has the caster announce whether they pay it.
+`CastingCostService.findFreeCastSource` instead applies a zero-cost grant (Omniscience, Rooftop Storm, Aluren, As
+Foretold, Tamiyo's emblem, "until end of turn" grants) to every matching cast from the main route, and
+`GameQueryService.handAlternativeCosts` doesn't list it, so the hand view never offers it as a choice. Announcing X
+above 0 already declines it (`SpellCastingService`, `effectiveXValue != 0`), which matches the ruling that a free cast
+has X = 0. A spell without X can't decline it, so "mana spent to cast" readers (Aberrant Manawurm, adamant, converge)
+always see 0. As Foretold's once-each-turn use is also spent on a cast that could have been paid for.
+
+**Why it's large.** The free grant has to become a named hand alternative cost (a new `HandAlternativeCost.Source`,
+listed in the view's `alternativeCosts`), and the main route must stop applying it unless it is named, or apply it by
+default only when the request names the mana cost explicitly. The playability preview, both AIs
+(`AiDecisionEngine.shouldUseAlternateHandCast`), the free-cast paths that read `hasAlternativeZeroCostFromBattlefield`
+and the flash-surcharge case (`alternateHandCastManaCost`) all read it today, so each needs checking.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 116: let a player decline a permanent's zero-cost "cast without paying its mana
+cost" grant (Omniscience) and pay the mana cost instead, announced as an alternative cost (CR 118.9, 601.2b). Read
+AGENTS.md and agent-docs/ARCHITECTURE.md first, then CastingCostService.findFreeCastSource and
+hasAlternativeZeroCostFromBattlefield, GameQueryService.handAlternativeCosts, and the hand view's alternativeCosts in
+GameViewProjectionFactory. Verify CR numbers with get_rule. Add engine, AI and frontend tests. Run only touched test
+classes by FQCN. Don't commit.
+```
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 
