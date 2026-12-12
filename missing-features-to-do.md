@@ -38,7 +38,7 @@ agent-docs/ARCHITECTURE.md first.
 
 ## 106. No step loops over objects that left the battlefield, and some last-known reads are missing
 
-**Status:** open, Stench of Evil's, Murderous Spoils', Selfless Exorcist's and Mana Echoes' parts landed 2026-12-12 · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
+**Status:** open, Stench of Evil's, Murderous Spoils', Selfless Exorcist's, Mana Echoes' and The Myriad Pools' parts landed 2026-12-12 · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
 
 **Failing tests:**
 - None yet; each record handles its own case today.
@@ -53,25 +53,27 @@ owner the damage's controller (`DamageSupport.entryDealtByCard`, the amount read
 Exorcist, ledger step `entry 50 3`). A set's `FilterContext` carries the triggering permanent's last-known card
 (`triggeringPermanentLastKnownCard`, put there by `SubjectResolutionService`), which
 `PermanentSharesCreatureTypeWithTriggeringPermanentPredicate` reads once the permanent has left and the entry has no snapshot
-of it (Mana Echoes after the entering creature was bounced, ledger step `entry 50 4`).
+of it (Mana Echoes after the entering creature was bounced, ledger step `entry 50 4`). `cardsOf(triggeringSpell())` names the
+spell for a copy (`SubjectResolutionService.cardsToDuplicate`) by its characteristics on the stack, else from the entry's
+triggering-spell snapshot once it has left, so `BecomeCopyOfSubjectEffect` copies "that spell" as it last existed (The Myriad
+Pools after the spell was countered, ledger step `entry 50 5`).
 
 **What the rules require.** An effect that needs information from an object that left its zone uses the object's last known
 information, and "an object does something" means the object as it last existed (CR 608.2h). What's missing:
 
-- a spell on the stack as a copy source after it left (The Myriad Pools: `CardsOf` names a spell only while it is there);
 - a permanent subject that falls back from `returnedThisResolution()` to the source as it last existed (Bail Out's dealer).
 
 **Why it's large.** Departed objects are snapshots, not permanents; each subject, amount and verb that takes them needs a snapshot
-path that doesn't fall through to "nothing". Refactors-to-do.md entry 50 lists the 2 records that fold once it exists.
+path that doesn't fall through to "nothing". Refactors-to-do.md entry 50 lists the record that folds once it exists.
 
 **Prompt to start it:**
 
 ```
-Do missing-features-to-do.md entry 106, starting with The Myriad Pools: let cardsOf(triggeringSpell()) name the spell as it
-last existed on the stack once it has left, so "becomes a copy of that spell" reads its last-known copiable values. Read
-AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
+Do missing-features-to-do.md entry 106, starting with Bail Out: a permanent subject that falls back from
+returnedThisResolution() to the source as it last existed, so Bail Out's dealer is the returned permanent, else the creature
+as it last existed. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
 agent-docs/architecture/effect-building-blocks.md first. Verify CR 608.2h with get_rule; check rulings with get_rulings. Then
-fold the records in refactors-to-do.md entry 50 that it unblocks. Run only the touched test classes by FQCN. Don't commit.
+fold the record in refactors-to-do.md entry 50 that it unblocks. Run only the touched test classes by FQCN. Don't commit.
 ```
 
 ## 107. Damage doublers, redirects, damage triggers and divisions lack source and recipient scopes

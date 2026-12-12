@@ -877,7 +877,8 @@ public class SubjectResolutionService {
      * The originals of "conjure a duplicate of [those cards]", each where it is: the cards {@code subject} names, but
      * for {@link CardSubject.TriggeringCardsInHand} each card the event put into a hand as the event recorded it, also
      * once it has left that hand: a hand is hidden, so the duplicate reads the card's last known information
-     * (CR 608.2h). No token, which is no card (CR 108.2b).
+     * (CR 608.2h), and for {@code cardsOf(triggeringSpell())} the spell as it is on the stack, else as it last existed
+     * there ({@link #triggeringSpellAsLastKnown}). No token, which is no card (CR 108.2b).
      */
     public List<LocatedCard> cardsToDuplicate(GameData gameData, StackEntry entry, CardEffect effect,
                                               CardSubject subject) {
@@ -889,6 +890,9 @@ public class SubjectResolutionService {
         }
         if (subject instanceof CardSubject.EnchantedCard) {
             return enchantedCardAsLastKnown(gameData, entry);
+        }
+        if (subject instanceof CardSubject.CardsOf of && of.permanents() instanceof PermanentSubject.TriggeringSpell) {
+            return triggeringSpellAsLastKnown(gameData, entry);
         }
         if (!(subject instanceof CardSubject.TriggeringCardsInHand)) {
             return locatedCards(gameData, entry, effect, subject).stream()
@@ -903,6 +907,24 @@ public class SubjectResolutionService {
             originals.add(inHand != null ? inHand : new LocatedCard(card, Zone.HAND, gameData.ownerOf(card)));
         }
         return originals;
+    }
+
+    /**
+     * {@code cardsOf(triggeringSpell())} for a copy ("becomes a copy of that spell", The Myriad Pools): the spell the
+     * trigger event was about with the characteristics it has on the stack, as it is there, else as it last existed
+     * there once it has been countered or has otherwise left (CR 608.2h), its copiable values those of a spell cast face
+     * down while it is (CR 708.2); in {@link Zone#STACK}. A copy of a spell is a spell too, named by the copiable values
+     * it copied (CR 707.10, 707.2) and owned by the player under whose control it was put on the stack.
+     */
+    private List<LocatedCard> triggeringSpellAsLastKnown(GameData gameData, StackEntry entry) {
+        StackEntry spell = CopySupport.triggeringSpell(gameData, entry);
+        if (spell == null) {
+            return List.of();
+        }
+        Card card = CastingPermissionService.spellAsEffectsSeeIt(spell).getCard();
+        UUID ownerId = spell.isCopy() ? spell.getControllerId()
+                : Objects.requireNonNullElse(gameData.ownerOf(spell.getCard()), spell.getControllerId());
+        return card == null ? List.of() : List.of(new LocatedCard(card, Zone.STACK, ownerId));
     }
 
     /**

@@ -509,7 +509,9 @@ public final class Subjects {
     /**
      * "That creature", "that spell", "it" of a perpetual change to a permanent or a spell (digital only): the cards of the
      * permanents {@code permanents} names while they are still those permanents, or the triggering spell's card while
-     * that spell is on the stack ({@link CardSubject.CardsOf}); only for the perpetual verbs.
+     * that spell is on the stack ({@link CardSubject.CardsOf}); only for the perpetual verbs, and for
+     * {@link BecomeCopyOfSubjectEffect}'s "becomes a copy of that spell", which reads the spell as it last existed on
+     * the stack once it has left.
      */
     public static CardSubject cardsOf(PermanentSubject permanents) {
         return new CardSubject.CardsOf(permanents);

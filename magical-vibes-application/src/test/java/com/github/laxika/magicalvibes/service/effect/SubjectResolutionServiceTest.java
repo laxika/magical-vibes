@@ -3277,6 +3277,82 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("cardsOf(triggeringSpell()) is the spell on the stack, else as it last existed there (CR 608.2h)")
+        void triggeringSpellOnTheStackElseAsItLastExisted() {
+            Card spellCard = new HillGiant();
+            StackEntry spell = new StackEntry(StackEntryType.CREATURE_SPELL, spellCard, player1.getId(),
+                    spellCard.getName(), List.of());
+            gd.stack.add(spell);
+            StackEntry entry = entry(player1, null, null);
+            entry.setTriggeringCardId(spellCard.getId());
+            entry.setTriggeringSpell(spell);
+            CardSubject thatSpell = Subjects.cardsOf(Subjects.triggeringSpell());
+
+            assertThat(subjects.cardsToDuplicate(gd, entry, EFFECT, thatSpell)).singleElement()
+                    .satisfies(located -> {
+                        assertThat(located.card()).isSameAs(spellCard);
+                        assertThat(located.zone()).isEqualTo(Zone.STACK);
+                    });
+
+            gd.stack.remove(spell);
+
+            assertThat(subjects.cardsToDuplicate(gd, entry, EFFECT, thatSpell)).singleElement()
+                    .satisfies(located -> {
+                        assertThat(located.card().getName()).isEqualTo("Hill Giant");
+                        assertThat(located.zone()).isEqualTo(Zone.STACK);
+                    });
+            assertThat(subjects.locatedCards(gd, entry, EFFECT, thatSpell)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("cardsOf(triggeringSpell()) of a spell cast face down has only its face-down values")
+        void triggeringSpellCastFaceDown() {
+            Card spellCard = new HillGiant();
+            StackEntry spell = new StackEntry(StackEntryType.CREATURE_SPELL, spellCard, player1.getId(),
+                    spellCard.getName(), List.of());
+            spell.setCastFaceDown(true);
+            gd.stack.add(spell);
+            StackEntry entry = entry(player1, null, null);
+            entry.setTriggeringCardId(spellCard.getId());
+
+            assertThat(subjects.cardsToDuplicate(gd, entry, EFFECT, Subjects.cardsOf(Subjects.triggeringSpell())))
+                    .singleElement()
+                    .satisfies(located -> {
+                        assertThat(located.card().getName()).isEmpty();
+                        assertThat(located.card().getPower()).isEqualTo(2);
+                        assertThat(located.card().getToughness()).isEqualTo(2);
+                    });
+        }
+
+        @Test
+        @DisplayName("cardsOf(triggeringSpell()) of a copy of a spell is its copiable values, also once it has left (CR 707.10)")
+        void triggeringSpellThatIsACopy() {
+            Card copyCard = new HillGiant();
+            StackEntry copy = new StackEntry(StackEntryType.CREATURE_SPELL, copyCard, player2.getId(),
+                    copyCard.getName(), List.of());
+            copy.setCopy(true);
+            gd.stack.add(copy);
+            StackEntry entry = entry(player1, null, null);
+            entry.setTriggeringCardId(copyCard.getId());
+            entry.setTriggeringSpell(copy);
+            CardSubject thatSpell = Subjects.cardsOf(Subjects.triggeringSpell());
+
+            assertThat(subjects.cardsToDuplicate(gd, entry, EFFECT, thatSpell)).singleElement()
+                    .satisfies(located -> {
+                        assertThat(located.card()).isSameAs(copyCard);
+                        assertThat(located.ownerId()).isEqualTo(player2.getId());
+                    });
+
+            gd.stack.remove(copy);
+
+            assertThat(subjects.cardsToDuplicate(gd, entry, EFFECT, thatSpell)).singleElement()
+                    .satisfies(located -> {
+                        assertThat(located.card().getName()).isEqualTo("Hill Giant");
+                        assertThat(located.ownerId()).isEqualTo(player2.getId());
+                    });
+        }
+
+        @Test
         @DisplayName("A face-down permanent's card has only its face-down values")
         void faceDownPermanentHasItsFaceDownValues() {
             Permanent bears = addCreatureReady(player1, new GrizzlyBears());

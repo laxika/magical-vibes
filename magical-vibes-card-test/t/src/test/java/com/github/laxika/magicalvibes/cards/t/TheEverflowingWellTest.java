@@ -77,6 +77,7 @@ class TheEverflowingWellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nonpermanent cards in the graveyard do not count toward descend 8")
     void nonpermanentCardsDoNotCountForDescend() {
         harness.setGraveyard(player1, List.of(
                 new Forest(), new Forest(), new Forest(), new Forest(),
@@ -90,6 +91,7 @@ class TheEverflowingWellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not transform when the descend condition no longer holds as the trigger resolves")
     void descendConditionIsCheckedAgainOnResolution() {
         harness.setGraveyard(player1, List.of(
                 new Forest(), new Forest(), new Forest(), new Forest(),
@@ -105,6 +107,7 @@ class TheEverflowingWellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not transform during an opponent's upkeep")
     void doesNotTransformDuringOpponentsUpkeep() {
         harness.setGraveyard(player1, List.of(
                 new Forest(), new Forest(), new Forest(), new Forest(),
@@ -118,6 +121,7 @@ class TheEverflowingWellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A permanent spell cast without The Myriad Pools' mana does not trigger it")
     void permanentSpellWithoutPoolsManaDoesNotTrigger() {
         harness.addToBattlefield(player1, new TheMyriadPools());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new Spellbook());
@@ -133,6 +137,7 @@ class TheEverflowingWellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An instant cast with The Myriad Pools' mana does not trigger it")
     void instantUsingPoolsManaDoesNotTrigger() {
         harness.addToBattlefield(player1, new TheMyriadPools());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new Spellbook());
@@ -155,6 +160,7 @@ class TheEverflowingWellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Copies the spell as it last existed on the stack once it was countered in response")
     void copyStillResolvesAfterTriggeringSpellIsCountered() {
         harness.addToBattlefield(player1, new TheMyriadPools());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new Spellbook());
@@ -177,6 +183,7 @@ class TheEverflowingWellTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The copy ends at end of turn")
     void copyExpiresAtEndOfTurn() {
         harness.addToBattlefield(player1, new TheMyriadPools());
         Permanent target = harness.addToBattlefieldAndReturn(player1, new Spellbook());

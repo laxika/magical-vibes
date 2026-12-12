@@ -488,15 +488,13 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 How to fold, and where the history is: entry 47's opening paragraph.
 
-**Problem.** 2 records read objects that left, as they last existed, in ways no subject or step does yet (missing-features
+**Problem.** 1 record reads objects that left, as they last existed, in ways no subject or step does yet (missing-features
 entry 106). Stench of Evil's three folded (ledger step `entry 50 1`), Murderous Spoils' one (`entry 50 2`), Selfless Exorcist's
-one (`entry 50 3`), Mana Echoes' one (`entry 50 4`); each record below still needs its part:
+one (`entry 50 3`), Mana Echoes' one (`entry 50 4`), The Myriad Pools' one (`entry 50 5`); the record below still needs its part:
 
 - `ReturnSourceCardFromGraveyardToBattlefieldEffect`: Bail Out's returned permanent as the dealer, falling back to the creature
   as it last existed; Runeblade Raiser's perpetual loss of a printed triggered ability (no verb removes a printed one;
   `RemovePerpetualTriggeredAbilityEffect` removes grants). Fold onto `PutCardsOntoBattlefieldEffect(sourceObjectCard())`.
-- `BecomeTargetPermanentCopyOfTriggeringSpellUntilEndOfTurnEffect` (The Myriad Pools): `BecomeCopyOfSubjectEffect.of(cardsOf(
-  triggeringSpell())).by(target())` once the spell's last-known copiable values are readable.
 
 **Why it matters.** Each handler keeps its own last-known snapshot logic beside the shared one.
 

@@ -230,3 +230,18 @@ in every zone. `sourceCardPower` (used by `SourceCardPower` when it isn't readin
 characteristic-defining power or the printed power; it ignores `perpetualCardBasePowerToughness` and
 `perpetualCardPowerToughnessModifiers`, which `GameQueryService.getEffectiveCardPower` includes. The exiled-cost branch beside it
 already reads `getEffectiveCardPower`. Scavenge-style and Exorcist-style "its power" amounts read the printed power instead.
+
+## 16. A triggering spell that left the stack is read as it was when the ability triggered
+
+**Status:** open · **Found:** 2026-12-12, doing missing-features-to-do.md entry 106 (The Myriad Pools part): reading
+`CopySupport.triggeringSpell`
+
+**Failing tests:**
+- None yet. Add to `TheEverflowingWellTest`: cast a permanent spell so The Myriad Pools triggers, then in response make that spell
+  a copy of another card (`TargetSpellBecomesCopyOfCardEffect`) and counter it; the target permanent becomes a copy of the
+  spell as it was when countered, not as it was when cast.
+
+**What the rules require.** CR 608.2h: once the spell has left the stack, the effect uses its last known information, the spell as
+it last existed there. `CopySupport.triggeringSpell` falls back to `StackEntry.getTriggeringSpellSnapshot()`, a snapshot taken when
+the ability triggered, so a change to the spell between the trigger and its leaving the stack is missed. Every reader of the
+triggering spell (copy, target and characteristic reads) shares the fallback. Sure of the code path, not yet reproduced.

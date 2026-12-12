@@ -817,7 +817,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - `BecomeCopyOfSubjectEffect` (`of(target())`, card targets, `.by(copier)`, `.lasting(...)`, `.except(CopyExceptions)`: copiable-value
   exceptions, CR 707.9a, 707.9b, 707.9c (`keepingColor()`), 707.9d, 205.1a, 205.3d, `notLegendary()`; entry 16 C57 folded every
   become-a-copy record onto it, the optional ones as a `MayEffect` around it); `PermanentCopierService.copiableCard` / `lastKnownCopiableCard` (a departed
-  permanent's copiable values from its departure snapshot, CR 707.2, 608.2h); `CopyCreatureCardInGraveyardOnEnterEffect`.
+  permanent's copiable values from its departure snapshot, CR 707.2, 608.2h); `of(cardsOf(triggeringSpell()))` copies "that spell" as it
+  is or last was on the stack (`SubjectResolutionService.cardsToDuplicate`, CR 608.2h); `CopyCreatureCardInGraveyardOnEnterEffect`.
 - `CreateTokenCopyOfTargetPermanentEffect` (`forController(PlayerSubject)`, CR 111.2; `withSubject(departedThisWay(kind))`; `ofSource()`
   for the effect's own source, as it last existed or as the source card, with the `CopyExceptions` component for no mana cost,
   a starting loyalty and left-off abilities, CR 707.9b; entry 16 P1; `withPowerToughness(DynamicAmount, DynamicAmount)`

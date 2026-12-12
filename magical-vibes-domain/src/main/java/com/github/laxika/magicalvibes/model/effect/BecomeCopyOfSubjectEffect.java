@@ -9,9 +9,12 @@ import java.util.Set;
  * {@code permanent} names, by its copiable values as it is or, once it has left the battlefield, as it last existed
  * there (CR 707.2, 608.2h: "becomes a copy of that creature" after exiling it, Identity Thief). A card that the event
  * of a trigger put into a zone and that has left it since is copied as it last existed there (CR 608.2h: Lazav, Dimir
- * Mastermind's "that card"; {@code SubjectResolutionService.cardsToDuplicate}). A target card is copied while it is
- * still a legal target (CR 608.2b); with both a target card and a target creature ({@link #ofCreatureOrCard}), the one target
- * is copied, whichever it is. A face-down permanent
+ * Mastermind's "that card"; {@code SubjectResolutionService.cardsToDuplicate}). "That spell" of a cast trigger is
+ * {@code cardsOf(triggeringSpell())}, copied by the characteristics it has on the stack (a copy of a spell by the
+ * copiable values it copied, CR 707.10), as it last existed there once it has left (CR 707.1, 608.2h: The Myriad
+ * Pools), not at all when it can't be copied. A target card is copied while it is still a legal target (CR 608.2b);
+ * with both a target card and a target creature ({@link #ofCreatureOrCard}), the one target is copied, whichever it
+ * is. A face-down permanent
  * is copied by its face-down values (CR 708.2a); a permanent that is itself a copy is copied as that copy (CR 707.3).
  * "The sacrificed creature" or "the exiled creature" of the ability's cost is {@link Subjects#paidAsCost()}, copied as
  * it last existed (The Ever-Changing 'Dane, Curie).

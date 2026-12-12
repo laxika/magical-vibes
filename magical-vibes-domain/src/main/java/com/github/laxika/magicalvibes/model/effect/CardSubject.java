@@ -227,7 +227,11 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
      * own card, which a copy effect doesn't change), or, for {@code Subjects.triggeringSpell()}, the card of the spell
      * the trigger event was about while that spell is still on the stack (no copy of a spell, which is no card,
      * CR 707.10). A permanent or spell that has left is a new object (CR 400.7), so nothing is named for it. Only for
-     * the perpetual verbs, which change the cards themselves: it names cards no mover may move.
+     * the perpetual verbs, which change the cards themselves: it names cards no mover may move. The one other reader is
+     * {@link BecomeCopyOfSubjectEffect}'s "becomes a copy of that spell" over {@code triggeringSpell()}, which needs only
+     * information about the spell: it reads the spell by the characteristics it has on the stack, a copy of a spell's
+     * included (CR 707.10), as it last existed there once it has left (CR 608.2h;
+     * {@code SubjectResolutionService.cardsToDuplicate}).
      *
      * <p>Of {@code Subjects.target()} it declares that permanent target ("another target non-Goat creature perpetually
      * becomes a Goat", The Grand Goatnapper): only {@link PerpetuallyGrantCardCharacteristicsEffect} declares the target
