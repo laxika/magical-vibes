@@ -57,9 +57,10 @@ import java.util.stream.Stream;
  * every one illegal it doesn't resolve, so nothing is asked or sacrificed (CR 608.2b). As with a spell, the controller
  * chooses one to {@code maxTargets} targets and divides the amount, each target getting at least one, before any
  * player receives priority (CR 601.2c-d, 603.3d); an ability with no legal target is removed from the stack. "Any
- * number of targets" of a division that allows it ({@code allowsZeroTargetsWithPositiveTotal}) may be zero targets,
- * which divides nothing (CR 115.6). The amount is evaluated against the stack entry, so a death trigger's total reads the dying
- * creature as it last existed.
+ * number of targets" may be zero targets, which divides nothing (CR 115.6): always for the death triggers' counter
+ * distributions and the prevention, and for a damage division that allows it
+ * ({@code allowsZeroTargetsWithPositiveTotal}); such an ability stays on the stack with no targets. The amount is
+ * evaluated against the stack entry, so a death trigger's total reads the dying creature as it last existed.
  *
  * <p>The division is always announced here, as the ability is put on the stack: nothing staged before the ability
  * triggered (a cast that came with the permanent spell, a test's preset) is taken over. The enters abilities whose
@@ -246,7 +247,7 @@ public class StackedDividedDamageTriggerService {
                                     ? new PermanentControlledBySourceControllerPredicate() : null),
                     false, counters.counterType(),
                     DistributeCountersAmongCreaturesOnDeathEffectHandler.distributingPlayerId(counters, entry),
-                    false);
+                    true);
             case DealDividedDamageEffect divided when divided.mode() == DivisionMode.CHOSEN
                     && divided.etbAssignments() && divided.targetRestriction() == null ->
                     new Division(divided.totalDamage(), divided.maxTargets(),
@@ -261,7 +262,7 @@ public class StackedDividedDamageTriggerService {
             case PreventDividedDamageEffect prevention when prevention.etbAssignments() ->
                     new Division(prevention.amount(), 0,
                             new PreventDividedDamageEffect(prevention.amount()), true, null,
-                            entry.getControllerId(), false);
+                            entry.getControllerId(), true);
             default -> null;
         };
     }
@@ -283,7 +284,8 @@ public class StackedDividedDamageTriggerService {
      *                            whom "you control" is judged: the ability's controller, or the dying
      *                            creature's controller for Grand Ossuary
      * @param allowsNoTargets     whether "any number of targets" may be no target at all, which divides nothing
-     *                            (Kuldotha Flamefiend)
+     *                            (CR 115.6; Kuldotha Flamefiend, Orca, Siege Demon, Jugan, Quirion Beastcaller,
+     *                            Grand Ossuary, Angel of Salvation), as opposed to "one, two, or three targets"
      */
     private record Division(DynamicAmount total, int maxTargets, CardEffect targetingEquivalent,
                             boolean prevention, CounterType counterType, UUID choosingPlayerId,

@@ -53,7 +53,7 @@ import java.util.List;
  * @param allowsZeroTargetsWithPositiveTotal if {@code true}, the caster may choose zero targets even
  *                          when the computed total is positive (Impact Resonance, Shatterskull
  *                          Smashing; a triggered ability's {@code etbAssignments} division, Kuldotha
- *                          Flamefiend; CR 115.6); otherwise a positive total needs at least one target
+ *                          Flamefiend, Orca, Siege Demon; CR 115.6); otherwise a positive total needs at least one target
  *                          (CR 601.2d; Rolling Thunder, Fire Covenant).
  */
 public record DealDividedDamageEffect(
@@ -218,8 +218,17 @@ public record DealDividedDamageEffect(
      * also behind a "you may [cost]. If you do" (Kuldotha Flamefiend). With no target chosen it deals no damage.
      */
     public static DealDividedDamageEffect chosenAmongAnyNumberOfAnyTargetsEtb(int totalDamage) {
+        return chosenAmongAnyNumberOfAnyTargetsEtb(new Fixed(totalDamage));
+    }
+
+    /**
+     * Dynamic total divided as you choose among any number of targets, which may be none (CR 115.6), announced as the
+     * triggered ability is put on the stack, the total evaluated against its stack entry (Orca, Siege Demon's death
+     * trigger, damage equal to its power as it last existed).
+     */
+    public static DealDividedDamageEffect chosenAmongAnyNumberOfAnyTargetsEtb(DynamicAmount totalDamage) {
         return new DealDividedDamageEffect(
-                new Fixed(totalDamage), null, DivisionMode.CHOSEN, null, 0,
+                totalDamage, null, DivisionMode.CHOSEN, null, 0,
                 true, false, true, false, false, false, false, true);
     }
 

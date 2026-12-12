@@ -59,6 +59,22 @@ class OrcaSiegeDemonTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("When Orca dies, its controller may choose no targets, and no damage is dealt")
+    void deathMayChooseZeroTargets() {
+        Permanent orca = addCreatureReady(player1, new OrcaSiegeDemon());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.declareDivision(Map.of());
+
+        destroyWithMurder(player1, orca.getId());
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 20);
+        assertThat(bears.getMarkedDamage()).isZero();
+    }
+
+    @Test
     @DisplayName("Orca's death asks for targets and damage division before players can respond")
     void deathRequestsTargetsAndDivision() {
         Permanent orca = addCreatureReady(player1, new OrcaSiegeDemon());

@@ -94,7 +94,7 @@ class QuirionBeastcallerTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("With no +1/+1 counters on it, its death distributes nothing and asks for no targets")
+    @DisplayName("With no +1/+1 counters on it, its death asks for no targets and its ability distributes nothing")
     void deathWithNoCountersAsksForNoTargets() {
         Permanent beastcaller = addCreatureReady(player1, new QuirionBeastcaller());
         beastcaller.tap();
@@ -103,6 +103,8 @@ class QuirionBeastcallerTest extends BaseCardTest {
         killBeastcaller(beastcaller);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
         assertThat(gd.stack).isEmpty();
         assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
@@ -124,6 +126,22 @@ class QuirionBeastcallerTest extends BaseCardTest {
 
         assertThat(ownBears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
         assertThat(opponentGiant.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+    }
+
+    @Test
+    @DisplayName("With counters on it, its controller may still choose no targets, and no counters are put")
+    void deathMayChooseZeroTargets() {
+        Permanent beastcaller = addCreatureReady(player1, new QuirionBeastcaller());
+        beastcaller.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
+        beastcaller.tap();
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+        killBeastcaller(beastcaller);
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
     }
 
     private void killBeastcaller(Permanent beastcaller) {

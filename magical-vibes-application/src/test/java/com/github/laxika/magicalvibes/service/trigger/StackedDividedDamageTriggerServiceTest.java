@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -29,6 +30,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * {@link StackedDividedDamageTriggerService} announces a triggered ability's targets and division as it is put on the
@@ -152,6 +154,50 @@ class StackedDividedDamageTriggerServiceTest extends BaseCardTest {
             harness.assertLife(player1, 22);
             harness.assertInGraveyard(player2, "Grizzly Bears");
             harness.assertLife(player2, 19);
+        }
+    }
+
+    @Nested
+    @DisplayName("Choosing how many targets")
+    class NumberOfTargets {
+
+        @Test
+        @DisplayName("\"One, two, or three targets\" can't be divided among no target")
+        void oneToThreeTargetsNeedsATarget() {
+            harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            castIgniter(THREE_DIVIDED);
+
+            assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of()))
+                    .isInstanceOf(IllegalStateException.class);
+        }
+
+        @Test
+        @DisplayName("\"Any number of targets\" damage may be no target, and stays on the stack dealing nothing")
+        void anyNumberOfDamageTargetsMayBeNone() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            castIgniter(DealDividedDamageEffect.chosenAmongAnyNumberOfAnyTargetsEtb(3));
+
+            harness.handleMultiplePermanentsChosen(player1, List.of());
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.stack.getFirst().getDamageAssignments()).isEmpty();
+            harness.passBothPriorities();
+            assertThat(gd.stack).isEmpty();
+            harness.assertLife(player2, 20);
+            assertThat(bears.getMarkedDamage()).isZero();
+        }
+
+        @Test
+        @DisplayName("\"Any number of targets\" prevention may be no target")
+        void anyNumberOfPreventionTargetsMayBeNone() {
+            castIgniter(PreventDividedDamageEffect.chosenAmongAnyTargetsEtb(5));
+
+            harness.handleMultiplePermanentsChosen(player1, List.of());
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.stack.getFirst().getDamageAssignments()).isEmpty();
+            harness.passBothPriorities();
+            assertThat(gd.stack).isEmpty();
         }
     }
 }
