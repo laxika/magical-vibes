@@ -150,6 +150,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
+import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -372,8 +373,25 @@ class MediumAiDecisionEngineTest {
     }
 
     /**
-     * An {X} "choose one or more" spell whose X is never announced: its play request carries the
-     * mode selection (a negative encoding) where X would go, and the engine casts it with X = 0.
+     * An ordinary {X} modal sorcery ("Choose one — X damage to any target; or draw a card"): its play
+     * request carries the chosen mode where X would go and announces its X beside it (CR 601.2b).
+     */
+    private Card xDamageModalSpell() {
+        Card card = new Card();
+        card.setName("X damage or draw");
+        card.setType(CardType.SORCERY);
+        card.setManaCost("{X}{R}");
+        card.addSpellEffect(new ChooseOneEffect(List.of(
+                new ChooseOneEffect.ChooseOneOption("Deal X damage to any target",
+                        DealDamageEffect.toAnyTarget(new XValue())),
+                new ChooseOneEffect.ChooseOneOption("Draw a card", new DrawCardEffect(1))
+        )));
+        return card;
+    }
+
+    /**
+     * An {X} "choose one or more" spell: its play request carries the mode selection (a negative
+     * encoding) where X would go, and announces its X beside it as the modal X (CR 601.2b).
      */
     private Card xCostChooseOneOrMoreSpell() {
         Card card = new Card();
@@ -2655,8 +2673,27 @@ class MediumAiDecisionEngineTest {
     }
 
     @Test
-    @DisplayName("Medium AI pays the whole cost of an {X} choose-one-or-more spell, not the mode encoding as X")
-    void paysFullCostOfXCostChooseOneOrMoreSpell() {
+    @DisplayName("Medium AI casts an ordinary {X} modal spell announcing the largest X it can pay, and pays it")
+    void castsXModalSpellAnnouncingX() {
+        giveAiPriority();
+        giveAiMountains(4);
+        Card spell = xDamageModalSpell();
+        harness.setHand(aiPlayer, List.of(spell));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getId()).isEqualTo(spell.getId());
+            assertThat(entry.getXValue()).isEqualTo(3);
+        });
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).allMatch(Permanent::isTapped);
+        harness.passBothPriorities();
+        assertThat(gd.getLife(human.getId())).isEqualTo(17);
+    }
+
+    @Test
+    @DisplayName("Medium AI announces the X of an {X} choose-one-or-more spell beside its modes and pays the whole cost")
+    void announcesXOfXCostChooseOneOrMoreSpell() {
         giveAiPriority();
         giveAiIslands(4);
         Card spell = xCostChooseOneOrMoreSpell();
@@ -2665,8 +2702,11 @@ class MediumAiDecisionEngineTest {
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
         assertThat(gd.stack).singleElement()
-                .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(spell.getId()));
-        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).filteredOn(Permanent::isTapped).hasSize(3);
+                .satisfies(entry -> {
+                    assertThat(entry.getCard().getId()).isEqualTo(spell.getId());
+                    assertThat(entry.getXValue()).isEqualTo(1);
+                });
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId())).filteredOn(Permanent::isTapped).hasSize(4);
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(aiPlayer.getId())).hasSize(1);
     }

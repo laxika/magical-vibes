@@ -7,6 +7,9 @@ import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.testutil.DelayedObligations;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.a.AlabasterPotion;
+import com.github.laxika.magicalvibes.cards.h.HeliodsIntervention;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.a.AshlingsCommand;
 import com.github.laxika.magicalvibes.cards.a.AuraOfSilence;
@@ -1656,6 +1659,55 @@ class AiDecisionEngineTest {
         assertThat(plan.modeIndex()).isZero();
         assertThat(plan.targetId()).isEqualTo(human.getId());
         assertThat(plan.targetId()).isNotEqualTo(ordinaryPermanent.getId());
+    }
+
+    @Test
+    @DisplayName("prepareModalSpellCast plans the largest X an ordinary {X} modal spell can pay and announces it")
+    @CardUsed({AlabasterPotion.class, Plains.class})
+    void prepareModalSpellCastPlansLargestAffordableModalX() {
+        giveAiPriority();
+        giveAiPlains(5);
+        AlabasterPotion potion = new AlabasterPotion();
+
+        var plan = ai.prepareModalSpellCast(gd, potion);
+
+        assertThat(plan).isNotNull();
+        assertThat(ai.announcedModalXValue(potion, plan.modeIndex())).isEqualTo(3);
+        assertThat(ai.paidXValue(potion, plan.modeIndex())).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("prepareModalSpellCast announces no X, which is X = 0, when the AI can't pay X of at least 1")
+    @CardUsed({AlabasterPotion.class, Plains.class})
+    void prepareModalSpellCastAnnouncesNoModalXWhenUnaffordable() {
+        giveAiPriority();
+        giveAiPlains(2);
+        AlabasterPotion potion = new AlabasterPotion();
+
+        var plan = ai.prepareModalSpellCast(gd, potion);
+
+        assertThat(plan).isNotNull();
+        assertThat(ai.announcedModalXValue(potion, plan.modeIndex())).isNull();
+        assertThat(ai.paidXValue(potion, plan.modeIndex())).isZero();
+    }
+
+    @Test
+    @DisplayName("prepareModalSpellCast holds an \"X target\" mode's X to the opponent's targets it found")
+    @CardUsed({HeliodsIntervention.class, Ornithopter.class, Plains.class})
+    void prepareModalSpellCastHoldsXToOpponentsTargets() {
+        giveAiPriority();
+        giveAiPlains(6);
+        Permanent first = harness.addToBattlefieldAndReturn(human, new Ornithopter());
+        Permanent second = harness.addToBattlefieldAndReturn(human, new Ornithopter());
+        harness.addToBattlefield(aiPlayer, new Ornithopter());
+        HeliodsIntervention intervention = new HeliodsIntervention();
+
+        var plan = ai.prepareModalSpellCast(gd, intervention);
+
+        assertThat(plan).isNotNull();
+        assertThat(plan.modeIndex()).isZero();
+        assertThat(plan.targetIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
+        assertThat(ai.announcedModalXValue(intervention, plan.modeIndex())).isEqualTo(2);
     }
 
     @Test

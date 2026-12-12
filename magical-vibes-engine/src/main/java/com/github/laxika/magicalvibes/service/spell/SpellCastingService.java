@@ -1539,6 +1539,32 @@ public class SpellCastingService {
         }
     }
 
+    /**
+     * The X a cast from a graveyard, from exile or from the top of a library announces for a modal spell, whose
+     * {@code xValue} carries its mode selection {@code modeEncoding} instead (CR 601.2b): {@code modalXValue}, or 0 when
+     * the cast announces none, a "choose X" modal's number of chosen modes held to it. Null for a spell that isn't a
+     * caster's modal, and for a modal double-faced card, whose {@code xValue} chooses its face; both keep
+     * {@code xValue} as their X.
+     */
+    private static Integer zoneCastModalXValue(Card card, int modeEncoding, Integer modalXValue) {
+        if (card.isModalDoubleFaced()) {
+            return null;
+        }
+        ChooseOneEffect modal = card.getSpellEffects().stream()
+                .filter(ChooseOneEffect::isCastersModal)
+                .map(ChooseOneEffect.class::cast)
+                .findFirst()
+                .orElse(null);
+        if (modal == null) {
+            return null;
+        }
+        if (modalXValue != null && modalXValue < 0) {
+            throw new IllegalStateException("X can't be negative");
+        }
+        validateModalXSelection(modal, modeEncoding, modalXValue);
+        return modalXValue != null ? modalXValue : 0;
+    }
+
     private void validateGraveyardReturnTargets(
             GameData gameData, UUID playerId, Card card,
             ReturnTargetCardsFromGraveyardToHandEffect effect, boolean kicked, boolean giftPromised) {
@@ -10455,6 +10481,12 @@ public class SpellCastingService {
                 : graveyardModalBackFace
                 ? physicalGraveyardCard.createRuntimeCopyWithFace(physicalGraveyardCard.getBackFaceCard())
                 : physicalGraveyardCard;
+        // A modal spell's xValue is its mode selection; every check and payment below reads the X it announces.
+        int modeEncoding = effectiveXValue;
+        Integer announcedModalX = zoneCastModalXValue(card, modeEncoding, costChoices.modalXValue());
+        if (announcedModalX != null) {
+            effectiveXValue = announcedModalX;
+        }
         GraveyardCastPermission.Kind announcedPermission = announcedGraveyardCastPermission(gameData, playerId, card);
         Predicate<GraveyardCastPermission.Kind> allows = kind -> announcedPermission == null
                 || announcedPermission == kind;
@@ -10770,7 +10802,8 @@ public class SpellCastingService {
                 additionalSpellCostService.extractAndRemove(gameData, playerId, castHalf, spellEffects);
         // An escalate or entwine cost is owed only for the modes it buys (CR 702.120a, 702.42a), read before the
         // modes are unwrapped.
-        int graveyardModesChosen = additionalSpellCostService.countChosenModes(castHalf, effectiveXValue);
+        int graveyardModeSelection = announcedModalX != null ? modeEncoding : effectiveXValue;
+        int graveyardModesChosen = additionalSpellCostService.countChosenModes(castHalf, graveyardModeSelection);
         int escalatePaymentsOwed = additionalCosts.hasEscalate()
                 ? additionalSpellCostService.escalatePayments(castHalf, additionalCosts.escalateCost(),
                         graveyardModesChosen)
@@ -10780,12 +10813,15 @@ public class SpellCastingService {
             // resolves only the chosen modes.
             for (CardEffect spellEffect : spellEffects) {
                 if (spellEffect instanceof ChooseOneEffect modal && modal.chosenByCaster()) {
-                    validateConditionalModalSelection(gameData, playerId, modal, effectiveXValue,
+                    validateConditionalModalSelection(gameData, playerId, modal, graveyardModeSelection,
                             false, false, false);
                 }
             }
-            effectiveXValue = unwrapChooseOneEffect(gameData, playerId, castHalf.createRuntimeCopy(),
-                    spellEffects, effectiveXValue);
+            int unwrappedXValue = unwrapChooseOneEffect(gameData, playerId, castHalf.createRuntimeCopy(),
+                    spellEffects, graveyardModeSelection);
+            if (announcedModalX == null) {
+                effectiveXValue = unwrappedXValue;
+            }
         }
         // "Forage or pay {B}" (Feed the Cycle): the forage when the cast names a Food or graveyard cards, else the mana,
         // paid from what the spell's mana cost leaves (CR 601.2b).
@@ -12439,6 +12475,12 @@ public class SpellCastingService {
                 throw new IllegalStateException("Card does not have a castable Adventure face");
             }
         }
+        // A modal spell's xValue is its mode selection; every check and payment below reads the X it announces.
+        int modeEncoding = effectiveXValue;
+        Integer announcedModalX = zoneCastModalXValue(card, modeEncoding, costChoices.modalXValue());
+        if (announcedModalX != null) {
+            effectiveXValue = announcedModalX;
+        }
         if (targetIds.isEmpty() && targetId != null
                 && card.getTargetGroups().stream().anyMatch(TargetGroup::isXScaled)) {
             // "Up to X target creatures": the single supplied target is validated as a group of targets so
@@ -12901,7 +12943,11 @@ public class SpellCastingService {
                     && gameData.mayChooseAdditionalModeFromOutsideGame(exileCardId)) {
                 expandOutsideGameModalModeSelection(effectsToResolve);
             }
-            spellXValue = unwrapChooseOneEffect(gameData, playerId, spellCard, effectsToResolve, spellXValue);
+            int unwrappedXValue = unwrapChooseOneEffect(gameData, playerId, spellCard, effectsToResolve,
+                    announcedModalX != null ? modeEncoding : spellXValue);
+            if (announcedModalX == null) {
+                spellXValue = unwrappedXValue;
+            }
         } else {
             effectsToResolve = List.of();
         }
@@ -13897,6 +13943,12 @@ public class SpellCastingService {
         if (card.isCastOnlyFromGraveyard()) {
             throw new IllegalStateException("Card cannot be cast from library");
         }
+        // A modal spell's xValue is its mode selection; every check and payment below reads the X it announces.
+        int modeEncoding = effectiveXValue;
+        Integer announcedModalX = zoneCastModalXValue(card, modeEncoding, costChoices.modalXValue());
+        if (announcedModalX != null) {
+            effectiveXValue = announcedModalX;
+        }
         List<UUID> targetIds = request.targetIds();
         rejectEnterTheBattlefieldTargets(card, targetId, targetIds);
         boolean freeTopPlay = !castFaceDown && castingPermissionService.hasLibraryTopCardFreePlayPermission(gameData, playerId, card);
@@ -13990,7 +14042,8 @@ public class SpellCastingService {
         }
 
         // Verify the player can cast from top of library
-        if (!freeTopPlay && !castingPermissionService.canCastFromTopOfLibrary(gameData, playerId, card, xValue)) {
+        if (!freeTopPlay && !castingPermissionService.canCastFromTopOfLibrary(gameData, playerId, card,
+                announcedModalX != null ? announcedModalX : xValue)) {
             throw new IllegalStateException("Top card is not castable from library");
         }
 
@@ -14292,7 +14345,11 @@ public class SpellCastingService {
                 || card.hasType(CardType.EMBLEM)) {
             effectsToResolve = new ArrayList<>(card.getCastingCostsAndSpellEffects());
             additionalSpellCostService.extractAndRemove(effectsToResolve);
-            effectiveXValue = unwrapChooseOneEffect(gameData, playerId, card, effectsToResolve, effectiveXValue);
+            int unwrappedXValue = unwrapChooseOneEffect(gameData, playerId, card, effectsToResolve,
+                    announcedModalX != null ? modeEncoding : effectiveXValue);
+            if (announcedModalX == null) {
+                effectiveXValue = unwrappedXValue;
+            }
         } else {
             effectsToResolve = List.of();
         }

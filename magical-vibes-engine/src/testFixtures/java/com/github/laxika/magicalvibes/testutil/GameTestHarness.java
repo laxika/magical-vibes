@@ -948,6 +948,40 @@ public class GameTestHarness {
                 false, costChoices);
     }
 
+    /**
+     * Casts the exiled modal card {@code exileCardId} with the mode selection {@code modeEncoding}, announcing
+     * {@code modalXValue} as its X beside it (CR 601.2b), at {@code targetId} or the several {@code targetIds}.
+     */
+    public void castModalFromExileForX(Player player, UUID exileCardId, int modeEncoding, int modalXValue,
+                                       UUID targetId, List<UUID> targetIds) {
+        ensurePriority(player);
+        gameService.playCardFromExile(gameData, player, exileCardId, modeEncoding, targetId, targetIds, List.of(),
+                List.of(), List.of(), false, CastCostChoices.NONE.withModalXValue(modalXValue));
+    }
+
+    /**
+     * Casts the modal graveyard card at {@code graveyardCardIndex} with the mode selection {@code modeEncoding},
+     * announcing {@code modalXValue} as its X beside it (CR 601.2b), at {@code targetId} or the several
+     * {@code targetIds}.
+     */
+    public void castModalFromGraveyardForX(Player player, int graveyardCardIndex, int modeEncoding, int modalXValue,
+                                           UUID targetId, List<UUID> targetIds) {
+        ensurePriority(player);
+        gameService.playFlashbackSpell(gameData, player, graveyardCardIndex, modeEncoding, targetId, targetIds, null,
+                null, List.of(), null, null, List.of(), null, List.of(), List.of(), null, List.of(),
+                CastCostChoices.NONE.withModalXValue(modalXValue));
+    }
+
+    /**
+     * Casts the modal card on top of the player's library with the mode selection {@code modeEncoding}, announcing
+     * {@code modalXValue} as its X beside it (CR 601.2b), at {@code targetId}.
+     */
+    public void castModalFromLibraryTopForX(Player player, int modeEncoding, int modalXValue, UUID targetId) {
+        ensurePriority(player);
+        gameService.playCardFromLibraryTop(gameData, player, modeEncoding, targetId, List.of(), List.of(), List.of(),
+                false, false, null, CastCostChoices.NONE.withModalXValue(modalXValue));
+    }
+
     public void castFromExile(Player player, UUID exileCardId, List<UUID> counterCostPermanentIds) {
         ensurePriority(player);
         gameService.playCardFromExile(gameData, player, exileCardId, null, null, counterCostPermanentIds);

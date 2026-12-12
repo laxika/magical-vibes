@@ -137,6 +137,8 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
@@ -801,8 +803,25 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
     }
 
     /**
-     * An {X} "choose one or more" spell whose X is never announced: its play request carries the
-     * mode selection (a negative encoding) where X would go, and the engine casts it with X = 0.
+     * An ordinary {X} modal sorcery ("Choose one — X damage to any target; or draw a card"): its play
+     * request carries the chosen mode where X would go and announces its X beside it (CR 601.2b).
+     */
+    private Card xDamageModalSpell() {
+        Card card = new Card();
+        card.setName("X damage or draw");
+        card.setType(CardType.SORCERY);
+        card.setManaCost("{X}{R}");
+        card.addSpellEffect(new ChooseOneEffect(List.of(
+                new ChooseOneEffect.ChooseOneOption("Deal X damage to any target",
+                        DealDamageEffect.toAnyTarget(new XValue())),
+                new ChooseOneEffect.ChooseOneOption("Draw a card", new DrawCardEffect(1))
+        )));
+        return card;
+    }
+
+    /**
+     * An {X} "choose one or more" spell: its play request carries the mode selection (a negative
+     * encoding) where X would go, and announces its X beside it as the modal X (CR 601.2b).
      */
     private Card xCostChooseOneOrMoreSpell() {
         Card card = new Card();
@@ -866,8 +885,29 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
     }
 
     @Test
-    @DisplayName("Hard AI pays the whole cost of an {X} choose-one-or-more spell, not the mode encoding as X")
-    void paysFullCostOfXCostChooseOneOrMoreSpell() {
+    @DisplayName("Hard AI casts an ordinary {X} modal spell announcing the largest X it can pay, and pays it")
+    void castsXModalSpellAnnouncingX() {
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        givePlayerMountains(player1, 4);
+        Card spell = xDamageModalSpell();
+        harness.setHand(player1, List.of(spell));
+
+        HardAiDecisionEngine ai = createHardAi(player1);
+
+        assertThat(ai.tryCastSpell(gd)).isTrue();
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard().getId()).isEqualTo(spell.getId());
+            assertThat(entry.getXValue()).isEqualTo(3);
+        });
+        assertThat(gd.playerBattlefields.get(player1.getId())).allMatch(Permanent::isTapped);
+        harness.passBothPriorities();
+        assertThat(gd.getLife(player2.getId())).isEqualTo(17);
+    }
+
+    @Test
+    @DisplayName("Hard AI announces the X of an {X} choose-one-or-more spell beside its modes and pays the whole cost")
+    void announcesXOfXCostChooseOneOrMoreSpell() {
         pinLibrariesAndHands();
         giveAiPriority(player1);
         givePlayerIslands(player1, 4);
@@ -878,9 +918,12 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
 
         assertThat(ai.tryCastSpell(gd)).isTrue();
         assertThat(gd.stack).singleElement()
-                .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(spell.getId()));
+                .satisfies(entry -> {
+                    assertThat(entry.getCard().getId()).isEqualTo(spell.getId());
+                    assertThat(entry.getXValue()).isEqualTo(1);
+                });
         assertThat(gd.playerBattlefields.get(player1.getId()))
-                .filteredOn(Permanent::isTapped).hasSize(3);
+                .filteredOn(Permanent::isTapped).hasSize(4);
         harness.passBothPriorities();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }

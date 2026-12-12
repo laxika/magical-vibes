@@ -17,12 +17,15 @@ import java.util.UUID;
  * <p>The objects the kicker's costs name are {@code kickerObjects}, and those the repeated payments name (the
  * graveyard cards squad exiles, the hand cards it discards) are {@code repeatedCostObjects}: fields of their own, so
  * they combine with a cast whose own costs name objects through the fields above (retrace, jump-start, escape).
+ *
+ * <p>{@code modalXValue} is the X announced for a modal spell with {@code {X}} in its mana cost, whose mode selection
+ * the cast's {@code xValue} carries instead (CR 601.2b); null announces none, which is X = 0.
  */
 public record CastCostChoices(UUID sacrificePermanentId, List<UUID> sacrificePermanentIds,
                               List<Integer> exileGraveyardCardIndices, Integer discardHandCardIndex,
                               boolean payLifeForAdditionalCost, boolean kicked,
                               List<String> repeatedAdditionalCosts, CostObjects kickerObjects,
-                              CostObjects repeatedCostObjects) {
+                              CostObjects repeatedCostObjects, Integer modalXValue) {
 
     /** No objects named: an "[A] or [B]" cost pays its mana alternative, else its life one. */
     public static final CastCostChoices NONE = new CastCostChoices(null, List.of(), List.of(), null, false);
@@ -69,6 +72,15 @@ public record CastCostChoices(UUID sacrificePermanentId, List<UUID> sacrificePer
         repeatedCostObjects = repeatedCostObjects == null ? CostObjects.NONE : repeatedCostObjects;
     }
 
+    /** As the canonical constructor, announcing no modal X. */
+    public CastCostChoices(UUID sacrificePermanentId, List<UUID> sacrificePermanentIds,
+                           List<Integer> exileGraveyardCardIndices, Integer discardHandCardIndex,
+                           boolean payLifeForAdditionalCost, boolean kicked, List<String> repeatedAdditionalCosts,
+                           CostObjects kickerObjects, CostObjects repeatedCostObjects) {
+        this(sacrificePermanentId, sacrificePermanentIds, exileGraveyardCardIndices, discardHandCardIndex,
+                payLifeForAdditionalCost, kicked, repeatedAdditionalCosts, kickerObjects, repeatedCostObjects, null);
+    }
+
     /** As the canonical constructor, the kicker and the repeated payments naming no objects of their own. */
     public CastCostChoices(UUID sacrificePermanentId, List<UUID> sacrificePermanentIds,
                            List<Integer> exileGraveyardCardIndices, Integer discardHandCardIndex,
@@ -107,13 +119,20 @@ public record CastCostChoices(UUID sacrificePermanentId, List<UUID> sacrificePer
     public CastCostChoices withKicker(CostObjects objects) {
         return new CastCostChoices(sacrificePermanentId, sacrificePermanentIds, exileGraveyardCardIndices,
                 discardHandCardIndex, payLifeForAdditionalCost, true, repeatedAdditionalCosts, objects,
-                repeatedCostObjects);
+                repeatedCostObjects, modalXValue);
     }
 
     /** These choices with {@code payments} of a repeatable cost, naming {@code objects} to pay them. */
     public CastCostChoices withRepeatedPayments(List<String> payments, CostObjects objects) {
         return new CastCostChoices(sacrificePermanentId, sacrificePermanentIds, exileGraveyardCardIndices,
-                discardHandCardIndex, payLifeForAdditionalCost, kicked, payments, kickerObjects, objects);
+                discardHandCardIndex, payLifeForAdditionalCost, kicked, payments, kickerObjects, objects, modalXValue);
+    }
+
+    /** These choices announcing {@code x} as the modal spell's X; null announces none. */
+    public CastCostChoices withModalXValue(Integer x) {
+        return new CastCostChoices(sacrificePermanentId, sacrificePermanentIds, exileGraveyardCardIndices,
+                discardHandCardIndex, payLifeForAdditionalCost, kicked, repeatedAdditionalCosts, kickerObjects,
+                repeatedCostObjects, x);
     }
 
     /**
@@ -130,10 +149,14 @@ public record CastCostChoices(UUID sacrificePermanentId, List<UUID> sacrificePer
                 exileGraveyardCardIndices);
     }
 
-    /** Whether no field is filled in, the kicker isn't announced and no repeatable cost is paid. */
+    /**
+     * Whether no field is filled in, the kicker isn't announced, no repeatable cost is paid and no modal X is
+     * announced.
+     */
     public boolean isEmpty() {
         return sacrificePermanentId == null && sacrificePermanentIds.isEmpty() && exileGraveyardCardIndices.isEmpty()
                 && discardHandCardIndex == null && !payLifeForAdditionalCost && !kicked
-                && repeatedAdditionalCosts.isEmpty() && kickerObjects.isEmpty() && repeatedCostObjects.isEmpty();
+                && repeatedAdditionalCosts.isEmpty() && kickerObjects.isEmpty() && repeatedCostObjects.isEmpty()
+                && modalXValue == null;
     }
 }

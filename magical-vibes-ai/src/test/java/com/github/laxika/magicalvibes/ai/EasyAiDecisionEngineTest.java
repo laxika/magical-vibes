@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.cards.h.HeliodsIntervention;
 import com.github.laxika.magicalvibes.cards.e.ExaltedSunborn;
 import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -640,8 +641,8 @@ class EasyAiDecisionEngineTest {
         }
 
         /**
-         * An {X} "choose one or more" spell whose X is never announced: its play request carries the
-         * mode selection (a negative encoding) where X would go, and the engine casts it with X = 0.
+         * An {X} "choose one or more" spell: its play request carries the mode selection (a negative
+         * encoding) where X would go, and announces its X beside it as the modal X (CR 601.2b).
          */
         private Card xCostChooseOneOrMoreSpell() {
             Card card = new Card();
@@ -703,8 +704,32 @@ class EasyAiDecisionEngineTest {
         }
 
         @Test
-        @DisplayName("Easy AI pays the whole cost of an {X} choose-one-or-more spell, not the mode encoding as X")
-        void paysFullCostOfXCostChooseOneOrMoreSpell() {
+        @DisplayName("Easy AI casts an {X} modal spell announcing an X its \"X target\" mode has targets for, and pays it")
+        @CardUsed({HeliodsIntervention.class, Ornithopter.class, Plains.class})
+        void castsXModalSpellAnnouncingX() {
+            giveAiPriority();
+            giveManaSources(Plains::new, 5);
+            testHarness.addToBattlefield(human, new Ornithopter());
+            testHarness.addToBattlefield(human, new Ornithopter());
+            HeliodsIntervention intervention = new HeliodsIntervention();
+            testHarness.setHand(aiTestPlayer, List.of(intervention));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard().getId()).isEqualTo(intervention.getId());
+                assertThat(entry.getXValue()).isEqualTo(2);
+            });
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId()))
+                    .filteredOn(Permanent::isTapped).hasSize(4);
+            testHarness.passBothPriorities();
+            assertThat(testGd.playerBattlefields.get(human.getId()))
+                    .noneMatch(permanent -> permanent.getCard().getName().equals("Ornithopter"));
+        }
+
+        @Test
+        @DisplayName("Easy AI announces the X of an {X} choose-one-or-more spell beside its modes and pays the whole cost")
+        void announcesXOfXCostChooseOneOrMoreSpell() {
             giveAiPriority();
             giveManaSources(Island::new, 4);
             Card spell = xCostChooseOneOrMoreSpell();
@@ -713,9 +738,12 @@ class EasyAiDecisionEngineTest {
             easyAi.handleEvent(AiDecisionKind.GAME_STATE);
 
             assertThat(testGd.stack).singleElement()
-                    .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(spell.getId()));
+                    .satisfies(entry -> {
+                    assertThat(entry.getCard().getId()).isEqualTo(spell.getId());
+                    assertThat(entry.getXValue()).isEqualTo(1);
+                });
             assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId()))
-                    .filteredOn(Permanent::isTapped).hasSize(3);
+                    .filteredOn(Permanent::isTapped).hasSize(4);
             testHarness.passBothPriorities();
             assertThat(testGd.playerHands.get(aiTestPlayer.getId())).hasSize(1);
         }

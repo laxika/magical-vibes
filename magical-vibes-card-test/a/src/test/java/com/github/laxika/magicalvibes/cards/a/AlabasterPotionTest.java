@@ -1,12 +1,16 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
+import com.github.laxika.magicalvibes.cards.y.YawgmothsWill;
+import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -18,7 +22,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AlabasterPotion.class, GrizzlyBears.class, LightningBolt.class, ChandraNalaar.class})
+@CardUsed({AlabasterPotion.class, GrizzlyBears.class, LightningBolt.class, ChandraNalaar.class, FutureSight.class,
+        YawgmothsWill.class})
 class AlabasterPotionTest extends BaseCardTest {
 
     @Nested
@@ -214,6 +219,104 @@ class AlabasterPotionTest extends BaseCardTest {
 
             harness.assertLife(player2, 19);
             assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        }
+    }
+
+    @Nested
+    @DisplayName("Cast from outside the hand")
+    class CastFromOutsideTheHand {
+
+        private AlabasterPotion exiledPotion(boolean free) {
+            AlabasterPotion potion = new AlabasterPotion();
+            harness.setExile(player1, List.of(potion));
+            gd.grantExilePlayPermission(potion.getId(), player1.getId(), Duration.PERMANENT);
+            gd.setExilePlayWithoutPayingManaCost(potion.getId(), free);
+            return potion;
+        }
+
+        @Test
+        @DisplayName("A cast from exile announces X beside its mode and pays it")
+        void castFromExileAnnouncesX() {
+            AlabasterPotion potion = exiledPotion(false);
+            harness.addMana(player1, ManaColor.WHITE, 5);
+            int before = gd.playerLifeTotals.get(player2.getId());
+
+            harness.castModalFromExileForX(player1, potion.getId(), 0, 3, player2.getId(), List.of());
+            harness.passBothPriorities();
+
+            harness.assertLife(player2, before + 3);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        }
+
+        @Test
+        @DisplayName("A cast from exile pays no X for its mode when it announces none")
+        void castFromExileDoesNotPayItsModeAsX() {
+            AlabasterPotion potion = exiledPotion(false);
+            harness.addMana(player1, ManaColor.WHITE, 2);
+
+            harness.castFromExilePaying(player1, potion.getId(), player2.getId(), CastCostChoices.NONE);
+            harness.passBothPriorities();
+
+            harness.assertInGraveyard(player1, "Alabaster Potion");
+            assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isZero();
+        }
+
+        @Test
+        @DisplayName("A cast from exile can't announce an X it can't pay")
+        void castFromExileCantAnnounceAnUnpayableX() {
+            AlabasterPotion potion = exiledPotion(false);
+            harness.addMana(player1, ManaColor.WHITE, 4);
+
+            assertThatThrownBy(() -> harness.castModalFromExileForX(player1, potion.getId(), 0, 3,
+                    player2.getId(), List.of())).isInstanceOf(IllegalStateException.class);
+            assertThat(gd.getPlayerExiledCards(player1.getId())).contains(potion);
+        }
+
+        @Test
+        @DisplayName("A cast from exile without paying its mana cost can announce only X = 0")
+        void freeCastFromExileAnnouncesOnlyZero() {
+            AlabasterPotion potion = exiledPotion(true);
+
+            assertThatThrownBy(() -> harness.castModalFromExileForX(player1, potion.getId(), 1, 2,
+                    player2.getId(), List.of())).isInstanceOf(IllegalStateException.class);
+
+            harness.castModalFromExileForX(player1, potion.getId(), 1, 0, player2.getId(), List.of());
+            harness.passBothPriorities();
+            harness.assertInGraveyard(player1, "Alabaster Potion");
+        }
+
+        @Test
+        @DisplayName("A cast from the top of the library announces X beside its mode and pays it")
+        void castFromLibraryTopAnnouncesX() {
+            harness.addToBattlefield(player1, new FutureSight());
+            gd.playerDecks.get(player1.getId()).addFirst(new AlabasterPotion());
+            harness.addMana(player1, ManaColor.WHITE, 4);
+
+            harness.castModalFromLibraryTopForX(player1, 1, 2, player2.getId());
+            harness.passBothPriorities();
+
+            assertThat(gd.playerDamagePreventionShields().getOrDefault(player2.getId(), 0)).isEqualTo(2);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        }
+
+        @Test
+        @DisplayName("A cast from the graveyard announces X beside its mode and pays it")
+        void castFromGraveyardAnnouncesX() {
+            harness.setHand(player1, List.of(new YawgmothsWill()));
+            harness.setGraveyard(player1, List.of(new AlabasterPotion()));
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+            harness.addMana(player1, ManaColor.BLACK, 3);
+            harness.castAndResolveSorcery(player1, 0, List.of());
+            harness.addMana(player1, ManaColor.WHITE, 4);
+            int before = gd.playerLifeTotals.get(player1.getId());
+
+            harness.castModalFromGraveyardForX(player1, 0, 0, 2, player1.getId(), List.of());
+            harness.passBothPriorities();
+
+            harness.assertLife(player1, before + 2);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         }
     }
 }

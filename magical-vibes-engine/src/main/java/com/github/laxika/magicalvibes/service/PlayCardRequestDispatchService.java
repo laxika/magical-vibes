@@ -77,8 +77,8 @@ public class PlayCardRequestDispatchService {
                     () -> dispatch(gameData, player, request.withoutAlternativeCost()));
             return;
         }
-        if (request.modalXValue() != null && !isMainCastRoute(gameData, player, request)) {
-            throw new IllegalArgumentException("Only a cast from hand for its mana cost announces X for a modal spell");
+        if (request.modalXValue() != null && !announcesModalX(gameData, player, request)) {
+            throw new IllegalArgumentException("This cast can't announce X for a modal spell");
         }
         if (Boolean.TRUE.equals(request.foretell())) {
             gameService.foretellCard(gameData, player, request.cardIndex());
@@ -258,26 +258,31 @@ public class PlayCardRequestDispatchService {
     }
 
     /**
-     * Whether the request casts from hand for the spell's mana cost through the {@code playCard} call at the end of
-     * {@link #dispatch} — the only route that announces a modal spell's X ({@link PlayCardRequest#modalXValue()}).
-     * Every zone, Adventure and face-down route leaves it out, so a request naming one is refused rather than cast
-     * with its X silently dropped; a forced or discard alternative cost and a warp cost reach that call too, but the
+     * Whether the request takes a route that announces a modal spell's X ({@link PlayCardRequest#modalXValue()}):
+     * the {@code playCard} call at the end of {@link #dispatch} for a cast from hand for its mana cost, and the casts
+     * from a graveyard, the top of a library and exile, which carry it in their {@link CastCostChoices}. The Adventure,
+     * face-down and foretell routes leave it out, so a request naming one is refused rather than cast with its X
+     * silently dropped; a forced or discard alternative cost, a plot cost and a warp cost reach a cast too, but the
      * engine checks its X only against the mode selection, so they are refused as well.
      */
-    private static boolean isMainCastRoute(GameData gameData, Player player, PlayCardRequest request) {
-        return !Boolean.TRUE.equals(request.foretell()) && !Boolean.TRUE.equals(request.adventure())
-                && !Boolean.TRUE.equals(request.fromLibraryTop()) && !Boolean.TRUE.equals(request.flashback())
-                && request.fromExileCardId() == null && !Boolean.TRUE.equals(request.alternateCost())
-                && !Boolean.TRUE.equals(request.morph())
-                && !isPlotAlternateCast(gameData, player, request) && !isWarpAlternateCast(gameData, player, request)
+    private static boolean announcesModalX(GameData gameData, Player player, PlayCardRequest request) {
+        if (Boolean.TRUE.equals(request.foretell()) || Boolean.TRUE.equals(request.adventure())
+                || Boolean.TRUE.equals(request.alternateCost()) || Boolean.TRUE.equals(request.morph())) {
+            return false;
+        }
+        if (Boolean.TRUE.equals(request.flashback()) || Boolean.TRUE.equals(request.fromLibraryTop())
+                || request.fromExileCardId() != null) {
+            return true;
+        }
+        return !isPlotAlternateCast(gameData, player, request) && !isWarpAlternateCast(gameData, player, request)
                 && request.alternativeCostDiscardHandCardIndex() == null;
     }
 
     /**
      * The objects a cast from a graveyard, from exile or from the top of a library names to pay its additional costs,
-     * whether it is kicked and the payments of its repeatable costs, read from the fields a cast from hand names them
-     * with, so each announces an "[A] or [B]" alternative, a kicker and repeated payments alike (CR 601.2b); the
-     * objects its kicker and its repeated payments name come from fields of their own.
+     * whether it is kicked, the payments of its repeatable costs and a modal spell's X, read from the fields a cast
+     * from hand names them with, so each announces an "[A] or [B]" alternative, a kicker, repeated payments and X
+     * alike (CR 601.2b); the objects its kicker and its repeated payments name come from fields of their own.
      */
     private static CastCostChoices costChoices(PlayCardRequest request) {
         return new CastCostChoices(request.sacrificePermanentId(), request.alternateCostSacrificePermanentIds(),
@@ -288,7 +293,7 @@ public class PlayCardRequestDispatchService {
                         request.kickerHandCardIndex() == null ? List.of() : List.of(request.kickerHandCardIndex()),
                         request.kickerGraveyardCardIndices()),
                 new CastCostChoices.CostObjects(List.of(), request.repeatedCostHandCardIndices(),
-                        request.repeatedCostGraveyardCardIndices()));
+                        request.repeatedCostGraveyardCardIndices()), request.modalXValue());
     }
 
     /**

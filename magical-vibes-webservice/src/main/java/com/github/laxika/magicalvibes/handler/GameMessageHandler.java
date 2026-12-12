@@ -924,7 +924,7 @@ public class GameMessageHandler implements MessageHandler {
                             .orElseThrow(() -> new IllegalArgumentException("Commander is not in your command zone"));
                     response = validTargetService.computeValidTargetsForSpell(gameData, card, actorId,
                             request.alreadySelectedIds() == null ? java.util.List.of() : request.alreadySelectedIds(),
-                            request.xValue(), request.kicked());
+                            request.xValue(), request.kicked(), request.modalXValue());
                 } else if (request.planarObjectId() != null && request.abilityIndex() != null) {
                     var source = planarAbilities.source(gameData, request.planarObjectId());
                     var ability = planarAbilities.ability(source, request.abilityIndex());
@@ -953,7 +953,7 @@ public class GameMessageHandler implements MessageHandler {
                     response = validTargetService.computeValidTargetsForSpell(
                             gameData, card, player.getId(),
                             request.alreadySelectedIds() != null ? request.alreadySelectedIds() : java.util.List.of(),
-                            request.xValue(), request.kicked());
+                            request.xValue(), request.kicked(), request.modalXValue());
                 } else if (request.sourcePermanentId() != null && request.abilityIndex() != null) {
                     // Activated ability of a permanent named by ID, possibly another player's
                     com.github.laxika.magicalvibes.model.Permanent permanent = gameService.findReachableAbilitySource(

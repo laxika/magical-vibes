@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.EachOpponentCreatureBlocksThisTurnIfAbleEffect;
 
@@ -157,6 +158,16 @@ public abstract class AiDecisionEngine {
     protected final AiManaManager manaManager;
     protected final AiTargetSelector targetSelector;
     protected final AiChoiceHandler choiceHandler;
+
+    /**
+     * Per card id, the X {@link #prepareModalSpellCast} planned for an ordinary {X} modal spell beside the mode
+     * selection it was planned with, which {@link #announcedModalXValue} announces for the cast.
+     */
+    private final Map<UUID, PlannedModalX> plannedModalXValues = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** An X planned for a modal spell's cast, valid only with the mode selection {@code modeEncoding}. */
+    private record PlannedModalX(int modeEncoding, int xValue) {
+    }
 
     /**
      * Convenience variant for callers holding a {@link GameService} rather than a ready-made
@@ -3707,14 +3718,21 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * The X the AI announces beside {@code modeEncoding} for a "choose X" modal spell (Doomsday
-     * Confluence), which is the number of modes chosen (CR 601.2b), or {@code null} for every other
-     * cast, which announces no modal X.
+     * The X the AI announces beside {@code modeEncoding} for a modal spell (CR 601.2b): for a "choose X" modal
+     * (Doomsday Confluence) the number of modes chosen, for an ordinary {X} modal spell (Alabaster Potion) the X
+     * {@link #prepareModalSpellCast} planned with that mode selection, and {@code null} for every other cast, which
+     * announces no modal X.
      */
     protected Integer announcedModalXValue(Card card, Integer modeEncoding) {
         ChooseOneEffect modal = findChooseOneEffect(card);
-        return modeEncoding != null && modal != null && modal.choicesEqualModalXValue()
-                ? modal.decodeModeIndices(modeEncoding).size() : null;
+        if (modeEncoding == null || modal == null) {
+            return null;
+        }
+        if (modal.choicesEqualModalXValue()) {
+            return modal.decodeModeIndices(modeEncoding).size();
+        }
+        PlannedModalX planned = plannedModalXValues.get(card.getId());
+        return planned != null && planned.modeEncoding() == modeEncoding ? planned.xValue() : null;
     }
 
     /** Returns a selected modal option's own total cost, or null for ordinary modals. */
@@ -3924,10 +3942,76 @@ public abstract class AiDecisionEngine {
     protected ModalCastPlan prepareModalSpellCast(GameData gameData, Card card) {
         ChooseOneEffect coe = findChooseOneEffect(card);
         if (coe == null) return null;
+        plannedModalXValues.remove(card.getId());
         ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
         if (coe.choicesEqualModalXValue()) {
             return prepareChooseXModalCast(gameData, card, coe, virtualPool);
         }
+        ModalCastPlan plan = planModalModes(gameData, card, coe, virtualPool);
+        return plan == null ? null : planModalXValue(gameData, card, coe, plan, virtualPool);
+    }
+
+    /**
+     * Plans the X an ordinary {X} modal spell announces beside {@code plan}'s modes (CR 601.2b): the largest the AI
+     * can pay, held to the targets an "X target" mode found — preferring targets it doesn't control — and to a
+     * graveyard target's mana value where a mode returns a card "with mana value X or less". The X is remembered for
+     * {@link #announcedModalXValue}; when it can pay no X of at least 1 it announces none, which is X = 0. Returns
+     * {@code plan} as it is when the cost paid has no {X}, and null when a graveyard target's mana value exceeds X.
+     */
+    private ModalCastPlan planModalXValue(GameData gameData, Card card, ChooseOneEffect coe, ModalCastPlan plan,
+                                          ManaPool virtualPool) {
+        if (card.isModalDoubleFaced()) {
+            return plan;
+        }
+        String modeManaCost = selectedModalManaCost(card, plan.modeIndex());
+        ManaCost cost = modeManaCost != null ? new ManaCost(modeManaCost) : gameData.manaCostOf(card);
+        if (cost == null || !cost.hasX()) {
+            return plan;
+        }
+        int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
+        int x = AiManaManager.calculateMaxAffordableX(card, cost, virtualPool, costModifier);
+        x = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, x);
+        List<Integer> modeIndices = coe.decodeModeIndices(plan.modeIndex());
+        List<UUID> targetIds = plan.targetIds();
+        if (modeIndices.size() == 1 && coe.options().get(modeIndices.getFirst()).xScaledTargets()) {
+            ChooseOneEffect.ChooseOneOption mode = coe.options().get(modeIndices.getFirst());
+            if (mode.minTargets() > 0) {
+                List<UUID> othersTargets = targetIds.stream()
+                        .filter(id -> !isControlledByAi(gameData, id))
+                        .toList();
+                if (!othersTargets.isEmpty()) {
+                    targetIds = othersTargets;
+                }
+                x = Math.min(x, targetIds.size());
+            }
+            targetIds = List.copyOf(targetIds.subList(0, Math.max(0, Math.min(x, targetIds.size()))));
+        }
+        boolean returnsAtMostX = modeIndices.stream()
+                .flatMap(modeIndex -> coe.options().get(modeIndex).effects().stream())
+                .anyMatch(effect -> effect instanceof ReturnCardFromGraveyardEffect returnEffect
+                        && returnEffect.requiresManaValueAtMostX());
+        Card graveyardTarget = plan.targetId() == null ? null
+                : gameQueryService.findCardInGraveyardById(gameData, plan.targetId());
+        if (returnsAtMostX && graveyardTarget != null && gameData.manaValueOf(graveyardTarget) > x) {
+            return null;
+        }
+        if (x > 0) {
+            plannedModalXValues.put(card.getId(), new PlannedModalX(plan.modeIndex(), x));
+        }
+        return new ModalCastPlan(plan.modeIndex(), plan.targetId(), targetIds, plan.damageAssignments());
+    }
+
+    /** Whether {@code id} is the AI player or a permanent on its battlefield. */
+    private boolean isControlledByAi(GameData gameData, UUID id) {
+        return aiPlayer.getId().equals(id) || gameData.playerBattlefields.getOrDefault(aiPlayer.getId(), List.of())
+                .stream().anyMatch(permanent -> permanent.getId().equals(id));
+    }
+
+    /**
+     * The modes, and their targets, {@link #prepareModalSpellCast} picks for an ordinary modal spell, before its X is
+     * planned.
+     */
+    private ModalCastPlan planModalModes(GameData gameData, Card card, ChooseOneEffect coe, ManaPool virtualPool) {
 
         // Fixed choose-N (e.g. choose two): pick the first N valid modes. Every chosen mode that
         // targets a permanent or player declares its own target slot, in mode order, so those
@@ -4193,8 +4277,26 @@ public abstract class AiDecisionEngine {
                 || modeAdmitsTarget(option, TargetPredicate.Kind.PLAYER);
     }
 
+    /**
+     * The fewest targets the AI must find for {@code option}: an "exactly X targets" mode needs one, since the AI
+     * announces an X of at least 1 and holds it to the targets found.
+     */
     private int requiredModalTargetCount(ChooseOneEffect.ChooseOneOption option) {
-        return option.targetFilters() != null ? option.targetFilters().size() : option.minTargets();
+        if (option.targetFilters() != null) {
+            return option.targetFilters().size();
+        }
+        return option.xScaledTargets() ? Math.min(1, option.minTargets()) : option.minTargets();
+    }
+
+    /**
+     * How many targets the AI looks for to fill {@code option}'s target filter: every legal one up to the cap for an
+     * "exactly X targets" mode, whose X the AI then holds to them, and one for an "up to X targets" mode.
+     */
+    private static int modalTargetLimit(ChooseOneEffect.ChooseOneOption option) {
+        if (!option.xScaledTargets()) {
+            return option.maxTargets();
+        }
+        return option.minTargets() > 0 ? option.maxTargets() : 1;
     }
 
     private boolean usesModalTargetSlots(ChooseOneEffect coe, ChooseOneEffect.ChooseOneOption option) {
@@ -4217,10 +4319,7 @@ public abstract class AiDecisionEngine {
             return targets;
         }
 
-        int targetLimit = option.xScaledTargets()
-                ? Math.max(1, option.minTargets())
-                : option.maxTargets();
-        return findModalPermanentTargets(gameData, card, option.targetFilter(), targetLimit, List.of());
+        return findModalPermanentTargets(gameData, card, option.targetFilter(), modalTargetLimit(option), List.of());
     }
 
     private List<UUID> findModalPermanentTargets(GameData gameData, Card card, TargetFilter filter,
@@ -4261,9 +4360,7 @@ public abstract class AiDecisionEngine {
 
     private List<UUID> findModalPlayerOrPermanentTargets(
             GameData gameData, Card card, ChooseOneEffect.ChooseOneOption option) {
-        int targetLimit = option.xScaledTargets()
-                ? Math.max(1, option.minTargets())
-                : option.maxTargets();
+        int targetLimit = modalTargetLimit(option);
         if (targetLimit <= 0) {
             return List.of();
         }

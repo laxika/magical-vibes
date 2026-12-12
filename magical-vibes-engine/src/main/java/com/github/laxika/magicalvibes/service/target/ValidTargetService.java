@@ -116,8 +116,11 @@ public class ValidTargetService {
         return computeValidTargetsForSpell(gameData, card, controllerId, alreadySelectedIds, xValue, null);
     }
 
-    /** Returns the target filters for the selected modal modes in target-position order. */
-    private List<TargetFilter> modalTargetFilters(ChooseOneEffect modal, Integer xValue) {
+    /**
+     * Returns the target filters for the selected modal modes in target-position order, an "X target" mode
+     * contributing one per target {@code modalX} lets it choose.
+     */
+    private List<TargetFilter> modalTargetFilters(ChooseOneEffect modal, Integer xValue, int modalX) {
         if (modal == null || xValue == null) {
             return List.of();
         }
@@ -133,7 +136,7 @@ public class ValidTargetService {
             if (option.targetFilters() != null) {
                 filters.addAll(option.targetFilters());
             } else if (option.targetFilter() != null) {
-                for (int i = 0; i < option.maxTargets(); i++) {
+                for (int i = 0; i < modeTargetCount(option, false, modalX); i++) {
                     filters.add(option.targetFilter());
                 }
             }
@@ -141,8 +144,17 @@ public class ValidTargetService {
         return filters;
     }
 
+    /**
+     * The minimum or maximum number of targets {@code option} takes from its own target filter: an "X target" mode's
+     * count is held to the X announced for the spell (CR 601.2b, 601.2c).
+     */
+    private static int modeTargetCount(ChooseOneEffect.ChooseOneOption option, boolean minimum, int modalX) {
+        int count = minimum ? option.minTargets() : option.maxTargets();
+        return option.xScaledTargets() ? Math.min(Math.max(0, modalX), count) : count;
+    }
+
     /** Returns the selected modal's total minimum or maximum target count. */
-    private int modalTargetCount(ChooseOneEffect modal, Integer xValue, boolean minimum, int fallback) {
+    private int modalTargetCount(ChooseOneEffect modal, Integer xValue, boolean minimum, int fallback, int modalX) {
         if (modal == null || xValue == null) {
             return fallback;
         }
@@ -158,14 +170,26 @@ public class ValidTargetService {
             if (option.targetFilters() != null) {
                 count += option.targetFilters().size();
             } else {
-                count += minimum ? option.minTargets() : option.maxTargets();
+                count += modeTargetCount(option, minimum, modalX);
             }
         }
         return count;
     }
 
     public ValidTargetsResponse computeValidTargetsForSpell(GameData gameData, Card card, UUID controllerId, List<UUID> alreadySelectedIds, Integer xValue, Boolean kicked) {
-        return computeValidTargetsForSpell(gameData, card, controllerId, alreadySelectedIds, xValue, kicked, true);
+        return computeValidTargetsForSpell(gameData, card, controllerId, alreadySelectedIds, xValue, kicked, null);
+    }
+
+    /**
+     * As {@link #computeValidTargetsForSpell(GameData, Card, UUID, List, Integer, Boolean)}, for a modal spell that
+     * announces {@code modalXValue} as its X beside the mode selection {@code xValue} carries: an "X target" mode
+     * takes that many targets, or none when it announces no X (CR 601.2b, 601.2c).
+     */
+    public ValidTargetsResponse computeValidTargetsForSpell(GameData gameData, Card card, UUID controllerId,
+                                                            List<UUID> alreadySelectedIds, Integer xValue,
+                                                            Boolean kicked, Integer modalXValue) {
+        return computeValidTargetsForSpell(gameData, card, controllerId, alreadySelectedIds, xValue, kicked, true,
+                modalXValue);
     }
 
     /**
@@ -176,20 +200,22 @@ public class ValidTargetService {
      */
     public Set<UUID> permanentIdsSpellCouldTarget(GameData gameData, StackEntry spell) {
         return Set.copyOf(computeValidTargetsForSpell(gameData, spell.getCard(), spell.getControllerId(), List.of(),
-                spell.getXValue(), null, false).validPermanentIds());
+                spell.getXValue(), null, false, null).validPermanentIds());
     }
 
     private ValidTargetsResponse computeValidTargetsForSpell(GameData gameData, Card card, UUID controllerId,
                                                               List<UUID> alreadySelectedIds, Integer xValue,
-                                                              Boolean kicked, boolean applyFlagbearerRequirement) {
+                                                              Boolean kicked, boolean applyFlagbearerRequirement,
+                                                              Integer modalXValue) {
         int effectiveXValue = resolveCastTimeXValue(gameData, card, controllerId, xValue);
+        int modalX = modalXValue != null ? modalXValue : 0;
 
         // For modal spells (and modal ETB creatures) the request's xValue carries the encoded
         // mode selection; resolve to the chosen mode's effects so targeting reflects that mode.
         ChooseOneEffect modalEffect = findModalEffect(card);
         ChooseOneEffect.ChooseOneOption chosenMode = findChosenMode(card, xValue);
         Integer modeSelection = chosenMode != null || hasModalEffect(card) && xValue != null ? xValue : null;
-        List<TargetFilter> modalTargetFilters = modalTargetFilters(modalEffect, xValue);
+        List<TargetFilter> modalTargetFilters = modalTargetFilters(modalEffect, xValue, modalX);
         boolean isMultiTarget = card.getMaxTargets() > 1 || modalTargetFilters.size() > 1;
 
         List<CardEffect> spellEffects = card.getCastingCostsAndSpellEffects();
@@ -554,18 +580,15 @@ public class ValidTargetService {
         int responseMinTargets;
         int responseMaxTargets;
         if (modalEffect != null && modalEffect.allowRepeatedModes() && modalEffect.variableModeCount()) {
-            responseMinTargets = modalTargetCount(modalEffect, xValue, true, card.getMinTargets());
-            responseMaxTargets = modalTargetCount(modalEffect, xValue, false, card.getMaxTargets());
+            responseMinTargets = modalTargetCount(modalEffect, xValue, true, card.getMinTargets(), modalX);
+            responseMaxTargets = modalTargetCount(modalEffect, xValue, false, card.getMaxTargets(), modalX);
         } else if (chosenMode != null && chosenMode.targetFilters() != null) {
             responseMinTargets = chosenMode.targetFilters().size();
             responseMaxTargets = chosenMode.targetFilters().size();
         } else if (chosenMode != null && chosenMode.targetFilter() != null) {
-            responseMinTargets = chosenMode.xScaledTargets()
-                    ? Math.min(effectiveX, chosenMode.minTargets())
-                    : chosenMode.minTargets();
-            responseMaxTargets = chosenMode.xScaledTargets()
-                    ? Math.min(effectiveX, chosenMode.maxTargets())
-                    : chosenMode.maxTargets();
+            // The mode is chosen by xValue, so an "X target" mode's count follows the X announced beside it.
+            responseMinTargets = modeTargetCount(chosenMode, true, modalX);
+            responseMaxTargets = modeTargetCount(chosenMode, false, modalX);
         } else {
             responseMinTargets = card.getEffectiveMinTargets(effectiveXValue, isKicked);
             responseMaxTargets = targetLegalityService.getEffectiveMaxTargets(
@@ -573,7 +596,7 @@ public class ValidTargetService {
         }
         if (applyFlagbearerRequirement) {
             enforceSpellFlagbearerTargetChoice(gameData, card, controllerId, alreadySelectedIds, xValue,
-                    kicked, responseMaxTargets, validPermanentIds, validPlayerIds);
+                    kicked, modalXValue, responseMaxTargets, validPermanentIds, validPlayerIds);
         }
         return new ValidTargetsResponse(validPermanentIds, validPlayerIds, validGraveyardCardIds,
                 validExiledCardIds, validHandCardIds, responseMinTargets, responseMaxTargets, prompt);
@@ -581,7 +604,7 @@ public class ValidTargetService {
 
     private void enforceSpellFlagbearerTargetChoice(GameData gameData, Card card, UUID controllerId,
                                                      List<UUID> alreadySelectedIds, Integer xValue, Boolean kicked,
-                                                     int maxTargets, List<UUID> validPermanentIds,
+                                                     Integer modalXValue, int maxTargets, List<UUID> validPermanentIds,
                                                      List<UUID> validPlayerIds) {
         List<UUID> selected = alreadySelectedIds == null ? List.of() : alreadySelectedIds;
         if (!gameQueryService.hasFlagbearerTargetRequirementFromOpponent(gameData, controllerId)
@@ -597,7 +620,8 @@ public class ValidTargetService {
             if (isFlagbearerTarget(gameData, candidateId)) return false;
             List<UUID> trial = new ArrayList<>(selected);
             trial.add(candidateId);
-            return !canChooseFlagbearerInLaterSpellSlot(gameData, card, controllerId, trial, xValue, kicked, maxTargets);
+            return !canChooseFlagbearerInLaterSpellSlot(gameData, card, controllerId, trial, xValue, kicked, modalXValue,
+                    maxTargets);
         };
         validPermanentIds.removeIf(cannotSatisfyRequirement);
         validPlayerIds.removeIf(cannotSatisfyRequirement);
@@ -605,10 +629,10 @@ public class ValidTargetService {
 
     private boolean canChooseFlagbearerInLaterSpellSlot(GameData gameData, Card card, UUID controllerId,
                                                         List<UUID> selected, Integer xValue, Boolean kicked,
-                                                        int maxTargets) {
+                                                        Integer modalXValue, int maxTargets) {
         if (selected.size() >= maxTargets) return false;
         ValidTargetsResponse next = computeValidTargetsForSpell(
-                gameData, card, controllerId, selected, xValue, kicked, false);
+                gameData, card, controllerId, selected, xValue, kicked, false, modalXValue);
         List<UUID> candidates = new ArrayList<>(next.validPermanentIds());
         candidates.addAll(next.validPlayerIds());
         if (candidates.stream().anyMatch(id -> isFlagbearerTarget(gameData, id))) return true;
@@ -619,7 +643,8 @@ public class ValidTargetService {
         for (UUID candidate : candidates) {
             List<UUID> trial = new ArrayList<>(selected);
             trial.add(candidate);
-            if (canChooseFlagbearerInLaterSpellSlot(gameData, card, controllerId, trial, xValue, kicked, maxTargets)) {
+            if (canChooseFlagbearerInLaterSpellSlot(gameData, card, controllerId, trial, xValue, kicked, modalXValue,
+                    maxTargets)) {
                 return true;
             }
         }

@@ -177,6 +177,7 @@ export class TargetingChoiceService {
     this.pendingBuyback = false;
     // Modal mode picker
     this.pendingModalXValue = null;
+    this.pendingModalCast = null;
     this.choosingMode = false;
     this.modeCardIndex = -1;
     this.modeCardName = '';
@@ -364,6 +365,8 @@ export class TargetingChoiceService {
   modeSelectedIndices: number[] = [];
   /** The X a modal spell's cast announces beside its mode selection, sent as `modalXValue`; null when it announces none. */
   private pendingModalXValue: number | null = null;
+  /** A modal spell cast whose modes are chosen, held while its X is asked for; null when none is. */
+  private pendingModalCast: PendingModalCast | null = null;
   /** Whether the card is cast from its owner's hand, the only place hand-only modes such as fuse are offered. */
   modeFromOwnHand = true;
   modeForAbility = false;
@@ -799,6 +802,10 @@ export class TargetingChoiceService {
     }
     if (xValue != null) {
       msg.xValue = xValue;
+    }
+    // An "X target" mode of a modal spell takes as many targets as the X announced beside its modes.
+    if (this.pendingModalXValue != null && permanentIndex == null && abilityIndex == null) {
+      msg.modalXValue = this.pendingModalXValue;
     }
     if (this.pendingKicked) {
       msg.kicked = true;
@@ -1712,6 +1719,50 @@ export class TargetingChoiceService {
       return;
     }
 
+    const modalCast: PendingModalCast = { cardIndex, cardName, card: card ?? null, zoneCard, encoded, chosen };
+    const xCost = this.pendingModalXValue == null ? this.modalXCost(card, chosen) : null;
+    if (xCost != null) {
+      // An ordinary {X} modal spell announces X once its modes are chosen (CR 601.2b).
+      this.pendingModalCast = modalCast;
+      this.choosingXValue = true;
+      this.xValueCardIndex = cardIndex;
+      this.xValueCardName = cardName;
+      this.xValueInput = 0;
+      this.xValueMaximum = this.affordableX(xCost, zoneCard != null);
+      return;
+    }
+    this.continueModalCast(modalCast);
+  }
+
+  /**
+   * The cost a modal spell pays for the modes in {@code chosen} when it has an {X} to announce beside them: the one
+   * chosen mode's own cost (a split card's half), else the card's. Null when it has none, or is cast without paying
+   * its mana cost, which leaves X at 0.
+   */
+  private modalXCost(card: Card | null | undefined, chosen: ModalOptionView[]): string | null {
+    if (!card || this.pendingFreeCast) return null;
+    const cost = chosen.length === 1 && chosen[0].manaCost ? chosen[0].manaCost : card.manaCost;
+    return cost?.includes('{X}') ? cost : null;
+  }
+
+  /**
+   * The largest X the player could pay for {@code cost}: the mana they have, counting their untapped sources for a
+   * cast from hand, less the cost's other symbols and any commander tax.
+   */
+  private affordableX(cost: string, zoneCast: boolean): number {
+    let base = 0;
+    for (const symbol of cost.replace(/\{X\}/g, '').match(/\{([^}]+)\}/g) ?? []) {
+      const amount = parseInt(symbol.slice(1, -1));
+      base += isNaN(amount) ? 1 : amount;
+    }
+    const available = zoneCast ? this.totalManaFn() : Math.max(this.totalManaFn(), this.potentialTotalManaFn());
+    const tax = this.pendingCommandCardId ? (this.gameSignal()?.commander?.tax[this.pendingCommandCardId] ?? 0) : 0;
+    return Math.max(0, available - base - tax);
+  }
+
+  /** Goes on with a modal spell cast once its modes, and the X it announces, are chosen: its targets, then the cast. */
+  private continueModalCast(modalCast: PendingModalCast): void {
+    const { cardIndex, cardName, card, zoneCard, encoded, chosen } = modalCast;
     if (chosen.some(o => o.needsSpellTarget)) {
       // Works for zone plays too: selectSpellTarget sends via sendPlayCardMessage,
       // which attaches the pending fromExileCardId/fromLibraryTop flags.
@@ -2897,6 +2948,17 @@ export class TargetingChoiceService {
     const g = this.gameSignal();
     if (!g) return;
 
+    if (this.pendingModalCast) {
+      const modalCast = this.pendingModalCast;
+      this.pendingModalCast = null;
+      this.pendingModalXValue = this.xValueInput;
+      this.choosingXValue = false;
+      this.xValueCardIndex = -1;
+      this.xValueCardName = '';
+      this.continueModalCast(modalCast);
+      return;
+    }
+
     if (this.graveyardXCardIndex >= 0) {
       this.sendMessage({
         type: MessageType.ACTIVATE_GRAVEYARD_ABILITY,
@@ -2971,6 +3033,8 @@ export class TargetingChoiceService {
   }
 
   cancelXValue(): void {
+    this.pendingModalCast = null;
+    this.pendingModalXValue = null;
     this.pendingCommandCardId = null;
     this.pendingHandOwnerId = null;
     this.choosingXValue = false;
@@ -3276,6 +3340,7 @@ export class TargetingChoiceService {
   }
 
   cancelSpellTargeting(): void {
+    this.pendingModalXValue = null;
     this.pendingCommandCardId = null;
     this.pendingHandOwnerId = null;
     this.resetSpellTargetingState();
@@ -3414,6 +3479,7 @@ export class TargetingChoiceService {
   }
 
   cancelMultiTargeting(): void {
+    this.pendingModalXValue = null;
     this.pendingCommandCardId = null;
     this.pendingHandOwnerId = null;
     this.multiTargeting = false;
@@ -3567,6 +3633,7 @@ export class TargetingChoiceService {
   }
 
   cancelConvoke(): void {
+    this.pendingModalXValue = null;
     this.pendingCommandCardId = null;
     this.pendingHandOwnerId = null;
     this.convoking = false;
@@ -4711,4 +4778,14 @@ export class TargetingChoiceService {
     const paying = this.payingForCast || this.payingForAbility;
     return abilities.some((a, i) => offered(a, i) && this.abilityUsableNow(perm, a, paying));
   }
+}
+
+/** A modal spell cast whose modes are chosen, waiting for the X it announces beside them. */
+interface PendingModalCast {
+  cardIndex: number;
+  cardName: string;
+  card: Card | null;
+  zoneCard: Card | null;
+  encoded: number;
+  chosen: ModalOptionView[];
 }

@@ -12,6 +12,8 @@ import java.util.UUID;
  * @param sourcePermanentId  ID of the permanent whose ability at {@code abilityIndex} the targets are for; when
  *                           present it is used instead of {@code permanentIndex}, so an "any player may activate"
  *                           ability on another player's permanent can be named
+ * @param modalXValue        the X a modal spell announces beside the mode selection {@code xValue} carries (CR 601.2b),
+ *                           which an "X target" mode's number of targets follows; null announces none
  */
 public record ValidTargetsRequest(
         Integer cardIndex,
@@ -21,8 +23,13 @@ public record ValidTargetsRequest(
         Integer xValue,
         Boolean kicked,
         Integer graveyardCardIndex, UUID planarObjectId, UUID commandCardId, UUID handOwnerId,
-        UUID sourcePermanentId
+        UUID sourcePermanentId, Integer modalXValue
 ) {
+    public ValidTargetsRequest(Integer cardIndex, Integer permanentIndex, Integer abilityIndex,
+            List<UUID> alreadySelectedIds, Integer xValue, Boolean kicked, Integer graveyardCardIndex, UUID planarObjectId,
+            UUID commandCardId, UUID handOwnerId, UUID sourcePermanentId) {
+        this(cardIndex, permanentIndex, abilityIndex, alreadySelectedIds, xValue, kicked, graveyardCardIndex, planarObjectId, commandCardId, handOwnerId, sourcePermanentId, null);
+    }
     public ValidTargetsRequest(Integer cardIndex, Integer permanentIndex, Integer abilityIndex,
             List<UUID> alreadySelectedIds, Integer xValue, Boolean kicked, Integer graveyardCardIndex, UUID planarObjectId,
             UUID commandCardId, UUID handOwnerId) {

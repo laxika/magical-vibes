@@ -1155,7 +1155,8 @@ public class AiManaManager {
         return calculateMaxAffordableX(card, gameData.manaCostOf(card), pool, costModifier);
     }
 
-    private static int calculateMaxAffordableX(Card card, ManaCost cost, ManaPool pool, int costModifier) {
+    /** The largest X {@code pool} pays for {@code cost}, an {X} spell's cost, on top of {@code costModifier}. */
+    static int calculateMaxAffordableX(Card card, ManaCost cost, ManaPool pool, int costModifier) {
         if (card.getXColorRestrictions() != null) {
             return cost.calculateMaxX(pool, card.getXColorRestrictions(), costModifier);
         }

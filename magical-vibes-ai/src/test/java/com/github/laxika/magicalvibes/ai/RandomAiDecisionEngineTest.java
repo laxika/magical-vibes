@@ -3458,7 +3458,7 @@ class RandomAiDecisionEngineTest {
     }
 
     @Test
-    @DisplayName("Pays Drown in Dreams' full cost instead of treating its mode encoding as X")
+    @DisplayName("Casts Drown in Dreams announcing its X beside its modes and pays the whole cost")
     @CardUsed({DrownInDreams.class, Island.class})
     void paysFullCostOfXCostModalSpell() {
         GameTestHarness harness = new GameTestHarness();
@@ -3480,11 +3480,13 @@ class RandomAiDecisionEngineTest {
             engine.handleEvent(AiDecisionKind.GAME_STATE);
 
             assertThat(watcher.drainFailures()).isEmpty();
-            assertThat(gameData.stack).singleElement()
-                    .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(drownInDreams.getId()));
+            assertThat(gameData.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard().getId()).isEqualTo(drownInDreams.getId());
+                assertThat(entry.getXValue()).isEqualTo(1);
+            });
             assertThat(gameData.playerBattlefields.get(aiPlayer.getId()))
                     .filteredOn(Permanent::isTapped)
-                    .hasSize(3);
+                    .hasSize(4);
         } finally {
             watcher.uninstall();
         }

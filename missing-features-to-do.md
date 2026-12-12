@@ -36,41 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 113. A client or AI cast of an ordinary {X} modal spell announces X = 0
-
-**Status:** open · **Found:** 2026-12-10, doing entry 87 (the request's modal X for "choose X" spells)
-
-**Failing tests:**
-- None yet. Add frontend tests: casting Alabaster Potion or Heliod's Intervention from hand asks for X after the mode and
-  sends it as `modalXValue`; add AI tests that the Easy/Medium/Hard AIs cast such a spell with X of at least 1 and pay it.
-
-**What the rules require.** CR 601.2b: the caster announces the mode and, for an {X} in the mana cost, the value of X.
-`PlayCardRequest.modalXValue` now carries X beside the mode selection in `xValue`, and the hand route of
-`PlayCardRequestDispatchService` passes it to the cast. Only a "choose X" modal (Doomsday Confluence) sends it, though:
-- `TargetingChoiceService.continuePlayCard` opens the mode picker and returns before the X prompt, so a human casts any
-  other {X} modal spell (Alabaster Potion, Heliod's Intervention, Expansion // Explosion's Expansion, Klauth's Will,
-  Reality Spasm, Profane Command) with X = 0.
-- `AiDecisionEngine.announcedModalXValue` announces X only for "choose X", and `paidXValue` pays X = 0 for the rest.
-- `PlayCardRequestDispatchService` refuses a modal X on every route but a cast from hand for its mana cost (exile, library
-  top, graveyard, Adventure, alternative costs), because those `GameService` calls take no modal X.
-
-**Why it's large.** The client needs an X prompt after the modes that also feeds X-scaled targets (Heliod's
-Intervention's "X target artifacts and/or enchantments"); the AI needs to plan X per mode; and the zone routes need the
-field threaded through their `GameService`/`SpellCastingService` calls.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 113: let the client and the AIs announce X for ordinary {X} modal spells (Alabaster
-Potion, Heliod's Intervention, Profane Command) through PlayCardRequest.modalXValue, and accept a modal X on the exile,
-library-top and graveyard cast routes. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
-PlayCardRequestDispatchService, TargetingChoiceService (continuePlayCard, confirmModes, pendingModalXValue) and
-AiDecisionEngine (announcedModalXValue, paidXValue, prepareModalSpellCast). Verify CR 601.2b with get_rule. Add engine,
-AI and frontend tests. Run only touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 114. "When it leaves the battlefield, it deals damage to you" can't have the token deal the damage
 
 **Status:** open · **Found:** 2026-12-12, doing entry 109 part 1 (Splintering Wind's fold)

@@ -1297,12 +1297,6 @@ describe('TargetingChoiceService "choose X" modal spell', () => {
       modalOptions: [option('Sacrifice'), option('Dalek'), option('Discard')] } as unknown as Card;
   }
 
-  function xChooseOne(): Card {
-    return { id: 'potion', name: 'Alabaster Potion', type: 'INSTANT', manaCost: '{X}{W}{W}', keywords: [],
-      activatedAbilities: [], modalChoicesRequired: 1, modalChoicesMax: 1, modalOptional: false,
-      modalOptions: [option('Gain X life'), option('Prevent X damage')] } as unknown as Card;
-  }
-
   function castService(card: Card, manaPool: Record<string, number>) {
     const game: WritableSignal<Game> = signal({ ...gameWithPriority(), manaPool, hand: [card] } as unknown as Game);
     const sent: any[] = [];
@@ -1341,25 +1335,128 @@ describe('TargetingChoiceService "choose X" modal spell', () => {
     expect(casts()).toEqual([expect.objectContaining({ modalXValue: 2 })]);
   });
 
-  it("announces no modal X for an ordinary {X} modal spell and doesn't pay its mode index as X", () => {
-    const { service, casts } = castService(xChooseOne(), { W: 2 });
-    service.playCard(0, () => true);
-    expect(service.modeChoicesEqualX).toBe(false);
-
-    service.toggleMode(1);
-    service.confirmModes();
-
-    expect(casts()).toHaveLength(1);
-    expect(casts()[0]).toMatchObject({ cardIndex: 0, xValue: 1 });
-    expect(casts()[0].modalXValue).toBeUndefined();
-  });
-
   it('announces X = 0 when no mode is chosen', () => {
     const { service, casts } = castService(doomsdayConfluence(), { B: 1 });
     service.playCard(0, () => true);
     service.confirmModes();
 
     expect(casts()).toEqual([expect.objectContaining({ xValue: -1, modalXValue: 0 })]);
+  });
+});
+
+describe('TargetingChoiceService ordinary {X} modal spell', () => {
+  const option = (label: string, needsTarget = false, targetCount = 0) =>
+    ({ label, needsTarget, needsSpellTarget: false, targetCount, manaCost: null, handOnly: false });
+
+  function alabasterPotion(): Card {
+    return { id: 'potion', name: 'Alabaster Potion', type: 'INSTANT', manaCost: '{X}{W}{W}', keywords: [],
+      activatedAbilities: [], modalChoicesRequired: 1, modalChoicesMax: 1, modalOptional: false,
+      modalOptions: [option('Gain X life', true, 1), option('Prevent X damage', true, 1)] } as unknown as Card;
+  }
+
+  function untargetedXChooseOne(): Card {
+    return { id: 'spasm', name: 'Untargeted Spell', type: 'INSTANT', manaCost: '{X}{W}{W}', keywords: [],
+      activatedAbilities: [], modalChoicesRequired: 1, modalChoicesMax: 1, modalOptional: false,
+      modalOptions: [option('First'), option('Second')] } as unknown as Card;
+  }
+
+  function heliodsIntervention(): Card {
+    return { id: 'intervention', name: "Heliod's Intervention", type: 'INSTANT', manaCost: '{X}{W}{W}', keywords: [],
+      activatedAbilities: [], modalChoicesRequired: 1, modalChoicesMax: 1, modalOptional: false,
+      modalOptions: [option('Destroy X target artifacts and/or enchantments', true, 1000),
+        option('Target player gains twice X life', true, 1)] } as unknown as Card;
+  }
+
+  function castService(manaPool: Record<string, number>) {
+    const game: WritableSignal<Game> = signal({ ...gameWithPriority(), manaPool, hand: [] } as unknown as Game);
+    const sent: any[] = [];
+    const ws = { currentUser: { userId: ME }, send: (message: any) => sent.push(message) } as unknown as WebsocketService;
+    const service = new TargetingChoiceService(ws);
+    const totalMana = () => Object.values(game().manaPool ?? {}).reduce((sum, amount) => sum + amount, 0);
+    service.init(game, () => [], () => [], totalMana, () => true);
+    const casts = () => sent.filter(message => message.type === MessageType.PLAY_CARD);
+    const holding = (card: Card) => game.set({ ...game(), hand: [card] } as Game);
+    return { service, sent, casts, holding };
+  }
+
+  it('asks for X once the mode is chosen and sends it beside the mode selection', () => {
+    const { service, casts, holding } = castService({ W: 5 });
+    holding(untargetedXChooseOne());
+    service.playCard(0, () => true);
+    service.toggleMode(1);
+    service.confirmModes();
+
+    expect(service.choosingXValue).toBe(true);
+    expect(service.xValueMaximum).toBe(3);
+    expect(casts()).toEqual([]);
+
+    service.xValueInput = 3;
+    service.confirmXValue();
+
+    expect(service.choosingXValue).toBe(false);
+    expect(casts()).toEqual([expect.objectContaining({ cardIndex: 0, xValue: 1, modalXValue: 3 })]);
+  });
+
+  it('asks for the targets of the chosen mode after X, naming X in the valid-targets request', () => {
+    const { service, sent, holding } = castService({ W: 5 });
+    holding(alabasterPotion());
+    service.playCard(0, () => true);
+    service.toggleMode(0);
+    service.confirmModes();
+    service.xValueInput = 2;
+    service.confirmXValue();
+
+    expect(sent).toContainEqual(expect.objectContaining({ type: MessageType.VALID_TARGETS_REQUEST, cardIndex: 0,
+      xValue: 0, modalXValue: 2 }));
+  });
+
+  it("asks for X before the \"X target\" mode's targets, so the server can offer that many", () => {
+    const { service, sent, holding } = castService({ W: 5 });
+    holding(heliodsIntervention());
+    service.playCard(0, () => true);
+    service.toggleMode(0);
+    service.confirmModes();
+
+    expect(sent.filter(message => message.type === MessageType.VALID_TARGETS_REQUEST)).toEqual([]);
+    service.xValueInput = 2;
+    service.confirmXValue();
+
+    expect(sent).toContainEqual(expect.objectContaining({ type: MessageType.VALID_TARGETS_REQUEST, cardIndex: 0,
+      xValue: 0, modalXValue: 2 }));
+  });
+
+  it('casts nothing when the X choice is cancelled, and asks again on the next cast', () => {
+    const { service, casts, holding } = castService({ W: 5 });
+    holding(untargetedXChooseOne());
+    service.playCard(0, () => true);
+    service.toggleMode(0);
+    service.confirmModes();
+    service.xValueInput = 2;
+    service.cancelXValue();
+
+    expect(service.choosingXValue).toBe(false);
+    expect(casts()).toEqual([]);
+
+    service.playCard(0, () => true);
+    service.toggleMode(0);
+    service.confirmModes();
+    expect(service.choosingXValue).toBe(true);
+    service.xValueInput = 1;
+    service.confirmXValue();
+    expect(casts()).toEqual([expect.objectContaining({ xValue: 0, modalXValue: 1 })]);
+  });
+
+  it('asks for X after the mode of a modal {X} spell cast from exile, and sends both with the exile cast', () => {
+    const { service, casts } = castService({ W: 5 });
+    service.startExilePlay(untargetedXChooseOne());
+    service.toggleMode(1);
+    service.confirmModes();
+
+    expect(service.choosingXValue).toBe(true);
+    service.xValueInput = 2;
+    service.confirmXValue();
+
+    expect(casts()).toEqual([expect.objectContaining({ fromExileCardId: 'spasm', xValue: 1, modalXValue: 2 })]);
   });
 });
 

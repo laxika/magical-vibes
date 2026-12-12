@@ -257,10 +257,72 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
-    @DisplayName("A modal X announced for a flashback cast is refused, since that route can't carry it")
-    void modalXValueRefusedForFlashback() {
-        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null,
+    @DisplayName("A modal spell's announced X reaches a graveyard cast in its cost choices")
+    void modalXValuePassedThroughGraveyardCast() {
+        PlayCardRequest request = new PlayCardRequest(0, 1, null, null, null, null, null,
                 null, null, null, null, true, null, null, null, null, null, null, null, null)
+                .withModalXValue(3);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playFlashbackSpell(eq(gameData), eq(player), eq(0), eq(1), isNull(),
+                eq(List.of()), isNull(), isNull(), eq(List.of()), isNull(), isNull(),
+                eq(List.of()), isNull(), eq(List.of()), eq(List.of()), isNull(), eq(List.of()),
+                eq(CastCostChoices.NONE.withModalXValue(3)));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A modal spell's announced X reaches a cast from the top of a library in its cost choices")
+    void modalXValuePassedThroughLibraryTopCast() {
+        PlayCardRequest request = new PlayCardRequest(0, 1, null, null, null, null, null,
+                null, null, null, null, null, null, null, true, null, null, null, null, null)
+                .withModalXValue(2);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCardFromLibraryTop(eq(gameData), eq(player), eq(1), isNull(), eq(List.of()),
+                eq(List.of()), eq(List.of()), eq(false), eq(false), isNull(),
+                eq(CastCostChoices.NONE.withModalXValue(2)));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A modal spell's announced X reaches a cast from exile in its cost choices")
+    void modalXValuePassedThroughExileCast() {
+        UUID exileCardId = UUID.randomUUID();
+        PlayCardRequest request = new PlayCardRequest(0, 1, null, null, null, null, null,
+                null, null, exileCardId, null, null, null, null, null, null, null, null, null, null)
+                .withModalXValue(4);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCardFromExile(eq(gameData), eq(player), eq(exileCardId), eq(1), isNull(),
+                eq(List.of()), eq(List.of()), eq(List.of()), eq(false),
+                eq(CastCostChoices.NONE.withModalXValue(4)));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A modal X announced for an Adventure cast is refused, since that route can't carry it")
+    void modalXValueRefusedForAdventureCast() {
+        PlayCardRequest request = new PlayCardRequest(1, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, true, null)
+                .withModalXValue(1);
+
+        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, request))
+                .isInstanceOf(IllegalArgumentException.class);
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A modal X announced for a flashforward cast from exile is refused, since that route can't carry it")
+    void modalXValueRefusedForFlashforwardCast() {
+        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null, null, null,
+                UUID.randomUUID(), null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, true)
                 .withModalXValue(1);
 
         assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, request))

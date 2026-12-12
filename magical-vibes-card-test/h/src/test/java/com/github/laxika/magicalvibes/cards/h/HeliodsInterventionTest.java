@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -37,6 +38,28 @@ class HeliodsInterventionTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Ornithopter");
         harness.assertInGraveyard(player2, "Glorious Anthem");
         harness.assertOnBattlefield(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("A cast from exile destroys exactly the X targets announced beside its mode")
+    void castFromExileDestroysExactlyXTargets() {
+        Permanent artifact = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
+        Permanent enchantment = harness.addToBattlefieldAndReturn(player2, new GloriousAnthem());
+        HeliodsIntervention intervention = new HeliodsIntervention();
+        harness.setExile(player1, List.of(intervention));
+        gd.grantExilePlayPermission(intervention.getId(), player1.getId(), Duration.PERMANENT);
+        harness.addMana(player1, ManaColor.WHITE, 4);
+
+        assertThatThrownBy(() -> harness.castModalFromExileForX(player1, intervention.getId(), 0, 2, null,
+                List.of(artifact.getId()))).isInstanceOf(IllegalStateException.class);
+
+        harness.castModalFromExileForX(player1, intervention.getId(), 0, 2, null,
+                List.of(artifact.getId(), enchantment.getId()));
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Ornithopter");
+        harness.assertInGraveyard(player2, "Glorious Anthem");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 
     @Test

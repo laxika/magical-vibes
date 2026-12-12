@@ -926,6 +926,65 @@ class ValidTargetServiceTest {
             assertThat(response.validPermanentIds()).isEmpty();
             assertThat(response.validPlayerIds()).isEmpty();
         }
+
+        private Card createXTargetModalSpell(ChooseOneEffect.ChooseOneOption xTargetMode) {
+            Card spell = createCard();
+            spell.addSpellEffect(new ChooseOneEffect(List.of(xTargetMode,
+                    new ChooseOneEffect.ChooseOneOption("Each player is dealt 3 damage",
+                            DealDamageEffect.to(Subjects.eachPlayer(), 3)))));
+            return spell;
+        }
+
+        @Test
+        @DisplayName("An \"exactly X targets\" mode takes as many targets as the X announced beside the mode")
+        void exactlyXTargetsModeFollowsTheAnnouncedX() {
+            Card spell = createXTargetModalSpell(ChooseOneEffect.ChooseOneOption.exactlyXTargets(
+                    "Destroy X target creatures", DestroyTargetPermanentEffect.eachTarget(), mode0Filter, 1000));
+            addPermanentToBattlefield(player2Id, createCreatureCard());
+
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
+                    gameData, spell, player1Id, List.of(), 0, false, 3);
+
+            assertThat(response.minTargets()).isEqualTo(3);
+            assertThat(response.maxTargets()).isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("An \"X targets\" mode takes no targets when no X is announced, not its mode index")
+        void xTargetsModeTakesNoTargetsWithoutAnAnnouncedX() {
+            Card spell = createCard();
+            spell.addSpellEffect(new ChooseOneEffect(List.of(
+                    new ChooseOneEffect.ChooseOneOption("Each player is dealt 3 damage",
+                            DealDamageEffect.to(Subjects.eachPlayer(), 3)),
+                    ChooseOneEffect.ChooseOneOption.exactlyXTargets("Destroy X target creatures",
+                            DestroyTargetPermanentEffect.eachTarget(), mode0Filter, 1000))));
+
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
+                    gameData, spell, player1Id, List.of(), 1, false, null);
+
+            assertThat(response.minTargets()).isZero();
+            assertThat(response.maxTargets()).isZero();
+        }
+
+        @Test
+        @DisplayName("An \"up to X targets\" mode chosen with another is offered its targets without counting past X")
+        void upToXTargetsModeAmongSeveralIsCappedByTheAnnouncedX() {
+            Card spell = createCard();
+            spell.addSpellEffect(new ChooseOneEffect(List.of(
+                    new ChooseOneEffect.ChooseOneOption("Destroy target creature",
+                            new DestroyTargetPermanentEffect(), mode0Filter),
+                    ChooseOneEffect.ChooseOneOption.upToXTargets("Up to X target creatures gain fear",
+                            new DestroyTargetPermanentEffect(), mode0Filter, Integer.MAX_VALUE),
+                    new ChooseOneEffect.ChooseOneOption("Each player is dealt 3 damage",
+                            DealDamageEffect.to(Subjects.eachPlayer(), 3))
+            ), 2));
+            Permanent creature = addPermanentToBattlefield(player2Id, createCreatureCard());
+
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
+                    gameData, spell, player1Id, List.of(), ChooseOneEffect.encodeModeSelection(2, 0, 1), false, 2);
+
+            assertThat(response.validPermanentIds()).containsExactly(creature.getId());
+        }
     }
 
     // =====================================================================
