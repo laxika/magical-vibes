@@ -18,7 +18,7 @@ public class Tamanoa extends Card {
         // Whenever a noncreature source you control deals damage, you gain that much life.
         addTrigger(Triggers.sourceYouControlDealsDamage()
                         .withFilter(new PermanentNotPredicate(new PermanentIsCreaturePredicate()))
-                        .withSpellFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
+                        .withNonPermanentSourceFilter(new CardNotPredicate(new CardTypePredicate(CardType.CREATURE))),
                 new GainLifeEffect(new EventValue()));
     }
 }

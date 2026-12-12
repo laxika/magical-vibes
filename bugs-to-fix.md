@@ -90,24 +90,6 @@ it last existed there. `CopySupport.triggeringSpell` falls back to `StackEntry.g
 the ability triggered, so a change to the spell between the trigger and its leaving the stack is missed. Every reader of the
 triggering spell (copy, target and characteristic reads) shares the fallback. Sure of the code path, not yet reproduced.
 
-## 18. "Whenever a red creature or spell deals damage" triggers on damage from a red card's ability in another zone
-
-**Status:** open · **Found:** 2026-12-12, doing missing-features-to-do.md entry 107 (part C, Tephraderm): a probe test with
-Justice on the battlefield and Gempalm Incinerator cycled (its cycling trigger dealing 1 damage to a creature) put Justice's
-ability on the stack, and it dealt 1 damage to Gempalm Incinerator's controller
-
-**Failing tests:**
-- None checked in; the probe was a throwaway test in `JusticeTest`'s module.
-
-**What the rules require.** A spell is a card on the stack (CR 112.1), and the source of a triggered or activated ability is
-the object that generated it (CR 113.7): Gempalm Incinerator's cycling trigger deals its damage from a card in the graveyard,
-which is neither a creature nor a spell, so Justice ("whenever a red creature or spell deals damage") must not trigger.
-`DamageTrigger.spellFilter` is "the source when it isn't a permanent" (a spell, or a card dealing damage from another zone),
-which is right for "a source" (Circle of Affliction, Tamanoa, The Red Terror) but too wide for "a spell" (Justice, and
-possibly Essence Sliver's "a Sliver"). Suspected fix: give the "spell" readers the spell-only judgment the dealt-damage
-trigger's `withDamageSourceSpellFilter` uses (the damage's stack object is a spell, not an ability). Sure of the failure, not of
-the fix's reach.
-
 ## 20. Lodestone Bauble's player with no card targeted is chosen as the ability resolves
 
 **Status:** open · **Found:** 2026-12-12, doing missing-features-to-do.md entry 109 (part 3, Lodestone Bauble): its zero-target

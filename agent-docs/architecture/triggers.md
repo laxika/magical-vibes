@@ -338,8 +338,9 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
 - `DamageTrigger` (deals damage, to whom, noncombat, an instant's or sorcery's; is dealt damage, noncombat or excess
   (CR 120.10); you or a player is dealt damage; damage to you is prevented (CR 615.1); CR 120.1). Filters: `withFilter`
   is the damaged permanent for "is dealt damage" and "this deals damage", else the dealer; `withDamagedFilter` the
-  creature dealt damage; `withSpellFilter` a spell or card source by its own characteristics (not Ghostly Flame's
-  colors); `withCombatDamageOnly()`. "Is dealt damage" by a kind of source: `withDamageSourceFilter` the dealing
+  creature dealt damage; `withSpellFilter` a spell dealing the damage itself (CR 112.1; never an ability's card source,
+  CR 113.7) and `withNonPermanentSourceFilter` any source that isn't a permanent (a spell, or a card dealing damage from
+  another zone: "a red source"), each by its own characteristics (not Ghostly Flame's colors); `withCombatDamageOnly()`. "Is dealt damage" by a kind of source: `withDamageSourceFilter` the dealing
   permanent as it dealt the damage (last-known once gone), `withDamageSourceSpellFilter` a spell dealing it itself as it
   resolves (CR 112.1; never an ability's card source, CR 113.7); either one makes a non-delayed ability `EACH_SOURCE`
   and triggers only for a source of a kind it has a filter for (`DamageTriggers.abilitiesMatchingDamageSource`).

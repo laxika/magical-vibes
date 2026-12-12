@@ -158,6 +158,32 @@ class DamageTriggerTest {
     }
 
     @Test
+    @DisplayName("A source-deals-damage trigger narrows a nonpermanent source, dropped from its watch")
+    void aSourceDealsDamageTriggerNarrowsANonPermanentSource() {
+        CardPredicate redSource = new CardColorPredicate(CardColor.RED);
+        DamageTrigger redTerror = Triggers.sourceYouControlDealsDamage().withNonPermanentSourceFilter(redSource);
+
+        assertThat(redTerror.nonPermanentSourceFilter()).isEqualTo(redSource);
+        assertThat(redTerror.spellFilter()).isNull();
+        assertThat(redTerror.watchKey()).isEqualTo(Triggers.sourceYouControlDealsDamage());
+    }
+
+    @Test
+    @DisplayName("Only another source's deals-damage trigger without a spell filter has a nonpermanent-source filter")
+    void onlyATriggerOnAnotherSourceWithoutASpellFilterHasANonPermanentSourceFilter() {
+        CardPredicate red = new CardColorPredicate(CardColor.RED);
+        assertThatThrownBy(() -> Triggers.dealsDamage().withNonPermanentSourceFilter(red))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Triggers.dealtDamage().withNonPermanentSourceFilter(red))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Triggers.sourceDealsDamage().withSpellFilter(red).withNonPermanentSourceFilter(red))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Triggers.sourceDealsDamage().withNonPermanentSourceFilter(red)
+                .withNonPermanentSourceFilter(red))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
     @DisplayName("A dealt-damage trigger narrows the source as a permanent and as a spell, both dropped from its watch")
     void aDealtDamageTriggerNarrowsTheSourceAsAPermanentAndAsASpell() {
         CardPredicate redSpell = new CardColorPredicate(CardColor.RED);
@@ -192,10 +218,12 @@ class DamageTriggerTest {
     @Test
     void aSourceDealsDamageToYouTriggerNamesTheSourceAsAPermanentAndAsASpell() {
         CardPredicate redSpell = new CardColorPredicate(CardColor.RED);
-        DamageTrigger circle = Triggers.sourceDealsDamageToYou().withFilter(DRAGON).withSpellFilter(redSpell);
+        DamageTrigger circle = Triggers.sourceDealsDamageToYou().withFilter(DRAGON)
+                .withNonPermanentSourceFilter(redSpell);
 
         assertThat(circle.filter()).isEqualTo(DRAGON);
-        assertThat(circle.spellFilter()).isEqualTo(redSpell);
+        assertThat(circle.nonPermanentSourceFilter()).isEqualTo(redSpell);
+        assertThat(circle.spellFilter()).isNull();
         assertThat(circle.watchKey()).isEqualTo(Triggers.sourceDealsDamageToYou());
         assertThat(Triggers.sourceDealsDamageToYou()).isNotEqualTo(Triggers.sourceDealsDamage())
                 .isNotEqualTo(Triggers.permanentDealsDamageToYou());

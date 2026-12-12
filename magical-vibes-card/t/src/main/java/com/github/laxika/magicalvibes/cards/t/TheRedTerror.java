@@ -17,7 +17,7 @@ public class TheRedTerror extends Card {
     public TheRedTerror() {
         addTrigger(Triggers.sourceYouControlDealsDamage()
                         .withFilter(new PermanentColorInPredicate(Set.of(CardColor.RED)))
-                        .withSpellFilter(new CardColorPredicate(CardColor.RED)),
+                        .withNonPermanentSourceFilter(new CardColorPredicate(CardColor.RED)),
                 new PutCountersOnSourceCardEffect(CounterType.PLUS_ONE_PLUS_ONE));
     }
 }

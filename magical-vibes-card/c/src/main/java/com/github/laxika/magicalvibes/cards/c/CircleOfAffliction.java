@@ -19,7 +19,7 @@ public class CircleOfAffliction extends Card {
         addStaticEffect(new ChooseColorOnEnterEffect());
         addTrigger(Triggers.sourceDealsDamageToYou()
                         .withFilter(new PermanentHasSourceChosenColorPredicate())
-                        .withSpellFilter(new CardHasSourceChosenColorPredicate()),
+                        .withNonPermanentSourceFilter(new CardHasSourceChosenColorPredicate()),
                 UnlessPaysEffect.youMayPay("{1}", SequenceEffect.of(
                                 new LoseLifeEffect(1, Subjects.targetPlayer()),
                                 new GainLifeEffect(1))).withPrompt("Pay {1} to drain target player?"));

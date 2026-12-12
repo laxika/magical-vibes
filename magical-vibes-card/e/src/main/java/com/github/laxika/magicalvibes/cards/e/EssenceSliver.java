@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
@@ -18,8 +17,7 @@ public class EssenceSliver extends Card {
     public EssenceSliver() {
         // Whenever a Sliver deals damage, its controller gains that much life.
         addTrigger(Triggers.sourceDealsDamage()
-                        .withFilter(new PermanentHasSubtypePredicate(CardSubtype.SLIVER))
-                        .withSpellFilter(new CardSubtypePredicate(CardSubtype.SLIVER)),
+                        .withFilter(new PermanentHasSubtypePredicate(CardSubtype.SLIVER)),
                 new GainLifeEffect(new EventValue(), Subjects.controllerOf(Subjects.triggering())));
     }
 }

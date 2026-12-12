@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.b.BalduvianBarbarians;
+import com.github.laxika.magicalvibes.cards.g.GempalmIncinerator;
+import com.github.laxika.magicalvibes.cards.g.GoblinTurncoat;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Humble;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
@@ -31,6 +33,30 @@ class TheRedTerrorTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.passBothPriorities();
 
+        assertThat(terror.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({TheRedTerror.class, GempalmIncinerator.class, GoblinTurncoat.class, GrizzlyBears.class})
+    @DisplayName("Gets a +1/+1 counter when a red card you cycled deals damage with its trigger")
+    void redCardsTriggerFromGraveyardDealsDamage() {
+        Permanent terror = addCreatureReady(player1, new TheRedTerror());
+        harness.addToBattlefield(player1, new GoblinTurncoat());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new GempalmIncinerator()));
+        harness.setLibrary(player1, List.of(new GoblinTurncoat()));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.activateHandAbility(player1, 0, null);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(target.getMarkedDamage()).isEqualTo(1);
         assertThat(terror.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 

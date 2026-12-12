@@ -4,7 +4,10 @@ import com.github.laxika.magicalvibes.cards.a.ActOfAggression;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBarbarians;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.f.FolkOfThePines;
+import com.github.laxika.magicalvibes.cards.f.FreneticRaptor;
+import com.github.laxika.magicalvibes.cards.g.GempalmIncinerator;
 import com.github.laxika.magicalvibes.cards.g.GhostlyFlame;
+import com.github.laxika.magicalvibes.cards.g.GoblinTurncoat;
 import com.github.laxika.magicalvibes.cards.i.Incinerate;
 import com.github.laxika.magicalvibes.cards.m.Manabarbs;
 import com.github.laxika.magicalvibes.cards.m.MoorFiend;
@@ -81,6 +84,31 @@ class JusticeTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(17);
+    }
+
+    @Test
+    @CardUsed({Justice.class, GempalmIncinerator.class, GoblinTurncoat.class, FreneticRaptor.class})
+    @DisplayName("Damage a cycled red card's trigger deals from the graveyard does not trigger Justice")
+    void redCardsTriggerFromGraveyardDoesNotTrigger() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new FreneticRaptor());
+        harness.addToBattlefield(player1, new GoblinTurncoat());
+        harness.addToBattlefield(player2, new Justice());
+        harness.setLife(player1, 20);
+        harness.setHand(player1, List.of(new GempalmIncinerator()));
+        harness.setLibrary(player1, List.of(new GoblinTurncoat()));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.activateHandAbility(player1, 0, null);
+        harness.passBothPriorities();
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+
+        assertThat(target.getMarkedDamage()).isEqualTo(1);
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player1, 20);
     }
 
     @Test

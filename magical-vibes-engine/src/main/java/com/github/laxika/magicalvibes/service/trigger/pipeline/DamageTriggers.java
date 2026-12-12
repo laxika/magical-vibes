@@ -380,7 +380,7 @@ public class DamageTriggers {
                     batch.getSourceCard(), batch.getControllerId(), batch.getSourcePermanentId(), batch.getAmount(),
                     batch.getDamageToPlayers(), batch.getSelfDealsDamageAbilities(),
                     batch.getSingleCreatureSpellTargetId(), batch.getDamageToPermanents(), false,
-                    batch.getDamagedPermanentSnapshots());
+                    batch.getDamagedPermanentSnapshots(), batch.isDealtBySpell());
             List<SourceDamageRecipient> damageRecipients = batch.getDamageRecipients().stream()
                     .map(recipient -> new SourceDamageRecipient(recipient.playerId(), recipient.permanentId()))
                     .toList();
@@ -1453,20 +1453,25 @@ public class DamageTriggers {
      * Whether the source of {@code event} matches the filters of {@code trigger}, judged with {@code watcher} as the
      * ability's source as the damage is dealt: a permanent source by the trigger's filter (on its card's
      * characteristics once it has left the battlefield), any other source (a spell, a card dealing damage from another
-     * zone) by its spell filter. A trigger with neither filter matches every source; one with a filter only for one
-     * kind of source matches no source of the other kind.
+     * zone through its ability) by its nonpermanent-source filter, and a spell dealing the damage itself (CR 112.1) by
+     * its spell filter; the card source of an ability is never a spell (CR 113.7). A trigger with none of the filters
+     * matches every source; one with filters only for some kinds of source matches no source of another kind.
      */
     private boolean damageSourceMatches(GameData gameData, Permanent watcher, UUID controllerId,
                                         DamageTrigger trigger, SourceDealsDamage event) {
-        if (trigger.filter() == null && trigger.spellFilter() == null) return true;
+        if (trigger.filter() == null && trigger.spellFilter() == null && trigger.nonPermanentSourceFilter() == null) {
+            return true;
+        }
         if (event.sourcePermanentId() != null) {
             if (trigger.filter() == null) return false;
             Permanent source = gameQueryService.findPermanentById(gameData, event.sourcePermanentId());
             return damageFilterMatches(gameData, watcher, controllerId, trigger.filter(),
                     source != null ? source : new Permanent(event.sourceCard()));
         }
-        return trigger.spellFilter() != null && predicateEvaluationService.matchesCardPredicate(event.sourceCard(),
-                trigger.spellFilter(), watcher.getCard().getId(), gameData, event.sourceControllerId());
+        CardPredicate sourceFilter = trigger.nonPermanentSourceFilter() != null ? trigger.nonPermanentSourceFilter()
+                : event.dealtBySpell() ? trigger.spellFilter() : null;
+        return sourceFilter != null && predicateEvaluationService.matchesCardPredicate(event.sourceCard(),
+                sourceFilter, watcher.getCard().getId(), gameData, event.sourceControllerId());
     }
 
     /**
@@ -1609,7 +1614,7 @@ public class DamageTriggers {
                                                    boolean combatDamage) {
         queueSourceDealsDamageReflections(gameData, sourceCard, sourceControllerId, sourcePermanentId,
                 totalDamage, damageToPlayers, snapshottedSelfAbilities, singleCreatureSpellTargetId,
-                damageToPermanents, combatDamage, Map.of());
+                damageToPermanents, combatDamage, Map.of(), false);
     }
 
     public void queueSourceDealsDamageReflections(GameData gameData, Card sourceCard, UUID sourceControllerId,
@@ -1619,13 +1624,14 @@ public class DamageTriggers {
                                                    UUID singleCreatureSpellTargetId,
                                                    Map<UUID, Integer> damageToPermanents,
                                                    boolean combatDamage,
-                                                   Map<UUID, Permanent> damagedPermanentSnapshots) {
+                                                   Map<UUID, Permanent> damagedPermanentSnapshots,
+                                                   boolean dealtBySpell) {
         if (sourceCard == null || sourceControllerId == null || totalDamage <= 0) return;
 
         var ctx = new SourceDealsDamage(sourceCard, sourceControllerId, sourcePermanentId, totalDamage,
                 damageToPlayers == null ? Map.of() : Map.copyOf(damageToPlayers), singleCreatureSpellTargetId,
                 damageToPermanents == null ? Map.of() : Map.copyOf(damageToPermanents), combatDamage,
-                damagedPermanentSnapshots);
+                damagedPermanentSnapshots, dealtBySpell);
         gameData.forEachBattlefield((watcherPlayerId, battlefield) -> {
             List<Trigger> watches = watcherPlayerId.equals(sourceControllerId)
                     ? List.of(Triggers.sourceDealsDamage(), Triggers.sourceYouControlDealsDamage())
@@ -3416,14 +3422,15 @@ public class DamageTriggers {
     /**
      * A source dealing damage in one event, its damage summed across every simultaneous recipient: the source's card,
      * its controller and permanent (if it was one), the damage to each player and each permanent, the creature a
-     * single-target creature spell targeted, whether it was combat damage, and the damaged permanents as they were
-     * dealt it.
+     * single-target creature spell targeted, whether it was combat damage, the damaged permanents as they were dealt
+     * it, and whether a spell dealt it itself as it resolved (CR 112.1).
      */
     record SourceDealsDamage(Card sourceCard, UUID sourceControllerId, UUID sourcePermanentId,
                              int totalDamage, Map<UUID, Integer> damageToPlayers,
                              UUID singleCreatureSpellTargetId,
                              Map<UUID, Integer> damageToPermanents,
-                             boolean combatDamage, Map<UUID, Permanent> damagedPermanentSnapshots) {
+                             boolean combatDamage, Map<UUID, Permanent> damagedPermanentSnapshots,
+                             boolean dealtBySpell) {
 
         SourceDealsDamage {
             damagedPermanentSnapshots = Map.copyOf(damagedPermanentSnapshots);
@@ -3434,7 +3441,7 @@ public class DamageTriggers {
                           UUID singleCreatureSpellTargetId, Map<UUID, Integer> damageToPermanents,
                           boolean combatDamage) {
             this(sourceCard, sourceControllerId, sourcePermanentId, totalDamage, damageToPlayers,
-                    singleCreatureSpellTargetId, damageToPermanents, combatDamage, Map.of());
+                    singleCreatureSpellTargetId, damageToPermanents, combatDamage, Map.of(), false);
         }
 
         /** Combat damage to a player by a creature source, and the permanents dealt damage. */

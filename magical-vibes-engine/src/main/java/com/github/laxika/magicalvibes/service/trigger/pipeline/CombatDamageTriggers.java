@@ -203,7 +203,7 @@ public class CombatDamageTriggers {
                             state.combatDamagePlayerRecipients.getOrDefault(source, defenderId),
                             damageToDefender) : Map.of(),
                     null, null, damageToPermanents, true,
-                    damagedCreatureSnapshots);
+                    damagedCreatureSnapshots, false);
         }
     }
 

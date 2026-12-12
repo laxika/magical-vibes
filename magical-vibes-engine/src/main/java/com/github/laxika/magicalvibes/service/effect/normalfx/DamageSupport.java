@@ -2119,6 +2119,9 @@ public class DamageSupport {
                             snapshotSelfDealsDamageAbilities(gameData, sourceCard, sourcePermanentId),
                             singleCreatureSpellTargetId);
             batch.rememberDamageEvent(gameData.openDamageEvent);
+            if (sourcePermanentId == null && sourceEntry != null && !sourceEntry.getEntryType().isAbility()) {
+                batch.markDealtBySpell();
+            }
             gameData.pendingSourceDamageForReflection.put(damageEventKey, batch);
         } else {
             batch.rememberSingleCreatureSpellTarget(singleCreatureSpellTargetId);

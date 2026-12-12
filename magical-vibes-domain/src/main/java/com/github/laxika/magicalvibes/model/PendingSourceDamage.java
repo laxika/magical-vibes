@@ -28,6 +28,7 @@ public final class PendingSourceDamage {
     private UUID singleCreatureSpellTargetId;
     private final Set<UUID> instantOrSorceryDamageRecipients = new LinkedHashSet<>();
     private ResolutionDamageEvent damageEvent;
+    private boolean dealtBySpell;
 
     public PendingSourceDamage(Card sourceCard, UUID controllerId, UUID sourcePermanentId, int amount) {
         this(sourceCard, controllerId, sourcePermanentId, amount, null);
@@ -163,6 +164,19 @@ public final class PendingSourceDamage {
         }
     }
 
+    /**
+     * Whether a spell dealt the batch's damage itself as it resolved (CR 112.1), rather than a permanent or the card
+     * source of an activated or triggered ability (CR 113.7).
+     */
+    public boolean isDealtBySpell() {
+        return dealtBySpell;
+    }
+
+    /** Records that a spell dealt the batch's damage itself as it resolved. */
+    public void markDealtBySpell() {
+        dealtBySpell = true;
+    }
+
     public void recordInstantOrSorceryDamageRecipient(UUID recipientId) {
         if (recipientId != null) {
             instantOrSorceryDamageRecipients.add(recipientId);
@@ -196,6 +210,7 @@ public final class PendingSourceDamage {
         copy.damageRecipients.addAll(damageRecipients);
         copy.instantOrSorceryDamageRecipients.addAll(instantOrSorceryDamageRecipients);
         copy.damageEvent = damageEvent;
+        copy.dealtBySpell = dealtBySpell;
         return copy;
     }
 
