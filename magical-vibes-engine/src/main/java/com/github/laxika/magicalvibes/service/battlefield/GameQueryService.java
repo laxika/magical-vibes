@@ -69,7 +69,6 @@ import com.github.laxika.magicalvibes.model.effect.AllowExtraExhaustActivationEf
 import com.github.laxika.magicalvibes.model.effect.AllowExtraLoyaltyActivationEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowExtraPowerUpActivationEffect;
 import com.github.laxika.magicalvibes.model.effect.AllowLoyaltyActivationAtInstantSpeedEffect;
-import com.github.laxika.magicalvibes.model.effect.AnimateControlledEnchantmentsEffect;
 import com.github.laxika.magicalvibes.model.effect.AnimateNoncreatureArtifactsEffect;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.AssignCombatDamageWithToughnessEffect;
@@ -622,9 +621,9 @@ public class GameQueryService {
      * Returns whether {@code card} is a creature at the moment it enters the battlefield: a creature card, or one an
      * {@link AnimateNoncreatureArtifactsEffect} of another face-up battlefield permanent that still has its abilities
      * animates (a noncreature artifact under March of the Machines, a non-Aura enchantment under Opalescence), or, once
-     * it is on the battlefield, one Starfield of Nyx's {@link AnimateControlledEnchantmentsEffect} animates with the
-     * newcomer counted among its controller's enchantments (CR 603.10). Such an effect does not apply to its own
-     * source card.
+     * it is on the battlefield, a creature there, its characteristics including what entering changed (a conditional
+     * animation such as Starfield of Nyx's, judged with the newcomer counted among its controller's enchantments,
+     * CR 603.10). Such an effect does not apply to its own source card.
      */
     private boolean wouldEnterAsCreature(GameData gameData, Card card) {
         if (hasCardType(card, CardType.CREATURE)) {
@@ -634,7 +633,7 @@ public class GameQueryService {
             return true;
         }
         Permanent entered = findPermanentByCardId(gameData, card.getId());
-        return entered != null && isAnimatedByStarfield(gameData, entered);
+        return entered != null && isCreature(gameData, entered);
     }
 
     /**
@@ -3806,8 +3805,6 @@ public class GameQueryService {
                 && !gameData.anyPermanentMatches(p -> p.getId().equals(permanent.getId()))) {
             return true;
         }
-        // Starfield of Nyx animates in layer 4, where a later type removal (a God's) wins (CR 613.7): the bonus
-        // above already answers for it.
         if (hasEffectiveCardType(permanent, bonus, CardType.LAND) && matchesAnimateLand(gameData, permanent)) return true;
         if (hasAuraBecomeCreatureEffect(gameData, permanent)) return true;
         return hasSelfBecomeCreatureEffect(gameData, permanent, enteringControllerId);
@@ -11623,42 +11620,6 @@ public class GameQueryService {
             }
         }
         return count;
-    }
-
-    // --- Aura & enchantment ---
-
-    /**
-     * Returns {@code true} if the permanent is one of the "each other non-Aura enchantment you
-     * control" permanents an {@link AnimateControlledEnchantmentsEffect} (Starfield of Nyx) turns
-     * into a creature â€” the effect's source must be on the same battlefield and its controller must
-     * control enough enchantments. A face-down source has no abilities (CR 708.2) and animates nothing.
-     */
-    public boolean isAnimatedByStarfield(GameData gameData, Permanent permanent) {
-        if (!anyBattlefieldPrintsStaticEffect(gameData, AnimateControlledEnchantmentsEffect.class)) {
-            return false;
-        }
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null) continue;
-            int enchantmentCount = -1;
-            for (Permanent source : battlefield) {
-                if (source.isFaceDown()) continue;
-                for (CardEffect effect : source.getCard().getStaticEffects()) {
-                    if (!(effect instanceof AnimateControlledEnchantmentsEffect animate)) continue;
-                    if (source.getId().equals(permanent.getId())) continue;
-                    if (!battlefield.contains(permanent)) continue;
-                    if (!isEnchantment(permanent)
-                            || permanent.getCard().getSubtypes().contains(CardSubtype.AURA)) {
-                        continue;
-                    }
-                    if (enchantmentCount < 0) {
-                        enchantmentCount = (int) battlefield.stream().filter(this::isEnchantment).count();
-                    }
-                    if (enchantmentCount >= animate.minEnchantments()) return true;
-                }
-            }
-        }
-        return false;
     }
 
     /**

@@ -891,7 +891,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `controlledBy(targetPlayer(), …)` subject declares the harmful player target; the set found once, CR 608.2h; CR 701.15d).
 - Types, colours, names: `SetCardTypesEffect`, `LoseAllLandTypesEffect`, `GrantSubtypeEffect.chosenSubtype` (CR 305.7),
   `GrantBasicLandTypeToTargetEffect.of` (CR 611.2c), `LosesAllAbilitiesEffect.exceptManaAbilities`, `AnimateNoncreatureArtifactsEffect`
-  (CR 613.6), `SetBasePowerToughnessEffect` / `SetBasePowerToughnessToAmountEffect` (keep negative toughness: `SourceToughness(true)`,
+  (CR 613.6; a count threshold is a `ConditionalEffect(ControlsPermanentCount(...), ...)` around it, judged in layer 4), `SetBasePowerToughnessEffect` / `SetBasePowerToughnessToAmountEffect` (keep negative toughness: `SourceToughness(true)`,
   CR 107.1b), `BecomeColorsEffect` (every resolving "becomes [colors]": fixed, chosen, colorless, in addition, spells),
   `GrantColorEffect.chosenColor`, `SetNameEffect`, `GrantSubtypeUntilEndOfTurnEffect` (every resolving subtype grant: additive, or
   `becomes(...)` setting the type, CR 205.1a; any duration via `.lasting(...)`; "perpetually becomes" is

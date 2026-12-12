@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.condition.AllOf;
 import com.github.laxika.magicalvibes.model.condition.AnyOf;
 import com.github.laxika.magicalvibes.model.condition.CastForAlternateCost;
 import com.github.laxika.magicalvibes.model.condition.Condition;
+import com.github.laxika.magicalvibes.model.condition.ControlsPermanentCount;
 import com.github.laxika.magicalvibes.model.condition.DevotionToColorAtLeast;
 import com.github.laxika.magicalvibes.model.condition.DevotionToColorsAtLeast;
 import com.github.laxika.magicalvibes.model.condition.GraveyardCardThreshold;
@@ -16,6 +17,15 @@ import com.github.laxika.magicalvibes.model.condition.PermanentEnteredThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceCounterThreshold;
 import com.github.laxika.magicalvibes.model.condition.SourceIntensityThreshold;
 import com.github.laxika.magicalvibes.model.condition.SourceIsTapped;
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasCardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsEnchantmentPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 import java.util.List;
 
@@ -48,6 +58,9 @@ public final class ConditionBoardStability {
             // type, and the static branch counts through StaticEffectSupport
             // .isArtifactForStaticFilter, which reads the in-flight layer-4 state (CR 613.1d).
             case Metalcraft ignored -> true;
+            // "As long as you control five or more enchantments": battlefield membership plus each permanent's
+            // types, read from the in-flight layer-4 states like metalcraft, when the filter reads nothing else.
+            case ControlsPermanentCount c -> readsOnlyTypes(c.filter());
             // Counter quantities are part of the structural board fingerprint.
             case SourceCounterThreshold ignored -> true;
             // Impending and other alternate-cost statics read the source permanent's alternate-cost
@@ -72,6 +85,24 @@ public final class ConditionBoardStability {
             case AllConditions c -> allStable(c.conditions());
             case AllOf c -> allStable(c.conditions());
             case AnyOf c -> allStable(c.conditions());
+            default -> false;
+        };
+    }
+
+    /**
+     * True when the filter reads only card types and subtypes, which the static filter answers from the layered states
+     * (a creature filter is left out: a creature count can read the static-bonus assembly).
+     */
+    private static boolean readsOnlyTypes(PermanentPredicate filter) {
+        return switch (filter) {
+            case PermanentIsEnchantmentPredicate ignored -> true;
+            case PermanentIsArtifactPredicate ignored -> true;
+            case PermanentIsLandPredicate ignored -> true;
+            case PermanentHasCardTypePredicate ignored -> true;
+            case PermanentHasSubtypePredicate ignored -> true;
+            case PermanentNotPredicate p -> readsOnlyTypes(p.predicate());
+            case PermanentAllOfPredicate p -> p.predicates().stream().allMatch(ConditionBoardStability::readsOnlyTypes);
+            case PermanentAnyOfPredicate p -> p.predicates().stream().allMatch(ConditionBoardStability::readsOnlyTypes);
             default -> false;
         };
     }

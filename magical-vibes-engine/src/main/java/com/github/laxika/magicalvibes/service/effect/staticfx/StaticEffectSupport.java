@@ -160,7 +160,6 @@ public class StaticEffectSupport implements SubjectResolutionService.StaticReads
                         activeState != null ? activeState.getSubtypes() : permanent.getCard().getSubtypes())) {
             return true;
         }
-        if (gameData != null && gameQueryService.isAnimatedByStarfield(gameData, permanent)) return true;
         if (gameData != null) return gameQueryService.hasSelfBecomeCreatureEffect(gameData, permanent);
         return false;
     }

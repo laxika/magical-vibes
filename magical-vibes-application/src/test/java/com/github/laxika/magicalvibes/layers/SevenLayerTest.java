@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.layers;
 
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.a.AmoeboidChangeling;
+import com.github.laxika.magicalvibes.cards.b.Browse;
 import com.github.laxika.magicalvibes.cards.b.BloodMoon;
 import com.github.laxika.magicalvibes.cards.c.CaduceusStaffOfHermes;
 import com.github.laxika.magicalvibes.cards.c.Clone;
@@ -23,6 +24,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.ImperiousPerfect;
 import com.github.laxika.magicalvibes.cards.i.InBolassClutches;
 import com.github.laxika.magicalvibes.cards.i.Incite;
+import com.github.laxika.magicalvibes.cards.i.Insight;
 import com.github.laxika.magicalvibes.cards.l.Lignify;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.MagebaneArmor;
@@ -33,12 +35,15 @@ import com.github.laxika.magicalvibes.cards.m.MindBend;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.n.Nightmare;
 import com.github.laxika.magicalvibes.cards.n.NimDeathmantle;
+import com.github.laxika.magicalvibes.cards.o.Opalescence;
 import com.github.laxika.magicalvibes.cards.p.PaladinEnVec;
 import com.github.laxika.magicalvibes.cards.r.RagingGoblin;
 import com.github.laxika.magicalvibes.cards.r.RuneOfFlight;
 import com.github.laxika.magicalvibes.cards.s.SeasClaim;
 import com.github.laxika.magicalvibes.cards.s.SowerOfTemptation;
+import com.github.laxika.magicalvibes.cards.s.StarfieldOfNyx;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
+import com.github.laxika.magicalvibes.cards.s.SylvanEchoes;
 import com.github.laxika.magicalvibes.cards.t.Threaten;
 import com.github.laxika.magicalvibes.cards.t.TurtleshellChangeling;
 import com.github.laxika.magicalvibes.cards.t.TwistedImage;
@@ -1457,6 +1462,40 @@ class SevenLayerTest extends BaseCardTest {
 
             assertThat(power(bears)).isEqualTo(2);
             assertThat(toughness(bears)).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("A count-gated mana-value animation keeps setting base P/T after its source loses its abilities (CR 613.6)")
+        @CardUsed({StarfieldOfNyx.class, Insight.class, Browse.class, SylvanEchoes.class, MerfolkTrickster.class})
+        void countGatedAnimationBasePtOutlivesItsSourceLosingAbilities() {
+            Permanent first = addPermanent(player1, new StarfieldOfNyx());
+            Permanent second = addPermanent(player1, new StarfieldOfNyx());
+            addPermanent(player1, new Insight());
+            addPermanent(player1, new Browse());
+            addPermanent(player1, new SylvanEchoes());
+            assertThat(power(second)).isEqualTo(5); // sanity: only the first Starfield animates the second
+
+            castMerfolkTrickster(player2, first);
+
+            // The first Starfield loses its abilities in layer 6, after its layer 4 part animated the second.
+            assertThat(gqs.isCreature(gd, second)).isTrue();
+            assertThat(power(second)).isEqualTo(5);
+            assertThat(toughness(second)).isEqualTo(5);
+        }
+
+        @Test
+        @DisplayName("A mana-value animation keeps setting base P/T after its source loses its abilities (CR 613.6)")
+        @CardUsed({Opalescence.class, MerfolkTrickster.class})
+        void manaValueAnimationBasePtOutlivesItsSourceLosingAbilities() {
+            Permanent first = addPermanent(player1, new Opalescence());
+            Permanent second = addPermanent(player1, new Opalescence());
+            assertThat(power(second)).isEqualTo(4); // sanity: only the first Opalescence animates the second
+
+            castMerfolkTrickster(player2, first);
+
+            assertThat(gqs.isCreature(gd, second)).isTrue();
+            assertThat(power(second)).isEqualTo(4);
+            assertThat(toughness(second)).isEqualTo(4);
         }
     }
 

@@ -1,10 +1,13 @@
 package com.github.laxika.magicalvibes.layers;
 
 import com.github.laxika.magicalvibes.cards.a.AccordersShield;
+import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.b.BloodMoon;
+import com.github.laxika.magicalvibes.cards.e.EnchantedEvening;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
+import com.github.laxika.magicalvibes.cards.s.StarfieldOfNyx;
 import com.github.laxika.magicalvibes.cards.x.Xenograft;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -119,6 +122,37 @@ class LayerDependencyTest extends BaseCardTest {
         var bonus = gqs.computeStaticBonus(gd, relic);
         assertThat(bonus.grantedSubtypes()).contains(CardSubtype.GOBLIN);
         assertThat(gqs.getEffectivePower(gd, relic)).isEqualTo(3); // MV base P/T, sanity
+    }
+
+    @Test
+    @DisplayName("Starfield of Nyx's enchantment count waits for a later Enchanted Evening that makes other permanents enchantments")
+    @CardUsed({StarfieldOfNyx.class, EnchantedEvening.class, AirElemental.class})
+    void starfieldCountDependsOnLaterEnchantedEvening() {
+        addPermanent(player1, new StarfieldOfNyx());
+        Permanent elemental = addPermanent(player1, new AirElemental());
+        addPermanent(player1, new AirElemental());
+        addPermanent(player1, new AirElemental());
+        Permanent evening = addPermanent(player1, new EnchantedEvening());
+
+        // Enchanted Evening changes what Starfield's ability applies to, so it applies first in layer 4 (CR 613.8):
+        // Starfield, Evening and three Air Elementals are five enchantments, each with mana value 5.
+        assertThat(gqs.isCreature(gd, evening)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, evening)).isEqualTo(5);
+        assertThat(gqs.getEffectivePower(gd, elemental)).isEqualTo(5);
+        assertThat(gqs.getEffectiveToughness(gd, elemental)).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("Sanity: with Enchanted Evening making only four enchantments, Starfield of Nyx animates nothing")
+    @CardUsed({StarfieldOfNyx.class, EnchantedEvening.class, AirElemental.class})
+    void starfieldBelowCountWithEnchantedEvening() {
+        addPermanent(player1, new StarfieldOfNyx());
+        Permanent elemental = addPermanent(player1, new AirElemental());
+        addPermanent(player1, new AirElemental());
+        Permanent evening = addPermanent(player1, new EnchantedEvening());
+
+        assertThat(gqs.isCreature(gd, evening)).isFalse();
+        assertThat(gqs.getEffectivePower(gd, elemental)).isEqualTo(4);
     }
 
     @Test

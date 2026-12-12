@@ -230,9 +230,10 @@ poison, top of library — that the §10 board fingerprint deliberately does not
 cover; the assembly evaluates the condition fresh on every query
 (`conditionalStaticGrantsToggleWithoutInvalidatingTheBoard` in `LayeredBoardCacheTest`).
 Step 17 narrowed that skip rather than removing it: `admitsConditionalWrapper` admits a
-`ConditionalEffect` to **layer 4 only**, and only when `ConditionBoardStability` confirms its
-condition reads nothing outside the fingerprint (default-deny; `Metalcraft` is the only leaf
-condition listed today). Everything else — every layer-5/6/7 conditional grant, every wrapper
+`ConditionalEffect` to **layer 4** (plus layer 6 for a keyword grant and sublayer 7b for the base P/T part of an
+admitted animation), and only when `ConditionBoardStability` confirms its condition reads nothing outside the
+fingerprint (default-deny; e.g. `Metalcraft`, and a `ControlsPermanentCount` whose filter reads only card types and
+subtypes, as Starfield of Nyx's "five or more enchantments"). Everything else — every layer-5/6/7 conditional grant, every wrapper
 with a volatile condition, and `EnchantedPermanentConditionalEffect` entirely — stays
 legacy-additive as before. A granted ability such an unmanaged grant adds keeps its source's timestamp
 (`StaticBonusAccumulator.getGrantedEffectTimestamps`, CR 613.7a), so the merge drops it only when the target
@@ -637,7 +638,11 @@ Reasoning behind the non-obvious mappings:
   Machines, Opalescence) → L4 + 7b per CR 613.4: the artifact stays a creature via L4 even when a later 7b
   setter (Lignify/Diminish) overrides the MV-based base P/T. Its filter is judged once, in layer 4; the 7b
   (and Titania's Song's layer 6) part applies to the permanents that instance animated there (CR 613.6), so a
-  second March that found an already animated artifact sets no base P/T on it.
+  second March that found an already animated artifact sets no base P/T on it. The 7b part keeps applying to that set
+  after the source loses its abilities in layer 6 (CR 613.6: the effect is its own `sameAbilityLayer4Part`). A count
+  threshold (Starfield of Nyx) is a `ConditionalEffect` around it: the condition is judged once, in layer 4, and the
+  wrapper's 7b part applies to what it animated there (the set is keyed by the wrapped effect, so the assembly's handler
+  finds it).
 - **7a vs 7b.** `SetPowerToughnessToAmountEffect` from the creature's own static ability is the
   `*/*` characteristic-defining ability → 7a with the CDA flag; anywhere else (granted,
   one-shot) → 7b. `SetBasePowerToughnessEffect` ("has base power and toughness X/Y") is
@@ -809,7 +814,8 @@ and a layer-4 effect are one ability with `SetBasePowerToughnessEffect#partOfSam
 for Goddric; Graaz's "are Juggernauts ... base 5/3"). The 7b step then keeps the setter, per target,
 only where `board.hasL4Contribution(layer4Effect, target)` — ungrouped effects are unchanged. A
 grouped `ConditionalEffect(SetBasePowerToughnessEffect)` is admitted in 7b by `admitsConditionalWrapper`
-so its entry takes part in the layered pass. Floating effects are the
+so its entry takes part in the layered pass. A mana-value animation (`AnimateNoncreatureArtifactsEffect`, bare or
+inside a `ConditionalEffect`) is its own layer-4 part. Floating effects are the
 one-shot results of already-resolved spells/abilities and exist independently of their source.
 
 **The Cairn Wanderer distinction:** its graveyard-scanning keyword gain is applied CDA-first

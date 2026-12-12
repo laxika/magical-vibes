@@ -489,19 +489,20 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 How to fold, and where the history is: entry 47's opening paragraph.
 
-**Problem.** 3 records are as-enters replacements or statics that no shared record expresses (missing-features entry 105). The
+**Problem.** 2 records are as-enters replacements or statics that no shared record expresses (missing-features entry 105). The
 as-enters player choices folded onto `ChoosePlayerOnEnterEffect` on 2026-12-12 (ledger step `entry 49 1`), Mariposa Military
 Base's enter-tapped choice onto `MayHaveItEnterTappedEffect` (ledger step `entry 49 2`), Metamorphic Alteration's choice and
 copy onto `ChoosePermanentOnEnterEffect` and an Aura's `AsThisBecomesAttachedEffect` (ledger step `entry 49 3`), Caduceus's
 quoted prevention onto a granted `PreventDamageToRecipientsEffect.to(Subjects.source())` (ledger step `entry 49 4`),
 Overwhelming Splendor's ability lock onto `OpponentsCantCastOrActivateDuringYourTurnEffect.activating(Subjects.enchantedPlayer(),
-PlayerRestriction.activatingNonManaNonLoyaltyAbilities())` (ledger step `entry 49 5`), and Windriddle Palaces' and Xanathar's
+PlayerRestriction.activatingNonManaNonLoyaltyAbilities())` (ledger step `entry 49 5`), Windriddle Palaces' and Xanathar's
 library-top permissions onto `AllowCastFromTopOfLibraryEffect` / `PlayLandsFromTopOfLibraryEffect` `.fromLibrariesOf(owners)`
 (`eachPlayer()` from a plane; a floated `targetPlayerDeclaredElsewhere()` fixed as it begins, with `.withManaAsThoughAnyColor()`;
-ledger step `entry 49 6`).
+ledger step `entry 49 6`), and Starfield of Nyx's count-gated animation onto `ConditionalEffect(ControlsPermanentCount(5,
+enchantment), AnimateNoncreatureArtifactsEffect.nonAuraEnchantments(Subjects.otherPermanentsYouControl()))` (ledger step
+`entry 49 7`).
 
 - `MayReturnPermanentToHandAndEnterWithCountersEffect` (Rescuer Sphinx): asked after entry today; also waits for entry 39.
-- `AnimateControlledEnchantmentsEffect` (Starfield of Nyx): a count-gated layer 4 + 7b animation.
 - `ProtectionFromNonSubtypeCreaturesEffect` (Harbinger of Spring, Spare from Evil): protection that covers creature spells too.
 
 **Why it matters.** Each is a reader path of its own in the as-enters services, the layer system or `GameQueryService`.

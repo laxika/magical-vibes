@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.TextReplacement;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.AllLandsAreCreaturesEffect;
-import com.github.laxika.magicalvibes.model.effect.AnimateControlledEnchantmentsEffect;
 import com.github.laxika.magicalvibes.model.effect.AnimateNoncreatureArtifactsEffect;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.BecomeColorsEffect;
@@ -318,9 +317,8 @@ public class LayerSystemService {
      * The finished layered board computation: per-permanent characteristic states, the resolved
      * land-type override per permanent (drives the land's intrinsic mana ability per CR 305.7),
      * the permanents each multi-layer static animation ({@link AnimateNoncreatureArtifactsEffect},
-     * {@link AnimateControlledEnchantmentsEffect}, {@link PlaneswalkersWithLoyaltyBecomeCreaturesEffect})
-     * turned into creatures in layer 4, per effect instance ({@code staticAnimations}: its layer 6 and
-     * 7b parts apply to that same set, CR 613.6), the recorded
+     * {@link PlaneswalkersWithLoyaltyBecomeCreaturesEffect}) turned into creatures in layer 4, per effect
+     * instance ({@code staticAnimations}: its layer 6 and 7b parts apply to that same set, CR 613.6), the recorded
      * per-target decisions of the purely-type-changing effects the pass took over from the
      * legacy handlers (identity-keyed by effect instance), the layer 5/6 effect instances whose
      * color/ability outputs the pass applied in timestamp order ({@code managedL56Effects} —
@@ -380,14 +378,20 @@ public class LayerSystemService {
         }
 
         /** The permanents the given multi-layer static animation instance turned into creatures in
-         *  layer 4 (CR 613.6: its later-layer parts apply to exactly these). */
+         *  layer 4 (CR 613.6: its later-layer parts apply to exactly these). A {@link ConditionalEffect}
+         *  around the animation and the animation it wraps name the same instance, so the static-bonus
+         *  assembly, which hands the wrapped effect to its handler, finds the set too. */
         public Set<UUID> animatedBy(CardEffect effect) {
-            return staticAnimations.getOrDefault(effect, Set.of());
+            return staticAnimations.getOrDefault(staticAnimationKey(effect), Set.of());
         }
 
         /** Records that the given multi-layer static animation instance animated the permanent in layer 4. */
         public void recordStaticAnimation(CardEffect effect, UUID permanentId) {
-            staticAnimations.computeIfAbsent(effect, key -> new HashSet<>()).add(permanentId);
+            staticAnimations.computeIfAbsent(staticAnimationKey(effect), key -> new HashSet<>()).add(permanentId);
+        }
+
+        private static CardEffect staticAnimationKey(CardEffect effect) {
+            return effect instanceof ConditionalEffect conditional ? conditional.wrapped() : effect;
         }
 
         /** True if the layer-4 pass owns this effect's application — the legacy static handler
@@ -1630,7 +1634,8 @@ public class LayerSystemService {
      *     ({@link ConditionBoardStability}). Most conditions read volatile state — life totals,
      *     active player, poison, per-turn trackers, combat — and baking their verdict into the
      *     memoized board would go stale.</li>
-     * <li>the layer is layer 4, or layer 6 for a conditional keyword grant. A type change is what the rest of the pass has to see mid-pass:
+     * <li>the layer is layer 4, layer 6 for a conditional keyword grant, or sublayer 7b for the base P/T part of an
+     *     ability whose layer 4 part is admitted (a conditional animation). A type change is what the rest of the pass has to see mid-pass:
      *     later-layer filters and the recursion-safe static-filter leaves ask whether the
      *     permanent is a creature, and CR 613.8 dependency ordering can only relate instances it
      *     collected. A keyword grant is read by later-layer filters in the same way (Gravitational
@@ -1688,9 +1693,12 @@ public class LayerSystemService {
      */
     private static CardEffect sameAbilityLayer4Part(CardEffect effect) {
         CardEffect inner = effect instanceof ConditionalEffect conditional ? conditional.wrapped() : effect;
-        if (effect instanceof ConditionalEffect && isFixedSelfAnimation(inner)) {
-            // "As long as it's your turn, Gideon is a 4/4 creature": one ability whose layer 4 part
-            // (the type change) and layer 7b part (the base P/T) are the same wrapper.
+        if (effect instanceof ConditionalEffect && isFixedSelfAnimation(inner)
+                || inner instanceof AnimateNoncreatureArtifactsEffect) {
+            // "As long as it's your turn, Gideon is a 4/4 creature", "each other non-Aura enchantment is a creature
+            // ... base power and base toughness each equal to its mana value" (with or without "as long as you
+            // control five or more enchantments"): one ability whose layer 4 part (the type change) and layer 7b
+            // part (the base P/T) are the same effect.
             return effect;
         }
         return inner instanceof SetBasePowerToughnessEffect setPt ? setPt.sameAbilityLayer4Part() : null;
@@ -2460,28 +2468,6 @@ public class LayerSystemService {
                             null, false, false, CardType.CREATURE, null));
                 }
             }
-            case AnimateControlledEnchantmentsEffect animateEnchantments -> {
-                // Starfield of Nyx. NOT managed, for the same reason as above. Unlike March it does not skip
-                // permanents that are already creatures: "is a creature in addition to its other types" still
-                // sets an enchantment creature's base P/T. A one-shot animation's base P/T is a timestamped
-                // floating effect, so Starfield competes with it by timestamp (CR 613.7) instead of skipping it.
-                PermanentSlot animateSource = instance.source();
-                if (animateSource == null) return;
-                UUID controllerId = animateSource.controllerId();
-                if (countEnchantments(slots, states, controllerId) < animateEnchantments.minEnchantments()) {
-                    return;
-                }
-                for (PermanentSlot target : slots) {
-                    if (isSource(instance, target)) continue;
-                    if (!target.controllerId().equals(controllerId)) continue;
-                    Permanent permanent = target.permanent();
-                    CharacteristicState state = states.get(permanent.getId());
-                    if (state.hasCardType(CardType.ENCHANTMENT) && !state.hasSubtype(CardSubtype.AURA)) {
-                        state.addCardType(CardType.CREATURE);
-                        board.recordStaticAnimation(instance.original(), permanent.getId());
-                    }
-                }
-            }
             case AllLandsAreCreaturesEffect animateLands -> {
                 // NOT managed: the handler runs during assembly to fill the fixed base P/T and
                 // creature-ness. Here the layered pass only adds the creature card type so later
@@ -2904,18 +2890,6 @@ public class LayerSystemService {
      */
     private static boolean isCreatureForL4(Permanent permanent, CharacteristicState state) {
         return state.hasCardType(CardType.CREATURE) || isOneShotAnimated(permanent);
-    }
-
-    /** Enchantments the player controls as of the layer-4 instances applied so far (CR 613.1d). */
-    private static int countEnchantments(List<PermanentSlot> slots, Map<UUID, CharacteristicState> states,
-                                         UUID controllerId) {
-        int count = 0;
-        for (PermanentSlot slot : slots) {
-            if (!slot.controllerId().equals(controllerId)) continue;
-            CharacteristicState state = states.get(slot.permanent().getId());
-            if (state != null && state.hasCardType(CardType.ENCHANTMENT)) count++;
-        }
-        return count;
     }
 
     private static boolean isOneShotAnimated(Permanent permanent) {
@@ -3907,6 +3881,8 @@ public class LayerSystemService {
                         }
                     }
                 }
+                case ConditionalEffect conditional when conditional.wrapped() instanceof AnimateNoncreatureArtifactsEffect ->
+                        addManaValueBasePtEntries(gameData, instance, slots, board, entries);
                 case ConditionalEffect ignored ->
                         applyStaticInstanceViaHandlers(gameData, instance, slots, board, false,
                                 (target, harvested) -> {
@@ -4005,8 +3981,6 @@ public class LayerSystemService {
                     }
                 }
                 case AnimateNoncreatureArtifactsEffect ignored ->
-                        addManaValueBasePtEntries(gameData, instance, slots, board, entries);
-                case AnimateControlledEnchantmentsEffect ignored ->
                         addManaValueBasePtEntries(gameData, instance, slots, board, entries);
                 default -> {
                 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.b.BoonSatyr;
 import com.github.laxika.magicalvibes.cards.b.Browse;
 import com.github.laxika.magicalvibes.cards.g.GossamerChains;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -7,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.i.Insight;
 import com.github.laxika.magicalvibes.cards.o.OblivionRing;
 import com.github.laxika.magicalvibes.cards.t.TorporOrb;
 import com.github.laxika.magicalvibes.cards.p.Pacifism;
+import com.github.laxika.magicalvibes.cards.u.UrzasSaga;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -22,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({StarfieldOfNyx.class, SylvanEchoes.class, GossamerChains.class, Insight.class,
         Browse.class, GrizzlyBears.class, Pacifism.class, StillLife.class,
-        OblivionRing.class, TorporOrb.class})
+        OblivionRing.class, TorporOrb.class, BoonSatyr.class, UrzasSaga.class})
 class StarfieldOfNyxTest extends BaseCardTest {
 
     /** Starfield plus four more enchantments — the "five or more enchantments" threshold. */
@@ -165,6 +167,7 @@ class StarfieldOfNyxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The upkeep trigger needs exactly one target even if the return will be declined")
     void targetIsRequiredEvenWhenReturnWillBeDeclined() {
         harness.addToBattlefield(player1, new StarfieldOfNyx());
         harness.setGraveyard(player1, List.of(new Insight()));
@@ -179,6 +182,7 @@ class StarfieldOfNyxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The return can be declined after the target was chosen")
     void canDeclineReturnAfterChoosingTarget() {
         harness.addToBattlefield(player1, new StarfieldOfNyx());
         Card insight = new Insight();
@@ -195,6 +199,7 @@ class StarfieldOfNyxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A returned Aura chooses what it enchants as it enters")
     void returnedAuraChoosesAttachment() {
         harness.addToBattlefield(player1, new StarfieldOfNyx());
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -215,6 +220,7 @@ class StarfieldOfNyxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A returned Aura with nothing to enchant stays in the graveyard")
     void auraWithNoLegalHostStaysInGraveyard() {
         harness.addToBattlefield(player1, new StarfieldOfNyx());
         Card pacifism = new Pacifism();
@@ -232,6 +238,7 @@ class StarfieldOfNyxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The animation ends as soon as the enchantment count falls below five")
     void stopsAnimatingWhenEnchantmentCountFallsBelowFive() {
         addFiveEnchantments();
         Permanent echoes = findPermanent(player1, "Sylvan Echoes");
@@ -243,6 +250,7 @@ class StarfieldOfNyxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Nothing returns during an opponent's upkeep")
     void doesNotReturnCardsDuringOpponentsUpkeep() {
         harness.addToBattlefield(player1, new StarfieldOfNyx());
         harness.setGraveyard(player1, List.of(new Insight()));
@@ -255,6 +263,7 @@ class StarfieldOfNyxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each Starfield of Nyx animates the others")
     void anotherStarfieldCanAnimateTheFirst() {
         for (int i = 0; i < 5; i++) {
             harness.addToBattlefield(player1, new StarfieldOfNyx());
@@ -268,6 +277,7 @@ class StarfieldOfNyxTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A later Starfield of Nyx sets the base P/T of an enchantment an earlier effect animated")
     void laterStarfieldSetsBasePowerOfAlreadyAnimatedEnchantment() {
         Permanent stillLife = harness.enterBattlefieldAndReturn(player1, new StillLife());
         harness.addMana(player1, ManaColor.GREEN, 2);
@@ -298,5 +308,66 @@ class StarfieldOfNyxTest extends BaseCardTest {
 
         assertThat(enchantments).noneMatch(enchantment -> gqs.isCreature(gd, enchantment));
         assertThat(gd.playerBattlefields.get(player1.getId())).containsAll(enchantments);
+    }
+
+    @Test
+    @DisplayName("A fifth enchantment entering turns the other non-Aura enchantments into creatures")
+    void animatesOnceTheFifthEnchantmentEnters() {
+        harness.addToBattlefield(player1, new StarfieldOfNyx());
+        harness.addToBattlefield(player1, new SylvanEchoes());
+        harness.addToBattlefield(player1, new GossamerChains());
+        harness.addToBattlefield(player1, new Insight());
+        Permanent echoes = findPermanent(player1, "Sylvan Echoes");
+        assertThat(gqs.isCreature(gd, echoes)).isFalse();
+
+        Permanent browse = harness.addToBattlefieldAndReturn(player1, new Browse());
+
+        assertThat(gqs.isCreature(gd, echoes)).isTrue();
+        assertThat(gqs.isCreature(gd, browse)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, browse)).isEqualTo(4);
+        assertThat(gqs.getEffectiveToughness(gd, browse)).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("An Aura counts toward the five enchantments even though it isn't animated")
+    void auraCountsTowardTheThreshold() {
+        harness.addToBattlefield(player1, new StarfieldOfNyx());
+        harness.addToBattlefield(player1, new SylvanEchoes());
+        harness.addToBattlefield(player1, new GossamerChains());
+        harness.addToBattlefield(player1, new Insight());
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        Permanent pacifism = harness.addToBattlefieldAndReturn(player1, new Pacifism());
+        pacifism.setAttachedTo(bears.getId());
+
+        assertThat(gqs.isCreature(gd, findPermanent(player1, "Insight"))).isTrue();
+        assertThat(gqs.isCreature(gd, pacifism)).isFalse();
+    }
+
+    @Test
+    @DisplayName("An enchantment creature you control has base power and toughness equal to its mana value")
+    void enchantmentCreatureGetsManaValueBasePowerToughness() {
+        addFiveEnchantments();
+        Permanent satyr = harness.addToBattlefieldAndReturn(player1, new BoonSatyr());
+
+        assertThat(gqs.isCreature(gd, satyr)).isTrue();
+        assertThat(gqs.getEffectivePower(gd, satyr)).isEqualTo(3);
+        assertThat(gqs.getEffectiveToughness(gd, satyr)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A mana value 0 enchantment becomes a 0/0 creature and dies, which drops the count below five")
+    void zeroManaValueEnchantmentDiesAndEndsTheAnimation() {
+        harness.addToBattlefield(player1, new StarfieldOfNyx());
+        harness.addToBattlefield(player1, new SylvanEchoes());
+        harness.addToBattlefield(player1, new GossamerChains());
+        Permanent insight = harness.addToBattlefieldAndReturn(player1, new Insight());
+        Permanent saga = harness.addToBattlefieldAndReturn(player1, new UrzasSaga());
+        assertThat(gqs.isCreature(gd, saga)).isTrue();
+        assertThat(gqs.getEffectiveToughness(gd, saga)).isZero();
+
+        harness.runStateBasedActions();
+
+        harness.assertInGraveyard(player1, "Urza's Saga");
+        assertThat(gqs.isCreature(gd, insight)).isFalse();
     }
 }
