@@ -1,9 +1,12 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.c.Cancel;
+import com.github.laxika.magicalvibes.cards.h.HerdchaserDragon;
 import com.github.laxika.magicalvibes.cards.l.LightningHelix;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -15,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({RamosDragonEngine.class, LightningHelix.class})
+@CardUsed({RamosDragonEngine.class, LightningHelix.class, HerdchaserDragon.class, Cancel.class})
 class RamosDragonEngineTest extends BaseCardTest {
 
     @Test
@@ -76,6 +79,42 @@ class RamosDragonEngineTest extends BaseCardTest {
         harness.passBothPriorities();
         assertThat(ramos.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A face-down creature spell of a colored card is colorless and adds no counters")
+    void faceDownSpellAddsNoCounters() {
+        Permanent ramos = harness.addToBattlefieldAndReturn(player1, new RamosDragonEngine());
+        harness.setHand(player1, List.of(new HerdchaserDragon()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        harness.castCreatureWithMorph(player1, 0);
+
+        assertThat(gd.stack).hasSize(2);
+        harness.passBothPriorities();
+        assertThat(ramos.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A face-down creature spell countered before the trigger resolves still adds no counters")
+    void counteredFaceDownSpellAddsNoCounters() {
+        Permanent ramos = harness.addToBattlefieldAndReturn(player1, new RamosDragonEngine());
+        harness.setHand(player1, List.of(new HerdchaserDragon()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+        harness.setHand(player2, List.of(new Cancel()));
+        harness.addMana(player2, ManaColor.BLUE, 3);
+
+        harness.castCreatureWithMorph(player1, 0);
+        StackEntry faceDownSpell = gd.stack.stream().filter(StackEntry::isCastFaceDown).findFirst().orElseThrow();
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, faceDownSpell.getTargetableId());
+
+        harness.assertInGraveyard(player1, "Herdchaser Dragon");
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        assertThat(ramos.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test

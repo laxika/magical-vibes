@@ -3578,6 +3578,11 @@ public class AmountEvaluationService {
                 .orElse(entry.getTriggeringSpellSnapshot());
     }
 
+    /**
+     * The triggering spell's card as effects see it: the spell while it is on the stack (a face-down spell only its
+     * face-down characteristics, colorless with no mana cost, CR 708.4), else as its caster's spells cast this turn
+     * recorded it, which records a face-down spell by those same characteristics; {@code null} when neither is found.
+     */
     private Card findTriggeringSpell(GameData gameData, AmountContext ctx) {
         if (gameData == null || ctx.stackEntry() == null || ctx.stackEntry().getTriggeringCardId() == null) {
             return null;
@@ -3587,7 +3592,7 @@ public class AmountEvaluationService {
                 .filter(entry -> entry.getCard() != null)
                 .filter(entry -> triggeringCardId.equals(entry.getCard().getId()))
                 .findFirst()
-                .map(StackEntry::getCard)
+                .map(entry -> CastingPermissionService.spellAsEffectsSeeIt(entry).getCard())
                 .orElseGet(() -> gameData.orderedPlayerIds.stream()
                         .flatMap(playerId -> gameData.getSpellsCastThisTurn(playerId).stream())
                         .filter(card -> triggeringCardId.equals(card.getId()))

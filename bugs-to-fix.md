@@ -40,23 +40,6 @@ front face (`getCastCostModifier(card)`); battlefield alternative costs (`findAf
 front face; and the client offers the alternative-cost choice before the face choice, so a cost listed for one face can be
 named with the other (the engine refuses that cast). Read from the code, not reproduced.
 
-## 31. A triggering face-down spell's colors are read from its real card
-
-**Status:** open · **Found:** 2026-12-12, fixing entry 29 (Essence Backlash and face-down spells): reading
-`AmountEvaluationService.findTriggeringSpell`
-
-**Failing tests:**
-- None yet. Add a card test with one of `RamosDragonEngine`, `MoonveilRegent`, `ManaCannons`, `AncientCornucopia` or
-  `TabletOfTheGuilds`: a face-down creature spell (morph or disguise) of a colored card counts as colorless with no mana
-  symbols.
-
-**What the rules require.** CR 708.2 and 708.4: a face-down spell has only the characteristics the ability that cast it face
-down lists, colorless with no mana cost for morph and disguise, and effects that care about a spell's characteristics see only
-those. `findTriggeringSpell` returns the real card from the stack or the spells-cast-this-turn list, and it feeds
-`TriggeringSpellColorCount`, `TriggeringSpellChosenColorCount` and `TriggeringSpellColorManaSymbols`, so those count the real
-card's colors and mana symbols. The mana-value, name and card-type readers beside them already see the face-down spell. Read
-from the code, not reproduced.
-
 ## 32. A free hand cast whose target is gone leaves the hand
 
 **Status:** open · **Found:** 2026-12-12, fixing entry 26 (free hand and exile casts that fail): reading
