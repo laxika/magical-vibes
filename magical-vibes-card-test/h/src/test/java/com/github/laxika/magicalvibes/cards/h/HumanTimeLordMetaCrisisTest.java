@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.m.Mycoloth;
 import com.github.laxika.magicalvibes.cards.p.Panopticon;
 import com.github.laxika.magicalvibes.cards.p.ParallelLives;
 import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
+import com.github.laxika.magicalvibes.cards.s.SoulWarden;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -28,7 +29,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({HumanTimeLordMetaCrisis.class, GrizzlyBears.class, HillGiant.class, Mycoloth.class, Panopticon.class,
-        ParallelLives.class, QueenAllenalOfRuadach.class})
+        ParallelLives.class, QueenAllenalOfRuadach.class, SoulWarden.class})
 class HumanTimeLordMetaCrisisTest extends BaseCardTest {
 
     private PlanechaseService planar;
@@ -211,6 +212,22 @@ class HumanTimeLordMetaCrisisTest extends BaseCardTest {
                 .allMatch(token -> token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) == 2);
         assertThat(tokensOf(player2, "Soldier")).singleElement()
                 .matches(token -> token.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) == 2);
+    }
+
+    @Test
+    @DisplayName("Every player's copy enters at the same time, so a copied Soul Warden sees the other player's copy enter")
+    void everyPlayersCopyEntersAtTheSameTimeSoACopiedSoulWardenSeesTheOtherCopyEnter() {
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player2, new SoulWarden());
+        gd.planechase.deck.addFirst(new HumanTimeLordMetaCrisis());
+
+        harness.inMutationScope(() -> planar.reveal(gd, true));
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(tokensOf(player1, "Grizzly Bears")).singleElement();
+        assertThat(tokensOf(player2, "Soul Warden")).singleElement();
+        harness.assertLife(player2, 23);
     }
 
     private void encounterAndChoose(Permanent first, Permanent second) {

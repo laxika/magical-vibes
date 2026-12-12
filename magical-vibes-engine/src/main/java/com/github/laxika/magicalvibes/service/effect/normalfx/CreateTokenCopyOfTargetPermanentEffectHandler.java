@@ -22,6 +22,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
@@ -155,8 +156,28 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
                     entry.getControllerId(), copyEffect, null);
             return;
         }
-        for (UUID targetId : targetIds) {
-            resolveForTarget(gameData, entry, copyEffect, targetId, copyCount);
+        createTogether(gameData, targetIds, targetId -> resolveForTarget(gameData, entry, copyEffect, targetId,
+                copyCount));
+    }
+
+    /**
+     * Runs {@code creation} for each of {@code keys} (the copied permanents, or the players who create): the token
+     * creations of one instruction, so with more than one their tokens enter as one simultaneous token entry
+     * ({@link GameData#beginSimultaneousTokenEntry}). Each player's creation stays their own, so they order their own
+     * replacements (CR 616.1), but no token sees the others as it enters (CR 101.4, 614.12) and a "one or more"
+     * enters ability triggers once.
+     */
+    private static void createTogether(GameData gameData, List<UUID> keys, Consumer<UUID> creation) {
+        boolean together = keys.size() > 1;
+        if (together) {
+            gameData.beginSimultaneousTokenEntry();
+        }
+        try {
+            keys.forEach(creation);
+        } finally {
+            if (together) {
+                gameData.endSimultaneousTokenEntry();
+            }
         }
     }
 
@@ -193,12 +214,10 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
 
         if (resolved.tokenController() != null) {
             // Each of those players creates their copies, so their "first time you would create tokens" replacements
-            // are offered to them as the creation happens (TokenCopySupport), one creation after another.
-            for (UUID creatorId : subjectResolutionService.players(gameData, entry, copyEffect,
-                    resolved.tokenController())) {
-                tokenCopySupport.createTokenCopies(gameData, entry, Collections.nCopies(amount, copied),
-                        sourcePermanent, creatorId, resolved, null);
-            }
+            // are offered to them as the creation happens (TokenCopySupport), and all their copies enter together.
+            createTogether(gameData, subjectResolutionService.players(gameData, entry, copyEffect,
+                    resolved.tokenController()), creatorId -> tokenCopySupport.createTokenCopies(gameData, entry,
+                    Collections.nCopies(amount, copied), sourcePermanent, creatorId, resolved, null));
             return;
         }
         if (replaceFirstTokenCreation(gameData, entry, amount, entry.getControllerId(),
@@ -437,11 +456,9 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
                 ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         if (effect.tokenController() != null) {
             Card copySource = copySourceFor(targetPermanent);
-            for (UUID creatorId : subjectResolutionService.playersFor(gameData, entry, effect,
-                    effect.tokenController(), targetId)) {
-                tokenCopySupport.createTokenCopies(gameData, entry, Collections.nCopies(copyCount, copySource),
-                        sourcePermanent, creatorId, effect, null);
-            }
+            createTogether(gameData, subjectResolutionService.playersFor(gameData, entry, effect,
+                    effect.tokenController(), targetId), creatorId -> tokenCopySupport.createTokenCopies(gameData,
+                    entry, Collections.nCopies(copyCount, copySource), sourcePermanent, creatorId, effect, null));
             return;
         }
         UUID tokenControllerId = entry.getControllerId();
@@ -487,11 +504,9 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
         Permanent sourcePermanent = entry.getSourcePermanentId() == null
                 ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         if (effect.tokenController() != null) {
-            for (UUID creatorId : subjectResolutionService.playersFor(gameData, entry, effect,
-                    effect.tokenController(), targetId)) {
-                tokenCopySupport.createTokenCopies(gameData, entry, Collections.nCopies(copyCount, lastKnownCard),
-                        sourcePermanent, creatorId, effect, null);
-            }
+            createTogether(gameData, subjectResolutionService.playersFor(gameData, entry, effect,
+                    effect.tokenController(), targetId), creatorId -> tokenCopySupport.createTokenCopies(gameData,
+                    entry, Collections.nCopies(copyCount, lastKnownCard), sourcePermanent, creatorId, effect, null));
             return;
         }
         UUID attackTargetId = effect.tappedAndAttacking() ? entry.getAttackedTargetId() : null;

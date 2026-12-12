@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.PendingTokenCreationReplacement;
 import com.github.laxika.magicalvibes.model.AbilityEffects;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.SimultaneousTokenEntry;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.SubstituteTokenInstructions;
@@ -966,8 +967,18 @@ public class TokenCopySupport {
         }
         tokens = tokens.stream().filter(token -> !token.getCard().isAura()
                 || token.getCard().isEnchantZone() || token.isAttached()).toList();
-        Set<CardType> enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
+        // CR 614.12: the tokens enter together, so none applies its own entry replacements to the others. Inside a
+        // simultaneous token entry that is every token of the event, whichever creation placed it.
+        SimultaneousTokenEntry together = gameData.simultaneousTokenEntry;
+        Set<CardType> enterTappedTypes = EnumSet.noneOf(CardType.class);
+        enterTappedTypes.addAll(together != null
+                ? together.enterTappedTypes(() -> battlefieldEntryService.snapshotEnterTappedTypes(gameData))
+                : battlefieldEntryService.snapshotEnterTappedTypes(gameData));
         List<Permanent> simultaneouslyEntered = tokens;
+        if (together != null) {
+            together.entered().addAll(tokens);
+            simultaneouslyEntered = together.entered();
+        }
         List<UUID> createdIds = new ArrayList<>();
         int tokenIndex = 0;
         for (Permanent tokenPermanent : tokens) {

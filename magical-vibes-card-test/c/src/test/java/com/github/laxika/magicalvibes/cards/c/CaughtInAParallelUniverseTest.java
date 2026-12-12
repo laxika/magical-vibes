@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.c;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.p.Panopticon;
+import com.github.laxika.magicalvibes.cards.t.ThaliaHereticCathar;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,7 +20,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({CaughtInAParallelUniverse.class, GrizzlyBears.class, LlanowarElves.class, Panopticon.class})
+@CardUsed({CaughtInAParallelUniverse.class, GrizzlyBears.class, LlanowarElves.class, Panopticon.class,
+        ThaliaHereticCathar.class})
 class CaughtInAParallelUniverseTest extends BaseCardTest {
 
     private PlanechaseService planar;
@@ -83,5 +85,22 @@ class CaughtInAParallelUniverseTest extends BaseCardTest {
                     assertThat(token.getCard().isToken()).isTrue();
                     assertThat(gqs.hasKeyword(gd, token, Keyword.MENACE)).isTrue();
                 });
+    }
+
+    @Test
+    @DisplayName("Both players' copies enter at the same time, so a copied Thalia doesn't tap the other player's copy")
+    void bothPlayersCopiesEnterAtTheSameTimeSoACopiedThaliaDoesNotTapTheOtherCopy() {
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player2, new ThaliaHereticCathar());
+        gd.planechase.deck.addFirst(new CaughtInAParallelUniverse());
+
+        harness.inMutationScope(() -> planar.reveal(gd, true));
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(findPermanents(player1, "Thalia, Heretic Cathar"))
+                .singleElement().matches(token -> token.getCard().isToken());
+        assertThat(findPermanents(player2, "Grizzly Bears")).singleElement()
+                .matches(token -> token.getCard().isToken() && !token.isTapped());
     }
 }
