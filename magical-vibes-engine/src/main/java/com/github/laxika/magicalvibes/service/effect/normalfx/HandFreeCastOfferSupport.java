@@ -60,14 +60,11 @@ public class HandFreeCastOfferSupport {
             } else if (qualifies.test(card)) {
                 offers.add(new HandOffer(card, null, false));
             }
-            Card backFace = card.getBackFaceCard();
-            if (card.isModalDoubleFaced() && backFace != null && !backFace.hasType(CardType.LAND)
-                    && qualifies.test(backFace)) {
-                Card backFaceCopy = card.createRuntimeCopyWithFace(backFace);
-                if (canPayAdditionalCostsOfFreeCast(gameData, playerId, backFaceCopy)) {
-                    offers.add(new HandOffer(backFaceCopy, null, false));
-                }
+            Card backFaceCopy = modalBackFaceOffer(card, qualifies);
+            if (backFaceCopy != null && canPayAdditionalCostsOfFreeCast(gameData, playerId, backFaceCopy)) {
+                offers.add(new HandOffer(backFaceCopy, null, false));
             }
+            Card backFace = card.getBackFaceCard();
             if (card.getCastingOption(AdventureCast.class).isPresent() && backFace != null
                     && qualifies.test(backFace)) {
                 adventures.add(new HandOffer(card, null, true));
@@ -75,6 +72,20 @@ public class HandFreeCastOfferSupport {
         }
         offers.addAll(adventures);
         return offers;
+    }
+
+    /**
+     * {@code card} as its modal double-faced back face, a runtime copy of it with that face up, when that face is a
+     * spell that {@code qualifies}: only the face cast is evaluated to see whether it can be cast (CR 712.8c). A land
+     * face is played, not cast. {@code null} for any other card. Graveyard offers one spell at a time use it too.
+     */
+    public static Card modalBackFaceOffer(Card card, Predicate<Card> qualifies) {
+        Card backFace = card.getBackFaceCard();
+        if (!card.isModalDoubleFaced() || backFace == null || backFace.hasType(CardType.LAND)
+                || !qualifies.test(backFace)) {
+            return null;
+        }
+        return card.createRuntimeCopyWithFace(backFace);
     }
 
     private boolean canPayAdditionalCostsOfFreeCast(GameData gameData, UUID playerId, Card card) {

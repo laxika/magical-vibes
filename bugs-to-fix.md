@@ -95,21 +95,6 @@ when the card already has a kicker (`gameData.kickerOf(effective) != null`), so 
 offspring gets no second instance, and a creature cast from exile, a graveyard or a library gets none. The perpetual offspring's
 `RepeatableAdditionalManaCost` route (`PerpetuallyGrantOffspringEffectHandler.grant`) is the model for the second instance.
 
-## 12. A resolution cast from a graveyard never offers a modal double-faced card's back face
-
-**Status:** open · **Found:** 2026-12-11, doing the former missing-features-to-do.md entry 104 (Invoke Calamity's free casts from a hand
-and a graveyard): reading `MayCastHandlerService.handleCastCardFromGraveyardChoice`
-
-**Failing tests:**
-- None yet. Add to `InvokeCalamityTest`: Flamescroll Celebrant in the graveyard is offered and cast as Revel in Silence.
-
-**What the rules require.** CR 712.8b: a player casting a modal double-faced card chooses which face they cast, and only that
-face is evaluated to see whether it can be cast (CR 712.8c). Invoke Calamity's ruling says it may cast the back face of a modal
-double-faced card. A hand cast offers the back face (`HandFreeCastOfferSupport`), but the graveyard cast flow casts only the card
-as it is in the graveyard (`CastCardEffect` has adventure support, `allowAdventure`, and nothing for a back face), so
-`CastCardsWithoutPayingManaCostEffect` judges a graveyard card by its front face and never offers a creature card whose back face
-is an instant or sorcery.
-
 ## 13. A graveyard cast that fails after it is accepted uses up one of "up to N" spells
 
 **Status:** open · **Found:** 2026-12-11, doing the former missing-features-to-do.md entry 104 (Invoke Calamity's free casts from a hand
@@ -209,3 +194,18 @@ information, the spell as it last existed on the stack. `targetSpellPower` reads
 `GameQueryService.getEffectiveCardPower`, which applies graveyard-zone effects (graveyard animations, graveyard cards losing
 their abilities and so their characteristic-defining power) as if the card were judged where it is now. Sure of the code path,
 not reproduced.
+
+## 23. A modal double-faced card's back face cast for free from a hand leaves the stack as that face
+
+**Status:** open · **Found:** 2026-12-12, fixing entry 12 (graveyard back-face casts): a temporary test had Invoke Calamity
+cast Flamescroll Celebrant from the hand as Revel in Silence, and the card then exiled was named "Revel in Silence"
+
+**Failing tests:**
+- None yet. Add to `InvokeCalamityTest`: Flamescroll Celebrant in the hand cast as Revel in Silence is exiled as Flamescroll
+  Celebrant after it resolves.
+
+**What the rules require.** CR 712.8b and 712.8c: the player chooses which face they cast and only that face is put onto the
+stack, but it is still the card: once it leaves the stack it is the whole card with its front face up. A hand back-face offer
+from `HandFreeCastOfferSupport` is a runtime copy with its back face up, and `MayCastHandlerService`'s hand-cast path
+(`castCardFromHandPayingAlternateCost`) puts that copy on the stack with no physical card, so the copy is what moves on. The
+graveyard cast sets the stack entry's physical card to the real card (entry 12's fix); the hand cast should do the same.

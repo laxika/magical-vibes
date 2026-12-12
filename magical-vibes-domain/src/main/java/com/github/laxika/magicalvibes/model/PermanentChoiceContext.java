@@ -1282,7 +1282,10 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
     /**
      * The target of a card cast from a graveyard during a resolution. {@code withoutPayingManaCost} casts it without its
-     * mana cost, for {@code baseGenericCost} generic mana instead when that isn't 0 ("by paying {2}", CR 118.9).
+     * mana cost, for {@code baseGenericCost} generic mana instead when that isn't 0 ("by paying {2}", CR 118.9). Cast as
+     * its modal double-faced back face, {@code cardToCast} is a copy of the card with that face up and
+     * {@code modalDoubleFacedCard} the card itself, which moves to the stack and back (CR 712.8c); otherwise
+     * {@code modalDoubleFacedCard} is {@code null}.
      */
     record GraveyardCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
                                     StackEntryType spellType, boolean exileInsteadOfGraveyard,
@@ -1293,7 +1296,26 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                       boolean castWithAdventure,
                                       CardEffect afterSuccessfulCastEffect,
                                       UUID sourcePermanentId, int xValue,
-                                      String tieredManaCost, int baseGenericCost) implements PermanentChoiceContext {
+                                      String tieredManaCost, int baseGenericCost,
+                                      Card modalDoubleFacedCard) implements PermanentChoiceContext {
+
+        public GraveyardCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
+                                        StackEntryType spellType, boolean exileInsteadOfGraveyard,
+                                        boolean withoutPayingManaCost, UUID ownerId,
+                                        boolean restrictAdditionalSpellsThisTurn, boolean anyManaType,
+                                        int copyCount, boolean castWithAdventure,
+                                        CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId, int xValue,
+                                        String tieredManaCost, int baseGenericCost) {
+            this(cardToCast, controllerId, spellEffects, spellType, exileInsteadOfGraveyard,
+                    withoutPayingManaCost, ownerId, restrictAdditionalSpellsThisTurn, anyManaType,
+                    copyCount, castWithAdventure, afterSuccessfulCastEffect, sourcePermanentId, xValue,
+                    tieredManaCost, baseGenericCost, null);
+        }
+
+        /** The card that moves to the stack, and back to the graveyard when the cast can't be finished. */
+        public Card physicalCard() {
+            return modalDoubleFacedCard != null ? modalDoubleFacedCard : cardToCast;
+        }
 
         public GraveyardCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
                                         StackEntryType spellType, boolean exileInsteadOfGraveyard,

@@ -1353,6 +1353,10 @@ public class MayCastHandlerService {
         boolean validScope = graveyardOwnerId != null
                 && castEffect.scope().graveyardOwners(gameData.orderedPlayerIds, player.getId())
                 .contains(graveyardOwnerId);
+        // Offered as its modal double-faced back face, the card is cast as a copy of it with that face up, judged by
+        // that face alone (CR 712.8c); the card itself moves to the stack.
+        Card modalDoubleFacedCard = graveyardCard != null && graveyardCard != cardToCast
+                && graveyardCard.isModalDoubleFaced() ? graveyardCard : null;
         UUID abilitySourceCardId = abilitySourceCardId(gameData, ability, cardToCast);
         // "A spell with mana value N or less" judges the spell as it is cast: the face cast, a split card's half
         // (CR 709.3a), which the split cast below checks.
@@ -1361,9 +1365,9 @@ public class MayCastHandlerService {
                 && (manaValueLimit == null || SplitCardCastSupport.isSplitCard(cardToCast)
                 || gameData.manaValueOf(cardToCast) <= manaValueLimit)
                 && predicateEvaluationService.matchesCardPredicate(
-                graveyardCard, castEffect.filter(), abilitySourceCardId, gameData, graveyardOwnerId,
-                ability.sourcePermanentId(), ability.sourcePowerAtTrigger(), ability.xValue(),
-                ability.sourcePermanentSnapshot());
+                modalDoubleFacedCard != null ? cardToCast : graveyardCard, castEffect.filter(), abilitySourceCardId,
+                gameData, graveyardOwnerId, ability.sourcePermanentId(), ability.sourcePowerAtTrigger(),
+                ability.xValue(), ability.sourcePermanentSnapshot());
         boolean matchesAdventureFilter = graveyardCard != null && adventureFace != null
                 && (manaValueLimit == null || gameData.manaValueOf(adventureFace) <= manaValueLimit)
                 && predicateEvaluationService.matchesCardPredicate(
@@ -1550,7 +1554,8 @@ public class MayCastHandlerService {
                             exileInsteadOfGraveyard, manaCostNotPaid, graveyardOwnerId,
                             false, castEffect.anyManaType(), castEffect.copies(),
                             castAsAdventure, castEffect.afterSuccessfulCastEffect(),
-                            ability.sourcePermanentId(), xValue, tieredManaCost, baseGenericCost),
+                            ability.sourcePermanentId(), xValue, tieredManaCost, baseGenericCost,
+                            modalDoubleFacedCard),
                     spellCard, spellEffects, xValue, kicked, validTargets,
                     "Choose a target for " + cardToCast.getName() + ".");
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
@@ -1588,6 +1593,9 @@ public class MayCastHandlerService {
                 spellType, cardToCast, player.getId(), spellCard.getName(), spellEffects,
                 xValue, (UUID) null, null);
         stackEntry.setCastWithAdventure(castAsAdventure);
+        if (modalDoubleFacedCard != null) {
+            stackEntry.setPhysicalCard(modalDoubleFacedCard);
+        }
         stackEntry.setExileInsteadOfGraveyard(exileInsteadOfGraveyard);
         stackEntry.setOwnerIdOverride(graveyardOwnerId);
         stackEntry.setSourceZone(Zone.GRAVEYARD);

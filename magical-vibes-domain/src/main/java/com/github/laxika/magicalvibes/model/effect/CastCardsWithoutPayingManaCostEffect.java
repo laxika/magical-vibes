@@ -32,8 +32,8 @@ import java.util.UUID;
  * <p>"You may cast instant and sorcery spells with mana value X or less from among them" limits each spell rather
  * than the cards: {@link #ofSpellsMatching} and {@link #eachWithManaValueAtMost}, judged by the face or half cast, as
  * only that one is evaluated to see whether it can be cast (CR 716.3a, 712.8c, 709.3a). An adventurer card whose
- * Adventure alone fits is cast as it, and a split card only as a half within the limit. A graveyard card offered one
- * round at a time is judged as the whole card or its Adventure; a hand card also as its modal double-faced back face.
+ * Adventure alone fits is cast as it, and a split card only as a half within the limit. A graveyard or hand card
+ * offered one round at a time is judged as the whole card, its modal double-faced back face or its Adventure.
  *
  * <p>"If those spells would be put into your graveyard, exile them instead" ({@link #exilingInsteadOfGraveyard},
  * CR 614.1a) is read for spells cast from a graveyard or a hand.

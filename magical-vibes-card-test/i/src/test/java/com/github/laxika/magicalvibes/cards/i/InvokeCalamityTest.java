@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.i;
 
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
+import com.github.laxika.magicalvibes.cards.a.AugmenterPugilist;
 import com.github.laxika.magicalvibes.cards.b.BlasphemousAct;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
@@ -21,6 +22,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -33,6 +35,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({InvokeCalamity.class, Shock.class, Divination.class, Opt.class, Mountain.class,
         BlasphemousAct.class, GiantGrowth.class})
@@ -348,6 +351,76 @@ class InvokeCalamityTest extends BaseCardTest {
             castOffered(celebrant);
 
             assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Revel in Silence");
+        }
+
+        @Test
+        @DisplayName("A modal double-faced card in your graveyard may be cast as its instant back face")
+        @CardUsed({FlamescrollCelebrant.class})
+        void castsAnInstantBackFaceFromGraveyard() {
+            FlamescrollCelebrant celebrant = new FlamescrollCelebrant();
+            harness.setGraveyard(player1, List.of(celebrant));
+            harness.castFromHand(player1, new InvokeCalamity(), "{1}{R}{R}{R}{R}");
+            harness.passBothPriorities();
+
+            castOffered(celebrant);
+
+            StackEntry revel = gd.stack.getLast();
+            assertThat(revel.getCard().getName()).isEqualTo("Revel in Silence");
+            assertThat(revel.getCard().getId()).isEqualTo(celebrant.getId());
+            assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(celebrant);
+        }
+
+        @Test
+        @DisplayName("A back face cast from your graveyard resolves as that face, and the whole card is exiled")
+        @CardUsed({FlamescrollCelebrant.class, GrizzlyBears.class})
+        void backFaceCastFromGraveyardResolvesAndIsExiled() {
+            FlamescrollCelebrant celebrant = new FlamescrollCelebrant();
+            harness.setGraveyard(player1, List.of(celebrant));
+            harness.castFromHand(player1, new InvokeCalamity(), "{1}{R}{R}{R}{R}");
+            harness.passBothPriorities();
+            castOffered(celebrant);
+            declineRemainingOffers();
+
+            harness.passBothPriorities();
+
+            assertThat(gd.playerGraveyards.get(player1.getId()))
+                    .noneMatch(card -> card.getId().equals(celebrant.getId()));
+            assertThat(gd.getPlayerExiledCards(player1.getId()))
+                    .filteredOn(card -> card.getId().equals(celebrant.getId()))
+                    .extracting(Card::getName)
+                    .containsExactly("Flamescroll Celebrant");
+            harness.forceActivePlayer(player2);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+            harness.setHand(player2, List.of(new GrizzlyBears()));
+            harness.addMana(player2, ManaColor.GREEN, 2);
+            assertThatThrownBy(() -> harness.castCreature(player2, 0)).isInstanceOf(IllegalStateException.class);
+        }
+
+        @Test
+        @DisplayName("A targeted back face cast from your graveyard takes its target, and the whole card is exiled")
+        @CardUsed({AugmenterPugilist.class, GrizzlyBears.class})
+        void targetedBackFaceCastFromGraveyard() {
+            AugmenterPugilist pugilist = new AugmenterPugilist();
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            harness.setGraveyard(player1, List.of(pugilist));
+            harness.castFromHand(player1, new InvokeCalamity(), "{1}{R}{R}{R}{R}");
+            harness.passBothPriorities();
+
+            castOffered(pugilist);
+            harness.handlePermanentChosen(player1, bears.getId());
+
+            StackEntry equation = gd.stack.getLast();
+            assertThat(equation.getCard().getName()).isEqualTo("Echoing Equation");
+            assertThat(equation.getTargetId()).isEqualTo(bears.getId());
+
+            declineRemainingOffers();
+            harness.passBothPriorities();
+
+            assertThat(gd.getPlayerExiledCards(player1.getId()))
+                    .filteredOn(card -> card.getId().equals(pugilist.getId()))
+                    .extracting(Card::getName)
+                    .containsExactly("Augmenter Pugilist");
         }
 
         @Test

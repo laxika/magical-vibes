@@ -61,6 +61,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
@@ -884,6 +885,31 @@ class MayCastHandlerServiceTest {
             svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
 
             assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);
+        }
+
+        @Test
+        @DisplayName("A modal double-faced card offered as its back face is cast as that face, judged by it alone")
+        void modalBackFaceOfferIsCastAsThatFace() {
+            allowGraveyardCasting();
+            Card back = createInstant("Revel in Silence");
+            back.addSpellEffect(new DrawCardEffect(1));
+            Card front = createCreature("Flamescroll Celebrant");
+            front.setBackFaceCard(back);
+            front.setModalDoubleFaced(true);
+            Card backFaceCopy = front.createRuntimeCopyWithFace(back);
+            PendingMayAbility ability = abilityFor(backFaceCopy);
+            when(gameQueryService.findCardInGraveyardById(gd, front.getId())).thenReturn(front);
+            when(gameQueryService.findGraveyardOwnerById(gd, front.getId())).thenReturn(PLAYER2_ID);
+
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree());
+
+            verify(predicateEvaluationService).matchesCardPredicate(same(backFaceCopy), any(CardPredicate.class),
+                    any(), any(), any(), any(), any(), any(), any());
+            verify(permanentRemovalService).removeCardFromGraveyardById(gd, front.getId());
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);
+            assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Revel in Silence");
+            assertThat(gd.stack.getFirst().getPhysicalCard()).isSameAs(front);
         }
 
         @Test

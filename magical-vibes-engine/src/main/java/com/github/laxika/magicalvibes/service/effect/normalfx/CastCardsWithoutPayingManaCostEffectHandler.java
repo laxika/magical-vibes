@@ -26,6 +26,7 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegi
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
@@ -185,16 +186,24 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
                         && card.getBackFaceCard() != null
                         && spellFits.test(card.getBackFaceCard()) && fitsLimit.test(card.getBackFaceCard()))
                 .toList();
+        // A modal double-faced card is also offered as its back face, judged by that face (CR 712.8c).
+        List<Card> graveyardBackFaceOffers = round.inGraveyards().stream()
+                .map(card -> HandFreeCastOfferSupport.modalBackFaceOffer(card,
+                        face -> spellFits.test(face) && fitsLimit.test(face)))
+                .filter(Objects::nonNull)
+                .toList();
         List<HandFreeCastOfferSupport.HandOffer> handOffers = handFreeCastOfferSupport.offers(gameData,
                 entry.getControllerId(), round.inHands(), face -> spellFits.test(face) && fitsLimit.test(face));
         List<Card> exileOffers = round.inExile().stream()
                 .filter(card -> castableFromExileWithin(gameData, card, manaValueLimit, spellFits))
                 .toList();
-        int offers = graveyardOffers.size() + graveyardAdventureOffers.size() + handOffers.size() + exileOffers.size();
+        int offers = graveyardOffers.size() + graveyardBackFaceOffers.size() + graveyardAdventureOffers.size()
+                + handOffers.size() + exileOffers.size();
         int remaining = (cast.maxCount() == Integer.MAX_VALUE ? offers : cast.maxCount()) - 1;
         UUID choiceGroupId = UUID.randomUUID();
         List<UUID> castFromCardIds = new ArrayList<>(cast.castFromCardIds());
-        Stream.of(graveyardOffers, graveyardAdventureOffers, exileOffers).flatMap(List::stream)
+        Stream.of(graveyardOffers, graveyardBackFaceOffers, graveyardAdventureOffers, exileOffers)
+                .flatMap(List::stream)
                 .forEach(card -> castFromCardIds.add(card.getId()));
         handOffers.forEach(offer -> castFromCardIds.add(offer.card().getId()));
         // The next round keeps the limits as this round evaluated them (CR 608.2h).
@@ -236,6 +245,9 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
         }
         for (Card card : graveyardAdventureOffers) {
             addGraveyardOffer(gameData, entry, card, card.getBackFaceCard(), graveyardAdventureOffer);
+        }
+        for (Card backFace : graveyardBackFaceOffers) {
+            addGraveyardOffer(gameData, entry, backFace, backFace, graveyardOffer);
         }
         for (Card card : graveyardOffers) {
             addGraveyardOffer(gameData, entry, card, card, graveyardOffer);

@@ -918,7 +918,7 @@ public class PermanentChoiceSpellHandlerService {
                 } catch (IllegalStateException ex) {
                     FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, gct.cardToCast().getId());
                     UUID ownerId = gct.ownerId() != null ? gct.ownerId() : gct.controllerId();
-                    graveyardService.addCardToGraveyard(gameData, ownerId, gct.cardToCast());
+                    graveyardService.addCardToGraveyard(gameData, ownerId, gct.physicalCard());
                     gameLogService.append(gameData, GameLog.cardThen(gct.cardToCast(), " can't be cast because its mana cost can't be paid."));
                     copySupport.flushDeferredGraveyardCastCopies(gameData);
                     inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -946,6 +946,9 @@ public class PermanentChoiceSpellHandlerService {
             if (isGraveyardTarget) entry.setTargetZone(Zone.GRAVEYARD);
             if (isSpellTarget) entry.setTargetZone(Zone.STACK);
             entry.setCastWithAdventure(gct.castWithAdventure());
+            if (gct.modalDoubleFacedCard() != null) {
+                entry.setPhysicalCard(gct.modalDoubleFacedCard());
+            }
             entry.setExileInsteadOfGraveyard(gct.exileInsteadOfGraveyard());
             entry.setOwnerIdOverride(gct.ownerId());
             entry.setSourceZone(Zone.GRAVEYARD);
@@ -953,7 +956,7 @@ public class PermanentChoiceSpellHandlerService {
                 if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
             } catch (IllegalStateException ex) {
                 UUID ownerId = gct.ownerId() != null ? gct.ownerId() : gct.controllerId();
-                graveyardService.addCardToGraveyard(gameData, ownerId, gct.cardToCast());
+                graveyardService.addCardToGraveyard(gameData, ownerId, gct.physicalCard());
                 gameLogService.append(gameData, GameLog.cardThen(gct.cardToCast(),
                         " can't be cast because its additional cost can't be paid."));
                 copySupport.flushDeferredGraveyardCastCopies(gameData);
@@ -995,7 +998,7 @@ public class PermanentChoiceSpellHandlerService {
         } else {
             FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, gct.cardToCast().getId());
             UUID ownerId = gct.ownerId() != null ? gct.ownerId() : gct.controllerId();
-            graveyardService.addCardToGraveyard(gameData, ownerId, gct.cardToCast());
+            graveyardService.addCardToGraveyard(gameData, ownerId, gct.physicalCard());
             gameLogService.append(gameData, GameLog.cardThen(gct.cardToCast(),
                     "'s target is no longer valid. It remains in its owner's graveyard."));
             log.info("Game {} - {} cast-from-graveyard target no longer exists", gameData.id, gct.cardToCast().getName());
