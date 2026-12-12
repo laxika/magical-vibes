@@ -4880,6 +4880,16 @@ public class GameQueryService {
         return animation.power();
     }
 
+    /**
+     * Returns the power of {@code card} as the spell {@code controllerId} controlled it on the stack, for a spell that
+     * has since left the stack (CR 608.2h: its last known information). Its characteristic-defining power reads its
+     * controller's permanents (CR 604.3) and its perpetual changes stay with it, but effects that apply only in the zone
+     * the card is in now (a graveyard animation, graveyard cards losing all abilities) don't change it.
+     */
+    public Integer getCardPowerAsSpell(GameData gameData, Card card, UUID controllerId) {
+        return characteristicPowerToughness(gameData, card, true, controllerId, false);
+    }
+
     /** Returns the current toughness of a non-battlefield card, including temporary graveyard changes. */
     public Integer getEffectiveCardToughness(GameData gameData, Card card) {
         return getEffectiveCardToughness(gameData, card, null);
@@ -4923,6 +4933,11 @@ public class GameQueryService {
     }
 
     private Integer characteristicPowerToughness(GameData gameData, Card card, boolean power, UUID holderId) {
+        return characteristicPowerToughness(gameData, card, power, holderId, true);
+    }
+
+    private Integer characteristicPowerToughness(GameData gameData, Card card, boolean power, UUID holderId,
+                                                 boolean applyGraveyardEffects) {
         // Callers without game state (e.g. static predicate checks) only see the printed characteristics.
         if (gameData == null) {
             return power ? card.getPower() : card.getToughness();
@@ -4936,7 +4951,8 @@ public class GameQueryService {
         } else {
             value = power ? card.getPower() : card.getToughness();
             UUID ownerId = holderId != null ? holderId : findNonBattlefieldCardOwner(gameData, card);
-            boolean graveyardAbilitiesLost = findCardInGraveyardById(gameData, card.getId()) != null
+            boolean graveyardAbilitiesLost = applyGraveyardEffects
+                    && findCardInGraveyardById(gameData, card.getId()) != null
                     && graveyardCardsHaveLostAllAbilities(gameData);
             if (ownerId != null && amountEvaluationService != null && !graveyardAbilitiesLost) {
                 for (CardEffect effect : card.getStaticEffects()) {

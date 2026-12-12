@@ -26,21 +26,6 @@ against it. The same gap was there for Shared Fate's inline path. Suspected fix:
 draw into one option list before applying any (the way `beginDrawReplacementSourceChoice` already takes mixed sources), and
 answer each kind in `resolveChosenDrawReplacementSource`. Sure of the rule; the list of kinds is from reading the method.
 
-## 22. Essence Backlash reads a countered spell's power from the card in its graveyard
-
-**Status:** open · **Found:** 2026-12-12, fixing entry 15 (perpetual power off the battlefield): reading
-`AmountEvaluationService.targetSpellPower`
-
-**Failing tests:**
-- None yet. Add to `EssenceBacklashTest`: with an effect that makes graveyard cards lose all abilities on the battlefield,
-  countering a creature spell whose power is characteristic-defining deals damage equal to its power on the stack.
-
-**What the rules require.** CR 608.2h: once the countered spell has left the stack, "that spell's power" is its last known
-information, the spell as it last existed on the stack. `targetSpellPower` reads the countered spell's last-known card through
-`GameQueryService.getEffectiveCardPower`, which applies graveyard-zone effects (graveyard animations, graveyard cards losing
-their abilities and so their characteristic-defining power) as if the card were judged where it is now. Sure of the code path,
-not reproduced.
-
 ## 24. The casualty, gift, plot, warp and morph cast routes drop announced cost choices
 
 **Status:** open · **Found:** 2026-12-12, fixing entry 7 (the alternative-cost discard route): reading
@@ -117,3 +102,16 @@ isn't seen for the back face; the granted discard and collect-evidence routes' m
 front face (`getCastCostModifier(card)`); battlefield alternative costs (`findAffordableAlternativeCostSelection`) look at the
 front face; and the client offers the alternative-cost choice before the face choice, so a cost listed for one face can be
 named with the other (the engine refuses that cast). Read from the code, not reproduced.
+
+## 29. Essence Backlash reads a face-down creature spell's real power
+
+**Status:** open · **Found:** 2026-12-12, fixing entry 22 (Essence Backlash's last-known power): reading
+`AmountEvaluationService.targetSpellPower`
+
+**Failing tests:**
+- None yet. Add to `EssenceBacklashTest`: countering a face-down creature spell (cast with morph or disguise) deals 2 damage to
+  its controller, whatever the card's printed power.
+
+**What the rules require.** A face-down spell is a 2/2 creature spell with no name, text or mana cost (CR 708.2a), so "that
+spell's power" is 2. `targetSpellPower` reads the stack entry's card directly, where other readers go through
+`CastingPermissionService.spellAsEffectsSeeIt`, so it probably deals the real card's power. Read from the code, not reproduced.

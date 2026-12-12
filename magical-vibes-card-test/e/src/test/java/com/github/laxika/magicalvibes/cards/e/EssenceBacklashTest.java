@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.cards.p.Progenitus;
 import com.github.laxika.magicalvibes.cards.s.SpellbreakerBehemoth;
 import com.github.laxika.magicalvibes.cards.w.WayfaringTemple;
+import com.github.laxika.magicalvibes.cards.y.YixlidJailer;
 import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -24,7 +25,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({EssenceBacklash.class, GrizzlyBears.class, Millstone.class, SpellbreakerBehemoth.class,
         AvatarOfMight.class, AxebaneGuardian.class, Cancel.class, CrumblingSanctuary.class,
-        Progenitus.class, WayfaringTemple.class, GoreHouseChainwalker.class})
+        Progenitus.class, WayfaringTemple.class, GoreHouseChainwalker.class, YixlidJailer.class})
 class EssenceBacklashTest extends BaseCardTest {
 
     @Test
@@ -126,6 +127,26 @@ class EssenceBacklashTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Wayfaring Temple");
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Reads the countered spell's characteristic-defining power as it was on the stack, though graveyard cards lose all abilities")
+    void damagesByPowerOnStackDespiteGraveyardAbilityLoss() {
+        harness.addToBattlefield(player2, new YixlidJailer());
+        harness.addToBattlefield(player1, new AxebaneGuardian());
+        harness.addToBattlefield(player1, new AxebaneGuardian());
+        WayfaringTemple temple = new WayfaringTemple();
+        harness.setHand(player1, List.of(temple));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        prepareBacklash();
+
+        harness.castCreature(player1, 0);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, temple.getId());
+
+        harness.assertInGraveyard(player1, "Wayfaring Temple");
+        harness.assertLife(player1, 18);
     }
 
     @Test

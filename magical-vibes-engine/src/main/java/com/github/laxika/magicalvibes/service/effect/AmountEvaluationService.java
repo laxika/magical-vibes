@@ -2125,20 +2125,29 @@ public class AmountEvaluationService {
     /**
      * Power of the targeted creature spell (Essence Backlash). While the spell is on the stack its
      * power is read from it; once this resolution has countered it, the last-known copy remembered
-     * on the resolving entry is used, with the countered spell's controller as the CDA's controller.
+     * on the resolving entry is read as the spell last existed on the stack (CR 608.2h), with the
+     * countered spell's controller as the CDA's controller and no effect of the zone it went to.
      * Returns 0 when neither is available.
      */
     private int targetSpellPower(GameData gameData, AmountContext ctx) {
         if (ctx.targetPermanentId() == null) return 0;
+        Card spellCard = null;
+        UUID controllerId = null;
         for (StackEntry se : gameData.stack) {
             if (se.isIdentifiedBy(ctx.targetPermanentId())) {
-                return cardPowerFor(gameData, se.getCard(), se.getControllerId());
+                spellCard = se.getCard();
+                controllerId = se.getControllerId();
+                break;
             }
         }
         StackEntry resolving = ctx.stackEntry();
-        Card lastKnown = resolving == null ? null : resolving.lastKnownPermanentCard(ctx.targetPermanentId());
-        if (lastKnown == null) return 0;
-        return cardPowerFor(gameData, lastKnown, resolving.getCounteredSpellControllerId());
+        if (spellCard == null && resolving != null) {
+            spellCard = resolving.lastKnownPermanentCard(ctx.targetPermanentId());
+            controllerId = resolving.getCounteredSpellControllerId();
+        }
+        if (spellCard == null) return 0;
+        Integer power = gameQueryService.getCardPowerAsSpell(gameData, spellCard, controllerId);
+        return power == null ? 0 : Math.max(0, power);
     }
 
     /**
