@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ClashPlacementState;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
@@ -21,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.context.annotation.Lazy;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -138,6 +140,7 @@ public class ScryInteractionHandler implements InteractionHandler<PendingInterac
         if (interaction.toGraveyard()) {
             // Surveil: the reject pile goes into the graveyard in the chosen order.
             List<Card> graveyard = gameData.playerGraveyards.get(player.getId());
+            List<Card> toGraveyard = new ArrayList<>();
             for (int idx : bottomCardOrder) {
                 Card card = scryCards.get(idx);
                 if (graveyardService != null) {
@@ -148,8 +151,10 @@ public class ScryInteractionHandler implements InteractionHandler<PendingInterac
                 gameData.cardsSurveilledThisTurn
                         .computeIfAbsent(player.getId(), ignored -> java.util.concurrent.ConcurrentHashMap.newKeySet())
                         .add(card.getId());
+                toGraveyard.add(card);
             }
             recordCardsKeptOnTop(gameData, deck, topCardOrder.size(), libraryOwnerId);
+            recordCardsPutIntoGraveyard(gameData, toGraveyard, libraryOwnerId);
             gameData.surveilled(player.getId());
         } else {
             // Scry: the reject pile goes to the bottom of the library in order.
@@ -240,6 +245,21 @@ public class ScryInteractionHandler implements InteractionHandler<PendingInterac
      * The surveil step's result (CR 701.25a): the cards put back on top of the library, now its top {@code keptOnTop}
      * cards, which "for each card you put on top of your library" counts ({@code AmountThisWay(PUT_INTO_LIBRARY)}).
      */
+    /**
+     * The cards a surveil put into the graveyard, as the resolving entry's {@link StepKind#PUT_INTO_GRAVEYARD} step:
+     * "if you put a card … into your graveyard this way, put that card into your hand" (Enlightened Confidant).
+     */
+    private void recordCardsPutIntoGraveyard(GameData gameData, List<Card> cards, UUID ownerId) {
+        StackEntry entry = gameData.pendingEffectResolutionEntry;
+        if (entry == null) {
+            return;
+        }
+        List<UUID> cardIds = cards.stream().map(Card::getId).toList();
+        entry.recordStep(StepKind.PUT_INTO_GRAVEYARD, StepOutcome.ofObjects(cardIds,
+                cardIds.isEmpty() ? List.of() : List.of(ownerId),
+                cards.stream().map(card -> new MovedCard(card.getId(), card.getId(), Zone.GRAVEYARD, ownerId)).toList()));
+    }
+
     private void recordCardsKeptOnTop(GameData gameData, List<Card> deck, int keptOnTop, UUID libraryOwnerId) {
         StackEntry entry = gameData.pendingEffectResolutionEntry;
         if (entry == null) {

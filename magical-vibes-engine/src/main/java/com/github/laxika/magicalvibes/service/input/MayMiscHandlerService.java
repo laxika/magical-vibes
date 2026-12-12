@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DrawReplacementKind;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.PendingGemstoneCavernsChoice;
@@ -375,6 +376,12 @@ public class MayMiscHandlerService {
         if (accepted && !deck.isEmpty()) {
             Card topCard = deck.removeFirst();
             graveyardService.addCardToGraveyard(gameData, controllerId, topCard, Zone.LIBRARY);
+            StackEntry surveilling = gameData.pendingEffectResolutionEntry;
+            if (surveilling != null) {
+                surveilling.recordStep(StepKind.PUT_INTO_GRAVEYARD, StepOutcome.ofObjects(List.of(topCard.getId()),
+                        List.of(controllerId),
+                        List.of(new MovedCard(topCard.getId(), topCard.getId(), Zone.GRAVEYARD, controllerId))));
+            }
             gameData.cardsSurveilledThisTurn
                     .computeIfAbsent(controllerId, ignored -> java.util.concurrent.ConcurrentHashMap.newKeySet())
                     .add(topCard.getId());

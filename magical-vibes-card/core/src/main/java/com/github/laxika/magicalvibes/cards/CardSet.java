@@ -382,7 +382,8 @@ public enum CardSet {
     SET_YDFT("YDFT"),
     SET_YSOS("YSOS"),
     SET_YSNC("YSNC"),
-    SET_YTDM("YTDM");
+    SET_YTDM("YTDM"),
+    SET_FRA("FRA");
 
     private static final Map<String, CardSet> BY_CODE = Arrays.stream(values())
             .collect(Collectors.toUnmodifiableMap(CardSet::getCode, set -> set));

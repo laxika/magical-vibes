@@ -72,8 +72,9 @@ package com.github.laxika.magicalvibes.model;
  *       kind, so the second choice's {@link #CHOOSE} doesn't replace it: {@code Subjects.thisWay(CHOOSE_APART)} is the
  *       first choice and {@code thisWay(CHOOSE)} / {@code playersThisWay(CHOOSE)} the second;</li>
  *   <li>{@link #PUT_INTO_GRAVEYARD}: the number of exiled cards put into a graveyard ({@code
- *       PutExiledCardsIntoOwnersGraveyardEffect}; a card a replacement sent elsewhere is not counted), those cards,
- *       their owners;</li>
+ *       PutExiledCardsIntoOwnersGraveyardEffect}; a card a replacement sent elsewhere is not counted), or the cards a
+ *       surveil put into its graveyard ({@code SurveilEffect}, named by {@code cardsThisWay(PUT_INTO_GRAVEYARD)}),
+ *       those cards, their owners;</li>
  *   <li>{@link #REVEAL}: the number of cards revealed from the top of libraries
  *       ({@code RevealTopCardOfLibraryEffect}, {@code RevealCardsFromTopUntilEffect}, the reveal form of
  *       {@code LookAtTopCardsAndMayCastEffect}, recorded before its cast choice) or shown from hands

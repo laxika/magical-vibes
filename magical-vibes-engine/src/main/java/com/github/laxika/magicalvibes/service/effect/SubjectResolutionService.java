@@ -84,6 +84,8 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -137,6 +139,14 @@ public class SubjectResolutionService {
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final TargetLegalityService targetLegalityService;
+
+    /**
+     * Binds a card filter's amounts ("mana value less than or equal to the amount of life you gained this turn",
+     * {@code CardManaValueAtMostAmountPredicate}) as the resolving effect reads it; lazy, to break the bean cycle with the services the amounts read.
+     */
+    @Autowired
+    @Lazy
+    private AmountEvaluationService amountEvaluationService;
 
     /** The permanents {@code subject} names that are on the battlefield, for a resolving effect. */
     public List<Permanent> permanents(GameData gameData, StackEntry entry, CardEffect effect,
@@ -1041,7 +1051,8 @@ public class SubjectResolutionService {
         for (UUID objectId : outcome.objectIds()) {
             List<MovedCard> cards = moved.getOrDefault(objectId, kind == StepKind.EXILE
                     ? List.of(new MovedCard(objectId, objectId, Zone.EXILE, null)) : List.of());
-            if (cards.isEmpty() && (kind == StepKind.DISCARD || kind == StepKind.MILL)) {
+            if (cards.isEmpty() && (kind == StepKind.DISCARD || kind == StepKind.MILL
+                    || kind == StepKind.PUT_INTO_GRAVEYARD)) {
                 LocatedCard discarded = locate(gameData, objectId, Zone.GRAVEYARD);
                 if (discarded == null) {
                     discarded = locate(gameData, objectId, Zone.EXILE);
@@ -1508,8 +1519,13 @@ public class SubjectResolutionService {
     }
 
     private boolean cardMatches(GameData gameData, StackEntry entry, Card card, UUID ownerId, CardPredicate filter) {
-        return filter == null || predicateEvaluationService.matchesCardPredicate(card,
-                AmountEvaluationService.bindTriggeringSpellManaValue(gameData, filter, entry), entry.getCard().getId(),
+        if (filter == null) {
+            return true;
+        }
+        CardPredicate bound = amountEvaluationService == null ? filter
+                : amountEvaluationService.bindAmounts(gameData, filter, AmountContext.forStackEntry(entry, null));
+        return predicateEvaluationService.matchesCardPredicate(card,
+                AmountEvaluationService.bindTriggeringSpellManaValue(gameData, bound, entry), entry.getCard().getId(),
                 gameData, ownerId, null, null, entry.getXValue(), entry.getSourcePermanentSnapshot());
     }
 

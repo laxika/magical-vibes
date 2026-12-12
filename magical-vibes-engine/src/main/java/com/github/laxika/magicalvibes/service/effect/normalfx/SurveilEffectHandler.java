@@ -31,7 +31,10 @@ import org.springframework.stereotype.Component;
  * <p>A {@link StepKind#PUT_INTO_LIBRARY} step: it records nothing as it begins, and the cards kept on top of the library
  * as the choice is answered ({@code ScryInteractionHandler} for surveil 2 or more, the "put it into your graveyard?"
  * answer for surveil 1), so "for each card you put on top of your library" after it is
- * {@code AmountThisWay(PUT_INTO_LIBRARY)} (Starving Revenant). The step pauses only at its end, with its result recorded
+ * {@code AmountThisWay(PUT_INTO_LIBRARY)} (Starving Revenant). It is a {@link StepKind#PUT_INTO_GRAVEYARD} step too: the
+ * cards put into the graveyard, recorded as the same choice is answered, so "if you put a card … into your graveyard
+ * this way, put that card into your hand" is {@code cardsThisWay(PUT_INTO_GRAVEYARD, filter)} (Enlightened Confidant).
+ * The step pauses only at its end, with its result recorded
  * by then; surveil 0 and an empty library record nothing kept.</p>
  */
 @Slf4j
@@ -53,6 +56,7 @@ public class SurveilEffectHandler implements NormalEffectHandlerBean {
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         SurveilEffect e = (SurveilEffect) effect;
         entry.recordStep(StepKind.PUT_INTO_LIBRARY, StepOutcome.NONE);
+        entry.recordStep(StepKind.PUT_INTO_GRAVEYARD, StepOutcome.NONE);
         int count = Math.max(0, amountEvaluationService.evaluate(
                 gameData, e.count(), AmountContext.forStackEntry(entry, null)));
 

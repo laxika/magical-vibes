@@ -101,7 +101,7 @@ public sealed interface CardSubject permits CardSubject.CardsThisWay, CardSubjec
             Objects.requireNonNull(kind, "kind");
             switch (kind) {
                 case EXILE, DESTROY, SACRIFICE, DISCARD, COUNTER_SPELL, SEEK, MILL, CHOOSE, REVEAL, RETURN, CONJURE, SEARCH,
-                     DRAW, PUT_INTO_LIBRARY, LOOK -> {
+                     DRAW, PUT_INTO_LIBRARY, PUT_INTO_GRAVEYARD, LOOK -> {
                 }
                 default -> throw new IllegalArgumentException("A " + kind + " step leaves no card for a card "
                         + "subject to name");
