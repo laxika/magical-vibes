@@ -112,6 +112,6 @@ named with the other (the engine refuses that cast). Read from the code, not rep
 - None yet. Add to `EssenceBacklashTest`: countering a face-down creature spell (cast with morph or disguise) deals 2 damage to
   its controller, whatever the card's printed power.
 
-**What the rules require.** A face-down spell is a 2/2 creature spell with no name, text or mana cost (CR 708.2a), so "that
-spell's power" is 2. `targetSpellPower` reads the stack entry's card directly, where other readers go through
+**What the rules require.** A face-down spell has only the characteristics the ability that cast it face down lists, a 2/2
+creature for morph and disguise, and effects see only those (CR 708.2, 708.4), so "that spell's power" is 2. `targetSpellPower` reads the stack entry's card directly, where other readers go through
 `CastingPermissionService.spellAsEffectsSeeIt`, so it probably deals the real card's power. Read from the code, not reproduced.
