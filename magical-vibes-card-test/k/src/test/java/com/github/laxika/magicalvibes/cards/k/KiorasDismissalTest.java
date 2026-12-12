@@ -5,6 +5,10 @@ import com.github.laxika.magicalvibes.cards.f.FontOfFortunes;
 import com.github.laxika.magicalvibes.cards.f.FontOfVigor;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.model.AlternateHandCast;
+import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
+import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -52,6 +56,46 @@ class KiorasDismissalTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstant(
                 player1, 0, List.of(firstEnchantment.getId(), secondEnchantment.getId())))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Cast for an alternative cost with 2 targets, strive's blue mana is paid with it")
+    void alternativeCostPaysStriveCost() {
+        Permanent firstEnchantment = harness.addToBattlefieldAndReturn(player2, new GloriousAnthem());
+        Permanent secondEnchantment = harness.addToBattlefieldAndReturn(player2, new AngelicChorus());
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        castForRedAlternativeCost(List.of(firstEnchantment.getId(), secondEnchantment.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        harness.assertInHand(player2, "Glorious Anthem");
+        harness.assertInHand(player2, "Angelic Chorus");
+    }
+
+    @Test
+    @DisplayName("Cannot cast for an alternative cost with 2 targets without strive's blue mana")
+    void alternativeCostWithoutStriveCostIsRejected() {
+        Permanent firstEnchantment = harness.addToBattlefieldAndReturn(player2, new GloriousAnthem());
+        Permanent secondEnchantment = harness.addToBattlefieldAndReturn(player2, new AngelicChorus());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> castForRedAlternativeCost(
+                List.of(firstEnchantment.getId(), secondEnchantment.getId())))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    private void castForRedAlternativeCost(List<UUID> targetIds) {
+        KiorasDismissal dismissal = new KiorasDismissal();
+        harness.setHand(player1, List.of(dismissal));
+        GrantedAlternateCast redCost = new GrantedAlternateCast(
+                new AlternateHandCast(List.of(new ManaCastingCost("{R}"))), false);
+        gd.perpetualAlternateCasts.put(dismissal.getId(), List.of(redCost));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        gs.castForAlternativeCost(gd, HandAlternativeCost.perpetual(0, redCost).id(),
+                () -> gs.playCardWithAlternateCost(gd, player1, 0, null, null, null, targetIds));
     }
 
     @Test

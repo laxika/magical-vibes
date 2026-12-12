@@ -6,8 +6,12 @@ import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.GrantedAlternateCast;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
+import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -190,6 +194,36 @@ class FireballTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, 4, List.of(bearsId, spiderId)))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Cast for an alternative cost with 2 targets still costs {1} more")
+    void alternativeCostPaysAdditionalCostPerTarget() {
+        castForRedAlternativeCostWithTwoTargets(2);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("Cannot cast for an alternative cost with 2 targets without the {1} more")
+    void alternativeCostWithoutAdditionalCostPerTargetIsRejected() {
+        assertThatThrownBy(() -> castForRedAlternativeCostWithTwoTargets(1))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    private void castForRedAlternativeCostWithTwoTargets(int redMana) {
+        Fireball fireball = new Fireball();
+        harness.setHand(player1, List.of(fireball));
+        GrantedAlternateCast redCost = new GrantedAlternateCast(
+                new AlternateHandCast(List.of(new ManaCastingCost("{R}"))), false);
+        gd.perpetualAlternateCasts.put(fireball.getId(), List.of(redCost));
+        harness.addMana(player1, ManaColor.RED, redMana);
+
+        gs.castForAlternativeCost(gd, HandAlternativeCost.perpetual(0, redCost).id(),
+                () -> gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+                        List.of(player1.getId(), player2.getId())));
     }
 
     @Test
