@@ -1835,6 +1835,7 @@ export class GameComponent implements OnInit, OnDestroy {
     if (t.choosingKickerPermanent) { t.cancelKickerPermanent(); return true; }
     if (t.choosingAdditionalSacrifice) { t.cancelAdditionalSacrifice(); return true; }
     if (t.choosingCostAlternative || t.pickingCostAlternative) { t.cancelCostAlternative(); return true; }
+    if (t.choosingFreeCast) { t.cancelFreeCast(); return true; }
     if (t.choosingKicker) { t.cancelKicker(); return true; }
     if (t.choosingRepeatedCosts) { t.cancelRepeatedCosts(); return true; }
     if (t.pickingOptionalCostObjects) { t.cancelOptionalCostObjects(); return true; }
@@ -1879,6 +1880,7 @@ export class GameComponent implements OnInit, OnDestroy {
       || t.choosingAbility || t.choosingXValue || t.choosingMode || t.choosingKicker || t.choosingKickerPermanent
       || t.choosingBuyback || t.choosingBuybackSacrifice || t.choosingBuybackDiscard
       || t.choosingAdditionalSacrifice || t.choosingCostAlternative || t.pickingCostAlternative != null
+      || t.choosingFreeCast
       || t.choosingPhyrexianPayment || t.choosingAlternateCost || t.selectingAlternateCostCreatures
       || t.selectingAlternateCostHandCard || t.selectingAlternateCostGraveyardCards
       || t.selectingGraveyardCastExilePermanent || t.selectingGraveyardCastDiscard || t.selectingGraveyardCastExile || t.selectingExileCounterCost

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import org.junit.jupiter.api.BeforeEach;
@@ -249,6 +250,40 @@ class PlayCardRequestDispatchServiceTest {
                 null, null, null, null, null, null, null, null, null, null,
                 null, null, null, null, null, null, alternateCost, null, null, null,
                 null, null, null, alternativeCostId);
+    }
+
+    @Test
+    @DisplayName("A cast from exile naming its mana cost announces it around the exile cast")
+    void exileCastNamingManaCostIsAnnounced() {
+        UUID exiled = UUID.randomUUID();
+        dispatchService.dispatch(gameData, player, new PlayCardRequest(0, null, null, null, null, null, null, null,
+                null, exiled, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null,
+                null, null, null, HandAlternativeCost.MANA_COST_ID));
+
+        ArgumentCaptor<Runnable> cast = ArgumentCaptor.forClass(Runnable.class);
+        verify(gameService).castForAlternativeCost(eq(gameData), eq(HandAlternativeCost.MANA_COST_ID),
+                cast.capture());
+        cast.getValue().run();
+        verify(gameService).playCardFromExile(eq(gameData), eq(player), eq(exiled), isNull(), isNull(),
+                eq(List.of()), eq(List.of()));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A graveyard cast can't name its mana cost, nor a cast from exile another alternative cost")
+    void manaCostRefusedOnGraveyardCastAndOtherIdsOnExileCast() {
+        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player,
+                namingAlternativeCost(1, true, null, HandAlternativeCost.MANA_COST_ID)))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, new PlayCardRequest(0, null, null, null,
+                null, null, null, null, null, UUID.randomUUID(), null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null,
+                null, null, null, "perpetual-0")))
+                .isInstanceOf(IllegalArgumentException.class);
+        verifyNoMoreInteractions(gameService);
     }
 
     @Test

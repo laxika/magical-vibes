@@ -3993,8 +3993,9 @@ public class SpellCastingService {
         }
         // The alternative cost of the card's own this cast pays (CR 601.2b, 118.9a): the one its caster named, else
         // the one a forced cast that names none falls back to. Another one rules out the printed one's payments and
-        // every other alternative route.
-        String announcedAlternativeCostId = fromGraveyard ? null : gameData.announcedAlternativeCostId;
+        // every other alternative route. Naming the mana cost names none.
+        String announcedAlternativeCostId = fromGraveyard || gameData.castAnnouncesManaCost() ? null
+                : gameData.announcedAlternativeCostId;
         if (announcedAlternativeCostId != null) {
             forceAlternateCost = true;
         }

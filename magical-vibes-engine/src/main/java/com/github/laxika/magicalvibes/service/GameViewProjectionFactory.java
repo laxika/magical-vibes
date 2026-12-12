@@ -1163,7 +1163,8 @@ public class GameViewProjectionFactory {
     }
 
     private CardView exileCardView(GameData gameData, UUID playerId, Card card) {
-        CardView view = withAdditionalCostAlternatives(gameData, playerId, card, inGameCardView(gameData, card));
+        CardView view = withFreeCastOffer(gameData, playerId, card, Zone.EXILE,
+                withAdditionalCostAlternatives(gameData, playerId, card, inGameCardView(gameData, card)));
         int counterCost = castingPermissionService.findAdditionalCounterCostFromSource(
                 gameData, playerId, card.getId()).orElse(0);
         return counterCost == 0 ? view : view.toBuilder().exileCastCounterCost(counterCost).build();
@@ -1312,6 +1313,9 @@ public class GameViewProjectionFactory {
         boolean alternativeZeroCost = !castFaceDown && castingCostService.hasAlternativeZeroCostFromBattlefield(
                 gameData, playerId, topCard, Zone.LIBRARY);
         CardView topCardView = withAdditionalCostAlternatives(gameData, playerId, topCard, view);
+        if (alternativeZeroCost) {
+            topCardView = withFreeCastOffer(gameData, playerId, topCard, Zone.LIBRARY, topCardView);
+        }
         if (!freeTopPlay && !canPayLifeAlternative && !alternativeZeroCost) {
             int counterCost = castingPermissionService.findAdditionalCounterCostFromTopOfLibrary(
                     gameData, playerId, topCard).orElse(0);
@@ -1489,10 +1493,26 @@ public class GameViewProjectionFactory {
                 ? List.of(card, card.createRuntimeCopyWithFace(backFace)) : List.of(card);
     }
 
+    /**
+     * {@code view} marked as offering {@code playerId} a free cast of {@code card} from {@code zone}: a permanent, an
+     * emblem or an effect lets them cast it without paying its mana cost, an alternative cost they may decline to pay
+     * that mana cost instead (CR 118.9, 601.2b). Not for a card with no mana cost to pay, nor a {0} one without {X},
+     * where declining changes nothing.
+     */
+    private CardView withFreeCastOffer(GameData gameData, UUID playerId, Card card, Zone zone, CardView view) {
+        ManaCost manaCost = gameData.manaCostOf(card);
+        if (manaCost == null || manaCost.getManaValue() == 0 && !manaCost.hasX()
+                || !castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card, zone)) {
+            return view;
+        }
+        return view.toBuilder().freeCastOffered(true).build();
+    }
+
     private CardView createHandCardView(GameData gameData, UUID playerId, Card card, List<CardSubtype> grantedSubtypes) {
-        CardView view = withAdditionalCostAlternatives(gameData, playerId, card,
+        CardView view = withFreeCastOffer(gameData, playerId, card, Zone.HAND,
+                withAdditionalCostAlternatives(gameData, playerId, card,
                 withPerpetualCharacteristics(gameData, card, cardViewFactory.create(card, grantedSubtypes, List.of(),
-                        gameQueryService.computeGrantedHandAbilitiesForOwnedCard(gameData, playerId, card))));
+                        gameQueryService.computeGrantedHandAbilitiesForOwnedCard(gameData, playerId, card)))));
         // Every alternative cost the card has, for the player to name the one they pay (CR 601.2b, 118.9a); a
         // permanent's discard only while the hand holds a card it accepts, so it doesn't ask about every spell. A
         // modal double-faced card has those of each face it can be cast as, each face judged alone (CR 712.8c).
@@ -1610,7 +1630,8 @@ public class GameViewProjectionFactory {
         Map<UUID, List<UUID>> commanders = new java.util.LinkedHashMap<>();
         game.playerCommandZones.forEach((id, cards) -> zones.put(id, cards.stream()
                 .map(card -> id.equals(actingPlayerId) && !controlledViewer && game.isCommander(card.getId())
-                        ? withAdditionalCostAlternatives(game, actingPlayerId, card, cardViewFactory.create(card))
+                        ? withFreeCastOffer(game, actingPlayerId, card, Zone.COMMAND,
+                                withAdditionalCostAlternatives(game, actingPlayerId, card, cardViewFactory.create(card)))
                         : cardViewFactory.create(card))
                 .toList()));
         game.playerCommanders.forEach((id, cards) -> commanders.put(id, cards.stream().map(Card::getId).toList()));

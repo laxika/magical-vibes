@@ -78,6 +78,7 @@ import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.o.OrcishConscripts;
 import com.github.laxika.magicalvibes.cards.o.OverlaidTerrain;
 import com.github.laxika.magicalvibes.cards.o.Okk;
+import com.github.laxika.magicalvibes.cards.o.Omniscience;
 import com.github.laxika.magicalvibes.cards.o.OpenTheWay;
 import com.github.laxika.magicalvibes.cards.o.Opportunity;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
@@ -913,6 +914,25 @@ class EasyAiDecisionEngineTest {
             assertThat(testGd.stack.getFirst().getTargetId()).isEqualTo(creature.getId());
             assertThat(testGd.stack.getFirst().getTargetIds()).isEmpty();
             assertThat(testGd.stack.getFirst().getRepeatedAdditionalCosts()).isEmpty();
+        }
+
+        @Test
+        @CardUsed({Omniscience.class, AirElemental.class, Island.class})
+        @DisplayName("Easy AI casts a spell for free under Omniscience, leaving its lands untapped")
+        void castsForFreeUnderOmniscience() {
+            giveAiPriority();
+            testHarness.addToBattlefield(aiTestPlayer, new Omniscience());
+            giveManaSources(Island::new, 5);
+            AirElemental airElemental = new AirElemental();
+            testHarness.setHand(aiTestPlayer, List.of(airElemental));
+
+            easyAi.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(testGd.stack).hasSize(1);
+            assertThat(testGd.stack.getFirst().getCard()).isSameAs(airElemental);
+            assertThat(testGd.playerManaPools.get(aiTestPlayer.getId()).getTotalAllMana()).isZero();
+            assertThat(testGd.playerBattlefields.get(aiTestPlayer.getId()))
+                    .allMatch(permanent -> !permanent.isTapped());
         }
 
         @Test

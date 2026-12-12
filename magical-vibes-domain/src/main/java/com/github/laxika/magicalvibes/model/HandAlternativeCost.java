@@ -18,6 +18,13 @@ public record HandAlternativeCost(String id, Source source, AlternateHandCast ca
     /** The id of the card's printed alternative cost. */
     public static final String PRINTED_ID = "printed";
 
+    /**
+     * The id a cast request names to pay the spell's mana cost: it declines every alternative cost a permanent, an
+     * emblem or an effect would otherwise apply by itself, such as Omniscience's "without paying its mana cost"
+     * (CR 118.9, 601.2b). It names no {@link HandAlternativeCost}.
+     */
+    public static final String MANA_COST_ID = "mana-cost";
+
     /** Where a card has an alternative cost from. */
     public enum Source {
         /** Printed on the card ({@code AlternateHandCast} casting option). */

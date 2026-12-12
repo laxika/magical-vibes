@@ -388,7 +388,7 @@ public class CardViewFactory {
                         .filter(RepeatableAdditionalManaCost.class::isInstance)
                         .map(RepeatableAdditionalManaCost.class::cast)
                         .toList()),
-                kickerObjects(kickerEffect));
+                kickerObjects(kickerEffect), false);
     }
 
     /**

@@ -334,6 +334,17 @@
       </div>
     }
 
+    @if (choice.targeting.choosingFreeCast) {
+      <div class="side-prompt prompt-targeting">
+        <span class="side-prompt-text">Cast {{ choice.targeting.freeCastCardName }} &mdash; choose how to pay:</span>
+        <div class="side-prompt-buttons side-prompt-buttons-stacked">
+          <button class="btn-side-prompt" (click)="choice.targeting.chooseFreeCast()">Without paying its mana cost</button>
+          <button class="btn-side-prompt" (click)="choice.targeting.declineFreeCast()">Pay its mana cost</button>
+          <button class="btn-side-prompt" (click)="choice.targeting.cancelFreeCast()">Cancel</button>
+        </div>
+      </div>
+    }
+
     @if (choice.targeting.choosingAdditionalCost) {
       <div class="side-prompt prompt-targeting">
         <span class="side-prompt-text">Cast {{ choice.targeting.additionalCostCardName }} &mdash; choose how to pay:</span>

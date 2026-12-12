@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import lombok.RequiredArgsConstructor;
@@ -63,9 +64,13 @@ public class PlayCardRequestDispatchService {
             return;
         }
         if (request.alternativeCostId() != null) {
-            if (Boolean.TRUE.equals(request.foretell()) || Boolean.TRUE.equals(request.fromLibraryTop())
+            // Naming the mana cost declines a free cast, which a cast from exile or the top of a library may be
+            // offered too (CR 118.9, 601.2b); a graveyard cast pays its own permission's cost.
+            boolean namesManaCost = HandAlternativeCost.MANA_COST_ID.equals(request.alternativeCostId());
+            if (Boolean.TRUE.equals(request.foretell())
                     || Boolean.TRUE.equals(request.fromGraveyard()) || Boolean.TRUE.equals(request.flashback())
-                    || request.fromExileCardId() != null || Boolean.TRUE.equals(request.adventure())) {
+                    || !namesManaCost && (Boolean.TRUE.equals(request.fromLibraryTop())
+                    || request.fromExileCardId() != null || Boolean.TRUE.equals(request.adventure()))) {
                 throw new IllegalArgumentException("Only a cast from hand names an alternative cost");
             }
             gameService.castForAlternativeCost(gameData, request.alternativeCostId(),

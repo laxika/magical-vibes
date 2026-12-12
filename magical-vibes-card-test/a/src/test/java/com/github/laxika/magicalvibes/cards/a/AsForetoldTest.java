@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.cards.p.PullFromTomorrow;
 import com.github.laxika.magicalvibes.cards.s.SongOfTheDryads;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -80,6 +81,21 @@ class AsForetoldTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("A spell cast paying its mana cost leaves the once-each-turn free cast for a later spell")
+    void payingManaCostKeepsTheFreeCast() {
+        Permanent asForetold = harness.addToBattlefieldAndReturn(player1, new AsForetold());
+        asForetold.setCounterCount(CounterType.TIME, 1);
+        harness.setHand(player1, List.of(new Opt(), new Opt()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        gs.castForAlternativeCost(gd, HandAlternativeCost.MANA_COST_ID, () -> harness.castInstant(player1, 0));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+
+        harness.castInstant(player1, 0);
+        assertThat(gd.stack).hasSize(2);
     }
 
     @Test

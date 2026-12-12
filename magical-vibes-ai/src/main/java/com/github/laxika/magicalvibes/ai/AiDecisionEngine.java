@@ -4543,7 +4543,13 @@ public abstract class AiDecisionEngine {
         if (shouldUseAlternateHandCast(gameData, card, xValue, targetingTax)) {
             return tapManaForAlternateHandCast(gameData, card, targetingTax, excludedPermanentIds);
         }
-        String manaCost = manaCostForSpell(gameData, card, xValue);
+        // A free cast (Omniscience) with no X paid waives the mana cost but not additional mana costs or increases
+        // (CR 118.9, 601.2f), and the AI never declines it.
+        Integer announcedX = paidXValue(card, xValue);
+        String manaCost = (announcedX == null || announcedX == 0)
+                && castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, aiPlayer.getId(), card)
+                ? selectedAdditionalModeManaCost(card, xValue)
+                : manaCostForSpell(gameData, card, xValue);
         if (manaCost == null) return false;
         ManaCost cost = effectiveManaCost(gameData, card, manaCost);
         int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card)

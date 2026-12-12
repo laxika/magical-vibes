@@ -1,14 +1,19 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.cards.a.AberrantManawurm;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.t.TimberpackWolf;
 import com.github.laxika.magicalvibes.cards.v.VolcanicGeyser;
 import com.github.laxika.magicalvibes.cards.w.WildGuess;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -16,8 +21,75 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Omniscience.class, TimberpackWolf.class, Divination.class, VolcanicGeyser.class, WildGuess.class})
+@CardUsed({Omniscience.class, TimberpackWolf.class, Divination.class, VolcanicGeyser.class, WildGuess.class,
+        AberrantManawurm.class})
 class OmniscienceTest extends BaseCardTest {
+
+    @Nested
+    @DisplayName("Declining the free cast")
+    class DecliningTheFreeCast {
+
+        @Test
+        @DisplayName("A cast naming its mana cost pays that mana")
+        void namingManaCostPaysIt() {
+            harness.addToBattlefield(player1, new Omniscience());
+            harness.setHand(player1, List.of(new Divination()));
+            harness.addMana(player1, ManaColor.BLUE, 3);
+
+            castNamingManaCost(() -> harness.castSorcery(player1, 0, 0));
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A cast naming its mana cost is refused when that mana can't be paid")
+        void namingManaCostWithoutManaIsRefused() {
+            harness.addToBattlefield(player1, new Omniscience());
+            harness.setHand(player1, List.of(new Divination()));
+
+            assertThatThrownBy(() -> castNamingManaCost(() -> harness.castSorcery(player1, 0, 0)))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.stack).isEmpty();
+            harness.assertInHand(player1, "Divination");
+        }
+
+        @Test
+        @DisplayName("The mana paid counts as mana spent to cast the spell, and a free cast spends none")
+        void manaSpentIsSeenByManaSpentReaders() {
+            harness.addToBattlefield(player1, new Omniscience());
+            Permanent manawurm = harness.addToBattlefieldAndReturn(player1, new AberrantManawurm());
+            harness.setHand(player1, List.of(new Divination(), new Divination()));
+            harness.setLibrary(player1, List.of(new TimberpackWolf(), new TimberpackWolf(), new TimberpackWolf(),
+                    new TimberpackWolf()));
+            harness.addMana(player1, ManaColor.BLUE, 3);
+
+            harness.castSorcery(player1, 0, 0);
+            harness.passBothPriorities();
+            harness.passBothPriorities();
+            assertThat(PermanentGrants.powerBoostOf(gd, manawurm)).isZero();
+
+            castNamingManaCost(() -> harness.castSorcery(player1, 0, 0));
+            harness.passBothPriorities();
+            harness.passBothPriorities();
+            assertThat(PermanentGrants.powerBoostOf(gd, manawurm)).isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("Offers its controller the free cast of a hand card with a mana cost, and not its opponent")
+        void handViewOffersTheFreeCast() {
+            harness.addToBattlefield(player1, new Omniscience());
+            harness.setHand(player1, List.of(new Divination()));
+            harness.setHand(player2, List.of(new Divination()));
+
+            assertThat(harness.publishedHand(player1).getFirst().freeCastOffered()).isTrue();
+            assertThat(harness.publishedHand(player2).getFirst().freeCastOffered()).isFalse();
+        }
+
+        private void castNamingManaCost(Runnable cast) {
+            gs.castForAlternativeCost(gd, HandAlternativeCost.MANA_COST_ID, cast);
+        }
+    }
 
     @Test
     @DisplayName("Creature spell can be cast from hand with no mana available")

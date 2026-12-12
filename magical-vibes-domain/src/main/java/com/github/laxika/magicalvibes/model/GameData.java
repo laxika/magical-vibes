@@ -8668,9 +8668,17 @@ public class GameData {
     public UUID foreignHandOwnerId;
     /**
      * While set, the hand cast in progress pays the alternative cost with this {@link HandAlternativeCost#id()}: the
-     * one its caster announced (CR 601.2b, 118.9a). Set only around a cast request.
+     * one its caster announced (CR 601.2b, 118.9a). {@link HandAlternativeCost#MANA_COST_ID} announces the mana cost
+     * instead, for a cast from hand, the command zone, exile or the top of a library, so none of the alternative costs
+     * the engine would otherwise apply by itself (a free cast, a permanent's mana alternative) applies
+     * ({@link #castAnnouncesManaCost}). Set only around a cast request.
      */
     public String announcedAlternativeCostId;
+
+    /** Whether the cast in progress announced that it pays its mana cost ({@link HandAlternativeCost#MANA_COST_ID}). */
+    public boolean castAnnouncesManaCost() {
+        return HandAlternativeCost.MANA_COST_ID.equals(announcedAlternativeCostId);
+    }
     /**
      * While set, the graveyard cast in progress uses the permission with this {@link GraveyardCastPermission#id()}:
      * the one its caster announced (CR 601.2b, 118.9a). Set only around a cast request.

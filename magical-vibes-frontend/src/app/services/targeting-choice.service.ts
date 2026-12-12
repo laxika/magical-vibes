@@ -33,6 +33,9 @@ interface PendingOptionalCostObjects {
   castGraveyardIndex: number;
 }
 
+/** The alternativeCostId a cast names to pay its mana cost, declining a free cast (HandAlternativeCost.MANA_COST_ID). */
+const MANA_COST_ALTERNATIVE_ID = 'mana-cost';
+
 interface PendingCostAlternative {
   cardId: string | null;
   kind: AdditionalCostAlternativeKind;
@@ -147,6 +150,7 @@ export class TargetingChoiceService {
     this.kickerPermanentSelectedId.set(null);
     this.pendingKickerPermanentId = null;
     this.kickerContinuation = null;
+    this.resetFreeCastChoice();
     this.clearRepeatedCostPrompt();
     this.clearOptionalCostObjectsPrompt();
     this.pendingOptionalCostObjects = null;
@@ -585,6 +589,16 @@ export class TargetingChoiceService {
   /** What goes on with the cast once its "[A] or [B]" alternative is chosen; null goes on with continuePlayCard. */
   private costAlternativeContinuation: (() => void) | null = null;
 
+  /** Asking whether the cast uses the free cast it is offered or pays its mana cost (CR 118.9, 601.2b). */
+  choosingFreeCast = false;
+  freeCastCardName = '';
+  private freeCastCardId: string | null = null;
+  private freeCastContinuation: (() => void) | null = null;
+  /** The card whose free-cast question the cast being built has answered. */
+  private freeCastAnsweredFor: string | null = null;
+  /** Whether the cast being built uses its free cast, which announces no X (X is 0). */
+  private pendingFreeCast = false;
+
   choosingBehold = false;
   selectingBeholdPermanent = false;
   selectingBeholdHandCard = false;
@@ -805,6 +819,8 @@ export class TargetingChoiceService {
       if (!card) return;
       this.pendingCostAlternative = null;
       this.pendingZoneCastCardId = null;
+      this.freeCastAnsweredFor = null;
+      this.pendingFreeCast = false;
       this.pendingRepeatedAdditionalCosts = [];
       this.repeatedCostsAnnouncedFor = null;
 
@@ -831,48 +847,57 @@ export class TargetingChoiceService {
         return;
       }
 
-      // Check for Phyrexian mana — show chooser before anything else
-      if ((card.additionalCostLifePayment ?? 0) > 0 && card.additionalCostManaCost) {
-        this.choosingAdditionalCost = true;
-        this.additionalCostCardIndex = index;
-        this.additionalCostCardName = card.name;
-        this.additionalCostLifePayment = card.additionalCostLifePayment ?? 0;
-        this.additionalCostManaCost = card.additionalCostManaCost;
-        return;
-      }
-
-      if (card.hasPhyrexianMana && card.phyrexianManaCount > 0) {
-        this.choosingPhyrexianPayment = true;
-        this.phyrexianCardIndex = index;
-        this.phyrexianCardName = card.name;
-        this.phyrexianSymbolCount = card.phyrexianManaCount;
-        this.phyrexianLifePayCount = 0;
-        return;
-      }
-
-      // Check for kicker — offer choice before continuing
-      if (card.kickerCost) {
-        this.choosingKicker = true;
-        this.kickerCardIndex = index;
-        this.kickerCardName = card.name;
-        this.kickerCost = card.kickerCost;
-        return;
-      }
-
-      // Check for buyback — offer choice before continuing
-      if (card.buybackCost) {
-        this.choosingBuyback = true;
-        this.buybackCardIndex = index;
-        this.buybackCardName = card.name;
-        this.buybackCost = card.buybackCost;
-        this.buybackRequiresSacrifice = card.buybackRequiresSacrifice ?? false;
-        this.buybackSacrificeCount = card.buybackSacrificeCount ?? 1;
-        this.buybackDiscardCount = card.buybackDiscardCount ?? 0;
-        return;
-      }
-
-      this.continuePlayCard(index);
+      if (this.offerFreeCast(card, () => this.continueAfterAlternativeCost(index))) return;
+      this.continueAfterAlternativeCost(index);
     }
+  }
+
+  /** Goes on with a hand or command-zone cast once its alternative cost is settled: Phyrexian mana, kicker and
+      buyback, then the rest of the cast. */
+  private continueAfterAlternativeCost(index: number): void {
+    const card = this.castingCard(index);
+    if (!card) return;
+    // Check for Phyrexian mana — show chooser before anything else
+    if ((card.additionalCostLifePayment ?? 0) > 0 && card.additionalCostManaCost) {
+      this.choosingAdditionalCost = true;
+      this.additionalCostCardIndex = index;
+      this.additionalCostCardName = card.name;
+      this.additionalCostLifePayment = card.additionalCostLifePayment ?? 0;
+      this.additionalCostManaCost = card.additionalCostManaCost;
+      return;
+    }
+
+    if (card.hasPhyrexianMana && card.phyrexianManaCount > 0) {
+      this.choosingPhyrexianPayment = true;
+      this.phyrexianCardIndex = index;
+      this.phyrexianCardName = card.name;
+      this.phyrexianSymbolCount = card.phyrexianManaCount;
+      this.phyrexianLifePayCount = 0;
+      return;
+    }
+
+    // Check for kicker — offer choice before continuing
+    if (card.kickerCost) {
+      this.choosingKicker = true;
+      this.kickerCardIndex = index;
+      this.kickerCardName = card.name;
+      this.kickerCost = card.kickerCost;
+      return;
+    }
+
+    // Check for buyback — offer choice before continuing
+    if (card.buybackCost) {
+      this.choosingBuyback = true;
+      this.buybackCardIndex = index;
+      this.buybackCardName = card.name;
+      this.buybackCost = card.buybackCost;
+      this.buybackRequiresSacrifice = card.buybackRequiresSacrifice ?? false;
+      this.buybackSacrificeCount = card.buybackSacrificeCount ?? 1;
+      this.buybackDiscardCount = card.buybackDiscardCount ?? 0;
+      return;
+    }
+
+    this.continuePlayCard(index);
   }
 
   private continuePlayCard(index: number): void {
@@ -926,7 +951,8 @@ export class TargetingChoiceService {
       return;
     }
 
-    const hasXCost = card.manaCost?.includes('{X}') ?? false;
+    // A free cast announces no X: X is 0 when the mana cost isn't paid.
+    const hasXCost = (card.manaCost?.includes('{X}') ?? false) && !this.pendingFreeCast;
 
     if (hasXCost) {
       const baseCost = (card.manaCost ?? '').replace('{X}', '');
@@ -1070,6 +1096,8 @@ export class TargetingChoiceService {
   announceOptionalCosts(card: Card, continueCast: () => void, graveyardIndex = -1): void {
     this.pendingKicked = false;
     this.pendingCostAlternative = null;
+    this.freeCastAnsweredFor = null;
+    this.pendingFreeCast = false;
     this.pendingRepeatedAdditionalCosts = [];
     this.repeatedCostsAnnouncedFor = null;
     this.pendingOptionalCostObjects = null;
@@ -2071,6 +2099,10 @@ export class TargetingChoiceService {
       message.alternativeCostId = this.pendingAlternativeCostId;
       this.pendingAlternativeCostId = null;
     }
+    if (message.type === MessageType.PLAY_CARD) {
+      this.freeCastAnsweredFor = null;
+      this.pendingFreeCast = false;
+    }
     if (this.pendingCastPermissionId && message.type === MessageType.PLAY_CARD && message.flashback) {
       message.castPermissionId = this.pendingCastPermissionId;
       this.pendingCastPermissionId = null;
@@ -2172,6 +2204,7 @@ export class TargetingChoiceService {
   }
 
   private continueZonePlay(card: Card): void {
+    if (this.offerFreeCast(card, () => this.continueZonePlay(card))) return;
     // "[A] or [B]" additional cost — announced whatever zone the spell is cast from (CR 601.2b, 601.2f)
     if ((card.additionalCostAlternatives?.length ?? 0) > 0
         && this.pendingCostAlternative?.cardId !== (card.id ?? null)) {
@@ -2215,7 +2248,7 @@ export class TargetingChoiceService {
       return;
     }
 
-    const hasXCost = card.manaCost?.includes('{X}') ?? false;
+    const hasXCost = (card.manaCost?.includes('{X}') ?? false) && !this.pendingFreeCast;
     if (hasXCost) {
       const baseCost = (card.manaCost ?? '').replace('{X}', '');
       let base = 0;
@@ -2534,12 +2567,22 @@ export class TargetingChoiceService {
     if (additionalManaCost) {
       clientCheckedCost = (clientCheckedCost ?? card.manaCost ?? '') + additionalManaCost;
     }
+    // A cast declining its free cast pays its mana cost, which strict playability (free) doesn't price.
+    const namesManaCost = this.pendingAlternativeCostId === MANA_COST_ALTERNATIVE_ID;
+    if (namesManaCost && clientCheckedCost == null) {
+      clientCheckedCost = card.manaCost ?? '';
+    }
 
     if (this.isStrictlyPlayableFn(msg.cardIndex)
         && (clientCheckedCost == null || this.canPayManaCost(clientCheckedCost, xGeneric))) {
       return false;
     }
 
+    // The held cast keeps the alternative cost it names, so a cancelled payment can't hand it to the next cast.
+    if (this.pendingAlternativeCostId) {
+      msg.alternativeCostId = this.pendingAlternativeCostId;
+      this.pendingAlternativeCostId = null;
+    }
     this.payingForCast = true;
     this.pendingCastCardIndex = msg.cardIndex;
     this.pendingCastCardName = card.name;
@@ -3713,7 +3756,60 @@ export class TargetingChoiceService {
     const savedIndex = this.alternateCostCardIndex;
     this.pendingAlternativeCostId = null;
     this.resetAlternateCostState();
+    const card = this.castingCard(savedIndex);
+    if (card && this.offerFreeCast(card, () => this.continuePlayCard(savedIndex))) return;
     this.continuePlayCard(savedIndex);
+  }
+
+  /**
+   * Asks whether the cast uses the free cast {@code card} is offered or pays its mana cost (CR 118.9, 601.2b), once
+   * per cast; {@code continueCast} goes on with it. False when there is nothing to ask.
+   */
+  private offerFreeCast(card: Card, continueCast: () => void): boolean {
+    if (!card.freeCastOffered || this.freeCastAnsweredFor === (card.id ?? null)) return false;
+    this.choosingFreeCast = true;
+    this.freeCastCardName = card.name;
+    this.freeCastCardId = card.id ?? null;
+    this.freeCastContinuation = continueCast;
+    return true;
+  }
+
+  /** Casts without paying the mana cost: the cast names no cost, which the server reads as the free cast. */
+  chooseFreeCast(): void {
+    this.answerFreeCast(true);
+  }
+
+  /** Pays the mana cost, naming it so the server declines the free cast. */
+  declineFreeCast(): void {
+    this.answerFreeCast(false);
+  }
+
+  private answerFreeCast(free: boolean): void {
+    const continueCast = this.freeCastContinuation;
+    if (!this.choosingFreeCast || !continueCast) return;
+    this.freeCastAnsweredFor = this.freeCastCardId;
+    this.pendingFreeCast = free;
+    this.pendingAlternativeCostId = free ? null : MANA_COST_ALTERNATIVE_ID;
+    this.choosingFreeCast = false;
+    this.freeCastCardName = '';
+    this.freeCastCardId = null;
+    this.freeCastContinuation = null;
+    continueCast();
+  }
+
+  /** Abandons the cast. */
+  cancelFreeCast(): void {
+    this.resetFreeCastChoice();
+    this.cancelCostAlternative();
+  }
+
+  private resetFreeCastChoice(): void {
+    this.choosingFreeCast = false;
+    this.freeCastCardName = '';
+    this.freeCastCardId = null;
+    this.freeCastContinuation = null;
+    this.freeCastAnsweredFor = null;
+    this.pendingFreeCast = false;
   }
 
   choosePayLifeForAdditionalCost(): void {

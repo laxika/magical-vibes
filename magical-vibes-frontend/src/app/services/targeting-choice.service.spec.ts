@@ -884,6 +884,155 @@ describe('TargetingChoiceService "[A] or [B]" additional cost choice outside a p
   });
 });
 
+describe('TargetingChoiceService free cast choice', () => {
+  function card(overrides: Partial<Card> = {}): Card {
+    return { id: 'divination', name: 'Divination', type: 'SORCERY', manaCost: '{2}{U}', keywords: [],
+      activatedAbilities: [], freeCastOffered: true, ...overrides } as unknown as Card;
+  }
+
+  function castService(game: Partial<Game>) {
+    const state: WritableSignal<Game> = signal({ ...gameWithPriority(), manaPool: {}, ...game } as unknown as Game);
+    const sent: any[] = [];
+    const ws = { currentUser: { userId: ME }, send: (message: any) => sent.push(message) } as unknown as WebsocketService;
+    const service = new TargetingChoiceService(ws);
+    service.init(state, () => [], () => [], () => 5, () => true);
+    const casts = () => sent.filter(message => message.type === MessageType.PLAY_CARD);
+    return { service, state, sent, casts };
+  }
+
+  it('asks whether a hand card is cast free, and sends a free cast naming no cost', () => {
+    const { service, casts } = castService({ hand: [card()] });
+
+    service.playCard(0, () => true);
+    expect(service.choosingFreeCast).toBe(true);
+    expect(service.freeCastCardName).toBe('Divination');
+    expect(casts()).toEqual([]);
+
+    service.chooseFreeCast();
+
+    expect(service.choosingFreeCast).toBe(false);
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0].alternativeCostId).toBeUndefined();
+  });
+
+  it('names the mana cost when the free cast is declined', () => {
+    const { service, casts } = castService({ hand: [card()], manaPool: { U: 3 } });
+
+    service.playCard(0, () => true);
+    service.declineFreeCast();
+
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0]).toMatchObject({ cardIndex: 0, alternativeCostId: 'mana-cost' });
+  });
+
+  it('holds a declined cast back until the pool pays the mana cost, and a cancelled one names nothing next time', () => {
+    const { service, state, sent, casts } = castService({ hand: [card()] });
+
+    service.playCard(0, () => true);
+    service.declineFreeCast();
+    expect(service.payingForCast).toBe(true);
+    expect(casts()).toEqual([]);
+
+    service.cancelPendingCast();
+    expect(sent[sent.length - 1].type).toBe(MessageType.REVERT_MANA_ACTIVATIONS);
+    service.playCard(0, () => true);
+    service.chooseFreeCast();
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0].alternativeCostId).toBeUndefined();
+
+    service.playCard(0, () => true);
+    service.declineFreeCast();
+    state.set({ ...state(), manaPool: { U: 3 } } as Game);
+    service.onGameStateUpdate();
+    expect(casts()).toHaveLength(2);
+    expect(casts()[1].alternativeCostId).toBe('mana-cost');
+  });
+
+  it('announces no X for a free cast of an {X} spell', () => {
+    const { service, casts } = castService({ hand: [card({ manaCost: '{X}{R}' })] });
+
+    service.playCard(0, () => true);
+    service.chooseFreeCast();
+
+    expect(service.choosingXValue).toBe(false);
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0].xValue).toBeUndefined();
+  });
+
+  it('still asks for X when an {X} spell pays its mana cost', () => {
+    const { service } = castService({ hand: [card({ manaCost: '{X}{R}' })] });
+
+    service.playCard(0, () => true);
+    service.declineFreeCast();
+
+    expect(service.choosingXValue).toBe(true);
+  });
+
+  it('asks about the free cast after "Pay Mana" on a card that also has an alternative cost of its own', () => {
+    const { service, casts } = castService({ manaPool: { U: 3 }, hand: [card({ hasAlternateCastingCost: true,
+      alternateCostManaCost: '{U}', alternateCostSacrificeCount: 0, alternateCostLifePayment: 0,
+      alternateCostTapCount: 0, alternateCostReturnCount: 0, alternateCostExileHandCount: 0 })] });
+
+    service.playCard(0, () => true);
+    expect(service.choosingAlternateCost).toBe(true);
+    expect(service.choosingFreeCast).toBe(false);
+    service.choosePayMana();
+    expect(service.choosingFreeCast).toBe(true);
+    service.declineFreeCast();
+
+    expect(casts()[0].alternativeCostId).toBe('mana-cost');
+  });
+
+  it('asks about the free cast of a card cast from exile, and sends the mana cost it names', () => {
+    const { service, casts } = castService({ hand: [] });
+
+    service.startExilePlay(card({ id: 'exiled' }));
+    expect(service.choosingFreeCast).toBe(true);
+    service.declineFreeCast();
+
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0]).toMatchObject({ fromExileCardId: 'exiled', alternativeCostId: 'mana-cost' });
+  });
+
+  it('asks about the free cast of a commander cast from the command zone', () => {
+    const commander = card({ id: 'commander', type: 'CREATURE' });
+    const { service, casts } = castService({ hand: [], commander: { format: 'COMMANDER',
+      commandZones: { [ME]: [commander] }, commanders: { [ME]: ['commander'] }, tax: { commander: 0 },
+      damageReceived: {}, playableCardIds: ['commander'], revealableMissionIds: [] } } as unknown as Partial<Game>);
+
+    service.startCommanderPlay(commander);
+    expect(service.choosingFreeCast).toBe(true);
+    service.chooseFreeCast();
+
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0].commandCardId).toBe('commander');
+    expect(casts()[0].alternativeCostId).toBeUndefined();
+  });
+
+  it('forgets the cast when the free-cast choice is cancelled, and asks again next time', () => {
+    const { service, casts } = castService({ hand: [card()] });
+
+    service.startExilePlay(card({ id: 'exiled' }));
+    service.cancelFreeCast();
+    expect(service.choosingFreeCast).toBe(false);
+
+    service.playCard(0, () => true);
+    expect(service.choosingFreeCast).toBe(true);
+    service.chooseFreeCast();
+    expect(casts()).toHaveLength(1);
+    expect(casts()[0].fromExileCardId).toBeUndefined();
+  });
+
+  it("doesn't ask about a card offered no free cast", () => {
+    const { service, casts } = castService({ hand: [card({ freeCastOffered: false })], manaPool: { U: 3 } });
+
+    service.playCard(0, () => true);
+
+    expect(service.choosingFreeCast).toBe(false);
+    expect(casts()).toHaveLength(1);
+  });
+});
+
 describe('TargetingChoiceService delayed trigger payment', () => {
   const payment = { sourceCardId: 'fire', sourceCardName: 'Quenchable Fire', affectedId: ME,
     affectedName: 'me', manaCost: '{U}' };

@@ -2036,6 +2036,9 @@ public class GameService {
      * Runs {@code cast} — any hand cast call — announcing that it pays the card's alternative cost with the id
      * {@code alternativeCostId} ({@code GameQueryService.handAlternativeCosts}): the player chooses which of the
      * card's alternative costs to pay as the spell is cast (CR 601.2b), and only one applies (CR 118.9a).
+     * {@link com.github.laxika.magicalvibes.model.HandAlternativeCost#MANA_COST_ID} announces the mana cost instead,
+     * around a cast from hand, the command zone, exile or the top of a library: the free cast or mana alternative a
+     * permanent would offer it is declined (CR 118.9).
      */
     public void castForAlternativeCost(GameData gameData, String alternativeCostId, Runnable cast) {
         if (runAsActionIfNeeded(gameData, () -> castForAlternativeCost(gameData, alternativeCostId, cast))) return;

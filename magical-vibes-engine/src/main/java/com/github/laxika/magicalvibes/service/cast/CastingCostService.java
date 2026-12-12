@@ -1893,9 +1893,14 @@ public class CastingCostService {
      * so the limited use is not spent while a free one is available. A hand-only source (Omniscience)
      * is skipped entirely when the spell is not being cast from hand. The player's emblems are
      * consulted first; permanents are then searched across every battlefield, but an opponent's
-     * source only counts when it applies to all players (Aluren).
+     * source only counts when it applies to all players (Aluren). None while the cast in progress
+     * announced its mana cost ({@link GameData#castAnnouncesManaCost}): a free cast is an alternative
+     * cost its caster may decline (CR 118.9, 601.2b).
      */
     private FreeCastSource findFreeCastSource(GameData gameData, UUID playerId, Card card, Zone sourceZone) {
+        if (gameData.castAnnouncesManaCost()) {
+            return null;
+        }
         FreeCastSource cardSelfSource = findCardSelfFreeCastSource(gameData, card, sourceZone);
         if (cardSelfSource != null) {
             return cardSelfSource;
@@ -2076,9 +2081,18 @@ public class CastingCostService {
         return selection == null ? null : selection.manaCost();
     }
 
+    /**
+     * The alternative cost a permanent, a plane or a "next spell" permission offers {@code card} that {@code pool}
+     * can pay (Jodah's mana, life equal to the spell's mana value, energy), for a cast paying it rather than its mana
+     * cost; null when none can be paid, or while the cast in progress announced its mana cost
+     * ({@link GameData#castAnnouncesManaCost}, CR 118.9, 601.2b).
+     */
     public AlternativeCostSelection findAffordableAlternativeCostSelection(GameData gameData, UUID playerId,
                                                                             Card card, ManaPool pool,
                                                                             int additionalCost, Zone sourceZone) {
+        if (gameData.castAnnouncesManaCost()) {
+            return null;
+        }
         if (sourceZone == null) sourceZone = Zone.HAND;
         if (gameData.hasNextSpellPayLifeEqualToManaValue(playerId)
                 && gameData.getLife(playerId) >= gameData.manaValueOf(card)

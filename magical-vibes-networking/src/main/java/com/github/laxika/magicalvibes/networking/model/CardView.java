@@ -47,6 +47,10 @@ import java.util.UUID;
  *                              for a card with none, or whose payments are bought by its targets
  * @param kickerObjects what the card's kicker names besides its mana, which the client asks for on a kicked cast from
  *                      a graveyard, from exile or from the top of a library; null when its kicker names nothing
+ * @param freeCastOffered set on a card its viewer may cast from their hand, the command zone, exile or the top of a
+ *                        library without paying its mana cost (Omniscience, Rooftop Storm) and has a mana cost to pay
+ *                        instead: the client asks which they pay, naming the mana cost by
+ *                        {@code HandAlternativeCost.MANA_COST_ID} (CR 118.9, 601.2b)
  */
 @Builder(toBuilder = true)
 public record CardView(
@@ -130,6 +134,7 @@ public record CardView(
         List<AdditionalCostAlternativeView> additionalCostAlternatives,
         List<CastPermissionView> castPermissions,
         List<RepeatableCostOptionView> repeatableCostOptions,
-        KickerObjectsView kickerObjects
+        KickerObjectsView kickerObjects,
+        boolean freeCastOffered
 ) {
 }

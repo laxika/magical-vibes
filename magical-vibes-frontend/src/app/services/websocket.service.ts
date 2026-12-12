@@ -266,6 +266,9 @@ export interface Card {
   /** On a card in the viewer's hand: the ways to pay its "[A] or [B]" additional cast cost (not a
    *  life-or-mana one), in Oracle order, each with what can pay it now. */
   additionalCostAlternatives?: AdditionalCostAlternativeView[];
+  /** A permanent, emblem or effect lets the viewer cast this card without paying its mana cost, which
+   *  they may decline to pay that cost instead (sent as the alternative cost {@code 'mana-cost'}). */
+  freeCastOffered?: boolean;
 }
 
 /** What the player collects to pay an "[A] or [B]" additional cost alternative, and the cast request
