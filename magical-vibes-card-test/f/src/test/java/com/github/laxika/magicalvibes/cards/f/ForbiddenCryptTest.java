@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.i.InfernalContract;
 import com.github.laxika.magicalvibes.cards.i.IronTuskElephant;
 import com.github.laxika.magicalvibes.cards.j.JunglePatrol;
 import com.github.laxika.magicalvibes.cards.m.Millstone;
+import com.github.laxika.magicalvibes.cards.s.SharedFate;
 import com.github.laxika.magicalvibes.cards.s.Stupor;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -28,7 +29,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ForbiddenCrypt.class, DarkBanishing.class, Disenchant.class, InfernalContract.class,
-        IronTuskElephant.class, Island.class, JunglePatrol.class, Abundance.class, Millstone.class, Stupor.class})
+        IronTuskElephant.class, Island.class, JunglePatrol.class, Abundance.class, Millstone.class, Stupor.class,
+        SharedFate.class})
 class ForbiddenCryptTest extends BaseCardTest {
 
     @Test
@@ -134,6 +136,30 @@ class ForbiddenCryptTest extends BaseCardTest {
     }
 
     // ===== Draw replacement: return a card from graveyard instead of drawing =====
+
+    @Test
+    @DisplayName("An opponent's Shared Fate competes with Forbidden Crypt, the drawing player choosing which applies")
+    void competesWithAnOpponentsSharedFate() {
+        harness.addToBattlefield(player1, new ForbiddenCrypt());
+        harness.addToBattlefield(player2, new SharedFate());
+        harness.setLibrary(player1, List.of(new Island()));
+        harness.setLibrary(player2, List.of(new JunglePatrol()));
+        harness.setGraveyard(player1, List.of(new IronTuskElephant()));
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.options()).containsExactlyInAnyOrder("Forbidden Crypt", "Shared Fate");
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
+
+        harness.handleListChoice(player1, "Forbidden Crypt");
+        harness.handleGraveyardCardChosen(player1, 0);
+
+        harness.assertInHand(player1, "Iron Tusk Elephant");
+        assertThat(gd.playerDecks.get(player2.getId())).hasSize(1);
+        assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();
+    }
 
     @Test
     @DisplayName("Drawing returns a chosen card from the graveyard to hand instead of drawing")

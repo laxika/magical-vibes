@@ -46,6 +46,11 @@ The cards a draw's modified event draws count as drawn by the instruction (its D
 Owner: `DrawService` (`drawEventDepth`, kept past a draw choice by `PendingCardDraw.endOfModifiedEvent`; the plain-draw fallthrough), `DrawCardEffectHandler`.
 Why: The Royal Scions' and Ancient Excavation's rulings count replaced draws; Pact Weapon's ruling has no "that card".
 
+### A draw's replacements are chosen among all at once (CR 616.1)
+Every replacement that would modify a draw (static and next-draw ones, skips, exile-style, look-at-the-top, doublers, Forbidden Crypt, Notion Thief, Plagiarize, Blood Scrivener, ...) is one option of a single choice the drawing player makes before any applies; with only one it applies unasked. The draw a chosen one makes instead goes through the ones that still apply (CR 616.1f).
+Owner: `DrawService` (`collectDrawReplacementOptions`, `resolveChosenDrawReplacementSource`; a new draw replacement kind needs both).
+Why: applying whichever is found first decides for the player (Shared Fate before Sages of the Anima).
+
 ### A draw replacement applied once stays applied past a draw choice (CR 614.5)
 A Notion Thief already applied to a draw is remembered for the player it made draw (`GameData.pendingDrawExtraRedirectsApplied`) while an optional replacement of that draw is answered, and forgotten as that player's next draw begins.
 Owner: `DrawService` (`drawAsRedirectedExtraDraw`, `resolveDrawCardInternal`).

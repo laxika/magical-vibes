@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.p.Peek;
+import com.github.laxika.magicalvibes.cards.s.SharedFate;
 import com.github.laxika.magicalvibes.cards.t.ThoughtReflection;
 import com.github.laxika.magicalvibes.cards.t.TurnBurn;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -147,9 +148,10 @@ class NotionThiefTest extends BaseCardTest {
 
         harness.castInstant(player2, 0, player1.getId());
         harness.passBothPriorities();
-        for (int i = 0; i < 3 && gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class) != null; i++) {
-            harness.handleMayAbilityChosen(player1, false);
-        }
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        harness.handleListChoice(player1, "Abundance");
+        harness.handleMayAbilityChosen(player1, false);
 
         harness.assertInHand(player2, "Forest");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -274,6 +276,33 @@ class NotionThiefTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         assertThat(gd.playerHands.get(player3.getId())).extracting(Card::getName).containsExactly("Forest");
+    }
+
+    @Test
+    @CardUsed(SharedFate.class)
+    @DisplayName("Notion Thief competes with a Shared Fate, the drawing player choosing which applies")
+    void competesWithSharedFate() {
+        harness.addToBattlefield(player1, new NotionThief());
+        harness.addToBattlefield(player2, new SharedFate());
+        Card thiefControllersTop = new Island();
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of());
+        harness.setLibrary(player1, List.of(thiefControllersTop));
+        harness.setLibrary(player2, List.of(new GrizzlyBears()));
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player2.getId()));
+
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+        assertThat(choice.options()).hasSize(2).anyMatch(option -> option.startsWith("Notion Thief"))
+                .contains("Shared Fate");
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(thiefControllersTop);
+
+        harness.handleListChoice(player2, "Shared Fate");
+
+        assertThat(gd.findExiledCard(thiefControllersTop.getId()).exilerId()).isEqualTo(player2.getId());
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
     }
 
     private void chooseReplacementControlledBy(Player chooser, Player controller) {

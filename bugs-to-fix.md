@@ -7,25 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 21. A static or next-draw replacement applies before several older draw replacements without asking
-
-**Status:** open · **Found:** 2026-12-12, doing missing-features-to-do.md entry 109 (part 4, Shared Fate): folded onto
-`DrawReplacementEffect`, Shared Fate keeps the competitors it had as an inline exile replacement, but neither it nor any other
-static or next-draw replacement competes with the replacements `DrawService.resolveCurrentDrawCardInEvent` tries after it
-
-**Failing tests:**
-- None yet. Add to `SharedFateTest`: with Sages of the Anima under player 1 and Shared Fate under player 2, player 1's draw
-  asks player 1 which replacement applies, and nothing is exiled or revealed before the answer.
-
-**What the rules require.** CR 616.1: when two or more replacement effects would modify one draw, the drawing player chooses
-which applies. `DrawService` applies the first static `DrawReplacementEffect` or `RegisterNextDrawReplacementEffect` as soon as
-it is found, so it never competes with Forbidden Crypt, Sages of the Anima, Enduring Renewal, a study counter (Pursuit of
-Knowledge), Uba Mask, Notion Thief / Hullbreacher, a first-non-draw-step replacement, Plagiarize or Blood Scrivener; only a
-draw doubler, a skip, a look-at-the-top replacement, the exile-style ones and an empty library's win-instead one are offered
-against it. The same gap was there for Shared Fate's inline path. Suspected fix: collect every replacement that applies to the
-draw into one option list before applying any (the way `beginDrawReplacementSourceChoice` already takes mixed sources), and
-answer each kind in `resolveChosenDrawReplacementSource`. Sure of the rule; the list of kinds is from reading the method.
-
 ## 24. The casualty, gift, plot, warp and morph cast routes drop announced cost choices
 
 **Status:** open · **Found:** 2026-12-12, fixing entry 7 (the alternative-cost discard route): reading
@@ -115,3 +96,20 @@ named with the other (the engine refuses that cast). Read from the code, not rep
 **What the rules require.** A face-down spell has only the characteristics the ability that cast it face down lists, a 2/2
 creature for morph and disguise, and effects see only those (CR 708.2, 708.4), so "that spell's power" is 2. `targetSpellPower` reads the stack entry's card directly, where other readers go through
 `CastingPermissionService.spellAsEffectsSeeIt`, so it probably deals the real card's power. Read from the code, not reproduced.
+
+## 30. Dredge, the empty-library return and Enduring Renewal's draw stay outside the draw replacement choice
+
+**Status:** open · **Found:** 2026-12-12, fixing entry 21 (one option list for a draw's replacements): reading `DrawService`
+
+**Failing tests:**
+- None yet. Add to `DrawServiceTest` or card tests: with a dredge card in the graveyard and Sages of the Anima on the battlefield,
+  the drawing player chooses between them in one prompt; dredge is offered while a skip-draw replacement also applies; with
+  Enduring Renewal revealing a noncreature card, its "draw a card" is still replaced by another applicable replacement (Notion
+  Thief).
+
+**What the rules require.** CR 702.52a: dredge is a replacement effect for a draw, and CR 616.1 and 616.1e: the drawing player
+chooses among every applicable replacement, repeating for those still applicable (CR 616.1f). After entry 21's fix, dredge is
+still offered first in its own prompt, outside the shared option list, and isn't offered at all when a skip applies; the
+empty-library creature-return replacement (`EmptyLibraryDrawReplacementEffect`) isn't in the list; and Enduring Renewal's
+"otherwise, draw a card" draws with no replacements applied, though only Enduring Renewal itself can't apply to that draw again
+(CR 614.5). Read from the code, not reproduced.

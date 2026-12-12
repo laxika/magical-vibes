@@ -621,17 +621,6 @@ public class ChoiceHandlerService {
             return;
         }
 
-        if (colorChoice.context() instanceof ChoiceContext.ExtraDrawRedirectChoice choice) {
-            UUID sourceId = choice.sourcePermanentIds().get(colorName);
-            if (sourceId == null || !colorChoice.keys().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid choice: " + colorName);
-            }
-            gameData.interaction.clearAwaitingInput();
-            drawService.resolveChosenExtraDrawRedirect(gameData, choice, sourceId);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
         if (colorChoice.context() instanceof ChoiceContext.VentureChoice choice) {
             ventureHandlerProvider.getObject().completeChoice(gameData, choice, colorName);
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);

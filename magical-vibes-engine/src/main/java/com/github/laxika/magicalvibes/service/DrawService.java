@@ -446,28 +446,16 @@ public class DrawService {
             return;
         }
 
-        if (isDrawSkipped(gameData, playerId)) {
-            Map<String, DrawOption> competingStatic = collectStaticDrawReplacementOptions(gameData, playerId);
-            Map<String, Permanent> competingSources = collectExileReplacementSources(gameData, playerId,
-                    !competingStatic.isEmpty());
-            Permanent skipSource = findDrawSkipSource(gameData, playerId);
-            if (skipSource != null && (!competingSources.isEmpty() || !competingStatic.isEmpty())) {
-                Map<String, DrawOption> sourceIds = new LinkedHashMap<>();
-                sourceIds.put(skipSource.getCard().getName(),
-                        DrawOption.plain(skipSource.getCard().getName(), skipSource.getId()));
-                competingSources.forEach((name, source) ->
-                        sourceIds.putIfAbsent(name, DrawOption.plain(name, source.getId())));
-                competingStatic.forEach(sourceIds::putIfAbsent);
-                beginDrawReplacementSourceChoice(gameData, playerId, sourceIds);
-                return;
-            }
-            skipDraw(gameData, playerId);
-            return;
-        }
-
         boolean firstDrawStepDraw = originalFirstDrawStepDraw != null
                 ? originalFirstDrawStepDraw : markFirstDrawStepDraw(gameData, playerId);
         gameData.pendingDrawFirstDrawStepFlags.put(playerId, firstDrawStepDraw);
+
+        if (isDrawSkipped(gameData, playerId)) {
+            if (!beginDrawReplacementChoiceIfSeveralApply(gameData, playerId, firstDrawStepDraw)) {
+                skipDraw(gameData, playerId);
+            }
+            return;
+        }
 
         List<Integer> dredgeIndices = skipDredge ? List.of()
                 : dredgeSupport.eligibleGraveyardIndices(gameData, playerId);
@@ -479,118 +467,37 @@ public class DrawService {
             return;
         }
 
-        Map<String, DrawOption> nextDrawOptions = collectNextDrawReplacementOptions(gameData, playerId);
-        Map<String, DrawOption> staticDrawOptions = collectStaticDrawReplacementOptions(gameData, playerId);
-        int replacementOptions = nextDrawOptions.size() + staticDrawOptions.size();
-        Map<String, Permanent> exileReplacementSources = collectExileReplacementSources(gameData, playerId,
-                replacementOptions > 0);
-        Permanent revealCreaturesSource = findRevealCreaturesDrawReplacementSource(gameData, playerId);
-        Permanent ubaMaskSource = findUbaMaskSource(gameData);
-        boolean sagesAndUbaMaskCompete = revealCreaturesSource != null && ubaMaskSource != null;
-        Permanent lookAtTopSource = findLookAtTopChooseOneToHandDrawReplacementSource(gameData, playerId);
-        Permanent drawDoublerSource = gameData.currentDrawDoublingApplied.contains(playerId) ? null
-                : findDrawDoublerSource(gameData, playerId, firstDrawStepDraw);
-        boolean lookAtTopCompetesWithDoubler = lookAtTopSource != null && drawDoublerSource != null;
-        boolean lookAtTopCompetesWithExile = lookAtTopSource != null
-                && (ubaMaskSource != null || !exileReplacementSources.isEmpty());
-        boolean lookAtTopCompetesWithReplacement = lookAtTopSource != null && replacementOptions > 0;
-        boolean nextDrawReplacementsCompete = replacementOptions > 1
-                || (replacementOptions > 0 && !exileReplacementSources.isEmpty());
-        boolean replacementCompetesWithDoubler = replacementOptions > 0 && drawDoublerSource != null;
-        Permanent competingEnduringRenewalSource = findRevealTopCreatureToGraveyardElseDrawSource(gameData, playerId);
-        Permanent competingStudyCounterSource = competingEnduringRenewalSource == null ? null
-                : findCounterDrawReplacementSource(gameData, playerId, CounterType.STUDY);
-        boolean enduringRenewalCompetesWithStudyCounter = competingStudyCounterSource != null;
-        if (exileReplacementSources.size() > 1
-                || enduringRenewalCompetesWithStudyCounter
-                || sagesAndUbaMaskCompete
-                || lookAtTopCompetesWithDoubler
-                || lookAtTopCompetesWithExile
-                || lookAtTopCompetesWithReplacement
-                || replacementCompetesWithDoubler
-                || nextDrawReplacementsCompete) {
-            Map<String, DrawOption> sourceIds = new LinkedHashMap<>();
-            exileReplacementSources.forEach((name, source) -> sourceIds.put(name, DrawOption.plain(name, source.getId())));
-            if (sagesAndUbaMaskCompete) {
-                putSourceOption(sourceIds, revealCreaturesSource);
-                putSourceOption(sourceIds, ubaMaskSource);
-            }
-            if (lookAtTopCompetesWithDoubler) {
-                putSourceOption(sourceIds, lookAtTopSource);
-                putSourceOption(sourceIds, drawDoublerSource);
-            }
-            if (lookAtTopCompetesWithExile) {
-                putSourceOption(sourceIds, lookAtTopSource);
-                if (ubaMaskSource != null) {
-                    putSourceOption(sourceIds, ubaMaskSource);
-                }
-            }
-            if (lookAtTopCompetesWithReplacement) {
-                putSourceOption(sourceIds, lookAtTopSource);
-            }
-            if (nextDrawReplacementsCompete || replacementCompetesWithDoubler || lookAtTopCompetesWithReplacement) {
-                nextDrawOptions.forEach(sourceIds::putIfAbsent);
-                staticDrawOptions.forEach(sourceIds::putIfAbsent);
-            }
-            if (replacementCompetesWithDoubler) {
-                putSourceOption(sourceIds, drawDoublerSource);
-            }
-            if (enduringRenewalCompetesWithStudyCounter) {
-                putSourceOption(sourceIds, competingEnduringRenewalSource);
-                putSourceOption(sourceIds, competingStudyCounterSource);
-            }
-            beginDrawReplacementSourceChoice(gameData, playerId, sourceIds);
+        if (beginDrawReplacementChoiceIfSeveralApply(gameData, playerId, firstDrawStepDraw)) {
             return;
         }
+
+        Map<String, Permanent> exileReplacementSources = collectExileReplacementSources(gameData, playerId, false);
         if (!exileReplacementSources.isEmpty()) {
             applyExileDrawReplacement(gameData, playerId, exileReplacementSources.values().iterator().next());
             return;
         }
 
+        Map<String, DrawOption> nextDrawOptions = collectNextDrawReplacementOptions(gameData, playerId);
         if (!nextDrawOptions.isEmpty()) {
             applyNextDrawReplacement(gameData, playerId, nextDrawOptions.values().iterator().next().id());
             return;
         }
 
+        Map<String, DrawOption> staticDrawOptions = collectStaticDrawReplacementOptions(gameData, playerId);
         if (!staticDrawOptions.isEmpty()) {
             applyStaticDrawReplacement(gameData, playerId, staticDrawOptions.values().iterator().next().id());
             return;
         }
 
-        // Forbidden Crypt — "If you would draw a card, return a card from your graveyard to your
-        // hand instead. If you can't, you lose the game." Mandatory replacement for the drawer.
-        if (findReturnFromGraveyardInsteadOfDrawSourceCard(gameData, playerId) != null) {
-            // A prior forced return from the same multi-card draw is still awaiting a choice; don't
-            // stack another interaction over it (it would overwrite the active one).
-            if (gameData.interaction.isAwaitingInput()) {
-                return;
-            }
-            List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-            if (graveyard == null || graveyard.isEmpty()) {
-                // Can't return a card — the player loses the game (CR 104.3a, replacement wording).
-                if (gameOutcomeService.resolveLoss(gameData, playerId, LossReason.EFFECT) == LossOutcome.LOSES) {
-                    UUID winnerId = gameQueryService.getOpponentId(gameData, playerId);
-                    String lossLog = gameData.playerIdToName.get(playerId)
-                            + " can't return a card from their graveyard and loses the game.";
-                    gameLogService.append(gameData, GameLog.text(lossLog));
-                    log.info("Game {} - {} loses (Forbidden Crypt: empty graveyard on draw)",
-                            gameData.id, gameData.playerIdToName.get(playerId));
-                    gameOutcomeService.declareWinner(gameData, winnerId);
-                }
-                return;
-            }
-            List<Integer> validIndices = IntStream.range(0, graveyard.size()).boxed().toList();
-            interactionHandlerRegistry.begin(gameData, PendingInteraction.GraveyardChoice
-                    .builder(playerId, validIndices, GraveyardChoiceDestination.HAND,
-                            "Return a card from your graveyard to your hand.")
-                    .mandatory(true)
-                    .build());
+        if (findReturnFromGraveyardInsteadOfDrawSource(gameData, playerId) != null) {
+            resolveReturnFromGraveyardInsteadOfDraw(gameData, playerId);
             return;
         }
 
         // Sages of the Anima — "If you would draw a card, instead reveal the top three cards of your
         // library. Put all creature cards revealed this way into your hand and the rest on the bottom of
         // your library in any order." Mandatory replacement for the drawing controller.
+        Permanent revealCreaturesSource = findRevealCreaturesDrawReplacementSource(gameData, playerId);
         if (revealCreaturesSource != null) {
             resolveRevealCreaturesDrawReplacement(gameData, playerId, revealCreaturesSource);
             return;
@@ -614,23 +521,13 @@ public class DrawService {
         Permanent counterDrawReplacementSource = findCounterDrawReplacementSource(
                 gameData, playerId, CounterType.STUDY);
         if (counterDrawReplacementSource != null) {
-            gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                    counterDrawReplacementSource.getCard(),
-                    playerId,
-                    List.of(new ReplaceSingleDrawEffect(playerId, DrawReplacementKind.STUDY_COUNTER)),
-                    GameText.builder()
-                            .text("Put a study counter on ")
-                            .ref(FaceDownVisibility.ref(gameData, counterDrawReplacementSource))
-                            .text(" instead of drawing?")
-                            .build(),
-                    null,
-                    null,
-                    counterDrawReplacementSource.getId()));
+            offerStudyCounterDrawReplacement(gameData, playerId, counterDrawReplacementSource);
             return;
         }
 
         // Uba Mask — "If a player would draw a card, that player exiles that card face up instead."
         // Global, mandatory: the exiled card carries an end-of-turn play permission for that player.
+        Permanent ubaMaskSource = findUbaMaskSource(gameData);
         if (ubaMaskSource != null) {
             resolveUbaMaskDrawReplacement(gameData, playerId, ubaMaskSource);
             return;
@@ -638,45 +535,27 @@ public class DrawService {
 
         // Notion Thief, Hullbreacher: an opponent of the source's controller who would draw a card except the first
         // one in each of their draw steps doesn't; the controller draws a card or creates a Treasure instead.
-        Set<UUID> appliedExtraDrawRedirects = new java.util.HashSet<>(gameData.extraDrawRedirectsAppliedToCurrentDraw);
-        appliedExtraDrawRedirects.addAll(gameData.pendingDrawExtraRedirectsApplied.getOrDefault(playerId, Set.of()));
-        appliedExtraDrawRedirects = Set.copyOf(appliedExtraDrawRedirects);
-        if (!firstDrawStepDraw && !extraDrawRedirects(gameData, playerId, appliedExtraDrawRedirects).isEmpty()) {
-            continueExtraDrawRedirects(gameData, playerId, playerId, appliedExtraDrawRedirects);
-            return;
+        if (!firstDrawStepDraw) {
+            Set<UUID> appliedExtraDrawRedirects = extraDrawRedirectsApplied(gameData, playerId);
+            List<ExtraDrawRedirect> redirects = extraDrawRedirects(gameData, playerId, appliedExtraDrawRedirects);
+            if (!redirects.isEmpty()) {
+                applyExtraDrawRedirect(gameData, playerId, appliedExtraDrawRedirects, redirects.getFirst());
+                return;
+            }
         }
 
         if (!firstDrawStepDraw) {
             FirstNonDrawStepDrawReplacement replacement =
                     findFirstNonDrawStepDrawReplacement(gameData, playerId);
-            if (replacement != null
-                    && gameData.firstNonDrawStepDrawReplacementsUsedThisTurn.add(replacement.source().getId())) {
-                int replacementCount = replacement.effect().replacementDrawCount();
-                int perDoubler = 2 * MaroGoneNutsSupport.doublingFactor(gameData);
-                int doublerMultiplier = repeatedProduct(perDoubler, countDrawDoublers(gameData, playerId, false))
-                        * repeatedProduct(perDoubler, countDrawDoublers(gameData, playerId, true));
-                int drawCount = replacementCount * doublerMultiplier;
-                String playerName = gameData.playerIdToName.get(playerId);
-                gameLogService.append(gameData, GameLog.builder()
-                        .text(playerName + " draws " + drawCount + " cards instead with ")
-                        .ref(FaceDownVisibility.ref(gameData, replacement.source())).text(".").build());
-                for (int i = 0; i < drawCount; i++) {
-                    gameData.pendingReplacementCardDraws.addLast(playerId);
-                }
-                performPendingReplacementDraws(gameData);
+            if (replacement != null) {
+                applyFirstNonDrawStepDrawReplacement(gameData, playerId, replacement);
                 return;
             }
         }
 
-        UUID replacementController = drawRedirectController(gameData, playerId);
-        if (replacementController != null && !gameData.drawRedirectsAppliedToCurrentDraw.contains(playerId)) {
-            String playerName = gameData.playerIdToName.get(playerId);
-            String controllerName = gameData.playerIdToName.get(replacementController);
-            String logEntry = playerName + "'s draw is redirected — " + controllerName + " draws a card instead.";
-            gameLogService.append(gameData, GameLog.text(logEntry));
-            log.info("Game {} - Draw redirect: {}'s draw goes to {} instead",
-                    gameData.id, playerName, controllerName);
-            redirectDraw(gameData, playerId, replacementController);
+        FloatingContinuousEffect drawRedirect = applicableDrawRedirect(gameData, playerId);
+        if (drawRedirect != null) {
+            applyDrawRedirect(gameData, playerId, drawRedirect.controllerId());
             return;
         }
 
@@ -729,6 +608,117 @@ public class DrawService {
                 gameData.drawRedirectsAppliedToCurrentDraw.clear();
             }
         }
+    }
+
+    /**
+     * The Plagiarize-style redirect of {@code playerId}'s draws that would apply to their draw now (the newest one when
+     * several apply), or {@code null} when none does or one already applied to it (CR 614.5).
+     */
+    private FloatingContinuousEffect applicableDrawRedirect(GameData gameData, UUID playerId) {
+        if (gameData.drawRedirectsAppliedToCurrentDraw.contains(playerId)) {
+            return null;
+        }
+        List<FloatingContinuousEffect> redirects = gameData.floatingEffectsOnPlayer(playerId, RedirectDrawsEffect.class);
+        return redirects.isEmpty() ? null : redirects.getLast();
+    }
+
+    private void applyDrawRedirect(GameData gameData, UUID playerId, UUID controllerId) {
+        String playerName = gameData.playerIdToName.get(playerId);
+        String controllerName = gameData.playerIdToName.get(controllerId);
+        gameLogService.append(gameData, GameLog.text(
+                playerName + "'s draw is redirected — " + controllerName + " draws a card instead."));
+        log.info("Game {} - Draw redirect: {}'s draw goes to {} instead", gameData.id, playerName, controllerName);
+        redirectDraw(gameData, playerId, controllerId);
+    }
+
+    /**
+     * Asks {@code playerId} which replacement applies to their draw when two or more would modify it (CR 616.1,
+     * 616.1e), returning whether it asked. Once the chosen one has applied, the draw it made instead, if any, goes
+     * through the ones that still apply to it (CR 616.1f).
+     */
+    private boolean beginDrawReplacementChoiceIfSeveralApply(GameData gameData, UUID playerId,
+                                                            boolean firstDrawStepDraw) {
+        Map<String, DrawOption> options = collectDrawReplacementOptions(gameData, playerId, firstDrawStepDraw);
+        if (options.size() < 2) {
+            return false;
+        }
+        beginDrawReplacementSourceChoice(gameData, playerId, options);
+        return true;
+    }
+
+    /**
+     * Every replacement effect that would modify {@code playerId}'s draw now, keyed by the option the drawing player
+     * picks among them (CR 616.1) and answered by {@link #resolveChosenDrawReplacementSource}. With an empty library a
+     * win-instead replacement (Laboratory Maniac) is one only when another applies too: alone it applies as the card is
+     * drawn. A draw doubler isn't one beside a first-non-draw-step replacement, whose draws it multiplies.
+     */
+    private Map<String, DrawOption> collectDrawReplacementOptions(GameData gameData, UUID playerId,
+                                                                  boolean firstDrawStepDraw) {
+        Map<String, DrawOption> others = new LinkedHashMap<>();
+        Permanent revealCreaturesSource = findRevealCreaturesDrawReplacementSource(gameData, playerId);
+        if (revealCreaturesSource != null) {
+            putSourceOption(others, revealCreaturesSource);
+        }
+        Permanent ubaMaskSource = findUbaMaskSource(gameData);
+        if (ubaMaskSource != null) {
+            putSourceOption(others, ubaMaskSource);
+        }
+        Permanent lookAtTopSource = findLookAtTopChooseOneToHandDrawReplacementSource(gameData, playerId);
+        if (lookAtTopSource != null) {
+            putSourceOption(others, lookAtTopSource);
+        }
+        collectNextDrawReplacementOptions(gameData, playerId).forEach(others::putIfAbsent);
+        collectStaticDrawReplacementOptions(gameData, playerId).forEach(others::putIfAbsent);
+        FirstNonDrawStepDrawReplacement firstNonDrawStep = firstDrawStepDraw ? null
+                : findFirstNonDrawStepDrawReplacement(gameData, playerId);
+        Permanent drawDoublerSource = firstNonDrawStep != null || gameData.currentDrawDoublingApplied.contains(playerId)
+                ? null : findDrawDoublerSource(gameData, playerId, firstDrawStepDraw);
+        if (drawDoublerSource != null) {
+            putSourceOption(others, drawDoublerSource);
+        }
+        Permanent enduringRenewalSource = findRevealTopCreatureToGraveyardElseDrawSource(gameData, playerId);
+        if (enduringRenewalSource != null) {
+            putSourceOption(others, enduringRenewalSource);
+        }
+        Permanent studyCounterSource = findCounterDrawReplacementSource(gameData, playerId, CounterType.STUDY);
+        if (studyCounterSource != null) {
+            putSourceOption(others, studyCounterSource);
+        }
+        Permanent returnFromGraveyardSource = findReturnFromGraveyardInsteadOfDrawSource(gameData, playerId);
+        if (returnFromGraveyardSource != null) {
+            putSourceOption(others, returnFromGraveyardSource);
+        }
+        if (!firstDrawStepDraw) {
+            for (ExtraDrawRedirect redirect : extraDrawRedirects(gameData, playerId,
+                    extraDrawRedirectsApplied(gameData, playerId))) {
+                putUnique(others, GameText.builder()
+                        .ref(FaceDownVisibility.ref(gameData, redirect.source()))
+                        .text(" (" + gameData.playerIdToName.get(redirect.controllerId()) + ")").build(),
+                        redirect.source().getId());
+            }
+        }
+        if (firstNonDrawStep != null) {
+            putSourceOption(others, firstNonDrawStep.source());
+        }
+        FloatingContinuousEffect drawRedirect = applicableDrawRedirect(gameData, playerId);
+        if (drawRedirect != null) {
+            putUnique(others, GameText.plain(drawRedirect.sourceCardName()), drawRedirect.id());
+        }
+        List<Permanent> emptyHandSources = isHandEmpty(gameData, playerId)
+                ? emptyHandDrawReplacementSources(gameData, playerId) : List.of();
+        if (!emptyHandSources.isEmpty()) {
+            putSourceOption(others, emptyHandSources.getFirst());
+        }
+
+        Map<String, DrawOption> options = new LinkedHashMap<>();
+        Permanent skipSource = findDrawSkipSource(gameData, playerId);
+        if (skipSource != null) {
+            putSourceOption(options, skipSource);
+        }
+        collectExileReplacementSources(gameData, playerId, skipSource != null || !others.isEmpty())
+                .forEach((name, source) -> options.putIfAbsent(name, DrawOption.plain(name, source.getId())));
+        others.forEach(options::putIfAbsent);
+        return options;
     }
 
     private List<UUID> opponentsInApnapOrder(GameData gameData, UUID controllerId) {
@@ -1055,9 +1045,7 @@ public class DrawService {
         if (!isHandEmpty(gameData, playerId)) {
             return false;
         }
-        List<Card> sources = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                .filter(permanent -> gameQueryService.hasActiveStaticEffect(
-                        gameData, permanent, EmptyHandDrawExtraCardAndLoseLifeEffect.class))
+        List<Card> sources = emptyHandDrawReplacementSources(gameData, playerId).stream()
                 .map(Permanent::getCard)
                 .toList();
         if (sources.isEmpty()) {
@@ -1084,6 +1072,14 @@ public class DrawService {
             DepartureService.discardAnsweredEventBatch(gameData, sacrifice);
         }
         return true;
+    }
+
+    /** {@code playerId}'s permanents with Blood Scrivener's empty-hand draw replacement. */
+    private List<Permanent> emptyHandDrawReplacementSources(GameData gameData, UUID playerId) {
+        return gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
+                .filter(permanent -> gameQueryService.hasActiveStaticEffect(
+                        gameData, permanent, EmptyHandDrawExtraCardAndLoseLifeEffect.class))
+                .toList();
     }
 
     /**
@@ -1139,61 +1135,22 @@ public class DrawService {
     }
 
     /**
-     * Applies the opponents' extra-draw replacements to the draw {@code drawerId} would now make, which was first
-     * {@code originalDrawerId}'s. With several that apply the drawer chooses one (CR 616.1, 616.1e); a Notion Thief
-     * makes its controller the drawer, whose draw then goes through every replacement that applies to it, the
-     * extra-draw ones not yet applied included (CR 614.5, 616.1f; Notion Thief's ruling); a Hullbreacher ends it with
-     * a Treasure. When none applies the drawer draws.
+     * The opponents' extra-draw replacements already applied to {@code playerId}'s draw (CR 614.5): the ones of the
+     * draw a Notion Thief made them draw, remembered past a pause of that draw.
      */
-    private void continueExtraDrawRedirects(GameData gameData, UUID originalDrawerId, UUID drawerId,
-                                            Set<UUID> appliedCardIds) {
-        List<ExtraDrawRedirect> redirects = extraDrawRedirects(gameData, drawerId, appliedCardIds);
-        if (redirects.isEmpty()) {
-            if (!drawerId.equals(originalDrawerId)) {
-                drawAsRedirectedExtraDraw(gameData, drawerId, appliedCardIds);
-            } else if (!performEmptyHandReplacementDraw(gameData, drawerId, originalDrawerId)) {
-                performDrawCard(gameData, drawerId);
-            }
-            return;
-        }
-        if (redirects.size() == 1) {
-            applyExtraDrawRedirect(gameData, originalDrawerId, drawerId, appliedCardIds, redirects.getFirst());
-            return;
-        }
-        Map<String, UUID> sourceIds = new LinkedHashMap<>();
-        List<ChoiceOption> options = new ArrayList<>();
-        for (ExtraDrawRedirect redirect : redirects) {
-            String key = String.valueOf(options.size());
-            sourceIds.put(key, redirect.source().getId());
-            options.add(new ChoiceOption(key, GameText.builder()
-                    .ref(FaceDownVisibility.ref(gameData, redirect.source()))
-                    .text(" (" + gameData.playerIdToName.get(redirect.controllerId()) + ")").build()));
-        }
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                drawerId, null, null,
-                new com.github.laxika.magicalvibes.model.ChoiceContext.ExtraDrawRedirectChoice(
-                        drawerId, originalDrawerId, appliedCardIds, sourceIds),
-                options, GameText.plain("Choose which replacement effect to apply to this draw.")));
+    private Set<UUID> extraDrawRedirectsApplied(GameData gameData, UUID playerId) {
+        Set<UUID> applied = new java.util.HashSet<>(gameData.extraDrawRedirectsAppliedToCurrentDraw);
+        applied.addAll(gameData.pendingDrawExtraRedirectsApplied.getOrDefault(playerId, Set.of()));
+        return Set.copyOf(applied);
     }
 
-    /** Applies the extra-draw replacement the drawing player chose and goes on with the draw (CR 616.1f). */
-    public void resolveChosenExtraDrawRedirect(GameData gameData,
-                                               com.github.laxika.magicalvibes.model.ChoiceContext.ExtraDrawRedirectChoice choice,
-                                               UUID sourcePermanentId) {
-        ExtraDrawRedirect chosen = extraDrawRedirects(gameData, choice.playerId(), choice.appliedCardIds()).stream()
-                .filter(redirect -> redirect.source().getId().equals(sourcePermanentId))
-                .findFirst()
-                .orElse(null);
-        if (chosen == null) {
-            // The chosen source no longer applies; the draw goes on with what does.
-            continueExtraDrawRedirects(gameData, choice.originalDrawerId(), choice.playerId(), choice.appliedCardIds());
-            return;
-        }
-        applyExtraDrawRedirect(gameData, choice.originalDrawerId(), choice.playerId(), choice.appliedCardIds(), chosen);
-    }
-
-    private void applyExtraDrawRedirect(GameData gameData, UUID originalDrawerId, UUID drawerId,
-                                        Set<UUID> appliedCardIds, ExtraDrawRedirect redirect) {
+    /**
+     * Applies an opponent's extra-draw replacement to {@code drawerId}'s draw: a Notion Thief makes its controller the
+     * drawer, whose draw then goes through every replacement that applies to it, the extra-draw ones not yet applied
+     * included (CR 614.5, 616.1f; Notion Thief's ruling); a Hullbreacher ends it with a Treasure.
+     */
+    private void applyExtraDrawRedirect(GameData gameData, UUID drawerId, Set<UUID> appliedCardIds,
+                                        ExtraDrawRedirect redirect) {
         Set<UUID> applied = new java.util.HashSet<>(appliedCardIds);
         applied.add(redirect.source().getCard().getId());
         boolean firstApplied = appliedCardIds.isEmpty();
@@ -1443,12 +1400,50 @@ public class DrawService {
         return null;
     }
 
+    /**
+     * Replaces {@code playerId}'s first draw this turn outside their draw step with its source's draws, which each draw
+     * doubler multiplies, used up for the turn.
+     */
+    private void applyFirstNonDrawStepDrawReplacement(GameData gameData, UUID playerId,
+                                                      FirstNonDrawStepDrawReplacement replacement) {
+        gameData.firstNonDrawStepDrawReplacementsUsedThisTurn.add(replacement.source().getId());
+        int replacementCount = replacement.effect().replacementDrawCount();
+        int perDoubler = 2 * MaroGoneNutsSupport.doublingFactor(gameData);
+        int doublerMultiplier = repeatedProduct(perDoubler, countDrawDoublers(gameData, playerId, false))
+                * repeatedProduct(perDoubler, countDrawDoublers(gameData, playerId, true));
+        int drawCount = replacementCount * doublerMultiplier;
+        String playerName = gameData.playerIdToName.get(playerId);
+        gameLogService.append(gameData, GameLog.builder()
+                .text(playerName + " draws " + drawCount + " cards instead with ")
+                .ref(FaceDownVisibility.ref(gameData, replacement.source())).text(".").build());
+        for (int i = 0; i < drawCount; i++) {
+            gameData.pendingReplacementCardDraws.addLast(playerId);
+        }
+        performPendingReplacementDraws(gameData);
+    }
+
+    /** Offers {@code playerId} to put a study counter on {@code source} instead of drawing (Pursuit of Knowledge). */
+    private void offerStudyCounterDrawReplacement(GameData gameData, UUID playerId, Permanent source) {
+        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
+                source.getCard(),
+                playerId,
+                List.of(new ReplaceSingleDrawEffect(playerId, DrawReplacementKind.STUDY_COUNTER)),
+                GameText.builder()
+                        .text("Put a study counter on ")
+                        .ref(FaceDownVisibility.ref(gameData, source))
+                        .text(" instead of drawing?")
+                        .build(),
+                null,
+                null,
+                source.getId()));
+    }
+
     private record FirstNonDrawStepDrawReplacement(
             Permanent source,
             FirstNonDrawStepDrawReplacementEffect effect) {
     }
 
-    private Card findReturnFromGraveyardInsteadOfDrawSourceCard(GameData gameData, UUID playerId) {
+    private Permanent findReturnFromGraveyardInsteadOfDrawSource(GameData gameData, UUID playerId) {
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         if (battlefield == null) {
             return null;
@@ -1458,10 +1453,42 @@ public class DrawService {
             boolean hasEffect = gameQueryService.hasActiveStaticEffect(
                     gameData, permanent, ReturnFromGraveyardInsteadOfDrawEffect.class);
             if (hasEffect) {
-                return permanent.getCard();
+                return permanent;
             }
         }
         return null;
+    }
+
+    /**
+     * Forbidden Crypt's "If you would draw a card, return a card from your graveyard to your hand instead. If you
+     * can't, you lose the game." for {@code playerId}'s draw.
+     */
+    private void resolveReturnFromGraveyardInsteadOfDraw(GameData gameData, UUID playerId) {
+        // A prior forced return from the same multi-card draw is still awaiting a choice; don't
+        // stack another interaction over it (it would overwrite the active one).
+        if (gameData.interaction.isAwaitingInput()) {
+            return;
+        }
+        List<Card> graveyard = gameData.playerGraveyards.get(playerId);
+        if (graveyard == null || graveyard.isEmpty()) {
+            // Can't return a card — the player loses the game (CR 104.3e, replacement wording).
+            if (gameOutcomeService.resolveLoss(gameData, playerId, LossReason.EFFECT) == LossOutcome.LOSES) {
+                UUID winnerId = gameQueryService.getOpponentId(gameData, playerId);
+                String lossLog = gameData.playerIdToName.get(playerId)
+                        + " can't return a card from their graveyard and loses the game.";
+                gameLogService.append(gameData, GameLog.text(lossLog));
+                log.info("Game {} - {} loses (Forbidden Crypt: empty graveyard on draw)",
+                        gameData.id, gameData.playerIdToName.get(playerId));
+                gameOutcomeService.declareWinner(gameData, winnerId);
+            }
+            return;
+        }
+        List<Integer> validIndices = IntStream.range(0, graveyard.size()).boxed().toList();
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.GraveyardChoice
+                .builder(playerId, validIndices, GraveyardChoiceDestination.HAND,
+                        "Return a card from your graveyard to your hand.")
+                .mandatory(true)
+                .build());
     }
 
     /**
@@ -2063,6 +2090,11 @@ public class DrawService {
                 || applyStaticDrawReplacement(gameData, playerId, sourcePermanentId)) {
             return;
         }
+        FloatingContinuousEffect drawRedirect = applicableDrawRedirect(gameData, playerId);
+        if (drawRedirect != null && drawRedirect.id().equals(sourcePermanentId)) {
+            applyDrawRedirect(gameData, playerId, drawRedirect.controllerId());
+            return;
+        }
         Permanent source = gameQueryService.findPermanentById(gameData, sourcePermanentId);
         if (source == null) {
             throw new IllegalStateException("That draw replacement is no longer available");
@@ -2094,18 +2126,30 @@ public class DrawService {
         }
         Permanent studyCounterSource = findCounterDrawReplacementSource(gameData, playerId, CounterType.STUDY);
         if (studyCounterSource != null && studyCounterSource.getId().equals(sourcePermanentId)) {
-            gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                    studyCounterSource.getCard(),
-                    playerId,
-                    List.of(new ReplaceSingleDrawEffect(playerId, DrawReplacementKind.STUDY_COUNTER)),
-                    GameText.builder()
-                            .text("Put a study counter on ")
-                            .ref(FaceDownVisibility.ref(gameData, studyCounterSource))
-                            .text(" instead of drawing?")
-                            .build(),
-                    null,
-                    null,
-                    studyCounterSource.getId()));
+            offerStudyCounterDrawReplacement(gameData, playerId, studyCounterSource);
+            return;
+        }
+        Permanent returnFromGraveyardSource = findReturnFromGraveyardInsteadOfDrawSource(gameData, playerId);
+        if (returnFromGraveyardSource != null && returnFromGraveyardSource.getId().equals(sourcePermanentId)) {
+            resolveReturnFromGraveyardInsteadOfDraw(gameData, playerId);
+            return;
+        }
+        Set<UUID> appliedExtraDrawRedirects = extraDrawRedirectsApplied(gameData, playerId);
+        ExtraDrawRedirect extraDrawRedirect = extraDrawRedirects(gameData, playerId, appliedExtraDrawRedirects).stream()
+                .filter(redirect -> redirect.source().getId().equals(sourcePermanentId))
+                .findFirst().orElse(null);
+        if (extraDrawRedirect != null) {
+            applyExtraDrawRedirect(gameData, playerId, appliedExtraDrawRedirects, extraDrawRedirect);
+            return;
+        }
+        FirstNonDrawStepDrawReplacement firstNonDrawStep = findFirstNonDrawStepDrawReplacement(gameData, playerId);
+        if (firstNonDrawStep != null && firstNonDrawStep.source().getId().equals(sourcePermanentId)) {
+            applyFirstNonDrawStepDrawReplacement(gameData, playerId, firstNonDrawStep);
+            return;
+        }
+        if (emptyHandDrawReplacementSources(gameData, playerId).stream()
+                .anyMatch(scrivener -> scrivener.getId().equals(sourcePermanentId))
+                && performEmptyHandReplacementDraw(gameData, playerId, playerId)) {
             return;
         }
         boolean firstDrawStepDraw = Boolean.TRUE.equals(gameData.pendingDrawFirstDrawStepFlags.get(playerId));

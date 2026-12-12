@@ -184,6 +184,7 @@ class ArchmageAscensionTest extends BaseCardTest {
 
     @Test
     @CardUsed({ArchmageAscension.class, StoneworkPuma.class, SagesOfTheAnima.class})
+    @DisplayName("The controller chooses between it and another draw replacement, and declining it lets the other apply")
     void controllerChoosesBetweenCompetingDrawReplacements() {
         Permanent ascension = addAscension();
         ascension.setCounterCount(CounterType.QUEST, 6);
@@ -194,7 +195,9 @@ class ArchmageAscensionTest extends BaseCardTest {
         draw(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.interaction.activeInteraction()).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactlyInAnyOrder("Archmage Ascension", "Sages of the Anima");
+        harness.handleListChoice(player1, "Archmage Ascension");
         harness.handleMayAbilityChosen(player1, false);
         harness.assertInHand(player1, "Stonework Puma");
         assertThat(gd.cardsDrawnThisTurn.getOrDefault(player1.getId(), 0)).isZero();

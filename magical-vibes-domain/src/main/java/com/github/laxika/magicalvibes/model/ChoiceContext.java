@@ -1533,25 +1533,13 @@ public sealed interface ChoiceContext {
     }
 
     /**
-     * The affected player picks which of several competing exile-instead-of-draw replacement effects
-     * applies to one draw (CR 616.1); keys are the option keys (their positions), values the source permanents.
+     * The affected player picks which of several replacement effects that would modify one draw applies to it
+     * (CR 616.1); keys are the option keys (their positions), values the sources (a permanent, or a floating effect
+     * for a next-draw replacement or a draw redirect).
      */
     record DrawReplacementSourceChoice(UUID playerId, java.util.Map<String, UUID> sourcePermanentIds)
             implements ChoiceContext {
         public DrawReplacementSourceChoice {
-            sourcePermanentIds = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(sourcePermanentIds));
-        }
-    }
-    /**
-     * The player who would draw a card chooses which of the opponents' "instead" replacements of an extra draw
-     * (Notion Thief's draw, Hullbreacher's Treasure) applies to it (CR 616.1; Notion Thief's ruling).
-     * {@code originalDrawerId} is the player whose draw it first was, {@code appliedCardIds} the sources already
-     * applied to it (CR 614.5); keys are the option keys (their positions), values the source permanents.
-     */
-    record ExtraDrawRedirectChoice(UUID playerId, UUID originalDrawerId, java.util.Set<UUID> appliedCardIds,
-                                   java.util.Map<String, UUID> sourcePermanentIds) implements ChoiceContext {
-        public ExtraDrawRedirectChoice {
-            appliedCardIds = java.util.Set.copyOf(appliedCardIds);
             sourcePermanentIds = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(sourcePermanentIds));
         }
     }

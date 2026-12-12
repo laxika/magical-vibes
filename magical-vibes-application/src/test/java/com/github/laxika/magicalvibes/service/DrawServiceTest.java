@@ -31,6 +31,7 @@ import com.github.laxika.magicalvibes.model.effect.SkipDrawsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.OpponentDrawTwoOrMoreReplacedEffect;
 import com.github.laxika.magicalvibes.model.effect.QuantumRiddlerDrawReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.RedirectDrawsEffect;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
@@ -702,6 +703,45 @@ class DrawServiceTest {
             assertThat(((com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice) choice.getValue())
                     .options()).containsExactly("Words of Worship", "Sanctum");
             verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
+        }
+
+        @Test
+        @DisplayName("One and an older draw redirect make the drawing player choose, the chosen redirect then applying")
+        void competesWithADrawRedirect() {
+            addReplacement("Sanctum", player1Id, DrawReplacementEffect.instead(new GainLifeEffect(2)));
+            FloatingContinuousEffect redirect = gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Plagiarize",
+                    null, player2Id, new RedirectDrawsEffect(), player1Id, Duration.UNTIL_END_OF_TURN));
+            Card opponentsTop = createCard("Opponent's Top", CardType.CREATURE);
+            gd.playerDecks.put(player2Id, new ArrayList<>(List.of(opponentsTop)));
+            gd.playerHands.put(player2Id, new ArrayList<>());
+
+            sut.resolveDrawCard(gd, player1Id);
+
+            assertThat(chosenOptions()).containsExactly("Sanctum", "Plagiarize");
+            assertThat(gd.playerDecks.get(player1Id)).containsExactly(top);
+
+            sut.resolveChosenDrawReplacementSource(gd, player1Id, redirect.id());
+
+            assertThat(gd.playerHands.get(player2Id)).containsExactly(opponentsTop);
+            assertThat(gd.playerHands.get(player1Id)).isEmpty();
+            assertThat(gd.playerDecks.get(player1Id)).containsExactly(top);
+            verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
+        }
+
+        @Test
+        @DisplayName("A mandatory replacement of another kind alone applies without asking")
+        void aLoneReplacementOfAnotherKindIsNotAsked() {
+            gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Plagiarize",
+                    null, player2Id, new RedirectDrawsEffect(), player1Id, Duration.UNTIL_END_OF_TURN));
+            Card opponentsTop = createCard("Opponent's Top", CardType.CREATURE);
+            gd.playerDecks.put(player2Id, new ArrayList<>(List.of(opponentsTop)));
+            gd.playerHands.put(player2Id, new ArrayList<>());
+
+            sut.resolveDrawCard(gd, player1Id);
+
+            verify(interactionHandlerRegistry, never()).begin(any(), any());
+            assertThat(gd.playerHands.get(player2Id)).containsExactly(opponentsTop);
+            assertThat(gd.playerDecks.get(player1Id)).containsExactly(top);
         }
 
         @Test

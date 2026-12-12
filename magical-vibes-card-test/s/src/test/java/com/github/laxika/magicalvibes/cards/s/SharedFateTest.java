@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({SharedFate.class, Forest.class, AlphaMyr.class, Divination.class, GrizzlyBears.class,
-        TomorrowAzamisFamiliar.class})
+        TomorrowAzamisFamiliar.class, SagesOfTheAnima.class})
 class SharedFateTest extends BaseCardTest {
 
     @Test
@@ -360,6 +360,35 @@ class SharedFateTest extends BaseCardTest {
         harness.handleListChoice(player1, "Shared Fate");
 
         assertThat(gd.findExiledCard(setup.exiledCard().getId()).exilerId()).isEqualTo(player1.getId());
+    }
+
+    @Test
+    @DisplayName("The drawing player chooses between Shared Fate and Sages of the Anima before either applies")
+    void competesWithSagesOfTheAnima() {
+        harness.addToBattlefield(player1, new SagesOfTheAnima());
+        harness.addToBattlefield(player2, new SharedFate());
+        Card ownCreature = new GrizzlyBears();
+        Card ownLand = new Forest();
+        Card opponentsTop = new AlphaMyr();
+        Card opponentsSecond = new Forest();
+        harness.setLibrary(player1, List.of(ownCreature, ownLand));
+        harness.setLibrary(player2, List.of(opponentsTop, opponentsSecond));
+        harness.setHand(player1, List.of());
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.options()).containsExactlyInAnyOrder("Sages of the Anima", "Shared Fate");
+        assertThat(gd.findExiledCard(opponentsTop.getId())).isNull();
+        assertThat(gd.playerDecks.get(player1.getId())).containsExactly(ownCreature, ownLand);
+        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+
+        harness.handleListChoice(player1, "Sages of the Anima");
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(ownCreature);
+        assertThat(gd.findExiledCard(opponentsTop.getId())).isNull();
+        assertThat(gd.playerDecks.get(player2.getId())).containsExactly(opponentsTop, opponentsSecond);
     }
 
     private CardSetup prepareDraw(com.github.laxika.magicalvibes.model.Player drawer, Card exiledCard) {
