@@ -173,6 +173,14 @@ class TapTriggersTest {
         return new Permanent(card);
     }
 
+    /** Lets the mocked registry's {@code beginAhead} make its prompt active ahead of the open one, as the real one does. */
+    private void beginAheadForReal() {
+        org.mockito.Mockito.doAnswer(invocation -> {
+            gd.interaction.beginInteractionAhead(invocation.getArgument(1));
+            return null;
+        }).when(interactionHandlerRegistry).beginAhead(eq(gd), any());
+    }
+
     private static Permanent createPermanent(String name) {
         return new Permanent(createCard(name, CardType.ENCHANTMENT));
     }
@@ -378,11 +386,13 @@ class TapTriggersTest {
 
             assertThat(tapLand(fertileGround, player1Id, effect, player1Id, forest.getId())).isTrue();
 
-            verify(interactionHandlerRegistry).begin(eq(gd), any());
+            verify(interactionHandlerRegistry).beginAhead(eq(gd), org.mockito.ArgumentMatchers.argThat(choice ->
+                    choice instanceof PendingInteraction.ColorChoice colorChoice
+                            && colorChoice.playerId().equals(player1Id)));
         }
 
         @Test
-        @DisplayName("an additional mana choice doesn't replace an earlier choice: it waits behind it")
+        @DisplayName("an additional mana choice is asked at once, ahead of an earlier choice, which waits and is not replaced")
         void additionalManaChoiceDoesNotReplaceAnEarlierChoice() {
             when(amountEvaluationService.evaluate(any(), any(), any())).thenReturn(1);
             Permanent aura = createPermanent("Mana Aura");
@@ -391,13 +401,19 @@ class TapTriggersTest {
                     new com.github.laxika.magicalvibes.model.ChoiceContext.ManaColorChoice(player1Id, false, 1),
                     List.of("BLUE", "RED"), "Choose mana");
             gd.interaction.beginInteraction(originalChoice);
+            beginAheadForReal();
             var effect = new AddManaOnEnchantedLandTapEffect(new AwardManaOfColorsEffect(ManaColor.COLORS, 1));
 
             assertThat(tapLand(aura, player1Id, effect, player1Id, forest.getId(), ManaColor.GREEN)).isTrue();
 
-            assertThat(gd.interaction.activeInteraction()).isSameAs(originalChoice);
-            assertThat(gd.pendingInteractions).hasSize(1);
+            var asked = (PendingInteraction.ColorChoice) gd.interaction.activeInteraction();
+            assertThat(asked).isNotSameAs(originalChoice);
+            assertThat(asked.playerId()).isEqualTo(player1Id);
             verify(interactionHandlerRegistry, org.mockito.Mockito.never()).begin(any(), any());
+
+            gd.interaction.clearAwaitingInput();
+            assertThat(gd.interaction.resumeSuspendedInteraction()).isTrue();
+            assertThat(gd.interaction.activeInteraction()).isSameAs(originalChoice);
         }
 
         @Test
@@ -488,22 +504,26 @@ class TapTriggersTest {
         }
 
         @Test
-        @DisplayName("\"one mana of any color\" doesn't wait for the land's color choice: its own choice is queued")
-        void anyColorManaQueuesItsOwnChoiceBehindTheLandsChoice() {
+        @DisplayName("\"one mana of any color\" doesn't wait for the land's color choice: its own choice is asked ahead of it")
+        void anyColorManaAsksItsOwnChoiceAheadOfTheLandsChoice() {
             Permanent behemoth = createPermanent("Regal Behemoth");
             Permanent land = new Permanent(createCard("City of Brass", CardType.LAND));
             var effect = AddOneOfEachManaTypeProducedByLandEffect.ofAnyColor();
             var landChoice = new PendingInteraction.ColorChoice(
                     player1Id, null, null, null, List.of("RED"), "Choose mana.");
             gd.interaction.beginInteraction(landChoice);
+            beginAheadForReal();
 
             assertThat(tapLand(behemoth, player1Id, effect, player1Id, land.getId())).isTrue();
 
             assertThat(gd.pendingManaAbilityTriggers).isEmpty();
+            var asked = (PendingInteraction.ColorChoice) gd.interaction.activeInteraction();
+            assertThat(asked).isNotSameAs(landChoice);
+            assertThat(asked.playerId()).isEqualTo(player1Id);
+            assertThat(asked.options()).containsExactly("WHITE", "BLUE", "BLACK", "RED", "GREEN");
+            gd.interaction.clearAwaitingInput();
+            assertThat(gd.interaction.resumeSuspendedInteraction()).isTrue();
             assertThat(gd.interaction.activeInteraction()).isSameAs(landChoice);
-            var queued = (PendingInteraction.ColorChoice) gd.pendingInteractions.getFirst();
-            assertThat(queued.playerId()).isEqualTo(player1Id);
-            assertThat(queued.options()).containsExactly("WHITE", "BLUE", "BLACK", "RED", "GREEN");
         }
 
         @Test

@@ -79,6 +79,7 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
     @Mock private TargetLegalityService targetLegalityService;
     @Mock private ValidTargetService validTargetService;
     @Mock private CastingPermissionService castingPermissionService;
+    @Mock private FreeCastTargetSupport freeCastTargetSupport;
     @InjectMocks
     private ExileSupport exileSupport;
     private GameData gd;
@@ -111,6 +112,7 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
         ReflectionTestUtils.setField(exileSupport, "exileCastTargetSupport", new ExileCastTargetSupport(
                 gameQueryService, predicateEvaluationService, targetLegalityService, validTargetService));
         ReflectionTestUtils.setField(exileSupport, "castingPermissionService", castingPermissionService);
+        ReflectionTestUtils.setField(exileSupport, "freeCastTargetSupport", freeCastTargetSupport);
         lenient().when(castingPermissionService.mayBeginCastDuringResolution(any(), any(), any())).thenReturn(true);
         lenient().when(castingPermissionService.canCastWithSpellTimingRestriction(any(), any(), any())).thenReturn(true);
         lenient().when(castingPermissionService.canCastWithCastCondition(any(), any(), any())).thenReturn(true);
@@ -363,7 +365,8 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
                 assertThat(gd.getCardsExiledByPermanent(kpId)).contains(chosenCard);
                 assertThat(gd.playerGraveyards.get(player1Id)).isEmpty();
                 assertThat(gd.stack).isEmpty();
-                verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), anyString());
+                verify(freeCastTargetSupport, never()).begin(any(), any(), any(), any(), any(), org.mockito.ArgumentMatchers.anyInt(),
+                        org.mockito.ArgumentMatchers.anyBoolean(), any(), anyString());
                 verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
             }
 
@@ -385,10 +388,11 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
 
                 exileSupport.handleKnowledgePoolCastChoice(gd, player, List.of(chosenCard.getId()));
 
-                // Should begin permanent choice with only the two player IDs
+                // The free cast's target choice is offered only the two player IDs
                 @SuppressWarnings("unchecked")
                 org.mockito.ArgumentCaptor<List<UUID>> targetsCaptor = org.mockito.ArgumentCaptor.forClass(List.class);
-                verify(playerInputService).beginPermanentChoice(eq(gd), eq(player1Id), targetsCaptor.capture(), anyString());
+                verify(freeCastTargetSupport).begin(eq(gd), eq(player1Id), any(), eq(chosenCard), any(), eq(0), eq(false),
+                        targetsCaptor.capture(), anyString());
                 List<UUID> validTargets = targetsCaptor.getValue();
                 assertThat(validTargets).containsExactlyInAnyOrder(player1Id, player2Id);
             }
