@@ -43,21 +43,6 @@ front face's types, colours and supertypes, and the view and the playability pre
 web-slinging route picked the back face for its grant; the named route doesn't yet. Pass the cast face to
 `chooseHandAlternativeCost` (and list each face's costs in the view).
 
-## 13. A graveyard cast that fails after it is accepted uses up one of "up to N" spells
-
-**Status:** open · **Found:** 2026-12-11, doing the former missing-features-to-do.md entry 104 (Invoke Calamity's free casts from a hand
-and a graveyard): reading `MayCastHandlerService.handleCastCardFromGraveyardChoice`
-
-**Failing tests:**
-- None yet. Add to `InvokeCalamityTest`: with Giant Growth (no creature on the battlefield), Shock and Opt in the graveyard,
-  accepting Giant Growth, then casting Shock, still offers Opt.
-
-**What the rules require.** CR 601.2: a cast whose requirements can't be met is illegal and the game returns to the moment before
-it was proposed, so the player hasn't cast a spell. An accepted graveyard offer of `CastCardEffect` withdraws its choice group
-and queues the next round (`nextOffers`) before its cast is checked, so a cast that then fails (no legal target, an unpayable
-additional cost) leaves the next round one spell short. The hand flow queues the next round only once the cast begins, and keeps
-the round's other offers when it fails.
-
 ## 20. Lodestone Bauble's player with no card targeted is chosen as the ability resolves
 
 **Status:** open · **Found:** 2026-12-12, doing missing-features-to-do.md entry 109 (part 3, Lodestone Bauble): its zero-target
@@ -138,3 +123,18 @@ player casting an adventurer card chooses whether to cast it as an Adventure. Kn
 exiled with Knowledge Pool without paying its mana cost" allows either. `handleKnowledgePoolCastChoice` casts only the card's
 front face, and its untargeted path builds a plain `StackEntry` without the free-cast helpers the other flows use. Read from
 the code, not reproduced.
+
+## 26. A free hand or exile cast that fails after it is accepted uses up one of "up to N" spells
+
+**Status:** open · **Found:** 2026-12-12, fixing entry 13 (the same defect in the graveyard flow): reading
+`MayCastHandlerService.handleMayCastFromHandWithoutPaying` and `MayPlayExiledCardWithoutPayingManaCostHandler`
+
+**Failing tests:**
+- None yet. Add to `InvokeCalamityTest`: with Giant Growth (no creature on the battlefield), Shock and Opt in the hand, accepting
+  Giant Growth, then casting Shock, still offers Opt; the same for an exile offer that queues `nextOffers`.
+
+**What the rules require.** CR 601.2: a cast whose requirements can't be met is illegal and the game returns to the moment
+before it was proposed. Entry 13's fix makes the graveyard flow withdraw its round and queue the next one only once the spell
+is on the stack (`GraveyardCastOfferRounds`). The hand flow does that after its pre-checks but before the target choice, so a
+cast that fails at the target choice has already lost the round; `MayPlayExiledCardWithoutPayingManaCostHandler` queues
+`nextOffers` as soon as an offer is accepted. Read from the code, not reproduced.

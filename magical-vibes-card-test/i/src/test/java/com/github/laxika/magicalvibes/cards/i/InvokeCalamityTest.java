@@ -505,6 +505,72 @@ class InvokeCalamityTest extends BaseCardTest {
     }
 
     @Nested
+    @DisplayName("A graveyard cast that fails doesn't use up a spell")
+    class FailedGraveyardCast {
+
+        @Test
+        @DisplayName("A spell with no legal target leaves the round's other offers and both spells")
+        void noLegalTargetKeepsTheOtherOffers() {
+            Opt opt = new Opt();
+            Shock shock = new Shock();
+            GiantGrowth growth = new GiantGrowth();
+            harness.setGraveyard(player1, List.of(opt, shock, growth));
+            harness.castFromHand(player1, new InvokeCalamity(), "{1}{R}{R}{R}{R}");
+            harness.passBothPriorities();
+
+            castOffered(growth);
+            assertThat(offeredCardIds()).containsExactlyInAnyOrder(opt.getId(), shock.getId());
+            castOffered(shock);
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(offeredCardIds()).containsExactlyInAnyOrder(opt.getId(), growth.getId());
+        }
+
+        @Test
+        @DisplayName("A spell whose additional cost can't be paid leaves the round's other offers and both spells")
+        @CardUsed({CatharticReunion.class})
+        void unpayableAdditionalCostKeepsTheOtherOffers() {
+            Opt opt = new Opt();
+            Shock shock = new Shock();
+            CatharticReunion reunion = new CatharticReunion();
+            harness.setHand(player1, List.of(new InvokeCalamity()));
+            harness.setGraveyard(player1, List.of(opt, shock, reunion));
+            addInvokeCalamityMana();
+            harness.castInstant(player1, 0);
+            harness.passBothPriorities();
+
+            castOffered(reunion);
+            assertThat(gd.playerGraveyards.get(player1.getId())).contains(reunion);
+            assertThat(offeredCardIds()).containsExactlyInAnyOrder(opt.getId(), shock.getId());
+            castOffered(shock);
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(offeredCardIds()).contains(opt.getId());
+        }
+
+        @Test
+        @DisplayName("A spell whose target is gone as it is chosen leaves the round's other offers and both spells")
+        void targetNoLongerValidKeepsTheOtherOffers() {
+            Opt opt = new Opt();
+            Shock shock = new Shock();
+            harness.setGraveyard(player1, List.of(opt, shock));
+            harness.setLibrary(player1, List.of(new Mountain(), new Mountain()));
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.castFromHand(player1, new InvokeCalamity(), "{1}{R}{R}{R}{R}");
+            harness.passBothPriorities();
+
+            castOffered(shock);
+            gd.playerBattlefields.get(player2.getId()).remove(bears);
+            harness.handlePermanentChosen(player1, bears.getId());
+            assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock);
+            assertThat(offeredCardIds()).containsExactly(opt.getId());
+            castOffered(opt);
+
+            assertThat(offeredCardIds()).containsExactly(shock.getId());
+        }
+    }
+
+    @Nested
     @DisplayName("Split cards")
     class SplitCards {
 

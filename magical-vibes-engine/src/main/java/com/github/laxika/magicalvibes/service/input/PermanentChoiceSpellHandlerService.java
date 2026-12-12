@@ -40,6 +40,7 @@ import org.springframework.stereotype.Service;
 
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardCastOfferRounds;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -963,6 +964,7 @@ public class PermanentChoiceSpellHandlerService {
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
                 return;
             }
+            GraveyardCastOfferRounds.cast(gameData, gct.physicalCard().getId());
             gameData.stack.add(entry);
 
             copySupport.copyGraveyardCastSpell(gameData, entry, gct.cardToCast(), gct.controllerId(),

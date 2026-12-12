@@ -2081,6 +2081,14 @@ public class GameData {
     public final Map<UUID, CopyCastRider> freeCastCopyRiders = new ConcurrentHashMap<>();
 
     /**
+     * Graveyard cast offers accepted whose spell isn't cast yet, by the id of the card offered: the offer's round
+     * (its choice group and next round) waits for the cast, so a cast that turns out illegal leaves the round as it
+     * was (CR 601.2, 608.2g). Read by {@code GraveyardCastOfferRounds}.
+     */
+    public final Map<UUID, com.github.laxika.magicalvibes.model.effect.CastCardEffect> proposedGraveyardCastOffers =
+            new ConcurrentHashMap<>();
+
+    /**
      * The "if you do" part of the ability that offered the cast of {@code copy}: {@code lifeLoss} lost by
      * {@code controllerId} and {@code afterCastEffect} done for {@code sourcePermanentId}, once {@code cast}.
      */
@@ -11636,6 +11644,7 @@ public class GameData {
                 copy.freeCastCostsLeftToPay.put(cardId, java.util.List.copyOf(costs)));
         copy.freeCastRevealedCardsToBottom.putAll(this.freeCastRevealedCardsToBottom);
         copy.freeCastCopyRiders.putAll(this.freeCastCopyRiders);
+        copy.proposedGraveyardCastOffers.putAll(this.proposedGraveyardCastOffers);
         copy.freeCastEscalateModeCounts.putAll(this.freeCastEscalateModeCounts);
         copy.pendingFreeCastLandPlayIds.addAll(this.pendingFreeCastLandPlayIds);
         copy.pendingFreeCastAdventureIds.addAll(this.pendingFreeCastAdventureIds);

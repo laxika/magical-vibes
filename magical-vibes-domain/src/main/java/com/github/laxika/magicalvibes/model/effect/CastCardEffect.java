@@ -53,7 +53,7 @@ import java.util.UUID;
  * @param cards                         the cards offered, or {@code null} for a choice among the matching cards
  * @param choiceGroupId                 engine-built: offers made together, of which only one may be cast
  * @param nextOffers                    engine-built: the next round of an "any number" choice, made as part of
- *                                      the resolving ability once this cast begins, so the caster casts the spells
+ *                                      the resolving ability once this spell is cast, so the caster casts the spells
  *                                      in the order of their choice (CR 608.2g)
  * @param maxSpellManaValue             engine-built: "a spell with mana value N or less", the most the spell's mana
  *                                      value may be as it is cast, a split card judged by the half cast (CR 709.3a);

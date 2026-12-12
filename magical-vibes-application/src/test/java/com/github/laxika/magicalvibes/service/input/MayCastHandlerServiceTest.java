@@ -913,6 +913,89 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
+        @DisplayName("A cast accepted from a round withdraws the round's other offers and makes its next round")
+        void castOfferWithdrawsTheRoundAndMakesTheNextOne() {
+            allowGraveyardCasting();
+            Card card = createSorcery("Divination");
+            card.addSpellEffect(new DrawCardEffect(2));
+            CardEffect nextRound = new DrawCardEffect(1);
+            CastCardEffect offer = allGraveyardsFree().inChoiceGroup(UUID.randomUUID()).thenOffering(nextRound);
+            PendingMayAbility sibling = siblingOffer(offer);
+            StackEntry resolving = resolvingEntry();
+            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
+            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
+
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, abilityFor(card), offer);
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.pendingMayAbilities).doesNotContain(sibling);
+            assertThat(resolving.getEffectsToResolve()).containsExactly(nextRound);
+            assertThat(gd.proposedGraveyardCastOffers).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A cast from a round whose mana can't be paid keeps the round's other offers and makes no next round")
+        void unpaidCastKeepsTheRound() {
+            allowGraveyardCasting();
+            Card card = createSorcery("Divination");
+            card.addSpellEffect(new DrawCardEffect(2));
+            CastCardEffect offer = controllerGraveyardPaid().inChoiceGroup(UUID.randomUUID())
+                    .thenOffering(new DrawCardEffect(1));
+            PendingMayAbility sibling = siblingOffer(offer);
+            StackEntry resolving = resolvingEntry();
+            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
+            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER1_ID);
+            when(spellCastingService.paySpellManaCostFromNonHandZone(eq(gd), eq(PLAYER1_ID), eq(card), anyInt(),
+                    eq(Zone.GRAVEYARD), eq(false), any(), any())).thenThrow(new IllegalStateException("no mana"));
+
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, abilityFor(card), offer);
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.pendingMayAbilities).containsExactly(sibling);
+            assertThat(resolving.getEffectsToResolve()).isEmpty();
+            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+        }
+
+        @Test
+        @DisplayName("A cast from a round with no legal target keeps the round's other offers and makes no next round")
+        void untargetableCastKeepsTheRound() {
+            allowGraveyardCasting();
+            Card card = createInstant("Shock");
+            card.addSpellEffect(DealDamageEffect.toAnyTarget(2));
+            CastCardEffect offer = allGraveyardsFree().inChoiceGroup(UUID.randomUUID())
+                    .thenOffering(new DrawCardEffect(1));
+            PendingMayAbility sibling = siblingOffer(offer);
+            StackEntry resolving = resolvingEntry();
+            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
+            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
+            when(validTargetService.computeValidTargetsForSpell(any(), any(), any(), any(), any(), any()))
+                    .thenReturn(new ValidTargetsResponse(List.of(), List.of(), 1, 1, ""));
+
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, abilityFor(card), offer);
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.pendingMayAbilities).containsExactly(sibling);
+            assertThat(resolving.getEffectsToResolve()).isEmpty();
+        }
+
+        /** Another card's offer from the same round as {@code offer}, still pending. */
+        private PendingMayAbility siblingOffer(CastCardEffect offer) {
+            PendingMayAbility sibling = new PendingMayAbility(createSorcery("Tome Scour"), PLAYER1_ID,
+                    List.of(offer), GameText.plain("May cast Tome Scour"));
+            gd.pendingMayAbilities.add(sibling);
+            return sibling;
+        }
+
+        /** The ability making the offers, resolving with nothing left after them. */
+        private StackEntry resolvingEntry() {
+            StackEntry resolving = new StackEntry(StackEntryType.SORCERY_SPELL, createSorcery("Invoke Calamity"),
+                    PLAYER1_ID, "Invoke Calamity", new ArrayList<>());
+            gd.pendingEffectResolutionEntry = resolving;
+            gd.pendingEffectResolutionIndex = 0;
+            return resolving;
+        }
+
+        @Test
         @DisplayName("Non-targeted spell clears priorityPassedBy")
         void nonTargetedSpellClearsPriorityPassedBy() {
             allowGraveyardCasting();

@@ -46,6 +46,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardCastOfferRounds;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport;
@@ -1162,12 +1163,9 @@ public class MayCastHandlerService {
     public void handleCastCardFromGraveyardChoice(
             GameData gameData, Player player, boolean accepted, PendingMayAbility ability,
             CastCardEffect castEffect) {
-        if (accepted && castEffect.choiceGroupId() != null) {
-            gameData.pendingMayAbilities.removeIf(pending -> pending.offersCastInChoiceGroup(castEffect.choiceGroupId()));
-        }
-        // "Any number": the rest are offered again once this spell is cast (CR 608.2g).
-        if (accepted && castEffect.nextOffers() != null) {
-            queueEffectAfterMayChoice(gameData, castEffect.nextOffers());
+        // The round's other offers stay, and its next round waits, until the spell is cast (CR 601.2, 608.2g).
+        if (accepted) {
+            GraveyardCastOfferRounds.propose(gameData, ability.sourceCard().getId(), castEffect);
         }
         handleCastCardFromGraveyardChoice(gameData, player, accepted, ability, castEffect, null);
     }
@@ -1603,6 +1601,7 @@ public class MayCastHandlerService {
         if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, stackEntry)) {
             return;
         }
+        GraveyardCastOfferRounds.cast(gameData, ability.sourceCard().getId());
         gameData.stack.add(stackEntry);
         copySupport.copyGraveyardCastSpell(gameData, stackEntry, cardToCast, player.getId(), castEffect.copies());
         exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, cardToCast, player.getId(),
@@ -1782,6 +1781,7 @@ public class MayCastHandlerService {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
+        GraveyardCastOfferRounds.forget(gameData, cardToPlay.getId());
 
         // Non-land cards can't be cast from graveyards if a permanent forbids it (e.g. Ashes of the Abhorrent).
         if (!cardToPlay.hasType(CardType.LAND)

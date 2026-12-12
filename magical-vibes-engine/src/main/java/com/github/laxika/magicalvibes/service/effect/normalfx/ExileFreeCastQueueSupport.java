@@ -1726,6 +1726,9 @@ public class ExileFreeCastQueueSupport {
         UUID playerId = entry.getControllerId();
         boolean leftExile = gameData.removeFromExile(entry.getCard().getId());
         if (!entry.isCopy() && leftExile) gameData.recordCardPlayedFromExile(playerId);
+        if (!entry.isCopy() && entry.getSourceZone() == Zone.GRAVEYARD) {
+            GraveyardCastOfferRounds.cast(gameData, entry.getPhysicalCard().getId());
+        }
         gameData.stack.add(entry);
         gameData.recordSpellCast(playerId, entry.getCard());
         gameData.priorityPassedBy.clear();
