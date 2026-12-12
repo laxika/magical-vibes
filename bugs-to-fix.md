@@ -203,22 +203,6 @@ it last existed there. `CopySupport.triggeringSpell` falls back to `StackEntry.g
 the ability triggered, so a change to the spell between the trigger and its leaving the stack is missed. Every reader of the
 triggering spell (copy, target and characteristic reads) shares the fallback. Sure of the code path, not yet reproduced.
 
-## 17. An overloaded spell with a target group is refused as needing a target
-
-**Status:** open · **Found:** 2026-12-12, doing the former missing-features-to-do.md entry 106 (Bail Out part): Bail Out's two
-overload tests and Dynacharge's four overload tests fail on main with `IllegalStateException: Spell requires a target`
-(`SpellCastingService`, the cast-time target check)
-
-**Failing tests:**
-- `BailOutTest`: "Overload grants the death trigger to each creature you control", "Overload does not protect creatures
-  entering after resolution".
-- `DynachargeTest`: its four overload tests.
-
-**What the rules require.** CR 702.96b: a spell cast for its overload cost requires no targets, and CR 601.2c casts it as though
-it didn't require them. A card that declares its single target through a `target(...)` group is still treated as requiring that
-target when overloaded. Suspected cause: `EffectResolution.requiresTargetOnlyThroughTargetGroup` (added in 855e1971c70) sees the
-card's target group without checking that the spell was cast overloaded. Sure of the failure, not of the cause.
-
 ## 18. "Whenever a red creature or spell deals damage" triggers on damage from a red card's ability in another zone
 
 **Status:** open · **Found:** 2026-12-12, doing missing-features-to-do.md entry 107 (part C, Tephraderm): a probe test with

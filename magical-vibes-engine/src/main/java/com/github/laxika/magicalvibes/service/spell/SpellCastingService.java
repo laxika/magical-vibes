@@ -4726,8 +4726,9 @@ public class SpellCastingService {
                 && !(castTimeTargetFilter instanceof StackEntryPredicateTargetFilter)
                 && !(castTimeTargetFilter instanceof GraveyardCardPredicateTargetFilter);
         // An instant or sorcery whose required target only its target group declares ("Target permanent.", Indicate;
-        // Intuition's "target opponent", read by its steps) still has to be cast with that target (CR 601.2c).
-        boolean targetOnlyThroughTargetGroup = !wasModal
+        // Intuition's "target opponent", read by its steps) still has to be cast with that target (CR 601.2c). An
+        // overloaded spell requires no targets (CR 702.96b), so its "target" group no longer asks for one.
+        boolean targetOnlyThroughTargetGroup = !wasModal && !overloaded
                 && EffectResolution.requiresTargetOnlyThroughTargetGroup(
                 card, targetingSpellEffects, card.getTargetFilter(kicked));
         boolean unwrappedNeedsTarget = EffectResolution.needsSpellCastTarget(

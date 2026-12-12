@@ -12,6 +12,10 @@ import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
+import com.github.laxika.magicalvibes.model.ManaCastingCost;
+import com.github.laxika.magicalvibes.model.condition.Overloaded;
+import com.github.laxika.magicalvibes.model.effect.BoostEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -1207,6 +1211,27 @@ class SpellCastingServiceTest {
 
             assertThat(gd.stack).hasSize(1);
             verify(lifeSupport).applyLifePayment(gd, player1Id, 6, "Test Purge");
+        }
+
+        @Test
+        @DisplayName("An overloaded spell with a declared target group is cast with no target")
+        void overloadedSpellWithTargetGroupNeedsNoTarget() {
+            Card instant = createInstant("Test Charge", "{R}");
+            instant.addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{2}{R}"))));
+            instant.addSpellEffect(new ConditionalReplacementEffect(
+                    new Overloaded(),
+                    BoostEffect.target(2, 0),
+                    BoostEffect.creaturesYouControl(2, 0)));
+            instant.target(TargetFilters.creatureYouControl());
+            setHand(player1Id, List.of(instant));
+            addMana(player1Id, ManaColor.RED, 3);
+            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
+
+            svc.playCardWithOverload(gd, player1, 0, null);
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.stack.getLast().isOverloaded()).isTrue();
+            assertThat(gd.stack.getLast().getTargetId()).isNull();
         }
     }
 
