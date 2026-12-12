@@ -12880,6 +12880,88 @@ public class SpellCastingService {
                 && sacrificesItsNamedPermanent(exileChosenAlternative)) {
             exileCastSacrificeIds.add(exileCostSelection.sacrificePermanentId());
         }
+        StackEntryType entryType = cardTypeToStackEntryType(card.getType());
+        // The spell's targets are checked before any of its costs is paid (CR 601.2c, 601.2h), on the modal spell's
+        // runtime copy, which becomes the spell once its costs are paid.
+        Card spellCard = isModalSpell(card) ? card.createRuntimeCopy() : card;
+        int spellXValue = effectiveXValue;
+
+        // Sorceries and instants need their spell effects for resolution;
+        // permanent spells (creature, enchantment, artifact, planeswalker) use List.of()
+        // because they resolve by entering the battlefield, not via effects.
+        // Strip additional-cost markers before putting the spell's resolution effects on the stack.
+        List<CardEffect> effectsToResolve;
+        if (spellCard.hasType(CardType.SORCERY) || spellCard.hasType(CardType.INSTANT)
+                || spellCard.hasType(CardType.EMBLEM)) {
+            effectsToResolve = new ArrayList<>(spellCard.getCastingCostsAndSpellEffects());
+            additionalSpellCostService.extractAndRemove(effectsToResolve);
+            if (fromOutsideGame
+                    && gameData.mayChooseAdditionalModeFromOutsideGame(exileCardId)) {
+                expandOutsideGameModalModeSelection(effectsToResolve);
+            }
+            spellXValue = unwrapChooseOneEffect(gameData, playerId, spellCard, effectsToResolve, spellXValue);
+        } else {
+            effectsToResolve = List.of();
+        }
+
+        ReturnCardFromGraveyardEffect graveyardReturnEffect = effectsToResolve.stream()
+                .map(SpellCastingService::unwrapConditional)
+                .filter(e -> e instanceof ReturnCardFromGraveyardEffect returnEffect
+                        && returnEffect.targetGraveyard())
+                .map(e -> (ReturnCardFromGraveyardEffect) e)
+                .findFirst()
+                .orElse(null);
+        boolean needsSingleGraveyardTargeting = graveyardReturnEffect != null;
+        boolean needsGraveyardEffectTargeting = !needsSingleGraveyardTargeting
+                && effectsToResolve.stream().anyMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
+
+        CardEffect exileTargetingEffect = effectsToResolve.stream()
+                .filter(e -> e.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD))
+                .findFirst()
+                .orElse(null);
+        boolean needsExileTargeting = exileTargetingEffect != null;
+        boolean targetIsExiledCard = targetId != null && gameData.findExiledCard(targetId) != null;
+
+        if (targetId == null && targetIds.isEmpty()
+                && EffectResolution.needsSpellCastTarget(effectsToResolve, spellCard.isAura(), spellCard.isEnchantPlayer())
+                && !EffectResolution.needsSpellTarget(effectsToResolve)
+                && !EffectResolution.needsDamageDistribution(effectsToResolve)
+                && (spellCard.getMaxTargets() == 0 || spellCard.getEffectiveMinTargets(spellXValue) > 0)
+                && !(needsSingleGraveyardTargeting || needsGraveyardEffectTargeting || needsExileTargeting)) {
+            throw new IllegalStateException("Spell requires a target");
+        }
+
+        if (!targetIds.isEmpty() && EffectResolution.needsSpellTarget(effectsToResolve)) {
+            targetLegalityService.validateMultiSpellTargetsOnStack(gameData, spellCard, targetIds, playerId,
+                    announcedKicker != null);
+        } else if (!targetIds.isEmpty()) {
+            targetLegalityService.validateMultiSpellTargets(gameData, spellCard, targetIds, playerId, spellXValue,
+                    announcedKicker != null);
+        } else if (targetId != null && EffectResolution.needsSpellTarget(effectsToResolve)) {
+            targetLegalityService.validateSpellTargetOnStack(gameData, targetId, spellCard.getTargetFilter(), playerId);
+        } else if (targetId != null && needsExileTargeting && targetIsExiledCard) {
+            targetLegalityService.validateEffectTargetInZone(gameData, spellCard, targetId, Zone.EXILE, playerId);
+        } else if (targetId != null && (needsSingleGraveyardTargeting || needsGraveyardEffectTargeting)) {
+            if (needsSingleGraveyardTargeting
+                    && graveyardReturnEffect.source() == GraveyardSearchScope.CONTROLLERS_GRAVEYARD) {
+                String filterLabel = CardPredicateUtils.describeFilter(graveyardReturnEffect.filter());
+                boolean inControllersGraveyard = gameData.playerGraveyards
+                        .getOrDefault(playerId, List.of())
+                        .stream()
+                        .anyMatch(c -> c.getId().equals(targetId));
+                if (!inControllersGraveyard) {
+                    throw new IllegalStateException("Target must be a " + filterLabel + " in your graveyard");
+                }
+            }
+            targetLegalityService.validateEffectTargetInZone(
+                    gameData, spellCard, targetId, Zone.GRAVEYARD, spellXValue, playerId);
+        } else if (targetId != null && EffectResolution.needsTarget(spellCard)) {
+            targetLegalityService.validateSpellTargeting(gameData, spellCard, targetId, null, playerId, true);
+        } else if (EffectResolution.needsTarget(spellCard) && targetId == null
+                && (needsSingleGraveyardTargeting || needsGraveyardEffectTargeting || needsExileTargeting)) {
+            throw new IllegalStateException("Spell requires a target");
+        }
+
         askCastCostSacrificesFirst(gameData, player, resolutionCast, castStart, exileCastSacrificeIds,
                 announcedKickerLifePayments(announcedKicker)
                         + (paysExileManaValueLife && gameData.manaValueOf(card) > 0 ? 1 : 0)
@@ -13015,87 +13097,8 @@ public class SpellCastingService {
         payRepeatedPaymentObjects(gameData, player, card, additionalCosts.repeatableManaCost(),
                 exileRepeatedPayments, exileRepeatedCards);
 
-        StackEntryType entryType = cardTypeToStackEntryType(card.getType());
-
-        if (isModalSpell(card)) {
-            card = card.createRuntimeCopy();
-        }
-
-        // Sorceries and instants need their spell effects for resolution;
-        // permanent spells (creature, enchantment, artifact, planeswalker) use List.of()
-        // because they resolve by entering the battlefield, not via effects.
-        // Strip additional-cost markers before putting the spell's resolution effects on the stack.
-        List<CardEffect> effectsToResolve;
-        if (card.hasType(CardType.SORCERY) || card.hasType(CardType.INSTANT)
-                || card.hasType(CardType.EMBLEM)) {
-            effectsToResolve = new ArrayList<>(card.getCastingCostsAndSpellEffects());
-            additionalSpellCostService.extractAndRemove(effectsToResolve);
-            if (fromOutsideGame
-                    && gameData.mayChooseAdditionalModeFromOutsideGame(exileCardId)) {
-                expandOutsideGameModalModeSelection(effectsToResolve);
-            }
-            effectiveXValue = unwrapChooseOneEffect(gameData, playerId, card, effectsToResolve, effectiveXValue);
-        } else {
-            effectsToResolve = List.of();
-        }
-
-        ReturnCardFromGraveyardEffect graveyardReturnEffect = effectsToResolve.stream()
-                .map(SpellCastingService::unwrapConditional)
-                .filter(e -> e instanceof ReturnCardFromGraveyardEffect returnEffect
-                        && returnEffect.targetGraveyard())
-                .map(e -> (ReturnCardFromGraveyardEffect) e)
-                .findFirst()
-                .orElse(null);
-        boolean needsSingleGraveyardTargeting = graveyardReturnEffect != null;
-        boolean needsGraveyardEffectTargeting = !needsSingleGraveyardTargeting
-                && effectsToResolve.stream().anyMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
-
-        CardEffect exileTargetingEffect = effectsToResolve.stream()
-                .filter(e -> e.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD))
-                .findFirst()
-                .orElse(null);
-        boolean needsExileTargeting = exileTargetingEffect != null;
-        boolean targetIsExiledCard = targetId != null && gameData.findExiledCard(targetId) != null;
-
-        if (targetId == null && targetIds.isEmpty()
-                && EffectResolution.needsSpellCastTarget(effectsToResolve, card.isAura(), card.isEnchantPlayer())
-                && !EffectResolution.needsSpellTarget(effectsToResolve)
-                && !EffectResolution.needsDamageDistribution(effectsToResolve)
-                && (card.getMaxTargets() == 0 || card.getEffectiveMinTargets(effectiveXValue) > 0)
-                && !(needsSingleGraveyardTargeting || needsGraveyardEffectTargeting || needsExileTargeting)) {
-            throw new IllegalStateException("Spell requires a target");
-        }
-
-        if (!targetIds.isEmpty() && EffectResolution.needsSpellTarget(effectsToResolve)) {
-            targetLegalityService.validateMultiSpellTargetsOnStack(gameData, card, targetIds, playerId,
-                    announcedKicker != null);
-        } else if (!targetIds.isEmpty()) {
-            targetLegalityService.validateMultiSpellTargets(gameData, card, targetIds, playerId, effectiveXValue,
-                    announcedKicker != null);
-        } else if (targetId != null && EffectResolution.needsSpellTarget(effectsToResolve)) {
-            targetLegalityService.validateSpellTargetOnStack(gameData, targetId, card.getTargetFilter(), playerId);
-        } else if (targetId != null && needsExileTargeting && targetIsExiledCard) {
-            targetLegalityService.validateEffectTargetInZone(gameData, card, targetId, Zone.EXILE, playerId);
-        } else if (targetId != null && (needsSingleGraveyardTargeting || needsGraveyardEffectTargeting)) {
-            if (needsSingleGraveyardTargeting
-                    && graveyardReturnEffect.source() == GraveyardSearchScope.CONTROLLERS_GRAVEYARD) {
-                String filterLabel = CardPredicateUtils.describeFilter(graveyardReturnEffect.filter());
-                boolean inControllersGraveyard = gameData.playerGraveyards
-                        .getOrDefault(playerId, List.of())
-                        .stream()
-                        .anyMatch(c -> c.getId().equals(targetId));
-                if (!inControllersGraveyard) {
-                    throw new IllegalStateException("Target must be a " + filterLabel + " in your graveyard");
-                }
-            }
-            targetLegalityService.validateEffectTargetInZone(
-                    gameData, card, targetId, Zone.GRAVEYARD, effectiveXValue, playerId);
-        } else if (targetId != null && EffectResolution.needsTarget(card)) {
-            targetLegalityService.validateSpellTargeting(gameData, card, targetId, null, playerId, true);
-        } else if (EffectResolution.needsTarget(card) && targetId == null
-                && (needsSingleGraveyardTargeting || needsGraveyardEffectTargeting || needsExileTargeting)) {
-            throw new IllegalStateException("Spell requires a target");
-        }
+        card = spellCard;
+        effectiveXValue = spellXValue;
 
         if (fromBattlefield) {
             gameData.removeFromExile(exileCardId);

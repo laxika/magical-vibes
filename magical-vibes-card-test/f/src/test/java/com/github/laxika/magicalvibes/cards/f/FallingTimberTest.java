@@ -257,6 +257,27 @@ class FallingTimberTest extends BaseCardTest {
             harness.assertOnBattlefield(player1, "Meteor Crater");
             assertThat(gd.findExiledCard(fallingTimber.getId())).isNotNull();
         }
+
+        @Test
+        @DisplayName("Cast with a play permission and not kicked, it can't take two targets and keeps its mana unpaid")
+        void unkickedCastFromExileWithTwoTargetsIsRefusedBeforePaying() {
+            Permanent firstTarget = addCreatureReady(player2, new AlphaKavu());
+            Permanent secondTarget = addCreatureReady(player2, new AlphaKavu());
+            FallingTimber fallingTimber = new FallingTimber();
+            harness.setExile(player1, List.of(fallingTimber));
+            gd.grantExilePlayPermission(fallingTimber.getId(), player1.getId(), Duration.PERMANENT);
+            addBaseMana();
+
+            assertThatThrownBy(() -> new PlayCardRequestDispatchService(gs).dispatch(gd, player1,
+                    new PlayCardRequest(0, null, null, null, List.of(firstTarget.getId(), secondTarget.getId()),
+                            null, null, null, null, fallingTimber.getId(), null, null, null, false, null, null, null,
+                            null, null, null)))
+                    .isInstanceOf(IllegalStateException.class);
+
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
+            assertThat(gd.findExiledCard(fallingTimber.getId())).isNotNull();
+            assertThat(gd.stack).isEmpty();
+        }
     }
 
     @Nested

@@ -113,6 +113,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -1852,6 +1853,28 @@ class SpellCastingServiceTest {
             assertThat(entry.isCastWithAdventure()).isTrue();
             assertThat(gd.getPlayerExiledCards(player1Id)).isEmpty();
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
+        }
+
+        @Test
+        @DisplayName("A targeted spell from exile with an illegal target is refused before its mana is paid")
+        void illegalTargetFromExileIsRefusedBeforePaying() {
+            Card instant = createInstant("Exiled Bolt", "{R}");
+            instant.addSpellEffect(DealDamageEffect.toAnyTarget(3));
+            gd.addToExile(player1Id, instant);
+            gd.grantExilePlayPermission(instant.getId(), player1Id, Duration.PERMANENT);
+            when(castingPermissionService.exilePlayPermissionAdmits(gd, player1Id, instant.getId(), instant, false))
+                    .thenReturn(true);
+            doThrow(new IllegalStateException("Invalid target")).when(targetLegalityService)
+                    .validateSpellTargeting(gd, instant, player2Id, null, player1Id, true);
+            addMana(player1Id, ManaColor.RED, 1);
+
+            assertThatThrownBy(() -> svc.playCardFromExile(gd, player1, instant.getId(), 0, player2Id))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("Invalid target");
+
+            assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(1);
+            assertThat(gd.findExiledCard(instant.getId())).isNotNull();
+            assertThat(gd.stack).isEmpty();
         }
 
         @Test
