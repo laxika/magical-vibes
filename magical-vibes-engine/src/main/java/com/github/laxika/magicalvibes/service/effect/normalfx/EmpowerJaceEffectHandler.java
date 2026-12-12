@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -67,7 +66,7 @@ public class EmpowerJaceEffectHandler implements NormalEffectHandlerBean {
         steps.add(ChoosePermanentsEffect.exactly(1, Subjects.controlledBy(empowerer, JACE_PLANESWALKER_TOKEN),
                 "a Jace planeswalker token you control").chosenBy(empowerer));
         steps.add(new PutCountersEffect(Subjects.thisWay(StepKind.CHOOSE), CounterType.LOYALTY,
-                new Fixed(empower.count())).placedByEachController());
+                empower.count()).placedByEachController());
         entry.insertEffectsToResolve(entry.getResolvingEffectIndex() + 1, steps);
     }
 

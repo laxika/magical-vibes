@@ -43,6 +43,7 @@ import com.github.laxika.magicalvibes.model.condition.ActivePlayerHandEmpty;
 import com.github.laxika.magicalvibes.model.condition.APlayerControlsMoreCreaturesThanEachOtherPlayer;
 import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeLastTurn;
+import com.github.laxika.magicalvibes.model.condition.OpponentDealtNoncombatDamageLastTurn;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.condition.HappenedThisWay;
@@ -1200,6 +1201,25 @@ class StepTriggerServiceTest {
             assertThat(gd.stack).isEmpty();
 
             gd.lifeLostLastTurn.put(player2Id, 2);
+            sut.handleUpkeepTriggers(gd);
+            assertThat(gd.stack).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("Triggers.upkeep(ActivePlayer.ANY) with OpponentDealtNoncombatDamageLastTurn only counts noncombat damage to opponents")
+        void opponentDealtNoncombatDamageLastTurnOnlyCountsOpponents() {
+            gd.turnNumber = 2;
+            Card card = createCardWithName("Command the Stage");
+            card.addTrigger(Triggers.upkeep(ActivePlayer.ANY),
+                    TriggerOptions.DEFAULT.withInterveningIf(new OpponentDealtNoncombatDamageLastTurn()), new GainLifeEffect(1));
+            gd.playerBattlefields.get(player1Id).add(new Permanent(card));
+
+            gd.noncombatDamageDealtToPlayersLastTurn.put(player1Id, 2);
+            gd.lifeLostLastTurn.put(player2Id, 2);
+            sut.handleUpkeepTriggers(gd);
+            assertThat(gd.stack).isEmpty();
+
+            gd.noncombatDamageDealtToPlayersLastTurn.put(player2Id, 2);
             sut.handleUpkeepTriggers(gd);
             assertThat(gd.stack).hasSize(1);
         }

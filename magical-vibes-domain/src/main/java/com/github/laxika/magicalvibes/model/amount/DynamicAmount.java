@@ -63,6 +63,7 @@ public sealed interface DynamicAmount permits
         CardsInLibrary,
         CardsPutIntoGraveyardByTargetPlayerThisTurn,
         CardsPutIntoGraveyardFromHandOrLibraryThisTurn,
+        CardsPutIntoGraveyardFromLibraryByTargetPlayerThisTurn,
         DescentsThisTurn,
         GreatestOpponentHandSize,
         ColorManaSymbolsAmongControlledPermanents,

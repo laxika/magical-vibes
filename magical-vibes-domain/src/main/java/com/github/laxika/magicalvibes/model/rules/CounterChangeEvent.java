@@ -131,6 +131,8 @@ public record CounterChangeEvent(Kind kind, Permanent permanent, List<Permanent>
         MINUS_ONE_PLACED,
         /** {@code amount} loyalty counters on planeswalkers {@code playerId} controls. */
         LOYALTY_ON_PLANESWALKERS,
+        /** {@code playerId} put {@code amount} loyalty counters on {@code permanent}, a planeswalker. */
+        YOU_PUT_LOYALTY_COUNTERS,
         /** {@code playerId} removed the last counter of {@code counterType} from {@code permanent}. */
         LAST_REMOVED,
         /**

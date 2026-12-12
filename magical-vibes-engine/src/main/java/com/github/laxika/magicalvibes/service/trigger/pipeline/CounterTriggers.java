@@ -70,6 +70,7 @@ public class CounterTriggers {
     private static final Trigger PLUS_ONE_ON_HUMAN = Triggers.plusOneCountersPutOnHumanYouControl();
     private static final Trigger COUNTERS_ON_CREATURE_YOU_CONTROL = Triggers.countersPutOnCreatureYouControl();
     private static final Trigger LOYALTY_ON_PLANESWALKERS = Triggers.loyaltyCountersPutOnPlaneswalkersYouControl();
+    private static final Trigger YOU_PUT_LOYALTY_COUNTERS = Triggers.youPutLoyaltyCountersOnPlaneswalker();
     private static final Trigger PLUS_ONE_ON_THIS = Triggers.plusOneCountersPutOnThis();
     private static final Trigger COUNTERS_ON_THIS = Triggers.countersPutOnThis();
     private static final Trigger PLUS_ONE_ON_ANOTHER_CREATURE_YOU_CONTROL =
@@ -169,6 +170,7 @@ public class CounterTriggers {
                     playerId, event.first());
             case MINUS_ONE_PLACED -> minusOnePlaced(gameData, permanent, amount, playerId);
             case LOYALTY_ON_PLANESWALKERS -> loyaltyOnPlaneswalkers(gameData, playerId, amount);
+            case YOU_PUT_LOYALTY_COUNTERS -> youPutLoyaltyCounters(gameData, permanent, playerId, amount);
             case LAST_REMOVED -> lastRemoved(gameData, permanent, event.counterType(), amount, playerId);
             case REMOVED -> {
                 removed(gameData, event);
@@ -870,6 +872,36 @@ public class CounterTriggers {
                 putPlacementAbility(gameData, ability, source, controllerId,
                         ConditionContext.forPermanent(source, controllerId).withEventValue(count), null,
                         entry -> entry.setEventValue(count));
+            }
+        }
+    }
+
+    /**
+     * "Whenever you put one or more loyalty counters on a planeswalker": {@code placingPlayerId} put {@code count}
+     * loyalty counters on {@code planeswalker}, whoever controls it. The planeswalker is the triggering permanent,
+     * the number of counters the event's value.
+     */
+    private void youPutLoyaltyCounters(GameData gameData, Permanent planeswalker, UUID placingPlayerId, int count) {
+        if (planeswalker == null || placingPlayerId == null || count <= 0) {
+            return;
+        }
+        List<Permanent> battlefield = gameData.playerBattlefields.get(placingPlayerId);
+        if (battlefield == null) {
+            return;
+        }
+        UUID planeswalkerControllerId = gameQueryService.findPermanentController(gameData, planeswalker.getId());
+        for (Permanent source : new ArrayList<>(battlefield)) {
+            for (TriggeredAbility ability : abilities.abilities(gameData, source, YOU_PUT_LOYALTY_COUNTERS)) {
+                requireNothingToJudge(ability, YOU_PUT_LOYALTY_COUNTERS);
+                putPlacementAbility(gameData, ability, source, placingPlayerId,
+                        ConditionContext.forPermanent(source, placingPlayerId)
+                                .withTriggeringPermanentId(planeswalker.getId()).withEventValue(count), null,
+                        entry -> {
+                            entry.setNonTargeting(true);
+                            entry.setEventValue(count);
+                            entry.setTriggeringPermanentId(planeswalker.getId());
+                            entry.setTriggeringPermanentControllerId(planeswalkerControllerId);
+                        });
             }
         }
     }

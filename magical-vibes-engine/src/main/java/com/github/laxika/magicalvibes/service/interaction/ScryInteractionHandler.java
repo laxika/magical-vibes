@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
-import com.github.laxika.magicalvibes.model.rules.LibraryEvent;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ClashPlacementState;
@@ -162,7 +161,7 @@ public class ScryInteractionHandler implements InteractionHandler<PendingInterac
                 deck.add(scryCards.get(idx));
             }
             if (interaction.causesScryTriggers()) {
-                gameData.rulesEvents.occur(new LibraryEvent.Scried(player.getId(), bottomCardOrder.size(), count));
+                gameData.scried(player.getId(), bottomCardOrder.size(), count);
             }
         }
 

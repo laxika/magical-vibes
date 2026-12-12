@@ -319,6 +319,13 @@ public class PermanentCounterSupport {
             }
             byController.forEach((controllerId, count) ->
                     fireLoyaltyCountersPutOnControlledPlaneswalkersTriggers(gameData, controllerId, count));
+            for (ChoiceContext.CounterPlacement placement : placements) {
+                if (placement.planeswalker()) {
+                    fireYouPutLoyaltyCountersTriggers(gameData,
+                            gameQueryService.findPermanentById(gameData, placement.permanentId()),
+                            placement.placerId(), placement.count());
+                }
+            }
         }
     }
 
@@ -570,7 +577,7 @@ public class PermanentCounterSupport {
 
         // Lore counters on Sagas trigger each chapter crossed by the placement.
         if (counterType == CounterType.LOYALTY && !batched) {
-            fireLoyaltyCountersPutOnPlaneswalkerTriggers(gameData, target, count);
+            fireLoyaltyCountersPutOnPlaneswalkerTriggers(gameData, target, counterPlacingPlayerId, count);
         }
 
         // Lore counters on Sagas trigger chapter abilities (CR 715.2b)
@@ -1072,13 +1079,32 @@ public class PermanentCounterSupport {
         gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(Kind.LOYALTY_ON_PLANESWALKERS, controllerId, count));
     }
 
+    /**
+     * Emits {@code count} loyalty counters {@code placingPlayerId} put on {@code planeswalker}: its controller's
+     * "on planeswalkers you control" and the placer's "whenever you put loyalty counters on a planeswalker".
+     */
     public void fireLoyaltyCountersPutOnPlaneswalkerTriggers(
-            GameData gameData, Permanent planeswalker, int count) {
+            GameData gameData, Permanent planeswalker, UUID placingPlayerId, int count) {
         if (planeswalker == null || count <= 0 || !gameQueryService.isPlaneswalker(gameData, planeswalker)) {
             return;
         }
         UUID controllerId = gameQueryService.findPermanentController(gameData, planeswalker.getId());
         fireLoyaltyCountersPutOnControlledPlaneswalkersTriggers(gameData, controllerId, count);
+        fireYouPutLoyaltyCountersTriggers(gameData, planeswalker, placingPlayerId, count);
+    }
+
+    /**
+     * Emits {@code count} loyalty counters {@code placingPlayerId} put on {@code planeswalker}, which the placer's
+     * "whenever you put one or more loyalty counters on a planeswalker" sees (CR 122.6a: counters a permanent enters
+     * with are put by its controller unless the effect says otherwise).
+     */
+    public void fireYouPutLoyaltyCountersTriggers(GameData gameData, Permanent planeswalker, UUID placingPlayerId,
+                                                  int count) {
+        if (planeswalker == null || placingPlayerId == null || count <= 0) {
+            return;
+        }
+        gameData.rulesEvents.occur(CounterChangeEvent.of(Kind.YOU_PUT_LOYALTY_COUNTERS, planeswalker,
+                placingPlayerId, CounterType.LOYALTY, count));
     }
 
     /** Emits one +1/+1 counter put on {@code target} by its controller, which its own abilities see. */

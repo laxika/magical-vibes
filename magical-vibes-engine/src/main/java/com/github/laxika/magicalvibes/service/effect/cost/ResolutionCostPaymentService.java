@@ -171,7 +171,9 @@ import org.springframework.stereotype.Component;
  *   source left out when the cost says so (CR 118.3), picked one at a time, all of them unasked when only that many
  *   are there.</li>
  *   <li>{@link ExileCardsCost}: the cards its subject names where they are expected to be, exiled and recorded as the
- *   entry's {@code EXILE} step; a card that left can't be exiled, so the cost can't be paid.</li>
+ *   entry's {@code EXILE} step; a card that left can't be exiled, so the cost can't be paid. The resolving spell's own card
+ *   ({@code Subjects.sourceObjectCard()}: "exile this spell") is exiled from the stack and keeps resolving
+ *   (CR 608.2m); a copy has no card, so it can't pay.</li>
  *   <li>{@link AnyOfCost}: payable while any alternative is ({@link #canPay}); its caller asks and pays one
  *   alternative at a time.</li>
  *   <li>{@link AllOfCost}: payable while every part is; its caller checks {@link #canPayNow} and pays one part at a
@@ -785,8 +787,15 @@ public class ResolutionCostPaymentService {
                 entry.recordStep(StepKind.EXILE, StepOutcome.NONE);
                 for (SubjectResolutionService.LocatedCard located : cards) {
                     Card card = located.card();
-                    permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, card.getId());
-                    exileService.exileCard(gameData, located.ownerId(), card);
+                    if (located.zone() == Zone.STACK) {
+                        // CR 608.2m: the resolving spell leaves the stack now but keeps resolving.
+                        gameData.removeResolvingSpellFromStack(entry);
+                        gameData.addToExile(located.ownerId(), card);
+                        entry.setSpellMovedDuringResolution(true);
+                    } else {
+                        permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, card.getId());
+                        exileService.exileCard(gameData, located.ownerId(), card);
+                    }
                     entry.addToStep(StepKind.EXILE, StepOutcome.ofObjects(List.of(card.getId()),
                             List.of(located.ownerId())));
                     gameLogService.append(gameData, GameLog.textCardText(payer.getUsername() + " exiles ", card,
@@ -2209,14 +2218,18 @@ public class ResolutionCostPaymentService {
                 entry == null ? 0 : entry.getXValue());
     }
 
-    /** The cards {@code exile} names for {@code entry} where they are expected to be (CR 400.7). */
+    /**
+     * The cards {@code exile} names for {@code entry} where they are expected to be (CR 400.7): graveyard cards, and the
+     * resolving spell's own card while it is still on the stack ("exile this spell", Sphinx's Approach).
+     */
     private List<SubjectResolutionService.LocatedCard> cardsToExile(GameData gameData, StackEntry entry,
                                                                     ExileCardsCost exile) {
         if (entry == null || subjectResolutionService == null) {
             return List.of();
         }
         return subjectResolutionService.locatedCards(gameData, entry, null, exile.cards()).stream()
-                .filter(located -> located.zone() == Zone.GRAVEYARD)
+                .filter(located -> located.zone() == Zone.GRAVEYARD
+                        || (located.zone() == Zone.STACK && !entry.isSpellMovedDuringResolution()))
                 .toList();
     }
 }

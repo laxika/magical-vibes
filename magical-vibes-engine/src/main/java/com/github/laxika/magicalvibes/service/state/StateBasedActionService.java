@@ -26,6 +26,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.model.effect.CantBeDestroyedByLethalDamageUnlessSingleSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterLimitEffect;
+import com.github.laxika.magicalvibes.model.effect.PlaneswalkersYouControlSurviveZeroLoyaltyEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnAllCardsExiledWithSourceToOwnerGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import lombok.RequiredArgsConstructor;
@@ -494,7 +495,8 @@ public class StateBasedActionService {
                 } else if (gameQueryService.isPlaneswalker(gameData, p)
                         && (gameQueryService.isToughnessAsLoyaltyPermanent(gameData, p)
                         ? gameQueryService.getEffectiveToughness(gameData, p) <= 0
-                        : p.getCounterCount(CounterType.LOYALTY) <= 0)) {
+                        : p.getCounterCount(CounterType.LOYALTY) <= 0)
+                        && !survivesZeroLoyalty(gameData, p)) {
                     toDie.add(new DeathEntry(p, DeathReason.ZERO_LOYALTY));
                 } else if (gameQueryService.isBattle(gameData, p)
                         && p.getCounterCount(CounterType.DEFENSE) <= 0
@@ -901,6 +903,21 @@ public class StateBasedActionService {
         }
         if (losers.size() == gameData.playerIds.size()) gameOutcomeService.declareDraw(gameData);
         else if (!losers.isEmpty()) gameOutcomeService.declareWinner(gameData, gameQueryService.getOpponentId(gameData, losers.getFirst()));
+    }
+
+    /**
+     * Whether CR 704.5i passes over planeswalker {@code p}: its controller controls a permanent whose active static
+     * ability says planeswalkers they control aren't put into their owners' graveyards for having 0 loyalty
+     * ({@link PlaneswalkersYouControlSurviveZeroLoyaltyEffect}, Sanctum Lurker).
+     */
+    private boolean survivesZeroLoyalty(GameData gameData, Permanent p) {
+        UUID controllerId = gameQueryService.findPermanentController(gameData, p.getId());
+        if (controllerId == null) {
+            return false;
+        }
+        List<Permanent> battlefield = gameData.playerBattlefields.get(controllerId);
+        return battlefield != null && battlefield.stream().anyMatch(source ->
+                gameQueryService.hasActiveStaticEffect(gameData, source, PlaneswalkersYouControlSurviveZeroLoyaltyEffect.class));
     }
 
     /**

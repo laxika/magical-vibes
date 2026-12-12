@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneAtTriggerTimeEffect;
 import com.github.laxika.magicalvibes.model.effect.BecomePreparedEffect;
-import com.github.laxika.magicalvibes.model.effect.MakeTargetCreatureUnpreparedEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeUnpreparedEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
@@ -28,7 +28,7 @@ public class BiblioplexTomekeeper extends Card {
                 ),
                 new ChooseOneEffect.ChooseOneOption(
                         "Target creature becomes unprepared",
-                        new MakeTargetCreatureUnpreparedEffect(),
+                        BecomeUnpreparedEffect.ofTarget(),
                         creatureFilter
                 )
         ), true)));

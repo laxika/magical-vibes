@@ -61,6 +61,7 @@ import com.github.laxika.magicalvibes.model.amount.CardsInLibrary;
 import com.github.laxika.magicalvibes.model.amount.CardsLookedAtWhileScrying;
 import com.github.laxika.magicalvibes.model.amount.CardsPutIntoGraveyardByTargetPlayerThisTurn;
 import com.github.laxika.magicalvibes.model.amount.CardsPutIntoGraveyardFromHandOrLibraryThisTurn;
+import com.github.laxika.magicalvibes.model.amount.CardsPutIntoGraveyardFromLibraryByTargetPlayerThisTurn;
 import com.github.laxika.magicalvibes.model.amount.ArtifactManaSpentToCast;
 import com.github.laxika.magicalvibes.model.amount.CaveManaSpentToCast;
 import com.github.laxika.magicalvibes.model.amount.DesertManaSpentToCast;
@@ -1019,6 +1020,10 @@ public class AmountEvaluationService {
                             : gameData.cardsPutIntoGraveyardFromAnywhereThisTurn
                                     .getOrDefault(ctx.targetPermanentId(), java.util.Set.of()).size()
                                     + gameData.cardsPutIntoGraveyardAgainThisTurn
+                                    .getOrDefault(ctx.targetPermanentId(), 0);
+            case CardsPutIntoGraveyardFromLibraryByTargetPlayerThisTurn ignored ->
+                    ctx.targetPermanentId() == null ? 0
+                            : gameData.cardsPutIntoGraveyardFromLibraryCountThisTurn
                                     .getOrDefault(ctx.targetPermanentId(), 0);
             case CardsPutIntoGraveyardFromHandOrLibraryThisTurn ignored -> {
                 if (ctx.controllerId() == null) {

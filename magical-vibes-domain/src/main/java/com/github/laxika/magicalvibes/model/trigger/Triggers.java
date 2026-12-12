@@ -1400,6 +1400,15 @@ public final class Triggers {
         return new CounterTrigger(CounterTrigger.CounterEvent.COUNTERS_REMOVED, ObjectRelation.YOU_CONTROL);
     }
 
+    /**
+     * "Whenever you put one or more loyalty counters on a planeswalker": once for each planeswalker you put them on,
+     * whoever controls it; "that many" is the number put on it.
+     */
+    public static CounterTrigger youPutLoyaltyCountersOnPlaneswalker() {
+        return new CounterTrigger(CounterTrigger.CounterEvent.YOU_PUT_LOYALTY_COUNTERS, ObjectRelation.ANY,
+                PLANESWALKER);
+    }
+
     /** "Whenever one or more loyalty counters are put on planeswalkers you control" */
     public static CounterTrigger loyaltyCountersPutOnPlaneswalkersYouControl() {
         return new CounterTrigger(CounterTrigger.CounterEvent.LOYALTY_COUNTERS_PUT,

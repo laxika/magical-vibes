@@ -919,6 +919,7 @@ public class TurnProgressionService {
         gameData.sacrificedPermanentCountThisTurn.clear();
         gameData.permanentsSacrificedThisTurn.clear();
         gameData.playersWhoSurveilledThisTurn.clear();
+        gameData.playersWhoScriedThisTurn.clear();
         gameData.playersWhoControlledPermanentThatExploredThisTurn.clear();
         gameData.playersWhoFlippedCoinsThisTurn.clear();
         gameData.permanentTypesCastFromGraveyardThisTurn.clear();
@@ -966,6 +967,7 @@ public class TurnProgressionService {
         gameData.cardsPutIntoGraveyardFromAnywhereThisTurn.clear();
         gameData.cardsPutIntoGraveyardAgainThisTurn.clear();
         gameData.cardsPutIntoGraveyardFromLibraryThisTurn.clear();
+        gameData.cardsPutIntoGraveyardFromLibraryCountThisTurn.clear();
         gameData.cardsMilledThisTurn.clear();
         gameData.cardsSurveilledThisTurn.clear();
         gameData.cardsPutIntoHandThisTurn.clear();
@@ -1052,6 +1054,8 @@ public class TurnProgressionService {
         gameData.playersDealtDamageThisTurn.clear();
         gameData.damageDealtToPlayersThisTurn.clear();
         gameData.artifactDamageDealtToPlayersThisTurn.clear();
+        gameData.noncombatDamageDealtToPlayersLastTurn.clear();
+        gameData.noncombatDamageDealtToPlayersLastTurn.putAll(gameData.noncombatDamageDealtToPlayersThisTurn);
         gameData.noncombatDamageDealtToPlayersThisTurn.clear();
         gameData.redSourceNoncombatDamageThisTurn.clear();
         gameData.lastRedSpellDamagerThisTurn.clear();

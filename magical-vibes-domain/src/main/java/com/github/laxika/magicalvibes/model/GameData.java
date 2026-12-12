@@ -350,6 +350,8 @@ public class GameData {
     public final Map<UUID, Integer> sacrificedPermanentCountThisTurn = new ConcurrentHashMap<>();
     /** Players who surveilled at least once this turn. */
     public final Set<UUID> playersWhoSurveilledThisTurn = ConcurrentHashMap.newKeySet();
+    /** Players who scried at least once this turn. */
+    public final Set<UUID> playersWhoScriedThisTurn = ConcurrentHashMap.newKeySet();
     /** Players who controlled a permanent that explored at least once this turn. */
     public final Set<UUID> playersWhoControlledPermanentThatExploredThisTurn = ConcurrentHashMap.newKeySet();
     /**
@@ -830,6 +832,11 @@ public class GameData {
     public final Map<UUID, Integer> cardsPutIntoGraveyardAgainThisTurn = new ConcurrentHashMap<>();
     /** Tracks non-token card IDs put into each player's graveyard from a library this turn. */
     public final Map<UUID, Set<UUID>> cardsPutIntoGraveyardFromLibraryThisTurn = new ConcurrentHashMap<>();
+    /**
+     * Per player, how many times a non-token card was put into their graveyard from a library this turn. Unlike
+     * {@link #cardsPutIntoGraveyardFromLibraryThisTurn} it is never pruned and counts repeats (Cruel Calculations).
+     */
+    public final Map<UUID, Integer> cardsPutIntoGraveyardFromLibraryCountThisTurn = new ConcurrentHashMap<>();
     /** Tracks non-token card IDs milled into each player's graveyard this turn (CR 701.17a). */
     public final Map<UUID, Set<UUID>> cardsMilledThisTurn = new ConcurrentHashMap<>();
     /** Tracks card IDs put into each player's graveyard by surveil this turn. */
@@ -3159,6 +3166,9 @@ public class GameData {
 
     /** Tracks how much noncombat damage each player has been dealt this turn. */
     public final Map<UUID, Integer> noncombatDamageDealtToPlayersThisTurn = new ConcurrentHashMap<>();
+
+    /** Tracks how much noncombat damage each player was dealt during the immediately preceding turn. */
+    public final Map<UUID, Integer> noncombatDamageDealtToPlayersLastTurn = new ConcurrentHashMap<>();
 
     /** Tracks how much noncombat damage red sources controlled by each player dealt this turn. */
     public final Map<UUID, Integer> redSourceNoncombatDamageThisTurn = new ConcurrentHashMap<>();
@@ -7219,6 +7229,18 @@ public class GameData {
         rulesEvents.occur(new LibraryEvent.Surveilled(playerId, playersWhoSurveilledThisTurn.add(playerId)));
     }
 
+    /**
+     * Records that {@code playerId} scried (CR 701.22a), even with an empty library (CR 701.22d),
+     * and emits it as a {@link LibraryEvent.Scried} occurrence.
+     *
+     * @param bottomedCardCount how many cards they put on the bottom of their library
+     * @param cardsLookedAt     how many cards they looked at
+     */
+    public void scried(UUID playerId, int bottomedCardCount, int cardsLookedAt) {
+        playersWhoScriedThisTurn.add(playerId);
+        rulesEvents.occur(new LibraryEvent.Scried(playerId, bottomedCardCount, cardsLookedAt));
+    }
+
     public void recordCardCycled(UUID playerId, Card card) {
         if (card == null) return;
         cardsCycledThisTurn.merge(playerId, 1, Integer::sum);
@@ -10714,6 +10736,7 @@ public class GameData {
         copy.playerDungeonProgress.putAll(this.playerDungeonProgress);
         copy.playersWhoVenturedIntoDungeonThisTurn.addAll(this.playersWhoVenturedIntoDungeonThisTurn);
         copy.playersWhoSurveilledThisTurn.addAll(this.playersWhoSurveilledThisTurn);
+        copy.playersWhoScriedThisTurn.addAll(this.playersWhoScriedThisTurn);
         copy.playersWhoControlledPermanentThatExploredThisTurn
                 .addAll(this.playersWhoControlledPermanentThatExploredThisTurn);
         copy.playersWhoWereWayBehindThisTurn.addAll(this.playersWhoWereWayBehindThisTurn);
@@ -10840,6 +10863,7 @@ public class GameData {
         copy.damageDealtToPlayersThisTurn.putAll(this.damageDealtToPlayersThisTurn);
         copy.artifactDamageDealtToPlayersThisTurn.putAll(this.artifactDamageDealtToPlayersThisTurn);
         copy.noncombatDamageDealtToPlayersThisTurn.putAll(this.noncombatDamageDealtToPlayersThisTurn);
+        copy.noncombatDamageDealtToPlayersLastTurn.putAll(this.noncombatDamageDealtToPlayersLastTurn);
         copy.redSourceNoncombatDamageThisTurn.putAll(this.redSourceNoncombatDamageThisTurn);
         copy.lastRedSpellDamagerThisTurn.putAll(this.lastRedSpellDamagerThisTurn);
         copy.untappedLandsAtTurnStart.putAll(this.untappedLandsAtTurnStart);
@@ -11037,6 +11061,7 @@ public class GameData {
         copy.cardsPutIntoGraveyardAgainThisTurn.putAll(this.cardsPutIntoGraveyardAgainThisTurn);
         this.cardsPutIntoGraveyardFromLibraryThisTurn.forEach((k, v) ->
                 copy.cardsPutIntoGraveyardFromLibraryThisTurn.put(k, new HashSet<>(v)));
+        copy.cardsPutIntoGraveyardFromLibraryCountThisTurn.putAll(this.cardsPutIntoGraveyardFromLibraryCountThisTurn);
         this.cardsMilledThisTurn.forEach((k, v) ->
                 copy.cardsMilledThisTurn.put(k, new HashSet<>(v)));
         this.cardsSurveilledThisTurn.forEach((k, v) ->

@@ -155,6 +155,8 @@ public record CounterTrigger(CounterEvent event, ObjectRelation relation, Perman
         LOYALTY_COUNTERS_PUT,
         /** One or more loyalty counters are removed from a permanent. */
         LOYALTY_COUNTERS_REMOVED,
+        /** You put one or more loyalty counters on a permanent, whoever controls it. */
+        YOU_PUT_LOYALTY_COUNTERS,
         /** You put one or more time counters on a permanent. */
         YOU_PUT_TIME_COUNTERS,
         /** One or more time counters are removed from a permanent. */

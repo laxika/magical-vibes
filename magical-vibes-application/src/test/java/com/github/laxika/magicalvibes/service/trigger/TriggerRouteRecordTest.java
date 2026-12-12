@@ -1448,6 +1448,15 @@ class TriggerRouteRecordTest extends BaseCardTest {
                             test.helperAbilityResolves(cards, PutCountersEffect.onEachYouControl(
                                     CounterType.LOYALTY, 1, Triggers.PLANESWALKER));
                         }),
+                watch("you put loyalty counters on a planeswalker",
+                        "youPutLoyaltyCountersOnPlaneswalker",
+                        Triggers::youPutLoyaltyCountersOnPlaneswalker, CardType.ENCHANTMENT,
+                        (test, cards) -> {
+                            test.harness.addToBattlefieldAndReturn(test.player1,
+                                    card("Walker", CardType.PLANESWALKER)).setCounterCount(CounterType.LOYALTY, 3);
+                            test.helperAbilityResolves(cards, PutCountersEffect.onEachYouControl(
+                                    CounterType.LOYALTY, 1, Triggers.PLANESWALKER));
+                        }),
                 watch("you put -1/-1 counters on this", "youPutMinusOneCountersOnThis",
                         Triggers::youPutMinusOneCountersOnThis, CardType.CREATURE,
                         (test, cards) -> {

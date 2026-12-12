@@ -651,6 +651,17 @@ public record CreateTokenEffect(
                 )), false, false, false, 0, Set.of());
     }
 
+    /** Heartwood token: red and green artifact with "{T}: Add {R} or {G}." */
+    public static CreateTokenEffect ofHeartwoodToken(int amount) {
+        return new CreateTokenEffect(CardType.ARTIFACT, amount, "Heartwood", 0, 0, CardColor.RED,
+                Set.of(CardColor.RED, CardColor.GREEN), List.of(), Set.of(), Set.of(), false, false, List.of(),
+                List.of(new ActivatedAbility(
+                        true, null,
+                        List.of(new AwardManaOfColorsEffect(List.of(ManaColor.RED, ManaColor.GREEN))),
+                        "{T}: Add {R} or {G}."
+                )), false, false, false, 0, Set.of());
+    }
+
     /** Clue token: colorless artifact with "{2}, Sacrifice this token: Draw a card." */
     public static CreateTokenEffect ofClueToken(int amount) {
         return ofClueToken(new Fixed(amount));

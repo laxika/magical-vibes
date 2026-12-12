@@ -487,7 +487,7 @@ public class BattlefieldPlacementService {
                     new ExiledCardsControlLossWatch(controllerId, permanent.getCard()));
         }
         permanentCounterSupport.fireLoyaltyCountersPutOnPlaneswalkerTriggers(
-                gameData, permanent, permanent.getCounterCount(CounterType.LOYALTY));
+                gameData, permanent, controllerId, permanent.getCounterCount(CounterType.LOYALTY));
         for (Map.Entry<CounterType, Integer> counter : new EnumMap<>(permanent.getCounters()).entrySet()) {
             int previousCount = countersBeforeEntry.getOrDefault(counter.getKey(), 0);
             int placed = counter.getValue() - previousCount;

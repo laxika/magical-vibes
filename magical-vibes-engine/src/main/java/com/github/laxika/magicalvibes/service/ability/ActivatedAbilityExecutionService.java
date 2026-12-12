@@ -917,6 +917,7 @@ public class ActivatedAbilityExecutionService {
                 : 0;
         permanentCounterSupport.fireLoyaltyCountersPutOnControlledPlaneswalkersTriggers(
                 gameData, playerId, loyaltyCountersAdded);
+        permanentCounterSupport.fireYouPutLoyaltyCountersTriggers(gameData, permanent, playerId, loyaltyCountersAdded);
         List<StackEntry> deferredCostTriggers = new ArrayList<>();
         if (!gameData.pendingActivatedAbilityCostTriggers.isEmpty()) {
             deferredCostTriggers.addAll(gameData.pendingActivatedAbilityCostTriggers);

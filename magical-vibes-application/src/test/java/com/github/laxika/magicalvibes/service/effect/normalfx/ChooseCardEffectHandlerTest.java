@@ -573,4 +573,80 @@ class ChooseCardEffectHandlerTest {
                     .isInstanceOf(IllegalArgumentException.class);
         }
     }
+
+    @Nested
+    @DisplayName("A choice of exactly a number of cards with different names")
+    class DifferentNames {
+
+        private final ChooseCardEffect choose = ChooseCardEffect.exactly(Subjects.revealedThisWay(), 2, "cards")
+                .withDifferentNames();
+
+        private void candidates(List<Card> cards) {
+            when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class), eq(choose.cards())))
+                    .thenReturn(cards.stream().map(c -> new LocatedCard(c, Zone.LIBRARY, otherId)).toList());
+            when(subjectResolutionService.player(gd, entry, choose, choose.chooser())).thenReturn(otherId);
+            when(amountEvaluationService.evaluate(eq(gd), eq(choose.count()), any())).thenReturn(2);
+        }
+
+        @Test
+        @DisplayName("An answer naming one card name twice is asked again; one with different names is recorded")
+        void asksAgainAfterARepeatedName() {
+            Card bear = card("Bear");
+            Card otherBear = card("Bear");
+            Card elf = card("Elf");
+            candidates(List.of(bear, otherBear, elf));
+
+            handler.resolve(gd, entry, choose);
+            gd.graveyardTargetOperation.chooseCardAnswer = List.of(bear.getId(), otherBear.getId());
+            handler.resolve(gd, entry, choose);
+
+            verify(playerInputService, org.mockito.Mockito.times(2)).beginMultiGraveyardChoice(gd, otherId,
+                    List.of(bear, otherBear, elf), 2, 2, "Choose cards.");
+
+            gd.graveyardTargetOperation.chooseCardAnswer = List.of(otherBear.getId(), elf.getId());
+            handler.resolve(gd, entry, choose);
+
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds())
+                    .containsExactly(otherBear.getId(), elf.getId());
+        }
+
+        @Test
+        @DisplayName("Chooses none when fewer names than the number wanted are among the cards offered")
+        void choosesNoneWithTooFewNames() {
+            Card bear = card("Bear");
+            Card otherBear = card("Bear");
+            candidates(List.of(bear, otherBear));
+
+            handler.resolve(gd, entry, choose);
+
+            verify(playerInputService, never()).beginMultiGraveyardChoice(any(), any(), any(), anyInt(), anyInt(),
+                    anyString());
+            assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).objectIds()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Only one player's single choice has different names")
+        void onlyOnePlayersSingleChoiceHasDifferentNames() {
+            assertThatThrownBy(() -> ChooseCardEffect.atRandom(Subjects.cardsInYourGraveyard(null), "a card")
+                    .withDifferentNames())
+                    .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Test
+    @DisplayName("Reveals a chosen card from outside the game as an outside-the-game reveal")
+    void revealsOutsideTheGameCard() {
+        ChooseCardEffect choose = ChooseCardEffect.upTo(Subjects.cardsOutsideTheGame(Subjects.you(), null), 1,
+                "a card").revealing();
+        Card outside = card("Outside");
+        when(subjectResolutionService.locatedCards(eq(gd), eq(entry), any(CardEffect.class), eq(choose.cards())))
+                .thenReturn(List.of(new LocatedCard(outside, Zone.OUTSIDE_GAME, otherId)));
+        when(subjectResolutionService.player(gd, entry, choose, choose.chooser())).thenReturn(otherId);
+        gd.graveyardTargetOperation.chooseCardAnswer = List.of(outside.getId());
+
+        handler.resolve(gd, entry, choose);
+
+        verify(cardRevealService).revealToAllPlayers(gd, otherId,
+                com.github.laxika.magicalvibes.model.event.GameEventFact.RevealZone.OUTSIDE_GAME, List.of(outside));
+    }
 }

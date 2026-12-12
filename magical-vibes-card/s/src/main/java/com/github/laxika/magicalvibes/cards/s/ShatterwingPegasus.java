@@ -1,0 +1,20 @@
+package com.github.laxika.magicalvibes.cards.s;
+
+import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.ActivatedAbility;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.BoostEffect;
+
+import java.util.List;
+
+@CardRegistration(set = "FRA", collectorNumber = "21")
+public class ShatterwingPegasus extends Card {
+
+    public ShatterwingPegasus() {
+        addActivatedAbility(new ActivatedAbility(
+                false,
+                "{4}{W}",
+                List.of(BoostEffect.creaturesYouControl(1, 1)),
+                "{4}{W}: Creatures you control get +1/+1 until end of turn."));
+    }
+}

@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffe
 @CardRegistration(set = "TSR", collectorNumber = "235")
 @CardRegistration(set = "PIP", collectorNumber = "349")
 @CardRegistration(set = "PIP", collectorNumber = "877")
+@CardRegistration(set = "FRA", collectorNumber = "116")
 public class Tarmogoyf extends Card {
 
     public Tarmogoyf() {

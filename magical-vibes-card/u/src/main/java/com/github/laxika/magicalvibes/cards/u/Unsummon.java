@@ -28,6 +28,7 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 @CardRegistration(set = "ANB", collectorNumber = "36")
 @CardRegistration(set = "LEA", collectorNumber = "86")
 @CardRegistration(set = "LEB", collectorNumber = "87")
+@CardRegistration(set = "FRA", collectorNumber = "46")
 public class Unsummon extends Card {
 
     public Unsummon() {

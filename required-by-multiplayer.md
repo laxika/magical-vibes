@@ -294,3 +294,15 @@ too, but each targets the one opponent and deals the same damage, so the order c
 **Needs.** The reflexive abilities one resolution makes collected, then ordered by their controller as triggered
 abilities are (CR 603.3b), before they go on the stack. Test: in a three-player game, Nihiloor taps one creature for
 each opponent, and its controller chooses which of the two abilities goes on the stack first.
+
+## 21. "Whenever one or more opponents are dealt noncombat damage" triggers once per opponent
+
+**Found:** 2026-12-12, implementing Master of Barbs (`FRA` 88)
+
+**Problem.** Master of Barbs uses `Triggers.opponentDealtNoncombatDamage()`, which triggers once for each opponent
+dealt noncombat damage. "One or more opponents" should trigger once when a single event deals noncombat damage to
+several opponents at once. With one opponent the two are the same.
+
+**Needs.** A batched "one or more opponents are dealt noncombat damage" read (`TriggerOptions.ONE_OR_MORE` on the
+noncombat-damage-to-opponent collector). Test: in a three-player game, a spell dealing damage to each opponent gives
+Master of Barbs's controller's creatures only +1/+0.

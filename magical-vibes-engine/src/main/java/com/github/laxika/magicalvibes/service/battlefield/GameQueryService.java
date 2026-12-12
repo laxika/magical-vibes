@@ -10941,13 +10941,17 @@ public class GameQueryService {
         if (controllerId == null) {
             return false;
         }
-        boolean grantedByPermanent = permanent.getCard().getStaticEffects().stream()
+        Predicate<CardEffect> coversPermanent = effect ->
+                effect instanceof AllowLoyaltyActivationAtInstantSpeedEffect allow
+                        && (allow.filter() == null || predicateEvaluationService.matchesPermanentPredicate(
+                                gameData, permanent, allow.filter()));
+        return permanent.getCard().getStaticEffects().stream()
                 .map(effect -> staticEffectConditionResolver.resolve(
                         gameData, permanent, controllerId, effect))
                 .anyMatch(AllowLoyaltyActivationAtInstantSpeedEffect.class::isInstance)
-                || playerEmblemHasActiveStaticEffect(
-                        gameData, controllerId, AllowLoyaltyActivationAtInstantSpeedEffect.class);
-        return grantedByPermanent;
+                || playerEmblemHasActiveStaticEffect(gameData, controllerId, coversPermanent)
+                || gameData.floatingEffectsOnPlayer(controllerId, AllowLoyaltyActivationAtInstantSpeedEffect.class)
+                        .stream().anyMatch(floating -> coversPermanent.test(floating.effect()));
     }
 
     /**

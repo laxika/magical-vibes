@@ -1814,6 +1814,7 @@ public class GraveyardService {
                 gameData.cardsPutIntoGraveyardFromLibraryThisTurn
                         .computeIfAbsent(ownerId, ignored -> ConcurrentHashMap.newKeySet())
                         .add(card.getId());
+                gameData.cardsPutIntoGraveyardFromLibraryCountThisTurn.merge(ownerId, 1, Integer::sum);
             }
             if (sourceZone == Zone.HAND) {
                 gameData.cardsPutIntoGraveyardFromHandThisTurn

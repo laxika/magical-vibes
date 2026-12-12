@@ -5,8 +5,9 @@ import java.util.Objects;
 /**
  * "Put that card into your hand", "return it to its owner's hand": each card {@link #cards()} names that is in a
  * graveyard ("a permanent card from among the cards milled this way", "that card" of a dies trigger), in exile, in the
- * command zone ("put your commander into your hand from the command zone"), or revealed in a library
- * ("then puts it into their hand": {@code Subjects.cardsThisWay(StepKind.REVEAL)}, Duskmantle Seer), is put into its
+ * command zone ("put your commander into your hand from the command zone"), revealed in a library ("then puts it
+ * into their hand": {@code Subjects.cardsThisWay(StepKind.REVEAL)}, Duskmantle Seer), or outside the game ("you put
+ * that card into your hand" of cards revealed from outside the game, Extrapolate the Impossible), is put into its
  * owner's hand (CR 400.3). It follows a step that exiled the cards and, usually, a step that may have moved them on, read as
  * {@code Subjects.cardsThisWay(StepKind.EXILE, filter)}: "you may cast it without paying its mana cost … If you don't,
  * put that card into your hand" after a free {@link CastCardEffect} (Breaching Dragonstorm,

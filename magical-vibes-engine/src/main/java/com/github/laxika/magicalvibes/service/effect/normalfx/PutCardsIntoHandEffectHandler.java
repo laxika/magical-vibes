@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,8 +26,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Resolves {@link PutCardsIntoHandEffect}: each card its subject names in a public zone or revealed in a library goes
- * to its owner's hand (CR 400.3).
+ * Resolves {@link PutCardsIntoHandEffect}: each card its subject names in a public zone, revealed in a library, or
+ * outside the game goes to its owner's hand (CR 400.3).
  * It never prompts, and records a {@link StepKind#RETURN} step of the cards it put into a hand.
  */
 @Slf4j
@@ -71,6 +72,20 @@ public class PutCardsIntoHandEffectHandler implements NormalEffectHandlerBean {
                     gameLogService.append(gameData, foundUnrevealed(entry, card)
                             ? GameLog.text(ownerName + " puts a card into their hand.")
                             : GameLog.textCardText(ownerName + " puts ", card, " into their hand."));
+                }
+                continue;
+            }
+            if (located.zone() == Zone.OUTSIDE_GAME) {
+                if (OutsideGameCards.view(gameData, located.ownerId())
+                        .removeIf(outside -> outside.getId().equals(card.getId()))) {
+                    gameData.spendPlayFromOutsideGame(card.getId());
+                    gameData.addCardToHand(located.ownerId(), card);
+                    // A card brought in from outside the game is named only where a reveal step of it showed it.
+                    gameLogService.append(gameData, revealed(entry, card)
+                            ? GameLog.textCardText(gameData.playerIdToName.get(located.ownerId()) + " puts ", card,
+                                    " into their hand from outside the game.")
+                            : GameLog.text(gameData.playerIdToName.get(located.ownerId())
+                                    + " puts a card from outside the game into their hand."));
                 }
                 continue;
             }
@@ -119,6 +134,11 @@ public class PutCardsIntoHandEffectHandler implements NormalEffectHandlerBean {
             moved.add(new MovedCard(card.getId(), card.getId(), Zone.HAND, ownerId));
         }
         entry.recordStep(StepKind.RETURN, StepOutcome.ofObjects(cardIds, ownerIds, moved));
+    }
+
+    /** Whether a reveal step of the resolution showed {@code card}. */
+    private static boolean revealed(StackEntry entry, Card card) {
+        return entry.getResolutionResults().outcome(StepKind.REVEAL).objectIds().contains(card.getId());
     }
 
     /** Whether the resolution's library search found {@code card} and no reveal step of it showed it. */

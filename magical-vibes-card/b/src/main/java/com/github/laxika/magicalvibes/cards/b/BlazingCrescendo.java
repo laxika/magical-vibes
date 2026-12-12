@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 @CardRegistration(set = "ONE", collectorNumber = "123")
 @CardRegistration(set = "MSH", collectorNumber = "125")
+@CardRegistration(set = "FRA", collectorNumber = "75")
 public class BlazingCrescendo extends Card {
 
     public BlazingCrescendo() {

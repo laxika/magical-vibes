@@ -19,10 +19,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** Resolves Aether Gust's owner choice and library placement. */
+/** Resolves Aether Gust's owner choice and library placement, and Clash of Elements' "if they do" follow-up. */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -55,11 +56,7 @@ public class PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffectHandler
                 return;
             }
             playerInputService.beginChooseModeChoice(gameData, ownerId, entry.getCard(), new ChooseOneEffect(List.of(
-                    new ChooseOneEffect.ChooseOneOption(
-                            "Put it on top",
-                            new PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffect(
-                                    e.permanentPredicate(), e.spellPredicate(),
-                                    PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffect.Destination.TOP)),
+                    new ChooseOneEffect.ChooseOneOption("Put it on top", onTop(e)),
                     new ChooseOneEffect.ChooseOneOption(
                             "Put it on the bottom",
                             new PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffect(
@@ -74,6 +71,16 @@ public class PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffectHandler
         } else {
             putOnBottom(gameData, entry, targetId);
         }
+    }
+
+    /** The top placement, followed by the effects that resolve only if the owner put it on top. */
+    private static List<CardEffect> onTop(PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffect e) {
+        List<CardEffect> effects = new ArrayList<>();
+        effects.add(new PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffect(
+                e.permanentPredicate(), e.spellPredicate(),
+                PutTargetSpellOrPermanentOnTopOrBottomOfLibraryEffect.Destination.TOP));
+        effects.addAll(e.ifPutOnTop());
+        return effects;
     }
 
     private UUID findTargetOwner(GameData gameData, UUID targetId) {

@@ -81,8 +81,10 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
         int choice = 0;
         if (state.chooseCardAnswer != null) {
             picked.addAll(state.chooseCardPicked);
-            if (tooFewCardTypes(choose, candidates, state.chooseCardAnswer)) {
-                // An answer short of the card types among them the choice needs is no choice: it is asked again.
+            if (tooFewCardTypes(choose, candidates, state.chooseCardAnswer)
+                    || repeatsAName(choose, candidates, state.chooseCardAnswer)) {
+                // An answer short of the card types among them the choice needs, or naming a card name twice where
+                // the names have to differ, is no choice: it is asked again.
                 choice = state.chooseCardIndex;
             } else {
                 picked.addAll(state.chooseCardAnswer);
@@ -112,7 +114,12 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
                     .toList();
             int wanted = each != null ? 1 : amountEvaluationService.evaluate(gameData, choose.count(),
                     AmountContext.forStackEntry(entry, entry.getSourcePermanentSnapshot()));
-            int most = Math.min(wanted, offered.size());
+            int available = choose.differentNames() ? namesAmong(offered) : offered.size();
+            if (choose.differentNames() && !choose.upTo() && available < wanted) {
+                // "Exactly two cards with different names" with fewer names among them: that many can't be chosen.
+                continue;
+            }
+            int most = Math.min(wanted, available);
             if (most <= 0 || tooFewCardTypes(choose, offered, offered.stream()
                     .map(located -> located.card().getId()).toList())) {
                 // Not even all the cards offered have the card types among them the choice needs: none is chosen.
@@ -166,6 +173,24 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
         List<Card> chosen = candidates.stream().map(LocatedCard::card)
                 .filter(card -> chosenIds.contains(card.getId())).toList();
         return AmountEvaluationService.countCardTypesAmongCards(chosen) < choose.minCardTypes();
+    }
+
+    /**
+     * Whether a nonempty answer {@code chosenIds} names one card name twice where the chosen cards' names have to
+     * differ ({@link ChooseCardEffect#differentNames}).
+     */
+    private static boolean repeatsAName(ChooseCardEffect choose, List<LocatedCard> candidates, List<UUID> chosenIds) {
+        if (!choose.differentNames()) {
+            return false;
+        }
+        List<LocatedCard> chosen = candidates.stream()
+                .filter(located -> chosenIds.contains(located.card().getId())).toList();
+        return namesAmong(chosen) < chosen.size();
+    }
+
+    /** The number of different names among {@code cards}. */
+    private static int namesAmong(List<LocatedCard> cards) {
+        return (int) cards.stream().map(located -> located.card().getName()).distinct().count();
     }
 
     /**
@@ -308,8 +333,8 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * "Reveal a creature card from among them": the chosen cards, of a hand or library only their chooser saw, are
-     * shown to every player (CR 701.20a), one line naming them.
+     * "Reveal a creature card from among them": the chosen cards, of a hand, library or outside the game only their
+     * chooser saw, are shown to every player (CR 701.20a), one line naming them.
      */
     private void reveal(GameData gameData, UUID chooserId, List<LocatedCard> chosen) {
         GameLog.Builder line = GameLog.builder().text(gameData.playerIdToName.get(chooserId) + " reveals ");
@@ -321,8 +346,12 @@ public class ChooseCardEffectHandler implements NormalEffectHandlerBean {
         }
         gameLogService.append(gameData, line.text(".").build());
         for (LocatedCard card : chosen) {
-            cardRevealService.revealToAllPlayers(gameData, card.ownerId(), card.zone() == Zone.HAND
-                    ? GameEventFact.RevealZone.HAND : GameEventFact.RevealZone.LIBRARY, List.of(card.card()));
+            GameEventFact.RevealZone zone = switch (card.zone()) {
+                case HAND -> GameEventFact.RevealZone.HAND;
+                case OUTSIDE_GAME -> GameEventFact.RevealZone.OUTSIDE_GAME;
+                default -> GameEventFact.RevealZone.LIBRARY;
+            };
+            cardRevealService.revealToAllPlayers(gameData, card.ownerId(), zone, List.of(card.card()));
         }
     }
 

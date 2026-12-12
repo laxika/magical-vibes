@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
-/** Seed Suture, the prepare spell of Blossom-Blessed Angel // Seed Suture (FRA 3). */
+/** Seed Suture, the prepare spell of Blossom-Blessed Angel (FRA 3) and Emergency Phytomedic (FRA 130). */
 public class SeedSuture extends Card {
 
     public SeedSuture() {

@@ -1847,6 +1847,7 @@ public class MultiPermanentChoiceHandlerService {
                 if (controllerId != null) {
                     loyaltyCountersPlacedByController.merge(controllerId, placed, Integer::sum);
                 }
+                permanentCounterSupport.fireYouPutLoyaltyCountersTriggers(gameData, permanent, playerId, placed);
             }
         }
         if (totalPlaced > 0) {

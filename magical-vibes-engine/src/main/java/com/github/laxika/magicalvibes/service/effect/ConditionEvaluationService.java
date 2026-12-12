@@ -211,6 +211,7 @@ import com.github.laxika.magicalvibes.model.condition.ControllerMainPhase;
 import com.github.laxika.magicalvibes.model.condition.ControllerRingLevelAtLeast;
 import com.github.laxika.magicalvibes.model.condition.ControllerEndStep;
 import com.github.laxika.magicalvibes.model.condition.OpponentEndStep;
+import com.github.laxika.magicalvibes.model.condition.ControllerScriedThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerSurveiledThisTurn;
 import com.github.laxika.magicalvibes.model.condition.ControllerLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.SourceIsSolved;
@@ -361,6 +362,8 @@ import com.github.laxika.magicalvibes.model.condition.OpponentDealtCombatDamageT
 import com.github.laxika.magicalvibes.model.condition.OpponentDrewAtLeastCardsThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentGainedLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentGraveyardAtLeast;
+import com.github.laxika.magicalvibes.model.condition.OpponentDealtNoncombatDamageLastTurn;
+import com.github.laxika.magicalvibes.model.condition.OpponentDealtNoncombatDamageThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeLastTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.condition.OpponentOwnsCardInExile;
@@ -1601,6 +1604,9 @@ public class ConditionEvaluationService {
             case ControllerSurveiledThisTurn ignored ->
                     ctx.controllerId() != null
                             && gameData.playersWhoSurveilledThisTurn.contains(ctx.controllerId());
+            case ControllerScriedThisTurn ignored ->
+                    ctx.controllerId() != null
+                            && gameData.playersWhoScriedThisTurn.contains(ctx.controllerId());
             case SelfDealtDamageToOpponentThisTurn ignored ->
                     sourceDealtDamageToOpponentThisTurn(gameData, ctx);
             case SourceDealtDamageToTargetPlayerThisTurn c -> {
@@ -1628,6 +1634,10 @@ public class ConditionEvaluationService {
                     didAnyPlayerReceiveCombatDamageAtLeast(gameData, c.minimumAmount());
             case AnyPlayerDealtCombatDamageBySubtypeThisTurn c ->
                     didAnyPlayerReceiveCombatDamageBySubtype(gameData, c.subtype());
+            case OpponentDealtNoncombatDamageLastTurn ignored ->
+                    wasAnyOpponentDealtNoncombatDamage(gameData.noncombatDamageDealtToPlayersLastTurn, gameData, ctx.controllerId());
+            case OpponentDealtNoncombatDamageThisTurn ignored ->
+                    wasAnyOpponentDealtNoncombatDamage(gameData.noncombatDamageDealtToPlayersThisTurn, gameData, ctx.controllerId());
             case OpponentLostLifeLastTurn ignored ->
                     didAnyOpponentLoseLifeLastTurn(gameData, ctx.controllerId());
             case ControllerDidntLoseLifeThisTurn ignored ->
@@ -5081,6 +5091,18 @@ public class ConditionEvaluationService {
         for (UUID playerId : gameData.orderedPlayerIds) {
             if (playerId.equals(controllerId)) continue;
             if (gameData.lifeLostLastTurn.getOrDefault(playerId, 0) > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean wasAnyOpponentDealtNoncombatDamage(Map<UUID, Integer> noncombatDamageByPlayer,
+                                                        GameData gameData, UUID controllerId) {
+        if (controllerId == null) return false;
+        for (UUID playerId : gameData.orderedPlayerIds) {
+            if (playerId.equals(controllerId)) continue;
+            if (noncombatDamageByPlayer.getOrDefault(playerId, 0) > 0) {
                 return true;
             }
         }

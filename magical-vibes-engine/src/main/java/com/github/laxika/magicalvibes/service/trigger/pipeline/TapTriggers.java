@@ -380,9 +380,9 @@ public class TapTriggers {
     }
 
     /**
-     * Applies the {@link LandsOfSubtypeAddExtraManaUntilEndOfTurnEffect} floating effects: a turn-scoped, symmetric "whenever a player taps a
+     * Applies the {@link LandsOfSubtypeAddExtraManaUntilEndOfTurnEffect} floating effects: a turn-scoped "whenever a player taps a
      * land of this subtype for mana, that player adds an additional {X}" granted by a resolved effect (Chaos Moon's odd
-     * branch). It is a triggered mana ability, so it pays straight into the tapping player's pool (CR 605.4a).
+     * branch), or only the effect controller's taps when {@code youOnly} (Molten Tide). It is a triggered mana ability, so it pays straight into the tapping player's pool (CR 605.4a).
      */
     private void applyTurnScopedExtraLandTapMana(GameData gameData, UUID tappingPlayerId, UUID tappedLandId) {
         List<FloatingContinuousEffect> extraMana = gameData.floatingEffectsOfTypes(
@@ -401,7 +401,8 @@ public class TapTriggers {
         }
         for (FloatingContinuousEffect floating : extraMana) {
             var bonus = (LandsOfSubtypeAddExtraManaUntilEndOfTurnEffect) floating.effect();
-            if (!types.contains(bonus.subtype())) {
+            if (!types.contains(bonus.subtype())
+                    || (bonus.youOnly() && !tappingPlayerId.equals(floating.controllerId()))) {
                 continue;
             }
             ManaColor color = bonus.color() != ManaColor.COLORLESS

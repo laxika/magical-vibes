@@ -203,6 +203,7 @@ public class KarnRestartGameEffectHandler implements NormalEffectHandlerBean {
         gameData.playersWhoseNoncreaturePermanentsWereDestroyedByOpponentThisTurn.clear();
         gameData.playersDealtCombatDamageSinceTheirLastTurn.clear();
         gameData.playersDealtCombatDamageLastTurn.clear();
+        gameData.noncombatDamageDealtToPlayersLastTurn.clear();
         gameData.playersWhoAttackedPlayersLastTurn.clear();
         gameData.combatDamageToPlayersThisTurn.clear();
         gameData.legendaryCreatureCombatDamageToPlayersThisTurn.clear();

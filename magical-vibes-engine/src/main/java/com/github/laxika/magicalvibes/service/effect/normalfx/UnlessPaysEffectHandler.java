@@ -41,6 +41,7 @@ import com.github.laxika.magicalvibes.model.effect.DamageFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
+import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.GetPoisonCountersCost;
@@ -836,6 +837,8 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
                 yield new Ransom(cost, "Tap " + what + " you control", "taps " + what,
                         "tap " + what);
             }
+            case ExileCardsCost exile when exile.cards() instanceof CardSubject.SourceObjectCard ->
+                    new Ransom(cost, "Exile this spell", "exiles this spell", "exile this spell");
             case ExileCardsCost ignored -> new Ransom(cost, "Exile that card", "exiles that card",
                     "exile that card");
             case SourceControllerDrawsCost draw -> {

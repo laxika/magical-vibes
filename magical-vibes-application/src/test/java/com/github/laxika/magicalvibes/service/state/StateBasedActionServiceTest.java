@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.state;
 
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.PlaneswalkersYouControlSurviveZeroLoyaltyEffect;
 import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 
 import static org.mockito.ArgumentMatchers.argThat;
@@ -575,6 +576,31 @@ class StateBasedActionServiceTest {
             // Death reason is captured at collection time: creature checks fail (healthy toughness,
             // no lethal damage), but planeswalker check succeeds (0 loyalty)
             verify(gameLogService).append(eq(gd), argThat((GameLogEntry e) -> e.plainText().equals("Gideon Jura has no loyalty counters and is put into the graveyard.")));
+        }
+
+        @Test
+        @DisplayName("Planeswalker with 0 loyalty survives while its controller has a zero-loyalty exemption")
+        void planeswalkerSurvivesZeroLoyaltyWithExemption() {
+            Card card = createPlaneswalkerCard("Jace Beleren");
+            Permanent perm = new Permanent(card);
+            perm.setCounterCount(CounterType.LOYALTY, 0);
+            gd.playerBattlefields.get(player1Id).add(perm);
+            Card lurkerCard = new Card();
+            lurkerCard.setName("Sanctum Lurker");
+            lurkerCard.setType(CardType.CREATURE);
+            Permanent lurker = new Permanent(lurkerCard);
+            gd.playerBattlefields.get(player1Id).add(lurker);
+
+            when(gameQueryService.isCreature(gd, perm)).thenReturn(false);
+            when(gameQueryService.isPlaneswalker(gd, perm)).thenReturn(true);
+            when(gameQueryService.findPermanentController(gd, perm.getId())).thenReturn(player1Id);
+            lenient().when(gameQueryService.hasActiveStaticEffect(gd, lurker,
+                    PlaneswalkersYouControlSurviveZeroLoyaltyEffect.class))
+                    .thenReturn(true);
+
+            sut.performStateBasedActions(gd);
+
+            verify(permanentRemovalService, never()).departToGraveyard(eq(gd), eq(perm), any(), any());
         }
 
         @Test
