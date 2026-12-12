@@ -465,7 +465,7 @@ public record CastCardEffect(
                 lifeEqualToManaValue, alternativeGenericCost);
     }
 
-    /** Engine-built: this offer followed, once its cast begins, by {@code offers} (CR 608.2g). */
+    /** Engine-built: this offer followed, once its spell is cast, by {@code offers} (CR 608.2g). */
     public CastCardEffect thenOffering(CardEffect offers) {
         return new CastCardEffect(filter, scope, exileInsteadOfGraveyardFilter, allowAdventure,
                 withoutPayingManaCost, afterSuccessfulCastEffect, anyManaType, cards, choiceGroupId, offers, maxSpellManaValue, caster, ifNotCastEffect, copies, eachOffered, landsPlayable,

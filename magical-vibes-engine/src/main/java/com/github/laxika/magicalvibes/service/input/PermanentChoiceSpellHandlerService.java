@@ -40,7 +40,7 @@ import org.springframework.stereotype.Service;
 
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardCastOfferRounds;
+import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -580,6 +580,7 @@ public class PermanentChoiceSpellHandlerService {
             if (gameData.removeFromExile(entry.getPhysicalCard().getId()) && !ect.copy()) {
                 gameData.recordCardPlayedFromExile(ect.controllerId());
             }
+            CastOfferRounds.cast(gameData, entry);
             gameData.stack.add(entry);
 
             gameData.recordSpellCast(ect.controllerId(), ect.cardToCast());
@@ -831,6 +832,7 @@ public class PermanentChoiceSpellHandlerService {
         if (gameData.removeFromExile(entry.getPhysicalCard().getId()) && !ect.copy()) {
             gameData.recordCardPlayedFromExile(ect.controllerId());
         }
+        CastOfferRounds.cast(gameData, entry);
         gameData.stack.add(entry);
 
         gameData.recordSpellCast(ect.controllerId(), card);
@@ -964,7 +966,7 @@ public class PermanentChoiceSpellHandlerService {
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
                 return;
             }
-            GraveyardCastOfferRounds.cast(gameData, gct.physicalCard().getId());
+            CastOfferRounds.cast(gameData, gct.physicalCard().getId());
             gameData.stack.add(entry);
 
             copySupport.copyGraveyardCastSpell(gameData, entry, gct.cardToCast(), gct.controllerId(),
@@ -1102,6 +1104,7 @@ public class PermanentChoiceSpellHandlerService {
             markAdventureCast(entry, hct);
             MayCastHandlerService.keepOwnerOfForeignHandCard(gameData, entry);
             if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
+            CastOfferRounds.cast(gameData, entry);
             gameData.stack.add(entry);
 
             gameData.recordSpellCast(hct.controllerId(), hct.cardToCast());
@@ -1215,6 +1218,7 @@ public class PermanentChoiceSpellHandlerService {
         markAdventureCast(entry, context);
         MayCastHandlerService.keepOwnerOfForeignHandCard(gameData, entry);
         if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
+        CastOfferRounds.cast(gameData, entry);
         gameData.stack.add(entry);
         gameData.recordSpellCast(context.controllerId(), context.cardToCast());
         if (context.sourceZone() == Zone.COMMAND) {

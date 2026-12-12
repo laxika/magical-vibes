@@ -18,8 +18,8 @@ package com.github.laxika.magicalvibes.model.effect;
  *
  * <p>{@code choiceGroupId} and {@code nextOffers} are engine-built by {@code CastCardsWithoutPayingManaCostEffect}
  * when the cards it casts from are split between exile and a graveyard: the exiled offers share one choice group with
- * the graveyard ones ({@code CastCardEffect.choiceGroupId}), so accepting any offer withdraws the rest,
- * and {@code nextOffers} is the next round, made once this cast begins (CR 608.2g).</p>
+ * the graveyard ones ({@code CastCardEffect.choiceGroupId}), so casting the spell of any offer withdraws the rest,
+ * and {@code nextOffers} is the next round, made once this spell is cast (CR 608.2g).</p>
  *
  * <p>{@code baseGenericCost} is the generic mana the card is cast for rather than its mana cost ("by paying {2}",
  * CR 118.9; {@code CastCardEffect.byPayingRatherThanManaCost}), its cost increases and reductions applied to it
@@ -53,7 +53,7 @@ public record MayPlayExiledCardWithoutPayingManaCostEffect(boolean exclusive, bo
         this(exclusive, grantHaste, returnSourceToHand, null);
     }
 
-    /** Engine-built: one offer of {@code groupId}'s, followed once its cast begins by {@code offers}. */
+    /** Engine-built: one offer of {@code groupId}'s, followed once its spell is cast by {@code offers}. */
     public static MayPlayExiledCardWithoutPayingManaCostEffect inChoiceGroup(java.util.UUID groupId,
                                                                              Integer maxManaValue,
                                                                              CardEffect offers) {

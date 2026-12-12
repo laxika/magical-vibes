@@ -2081,12 +2081,18 @@ public class GameData {
     public final Map<UUID, CopyCastRider> freeCastCopyRiders = new ConcurrentHashMap<>();
 
     /**
-     * Graveyard cast offers accepted whose spell isn't cast yet, by the id of the card offered: the offer's round
-     * (its choice group and next round) waits for the cast, so a cast that turns out illegal leaves the round as it
-     * was (CR 601.2, 608.2g). Read by {@code GraveyardCastOfferRounds}.
+     * Free cast offers accepted from a hand, a graveyard or exile whose spell isn't cast yet, by the id of the card
+     * offered: the offer's round (its choice group and next round) waits for the cast, so a cast that turns out illegal
+     * leaves the round as it was (CR 601.2, 608.2g). Read by {@code CastOfferRounds}.
      */
-    public final Map<UUID, com.github.laxika.magicalvibes.model.effect.CastCardEffect> proposedGraveyardCastOffers =
-            new ConcurrentHashMap<>();
+    public final Map<UUID, ProposedCastOfferRound> proposedCastOfferRounds = new ConcurrentHashMap<>();
+
+    /**
+     * The round of an accepted free cast offer: {@code choiceGroupId} the offers made with it, of which only one is
+     * cast, and {@code nextOffers} the next round of an "up to N" / "any number" cast; either may be {@code null}.
+     */
+    public record ProposedCastOfferRound(UUID choiceGroupId, CardEffect nextOffers) {
+    }
 
     /**
      * The "if you do" part of the ability that offered the cast of {@code copy}: {@code lifeLoss} lost by
@@ -11652,7 +11658,7 @@ public class GameData {
                 copy.freeCastCostsLeftToPay.put(cardId, java.util.List.copyOf(costs)));
         copy.freeCastRevealedCardsToBottom.putAll(this.freeCastRevealedCardsToBottom);
         copy.freeCastCopyRiders.putAll(this.freeCastCopyRiders);
-        copy.proposedGraveyardCastOffers.putAll(this.proposedGraveyardCastOffers);
+        copy.proposedCastOfferRounds.putAll(this.proposedCastOfferRounds);
         copy.freeCastEscalateModeCounts.putAll(this.freeCastEscalateModeCounts);
         copy.pendingFreeCastLandPlayIds.addAll(this.pendingFreeCastLandPlayIds);
         copy.pendingFreeCastAdventureIds.addAll(this.pendingFreeCastAdventureIds);

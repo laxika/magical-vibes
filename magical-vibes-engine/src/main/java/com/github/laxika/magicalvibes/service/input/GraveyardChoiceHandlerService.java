@@ -60,6 +60,7 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileDragonApproachAndSearchSupport;
@@ -1477,6 +1478,7 @@ public class GraveyardChoiceHandlerService {
             }
             spellEntry.setRepeatedAdditionalCosts(pendingRepeatedAdditionalCosts);
             spellEntry.setSourceZone(pendingFlashback ? Zone.GRAVEYARD : Zone.HAND);
+            CastOfferRounds.cast(gameData, spellEntry);
             gameData.stack.add(spellEntry);
 
             gameData.recordSpellCast(controllerId, pendingCard);

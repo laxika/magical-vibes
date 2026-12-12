@@ -99,7 +99,7 @@ public record MayCastFromHandWithoutPayingManaCostEffect(
                 exileInsteadOfGraveyard, afterSuccessfulCastEffect, castableSplitModes, true, nextOffers, baseGenericCost);
     }
 
-    /** This offer followed, once its cast begins, by {@code offers} (the next round of an "up to N" choice). */
+    /** This offer followed, once its spell is cast, by {@code offers} (the next round of an "up to N" choice). */
     public MayCastFromHandWithoutPayingManaCostEffect thenOffering(CardEffect offers) {
         return new MayCastFromHandWithoutPayingManaCostEffect(revealCardOnDecline, choiceGroupId, declineEffect,
                 exileInsteadOfGraveyard, afterSuccessfulCastEffect, castableSplitModes, castAsAdventure, offers,

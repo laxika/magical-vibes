@@ -454,6 +454,7 @@ public class ExileFreeCastSupport {
         }
         gameData.recordCardPlayedFromExile(playerId);
         if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, stackEntry)) return;
+        CastOfferRounds.cast(gameData, stackEntry);
         gameData.stack.add(stackEntry);
 
         gameData.recordSpellCast(playerId, card);

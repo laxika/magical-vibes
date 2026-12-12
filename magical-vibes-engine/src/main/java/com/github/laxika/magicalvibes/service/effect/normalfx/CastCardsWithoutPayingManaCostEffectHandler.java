@@ -166,7 +166,7 @@ public class CastCardsWithoutPayingManaCostEffectHandler implements NormalEffect
      * Spell cards in a graveyard or a hand, with any in exile beside them (milled cards a replacement exiled,
      * CR 701.17c): each is offered with a "may", all in one choice group, of which accepting one withdraws the others;
      * a mana value limit is judged by the face or half cast, each split card by its cheapest half here and by the half
-     * cast as it is cast (CR 709.3a). Once a cast begins, the next round offers the cards still there (and any put there
+     * cast as it is cast (CR 709.3a). Once a spell is cast, the next round offers the cards still there (and any put there
      * since, such as a card discarded to pay the spell's cost) for one spell fewer, within what the spells cast left of
      * a total limit, so the caster picks each spell as they cast it, in their order, and a card declined in one round is
      * offered again in the next (CR 608.2g). "Any number" of rounds is bounded by this round's offers, so a cast that

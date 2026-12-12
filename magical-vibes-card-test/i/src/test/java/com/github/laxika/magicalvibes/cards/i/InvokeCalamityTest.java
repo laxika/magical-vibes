@@ -571,6 +571,53 @@ class InvokeCalamityTest extends BaseCardTest {
     }
 
     @Nested
+    @DisplayName("A hand cast that fails doesn't use up a spell")
+    class FailedHandCast {
+
+        @Test
+        @DisplayName("A spell with no legal target leaves the round's other offers and both spells")
+        void noLegalTargetKeepsTheOtherOffers() {
+            GiantGrowth growth = new GiantGrowth();
+            Shock shock = new Shock();
+            Opt opt = new Opt();
+            harness.setHand(player1, List.of(new InvokeCalamity(), growth, shock, opt));
+            addInvokeCalamityMana();
+            harness.castInstant(player1, 0);
+            harness.passBothPriorities();
+
+            castOffered(growth);
+            assertThat(offeredCardIds()).containsExactlyInAnyOrder(shock.getId(), opt.getId());
+            castOffered(shock);
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(offeredCardIds()).contains(opt.getId());
+        }
+
+        @Test
+        @DisplayName("A spell whose target is gone as it is chosen leaves the round's other offers and both spells")
+        @CardUsed({Divination.class})
+        void targetNoLongerValidKeepsTheOtherOffers() {
+            Shock shock = new Shock();
+            Opt opt = new Opt();
+            Divination divination = new Divination();
+            harness.setHand(player1, List.of(new InvokeCalamity(), shock, opt, divination));
+            harness.setLibrary(player1, List.of(new Mountain(), new Mountain(), new Mountain()));
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            addInvokeCalamityMana();
+            harness.castInstant(player1, 0);
+            harness.passBothPriorities();
+
+            castOffered(shock);
+            gd.playerBattlefields.get(player2.getId()).remove(bears);
+            harness.handlePermanentChosen(player1, bears.getId());
+            assertThat(offeredCardIds()).containsExactlyInAnyOrder(opt.getId(), divination.getId());
+            castOffered(opt);
+
+            assertThat(offeredCardIds()).contains(divination.getId());
+        }
+    }
+
+    @Nested
     @DisplayName("Split cards")
     class SplitCards {
 

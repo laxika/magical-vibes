@@ -36,21 +36,6 @@ exiled with Knowledge Pool without paying its mana cost" allows either. `handleK
 front face, and its untargeted path builds a plain `StackEntry` without the free-cast helpers the other flows use. Read from
 the code, not reproduced.
 
-## 26. A free hand or exile cast that fails after it is accepted uses up one of "up to N" spells
-
-**Status:** open · **Found:** 2026-12-12, fixing entry 13 (the same defect in the graveyard flow): reading
-`MayCastHandlerService.handleMayCastFromHandWithoutPaying` and `MayPlayExiledCardWithoutPayingManaCostHandler`
-
-**Failing tests:**
-- None yet. Add to `InvokeCalamityTest`: with Giant Growth (no creature on the battlefield), Shock and Opt in the hand, accepting
-  Giant Growth, then casting Shock, still offers Opt; the same for an exile offer that queues `nextOffers`.
-
-**What the rules require.** CR 601.2: a cast whose requirements can't be met is illegal and the game returns to the moment
-before it was proposed. Entry 13's fix makes the graveyard flow withdraw its round and queue the next one only once the spell
-is on the stack (`GraveyardCastOfferRounds`). The hand flow does that after its pre-checks but before the target choice, so a
-cast that fails at the target choice has already lost the round; `MayPlayExiledCardWithoutPayingManaCostHandler` queues
-`nextOffers` as soon as an offer is accepted. Read from the code, not reproduced.
-
 ## 27. Tokens created together stop entering as one event once a creation pauses for a choice
 
 **Status:** open · **Found:** 2026-12-12, fixing entry 6 (each player's token copy entering one after another)
@@ -117,3 +102,19 @@ those. `findTriggeringSpell` returns the real card from the stack or the spells-
 `TriggeringSpellColorCount`, `TriggeringSpellChosenColorCount` and `TriggeringSpellColorManaSymbols`, so those count the real
 card's colors and mana symbols. The mana-value, name and card-type readers beside them already see the face-down spell. Read
 from the code, not reproduced.
+
+## 32. A free hand cast whose target is gone leaves the hand
+
+**Status:** open · **Found:** 2026-12-12, fixing entry 26 (free hand and exile casts that fail): reading
+`PermanentChoiceSpellHandlerService` and `MayCastHandlerService.castCardFromHandPayingAlternateCost`
+
+**Failing tests:**
+- None yet. Add to `InvokeCalamityTest`: Shock cast from the hand whose only target leaves before it is chosen stays in its
+  owner's hand.
+
+**What the rules require.** CR 601.2: a cast that can't be completed is illegal and the game returns to the moment before it
+was proposed, so the card stays where it was. A free hand cast whose target is no longer valid when chosen (the else-branch of
+the hand-cast target handler) and the no-valid-targets branch of `castCardFromHandPayingAlternateCost` put the card into its
+owner's graveyard or exile instead. Also left from entry 26: a proposed round left by a failed cast is never cleared, and hand
+offers made without a choice group and exclusive exile offers (Shell of the Last Kappa) still withdraw the other offers as
+soon as one is accepted. Read from the code, not reproduced.

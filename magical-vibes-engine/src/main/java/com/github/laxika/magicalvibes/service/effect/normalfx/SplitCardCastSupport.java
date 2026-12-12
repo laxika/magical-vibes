@@ -688,9 +688,7 @@ public class SplitCardCastSupport {
         if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) {
             return;
         }
-        if (cast.sourceZone() == Zone.GRAVEYARD) {
-            GraveyardCastOfferRounds.cast(gameData, cast.physicalCard().getId());
-        }
+        CastOfferRounds.cast(gameData, cast.physicalCard().getId());
         gameData.stack.add(entry);
         if (cast.restrictAdditionalSpellsThisTurn()) {
             gameData.preventAdditionalSpellCastsThisTurn(card.getName(), controllerId);

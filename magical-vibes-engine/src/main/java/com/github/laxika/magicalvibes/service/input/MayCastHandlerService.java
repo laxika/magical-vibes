@@ -46,7 +46,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardCastOfferRounds;
+import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport;
@@ -1165,7 +1165,7 @@ public class MayCastHandlerService {
             CastCardEffect castEffect) {
         // The round's other offers stay, and its next round waits, until the spell is cast (CR 601.2, 608.2g).
         if (accepted) {
-            GraveyardCastOfferRounds.propose(gameData, ability.sourceCard().getId(), castEffect);
+            CastOfferRounds.propose(gameData, ability.sourceCard().getId(), castEffect);
         }
         handleCastCardFromGraveyardChoice(gameData, player, accepted, ability, castEffect, null);
     }
@@ -1601,7 +1601,7 @@ public class MayCastHandlerService {
         if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, stackEntry)) {
             return;
         }
-        GraveyardCastOfferRounds.cast(gameData, ability.sourceCard().getId());
+        CastOfferRounds.cast(gameData, ability.sourceCard().getId());
         gameData.stack.add(stackEntry);
         copySupport.copyGraveyardCastSpell(gameData, stackEntry, cardToCast, player.getId(), castEffect.copies());
         exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, cardToCast, player.getId(),
@@ -1781,7 +1781,7 @@ public class MayCastHandlerService {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
-        GraveyardCastOfferRounds.forget(gameData, cardToPlay.getId());
+        CastOfferRounds.forget(gameData, cardToPlay.getId());
 
         // Non-land cards can't be cast from graveyards if a permanent forbids it (e.g. Ashes of the Abhorrent).
         if (!cardToPlay.hasType(CardType.LAND)
@@ -3112,23 +3112,21 @@ public class MayCastHandlerService {
             }
         }
 
-        // Remove the remaining offers: those of this offer's choice group (its round's graveyard and exiled cards
-        // included), else every other may-cast-from-hand offer (only one spell is cast).
+        // The offers of this offer's choice group (its round's graveyard and exiled cards included) stay, and an
+        // "up to N" / "any number" round's next round waits, until the spell is cast (CR 601.2, 608.2g). An offer
+        // made alone withdraws every other may-cast-from-hand offer (only one spell is cast).
         UUID choiceGroupId = handOfferChoiceGroupId(ability);
-        if (choiceGroupId != null) {
-            gameData.pendingMayAbilities.removeIf(pending -> pending.offersCastInChoiceGroup(choiceGroupId));
-        } else if (pendingEffectType != null) {
-            gameData.pendingMayAbilities.removeIf(pma ->
-                    pma.effects().stream().anyMatch(pendingEffectType::isInstance));
-        }
-        // "Up to N" / "any number": the rest of the hand is offered again once this spell is cast (CR 608.2g).
-        ability.effects().stream()
+        CastOfferRounds.propose(gameData, physicalCard.getId(), choiceGroupId, ability.effects().stream()
                 .filter(MayCastFromHandWithoutPayingManaCostEffect.class::isInstance)
                 .map(MayCastFromHandWithoutPayingManaCostEffect.class::cast)
                 .map(MayCastFromHandWithoutPayingManaCostEffect::nextOffers)
                 .filter(Objects::nonNull)
                 .findFirst()
-                .ifPresent(nextOffers -> queueEffectAfterMayChoice(gameData, nextOffers));
+                .orElse(null));
+        if (choiceGroupId == null && pendingEffectType != null) {
+            gameData.pendingMayAbilities.removeIf(pma ->
+                    pma.effects().stream().anyMatch(pendingEffectType::isInstance));
+        }
 
         if (splitCard) {
             List<Card> sourceHand = hand;
@@ -3144,6 +3142,7 @@ public class MayCastHandlerService {
                     .limitedToModes(castableSplitModes).payingRatherThanManaCost(baseGenericCost))) {
                 return;
             }
+            CastOfferRounds.forget(gameData, physicalCard.getId());
             queueDeclineEffect(gameData, ability);
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " has no half that can be cast and remains in hand."));
@@ -3155,7 +3154,8 @@ public class MayCastHandlerService {
         hand.remove(cardIndex);
         castCardFromHandPayingAlternateCost(gameData, player, cardToCast,
                 baseGenericCost > 0 ? "{" + baseGenericCost + "}" : null, null, 0,
-                exileInsteadOfGraveyard, Zone.HAND, declineEffect(ability),
+                exileInsteadOfGraveyard, Zone.HAND,
+                hasSiblingChoiceGroupOffers(gameData, ability) ? null : declineEffect(ability),
                 ability.sourcePermanentId(), afterSuccessfulCastEffect,
                 castAsAdventure ? physicalCard : null, modalDoubleFacedCard);
     }
@@ -3499,6 +3499,7 @@ public class MayCastHandlerService {
         }
         keepOwnerOfForeignHandCard(gameData, entry);
         if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
+        CastOfferRounds.cast(gameData, entry);
         gameData.stack.add(entry);
 
         gameData.recordSpellCast(playerId, card);

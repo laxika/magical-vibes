@@ -930,7 +930,7 @@ class MayCastHandlerServiceTest {
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.pendingMayAbilities).doesNotContain(sibling);
             assertThat(resolving.getEffectsToResolve()).containsExactly(nextRound);
-            assertThat(gd.proposedGraveyardCastOffers).isEmpty();
+            assertThat(gd.proposedCastOfferRounds).isEmpty();
         }
 
         @Test
@@ -1272,6 +1272,72 @@ class MayCastHandlerServiceTest {
 
             verify(splitCardCastSupport).begin(eq(gd), any());
             verify(spellCastingService, never()).paySpellManaCost(any(), any(), any(), anyInt(), anyList());
+        }
+
+        @Test
+        @DisplayName("A cast accepted from a round withdraws the round's other offers and makes its next round")
+        void castOfferWithdrawsTheRoundAndMakesTheNextOne() {
+            Card creature = createCreature("Round Bear");
+            creature.setOwnerId(PLAYER1_ID);
+            gd.playerHands.get(PLAYER1_ID).add(creature);
+            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, creature)).thenReturn(true);
+            CardEffect nextRound = new DrawCardEffect(1);
+            MayCastFromHandWithoutPayingManaCostEffect offer = roundOffer(nextRound);
+            PendingMayAbility sibling = siblingOffer(offer);
+            StackEntry resolving = resolvingEntry();
+
+            svc.handleMayCastFromHandWithoutPaying(gd, player1, true,
+                    new PendingMayAbility(creature, PLAYER1_ID, List.of(offer), GameText.plain("Cast it?")));
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.pendingMayAbilities).doesNotContain(sibling);
+            assertThat(resolving.getEffectsToResolve()).containsExactly(nextRound);
+        }
+
+        @Test
+        @DisplayName("A cast from a round that fails after it is accepted keeps the round's other offers and makes no next round")
+        void failedCastKeepsTheRound() {
+            SplitCardCastSupport splitCardCastSupport = mock(SplitCardCastSupport.class);
+            org.springframework.test.util.ReflectionTestUtils.setField(
+                    svc, "splitCardCastSupport", splitCardCastSupport);
+            when(splitCardCastSupport.begin(eq(gd), any())).thenReturn(false);
+            Card split = splitCard();
+            split.setOwnerId(PLAYER1_ID);
+            gd.playerHands.get(PLAYER1_ID).add(split);
+            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, split)).thenReturn(true);
+            MayCastFromHandWithoutPayingManaCostEffect offer = roundOffer(new DrawCardEffect(1));
+            PendingMayAbility sibling = siblingOffer(offer);
+            StackEntry resolving = resolvingEntry();
+
+            svc.handleMayCastFromHandWithoutPaying(gd, player1, true,
+                    new PendingMayAbility(split, PLAYER1_ID, List.of(offer), GameText.plain("Cast it?")));
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.pendingMayAbilities).containsExactly(sibling);
+            assertThat(resolving.getEffectsToResolve()).isEmpty();
+        }
+
+        /** An offer of an "up to N" round, followed once its spell is cast by {@code nextRound}. */
+        private MayCastFromHandWithoutPayingManaCostEffect roundOffer(CardEffect nextRound) {
+            return new MayCastFromHandWithoutPayingManaCostEffect(false, UUID.randomUUID(), null, false, null)
+                    .thenOffering(nextRound);
+        }
+
+        /** Another card's offer from the same round as {@code offer}, still pending. */
+        private PendingMayAbility siblingOffer(MayCastFromHandWithoutPayingManaCostEffect offer) {
+            PendingMayAbility sibling = new PendingMayAbility(createSorcery("Tome Scour"), PLAYER1_ID,
+                    List.of(offer), GameText.plain("May cast Tome Scour"));
+            gd.pendingMayAbilities.add(sibling);
+            return sibling;
+        }
+
+        /** The ability making the offers, resolving with nothing left after them. */
+        private StackEntry resolvingEntry() {
+            StackEntry resolving = new StackEntry(StackEntryType.SORCERY_SPELL, createSorcery("Invoke Calamity"),
+                    PLAYER1_ID, "Invoke Calamity", new ArrayList<>());
+            gd.pendingEffectResolutionEntry = resolving;
+            gd.pendingEffectResolutionIndex = 0;
+            return resolving;
         }
 
         private Card splitCard() {

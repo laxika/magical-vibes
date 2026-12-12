@@ -5,15 +5,14 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -52,7 +51,7 @@ public class MayPlayExiledCardWithoutPayingManaCostHandler implements MayEffectH
                 // withdraw the siblings; only a single spell may be cast (Shell of the Last Kappa).
                 gameData.pendingMayAbilities.removeIf(pending -> pending != ability && isExclusive(pending));
             }
-            withdrawChoiceGroupAndQueueNextOffers(gameData, ability);
+            proposeRound(gameData, ability);
             boolean grantHaste = ability.effects().stream()
                     .filter(MayPlayExiledCardWithoutPayingManaCostEffect.class::isInstance)
                     .map(MayPlayExiledCardWithoutPayingManaCostEffect.class::cast)
@@ -88,24 +87,18 @@ public class MayPlayExiledCardWithoutPayingManaCostHandler implements MayEffectH
     }
 
     /**
-     * An offer of a cast-from-among-them round split between exile and a graveyard or hand: accepting it withdraws the
-     * round's other offers, the graveyard and hand ones included, and makes the next round part of the resolution once this cast
-     * begins (CR 608.2g).
+     * An offer of a cast-from-among-them round split between exile and a graveyard or hand: once this spell is cast,
+     * the round's other offers, the graveyard and hand ones included, are withdrawn and the next round is made part of
+     * the resolution (CR 608.2g); a cast that turns out illegal leaves the round as it was (CR 601.2).
      */
-    private void withdrawChoiceGroupAndQueueNextOffers(GameData gameData, PendingMayAbility ability) {
+    private void proposeRound(GameData gameData, PendingMayAbility ability) {
         MayPlayExiledCardWithoutPayingManaCostEffect offer = ability.effects().stream()
                 .filter(MayPlayExiledCardWithoutPayingManaCostEffect.class::isInstance)
                 .map(MayPlayExiledCardWithoutPayingManaCostEffect.class::cast)
                 .filter(effect -> effect.choiceGroupId() != null)
                 .findFirst().orElse(null);
-        if (offer == null) {
-            return;
-        }
-        gameData.pendingMayAbilities.removeIf(pending -> pending.offersCastInChoiceGroup(offer.choiceGroupId()));
-        StackEntry resolving = gameData.pendingEffectResolutionEntry;
-        if (offer.nextOffers() != null && resolving != null) {
-            resolving.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, List.of(offer.nextOffers()));
-        }
+        CastOfferRounds.propose(gameData, ability.targetCardId(),
+                offer == null ? null : offer.choiceGroupId(), offer == null ? null : offer.nextOffers());
     }
 
     /** "If you do, return this permanent to its owner's hand" — the spell has left exile to be cast. */
