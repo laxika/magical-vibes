@@ -42,6 +42,13 @@ import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeToReduceColoredCastCostEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.GrantOffspringToCreatureSpellsEffect;
+import com.github.laxika.magicalvibes.model.TriggeredAbility;
+import com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid;
+import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
+import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
 import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
@@ -586,10 +593,13 @@ public class AdditionalSpellCostService {
         if (hasCreatureSpellAdditionalCountersCost(gameData, playerId, card)) {
             effects.add(new RepeatableAdditionalManaCost(List.of("{1}")));
         }
-        // An offspring perpetually granted to a card that has a kicker of its own (CR 702.175a, 702.175b).
+        // An offspring perpetually granted to a card that has a kicker of its own, then those static abilities give
+        // the creature spell (CR 702.175a, 702.175b).
         gameData.perpetualStaticEffects(card.getId()).stream()
                 .filter(RepeatableAdditionalManaCost.class::isInstance)
                 .forEach(effects::add);
+        grantedOffspringCosts(gameData, playerId, card).forEach(cost ->
+                effects.add(RepeatableAdditionalManaCost.singlePayment(List.of(cost))));
         ManaCost ownManaCost = gameData.manaCostOf(card);
         if (ownManaCost != null) {
             gameQueryService.getSpellCastingAbilityGrantValues(gameData, playerId, card, Keyword.REPLICATE)
@@ -655,6 +665,53 @@ public class AdditionalSpellCostService {
         return gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                 .anyMatch(permanent -> gameQueryService.hasActiveStaticEffect(
                         gameData, permanent, CreatureSpellAdditionalCountersCostEffect.class));
+    }
+
+    /**
+     * The costs of the offspring that the static abilities of permanents {@code playerId} controls give {@code card} as
+     * a creature spell they cast, from whichever zone (Zinnia, Valley's Voice): one per granting ability, each an
+     * instance of its own (CR 702.175b).
+     */
+    public List<String> grantedOffspringCosts(GameData gameData, UUID playerId, Card card) {
+        if (card == null || !gameQueryService.cardHasType(card, CardType.CREATURE, gameData, playerId)) {
+            return List.of();
+        }
+        List<String> costs = new ArrayList<>();
+        for (Permanent source : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
+            if (!gameQueryService.hasActiveStaticEffect(gameData, source, GrantOffspringToCreatureSpellsEffect.class)) {
+                continue;
+            }
+            for (CardEffect effect : source.getCard().getStaticEffects()) {
+                if (effect instanceof GrantOffspringToCreatureSpellsEffect grant) {
+                    costs.add(grant.offspringCost());
+                }
+            }
+        }
+        return costs;
+    }
+
+    /**
+     * The enters triggers of the offspring {@link #grantedOffspringCosts} gives {@code card} (CR 702.175a), which the
+     * spell keeps for the permanent it becomes (CR 400.7b). Each is a single-payment cost added after the card's own
+     * and perpetually granted ones, so its trigger reads the payment of that mana after theirs (CR 702.175b).
+     */
+    public List<TriggeredAbility> grantedOffspringEntryAbilities(GameData gameData, UUID playerId, Card card) {
+        List<String> costs = grantedOffspringCosts(gameData, playerId, card);
+        if (costs.isEmpty()) {
+            return List.of();
+        }
+        List<TriggeredAbility> abilities = new ArrayList<>();
+        Map<String, Integer> earlierGrants = new HashMap<>();
+        for (String cost : costs) {
+            int instance = 1 + RepeatableAdditionalManaCost.singlePaymentOptionCount(card.getCastingCosts(), cost)
+                    + RepeatableAdditionalManaCost.singlePaymentOptionCount(
+                            gameData.perpetualStaticEffects(card.getId()), cost)
+                    + earlierGrants.merge(cost, 1, Integer::sum) - 1;
+            abilities.add(new TriggeredAbility(Triggers.enters(ObjectRelation.THIS),
+                    TriggerOptions.DEFAULT.withInterveningIf(new RepeatedAdditionalCostPaid(cost, instance)),
+                    CreateTokenCopyOfTargetPermanentEffect.offspringCopy()));
+        }
+        return abilities;
     }
 
     /**

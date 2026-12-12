@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
+import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.event.VisualCueService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -51,19 +52,22 @@ public class SpellEvents {
     private final TriggeredAbilityQueueService triggeredAbilityQueueService;
     private final ObjectProvider<VisualCueService> visualCueService;
     private final DurationClock durationClock;
+    private final AdditionalSpellCostService additionalSpellCostService;
 
     public SpellEvents(@Lazy GameQueryService gameQueryService,
                        @Lazy PredicateEvaluationService predicateEvaluationService,
                        @Lazy PlayerInputService playerInputService,
                        @Lazy TriggeredAbilityQueueService triggeredAbilityQueueService,
                        ObjectProvider<VisualCueService> visualCueService,
-                       @Lazy DurationClock durationClock) {
+                       @Lazy DurationClock durationClock,
+                       @Lazy AdditionalSpellCostService additionalSpellCostService) {
         this.gameQueryService = gameQueryService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.playerInputService = playerInputService;
         this.triggeredAbilityQueueService = triggeredAbilityQueueService;
         this.visualCueService = visualCueService;
         this.durationClock = durationClock;
+        this.additionalSpellCostService = additionalSpellCostService;
     }
 
     /** {@code spellCard} became cast by {@code castingPlayerId} from their hand. */
@@ -150,6 +154,10 @@ public class SpellEvents {
                 spell.setManaSpentToCast(gameData.getSpellCastManaSpent(spellCard.getId()));
                 spell.setCreatureManaSpentToCast(gameData.getSpellCastCreatureManaSpent(spellCard.getId()));
                 spell.setManaSpentByColorToCast(gameData.spellCastManaSpentByColor.get(spellCard.getId()));
+                // The offspring a static ability gave the creature spell as it was cast stays with the permanent it
+                // becomes (CR 400.7b), whichever zone it was cast from.
+                additionalSpellCostService.grantedOffspringEntryAbilities(gameData, castingPlayerId, spellCard)
+                        .forEach(spell::addPersistentAbilityOnEntry);
                 if (fromAnotherPlayersHand) {
                     // Known as the cast triggers are matched, so a "from your hand" filter doesn't see it as cast
                     // from its caster's hand.

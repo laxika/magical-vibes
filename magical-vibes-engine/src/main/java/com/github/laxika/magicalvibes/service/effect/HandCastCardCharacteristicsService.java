@@ -6,16 +6,9 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.condition.Kicked;
 import com.github.laxika.magicalvibes.model.effect.CastCreatureCardsAsNamedCardEffect;
-import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantAdventureToCreatureCardsInHandEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantOffspringToCreatureSpellsEffect;
-import com.github.laxika.magicalvibes.model.effect.KickerEffect;
-import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
-import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
-import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 
 import java.util.List;
@@ -51,14 +44,11 @@ public final class HandCastCardCharacteristicsService {
 
         Card namedCopyFace = null;
         boolean grantsAdventure = false;
-        String offspringCost = null;
         for (Permanent source : gameData.playerBattlefields.getOrDefault(playerId, List.of())) {
             boolean hasNamedCopyEffect = gameQueryService.hasActiveStaticEffect(
                     gameData, source, CastCreatureCardsAsNamedCardEffect.class);
             boolean hasAdventureEffect = gameQueryService.hasActiveStaticEffect(
                     gameData, source, GrantAdventureToCreatureCardsInHandEffect.class);
-            boolean hasOffspringEffect = gameQueryService.hasActiveStaticEffect(
-                    gameData, source, GrantOffspringToCreatureSpellsEffect.class);
             for (var effect : source.getCard().getStaticEffects()) {
                 if (hasNamedCopyEffect && effect instanceof CastCreatureCardsAsNamedCardEffect castAs
                         && namedCopyFace == null) {
@@ -66,10 +56,6 @@ public final class HandCastCardCharacteristicsService {
                 }
                 if (hasAdventureEffect && effect instanceof GrantAdventureToCreatureCardsInHandEffect) {
                     grantsAdventure = true;
-                }
-                if (hasOffspringEffect && effect instanceof GrantOffspringToCreatureSpellsEffect offspring
-                        && offspringCost == null) {
-                    offspringCost = offspring.offspringCost();
                 }
             }
         }
@@ -82,13 +68,6 @@ public final class HandCastCardCharacteristicsService {
             if (copy.getCastingOption(AdventureCast.class).isEmpty()) {
                 copy.addCastingOption(new AdventureCast("{1}{G}"));
             }
-            effective = copy;
-        }
-        if (offspringCost != null && gameData.kickerOf(effective) == null) {
-            Card copy = effective.createRuntimeCopy();
-            copy.addStaticEffect(new KickerEffect(offspringCost, false));
-            copy.addTrigger(Triggers.enters(ObjectRelation.THIS), TriggerOptions.DEFAULT.withInterveningIf(new Kicked()),
-                    CreateTokenCopyOfTargetPermanentEffect.offspringCopy());
             effective = copy;
         }
         if (effective != card) {

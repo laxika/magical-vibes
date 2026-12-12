@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -93,6 +94,19 @@ public record RepeatableAdditionalManaCost(List<String> manaCosts, boolean multi
     /** Creates an optional additional cost that may be paid at most once. */
     public static RepeatableAdditionalManaCost singlePayment(List<String> manaCosts) {
         return new RepeatableAdditionalManaCost(manaCosts, false, 1);
+    }
+
+    /**
+     * How many single-payment options of {@code manaCost} the repeatable costs among {@code effects} declare: an
+     * offspring instance added after them is paid by the payment of that mana that follows theirs (CR 702.175b).
+     */
+    public static int singlePaymentOptionCount(Collection<? extends CardEffect> effects, String manaCost) {
+        return (int) effects.stream()
+                .filter(RepeatableAdditionalManaCost.class::isInstance)
+                .map(RepeatableAdditionalManaCost.class::cast)
+                .flatMap(repeatable -> repeatable.paymentOptions().stream())
+                .filter(option -> option.maxPayments() == 1 && option.manaCost().equals(manaCost))
+                .count();
     }
 
     public static RepeatableAdditionalManaCost combine(List<RepeatableAdditionalManaCost> costs) {

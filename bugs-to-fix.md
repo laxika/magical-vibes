@@ -43,23 +43,6 @@ front face's types, colours and supertypes, and the view and the playability pre
 web-slinging route picked the back face for its grant; the named route doesn't yet. Pass the cast face to
 `chooseHandAlternativeCost` (and list each face's costs in the view).
 
-## 11. Zinnia's granted offspring is read only from a hand, and only on a card without a kicker
-
-**Status:** open · **Found:** 2026-12-11, doing the former missing-features-to-do.md entry 104 (Cottontail Caretaker's perpetually
-granted offspring): reading `HandCastCardCharacteristicsService.effectiveCard`
-
-**Failing tests:**
-- None yet. Add to `ZinniaValleysVoiceTest`: a creature with printed offspring (Pawpatch Recruit) cast with both offspring
-  costs paid makes two 1/1 copies; a creature card cast from the top of a library (Vizier of the Menagerie) can pay Zinnia's
-  offspring.
-
-**What the rules require.** CR 702.175b: a spell with several instances of offspring pays each separately, and each triggers on
-its own payment. Zinnia, Valley's Voice gives creature spells offspring {2} wherever they are cast from. The engine
-materializes the grant on the hand cast's runtime copy only (`HandCastCardCharacteristicsService.effectiveCard`), and skips it
-when the card already has a kicker (`gameData.kickerOf(effective) != null`), so a creature with printed or perpetually granted
-offspring gets no second instance, and a creature cast from exile, a graveyard or a library gets none. The perpetual offspring's
-`RepeatableAdditionalManaCost` route (`PerpetuallyGrantOffspringEffectHandler.grant`) is the model for the second instance.
-
 ## 13. A graveyard cast that fails after it is accepted uses up one of "up to N" spells
 
 **Status:** open · **Found:** 2026-12-11, doing the former missing-features-to-do.md entry 104 (Invoke Calamity's free casts from a hand

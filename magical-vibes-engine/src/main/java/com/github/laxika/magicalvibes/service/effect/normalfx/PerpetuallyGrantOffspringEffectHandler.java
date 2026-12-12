@@ -23,7 +23,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.stream.Stream;
 
 /**
  * Resolves {@link PerpetuallyGrantOffspringEffect} into the card store {@code GameData.perpetualAbilityGrants}, logged
@@ -62,13 +61,9 @@ public class PerpetuallyGrantOffspringEffectHandler implements NormalEffectHandl
             gameData.grantPerpetualAbility(card.getId(), StaticAbility.of(new KickerEffect(cost, false)));
             paid = new Kicked();
         } else {
-            int instance = 1 + (int) Stream.concat(card.getCastingCosts().stream(),
-                            gameData.perpetualStaticEffects(card.getId()).stream())
-                    .filter(RepeatableAdditionalManaCost.class::isInstance)
-                    .map(RepeatableAdditionalManaCost.class::cast)
-                    .flatMap(repeatable -> repeatable.paymentOptions().stream())
-                    .filter(option -> option.maxPayments() == 1 && option.manaCost().equals(cost))
-                    .count();
+            int instance = 1 + RepeatableAdditionalManaCost.singlePaymentOptionCount(card.getCastingCosts(), cost)
+                    + RepeatableAdditionalManaCost.singlePaymentOptionCount(
+                            gameData.perpetualStaticEffects(card.getId()), cost);
             gameData.grantPerpetualAbility(card.getId(), new StaticAbility(
                     List.of(RepeatableAdditionalManaCost.singlePayment(List.of(cost))), AbilityZones.STACK));
             paid = new RepeatedAdditionalCostPaid(cost, instance);

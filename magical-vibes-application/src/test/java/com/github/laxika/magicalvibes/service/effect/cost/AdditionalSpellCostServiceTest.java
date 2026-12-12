@@ -13,6 +13,8 @@ import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
 import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
+import com.github.laxika.magicalvibes.model.effect.GrantOffspringToCreatureSpellsEffect;
+import com.github.laxika.magicalvibes.model.condition.RepeatedAdditionalCostPaid;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
@@ -37,6 +39,9 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -213,6 +218,93 @@ class AdditionalSpellCostServiceTest {
                     svc.extractAndRemove(gd, UUID.randomUUID(), card, new ArrayList<>());
 
             assertThat(costs.repeatableManaCost()).isEqualTo(offspring);
+        }
+    }
+
+    @Nested
+    @DisplayName("Offspring a static ability gives creature spells")
+    class GrantedOffspring {
+
+        private UUID playerId;
+        private Card creature;
+        private Permanent zinnia;
+
+        @BeforeEach
+        void setUp() {
+            playerId = UUID.randomUUID();
+            creature = new Card();
+            Card zinniaCard = new Card();
+            zinniaCard.addStaticEffect(new GrantOffspringToCreatureSpellsEffect("{2}"));
+            zinnia = new Permanent(zinniaCard);
+            gd.playerBattlefields.put(playerId, new ArrayList<>(List.of(zinnia)));
+        }
+
+        private void zinniaIsActiveForCreature(boolean isCreature) {
+            when(gameQueryService.cardHasType(creature, CardType.CREATURE, gd, playerId)).thenReturn(isCreature);
+            if (isCreature) {
+                when(gameQueryService.hasActiveStaticEffect(eq(gd), eq(zinnia), any()))
+                        .thenAnswer(invocation -> invocation.getArgument(2) == GrantOffspringToCreatureSpellsEffect.class);
+            }
+        }
+
+        @Test
+        @DisplayName("A creature spell is offered the granted offspring as a single payment after a perpetual one")
+        void offersGrantedOffspringAfterPerpetualOne() {
+            zinniaIsActiveForCreature(true);
+            gd.grantPerpetualAbility(creature.getId(), new StaticAbility(
+                    List.of(RepeatableAdditionalManaCost.singlePayment(List.of("{2}"))), AbilityZones.STACK));
+
+            AdditionalSpellCostService.ExtractedCosts costs =
+                    svc.extractAndRemove(gd, playerId, creature, new ArrayList<>());
+
+            assertThat(costs.repeatableManaCost().paymentOptions())
+                    .extracting(RepeatableAdditionalManaCost.PaymentOption::manaCost,
+                            RepeatableAdditionalManaCost.PaymentOption::maxPayments)
+                    .containsExactly(tuple("{2}", 1), tuple("{2}", 1));
+        }
+
+        @Test
+        @DisplayName("A noncreature spell isn't offered the granted offspring")
+        void noncreatureSpellGetsNoOffspring() {
+            zinniaIsActiveForCreature(false);
+
+            assertThat(svc.grantedOffspringCosts(gd, playerId, creature)).isEmpty();
+            assertThat(svc.grantedOffspringEntryAbilities(gd, playerId, creature)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Another player's granting permanent doesn't give the spell offspring")
+        void opponentsGrantDoesNotApply() {
+            UUID opponentId = UUID.randomUUID();
+            when(gameQueryService.cardHasType(creature, CardType.CREATURE, gd, opponentId)).thenReturn(true);
+
+            assertThat(svc.grantedOffspringCosts(gd, opponentId, creature)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("The granted offspring's trigger reads the payment after the card's own single payment of that mana")
+        void entryTriggerCountsTheCardsOwnSinglePayments() {
+            zinniaIsActiveForCreature(true);
+            creature.addCastingCost(RepeatableAdditionalManaCost.singlePayment(List.of("{2}")));
+
+            assertThat(svc.grantedOffspringEntryAbilities(gd, playerId, creature)).singleElement()
+                    .satisfies(ability -> assertThat(ability.options().interveningIf())
+                            .isEqualTo(new RepeatedAdditionalCostPaid("{2}", 2)));
+        }
+
+        @Test
+        @DisplayName("Two granting abilities give two instances, each triggering on its own payment")
+        void twoGrantsAreTwoInstances() {
+            Card doubleGrant = new Card();
+            doubleGrant.addStaticEffect(new GrantOffspringToCreatureSpellsEffect("{2}"));
+            doubleGrant.addStaticEffect(new GrantOffspringToCreatureSpellsEffect("{2}"));
+            zinnia = new Permanent(doubleGrant);
+            gd.playerBattlefields.put(playerId, new ArrayList<>(List.of(zinnia)));
+            zinniaIsActiveForCreature(true);
+
+            assertThat(svc.grantedOffspringEntryAbilities(gd, playerId, creature))
+                    .extracting(ability -> ability.options().interveningIf())
+                    .containsExactly(new RepeatedAdditionalCostPaid("{2}", 1), new RepeatedAdditionalCostPaid("{2}", 2));
         }
     }
 
