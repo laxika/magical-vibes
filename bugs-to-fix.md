@@ -25,24 +25,6 @@ token creation (so each player orders their own replacements, CR 616.1), but the
 before the next player's enters. Both Human-Time Lord Meta-Crisis and Caught in a Parallel Universe read this path; the deleted
 bespoke Meta-Crisis handler did the same.
 
-## 7. A cast request with an alternative-cost discard drops its other cost choices
-
-**Status:** open · **Found:** 2026-12-11, doing the former missing-features-to-do.md entry 104 (the Dream Halls cost choice): reading
-`PlayCardRequestDispatchService.dispatch`
-
-**Failing tests:**
-- None yet. Add to `PlayCardRequestDispatchServiceTest`: a request carrying `alternativeCostDiscardHandCardIndex` and
-  `payLifeForAdditionalCost` (or a behold choice, `chosenCreatureType`, `waterbendPaid`, `chosenAdditionalCostObjectId`) casts
-  with that choice; then a Dream Halls card test of a spell with an "[A] or [B]" additional cost cast for the discard.
-
-**What the rules require.** CR 601.2b: the player announces the alternative cost and every additional cost they pay, and
-CR 118.9d: an alternative cost doesn't replace additional costs (Dream Halls' ruling: it doesn't pay buyback or other
-additional costs, nor stop you paying them). The dispatch sends a request with `alternativeCostDiscardHandCardIndex` (Dream
-Halls' discard, or a printed discard alternative such as Foil's from the client) to a `GameService.playCard` overload that has
-no behold, chosen creature type, waterbend, "pay life instead" or chosen-object parameters, so those announced choices are
-dropped and the cast is refused or pays the other way. Carry the field on the main `playCard` route (or announce it the way
-`castForAlternativeCost` announces the alternative cost) instead of the separate branch.
-
 ## 8. A modal double-faced card cast as its back face is judged by its front face's granted alternative costs
 
 **Status:** open · **Found:** 2026-12-11, doing the former missing-features-to-do.md entry 104 (the granted web-slinging cast): reading
@@ -192,3 +174,17 @@ stack, but it is still the card: once it leaves the stack it is the whole card w
 from `HandFreeCastOfferSupport` is a runtime copy with its back face up, and `MayCastHandlerService`'s hand-cast path
 (`castCardFromHandPayingAlternateCost`) puts that copy on the stack with no physical card, so the copy is what moves on. The
 graveyard cast sets the stack entry's physical card to the real card (entry 12's fix); the hand cast should do the same.
+
+## 24. The casualty, gift, plot, warp and morph cast routes drop announced cost choices
+
+**Status:** open · **Found:** 2026-12-12, fixing entry 7 (the alternative-cost discard route): reading
+`PlayCardRequestDispatchService.dispatch`
+
+**Failing tests:**
+- None yet. Add to `PlayCardRequestDispatchServiceTest`: a casualty (and a gift, plot, warp, morph) cast request carrying
+  `payLifeForAdditionalCost`, `waterbendPaid` or `chosenAdditionalCostObjectId` casts with that choice.
+
+**What the rules require.** CR 601.2b: the player announces every additional cost they pay along with the alternative cost or
+other casting choice. Entry 7's fix put the alternative-cost discard on the main `playCard` route, but the casualty, gift,
+plot/warp and morph branches of the dispatch still call `GameService` overloads without some of those parameters (casualty has
+no waterbend, pay-life or chosen-object choice), so those choices are dropped. Read from the code, not reproduced.

@@ -60,7 +60,7 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).playCard(eq(gameData), eq(player), eq(3), isNull(), isNull(), isNull(),
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(List.of()),
                 eq(false), isNull(), isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(),
-                eq(false), isNull(), isNull(), isNull());
+                eq(false), isNull(), isNull(), isNull(), isNull());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -96,7 +96,28 @@ class PlayCardRequestDispatchServiceTest {
                 eq(List.of(9, 10)), eq(List.of(imposedSacrifice)), eq(List.of(multiSacrifice)),
                 eq(List.of("{1}{G}")), eq(true), eq(beholdPermanent), eq(11),
                 eq(List.of(multiBeholdPermanent)), eq(List.of(12, 13)), eq(CardSubtype.ELF),
-                eq(CardSubtype.GOBLIN), eq(true), eq(true), isNull(), isNull());
+                eq(CardSubtype.GOBLIN), eq(true), eq(true), isNull(), isNull(), isNull());
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A cast paying a discard alternative cost keeps its other announced cost choices")
+    void alternativeCostDiscardKeepsOtherCostChoices() {
+        UUID beholdPermanent = UUID.randomUUID();
+        UUID chosenObject = UUID.randomUUID();
+        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, 1,
+                beholdPermanent, null, null, null,
+                null, "ELF", null, "GOBLIN", null, true, true, null, null, null, chosenObject);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(),
+                isNull(), isNull(), isNull(), eq(List.of()), eq(false), eq(beholdPermanent), isNull(),
+                eq(List.of()), eq(List.of()), eq(CardSubtype.ELF), eq(CardSubtype.GOBLIN), eq(true), eq(true),
+                eq(chosenObject), isNull(), eq(1));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -112,7 +133,7 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(List.of()),
                 eq(false), isNull(), isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(),
-                eq(false), isNull(), isNull(), isNull());
+                eq(false), isNull(), isNull(), isNull(), isNull());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -124,7 +145,7 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).playCard(eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(),
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(List.of()),
                 eq(false), isNull(), isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(),
-                eq(false), isNull(), isNull(), eq(3));
+                eq(false), isNull(), isNull(), eq(3), isNull());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -145,7 +166,7 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(List.of()),
                 eq(false), isNull(), isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(),
-                eq(false), isNull(), isNull(), eq(2));
+                eq(false), isNull(), isNull(), eq(2), isNull());
         verifyNoMoreInteractions(gameService);
     }
 

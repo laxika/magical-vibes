@@ -261,40 +261,6 @@ public class PlayCardRequestDispatchService {
         }
         // The empty-to-null normalization on the two list costs mirrors the presence checks the
         // former per-field branches keyed on, so an empty list still means "cost not used".
-        if (request.alternativeCostDiscardHandCardIndex() != null) {
-            gameService.playCard(gameData, player, request.cardIndex(), request.xValue(), request.targetId(),
-                    request.damageAssignments(),
-                    listOrEmpty(request.targetIds()), listOrEmpty(request.convokeCreatureIds()),
-                    Boolean.TRUE.equals(request.fromGraveyard()), request.sacrificePermanentId(),
-                    request.phyrexianLifeCount(), nullIfEmpty(request.alternateCostSacrificePermanentIds()),
-                    nullIfEmpty(request.exileGraveyardCardIndices()),
-                    Boolean.TRUE.equals(request.kicked()), request.discardHandCardIndex(),
-                    nullIfEmpty(request.discardHandCardIndices()),
-                    nullIfEmpty(request.imposedSacrificePermanentIds()),
-                    nullIfEmpty(request.additionalCostSacrificePermanentIds()),
-                    request.repeatedAdditionalCosts() != null ? request.repeatedAdditionalCosts() : List.of(),
-                    Boolean.TRUE.equals(request.buyback()), request.alternativeCostDiscardHandCardIndex());
-            return;
-        }
-        if (chosenCreatureType == null) {
-            gameService.playCard(gameData, player, request.cardIndex(), request.xValue(), request.targetId(),
-                    request.damageAssignments(),
-                    listOrEmpty(request.targetIds()), listOrEmpty(request.convokeCreatureIds()),
-                    Boolean.TRUE.equals(request.fromGraveyard()), request.sacrificePermanentId(),
-                    request.phyrexianLifeCount(), nullIfEmpty(request.alternateCostSacrificePermanentIds()),
-                    nullIfEmpty(request.exileGraveyardCardIndices()),
-                    Boolean.TRUE.equals(request.kicked()), request.discardHandCardIndex(),
-                    nullIfEmpty(request.discardHandCardIndices()),
-                    nullIfEmpty(request.imposedSacrificePermanentIds()),
-                    nullIfEmpty(request.additionalCostSacrificePermanentIds()),
-                    request.repeatedAdditionalCosts() != null ? request.repeatedAdditionalCosts() : List.of(),
-                    Boolean.TRUE.equals(request.buyback()),
-                    request.beholdPermanentId(), request.beholdHandCardIndex(),
-                    listOrEmpty(request.beholdPermanentIds()), listOrEmpty(request.beholdHandCardIndices()),
-                    chosenBeholdType, null, waterbendPaid(request), request.payLifeForAdditionalCost(),
-                    request.chosenAdditionalCostObjectId(), request.modalXValue());
-            return;
-        }
         gameService.playCard(gameData, player, request.cardIndex(), request.xValue(), request.targetId(),
                 request.damageAssignments(), listOrEmpty(request.targetIds()), listOrEmpty(request.convokeCreatureIds()),
                 Boolean.TRUE.equals(request.fromGraveyard()), request.sacrificePermanentId(),
@@ -307,14 +273,16 @@ public class PlayCardRequestDispatchService {
                 Boolean.TRUE.equals(request.buyback()), request.beholdPermanentId(), request.beholdHandCardIndex(),
                 listOrEmpty(request.beholdPermanentIds()), listOrEmpty(request.beholdHandCardIndices()),
                 chosenBeholdType, chosenCreatureType, waterbendPaid(request),
-                request.payLifeForAdditionalCost(), request.chosenAdditionalCostObjectId(), request.modalXValue());
+                request.payLifeForAdditionalCost(), request.chosenAdditionalCostObjectId(), request.modalXValue(),
+                request.alternativeCostDiscardHandCardIndex());
     }
 
     /**
-     * Whether the request reaches one of the two {@code playCard} calls at the end of {@link #dispatch} — the only
-     * route that announces a modal spell's X ({@link PlayCardRequest#modalXValue()}). Every zone, Adventure,
-     * face-down and alternative-cost route above them leaves it out, so a request naming one is refused rather than
-     * cast with its X silently dropped.
+     * Whether the request casts from hand for the spell's mana cost through the {@code playCard} call at the end of
+     * {@link #dispatch} — the only route that announces a modal spell's X ({@link PlayCardRequest#modalXValue()}).
+     * Every zone, Adventure, face-down and alternative-cost route leaves it out, so a request naming one is refused
+     * rather than cast with its X silently dropped; a discard alternative cost reaches that call too, but the
+     * engine checks its X only against the mode selection, so it is refused as well.
      */
     private static boolean isMainCastRoute(GameData gameData, Player player, PlayCardRequest request) {
         return !Boolean.TRUE.equals(request.foretell()) && !Boolean.TRUE.equals(request.adventure())

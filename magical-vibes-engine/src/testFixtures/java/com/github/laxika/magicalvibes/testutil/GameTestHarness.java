@@ -1398,18 +1398,31 @@ public class GameTestHarness {
 
     public void castSorceryWithSharedColorDiscard(Player player, int cardIndex, int discardHandCardIndex) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false,
-                null, null, List.of(), List.of(), false, null, null, null, null, List.of(), false,
-                discardHandCardIndex);
+        playCardWithAlternativeCostDiscard(player, cardIndex, 0, null, false, null, null, discardHandCardIndex);
     }
 
     public void castSorceryWithSharedColorDiscardAndDiscard(Player player, int cardIndex,
                                                             int alternativeCostDiscardHandCardIndex,
                                                             int additionalDiscardHandCardIndex) {
         ensurePriority(player);
-        gameService.playCard(gameData, player, cardIndex, 0, null, null, List.of(), List.of(), false,
-                null, null, List.of(), List.of(), false, additionalDiscardHandCardIndex, null,
-                null, null, List.of(), false, alternativeCostDiscardHandCardIndex);
+        playCardWithAlternativeCostDiscard(player, cardIndex, 0, null, false, additionalDiscardHandCardIndex, null,
+                alternativeCostDiscardHandCardIndex);
+    }
+
+    /**
+     * Casts the card at {@code cardIndex} (from the graveyard when {@code fromGraveyard}), discarding the hand card at
+     * {@code alternativeCostDiscardHandCardIndex} for a discard alternative cost, and the hand cards at
+     * {@code discardHandCardIndex} or {@code discardHandCardIndices} for its other costs. Doesn't give the player
+     * priority first.
+     */
+    public void playCardWithAlternativeCostDiscard(Player player, int cardIndex, Integer xValue, UUID targetId,
+                                                   boolean fromGraveyard, Integer discardHandCardIndex,
+                                                   List<Integer> discardHandCardIndices,
+                                                   int alternativeCostDiscardHandCardIndex) {
+        gameService.playCard(gameData, player, cardIndex, xValue, targetId, null, List.of(), List.of(),
+                fromGraveyard, null, null, List.of(), List.of(), false, discardHandCardIndex, discardHandCardIndices,
+                null, null, List.of(), false, null, null, List.of(), List.of(), null, null, false, null, null, null,
+                alternativeCostDiscardHandCardIndex);
     }
 
     /** Cast a targeted instant, discarding the hand card at {@code discardHandCardIndex} as an additional cost. */

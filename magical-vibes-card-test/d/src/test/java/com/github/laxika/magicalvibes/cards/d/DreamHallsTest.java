@@ -1,10 +1,13 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.b.BoulderbornDragon;
+import com.github.laxika.magicalvibes.cards.c.CausticExhale;
 import com.github.laxika.magicalvibes.cards.c.CaveIn;
 import com.github.laxika.magicalvibes.cards.e.EnsnaringBridge;
 import com.github.laxika.magicalvibes.cards.e.Evermind;
 import com.github.laxika.magicalvibes.cards.f.FanningTheFlames;
 import com.github.laxika.magicalvibes.cards.f.Foil;
+import com.github.laxika.magicalvibes.cards.f.FortressKinGuard;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.ManaLeak;
@@ -20,6 +23,9 @@ import com.github.laxika.magicalvibes.cards.t.TormentingVoice;
 import com.github.laxika.magicalvibes.cards.y.YawgmothsWill;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -33,7 +39,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({DreamHalls.class, Divination.class, Opt.class, GrizzlyBears.class,
         TormentingVoice.class, Shock.class, MantisRider.class, Evermind.class, YawgmothsWill.class,
         CaveIn.class, FanningTheFlames.class, ManaLeak.class, EnsnaringBridge.class, MycosynthLattice.class, Sift.class,
-        SliverQueen.class, SphereOfResistance.class, Mulldrifter.class, Foil.class, Island.class})
+        SliverQueen.class, SphereOfResistance.class, Mulldrifter.class, Foil.class, Island.class,
+        CausticExhale.class, BoulderbornDragon.class, FortressKinGuard.class})
 class DreamHallsTest extends BaseCardTest {
 
     @Test
@@ -215,9 +222,8 @@ class DreamHallsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new FanningTheFlames(), new Shock()));
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.playCard(gd, player1, 0, 5, player2.getId(), null,
-                List.of(), List.of(), false, null, null, List.of(), List.of(), false,
-                null, null, null, null, List.of(), false, 1))
+        assertThatThrownBy(() -> harness.playCardWithAlternativeCostDiscard(player1, 0, 5, player2.getId(),
+                false, null, null, 1))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.stack).isEmpty();
@@ -237,9 +243,7 @@ class DreamHallsTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, List.of());
         harness.ensurePriority(player1);
 
-        gs.playCard(gd, player1, 0, 0, null, null, List.of(), List.of(), true,
-                null, null, List.of(), List.of(), false, null, null, null, null,
-                List.of(), false, 0);
+        harness.playCardWithAlternativeCostDiscard(player1, 0, 0, null, true, null, null, 0);
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isSameAs(spell);
@@ -386,15 +390,37 @@ class DreamHallsTest extends BaseCardTest {
         harness.passPriority(player1);
 
         gs.castForAlternativeCost(gd, HandAlternativeCost.PRINTED_ID,
-                () -> gs.playCard(gd, player2, 0, 0, bears.getId(), null, List.of(), List.of(), false,
-                        null, null, List.of(), List.of(), false, null, List.of(2), null, null,
-                        List.of(), false, 1));
+                () -> harness.playCardWithAlternativeCostDiscard(player2, 0, 0, bears.getId(), false, null,
+                        List.of(2), 1));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Foil");
         harness.assertInGraveyard(player2, "Island");
         harness.assertInGraveyard(player2, "Shock");
+    }
+
+    @Test
+    @DisplayName("A cast request paying Dream Halls' discard still pays an \"[A] or [B]\" additional cost the way it chose")
+    void castRequestKeepsAdditionalCostChoiceWithDreamHallsDiscard() {
+        harness.addToBattlefield(player1, new DreamHalls());
+        Permanent dragon = harness.addToBattlefieldAndReturn(player1, new BoulderbornDragon());
+        harness.addToBattlefield(player2, new FortressKinGuard());
+        CausticExhale spell = new CausticExhale();
+        CausticExhale discarded = new CausticExhale();
+        harness.setHand(player1, List.of(spell, discarded));
+        harness.ensurePriority(player1);
+
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null,
+                harness.getPermanentId(player2, "Fortress Kin-Guard"), null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, 1,
+                null, null, List.of(dragon.getId()), null, null, null, null, null, null, null, null, null, null));
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(spell);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discarded);
+        harness.passBothPriorities();
+        harness.assertInGraveyard(player2, "Fortress Kin-Guard");
     }
 
     @Test
