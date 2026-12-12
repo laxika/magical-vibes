@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.mechanics;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.cards.p.Pacifism;
 import com.github.laxika.magicalvibes.cards.p.ParallelLives;
 import com.github.laxika.magicalvibes.cards.q.QueenAllenalOfRuadach;
 import com.github.laxika.magicalvibes.model.Ability;
@@ -9,14 +12,18 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StaticAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterPermanentsOfTypesTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -77,6 +84,28 @@ class SimultaneousTokenEntryMechanicTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("While the next player orders their token replacements, the tokens the first player created aren't on the battlefield")
+    void earlierPlayersTokensAreOffTheBattlefieldWhileTheNextPlayerAnswers() {
+        harness.addToBattlefield(player2, new QueenAllenalOfRuadach());
+        harness.addToBattlefield(player2, new ParallelLives());
+        castSpell(token("Greeter", greeter()).forController(Subjects.eachPlayer()));
+
+        PendingInteraction.ColorChoice order = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(order.playerId()).isEqualTo(player2.getId());
+        assertThat(findPermanents(player1, "Greeter")).isEmpty();
+
+        harness.handleListChoice(player2, order.options().stream()
+                .filter(option -> option.startsWith("Parallel Lives")).findFirst().orElseThrow());
+        resolveAllTriggers();
+
+        assertThat(findPermanents(player1, "Greeter")).singleElement()
+                .matches(permanent -> permanent.getCard().isToken());
+        // A Greeter for player 1, two Greeters and a Soldier for player 2, all entering together.
+        harness.assertLife(player1, 23);
+        harness.assertLife(player2, 26);
+    }
+
+    @Test
     @DisplayName("Tokens the steps of one simultaneous event create see each other enter")
     void simultaneousStepsTokensSeeEachOtherEnter() {
         castSpell(SequenceEffect.simultaneous(
@@ -86,6 +115,35 @@ class SimultaneousTokenEntryMechanicTest extends BaseCardTest {
 
         harness.assertLife(player1, 21);
         harness.assertLife(player2, 21);
+    }
+
+    @Test
+    @DisplayName("An Aura copy created in the same event can't enchant a token the event created before it")
+    void auraCopyOfTheSameEventCantEnchantAnEarlierTokenOfIt() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent elves = harness.addToBattlefieldAndReturn(player2, new LlanowarElves());
+        Permanent pacifism = harness.addToBattlefieldAndReturn(player1, new Pacifism());
+        pacifism.setAttachedTo(bears.getId());
+        Card spell = spell(SequenceEffect.simultaneous(
+                token("Greeter", greeter()).forController(Subjects.you()),
+                new CreateTokenCopyOfTargetPermanentEffect()));
+        spell.target(new PermanentPredicateTargetFilter(new PermanentHasSubtypePredicate(CardSubtype.AURA),
+                "Target must be an Aura"));
+        harness.setHand(player1, List.of(spell));
+        harness.castSorcery(player1, 0, pacifism.getId());
+        harness.passBothPriorities();
+
+        PendingInteraction.PermanentChoice host =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(host.validPermanentIds()).containsExactlyInAnyOrder(bears.getId(), elves.getId());
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .noneMatch(permanent -> permanent.getCard().getName().equals("Greeter"));
+
+        harness.handlePermanentChosen(player1, elves.getId());
+
+        assertThat(findPermanent(player1, "Greeter").getCard().isToken()).isTrue();
+        assertThat(findPermanents(player1, "Pacifism")).filteredOn(permanent -> permanent.getCard().isToken())
+                .singleElement().matches(copy -> elves.getId().equals(copy.getAttachedTo()));
     }
 
     @Test
@@ -110,6 +168,12 @@ class SimultaneousTokenEntryMechanicTest extends BaseCardTest {
     }
 
     private void castSpell(CardEffect... effects) {
+        harness.setHand(player1, List.of(spell(effects)));
+        harness.castSorcery(player1, 0);
+        harness.passBothPriorities();
+    }
+
+    private static Card spell(CardEffect... effects) {
         Card spell = new Card();
         spell.setName("Token Event");
         spell.setType(CardType.SORCERY);
@@ -117,8 +181,6 @@ class SimultaneousTokenEntryMechanicTest extends BaseCardTest {
         for (CardEffect effect : effects) {
             spell.addSpellEffect(effect);
         }
-        harness.setHand(player1, List.of(spell));
-        harness.castSorcery(player1, 0);
-        harness.passBothPriorities();
+        return spell;
     }
 }

@@ -1851,4 +1851,24 @@ class GameDataDeepCopyTest {
         assertThat(notifiedGames).containsExactly(copy);
         assertThat(gd.simultaneousTokenEntry).isNotNull();
     }
+
+    @Test
+    @DisplayName("Deep copy keeps a token entry's tokens off the battlefield, and the copy puts back its own copies of them")
+    void deepCopyKeepsASimultaneousTokenEntrysHiddenTokensIndependently() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent token = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        gd.beginSimultaneousTokenEntry();
+        gd.simultaneousTokenEntry.entered().add(token);
+        gd.hideSimultaneousTokenEntryTokens();
+
+        GameData copy = gd.simulationCopy();
+        copy.endSimultaneousTokenEntry();
+
+        assertThat(copy.playerBattlefields.get(player1.getId())).extracting(Permanent::getId)
+                .containsExactly(bears.getId(), token.getId());
+        assertThat(copy.playerBattlefields.get(player1.getId()).get(1)).isNotSameAs(token);
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(bears);
+        gd.endSimultaneousTokenEntry();
+        assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(bears, token);
+    }
 }

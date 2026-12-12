@@ -2272,7 +2272,8 @@ public class GameData {
      * that sees several of them triggering once (CR 603.6a, 603.2c). If a creation of the event is waiting for an
      * answer as an effect resolves, or the event was already kept open for such an answer, the event stays open
      * instead: the creations that go on after the answer belong to it (CR 101.4), and it ends once the step that
-     * paused is over ({@link #endSimultaneousTokenEntryPausedIn}).
+     * paused is over ({@link #endSimultaneousTokenEntryPausedIn}). The event's tokens kept off the battlefield
+     * ({@link #hideSimultaneousTokenEntryTokens}) are put back as it ends.
      */
     public void endSimultaneousTokenEntry() {
         SimultaneousTokenEntry closing = simultaneousTokenEntry;
@@ -2284,6 +2285,17 @@ public class GameData {
         }
         if (!closing.isPaused()) {
             finishSimultaneousTokenEntry(closing);
+        }
+    }
+
+    /**
+     * Keeps the tokens the open simultaneous token entry has placed so far off the battlefield until the event ends,
+     * so the event's next creation or step, and any answer it waits for, can't see them: none of the event's tokens is
+     * on the battlefield before all of them are (CR 603.6a). Called before each creation or step of the event.
+     */
+    public void hideSimultaneousTokenEntryTokens() {
+        if (simultaneousTokenEntry != null) {
+            simultaneousTokenEntry.hide(playerBattlefields);
         }
     }
 
@@ -2323,6 +2335,7 @@ public class GameData {
 
     private void finishSimultaneousTokenEntry(SimultaneousTokenEntry closing) {
         simultaneousTokenEntry = null;
+        closing.restore(playerBattlefields);
         boolean alreadyCollectingEntries = collectingSimultaneousCreatureEntryTriggers;
         collectingSimultaneousCreatureEntryTriggers = true;
         if (!alreadyCollectingEntries) {

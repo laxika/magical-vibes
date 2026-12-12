@@ -710,7 +710,8 @@ public class EffectResolutionService {
      * together is one event (CR 603.2c), so the cards they move are matched as one batch and a "one or more cards
      * leave your graveyard" ability triggers once. Permanents a step removes together join it rather than being an
      * isolated batch of their own ({@code PermanentRemovalService.beginPermanentLeaveBatch}), and the tokens the steps
-     * create enter together ({@link GameData#beginSimultaneousTokenEntry}: The Pit's Angels and Demons). The batch
+     * create enter together ({@link GameData#beginSimultaneousTokenEntry}: The Pit's Angels and Demons), each step
+     * starting with the earlier steps' tokens kept off the battlefield until the event ends. The batch
      * closes at the next event's first step, or when this resolution stops or ends; a step that waits for an answer
      * therefore splits its event's batch there, though not its token entry, which stays open across the answer.
      */
@@ -735,6 +736,9 @@ public class EffectResolutionService {
                 gameData.beginSimultaneousTokenEntry();
                 open = true;
                 event = stepEvent;
+            }
+            if (open) {
+                gameData.hideSimultaneousTokenEntryTokens();
             }
         }
 

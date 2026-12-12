@@ -25,22 +25,6 @@ casualty or gift; a cast that stops for an opponent-chosen target resumes throug
 choices; and a forced alternative-cost cast of an adventurer card still goes to the Adventure branch. Read from the code, not
 reproduced.
 
-## 35. Tokens created before a creation pauses are on the battlefield while the next player answers
-
-**Status:** open · **Found:** 2026-12-12, fixing entry 27 (token entry across pauses): reading
-`PermanentControlSupport.createTokens` and `TokenCopySupport`
-
-**Failing tests:**
-- None yet. Add to `SimultaneousTokenEntryMechanicTest`: while an each-player token creation waits for the second player's
-  replacement order, the first player's tokens from the same event can't be chosen (an Aura host, a target) and aren't counted.
-
-**What the rules require.** CR 603.6a: one event puts all the tokens onto the battlefield at once. The open
-`SimultaneousTokenEntry` now survives a pause, but each token is still placed on the battlefield as it is prepared and only
-hidden from the rest of its own batch, so a choice made during the pause can see the tokens created before it. Keeping them off
-the battlefield until the event closes needs prepare and commit phases in `PermanentControlSupport.createTokens` and the
-`TokenCopySupport` placement. Also, the rules-event batch around `SequenceEffect.simultaneous` steps (The Pit) still splits when
-a step pauses. Read from the code, not reproduced.
-
 ## 36. A modal double-faced card's back face misses a free cast and per-face payment readings
 
 **Status:** open · **Found:** 2026-12-12, fixing entry 28 (MDFC per-face cost readings): reading `SpellCastingService`
@@ -88,3 +72,19 @@ code, not reproduced.
 and only that face is evaluated. `canCastSearchedFace` (Beseech the Mirror) checks the front face's mana value and an Adventure
 but not an MDFC's back face; `castWithManaValueLimit` doesn't check the face's card types against `castableTypes`; and the
 free-cast queue casts a copy of an MDFC only as its front face. Read from the code, not reproduced.
+
+## 39. A simultaneous step that pauses splits its rules-event batch, and a resumed creation loses its earlier tokens
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 35 (tokens visible during a pause): reading `SimultaneousEventBatch`
+and `CreateTokenEffectHandler`
+
+**Failing tests:**
+- None yet. Add to `ThePitTest` (or another `SequenceEffect.simultaneous` card): a step that pauses for an answer still
+  reports its leave and enter events in one batch. Add to `SimultaneousTokenEntryMechanicTest`: after an each-player creation
+  resumes from a replacement answer, a later step that reads "those tokens" sees every player's tokens.
+
+**What the rules require.** CR 603.6a and 608.2c: one event's permanents enter together and the spell's later text acts on all
+of them. The token entry now stays open across a pause, but the rules-event batch and the permanent-leave batch around
+`SequenceEffect.simultaneous` steps still close when a step pauses, and when an each-player `CreateTokenEffect` resumes,
+`createdBefore` is counted again, so the step's `CREATE_TOKEN` outcome holds only the tokens created after the answer. Read
+from the code, not reproduced.

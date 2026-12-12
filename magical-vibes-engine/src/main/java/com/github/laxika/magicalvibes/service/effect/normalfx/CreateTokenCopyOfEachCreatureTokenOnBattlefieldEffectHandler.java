@@ -49,6 +49,7 @@ public class CreateTokenCopyOfEachCreatureTokenOnBattlefieldEffectHandler implem
         gameData.beginSimultaneousTokenEntry();
         try {
             for (Map.Entry<UUID, List<Card>> sourceEntry : sourceCardsByController.entrySet()) {
+                gameData.hideSimultaneousTokenEntryTokens();
                 tokenCopySupport.createTokenCopies(
                         gameData, entry, sourceEntry.getValue(), null, sourceEntry.getKey(), PLAIN_TOKEN_COPY);
             }

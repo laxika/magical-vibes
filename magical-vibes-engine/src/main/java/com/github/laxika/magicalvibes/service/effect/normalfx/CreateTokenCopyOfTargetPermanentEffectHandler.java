@@ -165,7 +165,8 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
      * creations of one instruction, so with more than one their tokens enter as one simultaneous token entry
      * ({@link GameData#beginSimultaneousTokenEntry}). Each player's creation stays their own, so they order their own
      * replacements (CR 616.1), but no token sees the others as it enters (CR 101.4, 614.12) and a "one or more"
-     * enters ability triggers once.
+     * enters ability triggers once. Each creation starts with the earlier ones' tokens kept off the battlefield
+     * ({@link GameData#hideSimultaneousTokenEntryTokens}).
      */
     private static void createTogether(GameData gameData, List<UUID> keys, Consumer<UUID> creation) {
         boolean together = keys.size() > 1;
@@ -173,7 +174,10 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
             gameData.beginSimultaneousTokenEntry();
         }
         try {
-            keys.forEach(creation);
+            for (UUID key : keys) {
+                gameData.hideSimultaneousTokenEntryTokens();
+                creation.accept(key);
+            }
         } finally {
             if (together) {
                 gameData.endSimultaneousTokenEntry();
