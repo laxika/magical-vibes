@@ -48,24 +48,25 @@ agent-docs/ARCHITECTURE.md first.
 (CR 604.2); a division of damage is announced as the spell or ability is put on the stack (CR 601.2d). The floating doubler with a
 source set and a recipient scope landed on 2026-12-12 (`MultiplyDamageFromSourcesEffect`: Blind Fury, Overblaze and Jeska folded,
 refactors entry 51 run 1), then the static redirection keyed by a spell quality
-(`SourceKeyedRedirectShield.ofSpellDamageToYou`: Harsh Judgment folded, run 2). What's missing:
+(`SourceKeyedRedirectShield.ofSpellDamageToYou`: Harsh Judgment folded, run 2), then a dealt-damage trigger's source
+filter on abilities that aren't delayed, with a spell-source form (`withDamageSourceFilter` / `withDamageSourceSpellFilter`
+judged by `DamageTriggers.abilitiesMatchingDamageSource`: Tephraderm folded, run 3). What's missing:
 
-- a damage trigger's source filter on non-delayed abilities, with a spell-source form (Tephraderm's two abilities);
 - a division read through `MayEffect` / `SequenceEffect` / `ConditionalEffect` by `StackedDividedDamageTriggerService`
   (Kuldotha Flamefiend), and a division prompt a damage step takes for damage dealt back (Master of the Wild Hunt; its Javadoc
   still says the damage back is divided evenly).
 
-**Why it's large.** The trigger and division parts touch `DamageTriggers` and the stacking services. Refactors-to-do.md entry 51
-lists the 3 records that fold once they exist.
+**Why it's large.** The division parts touch the stacking services. Refactors-to-do.md entry 51 lists the 2 records that
+fold once they exist.
 
 **Prompt to start it:**
 
 ```
-Do missing-features-to-do.md entry 107, one part at a time, starting with a damage trigger's source filter on non-delayed
-abilities, with a spell-source form (Tephraderm's two abilities). Read AGENTS.md, agent-docs/ARCHITECTURE.md, the damage topic
-file it names and agent-docs/architecture/triggers.md (grep it) first. Verify every CR number with get_rule (603.2, 601.2d);
-check each card's rulings with get_rulings. Then fold the records in refactors-to-do.md entry 51 that it unblocks. Run only the
-touched test classes by FQCN. Don't commit.
+Do missing-features-to-do.md entry 107, one part at a time, starting with the division read through MayEffect /
+SequenceEffect / ConditionalEffect by StackedDividedDamageTriggerService (Kuldotha Flamefiend). Read AGENTS.md,
+agent-docs/ARCHITECTURE.md, the damage topic file it names and agent-docs/architecture/triggers.md (grep it) first. Verify
+every CR number with get_rule (601.2d, 603.3d); check each card's rulings with get_rulings. Then fold the records in
+refactors-to-do.md entry 51 that it unblocks. Run only the touched test classes by FQCN. Don't commit.
 ```
 
 ## 108. Mana abilities don't resolve through steps, and the potential-mana model can't see colour-reading mana

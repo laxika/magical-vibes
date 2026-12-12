@@ -339,10 +339,14 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   (CR 120.10); you or a player is dealt damage; damage to you is prevented (CR 615.1); CR 120.1). Filters: `withFilter`
   is the damaged permanent for "is dealt damage" and "this deals damage", else the dealer; `withDamagedFilter` the
   creature dealt damage; `withSpellFilter` a spell or card source by its own characteristics (not Ghostly Flame's
-  colors); `withCombatDamageOnly()`.
+  colors); `withCombatDamageOnly()`. "Is dealt damage" by a kind of source: `withDamageSourceFilter` the dealing
+  permanent as it dealt the damage (last-known once gone), `withDamageSourceSpellFilter` a spell dealing it itself as it
+  resolves (CR 112.1; never an ability's card source, CR 113.7); either one makes a non-delayed ability `EACH_SOURCE`
+  and triggers only for a source of a kind it has a filter for (`DamageTriggers.abilitiesMatchingDamageSource`).
 - `DamageTriggers` / `CombatDamageTriggers` read printed, granted, graveyard, planar and delayed abilities
   (`TriggerMatcher.damageCondition`), judge the filter with the watcher as source, the limit (per creature for Stensia)
-  and `EACH_SOURCE` by splitting per source. A source or watcher that may have left (a combat-damage dealer, a departed
+  and `EACH_SOURCE` by splitting per source (noncombat damage several sources dealt at once: on each
+  `DamageDealtEvent.Part.SOURCE` event, CR 603.2c). A source or watcher that may have left (a combat-damage dealer, a departed
   ally watcher, an Equipment) is read as it last existed. 0 damage isn't dealt and triggers nothing (CR 120.8).
 - The combat damage step takes `EventAbilitySupport.snapshot` as damage is dealt and puts what it triggered after
   state-based actions inside `asOf` (CR 603.2, 510.2, 704.3), so a dealer or watcher that died or changed is read as

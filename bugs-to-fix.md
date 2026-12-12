@@ -261,3 +261,21 @@ overload tests and Dynacharge's four overload tests fail on main with `IllegalSt
 it didn't require them. A card that declares its single target through a `target(...)` group is still treated as requiring that
 target when overloaded. Suspected cause: `EffectResolution.requiresTargetOnlyThroughTargetGroup` (added in 855e1971c70) sees the
 card's target group without checking that the spell was cast overloaded. Sure of the failure, not of the cause.
+
+## 18. "Whenever a red creature or spell deals damage" triggers on damage from a red card's ability in another zone
+
+**Status:** open · **Found:** 2026-12-12, doing missing-features-to-do.md entry 107 (part C, Tephraderm): a probe test with
+Justice on the battlefield and Gempalm Incinerator cycled (its cycling trigger dealing 1 damage to a creature) put Justice's
+ability on the stack, and it dealt 1 damage to Gempalm Incinerator's controller
+
+**Failing tests:**
+- None checked in; the probe was a throwaway test in `JusticeTest`'s module.
+
+**What the rules require.** A spell is a card on the stack (CR 112.1), and the source of a triggered or activated ability is
+the object that generated it (CR 113.7): Gempalm Incinerator's cycling trigger deals its damage from a card in the graveyard,
+which is neither a creature nor a spell, so Justice ("whenever a red creature or spell deals damage") must not trigger.
+`DamageTrigger.spellFilter` is "the source when it isn't a permanent" (a spell, or a card dealing damage from another zone),
+which is right for "a source" (Circle of Affliction, Tamanoa, The Red Terror) but too wide for "a spell" (Justice, and
+possibly Essence Sliver's "a Sliver"). Suspected fix: give the "spell" readers the spell-only judgment the dealt-damage
+trigger's `withDamageSourceSpellFilter` uses (the damage's stack object is a spell, not an ability). Sure of the failure, not of
+the fix's reach.

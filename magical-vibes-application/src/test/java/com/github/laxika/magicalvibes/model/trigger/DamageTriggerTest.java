@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerChosenBySourcePredicate;
 import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 
@@ -153,6 +154,38 @@ class DamageTriggerTest {
         assertThatThrownBy(() -> Triggers.permanentDealsDamageToYou().withSpellFilter(redSpell))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> Triggers.sourceDealsDamage().withSpellFilter(redSpell).withSpellFilter(redSpell))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("A dealt-damage trigger narrows the source as a permanent and as a spell, both dropped from its watch")
+    void aDealtDamageTriggerNarrowsTheSourceAsAPermanentAndAsASpell() {
+        CardPredicate redSpell = new CardColorPredicate(CardColor.RED);
+        DamageTrigger byDragon = Triggers.dealtDamage().withDamageSourceFilter(DRAGON);
+        DamageTrigger byRedSpell = Triggers.dealtDamage().withDamageSourceSpellFilter(redSpell);
+
+        assertThat(byDragon.damageSourceFilter()).isEqualTo(DRAGON);
+        assertThat(byDragon.damageSourceSpellFilter()).isNull();
+        assertThat(byRedSpell.damageSourceSpellFilter()).isEqualTo(redSpell);
+        assertThat(byRedSpell.damageSourceFilter()).isNull();
+        assertThat(byDragon.watchKey()).isEqualTo(Triggers.dealtDamage());
+        assertThat(byRedSpell.watchKey()).isEqualTo(Triggers.dealtDamage());
+
+        Card card = new Card();
+        card.addTrigger(byRedSpell, TriggerOptions.EACH_SOURCE, DRAW);
+        assertThat(WatchedAbilities.printed(card, Triggers.dealtDamage(), Zone.BATTLEFIELD)).hasSize(1);
+        assertThat(damageCondition(card.getTriggeredAbilities().getFirst(), Triggers.dealtDamage()))
+                .isEqualTo(byRedSpell);
+    }
+
+    @Test
+    @DisplayName("Only a dealt-damage trigger has a damage-source spell filter, and only one")
+    void onlyADealtDamageTriggerHasADamageSourceSpellFilter() {
+        CardPredicate redSpell = new CardColorPredicate(CardColor.RED);
+        assertThatThrownBy(() -> Triggers.sourceDealsDamage().withDamageSourceSpellFilter(redSpell))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Triggers.dealtDamage().withDamageSourceSpellFilter(redSpell)
+                .withDamageSourceSpellFilter(redSpell))
                 .isInstanceOf(IllegalStateException.class);
     }
 

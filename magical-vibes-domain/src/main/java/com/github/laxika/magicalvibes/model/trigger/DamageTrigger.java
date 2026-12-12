@@ -54,18 +54,29 @@ import java.util.Objects;
  *                 {@link DamageEvent#DEALS_DAMAGE_TO_PERMANENT_OR_PLAYER} trigger has one. On the latter, a trigger
  *                 with a damaged filter or a damaged-player filter triggers only for a permanent or player of a kind it
  *                 has a filter for; one with neither for every permanent and player. {@link #watchKey()} drops it
- * @param damageSourceFilter what the permanent that dealt the damage must be, or {@code null} for any source: "whenever
- *                 that creature is dealt damage by an attacking creature" is {@code Triggers.dealtDamage()
- *                 .withDamageSourceFilter(attacking creature)}. Only a {@link DamageEvent#DEALT_DAMAGE} trigger has
- *                 one, which the collector of a delayed ability about the damaged creature judges; a damage source that
- *                 isn't a permanent never matches it. {@link #watchKey()} drops it
+ * @param damageSourceFilter what the permanent that dealt the damage must be, or {@code null}: "whenever that creature
+ *                 is dealt damage by an attacking creature" is {@code Triggers.dealtDamage()
+ *                 .withDamageSourceFilter(attacking creature)}, "whenever a creature deals damage to this creature"
+ *                 {@code Triggers.dealtDamage().withDamageSourceFilter(new PermanentIsCreaturePredicate())}. Only a
+ *                 {@link DamageEvent#DEALT_DAMAGE} trigger has one, judged on the source as it deals the damage (as it
+ *                 last existed once it has left the battlefield, CR 608.2h) with the ability's source as the filter's
+ *                 source. {@link #watchKey()} drops it
+ * @param damageSourceSpellFilter what the source of the damage must be when it is a spell, or {@code null}: "whenever a
+ *                 spell deals damage to this creature" is {@code Triggers.dealtDamage().withDamageSourceSpellFilter(new
+ *                 CardTruePredicate())}. A spell (CR 112.1) is the source only of the damage it deals itself as it
+ *                 resolves; the source of an activated or triggered ability never is one, even a card outside the
+ *                 battlefield (CR 113.7). Only a {@link DamageEvent#DEALT_DAMAGE} trigger that isn't a delayed
+ *                 ability's has one. A dealt-damage trigger with a damage-source filter or a damage-source spell filter
+ *                 triggers only for a source of a kind it has a filter for, once for each source (CR 603.2c), so an
+ *                 ability that isn't delayed is {@code TriggerOptions.EACH_SOURCE}; one with neither triggers for
+ *                 every source. {@link #watchKey()} drops it
  * @param combatOnly whether only combat damage counts: "whenever this creature deals combat damage to a creature".
  *                 Only a {@link DamageEvent#DEALS_DAMAGE_TO_CREATURE} trigger has it; {@link #watchKey()} drops it
  */
 public record DamageTrigger(DamageEvent event, ObjectRelation relation, PermanentPredicate filter,
                             CardPredicate spellFilter, PermanentPredicate damagedFilter,
                             PlayerPredicate damagedPlayerFilter, PermanentPredicate damageSourceFilter,
-                            boolean combatOnly)
+                            CardPredicate damageSourceSpellFilter, boolean combatOnly)
         implements Trigger {
 
     public DamageTrigger {
@@ -81,7 +92,7 @@ public record DamageTrigger(DamageEvent event, ObjectRelation relation, Permanen
                     + "permanent-you-control or a deals-damage-to-a-permanent-or-player trigger has a "
                     + "damaged-permanent filter: " + event);
         }
-        if (damageSourceFilter != null && event != DamageEvent.DEALT_DAMAGE) {
+        if ((damageSourceFilter != null || damageSourceSpellFilter != null) && event != DamageEvent.DEALT_DAMAGE) {
             throw new IllegalArgumentException("Only a dealt-damage trigger has a damage-source filter: " + event);
         }
         if (damagedPlayerFilter != null && event != DamageEvent.DEALS_DAMAGE_TO_PERMANENT_OR_PLAYER
@@ -109,7 +120,7 @@ public record DamageTrigger(DamageEvent event, ObjectRelation relation, Permanen
 
     /** A trigger on a permanent that relates to the source as {@code relation} says and matches {@code filter}. */
     public DamageTrigger(DamageEvent event, ObjectRelation relation, PermanentPredicate filter) {
-        this(event, relation, filter, null, null, null, null, false);
+        this(event, relation, filter, null, null, null, null, null, false);
     }
 
     /**
@@ -123,7 +134,7 @@ public record DamageTrigger(DamageEvent event, ObjectRelation relation, Permanen
         }
         return new DamageTrigger(
                 event, relation, filter, spellFilter, damagedFilter, damagedPlayerFilter, damageSourceFilter,
-                combatOnly);
+                damageSourceSpellFilter, combatOnly);
     }
 
     /**
@@ -138,7 +149,7 @@ public record DamageTrigger(DamageEvent event, ObjectRelation relation, Permanen
         }
         return new DamageTrigger(
                 event, relation, filter, spellFilter, damagedFilter, damagedPlayerFilter, damageSourceFilter,
-                combatOnly);
+                damageSourceSpellFilter, combatOnly);
     }
 
     /**
@@ -154,7 +165,7 @@ public record DamageTrigger(DamageEvent event, ObjectRelation relation, Permanen
         }
         return new DamageTrigger(
                 event, relation, filter, spellFilter, damagedFilter, damagedPlayerFilter, damageSourceFilter,
-                combatOnly);
+                damageSourceSpellFilter, combatOnly);
     }
 
     /**
@@ -169,7 +180,7 @@ public record DamageTrigger(DamageEvent event, ObjectRelation relation, Permanen
         }
         return new DamageTrigger(
                 event, relation, filter, spellFilter, damagedFilter, damagedPlayerFilter, damageSourceFilter,
-                combatOnly);
+                damageSourceSpellFilter, combatOnly);
     }
 
     /**
@@ -183,7 +194,21 @@ public record DamageTrigger(DamageEvent event, ObjectRelation relation, Permanen
             throw new IllegalStateException("This damage trigger already has a damage-source filter: " + this);
         }
         return new DamageTrigger(event, relation, filter, spellFilter, damagedFilter, damagedPlayerFilter,
-                damageSourceFilter, combatOnly);
+                damageSourceFilter, damageSourceSpellFilter, combatOnly);
+    }
+
+    /**
+     * This {@link DamageEvent#DEALT_DAMAGE} trigger narrowed to damage a spell that matches
+     * {@code damageSourceSpellFilter} deals, as {@link #damageSourceSpellFilter} says: "whenever a spell deals damage
+     * to this creature".
+     */
+    public DamageTrigger withDamageSourceSpellFilter(CardPredicate damageSourceSpellFilter) {
+        Objects.requireNonNull(damageSourceSpellFilter, "damageSourceSpellFilter");
+        if (this.damageSourceSpellFilter != null) {
+            throw new IllegalStateException("This damage trigger already has a damage-source spell filter: " + this);
+        }
+        return new DamageTrigger(event, relation, filter, spellFilter, damagedFilter, damagedPlayerFilter,
+                damageSourceFilter, damageSourceSpellFilter, combatOnly);
     }
 
     /**
@@ -191,8 +216,8 @@ public record DamageTrigger(DamageEvent event, ObjectRelation relation, Permanen
      * deals combat damage to a creature".
      */
     public DamageTrigger withCombatDamageOnly() {
-        return new DamageTrigger(
-                event, relation, filter, spellFilter, damagedFilter, damagedPlayerFilter, damageSourceFilter, true);
+        return new DamageTrigger(event, relation, filter, spellFilter, damagedFilter, damagedPlayerFilter,
+                damageSourceFilter, damageSourceSpellFilter, true);
     }
 
     /**
@@ -202,7 +227,7 @@ public record DamageTrigger(DamageEvent event, ObjectRelation relation, Permanen
     @Override
     public Trigger watchKey() {
         return filter == null && spellFilter == null && damagedFilter == null && damagedPlayerFilter == null
-                && damageSourceFilter == null && !combatOnly
+                && damageSourceFilter == null && damageSourceSpellFilter == null && !combatOnly
                 ? this : new DamageTrigger(event, relation);
     }
 

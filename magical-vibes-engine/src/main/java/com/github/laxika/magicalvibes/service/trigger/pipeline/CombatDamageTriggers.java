@@ -1253,9 +1253,6 @@ public class CombatDamageTriggers {
                 if (target == null) continue;
                 Trigger dealtDamage = Triggers.dealtDamage();
                 List<TriggeredAbility> abilities = damageTriggers.abilities(gameData, target, dealtDamage);
-                // One list of reads for each ability (CR 603.3).
-                List<List<Read>> dealtDamageAbilities =
-                        new ArrayList<>(Read.readByAbility(abilities, dealtDamage));
                 Trigger dealtCombatDamage = Triggers.dealtCombatDamage();
                 List<TriggeredAbility> combatDamageReceived = damageTriggers.abilities(gameData, target,
                         dealtCombatDamage);
@@ -1264,6 +1261,11 @@ public class CombatDamageTriggers {
                 UUID controllerId = gameData.findControllerOf(target);
                 if (controllerId == null) continue;
                 int damageAmount = damageAmounts.getOrDefault(targetId, 0);
+                // One list of reads for each ability (CR 603.3), its damage-source filter judged on the source as it
+                // deals the damage ("whenever a creature deals damage to this").
+                List<List<Read>> dealtDamageAbilities = damageTriggers.abilitiesMatchingDamageSource(gameData,
+                        Read.readByAbility(abilities, dealtDamage), dealtDamage, target, controllerId, source, null,
+                        sourceControllerId);
                 // "Whenever a source deals damage to this" triggers once for each source (CR 603.2c).
                 List<List<Read>> sourceSpecificAbilities = dealtDamageAbilities.stream()
                         .filter(ability -> ability.getFirst().eachSource())
