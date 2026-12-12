@@ -30,6 +30,13 @@ public interface CardEffect {
     default boolean pausesDrawInstruction() { return false; }
 
     /**
+     * Whether what this effect does depends on the object whose ability it is, beyond what it says: the cards it exiles
+     * are "exiled with" that object, read by its linked abilities (CR 607.1). The same effect of two objects then
+     * doesn't do the same, so a choice between them (which replacement applies, CR 616.1) offers both.
+     */
+    default boolean tiedToItsSource() { return false; }
+
+    /**
      * The declarative targeting descriptor for this effect — the single source of truth for what an
      * effect can target. Every reader consumes targeting through this ({@code targetSpec().declaredTarget()},
      * {@code .predicate()}, {@code .harmful()}, {@code .selfTargeting()}, {@code .playerTargetCount()});

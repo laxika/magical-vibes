@@ -21,6 +21,9 @@ import com.github.laxika.magicalvibes.model.effect.DoubleDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawFromBottomOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
+import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsChooseOneToHandDrawReplacementEffect;
+import com.github.laxika.magicalvibes.model.effect.WinGameOnEmptyLibraryDrawEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentsCanDrawOnlyOneCardEachTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.FirstNonDrawStepDrawFourReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -708,6 +711,62 @@ class DrawServiceTest {
 
             verify(interactionHandlerRegistry, never()).begin(any(), any());
             verify(effectResolutionService).resolveNestedInCurrentResolution(eq(gd), any());
+        }
+
+        @Test
+        @DisplayName("Identical ones of the same controller whose effects are tied to their sources are separate options")
+        void identicalReplacementsTiedToTheirSourcesAreSeparateOptions() {
+            DrawReplacementEffect exile = DrawReplacementEffect.instead(
+                    ExileTopCardOfOwnLibraryEffect.linkedToSource(Subjects.you()).exiledFaceDown());
+            addReplacement("Fate", player1Id, exile);
+            addReplacement("Fate", player1Id, exile);
+
+            sut.resolveDrawCard(gd, player1Id);
+
+            assertThat(chosenOptions()).containsExactly("Fate", "Fate (2)");
+            verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
+        }
+
+        @Test
+        @DisplayName("One and a look-at-the-top replacement make the drawing player choose which applies")
+        void competesWithALookAtTopReplacement() {
+            addReplacement("Sanctum", player1Id, DrawReplacementEffect.instead(new GainLifeEffect(2)));
+            Card tomorrow = createCard("Tomorrow", CardType.CREATURE);
+            tomorrow.addStaticEffect(new LookAtTopCardsChooseOneToHandDrawReplacementEffect(3, false));
+            Permanent lookAtTop = new Permanent(tomorrow);
+            gd.playerBattlefields.get(player1Id).add(lookAtTop);
+            lenient().when(gameQueryService.hasActiveStaticEffect(gd, lookAtTop,
+                    LookAtTopCardsChooseOneToHandDrawReplacementEffect.class)).thenReturn(true);
+
+            sut.resolveDrawCard(gd, player1Id);
+
+            assertThat(chosenOptions()).containsExactlyInAnyOrder("Tomorrow", "Sanctum");
+            verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
+        }
+
+        @Test
+        @DisplayName("With an empty library one and a win-instead replacement make the drawing player choose")
+        void competesWithAWinInsteadReplacementOnAnEmptyLibrary() {
+            gd.playerDecks.get(player1Id).clear();
+            addReplacement("Sanctum", player1Id, DrawReplacementEffect.instead(new GainLifeEffect(2)));
+            Card maniac = createCard("Maniac", CardType.CREATURE);
+            maniac.addStaticEffect(new WinGameOnEmptyLibraryDrawEffect());
+            Permanent winInstead = new Permanent(maniac);
+            gd.playerBattlefields.get(player1Id).add(winInstead);
+            lenient().when(gameQueryService.hasActiveStaticEffect(gd, winInstead,
+                    WinGameOnEmptyLibraryDrawEffect.class)).thenReturn(true);
+
+            sut.resolveDrawCard(gd, player1Id);
+
+            assertThat(chosenOptions()).containsExactlyInAnyOrder("Maniac", "Sanctum");
+            verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
+        }
+
+        private List<String> chosenOptions() {
+            ArgumentCaptor<com.github.laxika.magicalvibes.model.PendingInteraction> choice =
+                    ArgumentCaptor.forClass(com.github.laxika.magicalvibes.model.PendingInteraction.class);
+            verify(interactionHandlerRegistry).begin(eq(gd), choice.capture());
+            return ((com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice) choice.getValue()).options();
         }
 
         @Test

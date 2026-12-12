@@ -33,10 +33,7 @@ import com.github.laxika.magicalvibes.model.effect.DoubleDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentExtraDrawsRedirectedEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentDrawTwoOrMoreReplacedEffect;
 import com.github.laxika.magicalvibes.model.effect.QuantumRiddlerDrawReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.SharedFateDrawReplacement;
-import com.github.laxika.magicalvibes.model.ChosenOpponentFollowUp;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChosenOpponentSupport;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardsMayPlayThisTurnDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsChooseOneToHandDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardThenBottomRestEffect;
@@ -108,9 +105,6 @@ public class DrawService {
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
     private TriggeredAbilityStackService triggeredAbilityStackService;
-    @org.springframework.beans.factory.annotation.Autowired
-    @Lazy
-    private ChosenOpponentSupport chosenOpponentSupport;
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport librarySearchSupport;
@@ -472,8 +466,9 @@ public class DrawService {
         }
 
         if (isDrawSkipped(gameData, playerId)) {
-            Map<String, Permanent> competingSources = collectExileReplacementSources(gameData, playerId);
             Map<String, DrawOption> competingStatic = collectStaticDrawReplacementOptions(gameData, playerId);
+            Map<String, Permanent> competingSources = collectExileReplacementSources(gameData, playerId,
+                    !competingStatic.isEmpty());
             Permanent skipSource = findDrawSkipSource(gameData, playerId);
             if (skipSource != null && (!competingSources.isEmpty() || !competingStatic.isEmpty())) {
                 Map<String, DrawOption> sourceIds = new LinkedHashMap<>();
@@ -503,7 +498,11 @@ public class DrawService {
             return;
         }
 
-        Map<String, Permanent> exileReplacementSources = collectExileReplacementSources(gameData, playerId);
+        Map<String, DrawOption> nextDrawOptions = collectNextDrawReplacementOptions(gameData, playerId);
+        Map<String, DrawOption> staticDrawOptions = collectStaticDrawReplacementOptions(gameData, playerId);
+        int replacementOptions = nextDrawOptions.size() + staticDrawOptions.size();
+        Map<String, Permanent> exileReplacementSources = collectExileReplacementSources(gameData, playerId,
+                replacementOptions > 0);
         Permanent revealCreaturesSource = findRevealCreaturesDrawReplacementSource(gameData, playerId);
         Permanent ubaMaskSource = findUbaMaskSource(gameData);
         boolean sagesAndUbaMaskCompete = revealCreaturesSource != null && ubaMaskSource != null;
@@ -513,9 +512,7 @@ public class DrawService {
         boolean lookAtTopCompetesWithDoubler = lookAtTopSource != null && drawDoublerSource != null;
         boolean lookAtTopCompetesWithExile = lookAtTopSource != null
                 && (ubaMaskSource != null || !exileReplacementSources.isEmpty());
-        Map<String, DrawOption> nextDrawOptions = collectNextDrawReplacementOptions(gameData, playerId);
-        Map<String, DrawOption> staticDrawOptions = collectStaticDrawReplacementOptions(gameData, playerId);
-        int replacementOptions = nextDrawOptions.size() + staticDrawOptions.size();
+        boolean lookAtTopCompetesWithReplacement = lookAtTopSource != null && replacementOptions > 0;
         boolean nextDrawReplacementsCompete = replacementOptions > 1
                 || (replacementOptions > 0 && !exileReplacementSources.isEmpty());
         boolean replacementCompetesWithDoubler = replacementOptions > 0 && drawDoublerSource != null;
@@ -528,6 +525,7 @@ public class DrawService {
                 || sagesAndUbaMaskCompete
                 || lookAtTopCompetesWithDoubler
                 || lookAtTopCompetesWithExile
+                || lookAtTopCompetesWithReplacement
                 || replacementCompetesWithDoubler
                 || nextDrawReplacementsCompete) {
             Map<String, DrawOption> sourceIds = new LinkedHashMap<>();
@@ -546,7 +544,10 @@ public class DrawService {
                     putSourceOption(sourceIds, ubaMaskSource);
                 }
             }
-            if (nextDrawReplacementsCompete || replacementCompetesWithDoubler) {
+            if (lookAtTopCompetesWithReplacement) {
+                putSourceOption(sourceIds, lookAtTopSource);
+            }
+            if (nextDrawReplacementsCompete || replacementCompetesWithDoubler || lookAtTopCompetesWithReplacement) {
                 nextDrawOptions.forEach(sourceIds::putIfAbsent);
                 staticDrawOptions.forEach(sourceIds::putIfAbsent);
             }
@@ -951,15 +952,14 @@ public class DrawService {
                         && active.effect().preventsDraw(cardsDrawnThisTurn));
     }
 
-    /** The mandatory exile-style replacements that currently compete for this player's draw, keyed by card name. */
-    private Map<String, Permanent> collectExileReplacementSources(GameData gameData, UUID playerId) {
+    /**
+     * The mandatory exile-style replacements that currently compete for this player's draw, keyed by card name: with
+     * an empty library, a win-instead replacement (Laboratory Maniac) too when one of them, or another replacement
+     * ({@code othersApply}: a static or next-draw one), also applies, so the drawing player chooses (CR 616.1).
+     */
+    private Map<String, Permanent> collectExileReplacementSources(GameData gameData, UUID playerId,
+                                                                  boolean othersApply) {
         Map<String, Permanent> exileReplacementSources = new LinkedHashMap<>();
-        List<Permanent> sharedFateSources = findSharedFateSources(gameData);
-        for (int i = 0; i < sharedFateSources.size(); i++) {
-            Permanent sharedFateSource = sharedFateSources.get(i);
-            String name = sharedFateSource.getCard().getName();
-            exileReplacementSources.put(i == 0 ? name : name + " (" + (i + 1) + ")", sharedFateSource);
-        }
         Permanent exileTopCardsSource = findExileTopCardsMayPlayThisTurnDrawReplacementSource(gameData, playerId);
         if (exileTopCardsSource != null) {
             exileReplacementSources.putIfAbsent(exileTopCardsSource.getCard().getName(), exileTopCardsSource);
@@ -968,7 +968,7 @@ public class DrawService {
         if (exileTopCardSource != null) {
             exileReplacementSources.putIfAbsent(exileTopCardSource.getCard().getName(), exileTopCardSource);
         }
-        if (!exileReplacementSources.isEmpty()) {
+        if (!exileReplacementSources.isEmpty() || othersApply) {
             List<Card> libraryBeforeDraw = gameData.playerDecks.get(playerId);
             Permanent winOnEmptyLibrarySource = libraryBeforeDraw == null || libraryBeforeDraw.isEmpty()
                     ? findWinOnEmptyLibraryDrawSource(gameData, playerId) : null;
@@ -1003,23 +1003,6 @@ public class DrawService {
 
     private boolean isDrawSkipped(GameData gameData, UUID playerId) {
         return findDrawSkipSource(gameData, playerId) != null;
-    }
-
-    /** Every Shared Fate on the battlefield; each is a separate replacement the drawing player may choose (CR 616.1). */
-    private List<Permanent> findSharedFateSources(GameData gameData) {
-        List<Permanent> sources = new ArrayList<>();
-        for (UUID pid : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(pid);
-            if (battlefield == null) continue;
-            for (Permanent permanent : battlefield) {
-                boolean hasEffect = gameQueryService.hasActiveStaticEffect(
-                        gameData, permanent, SharedFateDrawReplacement.class);
-                if (hasEffect) {
-                    sources.add(permanent);
-                }
-            }
-        }
-        return sources;
     }
 
     private Permanent findExileTopCardFaceDownInsteadOfDrawSource(GameData gameData, UUID playerId) {
@@ -1066,51 +1049,6 @@ public class DrawService {
                 .build());
         log.info("Game {} - {} exiles the top card of their library face down with {} instead of drawing",
                 gameData.id, playerName, source.getCard().getName());
-    }
-
-    /**
-     * Shared Fate replaces the draw with a face-down exile from one of the drawing player's opponents' libraries: the
-     * drawing player chooses which as the replacement applies (CR 608.2d; among those with a card to exile when any
-     * has one), the draw instruction waiting for the answer ({@link #exileWithSharedFate}).
-     */
-    private void resolveSharedFateDrawReplacement(GameData gameData, UUID playerId, Permanent source) {
-        List<UUID> opponents = gameData.orderedPlayerIds.stream()
-                .filter(id -> !id.equals(playerId) && gameData.playerIds.contains(id))
-                .toList();
-        List<UUID> withCards = opponents.stream()
-                .filter(id -> !gameData.playerDecks.getOrDefault(id, List.of()).isEmpty())
-                .toList();
-        List<UUID> candidates = withCards.isEmpty() ? opponents : withCards;
-        if (candidates.size() > 1) {
-            chosenOpponentSupport.askThen(gameData, playerId, candidates,
-                    source.getCard().getName() + " — choose an opponent's library to exile the top card of.",
-                    new ChosenOpponentFollowUp.SharedFateExile(playerId, source.getId()));
-            return;
-        }
-        exileWithSharedFate(gameData, playerId, candidates.isEmpty() ? null : candidates.getFirst(), source);
-    }
-
-    /** Shared Fate's replaced draw, once the opponent whose library it exiles from is known. */
-    public void exileWithSharedFate(GameData gameData, UUID playerId, UUID opponentId, Permanent source) {
-        List<Card> deck = opponentId == null ? null : gameData.playerDecks.get(opponentId);
-        String playerName = gameData.playerIdToName.get(playerId);
-
-        if (deck == null || deck.isEmpty()) {
-            gameLogService.append(gameData, GameLog.textCardText(
-                    playerName + "'s draw is replaced; ", source.getCard(), " exiles nothing."));
-            return;
-        }
-
-        Card exiled = deck.removeFirst();
-        exileService.exileCardFaceDown(gameData, opponentId, exiled, source.getId(), playerId);
-
-        gameLogService.append(gameData, GameLog.builder()
-                .text(playerName + " exiles a card face down from an opponent's library with ")
-                .card(source.getCard())
-                .text(" instead of drawing.")
-                .build());
-        log.info("Game {} - {} exiles the top card of an opponent's library face down with Shared Fate",
-                gameData.id, playerName);
     }
 
     private Permanent findUbaMaskSource(GameData gameData) {
@@ -1791,7 +1729,8 @@ public class DrawService {
      * DrawReplacementEffect}) that apply to {@code playerId}'s draw now, keyed by the option the drawing player picks
      * among them (CR 616.1): its source's name. One already declined for this draw doesn't apply again (CR 614.5), and an
      * optional one whose effects search a library its controller may not search isn't offered (CR 608.2d).
-     * Replacements of the same name, controller and effects are one option; the value is the first one's permanent id.
+     * Replacements of the same name, controller and effects are one option, the value the first one's permanent id,
+     * unless their effects are tied to their sources (each Shared Fate tracks the cards it exiled, CR 607.2b).
      */
     private Map<String, DrawOption> collectStaticDrawReplacementOptions(GameData gameData, UUID playerId) {
         Map<String, DrawOption> options = new LinkedHashMap<>();
@@ -1799,7 +1738,8 @@ public class DrawService {
         for (StaticDrawReplacement replacement : staticDrawReplacements(gameData, playerId)) {
             Permanent source = replacement.source();
             String name = FaceDownVisibility.ref(gameData, source).renderPublic();
-            if (!seen.add(List.of(name, replacement.controllerId(), replacement.effect()))) {
+            Object sameAs = replacement.effect().tiedToItsSource() ? source.getId() : replacement.effect();
+            if (!seen.add(List.of(name, replacement.controllerId(), sameAs))) {
                 continue;
             }
             putUnique(options, GameText.of(FaceDownVisibility.ref(gameData, source)), source.getId());
@@ -2266,9 +2206,6 @@ public class DrawService {
         if (source.getCard().getStaticEffects().stream()
                 .anyMatch(WinGameOnEmptyLibraryDrawEffect.class::isInstance)) {
             performDrawCard(gameData, playerId);
-        } else if (source.getCard().getStaticEffects().stream()
-                .anyMatch(effect -> effect instanceof SharedFateDrawReplacement)) {
-            resolveSharedFateDrawReplacement(gameData, playerId, source);
         } else if (gameQueryService.getActiveStaticEffects(gameData, source).stream()
                 .anyMatch(ExileTopCardsMayPlayThisTurnDrawReplacementEffect.class::isInstance)) {
             resolveExileTopCardsMayPlayThisTurnDrawReplacement(gameData, playerId, source);

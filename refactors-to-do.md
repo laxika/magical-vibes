@@ -486,15 +486,16 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 How to fold, and where the history is: entry 47's opening paragraph.
 
-**Problem.** 2 records (missing-features entry 109; Hellkite Courser's, Next of Kin's and Lodestone Bauble's folded
-2026-12-12, ledger step `missing-features 109`):
+**Problem.** 1 record (missing-features entry 109; Hellkite Courser's, Next of Kin's, Lodestone Bauble's and Shared Fate's
+folded 2026-12-12, ledger step `missing-features 109`):
 
-- `SharedFateDrawReplacementEffect` and `UnpredictableCycloneDrawReplacementEffect`: `DrawReplacementEffect` with the payload
-  steps of missing-features entry 109, no longer run inline by `DrawService`.
+- `UnpredictableCycloneDrawReplacementEffect`: `DrawReplacementEffect` with the condition on the draw's cause of
+  missing-features entry 109, no longer run inline by `DrawService`.
 
-**Why it matters.** Each is a path of its own in `DrawService`.
+**Why it matters.** It is a path of its own in `DrawService`.
 
-**Proposed direction.** Build missing-features entry 109's payload steps, then fold these onto `DrawReplacementEffect`.
+**Proposed direction.** Build missing-features entry 109's condition on the draw's cause, then fold it onto
+`DrawReplacementEffect`.
 
 **Prompt to start it:**
 

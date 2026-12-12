@@ -678,7 +678,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `ExileCardFromHandEffect`, `ExileCardsWithSameNameEffect`, `ExileCardAtRandomEffect` / 
   `ExileCardsFromTopUntilEffect` (`.withSource()`, CR 607.2a), `ExileTargetPermanentEffect` (`.withSource([link])`,
   `.imprintedOnSource()`, `.faceDown()`), `ExileCardsEffect.cards(...)` (`.imprintingOnSource()`),
-  `ExileTargetSpellEffect` (`.triggeringSpellWithSource()`), `ExileTopCardOfOwnLibraryEffect.exiledFaceDown()`, `RevealCardsFromTopUntilEffect`,
+  `ExileTargetSpellEffect` (`.triggeringSpellWithSource()`), `ExileTopCardOfOwnLibraryEffect.exiledFaceDown()` (`.exiledBy(p)`, `.lookedAtByExiler()`), `RevealCardsFromTopUntilEffect`,
   `RevealCardsFromHandEffect`, `RevealTopCardOfLibraryEffect` (shown to every player, CR 701.20a), `DiscardCardsEffect`,
   `DiscardEffect.matching` / `.eachEvaluatedFor`, `DiscardHandEffectHandler.discardHand` (the one discard-hand primitive),
   `ReturnCardFromGraveyardEffect` (records `returnedThisResolution()`), `EachPlayerReturnsCardsFromGraveyardToBattlefieldEffect.by`.
@@ -891,8 +891,13 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   2, draw).ifPaid(PutExiledCardsIntoOwnersGraveyardEffect(cardsThisWay(REVEAL)))`), Breathstealer's Crypt (draw +
   `RevealCardsFromHandEffect.cards(triggeringPlayer(), cardsThisWay(DRAW))` + a pay-or-discard on a revealed creature). A payload's
   draw instruction is its own: its unreplaced card is its "that card", not the replaced instruction's (CR 121.6c), so with two
-  Crypts only the one whose draw wasn't replaced reveals. One competes with a draw doubler (Thought Reflection) like with any other
-  replacement: the drawer chooses which applies first (CR 616.1).
+  Crypts only the one whose draw wasn't replaced reveals. Shared Fate: `ChoosePlayerEffect` over the drawer's opponents with a library
+  card `.chosenBy(triggeringPlayer())` + `ExileTopCardOfOwnLibraryEffect.linkedToSource(playersThisWay(CHOOSE)).exiledFaceDown()
+  .exiledBy(triggeringPlayer()).lookedAtByExiler()` (the drawer is each card's exiler and may look at it while it stays exiled,
+  CR 406.3); identical replacements of one controller are one option unless their effects are `tiedToItsSource()` (two Shared Fates
+  track different cards, CR 607.2b). One competes with a draw doubler (Thought Reflection), a look-at-the-top replacement (Tomorrow)
+  or, on an empty library, a win-instead one (Laboratory Maniac) like with any other replacement: the drawer chooses which applies
+  first (CR 616.1).
 
 **Combat, types, colours, protection, mana:**
 

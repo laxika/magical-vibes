@@ -26,7 +26,9 @@ import org.springframework.stereotype.Component;
  * the count is evaluated once, with the source as it is or last was. When the effect tracks the card
  * with its source, the card is linked to that exile ability, so it is not treated as the source's imprint: a permanent
  * that copies the source (Dermotaxi copying Rona) must not borrow it as the imprinted card. Records the
- * {@link StepKind#EXILE} step (the cards and their owners, or nothing on empty libraries).
+ * {@link StepKind#EXILE} step (the cards and their owners, or nothing on empty libraries). With an exiler
+ * ({@link ExileTopCardOfOwnLibraryEffect#exiledBy}) that player exiles from each named library and is recorded as each
+ * card's exiler, the one who may look at it when the effect lets them (CR 406.3).
  */
 @Slf4j
 @Component
@@ -63,14 +65,20 @@ public class ExileTopCardOfOwnLibraryEffectHandler implements NormalEffectHandle
         if (count <= 0) {
             return;
         }
+        UUID exilerId = e.exiler() == null ? null
+                : subjectResolutionService.player(gameData, entry, effect, e.exiler());
+        if (e.exiler() != null && exilerId == null) {
+            return;
+        }
         for (UUID playerId : subjectResolutionService.players(gameData, entry, effect, e.player())) {
+            UUID exiler = exilerId != null ? exilerId : playerId;
             List<Card> deck = gameData.playerDecks.get(playerId);
             if (deck == null || deck.isEmpty()) {
-                exileTopCard(gameData, entry, e, playerId);
+                exileTopCard(gameData, entry, e, playerId, exiler);
                 continue;
             }
             for (int i = 0; i < count && !deck.isEmpty(); i++) {
-                exileTopCard(gameData, entry, e, playerId);
+                exileTopCard(gameData, entry, e, playerId, exiler);
             }
         }
     }
@@ -103,9 +111,12 @@ public class ExileTopCardOfOwnLibraryEffectHandler implements NormalEffectHandle
         }
     }
 
-    private void exileTopCard(GameData gameData, StackEntry entry, ExileTopCardOfOwnLibraryEffect e, UUID playerId) {
+    private void exileTopCard(GameData gameData, StackEntry entry, ExileTopCardOfOwnLibraryEffect e, UUID playerId,
+                              UUID exilerId) {
         List<Card> deck = gameData.playerDecks.get(playerId);
         String playerName = gameData.playerIdToName.get(playerId);
+        String exilerName = gameData.playerIdToName.get(exilerId);
+        String library = exilerId.equals(playerId) ? "their library" : playerName + "'s library";
 
         if (deck == null || deck.isEmpty()) {
             if (e.trackWithSource() && entry.getSourcePermanentId() != null) {
@@ -124,24 +135,32 @@ public class ExileTopCardOfOwnLibraryEffectHandler implements NormalEffectHandle
                         ? exiled.withAbilityLink(EXILE_ABILITY_LINK) : exiled);
             }
             gameData.setImprintedCard(entry.getCard(), topCard);
-        } else if (e.linkedToSource() && linkedSourceId(entry) != null) {
-            exileService.exileCard(gameData, playerId, topCard, linkedSourceId(entry));
         } else if (e.faceDown()) {
-            exileService.exileCardFaceDown(gameData, playerId, topCard, null, playerId);
+            UUID sourceId = e.linkedToSource() ? linkedSourceId(entry) : null;
+            exileService.exileCardFaceDown(gameData, playerId, topCard, sourceId, exilerId);
+        } else if (e.linkedToSource() && linkedSourceId(entry) != null) {
+            if (e.exiler() != null) {
+                exileService.exileCard(gameData, playerId, topCard, linkedSourceId(entry), exilerId);
+            } else {
+                exileService.exileCard(gameData, playerId, topCard, linkedSourceId(entry));
+            }
         } else {
             exileService.exileCard(gameData, playerId, topCard);
+        }
+        if (e.exilerMayLook()) {
+            gameData.grantExileLookPermission(topCard.getId(), exilerId);
         }
 
         entry.addToStep(StepKind.EXILE, StepOutcome.ofObjects(List.of(topCard.getId()), List.of(playerId)));
         if (e.faceDown()) {
-            // A card exiled face down is seen by nobody (CR 406.3): the line doesn't name it.
-            gameLogService.append(gameData, GameLog.text(playerName
-                    + " exiles the top card of their library face down."));
+            // A card exiled face down is seen only by who may look at it (CR 406.3): the line doesn't name it.
+            gameLogService.append(gameData, GameLog.text(exilerName
+                    + " exiles the top card of " + library + " face down."));
             return;
         }
-        gameLogService.append(gameData, GameLog.textCardText(playerName + " exiles ", topCard,
-                " from the top of their library."));
-        log.info("Game {} - {} exiles {} from library top", gameData.id, playerName, topCard.getName());
+        gameLogService.append(gameData, GameLog.textCardText(exilerName + " exiles ", topCard,
+                " from the top of " + library + "."));
+        log.info("Game {} - {} exiles {} from library top", gameData.id, exilerName, topCard.getName());
     }
 
     /**

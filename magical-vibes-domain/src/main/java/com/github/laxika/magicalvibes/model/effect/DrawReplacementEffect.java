@@ -24,8 +24,11 @@ import java.util.Objects;
  * ({@code mayInstead(new PutCardsIntoHandEffect(Subjects.topOf(Subjects.exiledWithSource())))}), Chains of
  * Mephistopheles ({@code instead(ANY, discard, if discarded draw, else mill).exceptFirstDrawInEachDrawStep()}; a second
  * Chains applies to the first one's draw, its cumulative ruling), Abundance ({@code mayInstead} of a land-or-nonland
- * {@link ChooseOneAtResolutionEffect}), Zur's Weirding and Breathstealer's Crypt. A draw among {@code effects} is its own
- * instruction's: the card it draws unreplaced is that instruction's "that card" ({@code Subjects.cardsThisWay(DRAW)}), not
+ * {@link ChooseOneAtResolutionEffect}), Zur's Weirding, Breathstealer's Crypt and Shared Fate ({@code instead(ANY,
+ * ChoosePlayerEffect over the drawer's opponents with a library card, chosen by the drawer, then
+ * ExileTopCardOfOwnLibraryEffect.linkedToSource(playersThisWay(CHOOSE)).exiledFaceDown().exiledBy(triggeringPlayer())
+ * .lookedAtByExiler())}: each Shared Fate tracks the cards it exiled, so two are two options). A draw among
+ * {@code effects} is its own instruction's: the card it draws unreplaced is that instruction's "that card" ({@code Subjects.cardsThisWay(DRAW)}), not
  * the replaced one's (CR 121.6c).
  *
  * @param drawers  whose draws it replaces, relative to its source's controller
@@ -67,6 +70,12 @@ public record DrawReplacementEffect(PlayerRelation drawers, boolean optional, Li
     /** This replacement, but not of the first card the drawing player draws in each of their own draw steps. */
     public DrawReplacementEffect exceptFirstDrawInEachDrawStep() {
         return new DrawReplacementEffect(drawers, optional, effects, true);
+    }
+
+    /** Whether its effects are tied to its source (CR 607.2b): the same replacement of another object does otherwise. */
+    @Override
+    public boolean tiedToItsSource() {
+        return effects.stream().anyMatch(CardEffect::tiedToItsSource);
     }
 
     /** As the drawing player's offer of an optional replacement, the draw waits for the answer. */

@@ -312,3 +312,22 @@ targeted the player is their owner, fixed at activation, so only the zero-target
 player choice for an ability whose graveyard targets are "from a player's graveyard" when none is targeted (a prompt during
 activation, before costs, kept on the stack entry for `playersThisWay(CHOOSE)` to read), with its client and AI answers. Sure of
 the ruling, reasonably sure of the timing; no ruling says when.
+
+## 21. A static or next-draw replacement applies before several older draw replacements without asking
+
+**Status:** open · **Found:** 2026-12-12, doing missing-features-to-do.md entry 109 (part 4, Shared Fate): folded onto
+`DrawReplacementEffect`, Shared Fate keeps the competitors it had as an inline exile replacement, but neither it nor any other
+static or next-draw replacement competes with the replacements `DrawService.resolveCurrentDrawCardInEvent` tries after it
+
+**Failing tests:**
+- None yet. Add to `SharedFateTest`: with Sages of the Anima under player 1 and Shared Fate under player 2, player 1's draw
+  asks player 1 which replacement applies, and nothing is exiled or revealed before the answer.
+
+**What the rules require.** CR 616.1: when two or more replacement effects would modify one draw, the drawing player chooses
+which applies. `DrawService` applies the first static `DrawReplacementEffect` or `RegisterNextDrawReplacementEffect` as soon as
+it is found, so it never competes with Forbidden Crypt, Sages of the Anima, Enduring Renewal, a study counter (Pursuit of
+Knowledge), Uba Mask, Notion Thief / Hullbreacher, a first-non-draw-step replacement, Plagiarize or Blood Scrivener; only a
+draw doubler, a skip, a look-at-the-top replacement, the exile-style ones and an empty library's win-instead one are offered
+against it. The same gap was there for Shared Fate's inline path. Suspected fix: collect every replacement that applies to the
+draw into one option list before applying any (the way `beginDrawReplacementSourceChoice` already takes mixed sources), and
+answer each kind in `resolveChosenDrawReplacementSource`. Sure of the rule; the list of kinds is from reading the method.

@@ -38,7 +38,7 @@ agent-docs/ARCHITECTURE.md first.
 
 ## 109. Delayed abilities about put or created objects, and draw-replacement payload steps, are missing
 
-**Status:** open, part 1 (the token link step), part 2 (the command-zone put and its delayed returns) and part 3 (Lodestone Bauble's player choice with no card targeted) landed 2026-12-12 · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
+**Status:** open, part 1 (the token link step), part 2 (the command-zone put and its delayed returns), part 3 (Lodestone Bauble's player choice with no card targeted) and part 4 (Shared Fate's payload steps) landed 2026-12-12 · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
 
 **Failing tests:**
 - None yet; each record handles its own case today.
@@ -47,18 +47,18 @@ agent-docs/ARCHITECTURE.md first.
 it was expected in (CR 603.7c); a draw replaced within a sequence of draws is completed before the sequence resumes (CR 121.6b).
 What's missing:
 
-- payload steps for `DrawReplacementEffect`: an exile of the top card of a chosen opponent's library face down, tracked per exiler
-  with each exiler's look and play permission (Shared Fate), and a condition on the draw's cause, a cycling ability of another
-  nonland card whose types the payload reads (Unpredictable Cyclone); both still run inline in `DrawService`.
+- a condition on the draw's cause for `DrawReplacementEffect`: a cycling ability of another nonland card, whose types the payload
+  reads (Unpredictable Cyclone); it still runs inline in `DrawService`. Shared Fate's payload (a `ChoosePlayerEffect` step and
+  `ExileTopCardOfOwnLibraryEffect...exiledBy(triggeringPlayer()).lookedAtByExiler()`) landed in part 4.
 
-**Why it's large.** Each payload runs inline in `DrawService` today and needs its own step.
-Refactors-to-do.md entry 53 lists the 2 records that fold once they exist.
+**Why it's large.** The payload runs inline in `DrawService` today and needs the cause of the draw on the replacement.
+Refactors-to-do.md entry 53 lists the record that folds once it exists.
 
 **Prompt to start it:**
 
 ```
-Do missing-features-to-do.md entry 109, one part at a time: the draw-replacement payload steps of Shared Fate and
-Unpredictable Cyclone (the delayed-ability parts and Lodestone Bauble's player choice have landed). Read AGENTS.md,
+Do missing-features-to-do.md entry 109's last part: Unpredictable Cyclone's condition on the draw's cause (the delayed-ability
+parts, Lodestone Bauble's player choice and Shared Fate's payload steps have landed). Read AGENTS.md,
 agent-docs/ARCHITECTURE.md and the topic file it names for replacement effects first. Verify CR 121.6b with get_rule; check
 each card's rulings with get_rulings. Then fold the records in refactors-to-do.md entry 53 that it unblocks. Run only the
 touched test classes by FQCN. Don't commit.
