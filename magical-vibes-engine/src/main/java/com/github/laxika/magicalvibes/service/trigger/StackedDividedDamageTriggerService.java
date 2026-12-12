@@ -9,15 +9,16 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongCreaturesOnDeathEffect;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
 import com.github.laxika.magicalvibes.model.effect.DivisionMode;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificeArtifactThenDealDividedDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentControlledBySourceControllerPredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -36,7 +37,9 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Announces the targets and division of divided triggered abilities that trigger sources put onto
@@ -46,13 +49,17 @@ import java.util.UUID;
  * targets, divided as you choose" ({@link PreventDividedDamageEffect} with {@code etbAssignments} —
  * Angel of Salvation), and the death triggers' "distribute N counters among any number of target
  * creatures" ({@link DistributeCountersAmongCreaturesOnDeathEffect}, also inside a "you may"
- * {@link MayEffect} — Jugan, the Rising Star, Quirion Beastcaller, Grand Ossuary), and "you may sacrifice an
- * artifact. If you do, [this] deals N damage divided as you choose among any number of targets"
- * ({@link SacrificeArtifactThenDealDividedDamageEffect}, also inside a {@link MayEffect} — Kuldotha Flamefiend). As
- * with a spell, the controller chooses one to {@code maxTargets} targets and divides the amount, each target getting
- * at least one, before any player receives priority (CR 601.2c-d, 603.3d); an ability with no legal target is removed
- * from the stack. "Any number of targets" of the sacrifice form may be zero targets, which divides nothing. The amount
- * is evaluated against the stack entry, so a death trigger's total reads the dying creature as it last existed.
+ * {@link MayEffect} — Jugan, the Rising Star, Quirion Beastcaller, Grand Ossuary). Each is found also behind a
+ * "you may", an "if" or an earlier step: "you may sacrifice an artifact. If you do, [this] deals N damage divided as
+ * you choose among any number of targets" is a {@link DealDividedDamageEffect} in a {@link ConditionalEffect} after
+ * the sacrifice step of a {@link SequenceEffect} in a {@link MayEffect} (Kuldotha Flamefiend), its targets and
+ * division announced now, its sacrifice chosen as it resolves; its targets are checked before that choice, and with
+ * every one illegal it doesn't resolve, so nothing is asked or sacrificed (CR 608.2b). As with a spell, the controller
+ * chooses one to {@code maxTargets} targets and divides the amount, each target getting at least one, before any
+ * player receives priority (CR 601.2c-d, 603.3d); an ability with no legal target is removed from the stack. "Any
+ * number of targets" of a division that allows it ({@code allowsZeroTargetsWithPositiveTotal}) may be zero targets,
+ * which divides nothing (CR 115.6). The amount is evaluated against the stack entry, so a death trigger's total reads the dying
+ * creature as it last existed.
  *
  * <p>The division is always announced here, as the ability is put on the stack: nothing staged before the ability
  * triggered (a cast that came with the permanent spell, a test's preset) is taken over. The enters abilities whose
@@ -207,47 +214,60 @@ public class StackedDividedDamageTriggerService {
                 || !entry.getDamageAssignments().isEmpty()) {
             return null;
         }
-        for (CardEffect effect : entry.getEffectsToResolve()) {
-            CardEffect inner = effect instanceof MayEffect may ? may.wrapped() : effect;
-            if (inner instanceof DistributeCountersAmongCreaturesOnDeathEffect counters) {
-                return new Division(counters.total(), 0,
-                        DistributeCountersAmongTargetsEffect.chosenAmongTargetCreatures(
-                                counters.counterType(), counters.total(),
-                                counters.controlledCreaturesOnly()
-                                        ? new PermanentControlledBySourceControllerPredicate() : null),
-                        false, counters.counterType(),
-                        DistributeCountersAmongCreaturesOnDeathEffectHandler.distributingPlayerId(counters, entry),
-                        false);
-            }
-            if (inner instanceof SacrificeArtifactThenDealDividedDamageEffect sacrifice) {
-                return new Division(new Fixed(sacrifice.totalDamage()), 0,
-                        DealDividedDamageEffect.chosenAmongAnyTargets(sacrifice.totalDamage()), false, null,
-                        entry.getControllerId(), true);
-            }
-            if (effect instanceof DealDividedDamageEffect divided
-                    && divided.mode() == DivisionMode.CHOSEN
-                    && divided.etbAssignments()
-                    && divided.targetRestriction() == null) {
-                return new Division(divided.totalDamage(), divided.maxTargets(),
-                        DealDividedDamageEffect.chosenAmongAnyTargets(divided.totalDamage()), false, null,
-                        entry.getControllerId(), false);
-            }
-            if (effect instanceof DistributeCountersAmongTargetsEffect counters
-                    && counters.mode() == DivisionMode.CHOSEN
-                    && counters.etbAssignments()
-                    && counters.targetRestriction() == null) {
-                return new Division(counters.total(), 0,
-                        DistributeCountersAmongTargetsEffect.chosenAmongTargetCreatures(
-                                counters.counterType(), counters.total()), false, counters.counterType(),
-                        entry.getControllerId(), false);
-            }
-            if (effect instanceof PreventDividedDamageEffect prevention && prevention.etbAssignments()) {
-                return new Division(prevention.amount(), 0,
-                        new PreventDividedDamageEffect(prevention.amount()), true, null,
-                        entry.getControllerId(), false);
+        return firstDivision(entry, entry.getEffectsToResolve());
+    }
+
+    private static Division firstDivision(StackEntry entry, List<CardEffect> effects) {
+        for (CardEffect effect : effects) {
+            Division division = divisionOf(entry, effect);
+            if (division != null) {
+                return division;
             }
         }
         return null;
+    }
+
+    /**
+     * The division {@code effect} announces as its ability is put on the stack, looking through the wrappers whose
+     * choice or condition is made as it resolves: a "you may" ({@link MayEffect}, either half), a "you may [cost]. If
+     * you do" ({@link UnlessPaysEffect}, either branch), an "if" ({@link ConditionalEffect}) and the steps of a
+     * {@link SequenceEffect}. The targets and division are chosen first all the same (CR 601.2d via CR 603.3d).
+     */
+    private static Division divisionOf(StackEntry entry, CardEffect effect) {
+        return switch (effect) {
+            case MayEffect may -> firstDivision(entry, presentOf(may.wrapped(), may.elseEffect()));
+            case UnlessPaysEffect unless -> firstDivision(entry, presentOf(unless.ifPaid(), unless.ifNotPaid()));
+            case ConditionalEffect conditional -> divisionOf(entry, conditional.wrapped());
+            case SequenceEffect sequence -> firstDivision(entry, sequence.steps());
+            case DistributeCountersAmongCreaturesOnDeathEffect counters -> new Division(counters.total(), 0,
+                    DistributeCountersAmongTargetsEffect.chosenAmongTargetCreatures(
+                            counters.counterType(), counters.total(),
+                            counters.controlledCreaturesOnly()
+                                    ? new PermanentControlledBySourceControllerPredicate() : null),
+                    false, counters.counterType(),
+                    DistributeCountersAmongCreaturesOnDeathEffectHandler.distributingPlayerId(counters, entry),
+                    false);
+            case DealDividedDamageEffect divided when divided.mode() == DivisionMode.CHOSEN
+                    && divided.etbAssignments() && divided.targetRestriction() == null ->
+                    new Division(divided.totalDamage(), divided.maxTargets(),
+                            DealDividedDamageEffect.chosenAmongAnyTargets(divided.totalDamage()), false, null,
+                            entry.getControllerId(), divided.allowsZeroTargetsWithPositiveTotal());
+            case DistributeCountersAmongTargetsEffect counters when counters.mode() == DivisionMode.CHOSEN
+                    && counters.etbAssignments() && counters.targetRestriction() == null ->
+                    new Division(counters.total(), 0,
+                            DistributeCountersAmongTargetsEffect.chosenAmongTargetCreatures(
+                                    counters.counterType(), counters.total()), false, counters.counterType(),
+                            entry.getControllerId(), false);
+            case PreventDividedDamageEffect prevention when prevention.etbAssignments() ->
+                    new Division(prevention.amount(), 0,
+                            new PreventDividedDamageEffect(prevention.amount()), true, null,
+                            entry.getControllerId(), false);
+            default -> null;
+        };
+    }
+
+    private static List<CardEffect> presentOf(CardEffect first, CardEffect second) {
+        return Stream.of(first, second).filter(Objects::nonNull).toList();
     }
 
     /**

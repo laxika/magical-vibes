@@ -279,3 +279,18 @@ which is right for "a source" (Circle of Affliction, Tamanoa, The Red Terror) bu
 possibly Essence Sliver's "a Sliver"). Suspected fix: give the "spell" readers the spell-only judgment the dealt-damage
 trigger's `withDamageSourceSpellFilter` uses (the damage's stack object is a spell, not an ability). Sure of the failure, not of
 the fix's reach.
+
+## 19. Orca, Siege Demon's "any number of targets" division must have at least one target
+
+**Status:** open · **Found:** 2026-12-12, doing missing-features-to-do.md entry 107 (part D, Kuldotha Flamefiend): reading
+the other divided triggers `StackedDividedDamageTriggerService` announces
+
+**Failing tests:**
+- None checked in; read from the card and the service, not run.
+
+**What the rules require.** "Divided as you choose among any number of targets" may have zero targets (CR 115.6; Kuldotha
+Flamefiend's ruling for the same wording: "You may choose zero targets"). Orca, Siege Demon's death trigger is a
+`DealDividedDamageEffect` with `etbAssignments` and no target restriction but without `allowsZeroTargetsWithPositiveTotal`,
+so `StackedDividedDamageTriggerService` requires at least one target and its controller must deal the damage to something.
+Suspected fix: set `allowsZeroTargetsWithPositiveTotal` on the card's effect (the service already reads it), and check the
+other "any number of targets" triggers it announces (`maxTargets` 0) for the same gap.

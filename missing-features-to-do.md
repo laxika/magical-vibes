@@ -50,23 +50,24 @@ source set and a recipient scope landed on 2026-12-12 (`MultiplyDamageFromSource
 refactors entry 51 run 1), then the static redirection keyed by a spell quality
 (`SourceKeyedRedirectShield.ofSpellDamageToYou`: Harsh Judgment folded, run 2), then a dealt-damage trigger's source
 filter on abilities that aren't delayed, with a spell-source form (`withDamageSourceFilter` / `withDamageSourceSpellFilter`
-judged by `DamageTriggers.abilitiesMatchingDamageSource`: Tephraderm folded, run 3). What's missing:
+judged by `DamageTriggers.abilitiesMatchingDamageSource`: Tephraderm folded, run 3), then a division
+`StackedDividedDamageTriggerService` finds behind a `MayEffect` / `UnlessPaysEffect` / `ConditionalEffect` / `SequenceEffect`
+step (`DealDividedDamageEffect.chosenAmongAnyNumberOfAnyTargetsEtb`: Kuldotha Flamefiend folded, run 4). What's missing:
 
-- a division read through `MayEffect` / `SequenceEffect` / `ConditionalEffect` by `StackedDividedDamageTriggerService`
-  (Kuldotha Flamefiend), and a division prompt a damage step takes for damage dealt back (Master of the Wild Hunt; its Javadoc
-  still says the damage back is divided evenly).
+- a division prompt a damage step takes for damage dealt back (Master of the Wild Hunt; its Javadoc still says the damage
+  back is divided evenly).
 
-**Why it's large.** The division parts touch the stacking services. Refactors-to-do.md entry 51 lists the 2 records that
-fold once they exist.
+**Why it's large.** The division prompt touches the damage steps. Refactors-to-do.md entry 51 lists the record that folds
+once it exists.
 
 **Prompt to start it:**
 
 ```
-Do missing-features-to-do.md entry 107, one part at a time, starting with the division read through MayEffect /
-SequenceEffect / ConditionalEffect by StackedDividedDamageTriggerService (Kuldotha Flamefiend). Read AGENTS.md,
-agent-docs/ARCHITECTURE.md, the damage topic file it names and agent-docs/architecture/triggers.md (grep it) first. Verify
-every CR number with get_rule (601.2d, 603.3d); check each card's rulings with get_rulings. Then fold the records in
-refactors-to-do.md entry 51 that it unblocks. Run only the touched test classes by FQCN. Don't commit.
+Do the last part of missing-features-to-do.md entry 107: the division prompt a damage step takes for damage dealt back
+(Master of the Wild Hunt). Read AGENTS.md, agent-docs/ARCHITECTURE.md, the damage topic file it names and
+agent-docs/architecture/effect-building-blocks.md (grep it) first. Verify every CR number with get_rule; check the card's
+rulings with get_rulings. Then fold the record in refactors-to-do.md entry 51 that it unblocks. Run only the touched test
+classes by FQCN. Don't commit.
 ```
 
 ## 108. Mana abilities don't resolve through steps, and the potential-mana model can't see colour-reading mana

@@ -256,7 +256,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `RevealSubtypeOrEntersTappedEffect` and `RemoveAllCountersAsEntersForCountersEffect` (as-enters replacements, CR 614.1c);
   `RevealDrawnCardsEffect` (read by `DrawService` as each card is drawn); the reveal costs (`RevealCardFromHandCost`,
   `RevealXCardsFromHandCost`, `RevealChosenPlayerCost`); `RemoveAllCountersFromTargetPermanentEffect` (every kind, from permanents
-  and players); `DealDividedDamageEffect` (announced as it is cast, CR 601.2d); the fight records (`FightTargetsEffect`,
+  and players); `DealDividedDamageEffect` (announced as it is cast or its ability is put on the stack, CR 601.2d, also behind a "you may
+  [cost]. If you do": Kuldotha Flamefiend); the fight records (`FightTargetsEffect`,
   `FightEffect`, `EachFightsADifferentOneEffect`: fight is its own keyword action, CR 701.14b); `DrawUpToNCardsEffect` (the drawer
   chooses how many, CR 121.2b); Grist's `BecomeCreatureOutsideBattlefieldEffect`; Whirlwind Denial's
   `CounterOpponentsSpellsAndAbilitiesUnlessPaysEffect` (the owner's decision U2); the one-rule costs `ExileTopCardOfGraveyardCost`,

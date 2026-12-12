@@ -2012,8 +2012,9 @@ public class DamageSupport {
 
     /**
      * Deals divided damage to any number of targets (creatures and/or players) according
-     * to the supplied assignments map. Called by {@code PermanentChoiceHandlerService}
-     * after the player sacrifices an artifact for a divided-damage effect.
+     * to the supplied assignments map, as one noncombat damage event from {@code sourceCard}'s
+     * permanent outside any resolving stack entry. No rules path calls it; card tests use it to
+     * deal damage from a permanent directly.
      */
     public void dealDividedDamageToAnyTargets(GameData gameData, Card sourceCard, UUID controllerId,
                                                Map<UUID, Integer> assignments) {

@@ -1,322 +1,220 @@
 package com.github.laxika.magicalvibes.cards.k;
 
-import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({KuldothaFlamefiend.class, Ornithopter.class, GrizzlyBears.class})
 class KuldothaFlamefiendTest extends BaseCardTest {
 
-    @Test
-    void happyPath_sacrificeArtifactDealsFourDamageToCreature() {
+    @BeforeEach
+    void mainPhase() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+    }
 
-        // Add artifact to sacrifice
-        harness.addToBattlefield(player1, new Ornithopter());
-        UUID ornithopterId = harness.getPermanentId(player1, "Ornithopter");
-
-        // Add target creature (Grizzly Bears is 2/2)
-        harness.addToBattlefield(player2, new GrizzlyBears());
-        UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
-
-        // Set damage assignments before casting
-        harness.declareDivision(Map.of(bearsId, 4));
-
+    private void castFlamefiend() {
         harness.setHand(player1, List.of(new KuldothaFlamefiend()));
         harness.addMana(player1, ManaColor.RED, 6);
-
-        // Cast creature
         harness.castCreature(player1, 0);
+    }
 
+    @Test
+    @DisplayName("Sacrificing the only artifact deals all 4 damage to the one target")
+    void sacrificingDealsDamageToTarget() {
+        harness.addToBattlefield(player1, new Ornithopter());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.declareDivision(Map.of(bears.getId(), 4));
+        castFlamefiend();
         resolveAllTriggers();
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-
-        // Accept sacrifice — inner effect resolves inline
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
-
-        // Choose Ornithopter to sacrifice
-        harness.handlePermanentChosen(player1, ornithopterId);
-
-        // Verify: Ornithopter sacrificed, Grizzly Bears destroyed
-        harness.assertNotOnBattlefield(player1, "Ornithopter");
         harness.assertInGraveyard(player1, "Ornithopter");
-        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         harness.assertInGraveyard(player2, "Grizzly Bears");
     }
 
     @Test
-    void declineSacrifice_noSacrificeNoDamage() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-
+    @DisplayName("Declining to sacrifice deals no damage and keeps the artifact")
+    void decliningDealsNoDamage() {
         harness.addToBattlefield(player1, new Ornithopter());
-        harness.addToBattlefield(player2, new GrizzlyBears());
-        UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
-
-        harness.declareDivision(Map.of(bearsId, 4));
-
-        harness.setHand(player1, List.of(new KuldothaFlamefiend()));
-        harness.addMana(player1, ManaColor.RED, 6);
-
-        harness.castCreature(player1, 0);
+        harness.declareDivision(Map.of(player2.getId(), 4));
+        castFlamefiend();
         resolveAllTriggers();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-
-        // Decline sacrifice
         harness.handleMayAbilityChosen(player1, false);
 
-        // Ornithopter still on battlefield, Bears still alive
         harness.assertOnBattlefield(player1, "Ornithopter");
-        harness.assertOnBattlefield(player2, "Grizzly Bears");
+        harness.assertLife(player2, 20);
     }
 
     @Test
-    void noArtifacts_acceptDoesNothing() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-
-        // No artifacts on player1's battlefield
-        harness.addToBattlefield(player2, new GrizzlyBears());
-        UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
-
-        harness.declareDivision(Map.of(bearsId, 4));
-
-        harness.setHand(player1, List.of(new KuldothaFlamefiend()));
-        harness.addMana(player1, ManaColor.RED, 6);
-
-        harness.castCreature(player1, 0);
-        resolveAllTriggers();
-
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-
-        // Accept sacrifice — but no artifacts to sacrifice, so nothing happens
-        harness.handleMayAbilityChosen(player1, true);
-
-        // Grizzly Bears still alive, Flamefiend on battlefield
-        harness.assertOnBattlefield(player2, "Grizzly Bears");
-        harness.assertOnBattlefield(player1, "Kuldotha Flamefiend");
-    }
-
-    @Test
-    void splitDamage_twoCreaturesGetTwoDamageEach() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-
-        harness.addToBattlefield(player1, new Ornithopter());
-        UUID ornithopterId = harness.getPermanentId(player1, "Ornithopter");
-
-        // Add two target creatures (Ornithopter is 0/2, so 2 damage kills it)
-        harness.addToBattlefield(player2, new Ornithopter());
-        UUID target1Id = gd.playerBattlefields.get(player2.getId()).getLast().getId();
-
-        harness.addToBattlefield(player2, new GrizzlyBears());
-        UUID target2Id = harness.getPermanentId(player2, "Grizzly Bears");
-
-        harness.declareDivision(Map.of(target1Id, 2, target2Id, 2));
-
-        harness.setHand(player1, List.of(new KuldothaFlamefiend()));
-        harness.addMana(player1, ManaColor.RED, 6);
-
-        harness.castCreature(player1, 0);
-        resolveAllTriggers();
-
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, ornithopterId);
-
-        // Both targets should be destroyed (Ornithopter 0/2, Grizzly Bears 2/2 — both die to 2 damage)
-        harness.assertNotOnBattlefield(player2, "Ornithopter");
-        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
-    }
-
-    @Test
-    void playerTarget_damageDealtToPlayer() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-
-        harness.addToBattlefield(player1, new Ornithopter());
-        UUID ornithopterId = harness.getPermanentId(player1, "Ornithopter");
-
-        // Target player2 directly
+    @DisplayName("With no artifact to sacrifice nothing is asked and no damage is dealt")
+    void noArtifactDealsNoDamage() {
         harness.declareDivision(Map.of(player2.getId(), 4));
-
-        harness.setHand(player1, List.of(new KuldothaFlamefiend()));
-        harness.addMana(player1, ManaColor.RED, 6);
-
-        harness.castCreature(player1, 0);
+        castFlamefiend();
         resolveAllTriggers();
 
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, ornithopterId);
-
-        harness.assertLife(player2, 16); // 20 - 4 = 16
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).isEmpty();
+        harness.assertLife(player2, 20);
     }
 
     @Test
-    void playerAndCreatureTargets_mixedDamage() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-
+    @DisplayName("The damage is divided among several creatures as announced")
+    void damageIsDividedAmongCreatures() {
         harness.addToBattlefield(player1, new Ornithopter());
-        UUID ornithopterId = harness.getPermanentId(player1, "Ornithopter");
-
-        harness.addToBattlefield(player2, new GrizzlyBears());
-        UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
-
-        // Split: 2 to creature, 2 to player
-        harness.declareDivision(Map.of(bearsId, 2, player2.getId(), 2));
-
-        harness.setHand(player1, List.of(new KuldothaFlamefiend()));
-        harness.addMana(player1, ManaColor.RED, 6);
-
-        harness.castCreature(player1, 0);
+        Permanent enemyOrnithopter = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.declareDivision(Map.of(enemyOrnithopter.getId(), 2, bears.getId(), 2));
+        castFlamefiend();
         resolveAllTriggers();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, ornithopterId);
 
-        // Bears killed (2/2 takes 2 damage), player takes 2
-        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
-        harness.assertLife(player2, 18); // 20 - 2 = 18
-    }
-
-    @Test
-    void targetRemoved_damageToRemovedTargetSkipped() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-
-        harness.addToBattlefield(player1, new Ornithopter());
-        UUID ornithopterId = harness.getPermanentId(player1, "Ornithopter");
-
-        harness.addToBattlefield(player2, new GrizzlyBears());
-        UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
-
-        Permanent removedTarget = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
-        harness.declareDivision(Map.of(bearsId, 2, removedTarget.getId(), 2));
-
-        harness.setHand(player1, List.of(new KuldothaFlamefiend()));
-        harness.addMana(player1, ManaColor.RED, 6);
-
-        harness.castCreature(player1, 0);
-        harness.passBothPriorities(); // resolve creature spell
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, removedTarget);
-        harness.passBothPriorities(); // resolve MayEffect from stack
-
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, ornithopterId);
-
-        // The surviving target receives only its originally assigned damage.
-        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        harness.assertInGraveyard(player2, "Ornithopter");
         harness.assertInGraveyard(player2, "Grizzly Bears");
-        harness.assertLife(player2, 20); // no damage to player
     }
 
     @Test
-    void noDamageAssignments_sacrificeHappensButNoDamageDealt() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-
+    @DisplayName("The damage may be divided between a creature and a player")
+    void damageIsDividedBetweenCreatureAndPlayer() {
         harness.addToBattlefield(player1, new Ornithopter());
-        UUID ornithopterId = harness.getPermanentId(player1, "Ornithopter");
-
-        // Empty damage assignments
-        harness.declareDivision(Map.of());
-
-        harness.setHand(player1, List.of(new KuldothaFlamefiend()));
-        harness.addMana(player1, ManaColor.RED, 6);
-
-        harness.castCreature(player1, 0);
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.declareDivision(Map.of(bears.getId(), 2, player2.getId(), 2));
+        castFlamefiend();
         resolveAllTriggers();
 
-        // May prompt should still appear (controller has artifacts)
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, ornithopterId);
 
-        // Artifact sacrificed but no damage dealt
-        harness.assertNotOnBattlefield(player1, "Ornithopter");
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
+    @DisplayName("Targets and division are announced as the ability goes on the stack, before the sacrifice is chosen")
+    void targetsAndDivisionAreAnnouncedOnTheStack() {
+        harness.addToBattlefield(player1, new Ornithopter());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        castFlamefiend();
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId(), player2.getId()));
+        harness.handleListChoice(player1, "1");
+        harness.handleListChoice(player1, "3");
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getDamageAssignments())
+                .containsExactlyInAnyOrderEntriesOf(Map.of(bears.getId(), 1, player2.getId(), 3));
+        harness.assertOnBattlefield(player1, "Ornithopter");
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertInGraveyard(player1, "Ornithopter");
+        assertThat(bears.getMarkedDamage()).isEqualTo(1);
+        harness.assertLife(player2, 17);
+    }
+
+    @Test
+    @DisplayName("At most 4 targets may be chosen, as each must be assigned at least 1 damage")
+    void eachTargetGetsAtLeastOneDamage() {
+        harness.addToBattlefield(player1, new Ornithopter());
+        List<Permanent> creatures = List.of(
+                harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()),
+                harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()),
+                harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()),
+                harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()));
+        castFlamefiend();
+        harness.passBothPriorities();
+
+        PendingInteraction.MultiPermanentChoice choice =
+                (PendingInteraction.MultiPermanentChoice) gd.interaction.activeInteraction();
+        assertThat(choice.maxCount()).isEqualTo(4);
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(
+                creatures.get(0).getId(), creatures.get(1).getId(), creatures.get(2).getId(),
+                creatures.get(3).getId(), player2.getId())))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Choosing no targets still lets an artifact be sacrificed, for no damage")
+    void noTargetsStillAllowsSacrifice() {
+        harness.addToBattlefield(player1, new Ornithopter());
+        harness.declareDivision(Map.of());
+        castFlamefiend();
+        resolveAllTriggers();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        harness.handleMayAbilityChosen(player1, true);
+
         harness.assertInGraveyard(player1, "Ornithopter");
         harness.assertLife(player2, 20);
     }
 
     @Test
-    void multiplePendingTriggers_keepSeparateDamageAssignments() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        Permanent firstArtifact = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
-        Permanent secondArtifact = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
+    @DisplayName("A target that became illegal doesn't get its share, and the rest isn't redistributed")
+    void illegalTargetLosesItsShare() {
+        harness.addToBattlefield(player1, new Ornithopter());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.declareDivision(Map.of(bears.getId(), 3, player2.getId(), 1));
+        castFlamefiend();
+        harness.passBothPriorities();
 
-        harness.declareDivision(Map.of(player2.getId(), 4));
-        harness.enterBattlefieldAndReturn(player1, new KuldothaFlamefiend());
-        harness.declareDivision(Map.of(player1.getId(), 4));
-        harness.enterBattlefieldAndReturn(player1, new KuldothaFlamefiend());
-
+        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears);
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, secondArtifact.getId());
-        resolveAllTriggers();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, firstArtifact.getId());
 
-        harness.assertLife(player1, 16);
-        harness.assertLife(player2, 16);
+        harness.assertInGraveyard(player1, "Ornithopter");
+        harness.assertLife(player2, 19);
     }
 
     @Test
-    void allTargetsRemoved_abilityDoesNotOfferSacrifice() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+    @DisplayName("With every target illegal the ability doesn't resolve, so nothing is sacrificed")
+    void allTargetsIllegalDoesNotResolve() {
         harness.addToBattlefield(player1, new Ornithopter());
-        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        harness.declareDivision(Map.of(target.getId(), 4));
-        harness.setHand(player1, List.of(new KuldothaFlamefiend()));
-        harness.addMana(player1, ManaColor.RED, 6);
-        harness.castCreature(player1, 0);
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.declareDivision(Map.of(bears.getId(), 4));
+        castFlamefiend();
         harness.passBothPriorities();
 
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, target);
+        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bears);
         resolveAllTriggers();
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertOnBattlefield(player1, "Ornithopter");
-        harness.assertLife(player2, 20);
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test
-    void sourceLeavesBattlefield_triggerStillDealsDamage() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
+    @DisplayName("The ability still deals its damage after this creature has left the battlefield")
+    void sourceLeftStillDealsDamage() {
+        harness.addToBattlefield(player1, new Ornithopter());
         harness.declareDivision(Map.of(player2.getId(), 4));
-        harness.setHand(player1, List.of(new KuldothaFlamefiend()));
-        harness.addMana(player1, ManaColor.RED, 6);
-        harness.castCreature(player1, 0);
+        castFlamefiend();
         harness.passBothPriorities();
 
-        Permanent source = gd.playerBattlefields.get(player1.getId()).stream()
-                .filter(p -> p.getCard().getName().equals("Kuldotha Flamefiend"))
-                .findFirst().orElseThrow();
-        harness.getPermanentRemovalService().removePermanentToGraveyard(gd, source);
+        harness.getPermanentRemovalService().removePermanentToGraveyard(gd,
+                findPermanent(player1, "Kuldotha Flamefiend"));
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, artifact.getId());
 
         harness.assertInGraveyard(player1, "Kuldotha Flamefiend");
         harness.assertInGraveyard(player1, "Ornithopter");
@@ -324,72 +222,38 @@ class KuldothaFlamefiendTest extends BaseCardTest {
     }
 
     @Test
-    void targetsAndDivisionAreAnnouncedAsTheAbilityGoesOnTheStack() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        Permanent artifact = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
-        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
-        harness.setHand(player1, List.of(new KuldothaFlamefiend()));
-        harness.addMana(player1, ManaColor.RED, 6);
-
-        harness.castCreature(player1, 0);
-        harness.passBothPriorities();
-
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
-        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId(), player2.getId()));
-        harness.handleListChoice(player1, "2");
-        harness.handleListChoice(player1, "2");
-
-        assertThat(gd.stack).hasSize(1);
-        assertThat(gd.stack.getFirst().getDamageAssignments())
-                .containsExactlyInAnyOrderEntriesOf(Map.of(bears.getId(), 2, player2.getId(), 2));
-
-        harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, artifact.getId());
-
-        harness.assertInGraveyard(player1, "Ornithopter");
-        harness.assertInGraveyard(player2, "Grizzly Bears");
-        harness.assertLife(player2, 18);
-    }
-
-    @Test
-    void multipleArtifacts_playerChoosesWhichToSacrifice() {
-        harness.forceActivePlayer(player1);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-
-        // Add two different artifacts
-        UUID ornithopter1Id = harness.addToBattlefieldAndReturn(player1, new Ornithopter()).getId();
-
-        UUID ornithopter2Id = harness.addToBattlefieldAndReturn(player1, new Ornithopter()).getId();
-
-        harness.addToBattlefield(player2, new GrizzlyBears());
-        UUID bearsId = harness.getPermanentId(player2, "Grizzly Bears");
-
-        harness.declareDivision(Map.of(bearsId, 4));
-
-        harness.setHand(player1, List.of(new KuldothaFlamefiend()));
-        harness.addMana(player1, ManaColor.RED, 6);
-
-        harness.castCreature(player1, 0);
+    @DisplayName("Its controller chooses which artifact to sacrifice as the ability resolves")
+    void controllerChoosesArtifact() {
+        Permanent kept = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
+        Permanent sacrificed = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
+        harness.declareDivision(Map.of(player2.getId(), 4));
+        castFlamefiend();
         resolveAllTriggers();
 
         harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultiplePermanentsChosen(player1, List.of(sacrificed.getId()));
 
-        // Player picks the second Ornithopter to sacrifice
-        harness.handlePermanentChosen(player1, ornithopter2Id);
+        assertThat(findPermanents(player1, "Ornithopter")).containsExactly(kept);
+        harness.assertLife(player2, 16);
+    }
 
-        // Bears killed, first Ornithopter stays, second gone
-        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
-        // One Ornithopter remains (checking count)
-        long ornithopterCount = countPermanents(player1, "Ornithopter");
-        assertThat(ornithopterCount).isEqualTo(1);
+    @Test
+    @DisplayName("Two of its abilities on the stack keep their own divisions")
+    void twoAbilitiesKeepTheirOwnDivisions() {
+        Permanent firstArtifact = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
+        harness.addToBattlefield(player1, new Ornithopter());
+        harness.declareDivision(Map.of(player2.getId(), 4));
+        harness.enterBattlefieldAndReturn(player1, new KuldothaFlamefiend());
+        harness.declareDivision(Map.of(player1.getId(), 4));
+        harness.enterBattlefieldAndReturn(player1, new KuldothaFlamefiend());
 
-        // The sacrificed one is the second one
-        Permanent remainingOrnithopter = gd.playerBattlefields.get(player1.getId()).stream()
-                .filter(p -> p.getCard().getName().equals("Ornithopter"))
-                .findFirst().orElse(null);
-        assertThat(remainingOrnithopter).isNotNull();
-        assertThat(remainingOrnithopter.getId()).isEqualTo(ornithopter1Id);
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultiplePermanentsChosen(player1, List.of(firstArtifact.getId()));
+        resolveAllTriggers();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertLife(player1, 16);
+        harness.assertLife(player2, 16);
     }
 }

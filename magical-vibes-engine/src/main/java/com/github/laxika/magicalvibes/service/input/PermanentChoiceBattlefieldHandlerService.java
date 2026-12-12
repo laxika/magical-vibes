@@ -1123,20 +1123,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         return damageSourceChoiceSupport.sourceCard(gameData, sourceId);
     }
 
-    public void handleSacrificeArtifactForDividedDamage(GameData gameData, UUID permanentId, PermanentChoiceContext.SacrificeArtifactForDividedDamage sadd) {
-        Permanent artifactToSacrifice = gameQueryService.findPermanentById(gameData, permanentId);
-        if (artifactToSacrifice == null) {
-            throw new IllegalStateException("Artifact permanent no longer exists");
-        }
-
-        destructionSupport.sacrificeAndLog(gameData, artifactToSacrifice, sadd.controllerId());
-
-        damageSupport.dealDividedDamageToAnyTargets(
-                gameData, sadd.sourceCard(), sadd.controllerId(), sadd.damageAssignments());
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
     public void handleExploitSacrifice(GameData gameData, UUID permanentId,
                                        PermanentChoiceContext.ExploitSacrifice ctx) {
         Permanent toSacrifice = gameQueryService.findPermanentById(gameData, permanentId);

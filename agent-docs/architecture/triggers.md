@@ -716,13 +716,14 @@ as a value; use `StackEntryType.isAbility`.
   players (`harness.setAutoOrderTriggers(player, false)` to test ordering).
 - Divided triggers reaching the stack without a division (`DealDividedDamageEffect` / `DistributeCountersAmongTargetsEffect`
   `CHOSEN` with `etbAssignments` and no target restriction, e.g. Glint Weaver; `PreventDividedDamageEffect`;
-  `DistributeCountersAmongCreaturesOnDeathEffect`, also in a `MayEffect`, e.g. Jugan) announce it before priority:
+  `DistributeCountersAmongCreaturesOnDeathEffect`, e.g. Jugan; each also behind a `MayEffect`, `UnlessPaysEffect`,
+  `ConditionalEffect` or earlier `SequenceEffect` step, as their choice is made as it resolves) announce it before priority:
   `AutoPassService` calls `StackedDividedDamageTriggerService.announceNextDivision` after
   `StackedModalTriggerService.announceNextMode`. Amounts are evaluated against the entry (a death trigger reads the dying
-  creature: `CountersOnTriggeringPermanent`, `TriggeringPermanentPower`). Kuldotha Flamefiend's
-  `SacrificeArtifactThenDealDividedDamageEffect` may announce zero targets (`StackedDividedDamageTargets.allowsNoTargets`,
-  `divisionAnnounced` with an empty division). A divided enter ability with a declared group (Fury, Bogardan Hellkite,
-  Verdurous Gearhulk) divides in `ETBTokenTargetService`. The controller (Grand Ossuary: the dying creature's controller)
+  creature: `CountersOnTriggeringPermanent`, `TriggeringPermanentPower`). A division with
+  `allowsZeroTargetsWithPositiveTotal` (Kuldotha Flamefiend) may announce zero targets (CR 115.6;
+  `StackedDividedDamageTargets.allowsNoTargets`, `divisionAnnounced` with an empty division). A divided enter ability
+  with a declared group (Fury, Bogardan Hellkite, Verdurous Gearhulk) divides in `ETBTokenTargetService`. The controller (Grand Ossuary: the dying creature's controller)
   picks one to `maxTargets` (`MultiPermanentChoiceContext.StackedDividedDamageTargets`) and divides via
   `ChoiceContext.CounterDistributionAssignment` with `stackEntryId` (`StackEntry.announceDamageAssignments`); no legal
   target removes it (CR 603.3d). The division is the entry's; copies keep it while offering new legal targets.

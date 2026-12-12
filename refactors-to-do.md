@@ -488,17 +488,16 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 How to fold, and where the history is: entry 47's opening paragraph.
 
-**Problem.** 2 records (missing-features entry 107). The floating doublers folded on 2026-12-12 onto
+**Problem.** 1 record (missing-features entry 107). The floating doublers folded on 2026-12-12 onto
 `MultiplyDamageFromSourcesEffect` (Blind Fury, Overblaze, Jeska; ledger step `entry 51 1`), Harsh Judgment onto a static
-`SourceKeyedRedirectShield.ofSpellDamageToYou` (ledger step `entry 51 2`), and Tephraderm onto two `dealtDamage()` triggers
-with `withDamageSourceFilter` / `withDamageSourceSpellFilter` (ledger step `entry 51 3`); the records below still wait for
-their parts of entry 107:
+`SourceKeyedRedirectShield.ofSpellDamageToYou` (ledger step `entry 51 2`), Tephraderm onto two `dealtDamage()` triggers
+with `withDamageSourceFilter` / `withDamageSourceSpellFilter` (ledger step `entry 51 3`), and Kuldotha Flamefiend onto a
+`DealDividedDamageEffect` behind its sacrifice, announced through the nested steps (ledger step `entry 51 4`); the record
+below still waits for its part of entry 107:
 
-- `SacrificeArtifactThenDealDividedDamageEffect` (Kuldotha Flamefiend): a `DealDividedDamageEffect` behind the sacrifice, once
-  the division is announced through nested steps.
 - `PackHuntEffect` (Master of the Wild Hunt): the TAP step exists; left: the divided damage back.
 
-**Why it matters.** Each trigger and division is a handler of its own.
+**Why it matters.** The division is a handler of its own.
 
 **Proposed direction.** Build the rest of missing-features entry 107, then fold these onto the shared redirect, trigger and
 damage steps.
