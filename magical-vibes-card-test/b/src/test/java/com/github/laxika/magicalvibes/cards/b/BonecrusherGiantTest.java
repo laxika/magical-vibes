@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LoxodonWarhammer;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.Stomp;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -65,6 +66,8 @@ class BonecrusherGiantTest extends BaseCardTest {
 
         harness.castAdventure(player1, 0, player2.getId());
         harness.passBothPriorities();
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .contains("Bonecrusher Giant is exiled with permission to cast it.");
 
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);

@@ -345,7 +345,7 @@ public class StackEntry {
     /** Whether this spell was cast via Disturb (CR 702.146) — enters transformed; exile on leave-to-GY. */
     @Setter private boolean castWithDisturb;
     @Setter private boolean castWithOmen;
-    /** Whether this spell was cast via Adventure; after resolving, its physical card is exiled with permission to cast the front face. */
+    /** Whether this spell was cast via Adventure; after resolving, its physical card is exiled with permission to play it (not as an Adventure). */
     @Setter private boolean castWithAdventure;
     /** Whether this permanent spell was cast for its Warp cost. */
     @Setter private boolean castWithWarp;

@@ -1757,8 +1757,8 @@ public class StackResolutionService {
             gameData.grantExilePlayPermission(physicalCard.getId(),
                     new ExilePlayPermissionEffect(entry.getControllerId()).withNotAsAdventure(true), null,
                     entry.getControllerId(), Duration.PERMANENT);
-            gameLogService.append(gameData, GameLog.cardThen(physicalCard,
-                    " is exiled with permission to cast its creature face."));
+            gameLogService.append(gameData, GameLog.cardThen(physicalCard, " is exiled with permission to "
+                    + (physicalCard.hasType(CardType.LAND) ? "play" : "cast") + " it."));
         } else if (entry.isReturnToHandAfterResolving() && exileSpellEffect == null) {
             gameData.addCardToHand(ownerId, physicalCard);
             gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), " is returned to its owner's hand."));

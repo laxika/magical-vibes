@@ -3321,7 +3321,7 @@ public class MayCastHandlerService {
 
     /**
      * As above; a non-null {@code adventurePhysicalCard} means {@code card} is that adventurer card's
-     * Adventure face, so the spell is exiled with permission to cast its creature face as it resolves.
+     * Adventure face, so the spell is exiled with permission to play the card as it resolves.
      */
     private void castCardFromHandPayingAlternateCost(GameData gameData, Player player, Card card,
                                                      String paidCostDescription, String costLabel,

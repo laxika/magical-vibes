@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.t.TalasScout;
 import com.github.laxika.magicalvibes.cards.z.ZanarkandAncientMetropolis;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -207,6 +208,9 @@ class VaanStreetThiefTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Zanarkand, Ancient Metropolis")).isEmpty();
         assertThat(gd.findExiledCard(topCard.getId())).isNotNull();
         assertThat(vaan.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
+                .contains("Zanarkand, Ancient Metropolis is exiled with permission to play it.")
+                .noneMatch(log -> log.contains("cast its creature face"));
     }
 
     @Test

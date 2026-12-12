@@ -68,21 +68,6 @@ builds, so it can't simply be turned off. From reading the code only: on a targe
 `resolutionCast` branch then removes a real card from exile when the cast throws ("can't be cast and ceases to exist"), where
 the card should stay exiled.
 
-## 5. A land card's resolved Adventure is logged as exiled "with permission to cast its creature face"
-
-**Status:** open · **Found:** 2026-12-10, doing missing-features-to-do.md entry 90: after Zanarkand, Ancient Metropolis's
-Adventure (Lasting Fayth) cast by Vaan, Street Thief resolved, the log read "Zanarkand, Ancient Metropolis is exiled with
-permission to cast its creature face"
-
-**Failing tests:**
-- None yet. Add to `VaanStreetThiefTest` (the land Adventure case): the log line for the resolved Lasting Fayth doesn't say
-  "cast its creature face". A creature card's Adventure (Bonecrusher Giant) may keep a "cast" line.
-
-**What the rules require.** CR 716.3d: the resolved Adventure is exiled and "that player may play it", so a land card's is
-played as a land, not cast. The permission `StackResolutionService` grants (`ExilePlayPermissionEffect...withNotAsAdventure`)
-is already right; only its log line is wrong. It always says "cast its creature face", which also misnames an
-enchantment, artifact or land card with an Adventure. Word it from the card's types, or "may play it".
-
 ## 6. Each player's token copy enters one player after another, not at the same time
 
 **Status:** open · **Found:** 2026-12-11, doing missing-features-to-do.md entry 103: with Human-Time Lord Meta-Crisis's
