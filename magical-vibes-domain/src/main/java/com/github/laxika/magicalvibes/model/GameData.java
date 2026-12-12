@@ -6602,12 +6602,109 @@ public class GameData {
         }
     }
 
+    /**
+     * A spell leaving the stack (resolved, countered, exiled, bounced) is recorded as it last existed there on every
+     * ability whose trigger event was about it, on the stack, in hand, held or resolving, so "that spell" read once it
+     * is gone is its last known information (CR 608.2h), not the spell as it was when the ability triggered.
+     */
+    private void recordSpellsLeftStack(List<StackEntry> leftStack) {
+        List<StackEntry> spells = leftStack.stream()
+                .filter(entry -> entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY
+                        && entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY)
+                .toList();
+        if (spells.isEmpty()) {
+            return;
+        }
+        List<StackEntry> readers = new ArrayList<>(stackEntriesAndTriggerRecords());
+        readers.add(resolvingEntry);
+        readers.add(pendingEffectResolutionEntry);
+        for (List<StackEntry> held : List.of(pendingManaAbilityTriggers, pendingSpellCastCostTriggers,
+                pendingActivatedAbilityCostTriggers, heldActivationTriggers, triggersHeldForCopies)) {
+            synchronized (held) {
+                readers.addAll(held);
+            }
+        }
+        for (StackEntry reader : readers) {
+            if (reader != null) {
+                spells.forEach(reader::refreshTriggeringSpell);
+            }
+        }
+    }
+
+    /**
+     * The stack, which stamps what enters it and reports each spell that leaves it ({@link #recordSpellsLeftStack}),
+     * however it is removed.
+     */
     private static final class TriggerAwareStackList extends ArrayList<StackEntry> {
 
         private final GameData gameData;
 
         private TriggerAwareStackList(GameData gameData) {
             this.gameData = gameData;
+        }
+
+        @Override
+        public StackEntry remove(int index) {
+            StackEntry removed = super.remove(index);
+            gameData.recordSpellsLeftStack(List.of(removed));
+            return removed;
+        }
+
+        @Override
+        public boolean remove(Object entry) {
+            int index = indexOf(entry);
+            if (index < 0) {
+                return false;
+            }
+            remove(index);
+            return true;
+        }
+
+        @Override
+        public StackEntry removeFirst() {
+            if (isEmpty()) {
+                throw new java.util.NoSuchElementException();
+            }
+            return remove(0);
+        }
+
+        @Override
+        public StackEntry removeLast() {
+            if (isEmpty()) {
+                throw new java.util.NoSuchElementException();
+            }
+            return remove(size() - 1);
+        }
+
+        @Override
+        public boolean removeIf(java.util.function.Predicate<? super StackEntry> filter) {
+            List<StackEntry> removed = new ArrayList<>();
+            boolean any = super.removeIf(entry -> {
+                if (filter.test(entry)) {
+                    removed.add(entry);
+                    return true;
+                }
+                return false;
+            });
+            gameData.recordSpellsLeftStack(removed);
+            return any;
+        }
+
+        @Override
+        public boolean removeAll(Collection<?> entries) {
+            return removeIf(entries::contains);
+        }
+
+        @Override
+        public boolean retainAll(Collection<?> entries) {
+            return removeIf(entry -> !entries.contains(entry));
+        }
+
+        @Override
+        public void clear() {
+            List<StackEntry> removed = new ArrayList<>(this);
+            super.clear();
+            gameData.recordSpellsLeftStack(removed);
         }
 
         @Override

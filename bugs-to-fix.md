@@ -75,21 +75,6 @@ and queues the next round (`nextOffers`) before its cast is checked, so a cast t
 additional cost) leaves the next round one spell short. The hand flow queues the next round only once the cast begins, and keeps
 the round's other offers when it fails.
 
-## 16. A triggering spell that left the stack is read as it was when the ability triggered
-
-**Status:** open · **Found:** 2026-12-12, folding The Myriad Pools (ledger step `entry 50 5`): reading
-`CopySupport.triggeringSpell`
-
-**Failing tests:**
-- None yet. Add to `TheEverflowingWellTest`: cast a permanent spell so The Myriad Pools triggers, then in response make that spell
-  a copy of another card (`TargetSpellBecomesCopyOfCardEffect`) and counter it; the target permanent becomes a copy of the
-  spell as it was when countered, not as it was when cast.
-
-**What the rules require.** CR 608.2h: once the spell has left the stack, the effect uses its last known information, the spell as
-it last existed there. `CopySupport.triggeringSpell` falls back to `StackEntry.getTriggeringSpellSnapshot()`, a snapshot taken when
-the ability triggered, so a change to the spell between the trigger and its leaving the stack is missed. Every reader of the
-triggering spell (copy, target and characteristic reads) shares the fallback. Sure of the code path, not yet reproduced.
-
 ## 20. Lodestone Bauble's player with no card targeted is chosen as the ability resolves
 
 **Status:** open · **Found:** 2026-12-12, doing missing-features-to-do.md entry 109 (part 3, Lodestone Bauble): its zero-target

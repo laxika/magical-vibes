@@ -985,7 +985,8 @@ public class StackEntry {
      * you set a scheme in motion" trigger was about (its set-in-motion stack object), or the triggered ability an
      * "an attacking creature causes a triggered ability of it to trigger" trigger was about (Firebender Ascension), as it
      * was on the stack
-     * when the ability triggered: the last-known information the effects use once that spell has left
+     * when the ability triggered, recorded again as it last existed when a spell leaves the stack
+     * ({@link #refreshTriggeringSpell}): the last-known information the effects use once that spell has left
      * the stack (CR 608.2h), while it is still there they read it live. {@code null} when the event was about no spell.
      * Set through {@link #setTriggeringSpell}, which keeps a copy of its own.
      */
@@ -2964,6 +2965,20 @@ public class StackEntry {
      */
     public void setTriggeringSpell(StackEntry spell) {
         this.triggeringSpellSnapshot = spell == null ? null : new StackEntry(spell);
+    }
+
+    /**
+     * Records {@code spell}, which has just left the stack, as the triggering spell as it last existed there
+     * (CR 608.2h) when it is the spell this entry's trigger event was about: the same stack object, which a card cast
+     * again is not (it enters the stack with a new timestamp). Changes made to the spell after the ability triggered
+     * (it became a copy of another card) are then what its effects read.
+     */
+    public void refreshTriggeringSpell(StackEntry spell) {
+        if (triggeringSpellSnapshot != null && spell != this
+                && spell.isIdentifiedBy(triggeringSpellSnapshot.getTargetableId())
+                && spell.getStackTimestamp() == triggeringSpellSnapshot.getStackTimestamp()) {
+            setTriggeringSpell(spell);
+        }
     }
 
     /** Records {@code attachmentIds} as the Auras and Equipment attached to the source as it left the battlefield. */

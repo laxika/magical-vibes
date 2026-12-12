@@ -430,6 +430,10 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   `collectDelayedActivationTriggers`.
 - Card advantage (Toofer, Keeper of the Full Grip): `StackEntry.cardCountsBeforeResolution`, judged by
   `StackResolutionService` as the spell finishes.
+- The triggering spell is recorded on the entry as the ability triggers (`StackEntry.setTriggeringSpell`) and recorded
+  again as it last existed when it leaves the stack, however it is removed (`GameData.recordSpellsLeftStack`, on every
+  stack entry, trigger record, held trigger and resolving entry naming that stack object; CR 608.2h), so a spell that
+  became a copy of another card and was then countered is read as that copy.
 - Trial and Error's "this spell is countered or fizzles" has the spell as it last existed as triggering spell. A copy
   trigger's "that spell" is the copy (Parnesse, the Subtle Brush's `CopyTriggeringSpellEffect().mayBeCopiedBy(targetPlayer())`), the copier
   "that player", the copy's mana value the event value. Simultaneous cast triggers keep their spell identity;
