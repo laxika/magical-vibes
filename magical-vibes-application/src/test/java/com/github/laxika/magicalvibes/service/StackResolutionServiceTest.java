@@ -40,7 +40,7 @@ import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
 import com.github.laxika.magicalvibes.service.battlefield.SagaChapterService;
-import com.github.laxika.magicalvibes.service.effect.AuraCopyService;
+import com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
@@ -90,7 +90,7 @@ class StackResolutionServiceTest {
     @Mock private StateTriggerService stateTriggerService;
     @Mock private ExileService exileService;
     @Mock private GameMutationCoordinator mutationCoordinator;
-    @Mock private AuraCopyService auraCopyService;
+    @Mock private AttachmentTriggers attachmentTriggers;
     private SagaChapterService sagaChapterService;
     private StackResolutionService svc;
 
@@ -136,7 +136,7 @@ class StackResolutionServiceTest {
                 legendRuleService, stateBasedActionService, gameQueryService, targetLegalityService,
                 gameLogService, effectResolutionService, playerInputService, triggeredAbilityQueueService,
                 creatureControlService, stateTriggerService, exileService, null,
-                mutationCoordinator, null, auraCopyService, null);
+                mutationCoordinator, null, attachmentTriggers, null);
         gd = new GameData(UUID.randomUUID(), "test-game", PLAYER1_ID, "Player1");
         gd.playerIds.addAll(List.of(PLAYER1_ID, PLAYER2_ID));
         gd.orderedPlayerIds.addAll(List.of(PLAYER1_ID, PLAYER2_ID));

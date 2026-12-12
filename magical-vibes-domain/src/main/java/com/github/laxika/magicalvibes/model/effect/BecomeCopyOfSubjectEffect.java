@@ -30,7 +30,8 @@ import java.util.Set;
  *                         long as this Equipment remains attached to it", which does nothing once the source is no
  *                         longer attached to the copier as it resolves, CR 611.2b), or {@link Duration#WHILE_ATTACHED}
  *                         for an "as this Equipment becomes attached" choice that a static "equipped creature is a
- *                         copy of" keeps while the source stays attached (Dinosaur Headdress), or
+ *                         copy of" keeps while the source stays attached (Dinosaur Headdress; an Aura's "enchanted creature is a copy of
+ *                         the chosen creature", Metamorphic Alteration), or
  *                         {@link Duration#WHILE_SOURCE_REMAINS_TAPPED}; any of them measured from another permanent
  *                         ({@link Duration#tracking}: "for as long as that creature remains tapped", Zygon Infiltrator,
  *                         which does nothing once that creature is untapped or gone as it resolves, CR 611.2b)

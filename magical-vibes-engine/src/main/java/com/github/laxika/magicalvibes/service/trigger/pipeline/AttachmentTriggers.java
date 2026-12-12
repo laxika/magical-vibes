@@ -216,6 +216,28 @@ public class AttachmentTriggers {
     }
 
     /**
+     * After {@code aura} entered the battlefield attached to a permanent and its "as this enters" choices were made: its
+     * {@link AsThisBecomesAttachedEffect} abilities apply, the enchanted permanent as their triggering permanent
+     * (Metamorphic Alteration's "enchanted creature is a copy of the chosen creature", kept while it stays attached).
+     * Does nothing for a permanent that is not an attached Aura.
+     */
+    public void auraEnteredAttached(GameData gameData, Permanent aura) {
+        if (aura == null || !aura.isAttached() || !aura.getCard().getSubtypes().contains(CardSubtype.AURA)) {
+            return;
+        }
+        Permanent enchanted = gameQueryService.findPermanentById(gameData, aura.getAttachedTo());
+        UUID controllerId = gameQueryService.findPermanentController(gameData, aura.getId());
+        if (enchanted == null || controllerId == null) {
+            return;
+        }
+        for (CardEffect effect : gameQueryService.getActiveStaticEffects(gameData, aura)) {
+            if (effect instanceof AsThisBecomesAttachedEffect asAttaches) {
+                applyAsBecomesAttached(gameData, aura, enchanted, controllerId, asAttaches.effect());
+            }
+        }
+    }
+
+    /**
      * Applies {@code effect}, an "as this Equipment becomes attached to a creature" ability of {@code equipment}, as it
      * becomes attached to {@code equipped}: its controller chooses a color, or a creature card name and then a creature
      * type, for the Equipment; any other ability's steps resolve, without the stack, inside what is resolving now, for

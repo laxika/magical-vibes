@@ -71,6 +71,11 @@ Why: the permanent enters with its counters, haste and slot already set, as one 
 Owner: `AsEntersPlayerChoiceSupport`, `AsEntersInteractionService.beginPlayerChoiceAsEnters`.
 Why: separate opponent and player paths diverged on auto-choice, storage and secrecy.
 
+### One as-enters permanent choice, for Auras too (CR 614.1c)
+"Choose another creature you control / a permanent you don't control / a creature" is one `ChoosePermanentOnEnterEffect`, asked for a creature from its entry and for a noncreature permanent (an Aura included) from stack resolution, before the entry abilities, among permanents already on the battlefield. An Aura's `AsThisBecomesAttachedEffect` applies once that choice is made, with the enchanted permanent as triggering permanent (Metamorphic Alteration's copy).
+Owner: `AsEntersInteractionService.beginPermanentChoiceAsEnters`, `AttachmentTriggers.auraEnteredAttached`.
+Why: Metamorphic Alteration had its own choice record, choice path and copy service.
+
 ### "Return it and it's a [type]" applies as it enters (CR 611.2e)
 A return that says the permanent "is" or "has" a characteristic sets it before the permanent enters (pre-entry `battlefieldEffectGrants`, `withEntryAnimation`), so enter-tapped replacements and enter triggers see it; "becomes" applies after it is on the battlefield.
 Owner: `GraveyardReturnSupport`, `ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler`.

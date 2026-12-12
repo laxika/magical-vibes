@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSharesNameWithCardsPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsChosenPermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceOrPairedPredicate;
@@ -896,6 +897,14 @@ public final class Subjects {
     /** "All permanents", the source included. */
     public static PermanentSubject allPermanents() {
         return ALL_PERMANENTS;
+    }
+
+    /**
+     * "The chosen creature", "the chosen permanent": the permanent the source chose as it entered
+     * ({@link ChoosePermanentOnEnterEffect}, its {@code LinkedChoice.CHOSEN_PERMANENT}), while it is on the battlefield.
+     */
+    public static PermanentSubject chosenPermanent() {
+        return narrowed(ALL_PERMANENTS, new PermanentIsChosenPermanentPredicate());
     }
 
     /** "All other permanents", every player's. */

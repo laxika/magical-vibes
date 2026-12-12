@@ -2,8 +2,11 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.EnchantedCreatureIsCopyOfChosenCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.AsThisBecomesAttachedEffect;
+import com.github.laxika.magicalvibes.model.effect.BecomeCopyOfSubjectEffect;
+import com.github.laxika.magicalvibes.model.effect.ChoosePermanentOnEnterEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 
@@ -11,14 +14,13 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 public class MetamorphicAlteration extends Card {
 
     public MetamorphicAlteration() {
-        // Enchant creature
         target(new PermanentPredicateTargetFilter(
                 new PermanentIsCreaturePredicate(),
                 "Metamorphic Alteration can only enchant a creature."
         ))
-                // As this Aura enters, choose a creature.
-                .addStaticEffect(new ChooseCreatureOnEnterEffect())
-                // Enchanted creature is a copy of the chosen creature.
-                .addStaticEffect(new EnchantedCreatureIsCopyOfChosenCreatureEffect());
+                .addStaticEffect(new ChoosePermanentOnEnterEffect(Subjects.allCreatures(), "a creature"))
+                .addStaticEffect(new AsThisBecomesAttachedEffect(
+                        BecomeCopyOfSubjectEffect.of(Subjects.chosenPermanent()).by(Subjects.triggering())
+                                .lasting(Duration.WHILE_ATTACHED)));
     }
 }

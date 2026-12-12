@@ -16,7 +16,10 @@ import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.model.LinkedChoice;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -63,6 +66,7 @@ class AsEntersInteractionServiceTest {
     }
 
     @Test
+    @DisplayName("An entry with no as-enters choice goes on to its entry triggers")
     void ordinaryEntryContinuesToEtbTriggerCollection() {
         Card card = creature("Ordinary Creature");
         gameData.playerBattlefields.get(controllerId).add(new Permanent(card));
@@ -75,6 +79,7 @@ class AsEntersInteractionServiceTest {
     }
 
     @Test
+    @DisplayName("A mana value parity choice waits for an answer before the entry triggers, keeping the cast context")
     void parityChoiceDefersCreatureEnterTriggersAndPreservesCastContext() {
         Card card = creature("Parity Creature");
         card.addStaticEffect(new ChooseManaValueParityOnEnterEffect());
@@ -92,6 +97,7 @@ class AsEntersInteractionServiceTest {
     }
 
     @Test
+    @DisplayName("Tribute asks the opponent before the entry triggers are collected")
     void tributePromptsOpponentBeforeCollectingEtbTriggers() {
         UUID opponentId = UUID.randomUUID();
         gameData.orderedPlayerIds.add(opponentId);
@@ -109,6 +115,7 @@ class AsEntersInteractionServiceTest {
     }
 
     @Test
+    @DisplayName("Choosing another creature starts before the entry triggers")
     void chooseAnotherCreatureStartsEntryChoiceBeforeEtbTriggers() {
         Card card = creature("Bodyguard");
         var choice = new ChoosePermanentOnEnterEffect(Subjects.otherCreaturesYouControl(), "another creature you control");
@@ -131,6 +138,7 @@ class AsEntersInteractionServiceTest {
     }
 
     @Test
+    @DisplayName("Choosing counter types asks for the required number of distinct types")
     void chooseCounterTypesStartsTheRequiredNumberOfDistinctChoices() {
         Card card = creature("Grimdancer");
         card.addStaticEffect(new ChooseCounterTypeOnEnterEffect(2,
@@ -146,6 +154,65 @@ class AsEntersInteractionServiceTest {
                 CounterType.MENACE, CounterType.DEATHTOUCH, CounterType.LIFELINK);
         assertThat(context.getValue().requireDifferentCounterTypes()).isTrue();
         verifyNoInteractions(etbTriggerService);
+    }
+
+    @Test
+    @DisplayName("An Aura's as-enters creature choice offers creatures but never the entering Aura itself")
+    void permanentChoiceOffersCandidatesButNotTheEnteringPermanent() {
+        Card aura = new Card();
+        aura.setName("Alteration");
+        aura.setType(CardType.ENCHANTMENT);
+        var choice = new ChoosePermanentOnEnterEffect(Subjects.allCreatures(), "a creature");
+        aura.addStaticEffect(choice);
+        Permanent entering = new Permanent(aura);
+        Permanent creature = new Permanent(creature("Bears"));
+        SubjectResolutionService subjects = org.mockito.Mockito.mock(SubjectResolutionService.class);
+        service.setSubjectResolutionService(subjects);
+        when(subjects.permanents(gameData, entering, controllerId, choice.candidates()))
+                .thenReturn(List.of(entering, creature));
+        UUID target = UUID.randomUUID();
+
+        boolean asked = service.beginPermanentChoiceAsEnters(gameData, controllerId, aura, entering, target, true,
+                0, 0, false, List.of(target), List.of(), List.of());
+
+        assertThat(asked).isTrue();
+        verify(playerInputService).beginPermanentChoice(gameData, controllerId,
+                new ArrayList<>(List.of(creature.getId())), "Choose a creature.");
+        assertThat(gameData.interaction.permanentChoiceContext())
+                .isInstanceOf(PermanentChoiceContext.ChoosePermanentAsEnter.class);
+    }
+
+    @Test
+    @DisplayName("With nothing but the entering permanent to choose, it enters with none chosen")
+    void permanentChoiceWithNoCandidateIsNotAsked() {
+        Card card = creature("Bodyguard");
+        var choice = new ChoosePermanentOnEnterEffect(Subjects.allCreatures(), "a creature");
+        card.addStaticEffect(choice);
+        Permanent entering = new Permanent(card);
+        SubjectResolutionService subjects = org.mockito.Mockito.mock(SubjectResolutionService.class);
+        service.setSubjectResolutionService(subjects);
+        when(subjects.permanents(gameData, entering, controllerId, choice.candidates())).thenReturn(List.of(entering));
+
+        boolean asked = service.beginPermanentChoiceAsEnters(gameData, controllerId, card, entering, null, false,
+                0, 0, false, List.of(), List.of(), List.of());
+
+        assertThat(asked).isFalse();
+        verifyNoInteractions(playerInputService);
+    }
+
+    @Test
+    @DisplayName("A permanent that already made its as-enters choice is not asked again")
+    void permanentChoiceAlreadyMadeIsNotAskedAgain() {
+        Card card = creature("Bodyguard");
+        card.addStaticEffect(new ChoosePermanentOnEnterEffect(Subjects.allCreatures(), "a creature"));
+        Permanent entering = new Permanent(card);
+        entering.setLinkedChoice(LinkedChoice.CHOSEN_PERMANENT, UUID.randomUUID());
+
+        boolean asked = service.beginPermanentChoiceAsEnters(gameData, controllerId, card, entering, null, false,
+                0, 0, false, List.of(), List.of(), List.of());
+
+        assertThat(asked).isFalse();
+        verifyNoInteractions(playerInputService);
     }
 
     private Card creature(String name) {

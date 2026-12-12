@@ -157,6 +157,45 @@ public class AsEntersInteractionService {
         return false;
     }
 
+    /**
+     * "As this enters, choose a creature / another creature you control / a permanent you don't control"
+     * ({@link ChoosePermanentOnEnterEffect}): a replacement effect (CR 614.1c), not suppressed by Torpor Orb, made
+     * before the entry abilities, among the permanents already on the battlefield. The controller is asked
+     * ({@code PermanentChoiceContext.ChoosePermanentAsEnter}, whose answer goes on with the entry abilities) and
+     * {@code true} is returned; with nothing to choose the permanent enters with none chosen.
+     */
+    public boolean beginPermanentChoiceAsEnters(GameData gameData, UUID controllerId, Card card,
+                                                Permanent enteringPermanent, UUID targetId, boolean wasCastFromHand,
+                                                int etbMode, int xValue, boolean kicked, List<UUID> targetIds,
+                                                List<String> repeatedAdditionalCosts, List<UUID> convokeCreatureIds) {
+        if (enteringPermanent == null || enteringPermanent.isFaceDown()
+                || enteringPermanent.getLinkedChoice(LinkedChoice.CHOSEN_PERMANENT) != null) {
+            return false;
+        }
+        ChoosePermanentOnEnterEffect permanentChoice = card.getStaticEffects().stream()
+                .filter(ChoosePermanentOnEnterEffect.class::isInstance)
+                .map(ChoosePermanentOnEnterEffect.class::cast)
+                .findFirst().orElse(null);
+        if (permanentChoice == null) {
+            return false;
+        }
+        List<UUID> validIds = subjectResolutionService
+                .permanents(gameData, enteringPermanent, controllerId, permanentChoice.candidates()).stream()
+                .filter(permanent -> permanent != enteringPermanent)
+                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
+                .map(Permanent::getId)
+                .toList();
+        if (validIds.isEmpty()) {
+            return false;
+        }
+        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ChoosePermanentAsEnter(
+                enteringPermanent.getId(), controllerId, card, targetId, wasCastFromHand,
+                etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts, convokeCreatureIds));
+        playerInputService.beginPermanentChoice(gameData, controllerId, new ArrayList<>(validIds),
+                "Choose " + permanentChoice.label() + ".");
+        return true;
+    }
+
     private static String playerChoicePrompt(ChoosePlayerOnEnterEffect choice) {
         String chosen = choice.opponentsOnly()
                 ? (choice.playerCount() == 1 ? "an opponent" : choice.playerCount() + " opponents")
@@ -370,31 +409,9 @@ public class AsEntersInteractionService {
             }
         }
 
-        // "As this enters, choose another creature you control / a permanent you don't control": a replacement
-        // effect (CR 614.1c), not suppressed by Torpor Orb, made before ETB triggers. With nothing to choose it
-        // enters with none chosen.
-        ChoosePermanentOnEnterEffect permanentChoice = card.getStaticEffects().stream()
-                .filter(ChoosePermanentOnEnterEffect.class::isInstance)
-                .map(ChoosePermanentOnEnterEffect.class::cast)
-                .findFirst().orElse(null);
-        if (permanentChoice != null) {
-            Permanent justEntered = enteringPermanent;
-            List<UUID> validIds = subjectResolutionService
-                    .permanents(gameData, justEntered, controllerId, permanentChoice.candidates()).stream()
-                    .filter(permanent -> permanent != justEntered)
-                    .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
-                    .map(Permanent::getId)
-                    .toList();
-            if (!validIds.isEmpty()) {
-                gameData.interaction.setPermanentChoiceContext(
-                        new PermanentChoiceContext.ChoosePermanentAsEnter(
-                                justEntered.getId(), controllerId, card, targetId, wasCastFromHand,
-                                etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts,
-                                convokeCreatureIds));
-                playerInputService.beginPermanentChoice(gameData, controllerId, new ArrayList<>(validIds),
-                        "Choose " + permanentChoice.label() + ".");
-                return;
-            }
+        if (beginPermanentChoiceAsEnters(gameData, controllerId, card, enteringPermanent, targetId, wasCastFromHand,
+                etbMode, xValue, kicked, targetIds, repeatedAdditionalCosts, convokeCreatureIds)) {
+            return;
         }
 
         boolean needsNonlandPermanentChoice = card.getStaticEffects().stream()

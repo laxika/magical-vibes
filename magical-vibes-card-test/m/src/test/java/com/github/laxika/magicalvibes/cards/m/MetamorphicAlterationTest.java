@@ -40,6 +40,22 @@ class MetamorphicAlterationTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Any creature can be chosen, an opponent's and the one it enchants included")
+    void anyCreatureOnTheBattlefieldIsOffered() {
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        Permanent elemental = addCreatureReady(player2, new AirElemental());
+        harness.setHand(player1, List.of(new MetamorphicAlteration()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castEnchantment(player1, 0, bears.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .containsExactlyInAnyOrder(bears.getId(), elemental.getId());
+    }
+
+    @Test
     @DisplayName("A creature that can't be chosen is not offered as the creature to copy")
     void creatureThatCantBeChosenIsNotOffered() {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());

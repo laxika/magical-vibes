@@ -61,7 +61,7 @@ import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
 import com.github.laxika.magicalvibes.service.battlefield.SagaChapterService;
-import com.github.laxika.magicalvibes.service.effect.AuraCopyService;
+import com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers;
 import com.github.laxika.magicalvibes.service.effect.CardAdvantagePostResolutionService;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CounterSupport;
@@ -143,7 +143,7 @@ public class StackResolutionService {
 
     private final CardRevealService cardRevealService;
 
-    private final AuraCopyService auraCopyService;
+    private final AttachmentTriggers attachmentTriggers;
 
     @org.springframework.beans.factory.annotation.Autowired
     private VisualCueService visualCueService;
@@ -166,7 +166,7 @@ public class StackResolutionService {
                                   GraveyardReturnSupport graveyardReturnSupport,
                                   GameMutationCoordinator mutationCoordinator,
                                   CardRevealService cardRevealService,
-                                  AuraCopyService auraCopyService,
+                                  @Lazy AttachmentTriggers attachmentTriggers,
                                   @Lazy ParadigmService paradigmService) {
         this.battlefieldEntryService = battlefieldEntryService;
         this.sagaChapterService = sagaChapterService;
@@ -186,7 +186,7 @@ public class StackResolutionService {
         this.graveyardReturnSupport = graveyardReturnSupport;
         this.mutationCoordinator = mutationCoordinator;
         this.cardRevealService = cardRevealService;
-        this.auraCopyService = auraCopyService;
+        this.attachmentTriggers = attachmentTriggers;
         this.paradigmService = paradigmService;
     }
 
@@ -587,17 +587,22 @@ public class StackResolutionService {
 
     private void processResolvedPermanentEtb(GameData gameData, UUID controllerId, Card card,
                                              UUID targetId, StackEntry entry) {
-        // A noncreature permanent's "as this enters, choose a player" is asked before its entry abilities, as a
-        // creature's is (the answer goes on with them).
+        // A noncreature permanent's "as this enters, choose a player / a creature" is asked before its entry
+        // abilities, as a creature's is (the answer goes on with them); an Aura's "as this becomes attached" abilities
+        // apply once those choices are made (Metamorphic Alteration's copy of the chosen creature).
         Permanent entering = gameData.playerBattlefields.getOrDefault(controllerId, List.of()).stream()
                 .filter(permanent -> permanent.getCard().getId().equals(card.getId())
                         || permanent.getOriginalCard().getId().equals(card.getId()))
                 .findFirst().orElse(null);
         if (battlefieldEntryService.beginPlayerChoiceAsEnters(gameData, controllerId, card, entering, targetId,
                 true, entry.getXValue(), entry.getXValue(), entry.isKicked(), entry.getTargetIds(),
+                entry.getRepeatedAdditionalCosts(), entry.getConvokeCreatureIds())
+                || battlefieldEntryService.beginPermanentChoiceAsEnters(gameData, controllerId, card, entering,
+                targetId, true, entry.getXValue(), entry.getXValue(), entry.isKicked(), entry.getTargetIds(),
                 entry.getRepeatedAdditionalCosts(), entry.getConvokeCreatureIds())) {
             return;
         }
+        attachmentTriggers.auraEnteredAttached(gameData, entering);
         int stackSizeBeforeEtb = gameData.stack.size();
         if (entry.getRepeatedAdditionalCosts().isEmpty() && entry.getConvokeCreatureIds().isEmpty()) {
             battlefieldEntryService.processCreatureETBEffects(gameData, controllerId, card, targetId,
@@ -1098,12 +1103,6 @@ public class StackResolutionService {
                     Permanent justEntered = bf.get(bf.size() - 1);
                     playerInputService.beginColorChoice(gameData, controllerId, justEntered.getId(), null,
                             auraColorChoice);
-                }
-
-                // Check if aura has "as enters, choose a creature" (e.g. Metamorphic Alteration)
-                if (!gameData.interaction.isAwaitingInput()) {
-                    auraCopyService.beginChooseCreatureOnEnter(gameData, controllerId, perm,
-                            characteristics, entry.getTargetId(), true);
                 }
 
                 // Process aura ETB effects (e.g., Volition Reins)

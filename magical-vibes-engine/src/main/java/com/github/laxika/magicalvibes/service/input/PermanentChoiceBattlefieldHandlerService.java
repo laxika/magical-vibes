@@ -62,7 +62,6 @@ import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
-import com.github.laxika.magicalvibes.service.effect.AuraCopyService;
 import com.github.laxika.magicalvibes.service.effect.LandEquilibriumSupport;
 import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.effect.entryfx.UpgradeSupport;
@@ -149,7 +148,9 @@ public class PermanentChoiceBattlefieldHandlerService {
 
     private final GameLogService gameLogService;
 
-    private final AuraCopyService auraCopyService;
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers attachmentTriggers;
 
     private final AbilityActivationService abilityActivationService;
 
@@ -1365,10 +1366,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         log.info("Game {} - {} chooses {}", gameData.id,
                 entering.getCard().getName(), chosen.getCard().getName());
 
-        // "Enchanted creature is a copy of the chosen creature" (Metamorphic Alteration) applies as
-        // soon as the choice is made, before the Aura's ETB effects run.
-        auraCopyService.applyChosenCreatureCopy(gameData, entering);
-
         battlefieldEntryService.processCreatureETBEffects(gameData, context.controllerId(), context.card(),
                 context.targetId(), context.wasCastFromHand(), context.etbMode(), context.kicked());
 
@@ -1394,6 +1391,9 @@ public class PermanentChoiceBattlefieldHandlerService {
         gameLogService.append(gameData, GameLog.cardTextCard(entering.getCard(), " chooses ", chosen.getCard(), "."));
         log.info("Game {} - {} chooses {}", gameData.id,
                 entering.getCard().getName(), chosen.getCard().getName());
+        // An Aura's "as this becomes attached" abilities apply once its choice is made, before its entry abilities
+        // (Metamorphic Alteration's copy of the chosen creature).
+        attachmentTriggers.auraEnteredAttached(gameData, entering);
 
         battlefieldEntryService.processCreatureETBEffects(
                 gameData, context.controllerId(), context.card(), context.targetId(), context.wasCastFromHand(),

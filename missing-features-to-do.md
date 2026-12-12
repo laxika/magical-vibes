@@ -38,7 +38,9 @@ agent-docs/ARCHITECTURE.md first.
 
 ## 105. As-enters choices and some static abilities have no shared record
 
-**Status:** open, the as-enters player choice landed 2026-12-12 (`ChoosePlayerOnEnterEffect`: `player()`, `players(n)`, `opponent()`, `secretOpponent()`, read through `AsEntersPlayerChoiceSupport`; ledger step `entry 49 1`), then "you may have it enter tapped; if you do, [effect]" (`MayHaveItEnterTappedEffect.ifYouDo`, asked by `PreEntryChoiceSupport` before entry; ledger step `entry 49 2`) · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
+**Status:** open, the as-enters player choice landed 2026-12-12 (`ChoosePlayerOnEnterEffect`: `player()`, `players(n)`, `opponent()`, `secretOpponent()`, read through `AsEntersPlayerChoiceSupport`; ledger step `entry 49 1`), then "you may have it enter tapped; if you do, [effect]" (`MayHaveItEnterTappedEffect.ifYouDo`, asked by `PreEntryChoiceSupport` before entry; ledger step `entry 49 2`), then the Aura copy pair (`ChoosePermanentOnEnterEffect`
+asked for Auras too, its copy an Aura's `AsThisBecomesAttachedEffect` over `Subjects.chosenPermanent()`; ledger step `entry 49 3`) ·
+**Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
 
 **Failing tests:**
 - None (each record works); this is a missing home for them.
@@ -48,8 +50,7 @@ agent-docs/ARCHITECTURE.md first.
 applies as long as its source has it, unlike a resolved effect's locked set (CR 611.2c). What's missing:
 
 - a shared as-enters replacement for "you may return a permanent; if you do, it enters with counters" (Rescuer Sphinx, which also
-  waits for refactors-to-do.md entry 39's pre-entry choice), and the Aura copy pair (Metamorphic Alteration's choose-as-enters and
-  "enchanted creature is a copy of the chosen creature", kept by `AuraCopyService`);
+  waits for refactors-to-do.md entry 39's pre-entry choice);
 - static homes for: a prevention granted to another permanent as a quoted ability (Caduceus; `PreventDamageToRecipientsEffect` is
   read only as its holder's own static); a player restriction judged as checked, over `enchantedPlayer()`, with an activating kind
   that excepts loyalty abilities (Overwhelming Splendor); playing from the top of another player's library (a library-owner option
@@ -59,13 +60,13 @@ applies as long as its source has it, unlike a resolved effect's locked set (CR 
   from Evil; `ProtectionFromPermanentsMatchingEffect` judges battlefield permanents only).
 
 **Why it's large.** The as-enters records are read by `AsEntersInteractionService`, the put-onto-battlefield support and cleanup;
-the statics by the layer system and `GameQueryService`. Refactors-to-do.md entry 49 lists the 12 records that fold once they exist.
+the statics by the layer system and `GameQueryService`. Refactors-to-do.md entry 49 lists the 7 records left to fold once they exist.
 
 **Prompt to start it:**
 
 ```
-Do missing-features-to-do.md entry 105's next home: the Aura copy pair (Metamorphic Alteration), then the static homes one at a
-time. Read AGENTS.md, agent-docs/ARCHITECTURE.md
+Do missing-features-to-do.md entry 105's next home: the static homes one at a time, starting with Caduceus's prevention (Rescuer
+Sphinx waits for refactors-to-do.md entry 39). Read AGENTS.md, agent-docs/ARCHITECTURE.md
 and the topic file it names for the area first. Verify CR numbers with get_rule. Fold the records in refactors-to-do.md entry 49
 each home unblocks. Run only the touched test classes by FQCN. Don't commit.
 ```
