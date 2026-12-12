@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
+import com.github.laxika.magicalvibes.model.effect.CastCardsWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
@@ -307,6 +308,32 @@ class PaidResolutionCastTest extends BaseCardTest {
 
             assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Tear"));
             assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        }
+
+        @Test
+        @DisplayName("A split card's half cast without paying its mana cost pays Thalia's increase once")
+        void freeSplitHalfPaysTheIncreaseOnce() {
+            harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+            harness.addToBattlefield(player2, new AngelicChorus());
+            WearTear wearTear = new WearTear();
+
+            Card spell = new Card();
+            spell.setName("Free Recast");
+            spell.setType(CardType.SORCERY);
+            spell.setManaCost("{0}");
+            spell.addSpellEffect(CastCardsWithoutPayingManaCostEffect.upTo(1, Subjects.cardsInYourHand(null)));
+            harness.setHand(player1, new ArrayList<>(List.of(spell, wearTear)));
+            // Thalia taxes the resolving sorcery's {0} by {1}, then Tear's {0} by {1}.
+            harness.addMana(player1, ManaColor.COLORLESS, 3);
+            harness.castSorcery(player1, 0);
+            harness.passBothPriorities();
+
+            harness.handleMayAbilityChosen(player1, true);
+            harness.handleListChoice(player1, "Tear — Destroy target enchantment");
+            harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Angelic Chorus"));
+
+            assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Tear"));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
         }
     }
 

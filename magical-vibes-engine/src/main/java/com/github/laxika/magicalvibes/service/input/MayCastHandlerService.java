@@ -3083,8 +3083,9 @@ public class MayCastHandlerService {
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
                 return;
             }
-        } else if (baseGenericCost == 0) {
-            // Casting without paying the mana cost is an alternative cost, so cost increases still apply.
+        } else if (baseGenericCost == 0 && !splitCard) {
+            // Casting without paying the mana cost is an alternative cost, so cost increases still apply. A split
+            // card pays them for the half it casts as that half is cast.
             Card taxPayment = cardToCast.createRuntimeCopy();
             taxPayment.setManaCost("{0}");
             try {

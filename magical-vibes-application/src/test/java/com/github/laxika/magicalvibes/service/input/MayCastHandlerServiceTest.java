@@ -7,6 +7,9 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncrea
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.OracleData;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
@@ -48,15 +51,19 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -1097,6 +1104,58 @@ class MayCastHandlerServiceTest {
 
             assertThat(gd.stack).singleElement().satisfies(entry ->
                     assertThat(entry.getOwnerIdOverride()).isNull());
+        }
+
+        @Test
+        @DisplayName("A non-split card pays its cost increases on a {0} cost before it is cast")
+        void nonSplitCardPaysCostIncreasesOnAZeroCost() {
+            Card creature = createCreature("Taxed Bear");
+            creature.setOwnerId(PLAYER1_ID);
+            gd.playerHands.get(PLAYER1_ID).add(creature);
+            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, creature)).thenReturn(true);
+
+            svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(creature, PLAYER1_ID,
+                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false)), GameText.plain("Cast it?")));
+
+            verify(spellCastingService).paySpellManaCost(eq(gd), eq(PLAYER1_ID),
+                    argThat(card -> "{0}".equals(card.getManaCost())), eq(0), anyList());
+        }
+
+        @Test
+        @DisplayName("A split card leaves its cost increases to the half it casts, paying none for the whole card")
+        void splitCardPaysNoCostIncreasesForTheWholeCard() {
+            SplitCardCastSupport splitCardCastSupport = mock(SplitCardCastSupport.class);
+            org.springframework.test.util.ReflectionTestUtils.setField(
+                    svc, "splitCardCastSupport", splitCardCastSupport);
+            when(splitCardCastSupport.begin(eq(gd), any())).thenReturn(true);
+            Card split = splitCard();
+            split.setOwnerId(PLAYER1_ID);
+            gd.playerHands.get(PLAYER1_ID).add(split);
+            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, split)).thenReturn(true);
+
+            svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(split, PLAYER1_ID,
+                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false)), GameText.plain("Cast it?")));
+
+            verify(splitCardCastSupport).begin(eq(gd), any());
+            verify(spellCastingService, never()).paySpellManaCost(any(), any(), any(), anyInt(), anyList());
+        }
+
+        private Card splitCard() {
+            Card card = new Card();
+            card.setName("Wax // Wane");
+            card.setType(CardType.INSTANT);
+            card.setSplitHalves(List.of(splitHalf("Wax", "{G}"), splitHalf("Wane", "{W}")));
+            card.addSpellEffect(new ChooseOneEffect(List.of(
+                    new ChooseOneEffect.ChooseOneOption(
+                            "Wax", List.of(new DrawCardEffect(1))).withManaCost("{G}"),
+                    new ChooseOneEffect.ChooseOneOption(
+                            "Wane", List.of(new DrawCardEffect(1))).withManaCost("{W}"))));
+            return card;
+        }
+
+        private static OracleData splitHalf(String name, String manaCost) {
+            return new OracleData(name, CardType.INSTANT, Set.of(), manaCost, null, List.of(), List.of(),
+                    Set.of(), List.of(), "", null, null, Set.of(), null, null, null);
         }
     }
 }
