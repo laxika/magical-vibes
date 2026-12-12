@@ -174,17 +174,30 @@ public sealed interface ChoiceContext {
             /** Put on the bottom of its owner's library. */
             BOTTOM_OF_LIBRARY,
             /** Moved as {@link #triggered()} says. */
-            TRIGGERED
+            TRIGGERED,
+            /**
+             * Exiled by a battlefield-wide graveyard exile replacement with a rider (exiled with its source, or with
+             * a void counter), as {@link #staticExile()} says. A plain one is {@link #EXILE}.
+             */
+            STATIC_EXILE
         }
 
         /**
          * One outcome on offer.
          *
-         * @param label     the option shown to the controller
-         * @param kind      what the replacement does with the card
-         * @param triggered the trigger-created replacement, for {@link Kind#TRIGGERED} only
+         * @param label       the option shown to the controller
+         * @param kind        what the replacement does with the card
+         * @param triggered   the trigger-created replacement, for {@link Kind#TRIGGERED} only
+         * @param staticExile the static graveyard exile replacement's outcome, for {@link Kind#STATIC_EXILE} only
          */
-        public record Option(String label, Kind kind, SpellExileReplacement triggered) {}
+        public record Option(String label, Kind kind, SpellExileReplacement triggered,
+                             GraveyardExileReplacementChoice.Option staticExile) {
+
+            /** An outcome that isn't a {@link Kind#STATIC_EXILE}. */
+            public Option(String label, Kind kind, SpellExileReplacement triggered) {
+                this(label, kind, triggered, null);
+            }
+        }
     }
 
     /**

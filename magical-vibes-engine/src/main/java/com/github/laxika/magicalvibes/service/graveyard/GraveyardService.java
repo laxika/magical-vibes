@@ -1708,6 +1708,27 @@ public class GraveyardService {
     }
 
     /**
+     * The graveyard exile replacements that would exile a resolving instant or sorcery's {@code card}, controlled by
+     * {@code controllerId}, as it moves from the stack to {@code ownerId}'s graveyard, one per distinct outcome,
+     * plain first. Its controller weighs them against the spell's own replacements in one choice (CR 616.1).
+     * Changes nothing.
+     */
+    public List<GraveyardExile> resolvingSpellGraveyardExiles(GameData gameData, UUID ownerId, Card card,
+                                                             UUID controllerId) {
+        return distinctGraveyardExileOutcomes(graveyardExileReplacements(gameData, ownerId, card, Zone.STACK,
+                null, null, controllerId));
+    }
+
+    /** The option label offered for {@code exile}: "Exile it", or what its rider adds. */
+    public static String graveyardExileLabel(GraveyardExile exile) {
+        return switch (exile.effect().rider()) {
+            case NONE -> "Exile it";
+            case VOID_COUNTER -> "Exile it with a void counter (" + exile.sourceCard().getName() + ")";
+            case EXILED_WITH_SOURCE -> "Exile it with " + exile.sourceCard().getName();
+        };
+    }
+
+    /**
      * One applicable replacement per distinct outcome (CR 616.1): every plain exile is the same event, and so is
      * every exile with a void counter; an exile with a source differs per source.
      */
@@ -1740,11 +1761,7 @@ public class GraveyardService {
         List<ChoiceContext.GraveyardExileReplacementChoice.Option> options = new ArrayList<>();
         Map<String, Integer> labelCounts = new java.util.HashMap<>();
         for (GraveyardExile outcome : outcomes) {
-            String label = switch (outcome.effect().rider()) {
-                case NONE -> "Exile it";
-                case VOID_COUNTER -> "Exile it with a void counter (" + outcome.sourceCard().getName() + ")";
-                case EXILED_WITH_SOURCE -> "Exile it with " + outcome.sourceCard().getName();
-            };
+            String label = graveyardExileLabel(outcome);
             int seenBefore = labelCounts.merge(label, 1, Integer::sum);
             options.add(new ChoiceContext.GraveyardExileReplacementChoice.Option(
                     seenBefore == 1 ? label : label + " (" + seenBefore + ")",
@@ -1772,8 +1789,12 @@ public class GraveyardService {
         exileInsteadOfGraveyard(gameData, choice.ownerId(), choice.card(), chosen.rider(), chosen.sourcePermanentId());
     }
 
-    private void exileInsteadOfGraveyard(GameData gameData, UUID ownerId, Card card,
-                                         GraveyardExileReplacementEffect.Rider rider, UUID sourcePermanentId) {
+    /**
+     * Exiles {@code card} instead of putting it into {@code ownerId}'s graveyard, as a
+     * {@link GraveyardExileReplacementEffect} with {@code rider} from the permanent {@code sourcePermanentId} does.
+     */
+    public void exileInsteadOfGraveyard(GameData gameData, UUID ownerId, Card card,
+                                        GraveyardExileReplacementEffect.Rider rider, UUID sourcePermanentId) {
         if (rider == GraveyardExileReplacementEffect.Rider.EXILED_WITH_SOURCE) {
             exileService.exileCard(gameData, ownerId, card, sourcePermanentId);
         } else {

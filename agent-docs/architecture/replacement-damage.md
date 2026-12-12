@@ -131,8 +131,8 @@ Owner: `PermanentRemovalService` (`deathExileReplacementOptions`).
 Why: a fixed pipeline order must not override the choice.
 
 ### A resolving spell's graveyard replacements are one choice (CR 616.1, 616.1a)
-A spell-cast trigger that exiles the spell "instead of putting it into a graveyard" records a `SpellExileReplacement` on the spell's entry; as the spell resolves its controller picks one distinct outcome among those, rebound, flashback and the entry's exile/bottom-of-library flags. Its own move instruction comes first; omen and Adventure exile are applied before the choice (CR 614.15).
-Owner: `StackResolutionService` (`resolvingSpellReplacementOptions`), `ExileTriggeringSpellEffectHandler`.
+A spell-cast trigger that exiles the spell "instead of putting it into a graveyard" records a `SpellExileReplacement` on the spell's entry; as the spell resolves its controller picks one distinct outcome among those, rebound, flashback, the entry's exile/bottom-of-library flags and, when any of those applies, the battlefield-wide `GraveyardExileReplacementEffect`s. Its own move instruction comes first; omen and Adventure exile are applied before the choice (CR 614.15).
+Owner: `StackResolutionService` (`resolvingSpellReplacementOptions`), `GraveyardService` (`resolvingSpellGraveyardExiles`), `ExileTriggeringSpellEffectHandler`.
 Why: a marking order (first trigger wins) must not decide which replacement applies.
 
 ### Departures are batches, asked before anything leaves

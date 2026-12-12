@@ -36,38 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 110. Static graveyard exile replacements don't compete with a resolving spell's own replacements
-
-**Status:** open · **Found:** 2026-12-07, generalizing the resolving-spell exile choice
-
-**Failing tests:**
-- None yet. Add one: with Rest in Peace on the battlefield, an instant with rebound resolves from its caster's hand;
-  its controller must choose between rebound and Rest in Peace's plain exile.
-
-**What the rules require.** CR 616.1: every replacement effect that would modify the spell going to its owner's
-graveyard as it resolves is a candidate, and the spell's controller chooses one. `StackResolutionService`
-(`putResolvedSpellIntoGraveyardOrReplacement`) offers the spell's own replacements (rebound, flashback, "exile it
-instead", bottom of library, and the trigger-created `SpellExileReplacement`s such as Rod of Absorption's), but a
-static `GraveyardExileReplacementEffect` (Rest in Peace, Leyline of the Void, Void Maw) is seen only by
-`GraveyardService.addCardToGraveyard`, which the spell reaches only when none of its own replacements applies. So
-with Rest in Peace out, rebound, Rod of Absorption, Goliath Daydreamer, Lilah and Feather always win.
-
-**Why it's large.** The two choice points have to merge: the spell's options and
-`GraveyardService.graveyardExileReplacements` for a card leaving the stack need one distinct-outcome list and one
-prompt, without breaking the card-from-anywhere replacements `GraveyardService` already settles.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 110: let a resolving instant or sorcery's controller choose between its own
-graveyard replacements (StackResolutionService.resolvingSpellReplacementOptions) and the static
-GraveyardExileReplacementEffects GraveyardService finds for a card leaving the stack, in one CR 616.1 choice. Read
-AGENTS.md and agent-docs/ARCHITECTURE.md first. Verify every CR number with get_rule. Add tests with Rest in Peace
-against rebound and against Rod of Absorption. Run only touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 111. "If you cast it from your hand" on a permanent counts a spell cast from another player's hand
 
 **Status:** open · **Found:** 2026-12-07, fixing entry 77 (spell-cast triggers from another player's hand)
@@ -213,6 +181,40 @@ DamageSupport.entryDealtByTriggeringPermanent, RegisterDelayedEventTriggerEffect
 EventAbilitySupport.DelayedRecord. Verify CR 608.2h and 603.7e with get_rule. Add the Beloved Chaplain test to
 SplinteringWindTest, and re-run the test classes of every card using byTriggeringPermanent() or whenLeaves/whenDies. Run
 only touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 115. Other graveyard replacements don't compete with a resolving spell's own replacements
+
+**Status:** open · **Found:** 2026-12-12, doing entry 110 (static graveyard exiles against a resolving spell's own)
+
+**Failing tests:**
+- None yet. Add one: with Yawgmoth's Will resolved this turn, an instant with rebound resolves from its caster's hand;
+  its controller must choose between rebound and Yawgmoth's Will's exile.
+
+**What the rules require.** CR 616.1: every replacement effect that would modify the spell going to its owner's
+graveyard as it resolves is a candidate, and the spell's controller chooses one. `StackResolutionService`
+(`resolvingSpellReplacementOptions`) now offers the battlefield-wide `GraveyardExileReplacementEffect`s next to the
+spell's own replacements (rebound, flashback, "exile it instead", bottom of library, trigger-created
+`SpellExileReplacement`s), but the other replacements `GraveyardService.addCardToGraveyard` reads are still seen only
+when the spell has none of its own: Wheel of Sun and Moon's bottom of library, Yawgmoth's Testament's bottom of library,
+the turn-long "exile your cards instead" of Yawgmoth's Will, Gaea's Will, Magus of the Will and Walk-In Closet, and a per-card
+`GameData.endExileInsteadOfGraveyard` exile. So with any of those, the spell's own replacement always wins.
+
+**Why it's large.** Each needs a query `GraveyardService` can answer without changing state (the per-card exile is
+consumed as it is read), an outcome key that merges with the spell's own ones (plain exile, bottom of library) and
+tests per card.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 115: offer Wheel of Sun and Moon, Yawgmoth's Testament, the turn-long
+ExileOwnCardsInsteadOfGraveyardUntilEndOfTurnEffect and GameData's per-card exile-instead-of-graveyard as outcomes in
+StackResolutionService.resolvingSpellReplacementOptions when the spell has a replacement of its own, as entry 110 did
+for GraveyardExileReplacementEffect (GraveyardService.resolvingSpellGraveyardExiles). Read AGENTS.md and
+agent-docs/ARCHITECTURE.md first. Verify every CR number with get_rule. Add tests with rebound against each. Run only
+touched test classes by FQCN. Don't commit.
 ```
 
 ---

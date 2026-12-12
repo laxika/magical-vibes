@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.c.CruelEdict;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.Staggershock;
 import com.github.laxika.magicalvibes.cards.w.WalkingBallista;
 import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
 import com.github.laxika.magicalvibes.cards.r.RestInPeace;
@@ -15,6 +16,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -366,5 +368,27 @@ class DauthiVoidwalkerTest extends BaseCardTest {
             harness.castAndResolveInstant(player2, 0, player1.getId());
             return shock;
         }
+    }
+
+    @Test
+    @CardUsed(Staggershock.class)
+    @DisplayName("An opponent's rebound spell may be exiled with a void counter instead of rebounding")
+    void opponentsReboundSpellMayBeExiledWithVoidCounterInstead() {
+        harness.addToBattlefield(player2, new DauthiVoidwalker());
+        Staggershock staggershock = new Staggershock();
+        harness.setHand(player1, List.of(staggershock));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+
+        var choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.options()).containsExactlyInAnyOrder("Exile it with rebound",
+                "Exile it with a void counter (Dauthi Voidwalker)");
+
+        harness.handleListChoice(player1, "Exile it with a void counter (Dauthi Voidwalker)");
+
+        assertThat(gd.exiledCardsWithCounter(CounterType.VOID)).containsKey(staggershock.getId());
+        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
     }
 }

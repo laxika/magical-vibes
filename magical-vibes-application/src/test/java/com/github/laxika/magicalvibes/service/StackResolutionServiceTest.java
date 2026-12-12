@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.SpellExileReplacement;
 import com.github.laxika.magicalvibes.model.effect.TriggeringSpellExile;
+import com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -1248,6 +1249,86 @@ class StackResolutionServiceTest {
 
             assertThat(gd.getCardsExiledByPermanent(rod.getId())).containsExactly(card);
             assertThat(gd.exiledCardsWithCounter(CounterType.DREAM)).doesNotContainKey(card.getId());
+        }
+
+        private GraveyardService.GraveyardExile staticExile(String sourceName,
+                                                            GraveyardExileReplacementEffect.Rider rider) {
+            return new GraveyardService.GraveyardExile(new GraveyardExileReplacementEffect(
+                    GraveyardExileReplacementEffect.Graveyards.ANY, false, null, null, false, false, false, false,
+                    rider), createEnchantment(sourceName), UUID.randomUUID());
+        }
+
+        @Test
+        @DisplayName("Static graveyard exiles compete with the spell's own replacement in one choice")
+        void staticGraveyardExilesCompeteWithOwnReplacement() {
+            Card card = createInstant("Dream Instant");
+            StackEntry entry = instantOnStack(card);
+            entry.getTriggeredExileReplacements().add(dreamCounter());
+            when(graveyardService.resolvingSpellGraveyardExiles(eq(gd), eq(PLAYER1_ID), any(Card.class),
+                    eq(PLAYER1_ID))).thenReturn(List.of(
+                    staticExile("Rest in Peace", GraveyardExileReplacementEffect.Rider.NONE),
+                    staticExile("Dauthi Voidwalker", GraveyardExileReplacementEffect.Rider.VOID_COUNTER)));
+
+            svc.resolveTopOfStack(gd);
+
+            verify(playerInputService).beginResolvingSpellReplacementChoice(eq(gd), choiceCaptor.capture());
+            assertThat(choiceCaptor.getValue().options())
+                    .extracting(ChoiceContext.ResolvingSpellReplacementChoice.Option::label)
+                    .containsExactly("Exile it with a dream counter", "Exile it",
+                            "Exile it with a void counter (Dauthi Voidwalker)");
+            assertThat(gd.findExiledCard(card.getId())).isNull();
+            verify(graveyardService, never()).addCardToGraveyardFromSpell(any(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("A plain static graveyard exile is the same outcome as the spell's own plain exile")
+        void plainStaticExileMatchesOwnPlainExile() {
+            Card card = createInstant("Flashback Instant");
+            StackEntry entry = instantOnStack(card);
+            entry.setCastWithFlashback(true);
+            when(graveyardService.resolvingSpellGraveyardExiles(eq(gd), eq(PLAYER1_ID), any(Card.class),
+                    eq(PLAYER1_ID))).thenReturn(List.of(
+                    staticExile("Rest in Peace", GraveyardExileReplacementEffect.Rider.NONE)));
+
+            svc.resolveTopOfStack(gd);
+
+            verify(playerInputService, never()).beginResolvingSpellReplacementChoice(any(), any());
+            assertThat(gd.findExiledCard(card.getId())).isNotNull();
+        }
+
+        @Test
+        @DisplayName("Without a replacement of its own, the spell leaves static graveyard exiles to the graveyard move")
+        void noOwnReplacementLeavesStaticExilesToGraveyardMove() {
+            Card card = createInstant("Plain Instant");
+            instantOnStack(card);
+
+            svc.resolveTopOfStack(gd);
+
+            verify(graveyardService, never()).resolvingSpellGraveyardExiles(any(), any(), any(), any());
+            verify(graveyardService).addCardToGraveyardFromSpell(gd, PLAYER1_ID, card, PLAYER1_ID);
+        }
+
+        @Test
+        @DisplayName("Answering with a static graveyard exile applies it with its rider and source")
+        void answeringWithStaticExileAppliesIt() {
+            Card card = createInstant("Contested Instant");
+            UUID voidwalkerId = UUID.randomUUID();
+            var options = List.of(
+                    new ChoiceContext.ResolvingSpellReplacementChoice.Option("Exile it with rebound",
+                            ChoiceContext.ResolvingSpellReplacementChoice.Kind.REBOUND, null),
+                    new ChoiceContext.ResolvingSpellReplacementChoice.Option(
+                            "Exile it with a void counter (Dauthi Voidwalker)",
+                            ChoiceContext.ResolvingSpellReplacementChoice.Kind.STATIC_EXILE, null,
+                            new ChoiceContext.GraveyardExileReplacementChoice.Option(
+                                    "Exile it with a void counter (Dauthi Voidwalker)",
+                                    GraveyardExileReplacementEffect.Rider.VOID_COUNTER, voidwalkerId)));
+
+            svc.resolveResolvingSpellReplacementChoice(gd, new ChoiceContext.ResolvingSpellReplacementChoice(
+                    PLAYER1_ID, PLAYER2_ID, card, card, options), "Exile it with a void counter (Dauthi Voidwalker)");
+
+            verify(graveyardService).exileInsteadOfGraveyard(gd, PLAYER2_ID, card,
+                    GraveyardExileReplacementEffect.Rider.VOID_COUNTER, voidwalkerId);
+            assertThat(gd.temporaryGlobalTriggeredAbilities).isEmpty();
         }
 
         @Test

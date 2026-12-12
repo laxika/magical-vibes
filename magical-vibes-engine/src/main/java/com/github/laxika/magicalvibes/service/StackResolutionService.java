@@ -43,6 +43,7 @@ import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.FlashCastWithCleanupSacrificeEffect;
+import com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.NumberChoiceEffect;
 import com.github.laxika.magicalvibes.model.effect.PutSelfOnBottomOfOwnersLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleIntoLibraryEffect;
@@ -1819,12 +1820,13 @@ public class StackResolutionService {
     /**
      * The last step of a spell's resolution puts it into its owner's graveyard (CR 608.2n), unless replacement
      * effects put it elsewhere: the only outcome when they all agree, otherwise the one its controller picks
-     * (CR 616.1). The card stays out of every zone until the controller answers.
+     * (CR 616.1). The card stays out of every zone until the controller answers. When the spell has no replacement
+     * of its own, {@link GraveyardService} settles the battlefield-wide ones as the card moves.
      */
     private void putResolvedSpellIntoGraveyardOrReplacement(GameData gameData, StackEntry entry, UUID ownerId,
                                                             Card physicalCard) {
         List<ResolvingSpellReplacementChoice.Option> options =
-                resolvingSpellReplacementOptions(gameData, entry);
+                resolvingSpellReplacementOptions(gameData, entry, ownerId, physicalCard);
         if (options.size() == 1) {
             applyResolvingSpellReplacement(gameData, entry.getControllerId(), ownerId, entry.getCard(), physicalCard,
                     options.getFirst());
@@ -1849,10 +1851,12 @@ public class StackResolutionService {
      * The replacements that would put the resolving spell somewhere other than its owner's graveyard, one per
      * distinct outcome: every plain exile is the same event, and so is every dream-counter exile; a source-tracked
      * exile differs per source still on the battlefield. A replacement whose result flashback would exile again
-     * ("instead of putting it anywhere else", CR 616.1f) is left to flashback's plain exile.
+     * ("instead of putting it anywhere else", CR 616.1f) is left to flashback's plain exile. When the spell has one
+     * of its own, the battlefield-wide graveyard exile replacements (Rest in Peace, Dauthi Voidwalker) compete with
+     * it in the same choice; a plain one is the same outcome as the spell's plain exile.
      */
     private List<ResolvingSpellReplacementChoice.Option> resolvingSpellReplacementOptions(
-            GameData gameData, StackEntry entry) {
+            GameData gameData, StackEntry entry, UUID ownerId, Card physicalCard) {
         Map<Object, ResolvingSpellReplacementChoice.Option> outcomes = new LinkedHashMap<>();
         if (entry.isCastWithFlashback() || entry.isExileInsteadOfGraveyard()) {
             outcomes.putIfAbsent(ResolvingSpellReplacementChoice.Kind.EXILE, plainExileOption());
@@ -1892,6 +1896,27 @@ public class StackResolutionService {
             outcomes.put(outcome, new ResolvingSpellReplacementChoice.Option(
                     seenBefore == 1 ? label : label + " (" + seenBefore + ")",
                     ResolvingSpellReplacementChoice.Kind.TRIGGERED, replacement));
+        }
+        if (!outcomes.isEmpty()) {
+            for (GraveyardService.GraveyardExile exile : graveyardService.resolvingSpellGraveyardExiles(
+                    gameData, ownerId, physicalCard, entry.getControllerId())) {
+                if (exile.plain()) {
+                    outcomes.putIfAbsent(ResolvingSpellReplacementChoice.Kind.EXILE, plainExileOption());
+                    continue;
+                }
+                Object outcome = exile.effect().rider() == GraveyardExileReplacementEffect.Rider.EXILED_WITH_SOURCE
+                        ? exile.sourcePermanentId() : exile.effect().rider();
+                if (outcomes.containsKey(outcome)) {
+                    continue;
+                }
+                String label = GraveyardService.graveyardExileLabel(exile);
+                int seenBefore = labelCounts.merge(label, 1, Integer::sum);
+                String shown = seenBefore == 1 ? label : label + " (" + seenBefore + ")";
+                outcomes.put(outcome, new ResolvingSpellReplacementChoice.Option(shown,
+                        ResolvingSpellReplacementChoice.Kind.STATIC_EXILE, null,
+                        new ChoiceContext.GraveyardExileReplacementChoice.Option(shown, exile.effect().rider(),
+                                exile.sourcePermanentId())));
+            }
         }
         return List.copyOf(outcomes.values());
     }
@@ -1940,6 +1965,8 @@ public class StackResolutionService {
             }
             case TRIGGERED -> applyTriggeredExileReplacement(gameData, controllerId, ownerId, card, physicalCard,
                     option.triggered());
+            case STATIC_EXILE -> graveyardService.exileInsteadOfGraveyard(gameData, ownerId, physicalCard,
+                    option.staticExile().rider(), option.staticExile().sourcePermanentId());
         }
     }
 

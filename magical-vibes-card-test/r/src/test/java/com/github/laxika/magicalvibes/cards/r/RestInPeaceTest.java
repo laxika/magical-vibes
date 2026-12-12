@@ -6,11 +6,13 @@ import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.cards.s.SellerOfSongbirds;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.Staggershock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.cards.w.WheelOfSunAndMoon;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.testutil.FailOnLegacyDepartureFallback;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -191,5 +193,86 @@ class RestInPeaceTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId())).contains(millstone.getCard());
         assertThat(gd.playerDecks.get(player2.getId())).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
+    @Test
+    @CardUsed(Staggershock.class)
+    @DisplayName("A rebound spell's controller may choose Rest in Peace's exile over rebound")
+    void reboundSpellsControllerMayChooseRestInPeaceOverRebound() {
+        harness.addToBattlefield(player2, new RestInPeace());
+        Staggershock staggershock = new Staggershock();
+        harness.setHand(player1, List.of(staggershock));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+
+        var choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.options()).containsExactlyInAnyOrder("Exile it with rebound", "Exile it");
+        assertThat(gd.findExiledCard(staggershock.getId())).isNull();
+
+        harness.handleListChoice(player1, "Exile it");
+
+        assertThat(gd.findExiledCard(staggershock.getId())).isNotNull();
+        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        harness.assertNotInGraveyard(player1, "Staggershock");
+    }
+
+    @Test
+    @CardUsed(Staggershock.class)
+    @DisplayName("A rebound spell's controller may choose rebound over Rest in Peace's exile")
+    void reboundSpellsControllerMayChooseReboundOverRestInPeace() {
+        harness.addToBattlefield(player2, new RestInPeace());
+        Staggershock staggershock = new Staggershock();
+        harness.setHand(player1, List.of(staggershock));
+        harness.addMana(player1, ManaColor.RED, 3);
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.handleListChoice(player1, "Exile it with rebound");
+
+        assertThat(gd.findExiledCard(staggershock.getId())).isNotNull();
+        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isNotEmpty();
+    }
+
+    @Test
+    @CardUsed(RodOfAbsorption.class)
+    @DisplayName("A spell's controller may choose Rest in Peace's exile over exiling it with Rod of Absorption")
+    void spellsControllerMayChooseRestInPeaceOverRodOfAbsorption() {
+        harness.addToBattlefield(player1, new RestInPeace());
+        Permanent rod = harness.addToBattlefieldAndReturn(player2, new RodOfAbsorption());
+        Shock shock = new Shock();
+        harness.setHand(player1, List.of(shock));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castInstant(player1, 0, player2.getId());
+        resolveAllTriggers();
+
+        var choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        String rodLabel = "Exile it with Rod of Absorption controlled by " + gd.playerIdToName.get(player2.getId());
+        assertThat(choice.options()).containsExactlyInAnyOrder(rodLabel, "Exile it");
+
+        harness.handleListChoice(player1, "Exile it");
+
+        assertThat(gd.findExiledCard(shock.getId())).isNotNull();
+        assertThat(gd.getCardsExiledByPermanent(rod.getId())).isEmpty();
+        harness.assertNotInGraveyard(player1, "Shock");
+    }
+
+    @Test
+    @CardUsed(RodOfAbsorption.class)
+    @DisplayName("A spell's controller may choose Rod of Absorption over Rest in Peace's exile")
+    void spellsControllerMayChooseRodOfAbsorptionOverRestInPeace() {
+        harness.addToBattlefield(player1, new RestInPeace());
+        Permanent rod = harness.addToBattlefieldAndReturn(player1, new RodOfAbsorption());
+        Shock shock = new Shock();
+        harness.setHand(player1, List.of(shock));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castInstant(player1, 0, player2.getId());
+        resolveAllTriggers();
+        harness.handleListChoice(player1, "Exile it with Rod of Absorption");
+
+        assertThat(gd.getCardsExiledByPermanent(rod.getId())).containsExactly(shock);
     }
 }
