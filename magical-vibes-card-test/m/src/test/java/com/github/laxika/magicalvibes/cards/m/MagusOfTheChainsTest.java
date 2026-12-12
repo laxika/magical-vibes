@@ -193,8 +193,9 @@ class MagusOfTheChainsTest extends BaseCardTest {
 
         drawOutsideDrawStep(player1);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player1, 0);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactlyInAnyOrder("Magus of the Chains", "Dredge 5 \u2014 Stinkweed Imp");
+        harness.handleListChoice(player1, "Dredge 5 \u2014 Stinkweed Imp");
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(imp);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(milled);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();

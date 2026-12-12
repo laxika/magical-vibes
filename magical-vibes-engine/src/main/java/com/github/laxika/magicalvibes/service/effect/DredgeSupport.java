@@ -33,6 +33,10 @@ public class DredgeSupport {
     private final ObjectProvider<InputCompletionService> inputCompletionServiceProvider;
     private final ObjectProvider<DrawService> drawServiceProvider;
 
+    /**
+     * The positions in {@code playerId}'s graveyard of the cards whose dredge could replace their draw now: dredge N
+     * only while their library has at least N cards (CR 702.52a, 702.52b).
+     */
     public List<Integer> eligibleGraveyardIndices(GameData gameData, UUID playerId) {
         List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
         List<Card> library = gameData.playerDecks.getOrDefault(playerId, List.of());
@@ -42,6 +46,11 @@ public class DredgeSupport {
                         .orElse(false))
                 .boxed()
                 .toList();
+    }
+
+    /** The N of {@code card}'s dredge N, or 0 when it has no dredge where it is. */
+    public int dredgeCount(GameData gameData, Card card) {
+        return dredgeEffect(gameData, card).map(DredgeEffect::millCount).orElse(0);
     }
 
     public void handleChoice(GameData gameData, Player player, int cardIndex) {
@@ -55,7 +64,12 @@ public class DredgeSupport {
         }
 
         List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, new ArrayList<>());
-        Card card = graveyard.get(cardIndex);
+        dredge(gameData, playerId, graveyard.get(cardIndex));
+        inputCompletionServiceProvider.getObject().processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+    }
+
+    /** Applies {@code card}'s dredge to {@code playerId}'s draw: mills N cards and returns it to their hand instead. */
+    public void dredge(GameData gameData, UUID playerId, Card card) {
         DredgeEffect effect = dredgeEffect(gameData, card)
                 .orElseThrow(() -> new IllegalStateException("Selected card cannot dredge"));
 
@@ -65,8 +79,6 @@ public class DredgeSupport {
                 gameData, playerId, playerId, card);
         gameLogService.append(gameData, GameLog.textCardText(
                 gameData.playerIdToName.get(playerId) + " returns ", card, " to hand with dredge."));
-
-        inputCompletionServiceProvider.getObject().processMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 
     private Optional<DredgeEffect> dredgeEffect(GameData gameData, Card card) {

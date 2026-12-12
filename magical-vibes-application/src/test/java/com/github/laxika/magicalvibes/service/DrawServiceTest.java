@@ -805,6 +805,66 @@ class DrawServiceTest {
             verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
         }
 
+        @Test
+        @DisplayName("A card that could dredge is an option of its own beside another replacement, and choosing it dredges")
+        void dredgeIsAnOptionBesideAnotherReplacement() {
+            addReplacement("Sanctum", player1Id, DrawReplacementEffect.instead(new GainLifeEffect(2)));
+            Card thug = givenDredgeCard();
+
+            sut.resolveDrawCard(gd, player1Id);
+
+            assertThat(chosenOptions()).containsExactly("Sanctum", "Dredge 1 \u2014 Thug");
+
+            sut.resolveChosenDrawReplacementSource(gd, player1Id, thug.getId());
+
+            verify(dredgeSupport).dredge(gd, player1Id, thug);
+            verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
+            assertThat(gd.playerHands.get(player1Id)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Dredge alone is offered as a graveyard choice the player may decline")
+        void dredgeAloneKeepsItsGraveyardPrompt() {
+            givenDredgeCard();
+
+            sut.resolveDrawCard(gd, player1Id);
+
+            ArgumentCaptor<com.github.laxika.magicalvibes.model.PendingInteraction> choice =
+                    ArgumentCaptor.forClass(com.github.laxika.magicalvibes.model.PendingInteraction.class);
+            verify(interactionHandlerRegistry).begin(eq(gd), choice.capture());
+            assertThat(choice.getValue()).isInstanceOfSatisfying(
+                    com.github.laxika.magicalvibes.model.PendingInteraction.GraveyardChoice.class, graveyardChoice -> {
+                        assertThat(graveyardChoice.destination())
+                                .isEqualTo(com.github.laxika.magicalvibes.model.GraveyardChoiceDestination.DREDGE);
+                        assertThat(graveyardChoice.validIndices()).containsExactly(0);
+                    });
+            assertThat(gd.playerHands.get(player1Id)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Once dredge is declined the draw goes on through the other replacements, dredge not offered again")
+        void declinedDredgeIsNotOfferedAgain() {
+            Card thug = givenDredgeCard();
+            sut.resolveDrawCard(gd, player1Id);
+            addReplacement("Sanctum", player1Id, DrawReplacementEffect.instead(new GainLifeEffect(2)));
+
+            sut.continueDrawAfterDecliningDredge(gd, player1Id);
+
+            verify(interactionHandlerRegistry).begin(eq(gd), any());
+            verify(effectResolutionService).resolveNestedInCurrentResolution(eq(gd), any());
+            verify(dredgeSupport, never()).dredge(any(), any(), any());
+            assertThat(gd.playerGraveyards.get(player1Id)).containsExactly(thug);
+        }
+
+        /** Puts a card whose dredge 1 could replace player 1's draw into their graveyard. */
+        private Card givenDredgeCard() {
+            Card thug = createCard("Thug", CardType.CREATURE);
+            gd.playerGraveyards.put(player1Id, new ArrayList<>(List.of(thug)));
+            lenient().when(dredgeSupport.eligibleGraveyardIndices(gd, player1Id)).thenReturn(List.of(0));
+            lenient().when(dredgeSupport.dredgeCount(gd, thug)).thenReturn(1);
+            return thug;
+        }
+
         private List<String> chosenOptions() {
             ArgumentCaptor<com.github.laxika.magicalvibes.model.PendingInteraction> choice =
                     ArgumentCaptor.forClass(com.github.laxika.magicalvibes.model.PendingInteraction.class);

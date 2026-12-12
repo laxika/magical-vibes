@@ -1534,8 +1534,8 @@ public sealed interface ChoiceContext {
 
     /**
      * The affected player picks which of several replacement effects that would modify one draw applies to it
-     * (CR 616.1); keys are the option keys (their positions), values the sources (a permanent, or a floating effect
-     * for a next-draw replacement or a draw redirect).
+     * (CR 616.1); keys are the option keys (their positions), values the sources (a permanent, a floating effect
+     * for a next-draw replacement or a draw redirect, or a graveyard card for its dredge).
      */
     record DrawReplacementSourceChoice(UUID playerId, java.util.Map<String, UUID> sourcePermanentIds)
             implements ChoiceContext {

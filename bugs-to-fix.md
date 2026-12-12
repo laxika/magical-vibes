@@ -40,23 +40,6 @@ front face (`getCastCostModifier(card)`); battlefield alternative costs (`findAf
 front face; and the client offers the alternative-cost choice before the face choice, so a cost listed for one face can be
 named with the other (the engine refuses that cast). Read from the code, not reproduced.
 
-## 30. Dredge, the empty-library return and Enduring Renewal's draw stay outside the draw replacement choice
-
-**Status:** open · **Found:** 2026-12-12, fixing entry 21 (one option list for a draw's replacements): reading `DrawService`
-
-**Failing tests:**
-- None yet. Add to `DrawServiceTest` or card tests: with a dredge card in the graveyard and Sages of the Anima on the battlefield,
-  the drawing player chooses between them in one prompt; dredge is offered while a skip-draw replacement also applies; with
-  Enduring Renewal revealing a noncreature card, its "draw a card" is still replaced by another applicable replacement (Notion
-  Thief).
-
-**What the rules require.** CR 702.52a: dredge is a replacement effect for a draw, and CR 616.1 and 616.1e: the drawing player
-chooses among every applicable replacement, repeating for those still applicable (CR 616.1f). After entry 21's fix, dredge is
-still offered first in its own prompt, outside the shared option list, and isn't offered at all when a skip applies; the
-empty-library creature-return replacement (`EmptyLibraryDrawReplacementEffect`) isn't in the list; and Enduring Renewal's
-"otherwise, draw a card" draws with no replacements applied, though only Enduring Renewal itself can't apply to that draw again
-(CR 614.5). Read from the code, not reproduced.
-
 ## 31. A triggering face-down spell's colors are read from its real card
 
 **Status:** open · **Found:** 2026-12-12, fixing entry 29 (Essence Backlash and face-down spells): reading

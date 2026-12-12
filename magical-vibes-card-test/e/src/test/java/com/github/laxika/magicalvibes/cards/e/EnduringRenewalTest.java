@@ -5,12 +5,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.c.CaribouRange;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.c.CanoptekWraith;
 import com.github.laxika.magicalvibes.cards.n.NevinyrralsDisk;
+import com.github.laxika.magicalvibes.cards.n.NotionThief;
+import com.github.laxika.magicalvibes.cards.o.OutOfTheTombs;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -95,6 +99,44 @@ class EnduringRenewalTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
 
         assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+    }
+
+    @Test
+    @CardUsed(NotionThief.class)
+    @DisplayName("The card Enduring Renewal has its controller draw is still replaced by another replacement")
+    void itsDrawGoesThroughTheOtherReplacements() {
+        harness.addToBattlefield(player2, new EnduringRenewal());
+        harness.addToBattlefield(player1, new NotionThief());
+        harness.setHand(player1, new ArrayList<>());
+        harness.setHand(player2, new ArrayList<>());
+        harness.setLibrary(player1, new ArrayList<>(List.of(new Forest())));
+        harness.setLibrary(player2, new ArrayList<>(List.of(new Plains(), new Forest())));
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player2.getId()));
+        harness.handleListChoice(player2, "Enduring Renewal");
+
+        harness.assertInHand(player1, "Forest");
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player2.getId())).extracting(Card::getName).containsExactly("Plains", "Forest");
+    }
+
+    @Test
+    @CardUsed({OutOfTheTombs.class, CanoptekWraith.class})
+    @DisplayName("With an empty library its draw is replaced by Out of the Tombs")
+    void itsEmptyLibraryDrawIsReplacedByOutOfTheTombs() {
+        harness.addToBattlefield(player1, new EnduringRenewal());
+        harness.addToBattlefield(player1, new OutOfTheTombs());
+        harness.setLibrary(player1, new ArrayList<>());
+        harness.setGraveyard(player1, new ArrayList<>(List.of(new CanoptekWraith())));
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+        harness.handleListChoice(player1, "Enduring Renewal");
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
+        harness.handleGraveyardCardChosen(player1, 0);
+
+        harness.assertOnBattlefield(player1, "Canoptek Wraith");
+        assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
     }
 
     @Test

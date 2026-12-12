@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.CanoptekWraith;
 import com.github.laxika.magicalvibes.cards.g.GrafdiggersCage;
 import com.github.laxika.magicalvibes.cards.i.Island;
+import com.github.laxika.magicalvibes.cards.s.SagesOfTheAnima;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -148,6 +149,28 @@ class OutOfTheTombsTest extends BaseCardTest {
     }
 
     @Test
+    @CardUsed(SagesOfTheAnima.class)
+    @DisplayName("Competes with another replacement for an empty-library draw, the drawing player choosing")
+    void competesWithAnotherReplacement() {
+        harness.addToBattlefield(player1, new OutOfTheTombs());
+        harness.addToBattlefield(player1, new SagesOfTheAnima());
+        harness.setLibrary(player1, List.of());
+        harness.setGraveyard(player1, List.of(new CanoptekWraith()));
+
+        harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
+
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.options()).containsExactlyInAnyOrder("Out of the Tombs", "Sages of the Anima");
+
+        harness.handleListChoice(player1, "Sages of the Anima");
+
+        harness.assertInGraveyard(player1, "Canoptek Wraith");
+        harness.assertNotOnBattlefield(player1, "Canoptek Wraith");
+        assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
+    }
+
+    @Test
+    @DisplayName("Abundance can be chosen over it to replace an empty-library draw instead of losing")
     void abundanceCanReplaceEmptyLibraryDrawInsteadOfLosing() {
         harness.addToBattlefield(player1, new OutOfTheTombs());
         harness.addToBattlefield(player1, new Abundance());
@@ -157,6 +180,7 @@ class OutOfTheTombsTest extends BaseCardTest {
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
 
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
+        harness.handleListChoice(player1, "Abundance");
         harness.handleMayAbilityChosen(player1, true);
         harness.handleListChoice(player1, "Land");
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);

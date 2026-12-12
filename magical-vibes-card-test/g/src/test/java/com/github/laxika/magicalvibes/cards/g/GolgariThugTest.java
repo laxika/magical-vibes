@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.p.PossessedPortal;
 import com.github.laxika.magicalvibes.cards.p.Putrefy;
+import com.github.laxika.magicalvibes.cards.s.SagesOfTheAnima;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -220,6 +222,67 @@ class GolgariThugTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Golgari Thug"));
+    }
+
+    @Test
+    @CardUsed(SagesOfTheAnima.class)
+    @DisplayName("Dredge and Sages of the Anima are offered in one prompt, and choosing dredge dredges")
+    void dredgeCompetesWithAnotherReplacementInOnePrompt() {
+        GolgariThug thug = new GolgariThug();
+        List<Card> milled = List.of(new Forest(), new GolgariBrownscale(), new Forest(), new Forest());
+        harness.addToBattlefield(player1, new SagesOfTheAnima());
+        harness.setGraveyard(player1, List.of(thug));
+        harness.setLibrary(player1, milled);
+
+        resolveDraw();
+
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.options()).containsExactlyInAnyOrder("Sages of the Anima", "Dredge 4 \u2014 Golgari Thug");
+
+        harness.handleListChoice(player1, "Dredge 4 \u2014 Golgari Thug");
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(thug).doesNotContainAnyElementsOf(milled);
+        assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(milled);
+    }
+
+    @Test
+    @CardUsed(SagesOfTheAnima.class)
+    @DisplayName("Choosing the other replacement over dredge leaves Golgari Thug in the graveyard")
+    void choosingTheOtherReplacementDoesNotDredge() {
+        GolgariThug thug = new GolgariThug();
+        Card creature = new GolgariBrownscale();
+        harness.addToBattlefield(player1, new SagesOfTheAnima());
+        harness.setGraveyard(player1, List.of(thug));
+        harness.setLibrary(player1, List.of(new Forest(), creature, new Forest(), new Forest()));
+
+        resolveDraw();
+        harness.handleListChoice(player1, "Sages of the Anima");
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(creature).doesNotContain(thug);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(thug);
+    }
+
+    @Test
+    @CardUsed(PossessedPortal.class)
+    @DisplayName("Dredge is offered while a skip-draw replacement also applies")
+    void dredgeIsOfferedBesideASkip() {
+        GolgariThug thug = new GolgariThug();
+        List<Card> milled = List.of(new Forest(), new GolgariBrownscale(), new Forest(), new Forest());
+        harness.addToBattlefield(player2, new PossessedPortal());
+        harness.setGraveyard(player1, List.of(thug));
+        harness.setLibrary(player1, milled);
+
+        resolveDraw();
+
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.options()).containsExactlyInAnyOrder("Possessed Portal", "Dredge 4 \u2014 Golgari Thug");
+
+        harness.handleListChoice(player1, "Dredge 4 \u2014 Golgari Thug");
+
+        assertThat(gd.playerHands.get(player1.getId())).contains(thug);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyElementsOf(milled);
     }
 
     private void resolveDraw() {

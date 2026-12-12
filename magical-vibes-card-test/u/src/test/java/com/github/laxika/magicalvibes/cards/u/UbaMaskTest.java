@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GolgariThug;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MercurialTransformation;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -123,8 +124,8 @@ class UbaMaskTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Declining dredge still lets Uba Mask replace the draw")
-    void decliningDredgeStillUsesUbaMask() {
+    @DisplayName("Choosing Uba Mask over dredge exiles the card instead of drawing it")
+    void choosingUbaMaskOverDredgeExilesTheCard() {
         harness.addToBattlefield(player1, new UbaMask());
         GolgariThug dredger = new GolgariThug();
         Card top = new Forest();
@@ -132,9 +133,12 @@ class UbaMaskTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(top, new Forest(), new Forest(), new Forest()));
 
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player1.getId()));
-        harness.handleGraveyardCardChosen(player1, -1);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactlyInAnyOrder("Uba Mask", "Dredge 4 \u2014 Golgari Thug");
+        harness.handleListChoice(player1, "Uba Mask");
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(top);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(dredger);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(top);
     }
 

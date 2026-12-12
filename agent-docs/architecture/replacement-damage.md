@@ -47,7 +47,7 @@ Owner: `DrawService` (`drawEventDepth`, kept past a draw choice by `PendingCardD
 Why: The Royal Scions' and Ancient Excavation's rulings count replaced draws; Pact Weapon's ruling has no "that card".
 
 ### A draw's replacements are chosen among all at once (CR 616.1)
-Every replacement that would modify a draw (static and next-draw ones, skips, exile-style, look-at-the-top, doublers, Forbidden Crypt, Notion Thief, Plagiarize, Blood Scrivener, ...) is one option of a single choice the drawing player makes before any applies; with only one it applies unasked. The draw a chosen one makes instead goes through the ones that still apply (CR 616.1f).
+Every replacement that would modify a draw (static and next-draw ones, skips, exile-style, look-at-the-top, doublers, Forbidden Crypt, Out of the Tombs' empty-library return, Notion Thief, Plagiarize, Blood Scrivener, each card that could dredge, ...) is one option of a single choice the drawing player makes before any applies; with only one it applies unasked, except that dredge alone keeps its own optional graveyard prompt (`GraveyardChoiceDestination.DREDGE`, pick a card or decline). The draw a chosen one makes instead (Notion Thief's, Enduring Renewal's "otherwise, draw a card") goes through the ones that still apply (CR 616.1f), the applied one excluded (CR 614.5).
 Owner: `DrawService` (`collectDrawReplacementOptions`, `resolveChosenDrawReplacementSource`; a new draw replacement kind needs both).
 Why: applying whichever is found first decides for the player (Shared Fate before Sages of the Anima).
 

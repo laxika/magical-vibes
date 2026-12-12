@@ -208,6 +208,7 @@ class UrabraskHereticPraetorTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The drawing opponent can choose dredge over its replacement, which then applies to their next draw")
     void opponentCanChooseDredgeAndKeepUrabraskReplacementForNextDraw() {
         Card imp = new StinkweedImp();
         List<Card> milled = List.of(new Forest(), new Forest(), new Forest(), new Forest(), new Forest());
@@ -222,8 +223,7 @@ class UrabraskHereticPraetorTest extends BaseCardTest {
 
         harness.inMutationScope(() -> harness.getDrawService().resolveDrawCard(gd, player2.getId()));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.GraveyardChoice.class);
-        harness.handleGraveyardCardChosen(player2, 0);
+        harness.handleListChoice(player2, "Dredge 5 \u2014 Stinkweed Imp");
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(imp);
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactlyElementsOf(milled);
         assertThat(gd.getPlayerExiledCards(player2.getId())).isEmpty();

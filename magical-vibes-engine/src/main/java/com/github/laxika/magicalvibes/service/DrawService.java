@@ -409,40 +409,32 @@ public class DrawService {
                 || gameData.drawReplacementsAppliedToCurrentDraw.getOrDefault(playerId, Set.of()).contains(card.getId());
     }
 
-    private void resolveCurrentDrawCard(GameData gameData, UUID playerId, Boolean originalFirstDrawStepDraw) {
-        resolveCurrentDrawCard(gameData, playerId, originalFirstDrawStepDraw, false);
-    }
-
-    /** Continues the pending draw through the remaining replacement effects after dredge is declined. */
+    /**
+     * Continues the pending draw through the remaining replacement effects after dredge is declined: no card's dredge
+     * applies to it then.
+     */
     public void continueDrawAfterDecliningDredge(GameData gameData, UUID playerId) {
-        resolveCurrentDrawCard(gameData, playerId, gameData.pendingDrawFirstDrawStepFlags.get(playerId), true);
+        Set<UUID> declined = gameData.declinedDrawReplacementSources
+                .computeIfAbsent(playerId, ignored -> new java.util.HashSet<>());
+        dredgeCards(gameData, playerId).forEach(card -> declined.add(card.getId()));
+        resolveCurrentDrawCard(gameData, playerId, gameData.pendingDrawFirstDrawStepFlags.get(playerId));
     }
 
     /**
      * Performs one draw through the replacement effects that apply to it. A draw performed while another is (one a
      * replacement effect made instead of it) is one level deeper in {@link GameData#drawEventDepth}.
      */
-    private void resolveCurrentDrawCard(GameData gameData, UUID playerId, Boolean originalFirstDrawStepDraw,
-                                        boolean skipDredge) {
+    private void resolveCurrentDrawCard(GameData gameData, UUID playerId, Boolean originalFirstDrawStepDraw) {
         gameData.drawEventDepth++;
         try {
-            resolveCurrentDrawCardInEvent(gameData, playerId, originalFirstDrawStepDraw, skipDredge);
+            resolveCurrentDrawCardInEvent(gameData, playerId, originalFirstDrawStepDraw);
         } finally {
             gameData.drawEventDepth--;
         }
     }
 
-    private void resolveCurrentDrawCardInEvent(GameData gameData, UUID playerId, Boolean originalFirstDrawStepDraw,
-                                               boolean skipDredge) {
+    private void resolveCurrentDrawCardInEvent(GameData gameData, UUID playerId, Boolean originalFirstDrawStepDraw) {
         if (preventDrawIfNeeded(gameData, playerId)) {
-            return;
-        }
-
-        // The mandatory empty-library replacement is deferred while an undeclined optional static draw replacement
-        // (Abundance) is available: the affected player picks the order (CR 616.1), and declining it comes back here
-        // with it recorded as declined so the mandatory replacement then applies.
-        if (!optionalStaticDrawReplacementAvailable(gameData, playerId)
-                && resolveEmptyLibraryDrawReplacement(gameData, playerId)) {
             return;
         }
 
@@ -457,17 +449,11 @@ public class DrawService {
             return;
         }
 
-        List<Integer> dredgeIndices = skipDredge ? List.of()
-                : dredgeSupport.eligibleGraveyardIndices(gameData, playerId);
-        if (!dredgeIndices.isEmpty()) {
-            interactionHandlerRegistry.begin(gameData, PendingInteraction.GraveyardChoice
-                    .builder(playerId, dredgeIndices, GraveyardChoiceDestination.DREDGE,
-                            "Choose a card to dredge, or decline.")
-                    .build());
+        if (beginDrawReplacementChoiceIfSeveralApply(gameData, playerId, firstDrawStepDraw)) {
             return;
         }
 
-        if (beginDrawReplacementChoiceIfSeveralApply(gameData, playerId, firstDrawStepDraw)) {
+        if (resolveEmptyLibraryDrawReplacement(gameData, playerId)) {
             return;
         }
 
@@ -634,16 +620,43 @@ public class DrawService {
     /**
      * Asks {@code playerId} which replacement applies to their draw when two or more would modify it (CR 616.1,
      * 616.1e), returning whether it asked. Once the chosen one has applied, the draw it made instead, if any, goes
-     * through the ones that still apply to it (CR 616.1f).
+     * through the ones that still apply to it (CR 616.1f). Each card that could dredge is an option of its own
+     * (CR 702.52a); when only dredge applies, the player picks the card to dredge or declines, since dredge is optional.
      */
     private boolean beginDrawReplacementChoiceIfSeveralApply(GameData gameData, UUID playerId,
                                                             boolean firstDrawStepDraw) {
         Map<String, DrawOption> options = collectDrawReplacementOptions(gameData, playerId, firstDrawStepDraw);
+        List<Card> dredgeCards = dredgeCards(gameData, playerId);
+        if (options.isEmpty() && !dredgeCards.isEmpty()) {
+            List<Card> graveyard = gameData.playerGraveyards.get(playerId);
+            List<Integer> dredgeIndices = dredgeCards.stream().map(graveyard::indexOf).toList();
+            interactionHandlerRegistry.begin(gameData, PendingInteraction.GraveyardChoice
+                    .builder(playerId, dredgeIndices, GraveyardChoiceDestination.DREDGE,
+                            "Choose a card to dredge, or decline.")
+                    .build());
+            return true;
+        }
+        for (Card card : dredgeCards) {
+            putUnique(options, GameText.builder().text("Dredge " + dredgeSupport.dredgeCount(gameData, card) + " \u2014 ")
+                    .ref(GameText.ObjectRef.visible(card)).build(), card.getId());
+        }
         if (options.size() < 2) {
             return false;
         }
         beginDrawReplacementSourceChoice(gameData, playerId, options);
         return true;
+    }
+
+    /**
+     * The cards in {@code playerId}'s graveyard whose dredge could replace their draw now (CR 702.52a), less those
+     * declined for it.
+     */
+    private List<Card> dredgeCards(GameData gameData, UUID playerId) {
+        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
+        return dredgeSupport.eligibleGraveyardIndices(gameData, playerId).stream()
+                .map(graveyard::get)
+                .filter(card -> !drawReplacementDeclined(gameData, playerId, card))
+                .toList();
     }
 
     /**
@@ -655,6 +668,10 @@ public class DrawService {
     private Map<String, DrawOption> collectDrawReplacementOptions(GameData gameData, UUID playerId,
                                                                   boolean firstDrawStepDraw) {
         Map<String, DrawOption> others = new LinkedHashMap<>();
+        Permanent emptyLibrarySource = emptyLibraryDrawReplacementSource(gameData, playerId);
+        if (emptyLibrarySource != null) {
+            putSourceOption(others, emptyLibrarySource);
+        }
         Permanent revealCreaturesSource = findRevealCreaturesDrawReplacementSource(gameData, playerId);
         if (revealCreaturesSource != null) {
             putSourceOption(others, revealCreaturesSource);
@@ -1496,12 +1513,7 @@ public class DrawService {
      * checked before {@link #performDrawCard} applies the normal empty-library loss.
      */
     private boolean resolveEmptyLibraryDrawReplacement(GameData gameData, UUID playerId) {
-        List<Card> library = gameData.playerDecks.get(playerId);
-        if (library != null && !library.isEmpty()) {
-            return false;
-        }
-
-        Permanent source = findEmptyLibraryDrawReplacementSource(gameData, playerId);
+        Permanent source = emptyLibraryDrawReplacementSource(gameData, playerId);
         if (source == null) {
             return false;
         }
@@ -1536,7 +1548,15 @@ public class DrawService {
         return true;
     }
 
-    private Permanent findEmptyLibraryDrawReplacementSource(GameData gameData, UUID playerId) {
+    /**
+     * The permanent whose {@link EmptyLibraryDrawReplacementEffect} replaces {@code playerId}'s draw now: only while
+     * their library is empty.
+     */
+    private Permanent emptyLibraryDrawReplacementSource(GameData gameData, UUID playerId) {
+        List<Card> library = gameData.playerDecks.get(playerId);
+        if (library != null && !library.isEmpty()) {
+            return null;
+        }
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         if (battlefield == null) {
             return null;
@@ -1729,11 +1749,6 @@ public class DrawService {
                 playerId, null, null,
                 new com.github.laxika.magicalvibes.model.ChoiceContext.DrawReplacementSourceChoice(playerId, sourceIds),
                 options, GameText.plain("Choose which replacement effect to apply to this draw.")));
-    }
-
-    /** Whether an optional static draw replacement ("you may ... instead") is offered for {@code playerId}'s draw now. */
-    private boolean optionalStaticDrawReplacementAvailable(GameData gameData, UUID playerId) {
-        return staticDrawReplacements(gameData, playerId).stream().anyMatch(replacement -> replacement.effect().optional());
     }
 
     /** A static draw replacement that applies to a draw: the effect, its permanent and that permanent's controller. */
@@ -1940,6 +1955,10 @@ public class DrawService {
                 false, 1, false, false, false).withRevealSelected(false));
     }
 
+    /**
+     * The first of {@code playerId}'s permanents with Enduring Renewal's replacement that hasn't yet applied to their
+     * draw (CR 614.5).
+     */
     private Permanent findRevealTopCreatureToGraveyardElseDrawSource(GameData gameData, UUID playerId) {
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         if (battlefield == null) {
@@ -1949,7 +1968,7 @@ public class DrawService {
         for (Permanent permanent : battlefield) {
             boolean hasEffect = gameQueryService.hasActiveStaticEffect(
                     gameData, permanent, RevealTopCreatureToGraveyardElseDrawReplacementEffect.class);
-            if (hasEffect) {
+            if (hasEffect && !drawReplacementDeclined(gameData, playerId, permanent.getCard())) {
                 return permanent;
             }
         }
@@ -1958,9 +1977,9 @@ public class DrawService {
 
     /**
      * Enduring Renewal replacement: reveal the top card of the drawing player's library. If it's a
-     * creature card, put it into their graveyard (not drawn). Otherwise, draw that card (a real draw).
-     * An empty library reveals nothing, so the "otherwise" branch applies and the player attempts a real
-     * draw from an empty library.
+     * creature card, put it into their graveyard (not drawn). Otherwise, draw a card: a draw of the modified
+     * event, to which every other replacement that applies may still apply but this one can't (CR 614.5, 616.1f).
+     * An empty library reveals nothing, so the "otherwise" branch applies to a draw from an empty library.
      */
     private void resolveRevealTopCreatureToGraveyardElseDraw(GameData gameData, UUID playerId, Permanent source) {
         List<Card> deck = gameData.playerDecks.get(playerId);
@@ -1971,7 +1990,7 @@ public class DrawService {
                     playerName + "'s library is empty; ", source.getCard(), " reveals no cards."));
             log.info("Game {} - {} reveals no cards for {} (empty library)",
                     gameData.id, playerName, source.getCard().getName());
-            performDrawCard(gameData, playerId);
+            drawAfterApplying(gameData, playerId, source);
             return;
         }
 
@@ -1994,9 +2013,28 @@ public class DrawService {
             log.info("Game {} - {} puts revealed creature {} into graveyard (Enduring Renewal)",
                     gameData.id, playerName, revealed.getName());
         } else {
-            // Otherwise draw a card — the revealed card is still on top; use performDrawCard so this
-            // is a real draw (triggers, empty-library loss) and does not re-enter the replacement.
-            performDrawCard(gameData, playerId);
+            drawAfterApplying(gameData, playerId, source);
+        }
+    }
+
+    /**
+     * The draw {@code source}'s replacement made {@code playerId} draw instead of theirs: a draw of the modified event,
+     * so the replacements that still apply to it do (CR 616.1f), {@code source}'s not again (CR 614.5).
+     */
+    private void drawAfterApplying(GameData gameData, UUID playerId, Permanent source) {
+        Set<UUID> before = gameData.drawReplacementsAppliedToCurrentDraw.get(playerId);
+        Set<UUID> applied = new java.util.HashSet<>(before != null ? before : Set.of());
+        applied.add(source.getCard().getId());
+        gameData.drawReplacementsAppliedToCurrentDraw.put(playerId, Set.copyOf(applied));
+        drawAsModifiedEvent(gameData, () -> resolveCurrentDrawCard(gameData, playerId,
+                gameData.pendingDrawFirstDrawStepFlags.get(playerId)));
+        // A draw still waiting for an answer resumes with it; a finished one leaves no trace for the player's next draw.
+        if (gameData.status != GameStatus.FINISHED && !drawChoicePending(gameData)) {
+            if (before != null) {
+                gameData.drawReplacementsAppliedToCurrentDraw.put(playerId, before);
+            } else {
+                gameData.drawReplacementsAppliedToCurrentDraw.remove(playerId);
+            }
         }
     }
 
@@ -2095,9 +2133,21 @@ public class DrawService {
             applyDrawRedirect(gameData, playerId, drawRedirect.controllerId());
             return;
         }
+        Card dredgeCard = dredgeCards(gameData, playerId).stream()
+                .filter(card -> card.getId().equals(sourcePermanentId))
+                .findFirst().orElse(null);
+        if (dredgeCard != null) {
+            dredgeSupport.dredge(gameData, playerId, dredgeCard);
+            return;
+        }
         Permanent source = gameQueryService.findPermanentById(gameData, sourcePermanentId);
         if (source == null) {
             throw new IllegalStateException("That draw replacement is no longer available");
+        }
+        Permanent emptyLibrarySource = emptyLibraryDrawReplacementSource(gameData, playerId);
+        if (emptyLibrarySource != null && emptyLibrarySource.getId().equals(sourcePermanentId)) {
+            resolveEmptyLibraryDrawReplacement(gameData, playerId);
+            return;
         }
         Permanent skipSource = findDrawSkipSource(gameData, playerId);
         if (skipSource != null && skipSource.getId().equals(sourcePermanentId)) {
