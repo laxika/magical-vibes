@@ -1,9 +1,12 @@
 package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.d.DemonOfFatesDesign;
+import com.github.laxika.magicalvibes.cards.f.FerozsBan;
 import com.github.laxika.magicalvibes.cards.g.GrizzledOutrider;
 import com.github.laxika.magicalvibes.cards.h.HalvarGodOfBattle;
+import com.github.laxika.magicalvibes.cards.o.Omniscience;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredForest;
+import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.cards.t.ThePrismaticBridge;
 import com.github.laxika.magicalvibes.cards.t.TyvarKell;
 import com.github.laxika.magicalvibes.cards.v.VorinclexMonstrousRaider;
@@ -14,6 +17,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.cast.PerpetualCardCastCostSupport;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -268,6 +272,91 @@ class EsikaGodOfTheTreeTest extends BaseCardTest {
                     .isInstanceOf(IllegalStateException.class);
             assertThat(gd.stack).isEmpty();
             harness.assertLife(player1, 20);
+        }
+    }
+
+    @Nested
+    @DisplayName("The Prismatic Bridge is cast and paid for as its own face")
+    class BackFaceCastCost {
+
+        @Test
+        @CardUsed({Omniscience.class})
+        @DisplayName("Omniscience casts The Prismatic Bridge without paying its mana cost")
+        void omniscienceCastsTheBackFaceForFree() {
+            harness.addToBattlefield(player1, new Omniscience());
+            harness.setHand(player1, List.of(new EsikaGodOfTheTree()));
+
+            harness.castCreature(player1, 0, 1);
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("The Prismatic Bridge");
+            harness.passBothPriorities();
+            harness.assertOnBattlefield(player1, "The Prismatic Bridge");
+        }
+
+        @Test
+        @DisplayName("A perpetual cost increase on the card is paid when casting The Prismatic Bridge")
+        void perpetualCostIncreaseIsPaidForTheBackFace() {
+            EsikaGodOfTheTree esika = new EsikaGodOfTheTree();
+            harness.setHand(player1, List.of(esika));
+            PerpetualCardCastCostSupport.rememberIncrease(gd, esika, 1);
+            addFiveColors();
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            harness.castCreature(player1, 0, 1);
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A perpetual cost increase on the card stops The Prismatic Bridge cast without the extra mana")
+        void perpetualCostIncreaseRefusesTheBackFaceWithoutTheExtraMana() {
+            EsikaGodOfTheTree esika = new EsikaGodOfTheTree();
+            harness.setHand(player1, List.of(esika));
+            PerpetualCardCastCostSupport.rememberIncrease(gd, esika, 1);
+            addFiveColors();
+
+            assertThatThrownBy(() -> harness.castCreature(player1, 0, 1))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(5);
+        }
+
+        @Test
+        @CardUsed({FerozsBan.class})
+        @DisplayName("A creature spell tax doesn't apply to casting the noncreature back face")
+        void creatureTaxDoesNotApplyToTheBackFace() {
+            harness.addToBattlefield(player2, new FerozsBan());
+            harness.setHand(player1, List.of(new EsikaGodOfTheTree()));
+            addFiveColors();
+
+            harness.castCreature(player1, 0, 1);
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("The Prismatic Bridge");
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @CardUsed({ThaliaGuardianOfThraben.class})
+        @DisplayName("A noncreature spell tax applies to casting the noncreature back face")
+        void noncreatureTaxAppliesToTheBackFace() {
+            harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+            harness.setHand(player1, List.of(new EsikaGodOfTheTree()));
+            addFiveColors();
+
+            assertThatThrownBy(() -> harness.castCreature(player1, 0, 1))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(5);
+        }
+
+        private void addFiveColors() {
+            for (ManaColor color : List.of(ManaColor.WHITE, ManaColor.BLUE, ManaColor.BLACK,
+                    ManaColor.RED, ManaColor.GREEN)) {
+                harness.addMana(player1, color, 1);
+            }
         }
     }
 }

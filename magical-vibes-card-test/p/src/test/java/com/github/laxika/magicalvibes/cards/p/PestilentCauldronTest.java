@@ -4,12 +4,16 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KasminaEnigmaSage;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
+import com.github.laxika.magicalvibes.cards.o.Omniscience;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.service.cast.PerpetualCardCastCostSupport;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -232,6 +236,42 @@ class PestilentCauldronTest extends BaseCardTest {
         harness.assertLife(player2, 20);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(burst);
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(burst);
+    }
+
+    @Nested
+    @DisplayName("Restorative Burst is cast and paid for as its own face")
+    class BackFaceCastCost {
+
+        @Test
+        @CardUsed({Omniscience.class})
+        @DisplayName("Omniscience casts Restorative Burst without paying its mana cost")
+        void omniscienceCastsTheBackFaceForFree() {
+            harness.addToBattlefield(player1, new Omniscience());
+            harness.setHand(player1, List.of(new PestilentCauldron()));
+            harness.setGraveyard(player1, List.of(new Forest()));
+
+            harness.castModalSorcery(player1, 0, 1, List.of());
+            harness.handleMultipleCardsChosen(player1, List.of());
+            harness.passBothPriorities();
+
+            harness.assertLife(player1, 24);
+            harness.assertLife(player2, 24);
+        }
+
+        @Test
+        @DisplayName("A perpetual cost increase on the card is paid when casting Restorative Burst")
+        void perpetualCostIncreaseIsPaidForTheBackFace() {
+            PestilentCauldron burst = new PestilentCauldron();
+            harness.setHand(player1, List.of(burst));
+            PerpetualCardCastCostSupport.rememberIncrease(gd, burst, 1);
+            harness.addMana(player1, ManaColor.GREEN, 6);
+
+            harness.castModalSorcery(player1, 0, 1, List.of());
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Restorative Burst");
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
     }
 
     private Permanent addReadyCauldron() {

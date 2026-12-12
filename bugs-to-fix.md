@@ -7,23 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 36. A modal double-faced card's back face misses a free cast and per-face payment readings
-
-**Status:** open · **Found:** 2026-12-12, fixing entry 28 (MDFC per-face cost readings): reading `SpellCastingService`
-and the client's `targeting-choice.service.ts`
-
-**Failing tests:**
-- None yet. Add to `EsikaGodOfTheTreeTest`: with Omniscience, The Prismatic Bridge can be cast without paying its mana cost;
-  a perpetual mana-cost change on the physical card applies to a back-face cast's payment.
-
-**What the rules require.** CR 712.8c: only the face being cast is evaluated, and CR 118.9: a free cast is an alternative cost
-that face may use. The back face's mode index rides in `effectiveXValue`, and both the zero-cost guard and
-`consumeFreeCastFromBattlefield` require X to be 0, so Omniscience can't cast a back face (reproduced while fixing entry 28,
-test dropped). The normal payment (`paySpellManaCost`) uses the raw back face, missing cost changes keyed by the physical card's
-id, and the cast validation near the payment reads the front face's cost. The client asks for the alternative cost before the
-face, from one list merged across faces (`CardView.alternativeCosts`), so it can offer a cost the chosen face can't use; fixing
-that needs each cost tagged with its face in the view and the face choice moved first.
-
 ## 39. A simultaneous step that pauses splits its rules-event batch, and a resumed creation loses its earlier tokens
 
 **Status:** open · **Found:** 2026-12-13, fixing entry 35 (tokens visible during a pause): reading `SimultaneousEventBatch`
@@ -88,3 +71,33 @@ effects build their copies with `CopySupport.createCopyCard`, which drops the ba
 `createCardCopyToCast`; a free copy cast with an `alternativeManaCost` can't pick the back face; and `castSplitCard` under a
 mana-value limit doesn't check `castableTypes` (no wrong cast known, because the whole card's type is checked when offered).
 Read from the code, not reproduced.
+
+## 43. The client asks for a modal double-faced card's alternative cost before its face
+
+**Status:** open · **Found:** 2026-12-12, fixing entries 28 and 36 (MDFC per-face costs): reading the client's
+`targeting-choice.service.ts` and `GameViewProjectionFactory`
+
+**Failing tests:**
+- None yet. Add a `targeting-choice.service.spec.ts` case: playing an MDFC whose faces have different alternative costs asks
+  for the face first and then offers only that face's costs; a free-cast offer for the back face only is offered for it.
+
+**What the rules require.** CR 712.8c: only the face being cast is evaluated, its alternative costs included (CR 118.9). The
+client asks for the alternative cost, Phyrexian, kicker and buyback choices first and picks the face later in the generic mode
+picker in `continuePlayCard`, from one list merged across faces (`CardView.alternativeCosts`), and `withFreeCastOffer` sets
+`freeCastOffered` from the front face only. Proposed: add `faces` to `AlternativeCostView` (filled per `castableFaces` in
+`createHandCardView`), a modal double-faced flag and per-face free-cast offers on `CardView`, and in `playCard` ask for the face
+first, filter the costs by it and skip the later mode picker.
+
+## 44. A modal double-faced card's permanent back-face spell is on the stack under its own id
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 36: reading `SpellCastingService.finishSpellCast` and `SpellEvents`
+
+**Failing tests:**
+- None yet. Add to a test of an MDFC with a creature or artifact back face: a "whenever you cast" trigger that reads the spell
+  sees the back face, the mana spent on it is read by its permanent (e.g. a "if mana from a Treasure was spent" check), and a
+  perpetual change on the card survives onto the back-face permanent.
+
+**What the rules require.** CR 712.8c: the face cast is the spell and the object it becomes. A permanent back-face spell's stack
+card is the raw back face with its own id, so `finishSpellCast`'s `latestEntry.getCard().getId().equals(card.getId())` match
+fails and cast triggers likely see the front face, spent mana is recorded under the back-face id while `SpellEvents` reads the
+physical id, and the physical card's perpetual changes are probably lost on the permanent. Read from the code, not reproduced.

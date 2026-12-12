@@ -92,6 +92,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatcher;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -1442,6 +1443,35 @@ class SpellCastingServiceTest {
             verify(gameQueryService).handAlternativeCosts(eq(gd), eq(player1Id),
                     argThat(card -> card.getName().equals("Back Face") && card.getId().equals(front.getId())),
                     eq(1));
+        }
+
+        @Test
+        @DisplayName("Casts a modal double-faced card's back face for free, its face choice not counting as X")
+        void castsTheBackFaceForFree() {
+            Card front = createCreature("Front Face", "{1}{W}");
+            Card back = createSorcery("Back Face", "{6}{B}{R}");
+            front.setBackFaceCard(back);
+            front.setModalDoubleFaced(true);
+            front.addSpellEffect(new ChooseOneEffect(List.of(
+                    new ChooseOneEffect.ChooseOneOption("Front Face", List.of()).withManaCost("{1}{W}"),
+                    new ChooseOneEffect.ChooseOneOption("Back Face", List.of()).withManaCost("{6}{B}{R}"))));
+            setHand(player1Id, List.of(front));
+            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
+            ArgumentMatcher<Card> backFaceAsTheCard = card -> card.getName().equals("Back Face")
+                    && card.getId().equals(front.getId());
+            lenient().when(castingCostService.hasAlternativeZeroCostFromBattlefield(
+                    eq(gd), eq(player1Id), argThat(backFaceAsTheCard))).thenReturn(true);
+            lenient().when(castingCostService.hasAlternativeZeroCostFromBattlefield(
+                    eq(gd), eq(player1Id), argThat(backFaceAsTheCard), any(Zone.class))).thenReturn(true);
+            lenient().when(castingCostService.consumeFreeCastFromBattlefield(
+                    eq(gd), eq(player1Id), argThat(backFaceAsTheCard), any(Zone.class))).thenReturn(true);
+
+            svc.playCard(gd, player1, 0, 1, null, null, null, null, false, null);
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Back Face");
+            verify(castingCostService).consumeFreeCastFromBattlefield(
+                    eq(gd), eq(player1Id), argThat(backFaceAsTheCard), eq(Zone.HAND));
         }
 
         @Test
