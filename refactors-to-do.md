@@ -488,13 +488,13 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 How to fold, and where the history is: entry 47's opening paragraph.
 
-**Problem.** 5 records read objects that left, as they last existed, in ways no subject or step does yet (missing-features
-entry 106). Stench of Evil's three folded (ledger step `entry 50 1`); each record below still needs its part:
+**Problem.** 4 records read objects that left, as they last existed, in ways no subject or step does yet (missing-features
+entry 106). Stench of Evil's three folded (ledger step `entry 50 1`), Murderous Spoils' one (`entry 50 2`); each record below
+still needs its part:
 
 - `ReturnSourceCardFromGraveyardToBattlefieldEffect`: Bail Out's returned permanent as the dealer, falling back to the creature
   as it last existed; Runeblade Raiser's perpetual loss of a printed triggered ability (no verb removes a printed one;
   `RemovePerpetualTriggeredAbilityEffect` removes grants). Fold onto `PutCardsOntoBattlefieldEffect(sourceObjectCard())`.
-- `DestroyTargetNonblackCreatureAndGainControlOfAttachedEquipmentEffect` (Murderous Spoils): the Equipment that was attached.
 - `ExileTargetCreatureCardFromGraveyardDealPowerDamageToSourceEffect` (Selfless Exorcist): the exiled card as the damage source.
 - `ManaEchoesEffect`: `AwardManaEffect(COLORLESS, PermanentSubjectCount(...))` fits once the triggering creature's last-known card
   is in `FilterContext`.

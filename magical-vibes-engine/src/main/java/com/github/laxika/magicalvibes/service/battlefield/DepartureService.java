@@ -19,10 +19,12 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.rules.DepartedAttachments;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
+import com.github.laxika.magicalvibes.service.trigger.DyingCreatureAttachmentSnapshot;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -854,14 +856,18 @@ public class DepartureService {
         permanentRemovalService.snapshotEffectiveSubtypes(gameData, lastKnown);
         List<TriggeredAbility> grantedAbilities =
                 grantedTriggeredAbilitySupport.grantedZoneChangeAbilities(gameData, permanent);
+        // What was attached to it as it left, for "all Equipment that were attached to it" (CR 608.2h).
+        DepartedAttachments attachments = DyingCreatureAttachmentSnapshot.capture(gameData, permanent.getId())
+                .toDepartedAttachments();
         boolean creature = gameQueryService.isCreature(gameData, permanent);
         if (!creature) {
-            return new DepartureSnapshot(lastKnown, departing.controllerId(), false, Map.of(), grantedAbilities);
+            return new DepartureSnapshot(lastKnown, departing.controllerId(), false, Map.of(), grantedAbilities,
+                    attachments);
         }
         return new DepartureSnapshot(lastKnown, departing.controllerId(), true, Map.of(
                 Keyword.PERSIST, gameQueryService.triggerKeywordInstances(gameData, permanent, Keyword.PERSIST),
                 Keyword.UNDYING, gameQueryService.triggerKeywordInstances(gameData, permanent, Keyword.UNDYING)),
-                grantedAbilities);
+                grantedAbilities, attachments);
     }
 
     /** Exposes a snapshot through the {@code simultaneousDying*} maps the removal and trigger code read. */
@@ -906,7 +912,7 @@ public class DepartureService {
             if (findOnBattlefield(gameData, permanentId) != null) {
                 results.add(new DepartureResult(permanentId, Zone.BATTLEFIELD, null, null, power, toughness,
                         false, false, snapshot.controllerId(), lastKnownCardTypes(snapshot),
-                        lastKnownSubtypes(snapshot), manaValue));
+                        lastKnownSubtypes(snapshot), manaValue, snapshot.attachments()));
                 continue;
             }
             Location location = cardIds.getOrDefault(permanentId, List.of()).stream()
@@ -917,7 +923,8 @@ public class DepartureService {
             results.add(new DepartureResult(permanentId, location == null ? null : location.zone(),
                     location == null ? null : location.ownerId(), location == null ? null : location.cardId(),
                     power, toughness, intent.cause().isDestruction(), intent.cause() == DepartureCause.SACRIFICE,
-                    snapshot.controllerId(), lastKnownCardTypes(snapshot), lastKnownSubtypes(snapshot), manaValue));
+                    snapshot.controllerId(), lastKnownCardTypes(snapshot), lastKnownSubtypes(snapshot), manaValue,
+                    snapshot.attachments()));
         }
         return results;
     }

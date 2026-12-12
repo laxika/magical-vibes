@@ -389,8 +389,10 @@ public sealed interface PermanentSubject permits PermanentSubject.Source, Perman
 
     /**
      * "All Auras attached to target permanent": every permanent matching {@code filter} attached to one of the
-     * permanents {@code permanents} names, whoever controls it, found once when the effect is applied. The
-     * attachments are not targeted; a target in {@code permanents} is declared by {@code ReturnToHandEffect} reading
+     * permanents {@code permanents} names, whoever controls it, found once when the effect is applied. A named
+     * permanent an earlier step of the resolution removed is read as it last existed (CR 608.2h): the Auras and
+     * Equipment attached to it then that are still on the battlefield ("you gain control of all Equipment that were
+     * attached to it" after "destroy target creature", Murderous Spoils). The attachments are not targeted; a target in {@code permanents} is declared by {@code ReturnToHandEffect} reading
      * it, else by another effect of the ability (a {@link DeclareTargetEffect} when none acts on the target itself).
      */
     record AttachmentsOf(PermanentSubject permanents, PermanentPredicate filter) implements PermanentSubject {

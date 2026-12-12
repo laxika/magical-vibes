@@ -3012,20 +3012,28 @@ public class SubjectResolutionService {
         return matching;
     }
 
-    /** Every matching permanent attached to one of the named permanents that are on the battlefield. */
+    /**
+     * Every matching permanent attached to one of the named permanents that are on the battlefield, and every matching
+     * Aura or Equipment still on the battlefield that was attached to a named permanent an earlier step of this
+     * resolution removed, as that step's departure recorded it (CR 608.2h).
+     */
     private List<Permanent> attachmentsOf(Context ctx, PermanentSubject.AttachmentsOf subject) {
         Set<UUID> hosts = new LinkedHashSet<>();
         for (Permanent host : livePermanents(ctx, subject.permanents())) {
             hosts.add(host.getId());
         }
-        if (hosts.isEmpty()) {
+        Set<UUID> departedHostAttachmentIds = departedHostAttachmentIds(ctx, subject.permanents(), hosts);
+        if (hosts.isEmpty() && departedHostAttachmentIds.isEmpty()) {
             return List.of();
         }
         FilterContext filterContext = filterContext(ctx);
         List<Permanent> matching = new ArrayList<>();
         for (UUID playerId : apnapOrder(ctx.gameData())) {
             for (Permanent permanent : ctx.gameData().playerBattlefields.getOrDefault(playerId, List.of())) {
-                if (permanent.getAttachedTo() != null && hosts.contains(permanent.getAttachedTo())
+                boolean attached = permanent.getAttachedTo() != null && hosts.contains(permanent.getAttachedTo());
+                boolean wasAttached = departedHostAttachmentIds.contains(permanent.getId())
+                        || departedHostAttachmentIds.contains(permanent.getCard().getId());
+                if ((attached || wasAttached)
                         && predicateEvaluationService.matchesPermanentPredicate(permanent, subject.filter(),
                         filterContext)) {
                     matching.add(permanent);
@@ -3033,6 +3041,31 @@ public class SubjectResolutionService {
             }
         }
         return matching;
+    }
+
+    /**
+     * The Equipment permanent ids and Aura card ids attached to each permanent {@code permanents} names that isn't
+     * among {@code liveHosts} and that a removal step of this resolution recorded leaving (its
+     * {@link DepartureResult#lastKnownAttachments()}); empty outside a resolution.
+     */
+    private Set<UUID> departedHostAttachmentIds(Context ctx, PermanentSubject permanents, Set<UUID> liveHosts) {
+        if (ctx.entry() == null) {
+            return Set.of();
+        }
+        Set<UUID> attachmentIds = new LinkedHashSet<>();
+        for (UUID hostId : ids(ctx, permanents)) {
+            if (liveHosts.contains(hostId)) {
+                continue;
+            }
+            ctx.entry().getResolutionResults().departureOf(hostId)
+                    .filter(DepartureResult::left)
+                    .map(DepartureResult::lastKnownAttachments)
+                    .ifPresent(attachments -> {
+                        attachmentIds.addAll(attachments.equipmentPermanentIds());
+                        attachmentIds.addAll(attachments.auraCardIds());
+                    });
+        }
+        return attachmentIds;
     }
 
     /** Every matching creature blocking one of the named permanents that are on the battlefield (CR 509.1g). */

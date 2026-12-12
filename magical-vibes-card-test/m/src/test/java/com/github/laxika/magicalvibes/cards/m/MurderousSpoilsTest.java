@@ -45,6 +45,20 @@ class MurderousSpoilsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Keeps control of the Equipment once it becomes unattached from the destroyed creature")
+    void keepsEquipmentAfterItBecomesUnattached() {
+        Permanent target = addCreatureReady(player2, new GrizzlyBears());
+        Permanent equipment = addEquipment(player2, target, new LoxodonWarhammer());
+
+        castMurderousSpoils(target);
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(equipment);
+        assertThat(equipment.getAttachedTo()).isNull();
+        assertThat(gqs.findPermanentController(gd, equipment.getId())).isEqualTo(player1.getId());
+    }
+
+    @Test
     @DisplayName("Cannot target a black creature")
     void cannotTargetBlackCreature() {
         Permanent target = addCreatureReady(player2, new MassOfGhouls());

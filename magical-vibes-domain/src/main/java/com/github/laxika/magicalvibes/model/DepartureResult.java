@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.rules.DepartedAttachments;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -26,17 +27,32 @@ import java.util.UUID;
  *                           event couldn't touch it
  * @param lastKnownManaValue its mana value immediately before the event (CR 608.2h: a transformed permanent's is its
  *                           front face's, a face-down one's 0), or {@code null} when the event couldn't touch it
+ * @param lastKnownAttachments the Auras and Equipment attached to it immediately before the event (CR 608.2h): "all
+ *                           Equipment that were attached to it" after it was destroyed (Murderous Spoils);
+ *                           {@link DepartedAttachments#NONE} when nothing was, or the event couldn't touch it
  */
 public record DepartureResult(UUID permanentId, Zone destination, UUID destinationOwnerId, UUID newCardId,
                               Integer lastKnownPower, Integer lastKnownToughness,
                               boolean destroyed, boolean sacrificed, UUID lastKnownControllerId,
                               Set<CardType> lastKnownCardTypes, Set<CardSubtype> lastKnownSubtypes,
-                              Integer lastKnownManaValue) {
+                              Integer lastKnownManaValue, DepartedAttachments lastKnownAttachments) {
 
     public DepartureResult {
         Objects.requireNonNull(permanentId, "permanentId");
         lastKnownCardTypes = lastKnownCardTypes == null ? Set.of() : Set.copyOf(lastKnownCardTypes);
         lastKnownSubtypes = lastKnownSubtypes == null ? Set.of() : Set.copyOf(lastKnownSubtypes);
+        lastKnownAttachments = lastKnownAttachments == null ? DepartedAttachments.NONE : lastKnownAttachments;
+    }
+
+    /** A result without last-known attachments. */
+    public DepartureResult(UUID permanentId, Zone destination, UUID destinationOwnerId, UUID newCardId,
+                           Integer lastKnownPower, Integer lastKnownToughness,
+                           boolean destroyed, boolean sacrificed, UUID lastKnownControllerId,
+                           Set<CardType> lastKnownCardTypes, Set<CardSubtype> lastKnownSubtypes,
+                           Integer lastKnownManaValue) {
+        this(permanentId, destination, destinationOwnerId, newCardId, lastKnownPower, lastKnownToughness,
+                destroyed, sacrificed, lastKnownControllerId, lastKnownCardTypes, lastKnownSubtypes, lastKnownManaValue,
+                DepartedAttachments.NONE);
     }
 
     /** A result without a last-known mana value. */

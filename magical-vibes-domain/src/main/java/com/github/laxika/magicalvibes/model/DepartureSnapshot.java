@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.rules.DepartedAttachments;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -15,15 +16,26 @@ import java.util.UUID;
  * @param triggerKeywordInstances     its persist and undying instance counts, for creatures
  * @param grantedZoneChangeAbilities  continuously granted abilities that trigger on a zone change, its own ("when
  *                                    this dies") or another object's ("whenever a creature dies")
+ * @param attachments                 the Auras and Equipment attached to it immediately before it left (CR 608.2h)
  */
 public record DepartureSnapshot(Permanent permanent, UUID controllerId, boolean creature,
                                 Map<Keyword, Integer> triggerKeywordInstances,
-                                List<TriggeredAbility> grantedZoneChangeAbilities) {
+                                List<TriggeredAbility> grantedZoneChangeAbilities,
+                                DepartedAttachments attachments) {
 
     public DepartureSnapshot {
         Objects.requireNonNull(permanent, "permanent");
         triggerKeywordInstances = Map.copyOf(triggerKeywordInstances);
         grantedZoneChangeAbilities = List.copyOf(grantedZoneChangeAbilities);
+        attachments = attachments == null ? DepartedAttachments.NONE : attachments;
+    }
+
+    /** A snapshot with nothing attached. */
+    public DepartureSnapshot(Permanent permanent, UUID controllerId, boolean creature,
+                             Map<Keyword, Integer> triggerKeywordInstances,
+                             List<TriggeredAbility> grantedZoneChangeAbilities) {
+        this(permanent, controllerId, creature, triggerKeywordInstances, grantedZoneChangeAbilities,
+                DepartedAttachments.NONE);
     }
 
     public UUID permanentId() {
@@ -33,6 +45,6 @@ public record DepartureSnapshot(Permanent permanent, UUID controllerId, boolean 
     /** Copies the mutable last-known permanent; everything else is immutable. */
     public DepartureSnapshot deepCopy() {
         return new DepartureSnapshot(new Permanent(permanent), controllerId, creature, triggerKeywordInstances,
-                grantedZoneChangeAbilities);
+                grantedZoneChangeAbilities, attachments);
     }
 }

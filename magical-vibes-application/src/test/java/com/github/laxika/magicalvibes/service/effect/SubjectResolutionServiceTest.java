@@ -293,6 +293,59 @@ class SubjectResolutionServiceTest extends BaseCardTest {
     }
 
     @Nested
+    @DisplayName("attachmentsOf(permanents, filter)")
+    class AttachmentsOf {
+
+        @Test
+        @DisplayName("Names the matching permanents attached to a named permanent on the battlefield")
+        void attachmentsOfALiveHost() {
+            Permanent host = addCreatureReady(player2, new GrizzlyBears());
+            Permanent equipment = attach(player2, new Bonesplitter(), host);
+            Permanent aura = attach(player1, new Pacifism(), host);
+            StackEntry entry = entry(player1, host.getId(), null);
+
+            assertThat(permanents(entry, Subjects.attachmentsOf(target(), new PermanentTruePredicate())))
+                    .containsExactlyInAnyOrder(equipment, aura);
+            assertThat(permanents(entry, Subjects.attachmentsOf(target(),
+                    new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT)))).containsExactly(equipment);
+        }
+
+        @Test
+        @DisplayName("Names what was attached to a named permanent an earlier step removed, as its departure recorded")
+        void attachmentsOfAHostAStepRemoved() {
+            Permanent host = addCreatureReady(player2, new GrizzlyBears());
+            Permanent equipment = attach(player2, new Bonesplitter(), host);
+            Permanent aura = attach(player1, new Pacifism(), host);
+            Permanent otherEquipment = addCreatureReady(player2, new Bonesplitter());
+            StackEntry entry = entry(player1, host.getId(), null);
+            leaveBattlefield(host);
+            equipment.setAttachedTo(null);
+            entry.recordDestroyDepartures(List.of(new com.github.laxika.magicalvibes.model.DepartureResult(
+                    host.getId(), Zone.GRAVEYARD, player2.getId(), null, null, null, true, false, player2.getId(),
+                    Set.of(), Set.of(), null, new com.github.laxika.magicalvibes.model.rules.DepartedAttachments(
+                            List.of(aura.getCard().getId()), List.of(equipment.getId())))));
+
+            assertThat(permanents(entry, Subjects.attachmentsOf(target(),
+                    new PermanentHasSubtypePredicate(CardSubtype.EQUIPMENT))))
+                    .containsExactly(equipment)
+                    .doesNotContain(otherEquipment);
+            assertThat(permanents(entry, Subjects.attachmentsOf(target(), new PermanentTruePredicate())))
+                    .containsExactlyInAnyOrder(equipment, aura);
+        }
+
+        @Test
+        @DisplayName("Names nothing for a named permanent that left with no departure recorded by this resolution")
+        void nothingForAHostThatLeftBeforeTheResolution() {
+            Permanent host = addCreatureReady(player2, new GrizzlyBears());
+            attach(player2, new Bonesplitter(), host);
+            StackEntry entry = entry(player1, host.getId(), null);
+            leaveBattlefield(host);
+
+            assertThat(permanents(entry, Subjects.attachmentsOf(target(), new PermanentTruePredicate()))).isEmpty();
+        }
+    }
+
+    @Nested
     @DisplayName("attachedTo(attachments, filter)")
     class AttachedTo {
 

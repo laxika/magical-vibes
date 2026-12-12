@@ -257,6 +257,34 @@ class DestroyTargetPermanentEffectHandlerTest {
             }
 
             @Test
+            @DisplayName("Records the Equipment attached to the target as it was destroyed in its departure")
+            void recordsTheEquipmentAttachedToTheDestroyedTarget() {
+                Permanent bears = addCreature(player2Id, "Grizzly Bears");
+                Card equipmentCard = createArtifactCard("Bonesplitter", "{1}");
+                equipmentCard.setSubtypes(List.of(CardSubtype.EQUIPMENT));
+                Permanent equipment = addPermanent(player1Id, equipmentCard);
+                equipment.setAttachedTo(bears.getId());
+                Permanent unattached = addPermanent(player1Id, createArtifactCard("Spellbook", "{0}"));
+
+                StackEntry entry = instantEntry(createCard("Terror"), player1Id, bears.getId());
+
+                when(gameQueryService.findPermanentById(gd, bears.getId())).thenReturn(bears);
+                when(gameQueryService.findPermanentController(gd, bears.getId())).thenReturn(player2Id);
+                when(permanentRemovalService.departToGraveyard(eq(gd), eq(bears), any(), any()))
+                        .thenAnswer(invocation -> gd.playerBattlefields.get(player2Id).remove(bears));
+
+                destroyTargetPermanentHandler.resolve(gd, entry, new DestroyTargetPermanentEffect());
+
+                assertThat(entry.getResolutionResults().departureOf(bears.getId()))
+                        .hasValueSatisfying(result -> {
+                            assertThat(result.left()).isTrue();
+                            assertThat(result.lastKnownAttachments().equipmentPermanentIds())
+                                    .containsExactly(equipment.getId())
+                                    .doesNotContain(unattached.getId());
+                        });
+            }
+
+            @Test
             @DisplayName("Destruction is logged")
             void destructionIsLogged() {
                 Permanent bears = addCreature(player2Id, "Grizzly Bears");

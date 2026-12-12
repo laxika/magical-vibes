@@ -1002,7 +1002,11 @@ public final class Subjects {
         return new PermanentSubject.OwnedBy(players, filter);
     }
 
-    /** Every permanent matching {@code filter} attached to a permanent {@code permanents} names ("all Auras attached to it"). */
+    /**
+     * Every permanent matching {@code filter} attached to a permanent {@code permanents} names ("all Auras attached to
+     * it"); for one an earlier step of the resolution removed, the Auras and Equipment attached to it as it left
+     * ("all Equipment that were attached to it", Murderous Spoils).
+     */
     public static PermanentSubject attachmentsOf(PermanentSubject permanents, PermanentPredicate filter) {
         return new PermanentSubject.AttachmentsOf(permanents, filter);
     }
