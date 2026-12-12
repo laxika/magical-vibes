@@ -54,12 +54,12 @@ if (-not $PSBoundParameters.ContainsKey("Model") -or [string]::IsNullOrWhiteSpac
         "grok" { "cursor-grok-4.5-high" }
         "codex" { "gpt-5.6-luna" }
         "muse" { "muse-spark-1.2-contributor" }
-        default { "claude-opus-5" }
+        default { "claude-opus-5-5" }
     }
 }
 
 if (-not $PSBoundParameters.ContainsKey("Effort") -or [string]::IsNullOrWhiteSpace($Effort)) {
-    $Effort = if ($Runner -eq "codex") { "xhigh" } else { "low" }
+    $Effort = if ($Runner -eq "codex") { "xhigh" } else { "medium" }
 }
 
 if ($Runner -eq "grok" -and $PSBoundParameters.ContainsKey("Effort")) {
