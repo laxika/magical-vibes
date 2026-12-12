@@ -6,8 +6,11 @@ import com.github.laxika.magicalvibes.cards.b.BarkformHarvester;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -72,7 +75,7 @@ class SazacapsBrewTest extends BaseCardTest {
     }
 
     private void cast(List<UUID> targetIds, boolean giftPromised) {
-        gs.playCardWithGift(gd, player1, 0, 0, null, null, targetIds, 1, giftPromised);
+        harness.castWithGift(player1, 0, null, targetIds, 1, giftPromised);
     }
 
     @Test
@@ -147,5 +150,28 @@ class SazacapsBrewTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(findPermanent(player2, "Fish").isTapped()).isTrue();
         assertThat(PermanentGrants.powerBoostOf(gd, creature)).isZero();
+    }
+
+    @Test
+    @DisplayName("A cast request promising the gift also pays the discard it announces")
+    void giftCastRequestKeepsItsDiscard() {
+        Permanent bear = harness.addToBattlefieldAndReturn(player1, new BarkformHarvester());
+        Forest discarded = new Forest();
+        harness.setHand(player1, List.of(new SazacapsBrew(), discarded));
+        harness.setHand(player2, List.of());
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.ensurePriority(player1);
+
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, null, null,
+                List.of(player2.getId(), bear.getId()), null, null, null, null, null, null, null, null, null, null,
+                null, 1, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, true, null, null, null, null, null, null, null, null));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getId).contains(discarded.getId());
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
+        assertThat(findPermanent(player2, "Fish")).isNotNull();
+        assertThat(PermanentGrants.powerBoostOf(gd, bear)).isEqualTo(2);
     }
 }

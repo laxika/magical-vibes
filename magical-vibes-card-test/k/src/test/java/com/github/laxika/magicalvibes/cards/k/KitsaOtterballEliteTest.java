@@ -207,8 +207,7 @@ class KitsaOtterballEliteTest extends BaseCardTest {
         harness.setLibrary(player2, List.of(new Island(), new Island(), new Island(), new Island()));
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        gs.playCardWithGift(gd, player1, 0, 0, null, null,
-                List.of(player2.getId(), kitsa.getId()), 1, true);
+        harness.castWithGift(player1, 0, null, List.of(player2.getId(), kitsa.getId()), 1, true);
         harness.activateAbility(player1, 0, 1, null, brew.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);

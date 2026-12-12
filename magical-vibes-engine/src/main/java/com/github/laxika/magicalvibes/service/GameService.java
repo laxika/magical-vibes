@@ -727,32 +727,6 @@ public class GameService {
         }
     }
 
-    public void playCardWithGift(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                 UUID targetId, Map<UUID, Integer> damageAssignments,
-                                 List<UUID> targetIds, boolean giftPromised) {
-        playCardWithGift(gameData, player, cardIndex, xValue, targetId, damageAssignments,
-                targetIds, null, giftPromised);
-    }
-
-    public void playCardWithGift(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                 UUID targetId, Map<UUID, Integer> damageAssignments,
-                                 List<UUID> targetIds, Integer discardHandCardIndex,
-                                 boolean giftPromised) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCardWithGift(gameData, actionPlayer, cardIndex, xValue, targetId,
-                        damageAssignments, targetIds, discardHandCardIndex, giftPromised))) {
-            return;
-        }
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCardWithGift(gameData, player, cardIndex, xValue, targetId,
-                    damageAssignments, targetIds, discardHandCardIndex, giftPromised);
-        }
-    }
-
     /**
      * Casts a modal spell that also has an {@code {X}} cost: {@code xValue} selects the mode while
      * {@code modalXValue} carries the real X paid (e.g. Alabaster Potion).
@@ -1056,7 +1030,7 @@ public class GameService {
                 additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
                 beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices,
                 beholdChosenSubtype, chosenCreatureType, waterbendPaid, payLifeForAdditionalCost,
-                chosenAdditionalCostObjectId, null, null);
+                chosenAdditionalCostObjectId, null, null, false, false, List.of());
     }
 
     /**
@@ -1064,7 +1038,10 @@ public class GameService {
      * cost, whose mode selection {@code xValue} carries instead (CR 601.2b); {@code null} announces none.
      * {@code alternativeCostDiscardHandCardIndex} names the hand card discarded for a discard alternative cost (Dream
      * Halls' granted one, or a printed one such as Foil's); {@code null} pays none. The spell's additional costs are
-     * still announced and paid as chosen alongside it (CR 601.2b, CR 118.9d).
+     * still announced and paid as chosen alongside it (CR 601.2b, CR 118.9d). {@code forceAlternateCost} casts the
+     * card for an alternative cost no other parameter names, such as its warp cost; {@code giftPromised} promises its
+     * gift and {@code casualtyCreatureIds} names the creature sacrificed for its casualty: each is announced with the
+     * spell's other costs (CR 601.2b, 702.185a, 702.174a, 702.153a).
      */
     public void playCard(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
                          Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
@@ -1079,7 +1056,8 @@ public class GameService {
                          CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType,
                          boolean waterbendPaid, Boolean payLifeForAdditionalCost,
                          UUID chosenAdditionalCostObjectId, Integer modalXValue,
-                         Integer alternativeCostDiscardHandCardIndex) {
+                         Integer alternativeCostDiscardHandCardIndex, boolean forceAlternateCost,
+                         boolean giftPromised, List<UUID> casualtyCreatureIds) {
         Player actionPlayer = player;
         if (runAsActionIfNeeded(gameData,
                 () -> playCard(gameData, actionPlayer, cardIndex, xValue, targetId, damageAssignments,
@@ -1091,7 +1069,8 @@ public class GameService {
                         beholdPermanentId, beholdHandCardIndex, beholdPermanentIds,
                         beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType, waterbendPaid,
                         payLifeForAdditionalCost, chosenAdditionalCostObjectId, modalXValue,
-                        alternativeCostDiscardHandCardIndex))) return;
+                        alternativeCostDiscardHandCardIndex, forceAlternateCost, giftPromised,
+                        casualtyCreatureIds))) return;
         synchronized (gameData) {
             requireNotControlledByAnotherPlayer(gameData, player);
             player = resolveActingPlayer(gameData, player);
@@ -1104,47 +1083,7 @@ public class GameService {
                     repeatedAdditionalCosts, buyback, beholdPermanentId, beholdHandCardIndex,
                     beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType,
                     waterbendPaid, payLifeForAdditionalCost, chosenAdditionalCostObjectId,
-                    alternativeCostDiscardHandCardIndex);
-        }
-    }
-
-    public void playCardWithCasualty(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                     UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
-                                     List<UUID> convokeCreatureIds, boolean fromGraveyard,
-                                     UUID sacrificePermanentId, Integer phyrexianLifeCount,
-                                     List<UUID> alternateCostSacrificePermanentIds, List<Integer> exileGraveyardCardIndices,
-                                     boolean kicked, Integer discardHandCardIndex,
-                                     List<Integer> discardHandCardIndices,
-                                     List<UUID> imposedSacrificePermanentIds,
-                                     List<UUID> additionalCostSacrificePermanentIds,
-                                     List<String> repeatedAdditionalCosts, boolean buyback,
-                                     Integer alternativeCostDiscardHandCardIndex,
-                                     UUID beholdPermanentId, Integer beholdHandCardIndex,
-                                     List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices,
-                                     CardSubtype beholdChosenSubtype, List<UUID> casualtyCreatureIds) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCardWithCasualty(gameData, actionPlayer, cardIndex, xValue, targetId,
-                        damageAssignments, targetIds, convokeCreatureIds, fromGraveyard,
-                        sacrificePermanentId, phyrexianLifeCount, alternateCostSacrificePermanentIds,
-                        exileGraveyardCardIndices, kicked, discardHandCardIndex,
-                        discardHandCardIndices, imposedSacrificePermanentIds,
-                        additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
-                        alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex,
-                        beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype,
-                        casualtyCreatureIds))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCardWithCasualty(gameData, player, cardIndex, xValue, targetId,
-                    damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId,
-                    phyrexianLifeCount, alternateCostSacrificePermanentIds,
-                    exileGraveyardCardIndices, kicked, discardHandCardIndex, discardHandCardIndices,
-                    imposedSacrificePermanentIds, additionalCostSacrificePermanentIds,
-                    repeatedAdditionalCosts, buyback, alternativeCostDiscardHandCardIndex,
-                    beholdPermanentId, beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices,
-                    beholdChosenSubtype, casualtyCreatureIds);
+                    alternativeCostDiscardHandCardIndex, forceAlternateCost, giftPromised, casualtyCreatureIds);
         }
     }
 

@@ -5,6 +5,9 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.p.Ponder;
 import com.github.laxika.magicalvibes.cards.h.Hex;
+import com.github.laxika.magicalvibes.cards.s.SpiritWaterRevival;
+import com.github.laxika.magicalvibes.cards.w.WanderingMusicians;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -12,12 +15,18 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CopyControllerCastSpellEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GrantNoMaximumHandSizeEffect;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -219,14 +228,38 @@ class AnheloThePainterTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Hex()));
         harness.addMana(player1, ManaColor.BLACK, 6);
 
-        gs.playCardWithCasualty(gd, player1, 0, 0, null, null,
-                targets, List.of(), false, null, null, null, null, false, null, null,
-                List.of(), List.of(), List.of(), false, null, null, null, List.of(), List.of(), null,
-                List.of(fodder.getId()));
+        harness.castWithCasualty(player1, 0, null, targets, List.of(fodder.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.stagedCopies).hasSize(1);
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+    }
+
+    @Test
+    @DisplayName("A cast request paying the casualty also pays the optional waterbend it announces")
+    @CardUsed({AnheloThePainter.class, GrizzlyBears.class, SpiritWaterRevival.class, WanderingMusicians.class})
+    void casualtyCastRequestKeepsItsWaterbendChoice() {
+        harness.addToBattlefield(player1, new AnheloThePainter());
+        Permanent fodder = addCreatureReady(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new SpiritWaterRevival()));
+        harness.setLibrary(player1, IntStream.range(0, 20).<Card>mapToObj(i -> new WanderingMusicians()).toList());
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 7);
+        harness.ensurePriority(player1);
+
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, true, null, null, null,
+                null, null, List.of(fodder.getId()), null, null, null, null, null, null));
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(fodder);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.stack).hasSize(2);
+        while (!gd.stack.isEmpty()) {
+            harness.passBothPriorities();
+        }
+        assertThat(gd.floatingEffectsOnPlayer(player1.getId(), GrantNoMaximumHandSizeEffect.class))
+                .extracting(FloatingContinuousEffect::duration).contains(Duration.PERMANENT);
     }
 }

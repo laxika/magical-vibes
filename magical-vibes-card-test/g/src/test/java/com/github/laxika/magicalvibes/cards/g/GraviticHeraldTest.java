@@ -10,8 +10,13 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.cards.k.KavuTitan;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -161,5 +166,28 @@ class GraviticHeraldTest extends BaseCardTest {
         harness.setHand(controller, List.of());
         harness.enterBattlefieldAndReturn(controller, new GraviticHerald());
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("A warp cast request also pays the kicker it announces")
+    @CardUsed({GraviticHerald.class, KavuTitan.class})
+    void warpCastRequestKeepsItsKicker() {
+        KavuTitan sought = new KavuTitan();
+        harness.setLibrary(player1, List.of(sought));
+        resolveHeraldEntry(player1);
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.ensurePriority(player1);
+
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, null, null,
+                null, null, null, null, null, null, List.of(), null, null, true, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null));
+        harness.passBothPriorities();
+
+        Permanent titan = gqs.findPermanentById(gd, harness.getPermanentId(player1, "Kavu Titan"));
+        assertThat(titan.isCastWithWarp()).isTrue();
+        assertThat(titan.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 }

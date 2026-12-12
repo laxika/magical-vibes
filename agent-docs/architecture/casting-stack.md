@@ -5,7 +5,7 @@ Casting paths, costs, stack object identity and visibility, spell copies, what a
 ## Casting paths
 
 ### One wire-to-engine cast dispatch
-`PlayCardRequest` becomes `GameService` cast calls in one class only, shared by backend and AI.
+`PlayCardRequest` becomes `GameService` cast calls in one class only, shared by backend and AI. A hand cast that promises a gift, pays casualty or pays a warp cost rides the main `playCard` call with every other announced cost choice (CR 601.2b); plotting is a special action with no costs to announce (CR 116.2k), and a face-down morph spell has no text, so none of its card's additional costs apply (CR 708.2).
 Owner: `PlayCardRequestDispatchService`.
 Why: a second copy of the dispatch drops fields, and with them cost payments.
 

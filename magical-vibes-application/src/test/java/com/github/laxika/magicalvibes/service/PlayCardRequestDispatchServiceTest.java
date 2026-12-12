@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.service;
 
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,8 +17,10 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -61,7 +65,7 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).playCard(eq(gameData), eq(player), eq(3), isNull(), isNull(), isNull(),
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(List.of()),
                 eq(false), isNull(), isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(),
-                eq(false), isNull(), isNull(), isNull(), isNull());
+                eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), eq(false), eq(List.of()));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -97,7 +101,8 @@ class PlayCardRequestDispatchServiceTest {
                 eq(List.of(9, 10)), eq(List.of(imposedSacrifice)), eq(List.of(multiSacrifice)),
                 eq(List.of("{1}{G}")), eq(true), eq(beholdPermanent), eq(11),
                 eq(List.of(multiBeholdPermanent)), eq(List.of(12, 13)), eq(CardSubtype.ELF),
-                eq(CardSubtype.GOBLIN), eq(true), eq(true), isNull(), isNull(), isNull());
+                eq(CardSubtype.GOBLIN), eq(true), eq(true), isNull(), isNull(), isNull(), eq(false), eq(false),
+                eq(List.of()));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -118,7 +123,87 @@ class PlayCardRequestDispatchServiceTest {
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(),
                 isNull(), isNull(), isNull(), eq(List.of()), eq(false), eq(beholdPermanent), isNull(),
                 eq(List.of()), eq(List.of()), eq(CardSubtype.ELF), eq(CardSubtype.GOBLIN), eq(true), eq(true),
-                eq(chosenObject), isNull(), eq(1));
+                eq(chosenObject), isNull(), eq(1), eq(false), eq(false), eq(List.of()));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A casualty cast keeps its other announced cost choices")
+    void casualtyKeepsOtherCostChoices() {
+        UUID casualty = UUID.randomUUID();
+        UUID chosenObject = UUID.randomUUID();
+        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null,
+                null, null, null, null, null, null, true, null, null, 2,
+                null, null, null, null, null, null,
+                null, null, null, null, null, null, null, "GOBLIN", null, true, true, null, null, null, chosenObject,
+                List.of(casualty), null, null, null, null, null, 4);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(true), eq(2),
+                isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), isNull(), eq(CardSubtype.GOBLIN), eq(true), eq(true),
+                eq(chosenObject), eq(4), isNull(), eq(false), eq(false), eq(List.of(casualty)));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A cast promising a gift keeps its other announced cost choices")
+    void giftKeepsOtherCostChoices() {
+        UUID sacrificed = UUID.randomUUID();
+        UUID target = UUID.randomUUID();
+        PlayCardRequest request = new PlayCardRequest(0, null, null, null, List.of(target), null, null,
+                sacrificed, null, null, null, null, null, true, null, null, 1,
+                null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, true, true, null, null, true, null,
+                null, null, null, null, null, null, null);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
+                eq(List.of(target)), eq(List.of()), eq(false), eq(sacrificed), isNull(), isNull(), isNull(), eq(true),
+                eq(1), isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), isNull(), isNull(), eq(true), eq(true),
+                isNull(), isNull(), isNull(), eq(false), eq(true), eq(List.of()));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A warp cast is a cast for an alternative cost that keeps its other announced cost choices")
+    void warpKeepsOtherCostChoices() {
+        Card warpCard = new Card();
+        warpCard.setKeywords(Set.of(Keyword.WARP));
+        gameData.playerHands.put(player.getId(), new ArrayList<>(List.of(warpCard)));
+        UUID chosenObject = UUID.randomUUID();
+        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null,
+                null, null, null, List.of(), null, null, true, null, null, null,
+                null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, true, true, null, null, null, chosenObject,
+                null, null, null, null, null, null, null);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(true),
+                isNull(), isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), isNull(), isNull(), eq(true), eq(true),
+                eq(chosenObject), isNull(), isNull(), eq(true), eq(false), eq(List.of()));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A modal X announced for a warp cast is refused, since the engine reads X there as the mode")
+    void modalXValueRefusedForWarp() {
+        Card warpCard = new Card();
+        warpCard.setKeywords(Set.of(Keyword.WARP));
+        gameData.playerHands.put(player.getId(), new ArrayList<>(List.of(warpCard)));
+        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null,
+                null, null, null, List.of(), null, null, null, null, null, null, null, null, null)
+                .withModalXValue(1);
+
+        assertThatThrownBy(() -> dispatchService.dispatch(gameData, player, request))
+                .isInstanceOf(IllegalArgumentException.class);
         verifyNoMoreInteractions(gameService);
     }
 
@@ -134,7 +219,7 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(List.of()),
                 eq(false), isNull(), isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(),
-                eq(false), isNull(), isNull(), isNull(), isNull());
+                eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), eq(false), eq(List.of()));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -146,7 +231,7 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).playCard(eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(),
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(List.of()),
                 eq(false), isNull(), isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(),
-                eq(false), isNull(), isNull(), eq(3), isNull());
+                eq(false), isNull(), isNull(), eq(3), isNull(), eq(false), eq(false), eq(List.of()));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -167,7 +252,7 @@ class PlayCardRequestDispatchServiceTest {
         verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
                 eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(List.of()),
                 eq(false), isNull(), isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(),
-                eq(false), isNull(), isNull(), eq(2), isNull());
+                eq(false), isNull(), isNull(), eq(2), isNull(), eq(false), eq(false), eq(List.of()));
         verifyNoMoreInteractions(gameService);
     }
 

@@ -7,20 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 24. The casualty, gift, plot, warp and morph cast routes drop announced cost choices
-
-**Status:** open · **Found:** 2026-12-12, fixing entry 7 (the alternative-cost discard route): reading
-`PlayCardRequestDispatchService.dispatch`
-
-**Failing tests:**
-- None yet. Add to `PlayCardRequestDispatchServiceTest`: a casualty (and a gift, plot, warp, morph) cast request carrying
-  `payLifeForAdditionalCost`, `waterbendPaid` or `chosenAdditionalCostObjectId` casts with that choice.
-
-**What the rules require.** CR 601.2b: the player announces every additional cost they pay along with the alternative cost or
-other casting choice. Entry 7's fix put the alternative-cost discard on the main `playCard` route, but the casualty, gift,
-plot/warp and morph branches of the dispatch still call `GameService` overloads without some of those parameters (casualty has
-no waterbend, pay-life or chosen-object choice), so those choices are dropped. Read from the code, not reproduced.
-
 ## 25. Knowledge Pool never offers a modal double-faced card's back face or an Adventure
 
 **Status:** open · **Found:** 2026-12-12, fixing entry 23 (hand back-face casts): reading
@@ -118,3 +104,21 @@ the hand-cast target handler) and the no-valid-targets branch of `castCardFromHa
 owner's graveyard or exile instead. Also left from entry 26: a proposed round left by a failed cast is never cleared, and hand
 offers made without a choice group and exclusive exile offers (Shell of the Last Kappa) still withdraw the other offers as
 soon as one is accepted. Read from the code, not reproduced.
+
+## 33. A cast forced onto an alternative cost, or resumed after an opponent chooses a target, drops announced choices
+
+**Status:** open · **Found:** 2026-12-12, fixing entry 24 (the gift, casualty and warp routes): reading
+`PlayCardRequestDispatchService.dispatch` and `SpellCastingService.playCardWithAlternateCost`
+
+**Failing tests:**
+- None yet. Add to `PlayCardRequestDispatchServiceTest`: a request naming `alternateCost` together with a kicker, a waterbend,
+  a chosen object, a behold, convoke or a Phyrexian choice, and one naming `alternateCost` with casualty or gift, casts with
+  those choices; a cast that stops for an opponent-chosen target keeps its announced choices when it resumes.
+
+**What the rules require.** CR 601.2b: the player announces the alternative cost together with every additional cost and other
+casting choice, and CR 118.9d: an alternative cost doesn't replace additional costs. The explicit `alternateCost` branch of the
+dispatch goes through `SpellCastingService.playCardWithAlternateCost`, which always passes `kicked=false` and has no waterbend,
+chosen-object, behold, convoke or Phyrexian parameters; a request that names `alternateCost` with casualty or gift loses the
+casualty or gift; a cast that stops for an opponent-chosen target resumes through the short `playCard` and loses most announced
+choices; and a forced alternative-cost cast of an adventurer card still goes to the Adventure branch. Read from the code, not
+reproduced.

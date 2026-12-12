@@ -231,8 +231,7 @@ public class PlayCardRequestDispatchService {
                     request.targetId(), listOrEmpty(request.targetIds()), request.damageAssignments());
             return;
         }
-        if (isPlotAlternateCast(gameData, player, request)
-                || isWarpAlternateCast(gameData, player, request)) {
+        if (isPlotAlternateCast(gameData, player, request)) {
             gameService.playCardWithAlternateCost(gameData, player, request.cardIndex(), request.xValue(),
                     request.targetId(), request.damageAssignments(), listOrEmpty(request.targetIds()));
             return;
@@ -241,29 +240,6 @@ public class PlayCardRequestDispatchService {
                 ? CardSubtype.valueOf(request.beholdCreatureType()) : null;
         CardSubtype chosenCreatureType = request.chosenCreatureType() != null
                 ? CardSubtype.valueOf(request.chosenCreatureType()) : null;
-        List<UUID> casualtyCreatureIds = listOrEmpty(request.casualtyCreatureIds());
-        if (!casualtyCreatureIds.isEmpty()) {
-            gameService.playCardWithCasualty(gameData, player, request.cardIndex(), request.xValue(), request.targetId(),
-                    request.damageAssignments(), listOrEmpty(request.targetIds()), listOrEmpty(request.convokeCreatureIds()),
-                    Boolean.TRUE.equals(request.fromGraveyard()), request.sacrificePermanentId(),
-                    request.phyrexianLifeCount(), nullIfEmpty(request.alternateCostSacrificePermanentIds()),
-                    nullIfEmpty(request.exileGraveyardCardIndices()),
-                    Boolean.TRUE.equals(request.kicked()), request.discardHandCardIndex(),
-                    nullIfEmpty(request.discardHandCardIndices()),
-                    nullIfEmpty(request.imposedSacrificePermanentIds()),
-                    nullIfEmpty(request.additionalCostSacrificePermanentIds()),
-                    request.repeatedAdditionalCosts() != null ? request.repeatedAdditionalCosts() : List.of(),
-                    Boolean.TRUE.equals(request.buyback()), request.alternativeCostDiscardHandCardIndex(),
-                    request.beholdPermanentId(), request.beholdHandCardIndex(),
-                    listOrEmpty(request.beholdPermanentIds()), listOrEmpty(request.beholdHandCardIndices()),
-                    chosenBeholdType, casualtyCreatureIds);
-            return;
-        }
-        if (Boolean.TRUE.equals(request.giftPromised())) {
-            gameService.playCardWithGift(gameData, player, request.cardIndex(), request.xValue(),
-                    request.targetId(), request.damageAssignments(), listOrEmpty(request.targetIds()), true);
-            return;
-        }
         // The empty-to-null normalization on the two list costs mirrors the presence checks the
         // former per-field branches keyed on, so an empty list still means "cost not used".
         gameService.playCard(gameData, player, request.cardIndex(), request.xValue(), request.targetId(),
@@ -279,15 +255,16 @@ public class PlayCardRequestDispatchService {
                 listOrEmpty(request.beholdPermanentIds()), listOrEmpty(request.beholdHandCardIndices()),
                 chosenBeholdType, chosenCreatureType, waterbendPaid(request),
                 request.payLifeForAdditionalCost(), request.chosenAdditionalCostObjectId(), request.modalXValue(),
-                request.alternativeCostDiscardHandCardIndex());
+                request.alternativeCostDiscardHandCardIndex(), isWarpAlternateCast(gameData, player, request),
+                Boolean.TRUE.equals(request.giftPromised()), listOrEmpty(request.casualtyCreatureIds()));
     }
 
     /**
      * Whether the request casts from hand for the spell's mana cost through the {@code playCard} call at the end of
      * {@link #dispatch} — the only route that announces a modal spell's X ({@link PlayCardRequest#modalXValue()}).
      * Every zone, Adventure, face-down and alternative-cost route leaves it out, so a request naming one is refused
-     * rather than cast with its X silently dropped; a discard alternative cost reaches that call too, but the
-     * engine checks its X only against the mode selection, so it is refused as well.
+     * rather than cast with its X silently dropped; a discard alternative cost and a warp cost reach that call too,
+     * but the engine checks its X only against the mode selection, so they are refused as well.
      */
     private static boolean isMainCastRoute(GameData gameData, Player player, PlayCardRequest request) {
         return !Boolean.TRUE.equals(request.foretell()) && !Boolean.TRUE.equals(request.adventure())
@@ -295,8 +272,6 @@ public class PlayCardRequestDispatchService {
                 && request.fromExileCardId() == null && !Boolean.TRUE.equals(request.alternateCost())
                 && !Boolean.TRUE.equals(request.morph())
                 && !isPlotAlternateCast(gameData, player, request) && !isWarpAlternateCast(gameData, player, request)
-                && listOrEmpty(request.casualtyCreatureIds()).isEmpty()
-                && !Boolean.TRUE.equals(request.giftPromised())
                 && request.alternativeCostDiscardHandCardIndex() == null;
     }
 

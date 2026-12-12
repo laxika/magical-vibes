@@ -471,7 +471,8 @@ void deathTriggerAfterWrathTargetsPlayer() {
 | `castInstant` | `(Player, int, List<UUID> targetIds)` | Cast multi-target instant |
 | `castInstantWithConvoke` | `(Player, int, List<UUID>, List<UUID>)` | Cast instant with convoke creatures |
 | `castWithConspire` | `(Player, int, UUID targetId, List<UUID> conspireCreatureIds)` | Cast a spell paying its conspire cost (taps two color-sharing creatures; queues a "copy it" trigger) |
-| `castWithCasualty` | `(Player, int, UUID targetId, List<UUID> casualtyCreatureIds)` | Cast a spell paying optional casualty costs (sacrifices the selected creatures; queues one copy trigger per cost) |
+| `castWithCasualty` | `(Player, int, UUID targetId, List<UUID> casualtyCreatureIds)` / `(..., UUID targetId, List<UUID> targetIds, List<UUID> casualtyCreatureIds)` | Cast a spell paying optional casualty costs (sacrifices the selected creatures; queues one copy trigger per cost) |
+| `castWithGift` | `(Player, int, UUID targetId, List<UUID> targetIds, Integer discardHandCardIndex, boolean giftPromised)` | Cast from hand promising (or declining) a gift, discarding a hand card for an additional cost; doesn't give priority first |
 | `castAndResolveInstant` | `(Player, int)` / `(..., UUID)` / `(..., List<UUID>)` | Cast + auto `passBothPriorities()` |
 | `castAndResolveSorcery` | `(Player, int, int)` / `(..., UUID)` / `(..., int, UUID)` / `(..., List<UUID>)` | Cast + auto `passBothPriorities()` |
 | `playLand` | `(Player, int)` | Play a land from hand (land play, not a cast — nothing goes on the stack) |

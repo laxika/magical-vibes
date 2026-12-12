@@ -1422,7 +1422,7 @@ public class GameTestHarness {
         gameService.playCard(gameData, player, cardIndex, xValue, targetId, null, List.of(), List.of(),
                 fromGraveyard, null, null, List.of(), List.of(), false, discardHandCardIndex, discardHandCardIndices,
                 null, null, List.of(), false, null, null, List.of(), List.of(), null, null, false, null, null, null,
-                alternativeCostDiscardHandCardIndex);
+                alternativeCostDiscardHandCardIndex, false, false, List.of());
     }
 
     /** Cast a targeted instant, discarding the hand card at {@code discardHandCardIndex} as an additional cost. */
@@ -1509,8 +1509,7 @@ public class GameTestHarness {
 
     public void castCreatureWithGift(Player player, int cardIndex, UUID targetId, boolean giftPromised) {
         castPermanentFromHand(player, cardIndex, targetId, null, 0, false, (castTargetId, castTargetIds) ->
-                gameService.playCardWithGift(
-                        gameData, player, cardIndex, 0, castTargetId, null, castTargetIds, giftPromised));
+                castWithGift(player, cardIndex, castTargetId, castTargetIds, null, giftPromised));
     }
 
     public void castArtifactWithGift(Player player, int cardIndex, UUID targetId, boolean giftPromised) {
@@ -1519,28 +1518,37 @@ public class GameTestHarness {
 
     public void castInstantWithGift(Player player, int cardIndex, UUID targetId, boolean giftPromised) {
         ensurePriority(player);
-        gameService.playCardWithGift(
-                gameData, player, cardIndex, 0, targetId, null, List.of(), giftPromised);
+        castWithGift(player, cardIndex, targetId, List.of(), null, giftPromised);
     }
 
     public void castInstantWithGift(Player player, int cardIndex, UUID targetId, List<UUID> targetIds,
                                     boolean giftPromised) {
         ensurePriority(player);
-        gameService.playCardWithGift(
-                gameData, player, cardIndex, 0, targetId, null, targetIds, giftPromised);
+        castWithGift(player, cardIndex, targetId, targetIds, null, giftPromised);
     }
 
     public void castSorceryWithGift(Player player, int cardIndex, List<UUID> targetIds,
                                     boolean giftPromised) {
         ensurePriority(player);
-        gameService.playCardWithGift(
-                gameData, player, cardIndex, 0, null, null, targetIds, giftPromised);
+        castWithGift(player, cardIndex, null, targetIds, null, giftPromised);
     }
 
     public void castSorceryWithGift(Player player, int cardIndex, UUID targetId, boolean giftPromised) {
         ensurePriority(player);
-        gameService.playCardWithGift(
-                gameData, player, cardIndex, 0, targetId, null, List.of(), giftPromised);
+        castWithGift(player, cardIndex, targetId, List.of(), null, giftPromised);
+    }
+
+    /**
+     * Casts the card at {@code cardIndex} from hand, promising its gift when {@code giftPromised} and discarding the
+     * hand card at {@code discardHandCardIndex} for its additional cost ({@code null} discards none). Doesn't give the
+     * player priority first.
+     */
+    public void castWithGift(Player player, int cardIndex, UUID targetId, List<UUID> targetIds,
+                             Integer discardHandCardIndex, boolean giftPromised) {
+        gameService.playCard(gameData, player, cardIndex, 0, targetId, null,
+                targetIds != null ? targetIds : List.of(), List.of(), false, null, null, null, null, false,
+                discardHandCardIndex, null, null, null, List.of(), false, null, null, List.of(), List.of(), null, null,
+                false, null, null, null, null, false, giftPromised, List.of());
     }
 
     public void castInstantWithLifeOrManaAdditionalCost(Player player, int cardIndex, UUID targetId,
@@ -1845,11 +1853,16 @@ public class GameTestHarness {
     }
 
     public void castWithCasualty(Player player, int cardIndex, UUID targetId, List<UUID> casualtyCreatureIds) {
+        castWithCasualty(player, cardIndex, targetId, List.of(), casualtyCreatureIds);
+    }
+
+    /** Casts with casualty a spell choosing {@code targetIds} as its several targets. */
+    public void castWithCasualty(Player player, int cardIndex, UUID targetId, List<UUID> targetIds,
+                                 List<UUID> casualtyCreatureIds) {
         ensurePriority(player);
-        gameService.playCardWithCasualty(gameData, player, cardIndex, 0, targetId, null,
-                List.of(), List.of(), false, null, null, null, null, false, null, null,
-                List.of(), List.of(), List.of(), false, null, null, null, List.of(), List.of(), null,
-                casualtyCreatureIds);
+        gameService.playCard(gameData, player, cardIndex, 0, targetId, null, targetIds, List.of(), false, null,
+                null, null, null, false, null, null, null, null, List.of(), false, null, null, List.of(), List.of(),
+                null, null, false, null, null, null, null, false, false, casualtyCreatureIds);
     }
 
     public void castWithSplice(Player player, int cardIndex, UUID targetId, List<Integer> spliceHandCardIndices) {
