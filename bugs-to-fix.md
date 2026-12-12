@@ -84,19 +84,6 @@ front face (`getCastCostModifier(card)`); battlefield alternative costs (`findAf
 front face; and the client offers the alternative-cost choice before the face choice, so a cost listed for one face can be
 named with the other (the engine refuses that cast). Read from the code, not reproduced.
 
-## 29. Essence Backlash reads a face-down creature spell's real power
-
-**Status:** open · **Found:** 2026-12-12, fixing entry 22 (Essence Backlash's last-known power): reading
-`AmountEvaluationService.targetSpellPower`
-
-**Failing tests:**
-- None yet. Add to `EssenceBacklashTest`: countering a face-down creature spell (cast with morph or disguise) deals 2 damage to
-  its controller, whatever the card's printed power.
-
-**What the rules require.** A face-down spell has only the characteristics the ability that cast it face down lists, a 2/2
-creature for morph and disguise, and effects see only those (CR 708.2, 708.4), so "that spell's power" is 2. `targetSpellPower` reads the stack entry's card directly, where other readers go through
-`CastingPermissionService.spellAsEffectsSeeIt`, so it probably deals the real card's power. Read from the code, not reproduced.
-
 ## 30. Dredge, the empty-library return and Enduring Renewal's draw stay outside the draw replacement choice
 
 **Status:** open · **Found:** 2026-12-12, fixing entry 21 (one option list for a draw's replacements): reading `DrawService`
@@ -113,3 +100,20 @@ still offered first in its own prompt, outside the shared option list, and isn't
 empty-library creature-return replacement (`EmptyLibraryDrawReplacementEffect`) isn't in the list; and Enduring Renewal's
 "otherwise, draw a card" draws with no replacements applied, though only Enduring Renewal itself can't apply to that draw again
 (CR 614.5). Read from the code, not reproduced.
+
+## 31. A triggering face-down spell's colors are read from its real card
+
+**Status:** open · **Found:** 2026-12-12, fixing entry 29 (Essence Backlash and face-down spells): reading
+`AmountEvaluationService.findTriggeringSpell`
+
+**Failing tests:**
+- None yet. Add a card test with one of `RamosDragonEngine`, `MoonveilRegent`, `ManaCannons`, `AncientCornucopia` or
+  `TabletOfTheGuilds`: a face-down creature spell (morph or disguise) of a colored card counts as colorless with no mana
+  symbols.
+
+**What the rules require.** CR 708.2 and 708.4: a face-down spell has only the characteristics the ability that cast it face
+down lists, colorless with no mana cost for morph and disguise, and effects that care about a spell's characteristics see only
+those. `findTriggeringSpell` returns the real card from the stack or the spells-cast-this-turn list, and it feeds
+`TriggeringSpellColorCount`, `TriggeringSpellChosenColorCount` and `TriggeringSpellColorManaSymbols`, so those count the real
+card's colors and mana symbols. The mana-value, name and card-type readers beside them already see the face-down spell. Read
+from the code, not reproduced.

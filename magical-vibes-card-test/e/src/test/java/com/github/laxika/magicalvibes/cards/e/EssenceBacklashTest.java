@@ -6,8 +6,10 @@ import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.c.CrumblingSanctuary;
 import com.github.laxika.magicalvibes.cards.g.GoreHouseChainwalker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HerdchaserDragon;
 import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.cards.p.Progenitus;
+import com.github.laxika.magicalvibes.cards.p.ProwlingSerpopard;
 import com.github.laxika.magicalvibes.cards.s.SpellbreakerBehemoth;
 import com.github.laxika.magicalvibes.cards.w.WayfaringTemple;
 import com.github.laxika.magicalvibes.cards.y.YixlidJailer;
@@ -25,7 +27,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({EssenceBacklash.class, GrizzlyBears.class, Millstone.class, SpellbreakerBehemoth.class,
         AvatarOfMight.class, AxebaneGuardian.class, Cancel.class, CrumblingSanctuary.class,
-        Progenitus.class, WayfaringTemple.class, GoreHouseChainwalker.class, YixlidJailer.class})
+        Progenitus.class, WayfaringTemple.class, GoreHouseChainwalker.class, YixlidJailer.class,
+        HerdchaserDragon.class, ProwlingSerpopard.class})
 class EssenceBacklashTest extends BaseCardTest {
 
     @Test
@@ -230,6 +233,40 @@ class EssenceBacklashTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Gore-House Chainwalker");
         harness.assertLife(player1, 18);
         harness.assertLife(player2, 20);
+    }
+
+    @Test
+    @DisplayName("Deals 2 damage for a countered face-down creature spell, whatever the card's own power")
+    void damagesByCounteredFaceDownSpellPower() {
+        HerdchaserDragon dragon = new HerdchaserDragon(); // 3/3
+        harness.setHand(player1, List.of(dragon));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        prepareBacklash();
+
+        harness.castCreatureWithMorph(player1, 0);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, gd.stack.getFirst().getTargetableId());
+
+        harness.assertInGraveyard(player1, "Herdchaser Dragon");
+        harness.assertLife(player1, 18);
+    }
+
+    @Test
+    @DisplayName("Deals 2 damage for a face-down creature spell that can't be countered, whatever the card's own power")
+    void damagesByUncounterableFaceDownSpellPower() {
+        harness.addToBattlefield(player1, new ProwlingSerpopard());
+        HerdchaserDragon dragon = new HerdchaserDragon(); // 3/3
+        harness.setHand(player1, List.of(dragon));
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        prepareBacklash();
+
+        harness.castCreatureWithMorph(player1, 0);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, gd.stack.getFirst().getTargetableId());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().isCastFaceDown()).isTrue();
+        harness.assertLife(player1, 18);
     }
 
     private void prepareBacklash() {

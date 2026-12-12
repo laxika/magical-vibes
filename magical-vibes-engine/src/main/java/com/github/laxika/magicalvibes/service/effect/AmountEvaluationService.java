@@ -2124,7 +2124,8 @@ public class AmountEvaluationService {
 
     /**
      * Power of the targeted creature spell (Essence Backlash). While the spell is on the stack its
-     * power is read from it; once this resolution has countered it, the last-known copy remembered
+     * power is read from it as effects see it (a face-down spell is only its face-down 2/2, CR 708.4);
+     * once this resolution has countered it, the last-known copy remembered
      * on the resolving entry is read as the spell last existed on the stack (CR 608.2h), with the
      * countered spell's controller as the CDA's controller and no effect of the zone it went to.
      * Returns 0 when neither is available.
@@ -2135,7 +2136,7 @@ public class AmountEvaluationService {
         UUID controllerId = null;
         for (StackEntry se : gameData.stack) {
             if (se.isIdentifiedBy(ctx.targetPermanentId())) {
-                spellCard = se.getCard();
+                spellCard = CastingPermissionService.spellAsEffectsSeeIt(se).getCard();
                 controllerId = se.getControllerId();
                 break;
             }
