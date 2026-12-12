@@ -111,4 +111,54 @@ class ChoosePlayerEffectHandlerTest {
         verifyNoInteractions(playerInputService);
         assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).playerIds()).isEmpty();
     }
+
+    @Test
+    @DisplayName("A choice made with the targets fixes a lone player on the entry unasked")
+    void choiceWithTargetsFixesALonePlayerUnasked() {
+        ChoosePlayerEffect withTargets = new ChoosePlayerEffect(Subjects.eachPlayer(), "a player").chosenWithTargets();
+        entry = new StackEntry(entry.getCard(), controllerId);
+        entry.insertEffectsToResolve(0, List.of(withTargets));
+        when(subjectResolutionService.players(gameData, entry, withTargets, withTargets.players()))
+                .thenReturn(List.of(secondId));
+
+        handler.announceChosenWithTargets(gameData, entry);
+
+        verifyNoInteractions(playerInputService);
+        assertThat(entry.getEffectsToResolve()).containsExactly(withTargets.fixedTo(secondId));
+    }
+
+    @Test
+    @DisplayName("A choice made with the targets asks the controller and fixes the answer on the entry")
+    void choiceWithTargetsAsksAndFixesTheAnswer() {
+        ChoosePlayerEffect withTargets = new ChoosePlayerEffect(Subjects.eachPlayer(), "a player").chosenWithTargets();
+        entry = new StackEntry(entry.getCard(), controllerId);
+        entry.insertEffectsToResolve(0, List.of(withTargets));
+        when(subjectResolutionService.players(gameData, entry, withTargets, withTargets.players()))
+                .thenReturn(List.of(controllerId, secondId));
+
+        handler.announceChosenWithTargets(gameData, entry);
+
+        verify(playerInputService).beginPlayerChoice(eq(gameData), eq(controllerId),
+                eq(List.of(controllerId, secondId)), any(GameText.class));
+        var context = (PermanentChoiceContext.ChosenWithTargetsPlayer) gameData.interaction.permanentChoiceContext();
+        assertThatThrownBy(() -> handler.completeChosenWithTargets(gameData, firstId, context))
+                .isInstanceOf(IllegalStateException.class);
+
+        handler.completeChosenWithTargets(gameData, secondId, context);
+
+        assertThat(entry.getEffectsToResolve()).containsExactly(withTargets.fixedTo(secondId));
+        verify(gameLogService).append(eq(gameData), any());
+    }
+
+    @Test
+    @DisplayName("A choice made as the effect resolves is not asked when the ability is put on the stack")
+    void resolutionTimeChoiceIsNotAnnounced() {
+        entry = new StackEntry(entry.getCard(), controllerId);
+        entry.insertEffectsToResolve(0, List.of(effect));
+
+        handler.announceChosenWithTargets(gameData, entry);
+
+        verifyNoInteractions(subjectResolutionService, playerInputService);
+        assertThat(entry.getEffectsToResolve()).containsExactly(effect);
+    }
 }

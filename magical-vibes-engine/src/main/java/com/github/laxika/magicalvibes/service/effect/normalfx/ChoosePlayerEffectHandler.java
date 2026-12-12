@@ -84,6 +84,51 @@ public class ChoosePlayerEffectHandler implements NormalEffectHandlerBean {
                 .toList();
     }
 
+    /**
+     * Asks each choice of a player {@code entry} makes with its targets ({@link ChoosePlayerEffect#chosenWithTargets()})
+     * as it is put on the stack, before anyone gets priority (CR 601.2c, 602.2b), among the players named with its
+     * announced targets, and fixes the answer on {@code entry}: unasked when there is one, asked otherwise, one at a
+     * time.
+     */
+    public void announceChosenWithTargets(GameData gameData, StackEntry entry) {
+        List<CardEffect> effects = entry.getEffectsToResolve();
+        for (int i = 0; i < effects.size(); i++) {
+            if (!(effects.get(i) instanceof ChoosePlayerEffect choose) || !choose.withTargets()) {
+                continue;
+            }
+            List<UUID> players = subjectResolutionService.players(gameData, entry, choose, choose.players());
+            if (players.size() == 1) {
+                entry.replaceEffectToResolve(i, choose.fixedTo(players.getFirst()));
+            } else if (players.size() > 1) {
+                UUID chooserId = choose.chooser() == null ? entry.getControllerId()
+                        : subjectResolutionService.player(gameData, entry, choose, choose.chooser());
+                gameData.interaction.setPermanentChoiceContext(
+                        new PermanentChoiceContext.ChosenWithTargetsPlayer(entry, choose, players));
+                playerInputService.beginPlayerChoice(gameData, chooserId, players,
+                        GameText.builder().ref(FaceDownVisibility.ref(gameData, entry))
+                                .text(" — choose " + choose.label() + ".").build());
+                return;
+            }
+        }
+    }
+
+    /** The answer to a choice made with the targets: fixes it on the entry, then asks the next one. */
+    public void completeChosenWithTargets(GameData gameData, UUID playerId,
+                                          PermanentChoiceContext.ChosenWithTargetsPlayer context) {
+        if (!context.playerIds().contains(playerId)) {
+            throw new IllegalStateException("Invalid player choice");
+        }
+        StackEntry entry = context.entry();
+        int index = entry.getEffectsToResolve().indexOf(context.effect());
+        if (index < 0) {
+            throw new IllegalStateException("The choice is no longer part of the ability");
+        }
+        entry.replaceEffectToResolve(index, context.effect().fixedTo(playerId));
+        gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
+                ": " + gameData.playerIdToName.get(playerId) + " is chosen."));
+        announceChosenWithTargets(gameData, entry);
+    }
+
     /** The answer to the choice. */
     public void completeChoice(GameData gameData, UUID playerId, PermanentChoiceContext.RecordChosenPlayer context) {
         if (!context.playerIds().contains(playerId)) {

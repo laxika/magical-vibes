@@ -50,6 +50,7 @@ import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsAmongControl
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsLandsCouldProduceEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaToChosenPlayerEffect;
+import com.github.laxika.magicalvibes.service.effect.normalfx.ChoosePlayerEffectHandler;
 import com.github.laxika.magicalvibes.model.effect.AwardRestrictedManaEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardRestrictedManaOfColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockSourceEffect;
@@ -186,6 +187,7 @@ public class ActivatedAbilityExecutionService {
     private final ConditionEvaluationService conditionEvaluationService;
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
+    private final ChoosePlayerEffectHandler choosePlayerEffectHandler;
     private final com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
     private final ManaAbilityEffectHandlerRegistry manaAbilityEffectHandlerRegistry;
     private final ManaAbilityManaSupport manaAbilityManaSupport;
@@ -1135,6 +1137,10 @@ public class ActivatedAbilityExecutionService {
             gameData.stack.getLast().setDamageSourceCard(unattachedEquipmentCard);
         }
         StackEntry abilityEntry = abilityStackIndex < gameData.stack.size() ? gameData.stack.get(abilityStackIndex) : null;
+        if (abilityEntry != null) {
+            // "A player" announced with the targets (CR 601.2c, 602.2b), before anyone gets priority.
+            choosePlayerEffectHandler.announceChosenWithTargets(gameData, abilityEntry);
+        }
         ActionEvents.crimeCommitted(gameData, abilityEntry);
         // CR 602.2b, CR 601.2i: "whenever [a player] activates an ability" abilities trigger now that the ability
         // is on the stack and its costs are paid, so they go on the stack above it and one that copies it has its
@@ -1172,7 +1178,7 @@ public class ActivatedAbilityExecutionService {
             triggeredAbilityQueueService.beginStackDoorChoices(gameData);
         }
         // Likewise an activation trigger that targets a permanent (Vazi, Keen Negotiator).
-        if (!gameData.pendingMayAbilities.isEmpty()) {
+        if (!gameData.interaction.isAwaitingInput() && !gameData.pendingMayAbilities.isEmpty()) {
             playerInputService.processNextMayAbility(gameData);
         }
     }

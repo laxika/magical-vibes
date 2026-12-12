@@ -24,10 +24,10 @@ public class LodestoneBauble extends Card {
         // {1}, {T}, Sacrifice this artifact: Put up to four target basic land cards from a player's
         // graveyard on top of their library in any order. That player draws a card at the beginning
         // of the next turn's upkeep.
-        // "A player" is the owner of the graveyard the targets are in, chosen unasked; with zero targets
-        // a player is still chosen, any player (its ruling): each player but the opponents of the targets'
-        // owner names that owner, or every player when no card is targeted. The choice is made before
-        // the targets move out of the graveyard.
+        // "A player" is chosen with the targets as the ability is activated: the owner of the graveyard
+        // the targets are in, unasked; with zero targets a player is still chosen, any player (its ruling):
+        // each player but the opponents of the targets' owner names that owner, or every player when no
+        // card is targeted.
         CardSubject lands = Subjects.targetGraveyardCards(CardPredicateUtils.basicLand(),
                 GraveyardSearchScope.ALL_GRAVEYARDS, 4).fromASingleGraveyard();
         addActivatedAbility(new ActivatedAbility(
@@ -35,7 +35,8 @@ public class LodestoneBauble extends Card {
                 "{1}",
                 List.of(new SacrificeSelfCost(),
                         new ChoosePlayerEffect(Subjects.except(Subjects.eachPlayer(),
-                                Subjects.opponentsOf(Subjects.ownersOf(lands))), "a player"),
+                                Subjects.opponentsOf(Subjects.ownersOf(lands))), "a player")
+                                .chosenWithTargets(),
                         RegisterDelayedStepTriggerEffect.atNextTurnsUpkeep(
                                         new DrawCardEffect(1, Subjects.triggeringPlayer()))
                                 .ofThatPlayer(Subjects.playersThisWay(StepKind.CHOOSE)),

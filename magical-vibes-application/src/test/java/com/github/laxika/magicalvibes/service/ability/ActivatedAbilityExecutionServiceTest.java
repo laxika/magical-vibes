@@ -144,6 +144,7 @@ class ActivatedAbilityExecutionServiceTest {
     @Mock private LifeSupport lifeSupport;
     @Mock private PlayerInteractionSupport playerInteractionSupport;
     @Mock private GameMutationCoordinator mutationCoordinator;
+    @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.ChoosePlayerEffectHandler choosePlayerEffectHandler;
 
     @InjectMocks
     private ActivatedAbilityExecutionService service;
@@ -302,6 +303,24 @@ class ActivatedAbilityExecutionServiceTest {
             assertThat(gameData.stack).hasSize(1);
             assertThat(gameData.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.ACTIVATED_ABILITY);
             verify(drawService, never()).resolveDrawCard(gameData, player1Id);
+        }
+
+        @Test
+        @DisplayName("An ability put on the stack announces the players it chooses with its targets")
+        void stackedAbilityAnnouncesPlayersChosenWithTargets() {
+            Card card = createCard("Test Bauble", CardType.ARTIFACT);
+            Permanent perm = addReadyPermanent(player1Id, card);
+            List<CardEffect> effects = List.of(
+                    new com.github.laxika.magicalvibes.model.effect.ChoosePlayerEffect(
+                            com.github.laxika.magicalvibes.model.effect.Subjects.eachPlayer(), "a player")
+                            .chosenWithTargets(),
+                    new DrawCardEffect());
+            ActivatedAbility ability = new ActivatedAbility(false, null, effects, "Choose a player. Draw a card.");
+
+            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+
+            assertThat(gameData.stack).hasSize(1);
+            verify(choosePlayerEffectHandler).announceChosenWithTargets(gameData, gameData.stack.getFirst());
         }
 
         @Test

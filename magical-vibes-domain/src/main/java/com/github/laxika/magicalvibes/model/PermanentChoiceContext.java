@@ -112,6 +112,17 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record RecordChosenPlayer(java.util.List<UUID> playerIds) implements PermanentChoiceContext {}
 
     /**
+     * A {@code ChoosePlayerEffect} chosen with the targets ({@code chosenWithTargets()}): the answer is fixed on
+     * {@code entry}, the ability just put on the stack, before anyone gets priority (CR 601.2c, 602.2b).
+     */
+    record ChosenWithTargetsPlayer(StackEntry entry, com.github.laxika.magicalvibes.model.effect.ChoosePlayerEffect effect,
+                                   java.util.List<UUID> playerIds) implements PermanentChoiceContext {
+        public ChosenWithTargetsPlayer {
+            playerIds = java.util.List.copyOf(playerIds);
+        }
+    }
+
+    /**
      * The controller chooses which opponent "an opponent" is in the middle of a resolution (CR 608.2d);
      * {@code followUp} carries what the flow needs to go on with the chosen player.
      */

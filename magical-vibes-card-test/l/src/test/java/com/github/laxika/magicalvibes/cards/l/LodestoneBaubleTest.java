@@ -105,6 +105,7 @@ class LodestoneBaubleTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(forest));
 
         harness.activateAbilityWithGraveyardTargets(player1, baubleIndex(bauble), 0, List.of(forest.getId()));
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
         harness.passBothPriorities();
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
@@ -112,14 +113,13 @@ class LodestoneBaubleTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("With no card targeted the controller still chooses a player, who draws at the next upkeep")
-    void zeroTargetsChosenOpponentDraws() {
+    @DisplayName("With no card targeted the controller chooses any player as the ability is activated, before priority passes")
+    void zeroTargetsPlayerIsChosenOnActivation() {
         Permanent bauble = addBauble();
-        harness.setLibrary(player2, List.of(new HillGiant(), new GrizzlyBears()));
 
         harness.activateAbilityWithGraveyardTargets(player1, baubleIndex(bauble), 0, List.of());
-        harness.passBothPriorities();
 
+        assertThat(gd.stack).hasSize(1);
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice).isNotNull();
@@ -127,6 +127,23 @@ class LodestoneBaubleTest extends BaseCardTest {
         assertThat(choice.validPlayerIds()).containsExactlyInAnyOrder(player1.getId(), player2.getId());
         harness.handlePermanentChosen(player1, player2.getId());
 
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("With no card targeted the player chosen on activation draws at the next upkeep, unasked at resolution")
+    void zeroTargetsChosenOpponentDraws() {
+        Permanent bauble = addBauble();
+        harness.setLibrary(player2, List.of(new HillGiant(), new GrizzlyBears()));
+
+        harness.activateAbilityWithGraveyardTargets(player1, baubleIndex(bauble), 0, List.of());
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
+        assertThat(gd.stack).isEmpty();
         List<TemporaryGlobalTriggeredAbility> scheduled = gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP);
         assertThat(scheduled).hasSize(1);
         assertThat(scheduled.getFirst().watchedPlayerId()).isEqualTo(player2.getId());
@@ -149,8 +166,8 @@ class LodestoneBaubleTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new HillGiant(), new GrizzlyBears()));
 
         harness.activateAbilityWithGraveyardTargets(player1, baubleIndex(bauble), 0, List.of());
-        harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player1.getId());
+        harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(bauble.getCard());
         int handBefore = gd.playerHands.get(player1.getId()).size();

@@ -682,6 +682,13 @@ public class PermanentChoiceBattlefieldHandlerService {
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
+    /** The answer to a player choice an ability makes with its targets as it is activated (CR 601.2c, 602.2b). */
+    public void handleChosenWithTargetsPlayer(GameData gameData, UUID playerId,
+            PermanentChoiceContext.ChosenWithTargetsPlayer context) {
+        choosePlayerEffectHandler.completeChosenWithTargets(gameData, playerId, context);
+        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+    }
+
     /**
      * Returns the chosen permanent to its owner's hand. A choice that ends a RETURN step adds the returned permanent
      * and its owner (the player whose hand its card went to) to the parked entry's step result.

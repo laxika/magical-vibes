@@ -574,6 +574,8 @@ public class PermanentChoiceHandlerService {
             battlefieldHandler.handleRecordChosenDamageSource(gameData, permanentId, chosen);
         } else if (context instanceof PermanentChoiceContext.RecordChosenPlayer chosen) {
             battlefieldHandler.handleRecordChosenPlayer(gameData, permanentId, chosen);
+        } else if (context instanceof PermanentChoiceContext.ChosenWithTargetsPlayer chosen) {
+            battlefieldHandler.handleChosenWithTargetsPlayer(gameData, permanentId, chosen);
         } else if (context instanceof PermanentChoiceContext.BackdraftPlayerChoice) {
             gameData.pendingEffectResolutionEntry.setTargetId(permanentId);
             var sorceries = gameData.getSpellsCastThisTurn(permanentId).stream()
