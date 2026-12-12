@@ -36,36 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 109. Delayed abilities about put or created objects, and draw-replacement payload steps, are missing
-
-**Status:** open, part 1 (the token link step), part 2 (the command-zone put and its delayed returns), part 3 (Lodestone Bauble's player choice with no card targeted) and part 4 (Shared Fate's payload steps) landed 2026-12-12 · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
-
-**Failing tests:**
-- None yet; each record handles its own case today.
-
-**What the rules require.** A delayed triggered ability that refers to an object affects it only while it is still in the zone
-it was expected in (CR 603.7c); a draw replaced within a sequence of draws is completed before the sequence resumes (CR 121.6b).
-What's missing:
-
-- a condition on the draw's cause for `DrawReplacementEffect`: a cycling ability of another nonland card, whose types the payload
-  reads (Unpredictable Cyclone); it still runs inline in `DrawService`. Shared Fate's payload (a `ChoosePlayerEffect` step and
-  `ExileTopCardOfOwnLibraryEffect...exiledBy(triggeringPlayer()).lookedAtByExiler()`) landed in part 4.
-
-**Why it's large.** The payload runs inline in `DrawService` today and needs the cause of the draw on the replacement.
-Refactors-to-do.md entry 53 lists the record that folds once it exists.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 109's last part: Unpredictable Cyclone's condition on the draw's cause (the delayed-ability
-parts, Lodestone Bauble's player choice and Shared Fate's payload steps have landed). Read AGENTS.md,
-agent-docs/ARCHITECTURE.md and the topic file it names for replacement effects first. Verify CR 121.6b with get_rule; check
-each card's rulings with get_rulings. Then fold the records in refactors-to-do.md entry 53 that it unblocks. Run only the
-touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 110. Static graveyard exile replacements don't compete with a resolving spell's own replacements
 
 **Status:** open · **Found:** 2026-12-07, generalizing the resolving-spell exile choice

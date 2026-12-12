@@ -12,8 +12,6 @@ import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
-import java.util.ArrayList;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.ObjectProvider;
@@ -62,9 +60,6 @@ public class InputCompletionService {
             exileTopCardMayPutSupport;
 
 
-    @Autowired
-    @Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.ExileBottomRandomSupport exileBottomRandomSupport;
     @Autowired
     @Lazy
     private com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService triggeredAbilityQueueService;
@@ -125,22 +120,6 @@ public class InputCompletionService {
         processMayAbilitiesThenAutoPass(gameData, false);
     }
 
-    /**
-     * Bottoms the cards left in exile by effects whose free cast has now finished (targets chosen or the cast
-     * abandoned). A cast still paused on its kicker offer keeps them exiled.
-     */
-    public void flushDeferredExileBottoms(GameData gameData) {
-        if (gameData.deferredExileBottomSourceIds.isEmpty() || gameData.interaction.isAwaitingInput()
-                || gameData.pendingMayAbilities.stream().anyMatch(ability -> ability.effects().stream()
-                .anyMatch(com.github.laxika.magicalvibes.model.effect.MayPayKickerForFreeCastEffect.class::isInstance))) {
-            return;
-        }
-        for (UUID sourceId : new ArrayList<>(gameData.deferredExileBottomSourceIds)) {
-            gameData.deferredExileBottomSourceIds.remove(sourceId);
-            exileBottomRandomSupport.bottomCardsExiledWithSource(gameData, sourceId, null);
-        }
-    }
-
     private void processMayAbilitiesThenAutoPass(GameData gameData, boolean clearPriorityPasses) {
         // A stopped choice completion can be redone only up to its own removal (CR 616.1) or its own first
         // coin flip; whatever this epilogue goes on to do is not part of it.
@@ -155,7 +134,6 @@ public class InputCompletionService {
             copySupport.commitDecidedStagedCopies(gameData);
             if (gameData.interaction.isAwaitingInput()) return;
         }
-        flushDeferredExileBottoms(gameData);
         if (resumeSuspendedInteraction(gameData)) return;
         if (commanderZoneMoves != null && commanderZoneMoves.beginPending(gameData)) return;
         if (cloneService != null && cloneService.beginNextQueuedEntryCopyChoice(gameData)) return;

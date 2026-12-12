@@ -266,8 +266,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `ExileInstantOrSorcerySpellCost`, `ExileTopCardOfLibraryCost`, `ReturnCardFromGraveyardToHandCost` and
   `PutCounterOnOpponentCreatureCost`; the engine-internal `PlayersLoseLifeEffect`; and three records fixed in place under the
   owner's "it" decision (`ConjureCardIntoGraveyardThenDoubleAndShuffleEffect`, `PerpetuallyBoostTriggeringCardByPowerEffect`,
-  `PerpetuallyGainKeywordsOfTriggeringCreatureEffect`). The records still waiting for a part are refactors-to-do.md entries 47
-  and 53 to 55.
+  `PerpetuallyGainKeywordsOfTriggeringCreatureEffect`). The records still waiting for a part are refactors-to-do.md entries 47,
+  54 and 55.
 
 ## Shared pieces (reuse before adding)
 
@@ -897,7 +897,11 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   CR 406.3); identical replacements of one controller are one option unless their effects are `tiedToItsSource()` (two Shared Fates
   track different cards, CR 607.2b). One competes with a draw doubler (Thought Reflection), a look-at-the-top replacement (Tomorrow)
   or, on an empty library, a win-instead one (Laboratory Maniac) like with any other replacement: the drawer chooses which applies
-  first (CR 616.1).
+  first (CR 616.1). `.ofDrawsCausedByCycling(cycledCard)` is a condition on the draw's cause: only a draw of the drawer's own
+  cycling ability of a card matching `cycledCard` (CR 702.29a; `CardIsSelfPredicate` is the replacement's source card, "another"),
+  the payload naming the cycled card as `triggeringCards()`. Unpredictable Cyclone: `ExileCardsFromTopUntilEffect` with
+  `CardSharesCardTypeWithCardsPredicate(triggeringCards())`, a free `CastCardEffect` of that card, the rest
+  `PutCardsIntoLibraryEffect.onBottomInRandomOrder(cardsThisWay(EXILE))`.
 
 **Combat, types, colours, protection, mana:**
 

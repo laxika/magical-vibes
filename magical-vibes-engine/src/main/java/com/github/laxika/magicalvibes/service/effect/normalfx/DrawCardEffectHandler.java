@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -37,18 +36,15 @@ public class DrawCardEffectHandler implements NormalEffectHandlerBean {
     private final GameQueryService gameQueryService;
     private final AmountEvaluationService amountEvaluationService;
     private final SubjectResolutionService subjectResolutionService;
-    private final DrawService drawService;
 
     public DrawCardEffectHandler(PlayerInteractionSupport playerInteractionSupport,
                                  GameQueryService gameQueryService,
                                  AmountEvaluationService amountEvaluationService,
-                                 SubjectResolutionService subjectResolutionService,
-                                 @Lazy DrawService drawService) {
+                                 SubjectResolutionService subjectResolutionService) {
         this.playerInteractionSupport = playerInteractionSupport;
         this.gameQueryService = gameQueryService;
         this.amountEvaluationService = amountEvaluationService;
         this.subjectResolutionService = subjectResolutionService;
-        this.drawService = drawService;
     }
 
     @Override
@@ -96,23 +92,9 @@ public class DrawCardEffectHandler implements NormalEffectHandlerBean {
         for (int i = 0; i < players.size(); i++) {
             UUID playerId = players.get(i);
             before.add(DrawnThisWay.before(gameData, playerId));
-            draw(gameData, entry, playerId, amounts.get(i));
+            playerInteractionSupport.applyDrawCards(gameData, playerId, amounts.get(i));
         }
         recordWhenDrawn(gameData, entry, before, resolvesAsStep);
-    }
-
-    /** {@code playerId} draws {@code amount} cards. */
-    private void draw(GameData gameData, StackEntry entry, UUID playerId, int amount) {
-        if (entry.isCyclingAbility() && playerId.equals(entry.getControllerId())) {
-            for (int i = 0; i < amount; i++) {
-                drawService.resolveCyclingDrawCard(gameData, playerId, entry.getCard());
-                if (gameData.interaction.isAwaitingInput() || !gameData.pendingMayAbilities.isEmpty()) {
-                    break;
-                }
-            }
-        } else {
-            playerInteractionSupport.applyDrawCards(gameData, playerId, amount);
-        }
     }
 
     /**

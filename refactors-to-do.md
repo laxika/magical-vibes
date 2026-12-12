@@ -424,7 +424,7 @@ then hold only Llanowar Elves. Run only the touched test classes by FQCN. Don't 
 
 **Status:** open, each record blocked on the piece its line names (none is a to-do entry yet) · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
 
-Entries 47 and 53 to 55 are what is left of entry 16 at step C124 (its last version: `git show 63bad900f3f:refactors-to-do.md`; what
+Entries 47, 54 and 55 are what is left of entry 16 at step C124 (its last version: `git show 63bad900f3f:refactors-to-do.md`; what
 the effect cleanup built is in `agent-docs/architecture/effect-building-blocks.md`). Each line is a record whose latest verdict in
 `scripts/effect-audit-ledger.csv` is `blocked-*`; read its full note there before starting it. A fold rewrites the cards, deletes
 the record and its handler, adds a ledger row (step name `entry <N> <run>`), updates agent-docs and lowers
@@ -475,34 +475,6 @@ placer (Human-Time Lord Meta-Crisis folded, ledger step `entry 47 7`); each reco
 Do refactors-to-do.md entry 47: build the piece one record's line names, then fold that record onto it,
 RepeatEffect.forEachPlayer and the existing choice steps. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md and
 agent-docs/architecture/effect-building-blocks.md first; read each record and handler to the end and its ledger note in
-scripts/effect-audit-ledger.csv. Check Oracle text with get_card and rulings with get_rulings, verify CR numbers with get_rule.
-Rewrite the cards, delete the records and handlers, add a ledger row per class, update agent-docs, lower EffectCountRatchetTest.
-Run the test classes of every card that used a deleted class (python3 -I scripts/effect-inventory.py --tests-for). Don't commit.
-```
-
-## 53. Fold the delayed-ability and draw-replacement records once their steps exist
-
-**Status:** open, blocked on missing-features-to-do.md entry 109 · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
-
-How to fold, and where the history is: entry 47's opening paragraph.
-
-**Problem.** 1 record (missing-features entry 109; Hellkite Courser's, Next of Kin's, Lodestone Bauble's and Shared Fate's
-folded 2026-12-12, ledger step `missing-features 109`):
-
-- `UnpredictableCycloneDrawReplacementEffect`: `DrawReplacementEffect` with the condition on the draw's cause of
-  missing-features entry 109, no longer run inline by `DrawService`.
-
-**Why it matters.** It is a path of its own in `DrawService`.
-
-**Proposed direction.** Build missing-features entry 109's condition on the draw's cause, then fold it onto
-`DrawReplacementEffect`.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 53 for the records whose part (missing-features-to-do.md entry 109) has landed: fold them onto
-DrawReplacementEffect. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md
-and agent-docs/architecture/effect-building-blocks.md first; read each record and handler to the end and its ledger note in
 scripts/effect-audit-ledger.csv. Check Oracle text with get_card and rulings with get_rulings, verify CR numbers with get_rule.
 Rewrite the cards, delete the records and handlers, add a ledger row per class, update agent-docs, lower EffectCountRatchetTest.
 Run the test classes of every card that used a deleted class (python3 -I scripts/effect-inventory.py --tests-for). Don't commit.

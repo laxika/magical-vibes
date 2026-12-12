@@ -42,6 +42,9 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityS
 import com.github.laxika.magicalvibes.model.EffectRegistration;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -848,6 +851,112 @@ class DrawServiceTest {
             sut.resolveDrawCard(gd, player1Id);
 
             verify(effectResolutionService).resolveNestedInCurrentResolution(eq(gd), any());
+        }
+
+        @Nested
+        @DisplayName("Of a cycling ability's draws only")
+        class OfCyclingDraws {
+
+            private final CardPredicate nonland = new CardNotPredicate(new CardTypePredicate(CardType.LAND));
+
+            private Card cycled;
+            private Permanent source;
+
+            @BeforeEach
+            void addCyclingReplacement() {
+                cycled = createCard("Cycled", CardType.CREATURE);
+                source = addReplacement("Cyclone", player1Id,
+                        DrawReplacementEffect.instead(new GainLifeEffect(2)).ofDrawsCausedByCycling(nonland));
+            }
+
+            private StackEntry cyclingAbilityOf(Card card, UUID controllerId) {
+                StackEntry ability = new StackEntry(StackEntryType.ACTIVATED_ABILITY, card, controllerId,
+                        "Cycling", new ArrayList<>());
+                ability.setCyclingAbility(true);
+                return ability;
+            }
+
+            private void cycledCardMatches(boolean matches) {
+                when(predicateEvaluationService.matchesCardPredicate(eq(cycled), eq(nonland),
+                        eq(source.getCard().getId()), eq(gd), any())).thenReturn(matches);
+            }
+
+            @Test
+            @DisplayName("Replaces a draw of its controller's cycling ability of a matching card, naming that card")
+            void replacesAMatchingCyclingDraw() {
+                gd.resolvingEntry = cyclingAbilityOf(cycled, player1Id);
+                cycledCardMatches(true);
+
+                sut.resolveDrawCard(gd, player1Id);
+
+                ArgumentCaptor<StackEntry> entry = ArgumentCaptor.forClass(StackEntry.class);
+                verify(effectResolutionService).resolveNestedInCurrentResolution(eq(gd), entry.capture());
+                assertThat(entry.getValue().getSourcePermanentId()).isEqualTo(source.getId());
+                assertThat(entry.getValue().getTriggeringCards()).containsExactly(cycled);
+                assertThat(gd.playerHands.get(player1Id)).isEmpty();
+            }
+
+            @Test
+            @DisplayName("Replaces a draw of a cycling ability waiting for an answer mid-resolution")
+            void replacesADrawOfAParkedCyclingAbility() {
+                gd.pendingEffectResolutionEntry = cyclingAbilityOf(cycled, player1Id);
+                cycledCardMatches(true);
+
+                sut.resolveDrawCard(gd, player1Id);
+
+                verify(effectResolutionService).resolveNestedInCurrentResolution(eq(gd), any());
+                assertThat(gd.playerHands.get(player1Id)).isEmpty();
+            }
+
+            @Test
+            @DisplayName("Leaves alone a cycling draw of a card that doesn't match")
+            void leavesANonMatchingCyclingDraw() {
+                gd.resolvingEntry = cyclingAbilityOf(cycled, player1Id);
+                cycledCardMatches(false);
+
+                sut.resolveDrawCard(gd, player1Id);
+
+                verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
+                assertThat(gd.playerHands.get(player1Id)).containsExactly(top);
+            }
+
+            @Test
+            @DisplayName("Leaves alone a draw no cycling ability causes")
+            void leavesANonCyclingDraw() {
+                gd.resolvingEntry = new StackEntry(StackEntryType.SORCERY_SPELL, cycled, player1Id, "Divination",
+                        new ArrayList<>());
+
+                sut.resolveDrawCard(gd, player1Id);
+
+                verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
+                assertThat(gd.playerHands.get(player1Id)).containsExactly(top);
+            }
+
+            @Test
+            @DisplayName("Leaves alone the draw of a player who doesn't control the cycling ability")
+            void leavesAnotherPlayersDraw() {
+                gd.resolvingEntry = cyclingAbilityOf(cycled, player2Id);
+
+                sut.resolveDrawCard(gd, player1Id);
+
+                verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
+                assertThat(gd.playerHands.get(player1Id)).containsExactly(top);
+            }
+
+            @Test
+            @DisplayName("Leaves alone a draw the payload of another replacement makes during a cycling ability")
+            void leavesAPayloadsDraw() {
+                gd.pendingEffectResolutionEntry = cyclingAbilityOf(cycled, player1Id);
+                StackEntry payload = new StackEntry(StackEntryType.ACTIVATED_ABILITY, createCard("Chains",
+                        CardType.ENCHANTMENT), player1Id, "Chains's draw replacement", new ArrayList<>());
+                payload.setDrawReplacement(true);
+                gd.resolvingEntry = payload;
+
+                sut.resolveDrawCard(gd, player1Id);
+
+                verify(effectResolutionService, never()).resolveNestedInCurrentResolution(any(), any());
+                assertThat(gd.playerHands.get(player1Id)).containsExactly(top);
+            }
         }
 
         private StackEntry payloadOf(Permanent source) {

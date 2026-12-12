@@ -2022,12 +2022,6 @@ public class GameData {
      */
     public final List<PendingFreeCastLifeLoss> pendingFreeCastLifeLosses = new ArrayList<>();
 
-    /**
-     * Permanents whose exiled cards must go to the bottom of their owners' libraries once the free cast that is
-     * still choosing its targets (or kicker) finishes (Unpredictable Cyclone, Tibalt's Trickery, Possibility Storm).
-     */
-    public final Set<UUID> deferredExileBottomSourceIds = ConcurrentHashMap.newKeySet();
-
     /** Cards whose free cast in progress already had its kicker offer answered (so it is not offered twice). */
     public final Set<UUID> freeCastKickerDecidedIds = ConcurrentHashMap.newKeySet();
 
@@ -11546,7 +11540,6 @@ public class GameData {
         copy.freeCastRevealedCardsToBottom.putAll(this.freeCastRevealedCardsToBottom);
         copy.freeCastCopyRiders.putAll(this.freeCastCopyRiders);
         copy.freeCastEscalateModeCounts.putAll(this.freeCastEscalateModeCounts);
-        copy.deferredExileBottomSourceIds.addAll(this.deferredExileBottomSourceIds);
         copy.pendingFreeCastLandPlayIds.addAll(this.pendingFreeCastLandPlayIds);
         copy.pendingFreeCastAdventureIds.addAll(this.pendingFreeCastAdventureIds);
         copy.pendingFreeCastEitherFaceIds.addAll(this.pendingFreeCastEitherFaceIds);

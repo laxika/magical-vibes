@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PlayerRelation;
 
 import java.util.List;
@@ -31,14 +32,24 @@ import java.util.Objects;
  * {@code effects} is its own instruction's: the card it draws unreplaced is that instruction's "that card" ({@code Subjects.cardsThisWay(DRAW)}), not
  * the replaced one's (CR 121.6c).
  *
+ * <p>{@link #ofDrawsCausedByCycling} is a condition on the draw's cause: "if a cycling ability of [a card] would cause
+ * you to draw a card" replaces only a draw of a cycling ability's instruction (CR 702.29a) whose card matches
+ * {@code cycledCard}, judged with the replacement's source as "this" ({@code CardIsSelfPredicate}: "another"). The
+ * payload names the cycled card as {@code Subjects.triggeringCards()}, as it last existed once it has left the
+ * graveyard (CR 608.2h). Unpredictable Cyclone ({@code instead(ExileCardsFromTopUntilEffect(you(), shares a card type
+ * with triggeringCards()), CastCardEffect free of that card, PutCardsIntoLibraryEffect.onBottomInRandomOrder(
+ * cardsThisWay(EXILE))).ofDrawsCausedByCycling(another nonland card)}).
+ *
  * @param drawers  whose draws it replaces, relative to its source's controller
  * @param optional whether the drawing player may choose not to apply it ("you may")
  * @param effects  what happens instead of the draw; none skips it
  * @param exceptFirstDrawStepDraw whether the first card the drawing player draws in each of their own draw steps is left
  *                 alone ("except the first one they draw in their draw step each turn")
+ * @param cycledCard which cycling abilities' draws it replaces: those of a cycling ability of a card matching it;
+ *                 {@code null} for every draw
  */
 public record DrawReplacementEffect(PlayerRelation drawers, boolean optional, List<CardEffect> effects,
-                                    boolean exceptFirstDrawStepDraw) implements CardEffect {
+                                    boolean exceptFirstDrawStepDraw, CardPredicate cycledCard) implements CardEffect {
 
     public DrawReplacementEffect {
         Objects.requireNonNull(drawers, "drawers");
@@ -49,7 +60,7 @@ public record DrawReplacementEffect(PlayerRelation drawers, boolean optional, Li
     }
 
     public DrawReplacementEffect(PlayerRelation drawers, boolean optional, List<CardEffect> effects) {
-        this(drawers, optional, effects, false);
+        this(drawers, optional, effects, false, null);
     }
 
     /** "If you would draw a card, you may [effects] instead"; no effects is "you may skip that draw instead". */
@@ -69,7 +80,16 @@ public record DrawReplacementEffect(PlayerRelation drawers, boolean optional, Li
 
     /** This replacement, but not of the first card the drawing player draws in each of their own draw steps. */
     public DrawReplacementEffect exceptFirstDrawInEachDrawStep() {
-        return new DrawReplacementEffect(drawers, optional, effects, true);
+        return new DrawReplacementEffect(drawers, optional, effects, true, cycledCard);
+    }
+
+    /**
+     * This replacement, but only "if a cycling ability of [a card matching {@code cycledCard}] would cause you to draw a
+     * card" (CR 702.29a); {@code CardIsSelfPredicate} in it is the replacement's source card.
+     */
+    public DrawReplacementEffect ofDrawsCausedByCycling(CardPredicate cycledCard) {
+        return new DrawReplacementEffect(drawers, optional, effects, exceptFirstDrawStepDraw,
+                Objects.requireNonNull(cycledCard, "cycledCard"));
     }
 
     /** Whether its effects are tied to its source (CR 607.2b): the same replacement of another object does otherwise. */

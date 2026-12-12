@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -28,7 +29,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.CounterDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.CyclingDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentExtraDrawsRedirectedEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentDrawTwoOrMoreReplacedEffect;
@@ -36,14 +36,12 @@ import com.github.laxika.magicalvibes.model.effect.QuantumRiddlerDrawReplacement
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardsMayPlayThisTurnDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsChooseOneToHandDrawReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardThenBottomRestEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.SearchLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawFromBottomOfLibraryEffect;
 import com.github.laxika.magicalvibes.service.effect.DredgeSupport;
 import com.github.laxika.magicalvibes.service.effect.MaroGoneNutsSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileBottomRandomSupport;
 import com.github.laxika.magicalvibes.model.effect.DrawRestrictionEffect;
 import com.github.laxika.magicalvibes.model.effect.EmptyLibraryDrawReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.EmptyHandDrawExtraCardAndLoseLifeEffect;
@@ -80,7 +78,6 @@ import com.github.laxika.magicalvibes.service.outcome.LossOutcome;
 import com.github.laxika.magicalvibes.service.outcome.LossReason;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -130,7 +127,6 @@ public class DrawService {
     private static final CreateTokenEffect HULLBREACHER_TREASURE = CreateTokenEffect.ofTreasureToken(1);
     private final GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport;
     private final DredgeSupport dredgeSupport;
-    private final ExileBottomRandomSupport exileBottomRandomSupport;
 
     public DrawService(GameQueryService gameQueryService,
                        ExileService exileService,
@@ -145,7 +141,6 @@ public class DrawService {
                        @Lazy PermanentControlSupport permanentControlSupport,
                        GrantedTriggeredAbilitySupport grantedTriggeredAbilitySupport,
                        DredgeSupport dredgeSupport,
-                       ExileBottomRandomSupport exileBottomRandomSupport,
                        @Lazy PredicateEvaluationService predicateEvaluationService) {
         this.gameQueryService = gameQueryService;
         this.exileService = exileService;
@@ -160,7 +155,6 @@ public class DrawService {
         this.permanentControlSupport = permanentControlSupport;
         this.grantedTriggeredAbilitySupport = grantedTriggeredAbilitySupport;
         this.dredgeSupport = dredgeSupport;
-        this.exileBottomRandomSupport = exileBottomRandomSupport;
         this.predicateEvaluationService = predicateEvaluationService;
     }
 
@@ -196,21 +190,13 @@ public class DrawService {
         }
     }
 
-    public void resolveCyclingDrawCard(GameData gameData, UUID playerId, Card cycledCard) {
-        resolveDrawCards(gameData, playerId, 1, cycledCard);
-    }
-
     public void resolveDrawCards(GameData gameData, UUID playerId, int amount) {
-        resolveDrawCards(gameData, playerId, amount, null);
+        resolveDrawCards(gameData, playerId, amount, false);
     }
 
-    private void resolveDrawCards(GameData gameData, UUID playerId, int amount, Card cycledCard) {
-        resolveDrawCards(gameData, playerId, amount, cycledCard, false);
-    }
-
-    private void resolveDrawCards(GameData gameData, UUID playerId, int amount, Card cycledCard,
+    private void resolveDrawCards(GameData gameData, UUID playerId, int amount,
                                   boolean skipOpponentDrawTwoOrMoreReplacement) {
-        resolveDrawCards(gameData, playerId, amount, cycledCard, skipOpponentDrawTwoOrMoreReplacement,
+        resolveDrawCards(gameData, playerId, amount, skipOpponentDrawTwoOrMoreReplacement,
                 replacementsAppliedByResolvingPayload(gameData));
     }
 
@@ -223,7 +209,7 @@ public class DrawService {
         return resolving != null && resolving.isDrawReplacement() ? resolving.getDrawReplacementsApplied() : Set.of();
     }
 
-    private void resolveDrawCards(GameData gameData, UUID playerId, int amount, Card cycledCard,
+    private void resolveDrawCards(GameData gameData, UUID playerId, int amount,
                                   boolean skipOpponentDrawTwoOrMoreReplacement, Set<UUID> appliedReplacements) {
         if (amount <= 0) {
             return;
@@ -273,7 +259,7 @@ public class DrawService {
                 return;
             }
             for (int i = 0; i < drawAmount && gameData.status != GameStatus.FINISHED; i++) {
-                resolveDrawCardInternal(gameData, playerId, cycledCard, appliedReplacements);
+                resolveDrawCardInternal(gameData, playerId, appliedReplacements);
                 if (i + 1 < drawAmount && !drawChoicePending(gameData)) {
                     logIntermediateRevealedTopCard(gameData, playerId);
                 }
@@ -340,11 +326,10 @@ public class DrawService {
             if (next.endsModifiedEvent()) {
                 gameData.drawEventDepth--;
             } else if (next.isInstruction()) {
-                resolveDrawCards(gameData, playerId, next.instructionAmount(), pendingCyclingCard(gameData, playerId),
+                resolveDrawCards(gameData, playerId, next.instructionAmount(),
                         next.skipsOpponentDrawTwoOrMoreReplacement(), next.appliedReplacements());
             } else {
-                resolveDrawCardInternal(gameData, playerId, pendingCyclingCard(gameData, playerId),
-                        next.appliedReplacements());
+                resolveDrawCardInternal(gameData, playerId, next.appliedReplacements());
             }
         }
     }
@@ -384,8 +369,7 @@ public class DrawService {
      * whose replacements already applied to the event it is part of (a draw a replacement's payload makes): they don't
      * apply to it again (CR 614.5), and it isn't the draw an instruction asked for (CR 614.6).
      */
-    private void resolveDrawCardInternal(GameData gameData, UUID playerId, Card cycledCard,
-                                         Set<UUID> appliedReplacements) {
+    private void resolveDrawCardInternal(GameData gameData, UUID playerId, Set<UUID> appliedReplacements) {
         gameData.declinedDrawReplacementSources.remove(playerId);
         if (appliedReplacements.isEmpty()) {
             gameData.drawReplacementsAppliedToCurrentDraw.remove(playerId);
@@ -405,15 +389,14 @@ public class DrawService {
         } else {
             gameData.currentDrawDoublingApplied.remove(playerId);
         }
-        resolveCurrentDrawCard(gameData, playerId, null, cycledCard);
+        resolveCurrentDrawCard(gameData, playerId, null);
     }
 
     /** Continues the same draw, allowing each other optional replacement to be considered. */
     public void continueDrawAfterDecliningReplacement(GameData gameData, UUID playerId, UUID sourceCardId) {
         gameData.declinedDrawReplacementSources
                 .computeIfAbsent(playerId, ignored -> new java.util.HashSet<>()).add(sourceCardId);
-        resolveCurrentDrawCard(gameData, playerId, gameData.pendingDrawFirstDrawStepFlags.get(playerId),
-                pendingCyclingCard(gameData, playerId));
+        resolveCurrentDrawCard(gameData, playerId, gameData.pendingDrawFirstDrawStepFlags.get(playerId));
     }
 
     /**
@@ -426,15 +409,13 @@ public class DrawService {
                 || gameData.drawReplacementsAppliedToCurrentDraw.getOrDefault(playerId, Set.of()).contains(card.getId());
     }
 
-    private void resolveCurrentDrawCard(GameData gameData, UUID playerId, Boolean originalFirstDrawStepDraw,
-                                        Card cycledCard) {
-        resolveCurrentDrawCard(gameData, playerId, originalFirstDrawStepDraw, cycledCard, false);
+    private void resolveCurrentDrawCard(GameData gameData, UUID playerId, Boolean originalFirstDrawStepDraw) {
+        resolveCurrentDrawCard(gameData, playerId, originalFirstDrawStepDraw, false);
     }
 
     /** Continues the pending draw through the remaining replacement effects after dredge is declined. */
     public void continueDrawAfterDecliningDredge(GameData gameData, UUID playerId) {
-        resolveCurrentDrawCard(gameData, playerId, gameData.pendingDrawFirstDrawStepFlags.get(playerId),
-                pendingCyclingCard(gameData, playerId), true);
+        resolveCurrentDrawCard(gameData, playerId, gameData.pendingDrawFirstDrawStepFlags.get(playerId), true);
     }
 
     /**
@@ -442,17 +423,17 @@ public class DrawService {
      * replacement effect made instead of it) is one level deeper in {@link GameData#drawEventDepth}.
      */
     private void resolveCurrentDrawCard(GameData gameData, UUID playerId, Boolean originalFirstDrawStepDraw,
-                                        Card cycledCard, boolean skipDredge) {
+                                        boolean skipDredge) {
         gameData.drawEventDepth++;
         try {
-            resolveCurrentDrawCardInEvent(gameData, playerId, originalFirstDrawStepDraw, cycledCard, skipDredge);
+            resolveCurrentDrawCardInEvent(gameData, playerId, originalFirstDrawStepDraw, skipDredge);
         } finally {
             gameData.drawEventDepth--;
         }
     }
 
     private void resolveCurrentDrawCardInEvent(GameData gameData, UUID playerId, Boolean originalFirstDrawStepDraw,
-                                               Card cycledCard, boolean skipDredge) {
+                                               boolean skipDredge) {
         if (preventDrawIfNeeded(gameData, playerId)) {
             return;
         }
@@ -715,12 +696,6 @@ public class DrawService {
             return;
         }
 
-        Permanent cycloneSource = findCyclingDrawReplacementSource(gameData, playerId, cycledCard);
-        if (cycloneSource != null) {
-            resolveUnpredictableCycloneDrawReplacement(gameData, playerId, cycledCard, cycloneSource);
-            return;
-        }
-
         DrawFromBottomOfLibraryEffect.From from = drawPosition(gameData, playerId);
         if (from == DrawFromBottomOfLibraryEffect.From.ANY_POSITION) {
             List<Card> deck = gameData.playerDecks.get(playerId);
@@ -833,95 +808,22 @@ public class DrawService {
             return;
         }
 
-        Card cycledCard = pendingCyclingCard(gameData, playerId);
-        Permanent cycloneSource = findCyclingDrawReplacementSource(gameData, playerId, cycledCard);
-        if (cycloneSource != null) {
-            resolveUnpredictableCycloneDrawReplacement(gameData, playerId, cycledCard, cycloneSource);
-            return;
-        }
-
         performDrawCard(gameData, playerId);
     }
 
-    private Card pendingCyclingCard(GameData gameData, UUID playerId) {
-        StackEntry entry = gameData.pendingEffectResolutionEntry;
+    /**
+     * The card whose cycling ability's draw instruction {@code playerId}'s draw is part of ("if a cycling ability of
+     * [a card] would cause you to draw a card"): the card of the resolving entry, or of the one waiting for an answer
+     * mid-resolution, when that entry is a cycling ability {@code playerId} controls (CR 702.29a); else {@code null}.
+     * A draw a replacement's payload makes is its own entry's, so no cycling ability's.
+     */
+    private static Card cycledCardCausingDraw(GameData gameData, UUID playerId) {
+        StackEntry entry = gameData.resolvingEntry != null ? gameData.resolvingEntry
+                : gameData.pendingEffectResolutionEntry;
         if (entry == null || !entry.isCyclingAbility() || !playerId.equals(entry.getControllerId())) {
             return null;
         }
         return entry.getCard();
-    }
-
-    private Permanent findCyclingDrawReplacementSource(GameData gameData, UUID playerId,
-                                                       Card cycledCard) {
-        if (cycledCard == null || cycledCard.hasType(CardType.LAND)) {
-            return null;
-        }
-
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) {
-            return null;
-        }
-
-        for (Permanent permanent : battlefield) {
-            boolean hasReplacement = gameQueryService.hasActiveStaticEffect(
-                    gameData, permanent, CyclingDrawReplacementEffect.class);
-            if (hasReplacement && !permanent.getCard().getId().equals(cycledCard.getId())) {
-                return permanent;
-            }
-        }
-        return null;
-    }
-
-    private void resolveUnpredictableCycloneDrawReplacement(GameData gameData, UUID playerId,
-                                                             Card cycledCard, Permanent source) {
-        List<Card> deck = gameData.playerDecks.get(playerId);
-        EnumSet<CardType> cycledTypes = EnumSet.of(cycledCard.getType());
-        cycledTypes.addAll(cycledCard.getAdditionalTypes());
-
-        Card match = null;
-        int exiledCount = 0;
-        if (deck != null) {
-            while (!deck.isEmpty()) {
-                Card card = deck.removeFirst();
-                gameData.rulesEvents.separately(() -> exileService.exileCard(gameData, playerId, card, source.getId()));
-                exiledCount++;
-                if (sharesCardType(card, cycledTypes)) {
-                    match = card;
-                    break;
-                }
-            }
-        }
-
-        String playerName = gameData.playerIdToName.get(playerId);
-        if (exiledCount > 0) {
-            gameLogService.append(gameData, GameLog.text(playerName + " exiles " + exiledCount
-                    + " card" + (exiledCount == 1 ? "" : "s")
-                    + " from the top of their library with Unpredictable Cyclone."));
-        }
-
-        if (match == null) {
-            exileBottomRandomSupport.bottomCardsExiledWithSource(gameData, source.getId(), null);
-            return;
-        }
-
-        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(
-                match,
-                playerId,
-                List.of(new MayCastExiledCardThenBottomRestEffect(source.getId())),
-                GameText.builder()
-                        .text("Cast ")
-                        .ref(FaceDownVisibility.ref(gameData, match))
-                        .text(" without paying its mana cost?")
-                        .build(),
-                match.getId()
-        ));
-    }
-
-    private boolean sharesCardType(Card card, EnumSet<CardType> cardTypes) {
-        if (cardTypes.contains(card.getType())) {
-            return true;
-        }
-        return card.getAdditionalTypes().stream().anyMatch(cardTypes::contains);
     }
 
     private boolean preventDrawIfNeeded(GameData gameData, UUID playerId) {
@@ -1324,7 +1226,7 @@ public class DrawService {
         // A new draw of theirs, not one a doubling of their own made, so their doublers apply to it.
         gameData.currentDrawDoublingApplied.remove(drawerId);
         try {
-            drawAsModifiedEvent(gameData, () -> resolveCurrentDrawCard(gameData, drawerId, false, null));
+            drawAsModifiedEvent(gameData, () -> resolveCurrentDrawCard(gameData, drawerId, false));
         } finally {
             if (outermost) {
                 gameData.extraDrawRedirectsAppliedToCurrentDraw.clear();
@@ -1380,9 +1282,9 @@ public class DrawService {
         UUID secondPlayerId = firstPlayerId.equals(playerId) ? sourceControllerId : playerId;
         // The two draws are the modified event, so neither is a draw the instruction asked for.
         drawAsModifiedEvent(gameData, () -> {
-            resolveDrawCards(gameData, firstPlayerId, 1, null, true);
+            resolveDrawCards(gameData, firstPlayerId, 1, true);
             if (gameData.status != GameStatus.FINISHED) {
-                resolveDrawCards(gameData, secondPlayerId, 1, null, true);
+                resolveDrawCards(gameData, secondPlayerId, 1, true);
             }
         });
     }
@@ -1686,7 +1588,8 @@ public class DrawService {
      * own that uses no stack, inside whatever resolution is under way, the drawing player as its triggering player.
      * No effects skip the draw. A draw the effects make is a draw of the modified event: the entry carries the cards
      * whose replacements already applied to the replaced draw or were declined for it, {@code source} included, and
-     * none of them applies to that draw again (CR 614.5).
+     * none of them applies to that draw again (CR 614.5). A replaced draw a cycling ability causes has the cycled card
+     * as the entry's triggering card ("the cycled card", {@code Subjects.triggeringCards()}).
      */
     private void resolveDrawReplacementEffects(GameData gameData, UUID playerId, Card source, UUID controllerId,
                                                UUID sourcePermanentId, List<CardEffect> effects, UUID targetId,
@@ -1706,6 +1609,10 @@ public class DrawService {
         StackEntry entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, source, controllerId,
                 source.getName() + "'s draw replacement", new ArrayList<>(effects), targetId, sourcePermanentId);
         entry.setTriggeringPlayerId(playerId);
+        Card cycled = cycledCardCausingDraw(gameData, playerId);
+        if (cycled != null) {
+            entry.setTriggeringCards(List.of(cycled));
+        }
         entry.setXValue(xValue);
         entry.setDrawReplacement(true);
         Set<UUID> applied = new java.util.HashSet<>(
@@ -1821,6 +1728,8 @@ public class DrawService {
             };
             if (!drawerMatches || active.source().isFaceDown()
                     || (effect.exceptFirstDrawStepDraw() && firstDrawStepDraw)
+                    || (effect.cycledCard() != null && !causedByCyclingOf(gameData, playerId, active.source(),
+                            effect.cycledCard()))
                     || drawReplacementDeclined(gameData, playerId, active.source().getCard())
                     || (effect.optional() && !searchesAllowed(gameData, active.controllerId(), effect))) {
                 continue;
@@ -1828,6 +1737,16 @@ public class DrawService {
             replacements.add(new StaticDrawReplacement(effect, active.source(), active.controllerId()));
         }
         return replacements;
+    }
+
+    /**
+     * Whether {@code playerId}'s draw is one a cycling ability of a card matching {@code cycledCard} causes, judged with
+     * {@code source}'s card as "this" ("another nonland card"): a condition on the draw's cause (CR 702.29a).
+     */
+    private boolean causedByCyclingOf(GameData gameData, UUID playerId, Permanent source, CardPredicate cycledCard) {
+        Card cycled = cycledCardCausingDraw(gameData, playerId);
+        return cycled != null && predicateEvaluationService.matchesCardPredicate(cycled, cycledCard,
+                source.getCard().getId(), gameData, gameData.ownerOf(cycled));
     }
 
     /** Whether each library search among {@code replacement}'s effects is one its controller may make. */
