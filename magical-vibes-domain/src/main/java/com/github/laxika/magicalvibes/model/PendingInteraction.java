@@ -45,7 +45,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingInteraction.SpellbookDraftChoice,
         PendingInteraction.SpellbookDraftToExileChoice,
         PendingInteraction.RevealedMatchingHandCardChoice,
-        PendingInteraction.CommanderBattlefieldChoice,
         PendingInteraction.StingingStudyCommanderChoice,
         PendingInteraction.ApplejackToyChoice,
         PendingInteraction.LibraryReorder,
@@ -678,29 +677,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
 
         public java.util.List<UUID> validCardIds() {
             return cards.stream().map(Card::getId).toList();
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.MultiCardPick(validCardIds(), 1, 1);
-        }
-    }
-
-    /** Chooses one commander to put onto the battlefield from the command zone. */
-    record CommanderBattlefieldChoice(UUID playerId, java.util.List<Card> commanders, Card sourceCard)
-            implements PendingInteraction {
-
-        public CommanderBattlefieldChoice {
-            commanders = java.util.List.copyOf(commanders);
-        }
-
-        public java.util.List<UUID> validCardIds() {
-            return commanders.stream().map(Card::getId).toList();
         }
 
         @Override
@@ -5113,24 +5089,20 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
     }
 
+    /** Chooses up to one card from the player's hand or graveyard to put onto the battlefield. */
     record PutCardFromHandOrGraveyardChoice(UUID playerId, java.util.List<UUID> validCardIds,
                                                String label, String cardName,
                                                CounterType enterWithCounter, int enterWithCounterCount,
                                                boolean grantHaste,
                                                boolean returnToHandAtEndStep,
-                                               boolean includeGraveyard,
-                                               boolean includeCommandZone,
-                                               UUID delayedAuraCardId,
-                                               UUID delayedAuraControllerId,
                                                boolean handleCreatureEtbAndLegendRule)
             implements PendingInteraction {
         public PutCardFromHandOrGraveyardChoice(UUID playerId, java.util.List<UUID> validCardIds,
                                                  String label, String cardName) {
-            this(playerId, validCardIds, label, cardName, null, 0, false, false,
-                    true, false, null, null, false);
+            this(playerId, validCardIds, label, cardName, null, 0, false, false, false);
         }
 
-                        public PutCardFromHandOrGraveyardChoice {
+        public PutCardFromHandOrGraveyardChoice {
             validCardIds = java.util.List.copyOf(validCardIds);
         }
 

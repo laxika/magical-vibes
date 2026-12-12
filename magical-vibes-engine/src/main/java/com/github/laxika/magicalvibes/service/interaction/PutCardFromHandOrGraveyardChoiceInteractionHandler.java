@@ -50,9 +50,7 @@ public class PutCardFromHandOrGraveyardChoiceInteractionHandler
         if (!chosenIds.isEmpty()) {
             support.applyChoice(gameData, player.getId(), chosenIds.getFirst(), interaction.cardName(),
                     interaction.enterWithCounter(), interaction.enterWithCounterCount(), interaction.grantHaste(),
-                    interaction.returnToHandAtEndStep(), interaction.includeGraveyard(),
-                    interaction.includeCommandZone(), interaction.delayedAuraCardId(),
-                    interaction.delayedAuraControllerId(), interaction.handleCreatureEtbAndLegendRule());
+                    interaction.returnToHandAtEndStep(), interaction.handleCreatureEtbAndLegendRule());
         }
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }

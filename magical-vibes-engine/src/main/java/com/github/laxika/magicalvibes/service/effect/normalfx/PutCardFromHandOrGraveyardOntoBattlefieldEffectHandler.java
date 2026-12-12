@@ -25,7 +25,6 @@ public class PutCardFromHandOrGraveyardOntoBattlefieldEffectHandler implements N
                 (PutCardFromHandOrGraveyardOntoBattlefieldEffect) effect;
         support.beginChoice(gameData, entry.getControllerId(), putEffect.predicate(), putEffect.label(),
                 entry.getCard().getId(), FaceDownVisibility.ref(gameData, entry).renderPublic(), putEffect.enterWithCounter(),
-                putEffect.enterWithCounterCount(), putEffect.grantHaste(), putEffect.returnToHandAtEndStep(),
-                true, false, null, null, true);
+                putEffect.enterWithCounterCount(), putEffect.grantHaste(), putEffect.returnToHandAtEndStep(), true);
     }
 }

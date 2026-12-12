@@ -894,7 +894,7 @@ card's. Delayed graveyard returns use `CardIdSetPredicate` with entry versions.
   mechanic's delayed permanent move (warp, blitz, unearth, tokens exiled or sacrificed at end step or end of combat) is an
   ordinary delayed ability about its permanents whose effect is the verb over `Subjects.triggeringAll()`
   (`ExileTargetPermanentEffect`, + `AllowPlayCardsFromExileEffect.afterWarp` for warp, `SacrificeSelfEffect`,
-  `DestroyTargetPermanentEffect`, `ReturnToHandEffect`, `ReturnTargetPlayerCommandersToCommandZoneEffect.of`); a
+  `DestroyTargetPermanentEffect`, `ReturnToHandEffect`); a
   resolution's moves of one kind for one step are one ability about all of their permanents (by source card,
   controller, step, effects and resolution), moved as one event. A flicker's timed return ("return those cards at the beginning of the next end step", Obzedat's
   upkeep return) is `PendingExileReturns.returnAtNext`: an ordinary delayed ability about the exiled cards, each bound to

@@ -14,7 +14,6 @@ public enum DelayedPermanentActionKind {
     SACRIFICE_AT_NEXT_UPKEEP(Op.SACRIFICE, StepTrigger.Moment.UPKEEP),
     DESTROY_AT_END_STEP(Op.DESTROY, StepTrigger.Moment.END_STEP),
     RETURN_TO_HAND_AT_END_STEP(Op.RETURN_TO_HAND, StepTrigger.Moment.END_STEP),
-    RETURN_TO_COMMAND_ZONE_AT_END_STEP(Op.RETURN_TO_COMMAND_ZONE, StepTrigger.Moment.END_STEP),
     EXILE_AT_END_OF_COMBAT(Op.EXILE, StepTrigger.Moment.END_OF_COMBAT),
     SACRIFICE_AT_END_OF_COMBAT(Op.SACRIFICE, StepTrigger.Moment.END_OF_COMBAT),
     DESTROY_AT_END_OF_COMBAT(Op.DESTROY, StepTrigger.Moment.END_OF_COMBAT),
@@ -25,7 +24,7 @@ public enum DelayedPermanentActionKind {
      * exile: the exiled card's owner may cast it after the current turn has ended for as long as it remains exiled
      * (CR 702.185a).
      */
-    public enum Op { EXILE, EXILE_WARPED, SACRIFICE, DESTROY, RETURN_TO_HAND, RETURN_TO_COMMAND_ZONE }
+    public enum Op { EXILE, EXILE_WARPED, SACRIFICE, DESTROY, RETURN_TO_HAND }
 
     private final Op op;
     private final StepTrigger.Moment moment;

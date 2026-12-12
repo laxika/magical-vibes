@@ -486,19 +486,14 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 How to fold, and where the history is: entry 47's opening paragraph.
 
-**Problem.** 5 records (missing-features entry 109):
+**Problem.** 3 records (missing-features entry 109; Hellkite Courser's and Next of Kin's folded 2026-12-12, ledger step
+`missing-features 109`):
 
-- `PutCommanderFromCommandZoneOntoBattlefieldEffect` (Hellkite Courser; the choice is `PendingInteraction.CommanderBattlefieldChoice`,
-  the return the engine-built `RETURN_TO_COMMAND_ZONE_AT_END_STEP` action).
-- `PutLesserManaValueCreatureFromHandOrCommandZoneAndReturnAuraEffect` (Next of Kin).
 - `RegisterDrawCardsAtNextUpkeepEffect` (Lodestone Bauble; the other 57 cards are `atNextTurnsUpkeep` + `ofThatPlayer`).
 - `SharedFateDrawReplacementEffect` and `UnpredictableCycloneDrawReplacementEffect`: `DrawReplacementEffect` with the payload
   steps of missing-features entry 109, no longer run inline by `DrawService`.
 
-Also stale here: `PendingExileReturn`'s counter, haste, additional-card and attach-to-primary fields have had no producer since
-C42 to C45 but are still read in `PermanentRemovalService`; delete them and their reads.
-
-**Why it matters.** Each is a path of its own in `StepTriggerService`, the commander zone or `DrawService`.
+**Why it matters.** Each is a path of its own in `StepTriggerService` or `DrawService`.
 
 **Proposed direction.** Build missing-features entry 109, then fold these onto `RegisterDelayedStepTriggerEffect` /
 `RegisterDelayedEventTriggerEffect` abouts and `DrawReplacementEffect`.

@@ -38,7 +38,7 @@ agent-docs/ARCHITECTURE.md first.
 
 ## 109. Delayed abilities about put or created objects, and draw-replacement payload steps, are missing
 
-**Status:** open, part 1 (the token link step) landed 2026-12-12 · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
+**Status:** open, part 1 (the token link step) and part 2 (the command-zone put and its delayed returns) landed 2026-12-12 · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
 
 **Failing tests:**
 - None yet; each record handles its own case today.
@@ -47,21 +47,19 @@ agent-docs/ARCHITECTURE.md first.
 it was expected in (CR 603.7c); a draw replaced within a sequence of draws is completed before the sequence resumes (CR 121.6b).
 What's missing:
 
-- a command-zone put verb with a choice among commanders, a delayed return to the command zone, and a card subject over a hand and
-  the command zone together (Hellkite Courser; Next of Kin, whose return is attached to what the put step put);
 - a player choice when no graveyard card is targeted (Lodestone Bauble's ruling still has a player chosen);
 - payload steps for `DrawReplacementEffect`: an exile of the top card of a chosen opponent's library face down, tracked per exiler
   with each exiler's look and play permission (Shared Fate), and a condition on the draw's cause, a cycling ability of another
   nonland card whose types the payload reads (Unpredictable Cyclone); both still run inline in `DrawService`.
 
-**Why it's large.** Several unrelated services (`StepTriggerService`, the commander zone, `DrawService`) each need one part.
-Refactors-to-do.md entry 53 lists the 5 records that fold once they exist.
+**Why it's large.** Two unrelated services (`StepTriggerService`, `DrawService`) each need one part.
+Refactors-to-do.md entry 53 lists the 3 records that fold once they exist.
 
 **Prompt to start it:**
 
 ```
-Do missing-features-to-do.md entry 109, one part at a time, starting with the command-zone put verb and its delayed return
-(Hellkite Courser, Next of Kin). Read AGENTS.md, agent-docs/ARCHITECTURE.md and the topic file it names for delayed triggers first.
+Do missing-features-to-do.md entry 109, one part at a time, starting with the player choice when no graveyard card is targeted
+(Lodestone Bauble). Read AGENTS.md, agent-docs/ARCHITECTURE.md and the topic file it names for delayed triggers first.
 Verify CR 603.7c and 121.6b with get_rule; check each card's rulings with get_rulings. Then fold the records in
 refactors-to-do.md entry 53 that it unblocks. Run only the touched test classes by FQCN. Don't commit.
 ```

@@ -4,7 +4,7 @@ package com.github.laxika.magicalvibes.model.effect;
  * Returns permanents to their owners' command zone, as one event: by default every commander the target player controls
  * (Leadership Vacuum); {@link #of} the permanents a subject names ("return it to the command zone at the beginning of
  * the next end step" of a delayed ability about the commander Hellkite Courser put onto the battlefield,
- * {@code Subjects.triggeringAll()}).
+ * {@code Subjects.returnedThisResolution()}).
  *
  * @param subject the permanents returned; {@code null} for every commander the target player controls, the only form
  *                that declares a target

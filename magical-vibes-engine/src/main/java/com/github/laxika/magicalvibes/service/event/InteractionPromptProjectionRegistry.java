@@ -86,8 +86,6 @@ public class InteractionPromptProjectionRegistry {
                 this::projectSpellbookDraftToExileChoice);
         register(PendingInteraction.RevealedMatchingHandCardChoice.class,
                 this::projectRevealedMatchingHandCardChoice);
-        register(PendingInteraction.CommanderBattlefieldChoice.class,
-                this::projectCommanderBattlefieldChoice);
         register(PendingInteraction.StingingStudyCommanderChoice.class,
                 this::projectStingingStudyCommanderChoice);
         register(PendingInteraction.LibraryReorder.class, this::projectLibraryReorder);
@@ -437,13 +435,6 @@ public class InteractionPromptProjectionRegistry {
             GameData gameData, PendingInteraction.RevealedMatchingHandCardChoice interaction) {
         return InteractionPromptMessage.multiCardPick(
                 interaction.validCardIds(), cardViews(interaction.cards()), 1, interaction.prompt());
-    }
-
-    private InteractionPromptMessage projectCommanderBattlefieldChoice(
-            GameData gameData, PendingInteraction.CommanderBattlefieldChoice interaction) {
-        return InteractionPromptMessage.multiCardPick(
-                interaction.validCardIds(), cardViews(interaction.commanders()), 1,
-                "Choose a commander to put onto the battlefield.");
     }
 
     private InteractionPromptMessage projectStingingStudyCommanderChoice(
@@ -1001,23 +992,13 @@ public class InteractionPromptProjectionRegistry {
         addMatchingCardViews(cardViews,
                 gameData.playerHands.getOrDefault(interaction.playerId(), List.of()),
                 interaction.validCardIds());
-        if (interaction.includeGraveyard()) {
-            addMatchingCardViews(cardViews,
-                    gameData.playerGraveyards.getOrDefault(interaction.playerId(), List.of()),
-                    interaction.validCardIds());
-        }
-        if (interaction.includeCommandZone()) {
-            addMatchingCardViews(cardViews,
-                    gameData.playerCommandZones.getOrDefault(interaction.playerId(), List.of()),
-                    interaction.validCardIds());
-        }
-        String zones = interaction.includeCommandZone()
-                ? "hand or command zone"
-                : interaction.includeGraveyard() ? "hand or graveyard" : "hand";
+        addMatchingCardViews(cardViews,
+                gameData.playerGraveyards.getOrDefault(interaction.playerId(), List.of()),
+                interaction.validCardIds());
         return InteractionPromptMessage.multiCardPick(
                 new ArrayList<>(interaction.validCardIds()), cardViews, 1,
                 "Choose up to one " + interaction.label()
-                        + " card from your " + zones + " to put onto the battlefield.");
+                        + " card from your hand or graveyard to put onto the battlefield.");
     }
 
     private InteractionPromptMessage projectWerewhatBackFaceChoice(

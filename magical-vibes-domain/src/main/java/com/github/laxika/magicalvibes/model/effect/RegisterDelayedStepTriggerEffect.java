@@ -25,7 +25,9 @@ import java.util.Objects;
  *                         {@link StepKind#SEEK}, {@link StepKind#CONJURE}: those cards; {@link StepKind#RETURN}: the
  *                         permanents it put onto the battlefield, or the cards it put into a hand), or, for
  *                         {@link StepKind#CREATE_TOKEN}, every permanent this resolution created; {@code null} for
- *                         none, an ability that is always created and names no object it is about
+ *                         none, an ability that is always created and names no object it is about. With a
+ *                         {@code card}, only {@link StepKind#RETURN}: the permanents it put onto the battlefield, which
+ *                         the ability is about besides that card ({@link #alsoAboutPutOntoBattlefield})
  * @param step             the step it waits for
  * @param effects          what it does
  * @param player           the player it is about ("that player's next turn", "their next upkeep",
@@ -55,7 +57,8 @@ import java.util.Objects;
  *                         {@code Subjects.sourceCard()} or {@code Subjects.triggeringCards()}, bound to the graveyard
  *                         stay that subject names it in, so the ability doesn't affect that card once it has left that
  *                         graveyard (CR 603.7c, 400.7); not created when the subject names none, unless it does more
- *                         ({@code alsoIfNothingHappened}); {@code null} for none
+ *                         ({@code alsoIfNothingHappened}), nor, about a put step as well, when that step put none;
+ *                         {@code null} for none
  * @param whileAnyStillExiled whether it has the stated duration "for as long as any of those cards remain exiled"
  *                         ({@link #forAsLongAsAnyRemainExiled}): it triggers every time its step begins, not only the
  *                         next time, and ends, without triggering, once none of the cards it is about is still in
@@ -79,11 +82,11 @@ public record RegisterDelayedStepTriggerEffect(StepKind about, StepTrigger step,
         if (about == null && ifAnyStillExiled || about == null && card == null && !alsoIfNothingHappened) {
             throw new IllegalArgumentException("An ability about no step is always created and has no cards to check");
         }
-        if (card != null && (about != null || permanent != null || afterThisTurn
+        if (card != null && (about != null && about != StepKind.RETURN || permanent != null || afterThisTurn
                 || !(card instanceof CardSubject.SourceCard || card instanceof CardSubject.TriggeringCards))) {
-            throw new IllegalArgumentException("An ability about a card is about no step and no permanent, waits for "
-                    + "the next such step, and is about the source card or the triggering card in its graveyard: "
-                    + card);
+            throw new IllegalArgumentException("An ability about a card is about no step but a put step and no "
+                    + "permanent, waits for the next such step, and is about the source card or the triggering card in "
+                    + "its graveyard: " + card);
         }
         if (about != null && about != StepKind.EXILE && about != StepKind.CREATE_TOKEN && about != StepKind.SEEK
                 && about != StepKind.RETURN && about != StepKind.CONJURE) {
@@ -191,6 +194,21 @@ public record RegisterDelayedStepTriggerEffect(StepKind about, StepTrigger step,
                                                                    CardEffect... effects) {
         return new RegisterDelayedStepTriggerEffect(null, step, List.of(effects), null, false, false, false, null,
                 null, false, Objects.requireNonNull(card, "card"));
+    }
+
+    /**
+     * This ability about a card in a graveyard ({@link #aboutCardAtNext}), about the permanents the last put or return
+     * onto the battlefield made as well ("you may put a creature card ... onto the battlefield. If you do, return this
+     * card to the battlefield attached to that creature at the beginning of the next end step"): its effects name them
+     * as {@code Subjects.returnedThisResolution()}, each only while it is still on the battlefield (CR 603.7c, 400.7).
+     * It is not created when that step put none that is still there, as it could not do what it says.
+     */
+    public RegisterDelayedStepTriggerEffect alsoAboutPutOntoBattlefield() {
+        if (card == null) {
+            throw new IllegalArgumentException("Only an ability about a card is also about what a put step put");
+        }
+        return new RegisterDelayedStepTriggerEffect(StepKind.RETURN, step, effects, player, afterThisTurn,
+                ifAnyStillExiled, alsoIfNothingHappened, permanent, orStep, thisTurn, card, whileAnyStillExiled);
     }
 
     /** At {@code step}, {@code effects} about the cards the last exile step exiled. */

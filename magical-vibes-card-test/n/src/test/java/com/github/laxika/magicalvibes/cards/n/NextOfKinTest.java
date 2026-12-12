@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -19,14 +20,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 
 @CardUsed({NextOfKin.class, DoomBlade.class, HillGiant.class, GrizzlyBears.class,
         MarchOfTheMachines.class, JayemdaeTome.class})
 class NextOfKinTest extends BaseCardTest {
 
     @Test
-    @DisplayName("puts a lower-mana-value creature from hand and reattaches at the next end step")
+    @DisplayName("Puts a creature with lesser mana value from hand and returns the Aura attached to it at the next end step")
     void putsCreatureFromHandAndReattachesAura() {
         Permanent dyingCreature = addCreatureReady(player1, new HillGiant());
         NextOfKin aura = new NextOfKin();
@@ -35,17 +35,9 @@ class NextOfKinTest extends BaseCardTest {
 
         destroyDyingCreature(dyingCreature.getId(), replacement);
 
-        harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.PutCardFromHandOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutCardFromHandOrGraveyardChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.validCardIds()).containsExactly(replacement.getId());
-        assertThat(choice.includeGraveyard()).isFalse();
-        assertThat(choice.includeCommandZone()).isTrue();
-
+        assertThat(offeredCardIds()).containsExactly(replacement.getId());
         harness.handleMultipleCardsChosen(player1, List.of(replacement.getId()));
         Permanent entered = findPermanent(player1, "Grizzly Bears");
-        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.END_STEP)).hasSize(1);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(aura);
 
         returnAuraAtNextEndStep();
@@ -54,48 +46,61 @@ class NextOfKinTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("can put a lower-mana-value creature from the command zone")
+    @DisplayName("Can put a creature card with lesser mana value from the command zone")
     void putsCreatureFromCommandZoneAndReattachesAura() {
         Permanent dyingCreature = addCreatureReady(player1, new HillGiant());
         NextOfKin aura = new NextOfKin();
         Card replacement = new GrizzlyBears();
+        replacement.setOwnerId(player1.getId());
         gd.playerCommandZones.put(player1.getId(), new ArrayList<>(List.of(replacement)));
         castAura(dyingCreature, aura);
 
         destroyDyingCreature(dyingCreature.getId(), null);
 
-        harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.PutCardFromHandOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutCardFromHandOrGraveyardChoice.class);
-        assertThat(choice.validCardIds()).containsExactly(replacement.getId());
-        assertThat(gd.playerCommandZones.get(player1.getId())).containsExactly(replacement);
-
+        assertThat(offeredCardIds()).containsExactly(replacement.getId());
         harness.handleMultipleCardsChosen(player1, List.of(replacement.getId()));
         Permanent entered = findPermanent(player1, "Grizzly Bears");
         assertThat(gd.playerCommandZones.get(player1.getId())).isEmpty();
-        assertThat(entered.getEnteredFromZone()).isEqualTo(com.github.laxika.magicalvibes.model.Zone.COMMAND);
+        assertThat(entered.getEnteredFromZone()).isEqualTo(Zone.COMMAND);
 
         returnAuraAtNextEndStep();
         assertThat(findPermanent(player1, "Next of Kin").getAttachedTo()).isEqualTo(entered.getId());
     }
 
     @Test
+    @DisplayName("Offers creature cards from hand and the command zone together in one choice")
+    void offersHandAndCommandZoneTogether() {
+        Permanent dyingCreature = addCreatureReady(player1, new HillGiant());
+        castAura(dyingCreature, new NextOfKin());
+        Card inCommandZone = new GrizzlyBears();
+        inCommandZone.setOwnerId(player1.getId());
+        gd.playerCommandZones.put(player1.getId(), new ArrayList<>(List.of(inCommandZone)));
+        Card inHand = new GrizzlyBears();
+
+        destroyDyingCreature(dyingCreature.getId(), inHand);
+
+        assertThat(offeredCardIds()).containsExactlyInAnyOrder(inHand.getId(), inCommandZone.getId());
+    }
+
+    @Test
+    @DisplayName("Choosing no card puts nothing and leaves the Aura in the graveyard")
     void mayDeclinePuttingCreatureOntoBattlefield() {
         Permanent dyingCreature = addCreatureReady(player1, new HillGiant());
-        NextOfKin aura = new NextOfKin();
         Card replacement = new GrizzlyBears();
-        castAura(dyingCreature, aura);
+        castAura(dyingCreature, new NextOfKin());
         destroyDyingCreature(dyingCreature.getId(), replacement);
 
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleMultipleCardsChosen(player1, List.of());
 
         assertThat(gd.playerHands.get(player1.getId())).contains(replacement);
+        assertThat(gd.temporaryGlobalTriggeredAbilities).isEmpty();
         returnAuraAtNextEndStep();
         harness.assertNotOnBattlefield(player1, "Next of Kin");
         harness.assertInGraveyard(player1, "Next of Kin");
     }
 
     @Test
+    @DisplayName("Offers neither cards of equal mana value, noncreature cards nor graveyard cards")
     void excludesEqualManaValueNoncreaturesAndGraveyardCards() {
         Permanent dyingCreature = addCreatureReady(player1, new HillGiant());
         castAura(dyingCreature, new NextOfKin());
@@ -108,23 +113,22 @@ class NextOfKinTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.castAndResolveInstant(player1, 0, dyingCreature.getId());
         resolveAllTriggers();
-        harness.handleMayAbilityChosen(player1, true);
 
-        PendingInteraction.PutCardFromHandOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutCardFromHandOrGraveyardChoice.class);
-        assertThat(choice.validCardIds()).containsExactly(replacement.getId());
+        assertThat(offeredCardIds()).containsExactly(replacement.getId());
         harness.handleMultipleCardsChosen(player1, List.of(replacement.getId()));
         harness.assertOnBattlefield(player1, "Grizzly Bears");
     }
 
     @Test
+    @DisplayName("When it enchants an opponent's creature, its controller puts a card from their own hand")
     void opponentCreatureDeathUsesAuraControllersHand() {
         Permanent dyingCreature = addCreatureReady(player2, new HillGiant());
         castAura(dyingCreature, new NextOfKin());
         Card replacement = new GrizzlyBears();
         harness.setHand(player2, List.of(new GrizzlyBears()));
         destroyDyingCreature(dyingCreature.getId(), replacement);
-        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(offeredCardIds()).containsExactly(replacement.getId());
         harness.handleMultipleCardsChosen(player1, List.of(replacement.getId()));
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
@@ -135,12 +139,12 @@ class NextOfKinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't return the Aura when the creature put has left the battlefield by the end step")
     void doesNotReturnAuraIfReplacementCreatureDiesBeforeEndStep() {
         Permanent dyingCreature = addCreatureReady(player1, new HillGiant());
         castAura(dyingCreature, new NextOfKin());
         Card replacement = new GrizzlyBears();
         destroyDyingCreature(dyingCreature.getId(), replacement);
-        harness.handleMayAbilityChosen(player1, true);
         harness.handleMultipleCardsChosen(player1, List.of(replacement.getId()));
         destroyDyingCreature(findPermanent(player1, "Grizzly Bears").getId(), null);
 
@@ -151,12 +155,12 @@ class NextOfKinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The return uses the stack, so the creature can be destroyed in response and the Aura stays put")
     void delayedReturnUsesStackAndAllowsResponses() {
         Permanent dyingCreature = addCreatureReady(player1, new HillGiant());
         castAura(dyingCreature, new NextOfKin());
         Card replacement = new GrizzlyBears();
         destroyDyingCreature(dyingCreature.getId(), replacement);
-        harness.handleMayAbilityChosen(player1, true);
         harness.handleMultipleCardsChosen(player1, List.of(replacement.getId()));
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();
@@ -172,6 +176,25 @@ class NextOfKinTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Doesn't return an Aura card that left the graveyard and came back, a new object")
+    void doesNotReturnAuraThatLeftTheGraveyard() {
+        Permanent dyingCreature = addCreatureReady(player1, new HillGiant());
+        NextOfKin aura = new NextOfKin();
+        castAura(dyingCreature, aura);
+        Card replacement = new GrizzlyBears();
+        destroyDyingCreature(dyingCreature.getId(), replacement);
+        harness.handleMultipleCardsChosen(player1, List.of(replacement.getId()));
+        gd.markGraveyardExit(aura.getId());
+        gd.markGraveyardEntry(aura);
+
+        returnAuraAtNextEndStep();
+
+        harness.assertNotOnBattlefield(player1, "Next of Kin");
+        harness.assertInGraveyard(player1, "Next of Kin");
+    }
+
+    @Test
+    @DisplayName("Returns the Aura under the ability's controller's control rather than its owner's")
     void returnsAuraUnderTriggerControllersControlRatherThanOwners() {
         Permanent dyingCreature = addCreatureReady(player1, new HillGiant());
         NextOfKin aura = new NextOfKin();
@@ -179,7 +202,6 @@ class NextOfKinTest extends BaseCardTest {
         castAura(dyingCreature, aura);
         Card replacement = new GrizzlyBears();
         destroyDyingCreature(dyingCreature.getId(), replacement);
-        harness.handleMayAbilityChosen(player1, true);
         harness.handleMultipleCardsChosen(player1, List.of(replacement.getId()));
 
         returnAuraAtNextEndStep();
@@ -190,7 +212,7 @@ class NextOfKinTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("triggers when an animated artifact dies, offering a creature with lesser mana value than it had")
+    @DisplayName("Triggers when an animated artifact dies, offering a creature with lesser mana value than it had")
     void triggersWhenAnimatedArtifactCreatureDies() {
         harness.addToBattlefield(player1, new MarchOfTheMachines());
         Permanent tome = addCreatureReady(player1, new JayemdaeTome());
@@ -199,12 +221,15 @@ class NextOfKinTest extends BaseCardTest {
 
         destroyDyingCreature(tome.getId(), replacement);
 
-        harness.handleMayAbilityChosen(player1, true);
-        PendingInteraction.PutCardFromHandOrGraveyardChoice choice =
-                gd.interaction.activeInteraction(PendingInteraction.PutCardFromHandOrGraveyardChoice.class);
-        assertThat(choice.validCardIds()).containsExactly(replacement.getId());
+        assertThat(offeredCardIds()).containsExactly(replacement.getId());
         harness.handleMultipleCardsChosen(player1, List.of(replacement.getId()));
         harness.assertOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    private List<java.util.UUID> offeredCardIds() {
+        var choice = gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice).isNotNull();
+        return choice.cards().stream().map(Card::getId).toList();
     }
 
     private void castAura(Permanent creature, NextOfKin aura) {

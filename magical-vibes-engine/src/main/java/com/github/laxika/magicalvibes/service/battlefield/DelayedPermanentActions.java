@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.effect.ConditionalEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetPlayerCommandersToCommandZoneEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -128,8 +127,6 @@ public final class DelayedPermanentActions {
     private static final DestroyTargetPermanentEffect DESTROY_NO_REGENERATION =
             new DestroyTargetPermanentEffect(Subjects.triggeringAll(), true);
     private static final ReturnToHandEffect RETURN_TO_HAND = new ReturnToHandEffect(Subjects.triggeringAll());
-    private static final ReturnTargetPlayerCommandersToCommandZoneEffect RETURN_TO_COMMAND_ZONE =
-            ReturnTargetPlayerCommandersToCommandZoneEffect.of(Subjects.triggeringAll());
 
     /**
      * The ability's effects: the verb of the move, over every permanent the ability is about. Each is one shared
@@ -149,7 +146,6 @@ public final class DelayedPermanentActions {
             }
             case DESTROY -> new CardEffect[]{action.cannotBeRegenerated() ? DESTROY_NO_REGENERATION : DESTROY};
             case RETURN_TO_HAND -> new CardEffect[]{RETURN_TO_HAND};
-            case RETURN_TO_COMMAND_ZONE -> new CardEffect[]{RETURN_TO_COMMAND_ZONE};
         };
     }
 

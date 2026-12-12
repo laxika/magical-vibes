@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetPlayerCommandersToCommandZoneEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
@@ -139,8 +138,6 @@ public final class DelayedPermanentMoves {
                     DelayedPermanentActionKind.Op.DESTROY;
             case ReturnToHandEffect bounce when aboutAll(bounce.subject()) ->
                     DelayedPermanentActionKind.Op.RETURN_TO_HAND;
-            case ReturnTargetPlayerCommandersToCommandZoneEffect commandZone when aboutAll(commandZone.subject()) ->
-                    DelayedPermanentActionKind.Op.RETURN_TO_COMMAND_ZONE;
             default -> null;
         };
         if (op == null) {

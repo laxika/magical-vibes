@@ -154,7 +154,9 @@ public class RegisterDelayedStepTriggerEffectHandler implements NormalEffectHand
      * The ability about the card its subject names in a graveyard, bound to that stay (CR 603.7c, 400.7): the delayed
      * entry records it as its triggering card in that stay. With no such card it is made only when it does more, and
      * then about this card in the stay its entry expected, so it still returns no card that left and came back. It
-     * waits for the step of the player {@code playerId} ("their next upkeep"), or of no player in particular.
+     * waits for the step of the player {@code playerId} ("their next upkeep"), or of no player in particular. One about
+     * a put step as well ("return this card to the battlefield attached to that creature") carries the permanents that
+     * step put that are still there, and is not made when there are none.
      */
     private void registerAboutCard(GameData gameData, StackEntry entry, RegisterDelayedStepTriggerEffect register,
                                    UUID playerId) {
@@ -172,6 +174,13 @@ public class RegisterDelayedStepTriggerEffectHandler implements NormalEffectHand
         } else {
             // "That card" of an entry with no triggering card in its graveyard stay names none.
             referents = DelayedReferents.NONE;
+        }
+        if (register.about() == StepKind.RETURN) {
+            StepOutcome put = putOntoBattlefield(gameData, entry.getResolutionResults().outcome(StepKind.RETURN));
+            if (put.objectIds().isEmpty() && !register.alsoIfNothingHappened()) {
+                return;
+            }
+            referents = referents.withStepResults(ResolutionResults.EMPTY.withOutcome(StepKind.RETURN, put));
         }
         register(gameData, entry, TemporaryGlobalTriggeredAbility.atNextStep(
                 entry.getControllerId(), entry.getCard(),

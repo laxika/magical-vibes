@@ -56,7 +56,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileCreaturesDamagedByContro
 import com.github.laxika.magicalvibes.model.effect.ExileCreaturesDamagedBySourceInsteadOfDyingEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileIfLeavesBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.GraveyardExileReplacementEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCreaturesInsteadOfDyingWithLifeLossEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileNontokenCreaturesInsteadOfDyingWithBloodCounterEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileOwnCreaturesOfSubtypeInsteadOfDyingEffect;
@@ -3486,8 +3485,7 @@ public class PermanentRemovalService {
                     + "'s leaves-the-battlefield ability",
                     leavesTriggerReturnEffects(pendingReturns));
             ResolutionResults exiled = PendingExileReturns.exiledNow(gameData, pendingReturns.stream()
-                    .flatMap(pending -> java.util.stream.Stream.concat(java.util.stream.Stream.of(pending.card()),
-                            pending.additionalCards().stream()))
+                    .map(PendingExileReturn::card)
                     .toList());
             if (exiled != null) {
                 made.readStepResults(exiled);
@@ -3536,7 +3534,6 @@ public class PermanentRemovalService {
                     : pending.returnTapped() ? LeavesTriggerReturn.TAPPED : LeavesTriggerReturn.UNTAPPED;
             Set<UUID> ids = groups.computeIfAbsent(group, ignored -> new LinkedHashSet<>());
             ids.add(pending.card().getId());
-            pending.additionalCards().forEach(card -> ids.add(card.getId()));
         }
         List<CardEffect> effects = new ArrayList<>();
         groups.forEach((group, ids) -> {
@@ -3613,7 +3610,7 @@ public class PermanentRemovalService {
                         GameLog.cardThen(exiledCard, " returns to " + playerName + "'s hand."));
                 log.info("Game {} - {} returns to hand from exile (source left battlefield)", gameData.id, exiledCard.getName());
             } else {
-                return returnExiledCardsToBattlefield(gameData, sourcePermanentId, ownerId, pending, exiledCard);
+                return returnExiledCardToBattlefield(gameData, sourcePermanentId, ownerId, pending, exiledCard);
             }
         } else {
             log.info("Game {} - Exiled card {} no longer in exile zone, return skipped", gameData.id, exiledCard.getName());
@@ -3624,117 +3621,26 @@ public class PermanentRemovalService {
     private static boolean returnsAuraThroughHostChoice(PendingExileReturn pending) {
         Card card = pending.card();
         return !pending.returnToGraveyard() && !pending.returnToHand()
-                && card.isAura() && !card.isEnchantZone()
-                && pending.additionalCards().isEmpty() && pending.cardsToAttachToPrimary().isEmpty()
-                && pending.plusOnePlusOneCounters() == 0 && pending.counterAmountOnReturn() == 0
-                && pending.countersOnReturn().isEmpty() && !pending.grantHaste();
+                && card.isAura() && !card.isEnchantZone();
     }
 
-    private UUID returnExiledCardsToBattlefield(GameData gameData, UUID sourcePermanentId, UUID ownerId,
-                                                PendingExileReturn pending, Card exiledCard) {
-        Set<CardType> enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
-        List<Permanent> simultaneouslyEntered = new ArrayList<>();
-        List<Permanent> returnedPermanents = new ArrayList<>();
-        List<UUID> returnedControllerIds = new ArrayList<>();
-        List<Card> cards = new ArrayList<>();
-        cards.add(exiledCard);
-        cards.addAll(pending.additionalCards());
-        Permanent primaryPermanent = null;
-
-        for (Card card : cards) {
-            boolean primary = card.getId().equals(pending.card().getId());
-            boolean attachToPrimary = primaryPermanent != null
-                    && pending.cardsToAttachToPrimary().contains(card.getId());
-            UUID cardOwnerId = ownerOfExiledCard(gameData, card, ownerId);
-            if (attachToPrimary
-                    && !auraAttachmentService.canEnchant(gameData, card, cardOwnerId,
-                    primaryPermanent)) {
-                log.info("Game {} - {} stays exiled because it cannot enchant the returned {}",
-                        gameData.id, card.getName(), primaryPermanent.getCard().getName());
-                continue;
-            }
-            if (!primary && pending.cardsToAttachToPrimary().contains(card.getId())
-                    && primaryPermanent == null) {
-                continue;
-            }
-            if (!primary && (gameQueryService.cantEnterFaceUp(card) || !gameData.removeFromExile(card.getId()))) {
-                continue;
-            }
-
-            Permanent permanent = new Permanent(card);
-            permanent.setEnteredFromExile(true);
-            permanent.setReturnedWhenSourceLeftId(sourcePermanentId);
-            // "return that exiled card ... tapped ... return the other exiled cards ... attached to that
-            // permanent" (Tawnos's Coffin): only the primary card enters tapped, not the attached cards.
-            if (pending.returnTapped() && (primary || !attachToPrimary)) {
-                permanent.tap();
-            }
-            applyPendingReturnCounters(gameData, ownerId, pending, permanent, primary);
-            if (pending.grantHaste()) {
-                gameData.addEffectOnPermanent(card.getName(), permanent.getId(), ownerId,
-                        new GrantKeywordEffect(Keyword.HASTE, Subjects.target()), permanent.getId(),
-                        Duration.PERMANENT);
-            }
-            if (primary) {
-                primaryPermanent = permanent;
-            } else if (attachToPrimary) {
-                permanent.setAttachedTo(primaryPermanent.getId());
-            }
-
-            UUID controllerId = attachToPrimary ? cardOwnerId : ownerId;
-            battlefieldEntryService.putPermanentOntoBattlefield(
-                    gameData, controllerId, permanent, enterTappedTypes, simultaneouslyEntered);
-            simultaneouslyEntered.add(permanent);
-            returnedPermanents.add(permanent);
-            returnedControllerIds.add(controllerId);
-            gameLogService.append(gameData,
-                    GameLog.cardThen(card, " returns to the battlefield under "
-                            + gameData.playerIdToName.get(controllerId) + "'s control."));
-            log.info("Game {} - {} returns from exile for {}", gameData.id, card.getName(),
-                    gameData.playerIdToName.get(controllerId));
+    private UUID returnExiledCardToBattlefield(GameData gameData, UUID sourcePermanentId, UUID ownerId,
+                                               PendingExileReturn pending, Card exiledCard) {
+        Permanent permanent = new Permanent(exiledCard);
+        permanent.setEnteredFromExile(true);
+        permanent.setReturnedWhenSourceLeftId(sourcePermanentId);
+        if (pending.returnTapped()) {
+            permanent.tap();
         }
-
-        for (int i = 0; i < returnedPermanents.size(); i++) {
-            Card card = returnedPermanents.get(i).getCard();
-            battlefieldEntryService.handleCreatureEnteredBattlefield(
-                    gameData, returnedControllerIds.get(i), card, null, false);
-        }
-        if (primaryPermanent != null && !pending.cardsToAttachToPrimary().isEmpty()) {
-            creatureControlService.recomputeControl(gameData, primaryPermanent);
-        }
-        return primaryPermanent == null ? null : primaryPermanent.getId();
-    }
-
-    private void applyPendingReturnCounters(GameData gameData, UUID ownerId,
-                                            PendingExileReturn pending, Permanent permanent,
-                                            boolean primary) {
-        if (pending.plusOnePlusOneCounters() > 0
-                && (!pending.plusOnePlusOneCountersOnlyOnCreatures()
-                || permanent.getCard().hasType(CardType.CREATURE)
-                || gameQueryService.isCreature(gameData, permanent, ownerId))) {
-            permanent.enterWithCounters(CounterType.PLUS_ONE_PLUS_ONE, pending.plusOnePlusOneCounters());
-        }
-        if (pending.loyaltyCountersOnPlaneswalkers() > 0 && permanent.getCard().hasType(CardType.PLANESWALKER)
-                && permanent.getCard().getLoyalty() != null) {
-            permanent.enterWithCounters(CounterType.LOYALTY,
-                    permanent.getCard().getLoyalty() + pending.loyaltyCountersOnPlaneswalkers());
-        }
-        if (pending.counterTypeOnReturn() != null && pending.counterAmountOnReturn() > 0) {
-            permanent.enterWithCounters(pending.counterTypeOnReturn(), pending.counterAmountOnReturn());
-        }
-        if (primary) {
-            pending.countersOnReturn().forEach((counterType, count) -> {
-                if (count > 0) {
-                    permanent.enterWithCounters(counterType, count);
-                }
-            });
-        }
-    }
-
-    private UUID ownerOfExiledCard(GameData gameData, Card card, UUID fallback) {
-        ExiledCardEntry exiledEntry = gameData.findExiledCard(card.getId());
-        return exiledEntry == null ? (gameData.ownerOf(card) == null ? fallback : gameData.ownerOf(card))
-                : exiledEntry.ownerId();
+        battlefieldEntryService.putPermanentOntoBattlefield(gameData, ownerId, permanent,
+                battlefieldEntryService.snapshotEnterTappedTypes(gameData), List.of());
+        gameLogService.append(gameData,
+                GameLog.cardThen(exiledCard, " returns to the battlefield under "
+                        + gameData.playerIdToName.get(ownerId) + "'s control."));
+        log.info("Game {} - {} returns from exile for {}", gameData.id, exiledCard.getName(),
+                gameData.playerIdToName.get(ownerId));
+        battlefieldEntryService.handleCreatureEnteredBattlefield(gameData, ownerId, exiledCard, null, false);
+        return permanent.getId();
     }
 
     /** A Werewhat's card without the dynamic back face that was linked to it while it was on the battlefield. */

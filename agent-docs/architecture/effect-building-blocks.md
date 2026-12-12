@@ -859,7 +859,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 **Delayed and global triggers:**
 
 - `RegisterDelayedStepTriggerEffect` (`atNext`, `atNextTurnsUpkeep` ("draw a card at the beginning of the next turn's
-  upkeep"), `atNextMainPhase`, `aboutSourceAtNext`, `aboutCardAtNext`, `aboutAtNext(step, Subjects.target(), effects…)` (the
+  upkeep"), `atNextMainPhase`, `aboutSourceAtNext`, `aboutCardAtNext` (`.alsoAboutPutOntoBattlefield()`: about what the last
+  put step put as well, "return this card attached to that creature", Next of Kin), `aboutAtNext(step, Subjects.target(), effects…)` (the
   registering object declares the harmful target), `aboutCreated`, `aboutPutOntoBattlefield`, `aboutPutIntoHand` (the cards
   a RETURN step put into a hand, `PutCardsIntoHandEffect` included, each in its hand stay), `aboutConjured` (the conjured
   cards)); `.ofThatPlayer(subject)` binds a
