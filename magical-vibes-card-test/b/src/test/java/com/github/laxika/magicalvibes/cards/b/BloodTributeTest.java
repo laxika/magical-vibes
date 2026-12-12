@@ -155,5 +155,36 @@ class BloodTributeTest extends BaseCardTest {
             harness.assertLife(player2, 10);
             harness.assertLife(player1, 31);
         }
+
+        @Test
+        @DisplayName("A free cast from the top of the library offers only the opponent as its target")
+        void freeLibraryTopCastOffersOnlyTheOpponent() {
+            castUnkickedFromLibraryTop();
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                    .containsExactly(player2.getId());
+        }
+
+        @Test
+        @DisplayName("A free cast from the top of the library can't target its caster")
+        void freeLibraryTopCastRefusesItsCasterAsTarget() {
+            castUnkickedFromLibraryTop();
+
+            assertThatThrownBy(() -> harness.handlePermanentChosen(player1, player1.getId()))
+                    .isInstanceOf(IllegalStateException.class);
+            harness.assertLife(player1, 20);
+        }
+
+        private void castUnkickedFromLibraryTop() {
+            harness.addToBattlefieldAndReturn(player1, new DjinnOfWishes()).setCounterCount(CounterType.WISH, 3);
+            harness.setLibrary(player1, List.of(new BloodTribute()));
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.addMana(player1, ManaColor.BLUE, 2);
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+            harness.activateAbility(player1, 0, null, null);
+            harness.passBothPriorities();
+            harness.handleCardChosen(player1, 0);
+        }
     }
 }

@@ -4953,7 +4953,11 @@ public class LibraryChoiceHandlerService
         }
 
         if (allowedTargets.contains(TargetType.PLAYER)) {
-            validTargets.addAll(gameData.orderedPlayerIds);
+            for (UUID pid : gameData.orderedPlayerIds) {
+                if (targetLegalityService.checkSpellTargeting(gameData, card, pid, null, controllerId).isEmpty()) {
+                    validTargets.add(pid);
+                }
+            }
         }
 
         if (allowedTargets.contains(TargetType.SPELL_ON_STACK)) {
