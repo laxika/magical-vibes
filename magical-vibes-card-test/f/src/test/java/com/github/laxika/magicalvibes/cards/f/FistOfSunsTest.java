@@ -1,12 +1,16 @@
 package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.b.BeaconOfTomorrows;
+import com.github.laxika.magicalvibes.cards.b.BurstLightning;
 import com.github.laxika.magicalvibes.cards.e.EngineeredExplosives;
 import com.github.laxika.magicalvibes.cards.t.Tyrranax;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -15,7 +19,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({FistOfSuns.class, Tyrranax.class, BeaconOfTomorrows.class, EngineeredExplosives.class})
+@CardUsed({FistOfSuns.class, Tyrranax.class, BeaconOfTomorrows.class, EngineeredExplosives.class,
+        BurstLightning.class})
 class FistOfSunsTest extends BaseCardTest {
 
     @Test
@@ -114,6 +119,25 @@ class FistOfSunsTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A cast request forcing Fist of Suns' cost also pays the kicker it announces")
+    void forcedWubrgCastRequestKeepsItsKicker() {
+        harness.addToBattlefield(player1, new FistOfSuns());
+        harness.setHand(player1, List.of(new BurstLightning()));
+        addWubrg(player1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.ensurePriority(player1);
+
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null,
+                player2.getId(), null, null, null, null, null, null, null, null, null, null, true, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, true, null, null, null, null, null, null, null, null, null));
+        harness.passBothPriorities();
+
+        assertThat(gd.getLife(player2.getId())).isEqualTo(16);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 
     private void addWubrg(Player player) {

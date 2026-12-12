@@ -5,13 +5,14 @@ import com.github.laxika.magicalvibes.cards.g.GristTheHungerTide;
 import com.github.laxika.magicalvibes.cards.o.OrnithopterOfParadise;
 import com.github.laxika.magicalvibes.cards.m.MistyRainforest;
 import com.github.laxika.magicalvibes.cards.o.Omniscience;
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView;
 import com.github.laxika.magicalvibes.networking.model.AdditionalCostAlternativeView.Kind;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -170,7 +171,7 @@ class BoneShardsTest extends BaseCardTest {
             Permanent target = harness.addToBattlefieldAndReturn(player2, new OrnithopterOfParadise());
             harness.setHand(player1, List.of(new BoneShards(), new MistyRainforest()));
 
-            castForAlternativeCost(target.getId(), new CastCostChoices(null, List.of(), List.of(), 1, false));
+            castForAlternativeCost(target.getId(), null, 1);
             harness.passBothPriorities();
 
             harness.assertInGraveyard(player1, "Misty Rainforest");
@@ -187,8 +188,7 @@ class BoneShardsTest extends BaseCardTest {
             Permanent target = harness.addToBattlefieldAndReturn(player2, new OrnithopterOfParadise());
             harness.setHand(player1, List.of(new BoneShards(), new MistyRainforest()));
 
-            castForAlternativeCost(target.getId(), new CastCostChoices(sacrifice.getId(), List.of(), List.of(), null,
-                    false));
+            castForAlternativeCost(target.getId(), sacrifice.getId(), null);
             harness.passBothPriorities();
 
             assertThat(gd.playerBattlefields.get(player1.getId()))
@@ -227,9 +227,12 @@ class BoneShardsTest extends BaseCardTest {
             }
         }
 
-        private void castForAlternativeCost(UUID targetId, CastCostChoices costChoices) {
+        private void castForAlternativeCost(UUID targetId, UUID sacrificePermanentId, Integer discardHandCardIndex) {
             harness.ensurePriority(player1);
-            gs.playCardWithAlternateCost(gd, player1, 0, null, targetId, null, List.of(), null, costChoices);
+            new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, targetId, null,
+                    null, null, null, sacrificePermanentId, null, null, null, null, null, null, null, null,
+                    discardHandCardIndex, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                    null, null, null, null, null, true, null, null, null, null, null, null, null, null, null));
         }
     }
 

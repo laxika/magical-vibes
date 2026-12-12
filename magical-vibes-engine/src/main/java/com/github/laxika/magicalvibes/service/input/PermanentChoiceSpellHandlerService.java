@@ -1240,14 +1240,12 @@ public class PermanentChoiceSpellHandlerService {
         if (context.chosenOpponentId() == null) {
             List<UUID> validTargets = targetLegalityService.computeValidOpponentChosenTargetPermanents(
                     gameData, context.cardToCast(), context.caster().getId(), chosenId,
-                    context.xValue() != null ? context.xValue() : 0, false);
+                    context.cast().xValue() != null ? context.cast().xValue() : 0, false);
             if (validTargets.isEmpty()) {
                 throw new IllegalStateException("No legal creature target remains");
             }
             gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.OpponentChosenSpellTarget(
-                            context.caster(), context.cardToCast(), context.cardIndex(), context.xValue(),
-                            context.buyback(), chosenId, context.handOwnerId()));
+                    new PermanentChoiceContext.OpponentChosenSpellTarget(context.cardToCast(), context.cast(), chosenId));
             playerInputService.beginPermanentChoice(gameData, chosenId, validTargets,
                     "Choose a creature for " + context.cardToCast().getName() + ".");
             return;
@@ -1256,14 +1254,14 @@ public class PermanentChoiceSpellHandlerService {
         if (!context.chosenOpponentId().equals(gameQueryService.findPermanentController(gameData, chosenId))
                 || !targetLegalityService.checkSpellTargeting(
                 gameData, context.cardToCast(), chosenId, null, context.caster().getId(),
-                EffectResolution.needsTarget(context.cardToCast()), context.xValue() != null ? context.xValue() : 0,
+                EffectResolution.needsTarget(context.cardToCast()),
+                context.cast().xValue() != null ? context.cast().xValue() : 0,
                 false, false).isEmpty()) {
             throw new IllegalStateException("Invalid creature target");
         }
 
         spellCastingService.playCardAfterOpponentChosenTarget(
-                gameData, context.caster(), context.handOwnerId(), context.cardIndex(), context.xValue(), chosenId,
-                context.chosenOpponentId(), context.buyback());
+                gameData, context.cast(), chosenId, context.chosenOpponentId());
         if (!gameData.interaction.isAwaitingInput()) {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
         }
@@ -1274,7 +1272,7 @@ public class PermanentChoiceSpellHandlerService {
         Card card = context.cardToCast();
         int targetPosition = card.getOpponentChosenSpellTargetIndices().get(context.nextTargetIndex());
         int groupIndex = targetGroupIndexForPosition(card, targetPosition);
-        int xValue = context.xValue() != null ? context.xValue() : 0;
+        int xValue = context.cast().xValue() != null ? context.cast().xValue() : 0;
 
         if (context.chosenOpponentId() == null) {
             List<UUID> validTargets = targetLegalityService.computeValidOpponentChosenTargetGroupPermanents(
@@ -1283,8 +1281,7 @@ public class PermanentChoiceSpellHandlerService {
                 throw new IllegalStateException("No legal target remains");
             }
             gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.OpponentChosenSpellTargets(
-                    context.caster(), card, context.cardIndex(), context.xValue(), context.buyback(),
-                    context.selectedTargets(), context.nextTargetIndex(), chosenId, context.handOwnerId()));
+                    card, context.cast(), context.selectedTargets(), context.nextTargetIndex(), chosenId));
             playerInputService.beginPermanentChoice(gameData, chosenId, validTargets,
                     "Choose a target for " + card.getName() + ".");
             return;
@@ -1308,8 +1305,7 @@ public class PermanentChoiceSpellHandlerService {
                 throw new IllegalStateException("No legal opponent can choose a target");
             }
             gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.OpponentChosenSpellTargets(
-                    context.caster(), card, context.cardIndex(), context.xValue(), context.buyback(),
-                    selectedTargets, nextTargetIndex, null, context.handOwnerId()));
+                    card, context.cast(), selectedTargets, nextTargetIndex, null));
             playerInputService.beginPermanentChoice(gameData, context.caster().getId(), validOpponentIds,
                     "Choose an opponent to choose a target for " + card.getName() + ".");
             return;
@@ -1323,9 +1319,7 @@ public class PermanentChoiceSpellHandlerService {
             }
             targetIds.add(targetId);
         }
-        spellCastingService.playCardAfterOpponentChosenTargets(
-                gameData, context.caster(), context.handOwnerId(), context.cardIndex(), context.xValue(), targetIds,
-                context.buyback());
+        spellCastingService.playCardAfterOpponentChosenTargets(gameData, context.cast(), targetIds);
         if (!gameData.interaction.isAwaitingInput()) {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
         }

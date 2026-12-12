@@ -269,7 +269,7 @@ class PlayCardRequestDispatchServiceTest {
     }
 
     @Test
-    @DisplayName("Explicit alternate cost routes to playCardWithAlternateCost")
+    @DisplayName("An explicit alternate cost forces the alternative cost on the fullest playCard overload")
     void alternateCostRoutes() {
         PlayCardRequest request = new PlayCardRequest(
                 2, null, null, null, null, null, null, null, null, null,
@@ -279,9 +279,53 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCardWithAlternateCost(
-                eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(), eq(List.of()), isNull(),
-                eq(CastCostChoices.NONE));
+        verify(gameService).playCard(eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(),
+                isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(), eq(List.of()),
+                eq(List.of()), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(true),
+                eq(false), eq(List.of()));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A cast forced onto its alternative cost keeps its kicker, waterbend, chosen object, behold, convoke and Phyrexian choices")
+    void alternateCostKeepsEveryOtherAnnouncedChoice() {
+        UUID convoker = UUID.randomUUID();
+        UUID beheld = UUID.randomUUID();
+        UUID chosenObject = UUID.randomUUID();
+        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, List.of(convoker), null,
+                null, 2, null, null, null, null, true, null, null, null,
+                null, null, null, null, null, null,
+                beheld, null, null, null, null, null, null, null, null, true, null, null, true, null, chosenObject,
+                null, null, null, null, null, null, null);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
+                eq(List.of()), eq(List.of(convoker)), eq(false), isNull(), eq(2), isNull(), isNull(), eq(true),
+                isNull(), isNull(), isNull(), isNull(), eq(List.of()), eq(false), eq(beheld), isNull(),
+                eq(List.of()), eq(List.of()), isNull(), isNull(), eq(true), isNull(),
+                eq(chosenObject), isNull(), isNull(), eq(true), eq(false), eq(List.of()));
+        verifyNoMoreInteractions(gameService);
+    }
+
+    @Test
+    @DisplayName("A cast forced onto its alternative cost keeps the gift it promises and the creature its casualty sacrifices")
+    void alternateCostKeepsGiftAndCasualty() {
+        UUID casualty = UUID.randomUUID();
+        PlayCardRequest request = new PlayCardRequest(0, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, true, true, null,
+                List.of(casualty), null, null, null, null, null, null);
+
+        dispatchService.dispatch(gameData, player, request);
+
+        verify(gameService).playCard(eq(gameData), eq(player), eq(0), isNull(), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false),
+                isNull(), isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), isNull(), isNull(), eq(false), isNull(),
+                isNull(), isNull(), isNull(), eq(true), eq(true), eq(List.of(casualty)));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -298,9 +342,11 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playCardWithAlternateCost(
-                eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(), eq(List.of()), eq(sacrificed),
-                eq(new CastCostChoices(sacrificed, List.of(tapped), List.of(0, 1), 3, true)));
+        verify(gameService).playCard(eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), eq(false), eq(sacrificed), isNull(), isNull(), eq(List.of(0, 1)),
+                eq(false), eq(3), isNull(), isNull(), eq(List.of(tapped)), eq(List.of()), eq(false), isNull(),
+                isNull(), eq(List.of()), eq(List.of()), isNull(), isNull(), eq(true), eq(true), isNull(), isNull(),
+                isNull(), eq(true), eq(false), eq(List.of()));
         verifyNoMoreInteractions(gameService);
     }
 
@@ -312,9 +358,11 @@ class PlayCardRequestDispatchServiceTest {
         ArgumentCaptor<Runnable> cast = ArgumentCaptor.forClass(Runnable.class);
         verify(gameService).castForAlternativeCost(eq(gameData), eq("perpetual-1"), cast.capture());
         cast.getValue().run();
-        verify(gameService).playCardWithAlternateCost(
-                eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(), eq(List.of()), isNull(),
-                eq(CastCostChoices.NONE));
+        verify(gameService).playCard(eq(gameData), eq(player), eq(2), isNull(), isNull(), isNull(),
+                eq(List.of()), eq(List.of()), eq(false), isNull(), isNull(), isNull(), isNull(), eq(false), isNull(),
+                isNull(), isNull(), isNull(), eq(List.of()), eq(false), isNull(), isNull(), eq(List.of()),
+                eq(List.of()), isNull(), isNull(), eq(false), isNull(), isNull(), isNull(), isNull(), eq(true),
+                eq(false), eq(List.of()));
         verifyNoMoreInteractions(gameService);
     }
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.b.BoulderbornDragon;
 import com.github.laxika.magicalvibes.cards.c.CausticExhale;
 import com.github.laxika.magicalvibes.cards.c.CaveIn;
@@ -40,7 +41,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         TormentingVoice.class, Shock.class, MantisRider.class, Evermind.class, YawgmothsWill.class,
         CaveIn.class, FanningTheFlames.class, ManaLeak.class, EnsnaringBridge.class, MycosynthLattice.class, Sift.class,
         SliverQueen.class, SphereOfResistance.class, Mulldrifter.class, Foil.class, Island.class,
-        CausticExhale.class, BoulderbornDragon.class, FortressKinGuard.class})
+        CausticExhale.class, BoulderbornDragon.class, FortressKinGuard.class, BonecrusherGiant.class})
 class DreamHallsTest extends BaseCardTest {
 
     @Test
@@ -421,6 +422,27 @@ class DreamHallsTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discarded);
         harness.passBothPriorities();
         harness.assertInGraveyard(player2, "Fortress Kin-Guard");
+    }
+
+    @Test
+    @DisplayName("A cast request forcing Dream Halls' discard onto an adventurer card casts the creature, not its Adventure")
+    void forcedDreamHallsDiscardCastsTheAdventurerCreature() {
+        harness.addToBattlefield(player1, new DreamHalls());
+        BonecrusherGiant giant = new BonecrusherGiant();
+        Shock discarded = new Shock();
+        harness.setHand(player1, List.of(giant, discarded));
+        harness.ensurePriority(player1);
+
+        new PlayCardRequestDispatchService(gs).dispatch(gd, player1, new PlayCardRequest(0, null, null, null,
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, 1, null, null, null, null, null, null, null, null, null, null, null, null, true, null, null,
+                null, null, null, null, HandAlternativeCost.Source.GRANTED_DISCARD.id(), null, null));
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getCard()).isSameAs(giant);
+            assertThat(entry.isCastWithAdventure()).isFalse();
+        });
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discarded);
     }
 
     @Test

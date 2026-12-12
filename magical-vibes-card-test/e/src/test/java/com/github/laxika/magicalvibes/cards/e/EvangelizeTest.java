@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.b.BenalishCavalry;
+import com.github.laxika.magicalvibes.cards.o.Omniscience;
 import com.github.laxika.magicalvibes.cards.s.SuddenDeath;
 import com.github.laxika.magicalvibes.cards.r.Reiterate;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -16,7 +18,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Evangelize.class, BenalishCavalry.class, SuddenDeath.class, Reiterate.class})
+@CardUsed({Evangelize.class, BenalishCavalry.class, SuddenDeath.class, Reiterate.class, Omniscience.class})
 class EvangelizeTest extends BaseCardTest {
 
     private void addEvangelizeMana() {
@@ -60,6 +62,25 @@ class EvangelizeTest extends BaseCardTest {
                 .doesNotContain(opponentCreature)
                 .contains(otherOpponentCreature);
         harness.assertInGraveyard(player1, "Evangelize");
+    }
+
+    @Test
+    @DisplayName("A cast naming its mana cost still pays it once the opponent has chosen the creature")
+    void castNamingManaCostKeepsItAcrossTheOpponentsChoice() {
+        harness.addToBattlefield(player1, new Omniscience());
+        Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new BenalishCavalry());
+        harness.setHand(player1, List.of(new Evangelize()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        gs.castForAlternativeCost(gd, HandAlternativeCost.MANA_COST_ID,
+                () -> harness.castSorcery(player1, 0, player2.getId()));
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handlePermanentChosen(player2, opponentCreature.getId());
+
+        assertThat(gd.stack).singleElement().satisfies(entry ->
+                assertThat(entry.getOpponentChosenTargetPlayerId()).isEqualTo(player2.getId()));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 
     @Test

@@ -4,19 +4,23 @@ import com.github.laxika.magicalvibes.cards.a.ArtisanOfKozilek;
 import com.github.laxika.magicalvibes.cards.b.BlastedLandscape;
 import com.github.laxika.magicalvibes.cards.j.JungleBasin;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.o.Omniscience;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({VolcanicOffering.class, BlastedLandscape.class, GrizzlyBears.class, ArtisanOfKozilek.class, JungleBasin.class})
+@CardUsed({VolcanicOffering.class, BlastedLandscape.class, GrizzlyBears.class, ArtisanOfKozilek.class, JungleBasin.class,
+        Omniscience.class})
 class VolcanicOfferingTest extends BaseCardTest {
 
     @Test
@@ -118,6 +122,24 @@ class VolcanicOfferingTest extends BaseCardTest {
         PendingInteraction.PermanentChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).contains(player2.getId(), player3.getId());
+    }
+
+    @Test
+    @DisplayName("A cast naming its mana cost still pays it once the opponent has chosen the targets")
+    void castNamingManaCostKeepsItAcrossTheOpponentsChoices() {
+        harness.addToBattlefield(player1, new Omniscience());
+        Permanent land = harness.addToBattlefieldAndReturn(player2, new BlastedLandscape());
+        Permanent creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new VolcanicOffering()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        gs.castForAlternativeCost(gd, HandAlternativeCost.MANA_COST_ID,
+                () -> harness.castInstant(player1, 0, List.of(land.getId(), creature.getId())));
+        chooseOpponentTargets(land, creature);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 
     private void castOffering(Permanent land, Permanent creature) {

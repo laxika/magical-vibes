@@ -215,23 +215,20 @@ public class PlayCardRequestDispatchService {
             return;
         }
         requireNoOptionalCostObjectsApart(request);
-        if (Boolean.TRUE.equals(request.alternateCost())) {
-            gameService.playCardWithAlternateCost(gameData, player, request.cardIndex(), request.xValue(),
-                    request.targetId(), request.damageAssignments(), listOrEmpty(request.targetIds()),
-                    request.sacrificePermanentId(), alternativeCostCastChoices(request));
-            return;
-        }
-        if (Boolean.TRUE.equals(request.morph())) {
+        // A cast forced onto its alternative cost announces every other choice with it (CR 601.2b, 118.9d), so it
+        // takes the main route below; that route also casts an adventurer or Omen card's other face and plots.
+        boolean alternateCost = Boolean.TRUE.equals(request.alternateCost());
+        if (!alternateCost && Boolean.TRUE.equals(request.morph())) {
             gameService.playCardWithMorph(gameData, player, request.cardIndex(), request.xValue(), request.targetId(),
                     request.damageAssignments(), listOrEmpty(request.targetIds()), request.discardHandCardIndex());
             return;
         }
-        if (Boolean.TRUE.equals(request.adventure())) {
+        if (!alternateCost && Boolean.TRUE.equals(request.adventure())) {
             gameService.playAdventureCard(gameData, player, request.cardIndex(), request.xValue(),
                     request.targetId(), listOrEmpty(request.targetIds()), request.damageAssignments());
             return;
         }
-        if (isPlotAlternateCast(gameData, player, request)) {
+        if (!alternateCost && isPlotAlternateCast(gameData, player, request)) {
             gameService.playCardWithAlternateCost(gameData, player, request.cardIndex(), request.xValue(),
                     request.targetId(), request.damageAssignments(), listOrEmpty(request.targetIds()));
             return;
@@ -255,16 +252,17 @@ public class PlayCardRequestDispatchService {
                 listOrEmpty(request.beholdPermanentIds()), listOrEmpty(request.beholdHandCardIndices()),
                 chosenBeholdType, chosenCreatureType, waterbendPaid(request),
                 request.payLifeForAdditionalCost(), request.chosenAdditionalCostObjectId(), request.modalXValue(),
-                request.alternativeCostDiscardHandCardIndex(), isWarpAlternateCast(gameData, player, request),
+                request.alternativeCostDiscardHandCardIndex(),
+                alternateCost || isWarpAlternateCast(gameData, player, request),
                 Boolean.TRUE.equals(request.giftPromised()), listOrEmpty(request.casualtyCreatureIds()));
     }
 
     /**
      * Whether the request casts from hand for the spell's mana cost through the {@code playCard} call at the end of
      * {@link #dispatch} — the only route that announces a modal spell's X ({@link PlayCardRequest#modalXValue()}).
-     * Every zone, Adventure, face-down and alternative-cost route leaves it out, so a request naming one is refused
-     * rather than cast with its X silently dropped; a discard alternative cost and a warp cost reach that call too,
-     * but the engine checks its X only against the mode selection, so they are refused as well.
+     * Every zone, Adventure and face-down route leaves it out, so a request naming one is refused rather than cast
+     * with its X silently dropped; a forced or discard alternative cost and a warp cost reach that call too, but the
+     * engine checks its X only against the mode selection, so they are refused as well.
      */
     private static boolean isMainCastRoute(GameData gameData, Player player, PlayCardRequest request) {
         return !Boolean.TRUE.equals(request.foretell()) && !Boolean.TRUE.equals(request.adventure())
@@ -273,17 +271,6 @@ public class PlayCardRequestDispatchService {
                 && !Boolean.TRUE.equals(request.morph())
                 && !isPlotAlternateCast(gameData, player, request) && !isWarpAlternateCast(gameData, player, request)
                 && request.alternativeCostDiscardHandCardIndex() == null;
-    }
-
-    /**
-     * The objects a hand or command-zone cast for an alternative cost names to pay its additional costs, read from
-     * the fields the main cast route reads them from: the total cost is the alternative cost plus every additional
-     * cost, so the alternative of an "[A] or [B]" additional cost is announced with it (CR 601.2b, 601.2f).
-     */
-    private static CastCostChoices alternativeCostCastChoices(PlayCardRequest request) {
-        return new CastCostChoices(request.sacrificePermanentId(), request.additionalCostSacrificePermanentIds(),
-                request.exileGraveyardCardIndices(), request.discardHandCardIndex(),
-                Boolean.TRUE.equals(request.payLifeForAdditionalCost()));
     }
 
     /**

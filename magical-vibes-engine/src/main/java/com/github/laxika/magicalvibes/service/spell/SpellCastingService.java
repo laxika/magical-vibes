@@ -1990,26 +1990,19 @@ public class SpellCastingService {
     }
 
     /**
-     * Resumes a cast stopped for an opponent's choice of its creature target. A spell cast from another player's
-     * hand ({@code handOwnerId}, Sen Triplets) resumes from that hand, so the card keeps its owner.
+     * Resumes {@code cast}, stopped for an opponent's choice of its creature target, with every choice it announced
+     * (CR 601.2b, 601.2c): from the hand, the other player's hand (Sen Triplets) or the command zone it was cast
+     * from, for the alternative cost it named.
      */
-    public void playCardAfterOpponentChosenTarget(GameData gameData, Player player, UUID handOwnerId, int cardIndex,
-                                                  Integer xValue, UUID targetId, UUID chosenOpponentId,
-                                                  boolean buyback) {
-        Runnable resume = () -> {
-            Card card = gameData.castingSourceCards(player.getId()).get(cardIndex);
-            playCard(gameData, player, cardIndex, xValue, targetId, Map.of(), List.of(), List.of(),
-                    false, null, null, null, null, false, null, null, null, null, null,
-                    List.of(), buyback);
-            if (gameData.pendingDeathReplacementChoiceReplay instanceof GameData.SpellCastReplay replay
-                    && card.getId().equals(replay.castCardId())) {
-                gameData.pendingDeathReplacementChoiceReplay =
-                        replay.withOpponentChosenTargetPlayerId(chosenOpponentId);
-                return;
-            }
-            stampOpponentChosenTargetPlayer(gameData, card, chosenOpponentId);
-        };
-        resumeFromHand(gameData, player, handOwnerId, resume);
+    public void playCardAfterOpponentChosenTarget(GameData gameData, GameData.SpellCastReplay cast, UUID targetId,
+                                                  UUID chosenOpponentId) {
+        completeCastAfterCostSacrificeAnswers(gameData,
+                cast.withTargets(targetId, List.of()).withOpponentChosenTargetPlayerId(chosenOpponentId));
+        if (gameData.pendingDeathReplacementChoiceReplay instanceof GameData.SpellCastReplay replay
+                && cast.castCardId().equals(replay.castCardId())) {
+            gameData.pendingDeathReplacementChoiceReplay =
+                    replay.withOpponentChosenTargetPlayerId(chosenOpponentId);
+        }
     }
 
     private static void stampOpponentChosenTargetPlayer(GameData gameData, Card card, UUID chosenOpponentId) {
@@ -2020,28 +2013,13 @@ public class SpellCastingService {
     }
 
     /**
-     * Resumes a cast stopped for opponents' choices of its marked targets. A spell cast from another player's
-     * hand ({@code handOwnerId}, Sen Triplets) resumes from that hand, so the card keeps its owner.
+     * Resumes {@code cast}, stopped for opponents' choices of its marked targets, with every choice it announced
+     * (CR 601.2b, 601.2c): from the hand, the other player's hand (Sen Triplets) or the command zone it was cast
+     * from, for the alternative cost it named.
      */
-    public void playCardAfterOpponentChosenTargets(GameData gameData, Player player, UUID handOwnerId,
-                                                   int cardIndex, Integer xValue, List<UUID> targetIds,
-                                                   boolean buyback) {
-        resumeFromHand(gameData, player, handOwnerId, () -> playCard(gameData, player, cardIndex, xValue, null,
-                Map.of(), targetIds, List.of(), false, null, null, null, null, false, null, null, null, null,
-                null, List.of(), buyback));
-    }
-
-    private void resumeFromHand(GameData gameData, Player player, UUID handOwnerId, Runnable resume) {
-        if (handOwnerId == null) {
-            resume.run();
-        } else {
-            playFromHandOf(gameData, player, handOwnerId, resume);
-        }
-    }
-
-    /** The owner of the other player's hand {@code player} is casting from (Sen Triplets), or {@code null}. */
-    private static UUID foreignHandOwnerOf(GameData gameData, Player player) {
-        return gameData.isForeignHandPlay(player.getId()) ? gameData.foreignHandOwnerId : null;
+    public void playCardAfterOpponentChosenTargets(GameData gameData, GameData.SpellCastReplay cast,
+                                                   List<UUID> targetIds) {
+        completeCastAfterCostSacrificeAnswers(gameData, cast.withTargets(null, List.copyOf(targetIds)));
     }
 
     private boolean isOpponentChosenTargetSpell(Card card) {
@@ -2052,8 +2030,8 @@ public class SpellCastingService {
     }
 
     private boolean beginOpponentChosenSpellTargetsIfNeeded(
-            GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-            List<UUID> targetIds, Card attempted, boolean buyback) {
+            GameData gameData, Player player, Integer xValue, UUID targetId,
+            List<UUID> targetIds, Card attempted, Supplier<GameData.SpellCastReplay> cast) {
         if (attempted == null || targetId != null
                 || attempted.getOpponentChosenSpellTargetIndices().isEmpty()
                 || targetIds == null) {
@@ -2081,13 +2059,12 @@ public class SpellCastingService {
             selectedTargets.put(positionIndex, targetIdAtPosition);
         }
 
-        beginOpponentChosenSpellTargetChoice(gameData, player, cardIndex, xValue, attempted,
-                buyback, selectedTargets, 0);
+        beginOpponentChosenSpellTargetChoice(gameData, player, xValue, attempted, cast.get(), selectedTargets, 0);
         return true;
     }
 
-    private void beginOpponentChosenSpellTargetChoice(GameData gameData, Player player, int cardIndex,
-                                                      Integer xValue, Card card, boolean buyback,
+    private void beginOpponentChosenSpellTargetChoice(GameData gameData, Player player, Integer xValue, Card card,
+                                                      GameData.SpellCastReplay cast,
                                                       Map<Integer, UUID> selectedTargets,
                                                       int nextTargetIndex) {
         int targetPosition = card.getOpponentChosenSpellTargetIndices().get(nextTargetIndex);
@@ -2098,8 +2075,7 @@ public class SpellCastingService {
             throw new IllegalStateException("No legal opponent can choose a target");
         }
         gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.OpponentChosenSpellTargets(
-                player, card, cardIndex, xValue, buyback, selectedTargets, nextTargetIndex, null,
-                foreignHandOwnerOf(gameData, player)));
+                card, cast, selectedTargets, nextTargetIndex, null));
         playerInputService.beginPermanentChoice(gameData, player.getId(), validOpponentIds,
                 "Choose an opponent to choose a target for " + card.getName() + ".");
     }
@@ -2125,26 +2101,26 @@ public class SpellCastingService {
     }
 
     private boolean beginOpponentChosenTargetChoiceIfNeeded(
-            GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-            Card attempted, boolean buyback) {
+            GameData gameData, Player player, Integer xValue, UUID targetId,
+            Card attempted, Supplier<GameData.SpellCastReplay> cast) {
         if (attempted == null || targetId == null || !gameData.playerIds.contains(targetId)
                 || !isOpponentChosenTargetSpell(attempted)) {
             return false;
         }
-        beginOpponentChosenTargetChoice(gameData, player, cardIndex, xValue, attempted, buyback);
+        beginOpponentChosenTargetChoice(gameData, player, xValue, attempted, cast.get());
         return true;
     }
 
-    private void beginOpponentChosenTargetChoice(GameData gameData, Player player, int cardIndex,
-                                                 Integer xValue, Card card, boolean buyback) {
+    private void beginOpponentChosenTargetChoice(GameData gameData, Player player, Integer xValue, Card card,
+                                                 GameData.SpellCastReplay cast) {
         int announcedXValue = xValue != null ? xValue : 0;
         List<UUID> validOpponentIds = targetLegalityService.computeValidOpponentChosenTargetPlayers(
                 gameData, card, player.getId(), announcedXValue, false);
         if (validOpponentIds.isEmpty()) {
             throw new IllegalStateException("No legal opponent can choose a target");
         }
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.OpponentChosenSpellTarget(
-                player, card, cardIndex, xValue, buyback, null, foreignHandOwnerOf(gameData, player)));
+        gameData.interaction.setPermanentChoiceContext(
+                new PermanentChoiceContext.OpponentChosenSpellTarget(card, cast, null));
         playerInputService.beginPermanentChoice(gameData, player.getId(), validOpponentIds,
                 "Choose an opponent to choose a creature for " + card.getName() + ".");
     }
@@ -2246,12 +2222,24 @@ public class SpellCastingService {
         List<Card> hand = gameData.castingSourceCards(player.getId());
         Card attempted = !fromGraveyard && hand != null && cardIndex >= 0 && cardIndex < hand.size()
                 ? hand.get(cardIndex) : null;
-        if (beginOpponentChosenSpellTargetsIfNeeded(
-                gameData, player, cardIndex, xValue, targetId, targetIds, attempted, buyback)) {
+        if (forceAlternateCost && castsAnotherFaceOrPlots(gameData, attempted)) {
+            castAnotherFaceOrPlot(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
+                    sacrificePermanentId, hand, attempted);
             return;
         }
-        if (beginOpponentChosenTargetChoiceIfNeeded(
-                gameData, player, cardIndex, xValue, targetId, attempted, buyback)) {
+        Supplier<GameData.SpellCastReplay> cast = () -> announcedCast(gameData, player, cardIndex, xValue, targetId,
+                damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId,
+                phyrexianLifeCount, alternateCostSacrificePermanentIds, exileGraveyardCardIndices, kicked,
+                discardHandCardIndex, discardHandCardIndices, forceAlternateCost, List.of(), modalXValue, List.of(),
+                imposedSacrificePermanentIds, additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback,
+                false, List.of(), alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex,
+                beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType, waterbendPaid,
+                payLifeForAdditionalCost, false, giftPromised, chosenAdditionalCostObjectId,
+                casualtyCreatureIds != null ? casualtyCreatureIds : List.of(), attempted);
+        if (beginOpponentChosenSpellTargetsIfNeeded(gameData, player, xValue, targetId, targetIds, attempted, cast)) {
+            return;
+        }
+        if (beginOpponentChosenTargetChoiceIfNeeded(gameData, player, xValue, targetId, attempted, cast)) {
             return;
         }
         try {
@@ -2328,38 +2316,41 @@ public class SpellCastingService {
      */
     public void playCardWithAlternateCost(GameData gameData, Player player, int cardIndex, Integer xValue,
                                           UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds) {
-        playCardWithAlternateCost(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, null,
-                null);
+        playCardWithAlternateCost(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, null);
     }
 
+    /** As {@link #playCardWithAlternateCost(GameData, Player, int, Integer, UUID, Map, List)}, discarding {@code handCardIndex}. */
     public void playCardWithAlternateCost(GameData gameData, Player player, int cardIndex, Integer xValue,
                                           UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
                                           Integer handCardIndex) {
-        playCardWithAlternateCost(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
-                handCardIndex, null);
-    }
-
-    public void playCardWithAlternateCost(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                          UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
-                                          Integer handCardIndex, UUID sacrificePermanentId) {
-        playCardWithAlternateCost(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
-                handCardIndex, sacrificePermanentId, CastCostChoices.NONE);
+        playCard(gameData, player, cardIndex, xValue, targetId, damageAssignments,
+                targetIds != null ? targetIds : List.of(), List.of(), false, null, null, null, null, false,
+                handCardIndex, null, null, null, null, List.of(), false, null, null, List.of(), List.of(), null, null,
+                false, null, null, null, true, false, List.of());
     }
 
     /**
-     * As {@link #playCardWithAlternateCost(GameData, Player, int, Integer, UUID, Map, List)}, with
-     * {@code costChoices} naming the objects that pay the spell's additional costs: the total cost is the alternative
-     * cost plus every additional cost (CR 601.2f), so an "[A] or [B]" additional cost is announced and paid as on any
-     * other cast (CR 601.2b). Its discard is {@code handCardIndex} when that is given.
+     * Whether a cast forced onto an alternative cost casts the hand card {@code attempted} as its Adventure or its
+     * Omen, or plots it: a cast request names those the way it forces an alternative cost. An alternative cost the
+     * cast names ({@link GameData#announcedAlternativeCostId}) and a warp cost are paid by the card itself, as only
+     * one alternative cost or alternative method of casting applies to a spell (CR 601.2b, 118.9a).
      */
-    public void playCardWithAlternateCost(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                          UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
-                                          Integer handCardIndex, UUID sacrificePermanentId,
-                                          CastCostChoices costChoices) {
-        List<Card> hand = gameData.castingSourceCards(player.getId());
-        Card attempted = hand != null && cardIndex >= 0 && cardIndex < hand.size() ? hand.get(cardIndex) : null;
+    private static boolean castsAnotherFaceOrPlots(GameData gameData, Card attempted) {
+        if (attempted == null || gameData.announcedAlternativeCostId != null
+                || attempted.getKeywords().contains(Keyword.WARP)
+                || gameData.hasGrantedCardAbility(attempted.getId(), GrantedCardAbilityEffect.Ability.WARP)) {
+            return false;
+        }
+        return attempted.getCastingOption(AdventureCast.class).isPresent()
+                || attempted.getCastingOption(OmenCast.class).isPresent()
+                || attempted.getKeywords().contains(Keyword.PLOT);
+    }
+
+    private void castAnotherFaceOrPlot(GameData gameData, Player player, int cardIndex, Integer xValue,
+                                       UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
+                                       UUID sacrificePermanentId, List<Card> hand, Card attempted) {
         try {
-            if (attempted != null && attempted.getCastingOption(AdventureCast.class).isPresent()) {
+            if (attempted.getCastingOption(AdventureCast.class).isPresent()) {
                 if (player.getId().equals(gameData.commandCastPlayerId) || gameData.isForeignHandPlay(player.getId())) {
                     playCardWithAdventure(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, sacrificePermanentId);
                     return;
@@ -2368,26 +2359,14 @@ public class SpellCastingService {
                         sacrificePermanentId);
                 return;
             }
-            if (attempted != null && attempted.getCastingOption(OmenCast.class).isPresent()) {
+            if (attempted.getCastingOption(OmenCast.class).isPresent()) {
                 playOmenCard(gameData, player, cardIndex, xValue, targetId, targetIds, false);
                 return;
             }
-            if (attempted != null && attempted.getKeywords().contains(Keyword.PLOT)) {
-                if (player.getId().equals(gameData.commandCastPlayerId) || gameData.isForeignHandPlay(player.getId())) {
-                    throw new IllegalStateException("Plot is only available from your own hand");
-                }
-                plotCardFromHand(gameData, player, cardIndex, targetId, targetIds);
-                return;
+            if (player.getId().equals(gameData.commandCastPlayerId) || gameData.isForeignHandPlay(player.getId())) {
+                throw new IllegalStateException("Plot is only available from your own hand");
             }
-            playCardInternal(gameData, player, cardIndex, xValue, targetId, damageAssignments,
-                    targetIds != null ? targetIds : List.of(), List.of(), false, costChoices.sacrificePermanentId(),
-                    null, List.of(), costChoices.exileGraveyardCardIndices().isEmpty() ? null
-                            : costChoices.exileGraveyardCardIndices(), false,
-                    handCardIndex != null ? handCardIndex : costChoices.discardHandCardIndex(), null, true,
-                    List.of(), null, List.of(), null, costChoices.sacrificePermanentIds().isEmpty() ? null
-                            : costChoices.sacrificePermanentIds(), List.of(),
-                    false, false, List.of(), null, null, null, List.of(), List.of(), null, null, false,
-                    costChoices.payLifeForAdditionalCost() ? Boolean.TRUE : null, false);
+            plotCardFromHand(gameData, player, cardIndex, targetId, targetIds);
         } catch (IllegalArgumentException | IllegalStateException e) {
             restoreAttemptedCardAfterFailedCast(gameData, hand, attempted, cardIndex);
             throw e;
@@ -3569,24 +3548,55 @@ public class SpellCastingService {
                     casualtyCreatureIds);
         } catch (CastStoppedForCostSacrificeAnswers stopped) {
             restoreAttemptedCardAfterFailedCast(gameData, sourceCards, attempted, cardIndex);
-            gameData.pendingDeathReplacementChoiceReplay = new GameData.SpellCastReplay(player, cardIndex, xValue,
-                    targetId, immutableCopy(damageAssignments), immutableCopy(targetIds),
-                    immutableCopy(convokeCreatureIds), fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
-                    immutableCopy(alternateCostSacrificePermanentIds),
-                    immutableCopy(exileGraveyardCardIndices), kicked, discardHandCardIndex,
-                    immutableCopy(discardHandCardIndices), forceAlternateCost, immutableCopy(conspireCreatureIds),
-                    modalXValue, immutableCopy(spliceHandCardIndices), immutableCopy(imposedSacrificePermanentIds),
-                    immutableCopy(additionalCostSacrificePermanentIds), immutableCopy(repeatedAdditionalCosts),
-                    buyback, overloaded, immutableCopy(spliceCostPermanentIds), alternativeCostDiscardHandCardIndex,
-                    beholdPermanentId, beholdHandCardIndex, immutableCopy(beholdPermanentIds),
-                    immutableCopy(beholdHandCardIndices), beholdChosenSubtype, chosenCreatureType, waterbendPaid,
-                    payLifeForAdditionalCost, adventure, giftPromised, chosenAdditionalCostObjectId,
-                    immutableCopy(casualtyCreatureIds), attempted == null ? null : attempted.getId(), null,
-                    player.getId().equals(gameData.commandCastPlayerId) ? gameData.commandCastCardId : null,
-                    gameData.isForeignHandPlay(player.getId()) ? gameData.foreignHandOwnerId : null,
-                    fromGraveyard ? null : gameData.announcedAlternativeCostId);
+            gameData.pendingDeathReplacementChoiceReplay = announcedCast(gameData, player, cardIndex, xValue,
+                    targetId, damageAssignments, targetIds, convokeCreatureIds, fromGraveyard, sacrificePermanentId,
+                    phyrexianLifeCount, alternateCostSacrificePermanentIds, exileGraveyardCardIndices, kicked,
+                    discardHandCardIndex, discardHandCardIndices, forceAlternateCost, conspireCreatureIds,
+                    modalXValue, spliceHandCardIndices, imposedSacrificePermanentIds,
+                    additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, overloaded,
+                    spliceCostPermanentIds, alternativeCostDiscardHandCardIndex, beholdPermanentId,
+                    beholdHandCardIndex, beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype,
+                    chosenCreatureType, waterbendPaid, payLifeForAdditionalCost, adventure, giftPromised,
+                    chosenAdditionalCostObjectId, casualtyCreatureIds, attempted);
             mutationCoordinator.invalidateAllPlayerViews(gameData);
         }
+    }
+
+    /**
+     * The cast with these announcements, as {@code player} makes it now, to make again later: from the command zone
+     * or another player's hand when it is made from there, and for the alternative cost it names.
+     */
+    private static GameData.SpellCastReplay announcedCast(GameData gameData, Player player, int cardIndex,
+                  Integer xValue, UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
+                  List<UUID> convokeCreatureIds, boolean fromGraveyard, UUID sacrificePermanentId,
+                  Integer phyrexianLifeCount, List<UUID> alternateCostSacrificePermanentIds,
+                  List<Integer> exileGraveyardCardIndices, boolean kicked, Integer discardHandCardIndex,
+                  List<Integer> discardHandCardIndices, boolean forceAlternateCost,
+                  List<UUID> conspireCreatureIds, Integer modalXValue, List<Integer> spliceHandCardIndices,
+                  List<UUID> imposedSacrificePermanentIds, List<UUID> additionalCostSacrificePermanentIds,
+                  List<String> repeatedAdditionalCosts, boolean buyback, boolean overloaded,
+                  List<UUID> spliceCostPermanentIds, Integer alternativeCostDiscardHandCardIndex,
+                  UUID beholdPermanentId, Integer beholdHandCardIndex,
+                  List<UUID> beholdPermanentIds, List<Integer> beholdHandCardIndices,
+                  CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType, boolean waterbendPaid,
+                  Boolean payLifeForAdditionalCost, boolean adventure, boolean giftPromised,
+                  UUID chosenAdditionalCostObjectId, List<UUID> casualtyCreatureIds, Card attempted) {
+        return new GameData.SpellCastReplay(player, cardIndex, xValue,
+                targetId, immutableCopy(damageAssignments), immutableCopy(targetIds),
+                immutableCopy(convokeCreatureIds), fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
+                immutableCopy(alternateCostSacrificePermanentIds),
+                immutableCopy(exileGraveyardCardIndices), kicked, discardHandCardIndex,
+                immutableCopy(discardHandCardIndices), forceAlternateCost, immutableCopy(conspireCreatureIds),
+                modalXValue, immutableCopy(spliceHandCardIndices), immutableCopy(imposedSacrificePermanentIds),
+                immutableCopy(additionalCostSacrificePermanentIds), immutableCopy(repeatedAdditionalCosts),
+                buyback, overloaded, immutableCopy(spliceCostPermanentIds), alternativeCostDiscardHandCardIndex,
+                beholdPermanentId, beholdHandCardIndex, immutableCopy(beholdPermanentIds),
+                immutableCopy(beholdHandCardIndices), beholdChosenSubtype, chosenCreatureType, waterbendPaid,
+                payLifeForAdditionalCost, adventure, giftPromised, chosenAdditionalCostObjectId,
+                immutableCopy(casualtyCreatureIds), attempted == null ? null : attempted.getId(), null,
+                player.getId().equals(gameData.commandCastPlayerId) ? gameData.commandCastCardId : null,
+                gameData.isForeignHandPlay(player.getId()) ? gameData.foreignHandOwnerId : null,
+                fromGraveyard ? null : gameData.announcedAlternativeCostId);
     }
 
     /**

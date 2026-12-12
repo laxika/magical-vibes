@@ -2689,8 +2689,9 @@ public class GameData {
 
     /**
      * A spell cast from hand stopped once its costs were validated and before any of them was paid, so that a
-     * permanent it sacrifices as a cost could have its death replacement chosen first (CR 616.1, CR 601.2h): the
-     * cast request to make again once every answer is in. Plain data (permanents and cards by id), so a simulation
+     * permanent it sacrifices as a cost could have its death replacement chosen first (CR 616.1, CR 601.2h), or
+     * before its targets were chosen, so that opponents could choose the ones they choose (CR 601.2c): the cast
+     * request to make again, with every choice it announced, once every answer is in. Plain data (permanents and cards by id), so a simulation
      * copy casts it on its own state. {@code opponentChosenTargetPlayerId} is the opponent who chose the spell's
      * target player for an opponent-chosen target spell, stamped on its stack entry after the cast; otherwise
      * {@code null}. {@code commandCastCardId} is the commander being cast from the command zone (the cast is made
@@ -2722,6 +2723,21 @@ public class GameData {
                                   UUID opponentChosenTargetPlayerId, UUID commandCastCardId,
                                   UUID foreignHandOwnerId, String alternativeCostId)
             implements DeathReplacementChoiceReplay {
+
+        /** This replay, casting the spell with the targets {@code targetId} and {@code targetIds}. */
+        public SpellCastReplay withTargets(UUID targetId, java.util.List<UUID> targetIds) {
+            return new SpellCastReplay(player, cardIndex, xValue, targetId, damageAssignments, targetIds,
+                    convokeCreatureIds, fromGraveyard, sacrificePermanentId, phyrexianLifeCount,
+                    alternateCostSacrificePermanentIds, exileGraveyardCardIndices, kicked,
+                    discardHandCardIndex, discardHandCardIndices, forceAlternateCost, conspireCreatureIds,
+                    modalXValue, spliceHandCardIndices, imposedSacrificePermanentIds,
+                    additionalCostSacrificePermanentIds, repeatedAdditionalCosts, buyback, overloaded,
+                    spliceCostPermanentIds, alternativeCostDiscardHandCardIndex, beholdPermanentId, beholdHandCardIndex,
+                    beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype, chosenCreatureType,
+                    waterbendPaid, payLifeForAdditionalCost, adventure, giftPromised, chosenAdditionalCostObjectId,
+                    casualtyCreatureIds, castCardId, opponentChosenTargetPlayerId, commandCastCardId,
+                    foreignHandOwnerId, alternativeCostId);
+        }
 
         /** This replay, stamping {@code playerId} as the opponent who chose the spell's target player. */
         public SpellCastReplay withOpponentChosenTargetPlayerId(UUID playerId) {

@@ -7,24 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 33. A cast forced onto an alternative cost, or resumed after an opponent chooses a target, drops announced choices
-
-**Status:** open · **Found:** 2026-12-12, fixing entry 24 (the gift, casualty and warp routes): reading
-`PlayCardRequestDispatchService.dispatch` and `SpellCastingService.playCardWithAlternateCost`
-
-**Failing tests:**
-- None yet. Add to `PlayCardRequestDispatchServiceTest`: a request naming `alternateCost` together with a kicker, a waterbend,
-  a chosen object, a behold, convoke or a Phyrexian choice, and one naming `alternateCost` with casualty or gift, casts with
-  those choices; a cast that stops for an opponent-chosen target keeps its announced choices when it resumes.
-
-**What the rules require.** CR 601.2b: the player announces the alternative cost together with every additional cost and other
-casting choice, and CR 118.9d: an alternative cost doesn't replace additional costs. The explicit `alternateCost` branch of the
-dispatch goes through `SpellCastingService.playCardWithAlternateCost`, which always passes `kicked=false` and has no waterbend,
-chosen-object, behold, convoke or Phyrexian parameters; a request that names `alternateCost` with casualty or gift loses the
-casualty or gift; a cast that stops for an opponent-chosen target resumes through the short `playCard` and loses most announced
-choices; and a forced alternative-cost cast of an adventurer card still goes to the Adventure branch. Read from the code, not
-reproduced.
-
 ## 36. A modal double-faced card's back face misses a free cast and per-face payment readings
 
 **Status:** open · **Found:** 2026-12-12, fixing entry 28 (MDFC per-face cost readings): reading `SpellCastingService`
@@ -88,3 +70,18 @@ of them. The token entry now stays open across a pause, but the rules-event batc
 `SequenceEffect.simultaneous` steps still close when a step pauses, and when an each-player `CreateTokenEffect` resumes,
 `createdBefore` is counted again, so the step's `CREATE_TOKEN` outcome holds only the tokens created after the answer. Read
 from the code, not reproduced.
+
+## 40. An Adventure cast drops its other announced choices
+
+**Status:** open · **Found:** 2026-12-13, fixing entry 33 (the forced alternative-cost route): reading
+`SpellCastingService.playAdventureCardInternal`
+
+**Failing tests:**
+- None yet. Add to `PlayCardRequestDispatchServiceTest`: an Adventure cast request with a kicker, convoke or a Phyrexian
+  choice keeps it. Add a card test: Fist of Suns' cost forced onto an adventurer card's creature face.
+
+**What the rules require.** CR 601.2b: the player announces every alternative and additional cost and casting choice while
+casting the spell, and CR 716.3: an adventurer card may be cast normally or as its Adventure. `playAdventureCardInternal`
+drops kicker, convoke and the other announcements. An `alternateCost` request that names no alternative cost still means
+"cast the Adventure or Omen face, or plot" for those cards, because the client signals those casts that way, so a card's own
+unnamed alternative cost (Fist of Suns) can't be forced onto an adventurer card. Read from the code, not reproduced.

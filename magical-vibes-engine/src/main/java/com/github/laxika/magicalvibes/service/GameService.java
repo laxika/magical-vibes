@@ -1321,34 +1321,16 @@ public class GameService {
      */
     public void playCardWithAlternateCost(GameData gameData, Player player, int cardIndex, Integer xValue,
                                           UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds) {
-        playCardWithAlternateCost(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds, null);
-    }
-
-    public void playCardWithAlternateCost(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                          UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
-                                          UUID sacrificePermanentId) {
-        playCardWithAlternateCost(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
-                sacrificePermanentId, CastCostChoices.NONE);
-    }
-
-    /**
-     * Casts a card for an alternative cost, {@code costChoices} naming the objects that pay its additional costs,
-     * such as the alternative of an "[A] or [B]" additional cost it pays (CR 601.2b, 601.2f).
-     */
-    public void playCardWithAlternateCost(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                          UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
-                                          UUID sacrificePermanentId, CastCostChoices costChoices) {
         Player actionPlayer = player;
         if (runAsActionIfNeeded(gameData,
                 () -> playCardWithAlternateCost(gameData, actionPlayer, cardIndex, xValue, targetId,
-                        damageAssignments, targetIds, sacrificePermanentId, costChoices))) return;
+                        damageAssignments, targetIds))) return;
         synchronized (gameData) {
             requireNotControlledByAnotherPlayer(gameData, player);
             player = resolveActingPlayer(gameData, player);
             requirePriority(gameData, player);
             spellCastingService.playCardWithAlternateCost(gameData, player, cardIndex, xValue, targetId,
-                    damageAssignments, targetIds != null ? targetIds : List.of(), null, sacrificePermanentId,
-                    costChoices);
+                    damageAssignments, targetIds != null ? targetIds : List.of());
         }
     }
 

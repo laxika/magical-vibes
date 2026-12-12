@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.rules.RulesEvent;
@@ -27,6 +28,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -703,6 +705,47 @@ class SpellCastingServiceTest {
 
     private void addMana(UUID playerId, ManaColor color, int amount) {
         gd.playerManaPools.get(playerId).add(color, amount);
+    }
+
+    @Nested
+    @DisplayName("Opponent-chosen targets")
+    class OpponentChosenTargets {
+
+        @Test
+        @DisplayName("A cast stopped for an opponent's choice of its target holds every choice it announced")
+        void stoppedCastHoldsItsAnnouncedChoices() {
+            Card spell = createSorcery("Opponent Chooses", "{4}{W}");
+            spell.addSpellEffect(new GainControlOfTargetEffect(Duration.PERMANENT, null, false, null, true, false));
+            setHand(player1Id, List.of(spell));
+            UUID convoker = UUID.randomUUID();
+            UUID chosenObject = UUID.randomUUID();
+            when(targetLegalityService.computeValidOpponentChosenTargetPlayers(gd, spell, player1Id, 0, false))
+                    .thenReturn(List.of(player2Id));
+            gd.announcedAlternativeCostId = "granted-discard";
+
+            svc.playCard(gd, player1, 0, null, player2Id, null, List.of(), List.of(convoker), false, null, 2,
+                    null, null, true, null, null, null, null, null, List.of(), true, null, null, List.of(),
+                    List.of(), null, null, true, null, chosenObject, 1, true, true, List.of());
+
+            assertThat(gd.interaction.permanentChoiceContext())
+                    .isInstanceOfSatisfying(PermanentChoiceContext.OpponentChosenSpellTarget.class, context -> {
+                        GameData.SpellCastReplay cast = context.cast();
+                        assertThat(context.caster()).isSameAs(player1);
+                        assertThat(cast.castCardId()).isEqualTo(spell.getId());
+                        assertThat(cast.convokeCreatureIds()).containsExactly(convoker);
+                        assertThat(cast.phyrexianLifeCount()).isEqualTo(2);
+                        assertThat(cast.kicked()).isTrue();
+                        assertThat(cast.buyback()).isTrue();
+                        assertThat(cast.waterbendPaid()).isTrue();
+                        assertThat(cast.chosenAdditionalCostObjectId()).isEqualTo(chosenObject);
+                        assertThat(cast.alternativeCostDiscardHandCardIndex()).isEqualTo(1);
+                        assertThat(cast.forceAlternateCost()).isTrue();
+                        assertThat(cast.giftPromised()).isTrue();
+                        assertThat(cast.alternativeCostId()).isEqualTo("granted-discard");
+                    });
+            assertThat(gd.playerHands.get(player1Id)).containsExactly(spell);
+            assertThat(gd.stack).isEmpty();
+        }
     }
 
     @Nested
