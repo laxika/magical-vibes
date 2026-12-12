@@ -789,7 +789,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `PreventDamageAndAddPlusCountersEffect` (CR 615.12), `DamageCantBePreventedEffect` (`GameQueryService.isDamagePreventable`).
 - Redirects: `RedirectYourDamageToTargetCreatureThisTurnEffect.to(destination, RedirectedDamage)`, `RedirectNextDamageEffect.allThisTurn`,
   `RedirectNextDamageFromChosenSourceToSelfEffect` (one `SourceKeyedRedirectShield` per source, CR 614.9; recipients `.dealtTo(players)` or
-  `.dealtToPermanent(permanent)`; `.nextSpell(filter)` keys the shield by a spell quality instead of a source: Aegis of Honor),
+  `.dealtToPermanent(permanent)`; `.nextSpell(filter)` keys the shield by a spell quality instead of a source: Aegis of Honor;
+  a static ability holds one as `SourceKeyedRedirectShield.ofSpellDamageToYou(filter)`, "if [a spell] would deal damage to you,
+  it deals that damage to its controller instead", in force while the permanent has it, CR 604.2: Harsh Judgment),
   `RedirectPlayerDamageToSelfEffect`. "A source of your choice" is `ChooseDamageSourceEffect` then the verb reading
   `thisWay(CHOOSE)`: these redirects, `PreventNextDamageByTargetCreatureEffect`, `PreventDamageFromChosenSourceAndRedirectToAnyTargetEffect`,
   `PreventNextDamageAndRedirectEffect` (its `damageSource`), `EyeForAnEyeEffect`.

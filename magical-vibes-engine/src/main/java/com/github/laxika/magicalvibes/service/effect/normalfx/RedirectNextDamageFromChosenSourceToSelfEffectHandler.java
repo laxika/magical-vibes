@@ -79,7 +79,7 @@ public class RedirectNextDamageFromChosenSourceToSelfEffectHandler implements No
                         e.recipients())));
         if (e.spellFilter() != null) {
             gameData.addShield(new SourceKeyedRedirectShield(null, -1, protectedPlayers, protectedPermanentId,
-                    destinationId, e.wholeTurn(), e.combatOnly(), e.spellFilter()));
+                    destinationId, e.wholeTurn(), e.combatOnly(), e.spellFilter(), false));
             String spell = CardPredicateUtils.describeFilter(e.spellFilter()).replaceFirst("card$", "spell");
             gameLogService.append(gameData, logLine(gameData, e,
                     GameText.plain((spell.matches("^[aeiou].*") ? "an " : "a ") + spell), protectedPlayers,

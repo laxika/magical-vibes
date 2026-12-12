@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.replacement.damage;
 
 import com.github.laxika.magicalvibes.model.TurnDamageRedirectToCreatureShield;
-import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
 import com.github.laxika.magicalvibes.model.replacement.ReplacementOption;
@@ -18,10 +17,10 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Redirection effects (CR 614.9) for damage to a player: Harsh Judgment, the source-keyed redirections
- * (Reflect Damage, Opal-Eye, Mirror Strike, Soltari Guerrillas, Goblin Psychopath, Reverberation, General's Regalia,
- * Aegis of Honor), Harm's Way, Saving Grace, Glarecaster, Martyrdom, Vengeful Archon and the creatures
- * and Auras that absorb their controller's damage. A redirect to another player keeps the same event, so that player's effects
+ * Redirection effects (CR 614.9) for damage to a player: the source-keyed redirections (Reflect Damage, Opal-Eye,
+ * Mirror Strike, Soltari Guerrillas, Goblin Psychopath, Reverberation, General's Regalia, Aegis of Honor, and Harsh
+ * Judgment's static one), Harm's Way, Saving Grace, Glarecaster, Martyrdom, Vengeful Archon and the creatures
+ * and Auras that absorb their controller's damage. A redirect to another player is dealt as the modified event, so that player's effects
  * now apply to it (CR 616.2) while effects already applied stay spent (CR 614.5); damage redirected
  * to a permanent is dealt to it at once.
  */
@@ -43,11 +42,6 @@ class PlayerDamageRedirects extends PlayerDamageCandidateSource {
         this.permanentRemovalService = permanentRemovalService;
         this.damageSupport = damageSupport;
         this.rules = List.of(
-                pure("HarshJudgmentRedirect", REDIRECT,
-                        ctx -> harshJudgmentTarget(ctx) != null,
-                        ctx -> named("Harsh Judgment: ", ctx.sourceName(), "'s damage is dealt to its controller"),
-                        ctx -> ctx.event().withRecipient(harshJudgmentTarget(ctx)),
-                        this::logRedirectedToController),
                 new Rule<PlayerDamageContext>("SourceKeyedRedirect", REDIRECT, false,
                         ctx -> prevention.applicableSourceKeyedRedirects(ctx.gameData(), ctx.damageSourceId(),
                                 ctx.sourceControllerId(), ctx.playerId(), null, ctx.combat(),
@@ -134,10 +128,6 @@ class PlayerDamageRedirects extends PlayerDamageCandidateSource {
         return rules;
     }
 
-    private UUID harshJudgmentTarget(PlayerDamageContext ctx) {
-        return damageSupport.getObject().findHarshJudgmentRedirectTarget(ctx.gameData(), ctx.entry(), ctx.playerId());
-    }
-
     private GameText turnRedirectDestinationName(PlayerDamageContext ctx, String shieldIndex) {
         UUID destinationId = ctx.gameData().shields(TurnDamageRedirectToCreatureShield.class)
                 .get(Integer.parseInt(shieldIndex)).redirectTargetCreatureId();
@@ -159,11 +149,5 @@ class PlayerDamageRedirects extends PlayerDamageCandidateSource {
     private DamageEvent redirected(PlayerDamageContext ctx, int remaining) {
         damageSupport.getObject().processRedirects(ctx.gameData(), ctx.event());
         return ctx.event().withAmount(remaining);
-    }
-
-    private Void logRedirectedToController(PlayerDamageContext ctx, DamageEvent ignored) {
-        gameLogService.append(ctx.gameData(), GameLog.cardThen(ctx.source(),
-                "'s damage to " + ctx.playerName() + " is dealt to its controller instead."));
-        return null;
     }
 }

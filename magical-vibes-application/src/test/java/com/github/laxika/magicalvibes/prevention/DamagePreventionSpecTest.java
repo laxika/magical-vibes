@@ -20,6 +20,8 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.SourceKeyedRedirectShield;
+import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -140,6 +142,71 @@ class DamagePreventionSpecTest extends BaseCardTest {
             gd.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(), "Test grant", null,
                     player2.getId(), effect, permanent.getId(), null, null, Duration.UNTIL_END_OF_TURN,
                     gd.nextTimestamp()));
+        }
+    }
+
+    @Nested
+    @DisplayName("A static redirection keyed by a spell quality")
+    class StaticSpellRedirection {
+
+        @Test
+        @DisplayName("Redirects each matching spell's damage to its controller while the permanent has the ability")
+        void redirectsEveryMatchingSpellToItsController() {
+            addRedirectingEnchantment(player2);
+            harness.setLife(player1, 20);
+            harness.setLife(player2, 20);
+
+            shockPlayer2();
+            shockPlayer2();
+
+            assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
+            assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(16);
+        }
+
+        @Test
+        @DisplayName("Stops redirecting once the permanent loses its abilities")
+        void endsWhenThePermanentLosesItsAbilities() {
+            Permanent enchantment = addRedirectingEnchantment(player2);
+            gd.addFloatingEffect(new FloatingContinuousEffect(UUID.randomUUID(), "Test ability loss", null,
+                    player1.getId(), new LosesAllAbilitiesEffect(Subjects.target(), Duration.UNTIL_END_OF_TURN),
+                    enchantment.getId(), null, null, Duration.UNTIL_END_OF_TURN, gd.nextTimestamp()));
+            harness.setLife(player1, 20);
+            harness.setLife(player2, 20);
+
+            shockPlayer2();
+
+            assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
+            assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
+        }
+
+        @Test
+        @DisplayName("\"You\" is the permanent's controller, not its owner")
+        void protectsTheControllerNotTheOwner() {
+            Permanent enchantment = addRedirectingEnchantment(player2);
+            gd.playerBattlefields.get(player2.getId()).remove(enchantment);
+            gd.playerBattlefields.get(player1.getId()).add(enchantment);
+            harness.setLife(player1, 20);
+            harness.setLife(player2, 20);
+
+            shockPlayer2();
+
+            assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
+            assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
+        }
+
+        /**
+         * An enchantment {@code owner} owns and controls with "if an instant or sorcery spell would deal damage to you,
+         * it deals that damage to its controller instead".
+         */
+        private Permanent addRedirectingEnchantment(com.github.laxika.magicalvibes.model.Player owner) {
+            Card card = new Card();
+            card.setName("Test Redirecting Enchantment");
+            card.setType(CardType.ENCHANTMENT);
+            card.setOwnerId(owner.getId());
+            card.addStaticEffect(SourceKeyedRedirectShield.ofSpellDamageToYou(CardPredicateUtils.instantOrSorcery()));
+            Permanent permanent = new Permanent(card);
+            gd.playerBattlefields.get(owner.getId()).add(permanent);
+            return permanent;
         }
     }
 

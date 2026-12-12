@@ -37,6 +37,33 @@ class HarshJudgmentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Keeps redirecting each matching spell, not only the first")
+    void redirectsEveryMatchingSpell() {
+        castHarshJudgment(player1, CardColor.RED);
+        harness.setHand(player2, List.of(new Shock(), new Shock()));
+        harness.addMana(player2, ManaColor.RED, 2);
+
+        harness.castAndResolveInstant(player2, 0, player1.getId());
+        harness.castAndResolveInstant(player2, 0, player1.getId());
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 16);
+    }
+
+    @Test
+    @DisplayName("Does not redirect matching spell damage dealt to another player")
+    void doesNotRedirectDamageToAnotherPlayer() {
+        castHarshJudgment(player1, CardColor.RED);
+        harness.setHand(player1, List.of(new Shock()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+
+        harness.assertLife(player1, 20);
+        harness.assertLife(player2, 18);
+    }
+
+    @Test
     @DisplayName("Redirects damage from a sorcery of the chosen color to its controller")
     void redirectsChosenColorSorceryDamage() {
         castHarshJudgment(player1, CardColor.RED);

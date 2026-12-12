@@ -488,19 +488,18 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 How to fold, and where the history is: entry 47's opening paragraph.
 
-**Problem.** 4 records (missing-features entry 107). The floating doublers folded on 2026-12-12 onto
-`MultiplyDamageFromSourcesEffect` (Blind Fury, Overblaze, Jeska; ledger step `entry 51 1`); the records below still wait for
-their parts of entry 107:
+**Problem.** 3 records (missing-features entry 107). The floating doublers folded on 2026-12-12 onto
+`MultiplyDamageFromSourcesEffect` (Blind Fury, Overblaze, Jeska; ledger step `entry 51 1`), and Harsh Judgment onto a static
+`SourceKeyedRedirectShield.ofSpellDamageToYou` (ledger step `entry 51 2`); the records below still wait for their parts of
+entry 107:
 
-- `RedirectChosenColorSpellDamageToControllerEffect` (Harsh Judgment): `SourceKeyedRedirectShield.spellFilter` with
-  `CardAllOfPredicate(instantOrSorcery(), CardHasSourceChosenColorPredicate)`, once a static ability can hold it.
 - `DealDamageToDamageSourceCreatureOrSpellControllerEffect` (Tephraderm): two `dealtDamage()` triggers, once a non-delayed damage
   trigger takes a source filter with a spell form.
 - `SacrificeArtifactThenDealDividedDamageEffect` (Kuldotha Flamefiend): a `DealDividedDamageEffect` behind the sacrifice, once
   the division is announced through nested steps.
 - `PackHuntEffect` (Master of the Wild Hunt): the TAP step exists; left: the divided damage back.
 
-**Why it matters.** Each redirect is a `GameQueryService` case of its own.
+**Why it matters.** Each trigger and division is a handler of its own.
 
 **Proposed direction.** Build the rest of missing-features entry 107, then fold these onto the shared redirect, trigger and
 damage steps.

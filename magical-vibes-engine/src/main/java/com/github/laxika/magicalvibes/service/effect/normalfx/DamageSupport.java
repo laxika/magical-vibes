@@ -50,7 +50,6 @@ import com.github.laxika.magicalvibes.model.effect.DralnuDamageReplacementEffect
 import com.github.laxika.magicalvibes.model.effect.NefariousLichDamageReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.PreventTargetCreatureRegenerationThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.RedirectChosenColorSpellDamageToControllerEffect;
 import com.github.laxika.magicalvibes.model.effect.RedirectAllCreatureDamageToControllerEffect;
 import com.github.laxika.magicalvibes.model.PendingSourceDamage;
 import com.github.laxika.magicalvibes.model.rules.DamageDealtEvent;
@@ -1689,31 +1688,6 @@ public class DamageSupport {
         if (entry != null) {
             entry.addToStep(StepKind.DEAL_DAMAGE, dealt);
         }
-    }
-
-    public UUID findHarshJudgmentRedirectTarget(GameData gameData, StackEntry entry, UUID damagedPlayerId) {
-        if (entry == null || damagedPlayerId == null
-                || (entry.getEntryType() != StackEntryType.INSTANT_SPELL
-                && entry.getEntryType() != StackEntryType.SORCERY_SPELL
-                && !entry.isSpellDamageContinuation())
-                || damagedPlayerId.equals(entry.getControllerId())) {
-            return null;
-        }
-
-        Card damageSource = entry.getEffectiveDamageSourceCard();
-        Set<CardColor> sourceColors = damageSource == null ? Set.of()
-                : gameData.spellColorOverrides.getOrDefault(damageSource.getId(), sourceCardColors(gameData, damageSource));
-        for (Permanent permanent : gameData.playerBattlefields.getOrDefault(damagedPlayerId, List.of())) {
-            if (permanent.getChosenColor() == null || !sourceColors.contains(permanent.getChosenColor())) {
-                continue;
-            }
-            boolean hasRedirect = permanent.getCard().getStaticEffects().stream()
-                    .anyMatch(RedirectChosenColorSpellDamageToControllerEffect.class::isInstance);
-            if (hasRedirect) {
-                return entry.getControllerId();
-            }
-        }
-        return null;
     }
 
     /**

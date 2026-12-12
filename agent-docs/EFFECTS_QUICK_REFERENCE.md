@@ -1030,7 +1030,7 @@ For detailed descriptions, targeting info, and examples, see EFFECTS_INDEX.md.
 - `DistributeCountersAmongTargetsEffect.evenlyAmongTargetPermanents(CounterType, int, PermanentPredicate)` — fixed even counter distribution across a target group narrowed to matching permanents, such as Vehicles and/or creatures you control.
 
 
-- `RedirectChosenColorSpellDamageToControllerEffect()` — static replacement; an instant or sorcery spell of the source permanent's chosen color that would deal damage to its controller instead deals that damage to the spell's controller (Harsh Judgment).
+- `SourceKeyedRedirectShield.ofSpellDamageToYou(CardPredicate)` — static redirection; a matching spell that would deal damage to the permanent's controller deals it to the spell's controller instead, for as long as the permanent has the ability (Harsh Judgment: `CardAllOfPredicate(instantOrSorcery(), CardHasSourceChosenColorPredicate)` after `ChooseColorOnEnterEffect`).
 
 `EachPlayerSacrificesOneOfEachTypeEffect()` — each player chooses an artifact, creature, enchantment, land, and planeswalker in active-player order; a multi-typed permanent may satisfy more than one type, and choosing it more than once has the same result as choosing it once. All chosen permanents are sacrificed together. Used by Release (Catch // Release)
 `UnleashTheFluxEffect()` — encounter effect: each player sacrifices one nonland permanent through `SacrificePermanentsEffect`, then a shared coin flip ends the process on a win or inserts another sacrifice-and-flip iteration on a loss. The insertion keeps player choices asynchronous and preserves APNAP simultaneous sacrifices (Unleash the Flux, WHO 605).

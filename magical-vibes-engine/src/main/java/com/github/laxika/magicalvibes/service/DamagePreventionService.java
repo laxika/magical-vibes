@@ -2004,11 +2004,14 @@ public class DamagePreventionService {
 
     /**
      * The {@link SourceKeyedRedirectShield}s that would redirect this damage from {@code sourceId} now, as their
-     * floating effects' ids: one option each, so the affected player chooses among them (CR 616.1). A spell's shield
-     * covers the permanent it became (CR 609.7a), not a later cast of its card. A shield does nothing while its
-     * destination is no longer a player in the game or a creature, planeswalker or battle (CR 614.9). A one-shot shield
-     * the same damage event already used still applies to the rest of that event's damage: all of a combat damage
-     * step's damage (CR 510.2), or all the damage one resolution deals at once.
+     * instances: one option each, so the affected player chooses among them (CR 616.1). A floating shield is its
+     * floating effect's id; a permanent's static ability holding one ({@link SourceKeyedRedirectShield#ofSpellDamageToYou})
+     * applies while the permanent is on the battlefield and has the ability (CR 604.2), to whatever it reads as the
+     * damage would be dealt (CR 611.3a), and is never used up. A spell's shield covers the permanent it became
+     * (CR 609.7a), not a later cast of its card. A shield does nothing while its destination is no longer a player in
+     * the game or a creature, planeswalker or battle (CR 614.9). A one-shot shield the same damage event already used
+     * still applies to the rest of that event's damage: all of a combat damage step's damage (CR 510.2), or all the
+     * damage one resolution deals at once.
      *
      * @param sourceControllerId  the source's controller, the destination of a shield that names none
      * @param recipientPermanentId the damaged permanent, or {@code null} for damage to {@code recipientPlayerId}
@@ -2020,11 +2023,10 @@ public class DamagePreventionService {
                                                        boolean combat, Card spell) {
         if (sourceId == null) return List.of();
         List<String> instances = new ArrayList<>();
-        for (FloatingContinuousEffect fe : sourceKeyedRedirects(gameData, combat)) {
-            var shield = (SourceKeyedRedirectShield) fe.effect();
-            if (sourceKeyedRedirectApplies(gameData, shield, sourceId, sourceControllerId, recipientPlayerId,
-                    recipientPermanentId, combat, spell) && !instances.contains(fe.id().toString())) {
-                instances.add(fe.id().toString());
+        for (KeyedRedirect redirect : sourceKeyedRedirects(gameData, combat)) {
+            if (sourceKeyedRedirectApplies(gameData, redirect, sourceId, sourceControllerId, recipientPlayerId,
+                    recipientPermanentId, combat, spell) && !instances.contains(redirect.instance())) {
+                instances.add(redirect.instance());
             }
         }
         return instances;
@@ -2033,8 +2035,8 @@ public class DamagePreventionService {
     /** Where the {@link SourceKeyedRedirectShield} {@code instance} would send the damage, or {@code null}. */
     public UUID sourceKeyedRedirectDestination(GameData gameData, String instance, UUID sourceControllerId,
                                                boolean combat) {
-        FloatingContinuousEffect fe = sourceKeyedRedirect(gameData, instance, combat);
-        return fe == null ? null : destination((SourceKeyedRedirectShield) fe.effect(), sourceControllerId);
+        KeyedRedirect redirect = sourceKeyedRedirect(gameData, instance, combat);
+        return redirect == null ? null : destination(redirect.shield(), sourceControllerId);
     }
 
     /**
@@ -2046,16 +2048,18 @@ public class DamagePreventionService {
     public int applySourceKeyedRedirect(GameData gameData, String instance, UUID sourceId, UUID sourceControllerId,
                                         UUID recipientPlayerId, UUID recipientPermanentId, int damage,
                                         boolean combat) {
-        FloatingContinuousEffect fe = sourceKeyedRedirect(gameData, instance, combat);
-        if (fe == null || damage <= 0) {
+        KeyedRedirect redirect = sourceKeyedRedirect(gameData, instance, combat);
+        if (redirect == null || damage <= 0) {
             return damage;
         }
-        var shield = (SourceKeyedRedirectShield) fe.effect();
+        SourceKeyedRedirectShield shield = redirect.shield();
         UUID destinationId = destination(shield, sourceControllerId);
         if (destinationId == null) {
             return damage;
         }
-        if (!shield.allThisTurn() && gameData.shieldEffects(SourceKeyedRedirectShield.class).contains(fe)) {
+        FloatingContinuousEffect fe = redirect.floating();
+        if (!shield.allThisTurn() && fe != null
+                && gameData.shieldEffects(SourceKeyedRedirectShield.class).contains(fe)) {
             gameData.endFloatingEffect(fe);
             List<FloatingContinuousEffect> used = usedInThisEvent(gameData, combat);
             if (used != null) {
@@ -2071,12 +2075,14 @@ public class DamagePreventionService {
         return 0;
     }
 
-    private boolean sourceKeyedRedirectApplies(GameData gameData, SourceKeyedRedirectShield shield, UUID sourceId,
+    private boolean sourceKeyedRedirectApplies(GameData gameData, KeyedRedirect redirect, UUID sourceId,
                                                UUID sourceControllerId, UUID recipientPlayerId,
                                                UUID recipientPermanentId, boolean combat, Card spell) {
+        SourceKeyedRedirectShield shield = redirect.shield();
+        UUID filterSourceCardId = redirect.holder() == null ? null : redirect.holder().getCard().getId();
         boolean sourceMatches = shield.spellFilter() != null
-                ? spell != null && predicateEvaluationService.matchesCardPredicate(spell, shield.spellFilter(), null,
-                        gameData, sourceControllerId)
+                ? spell != null && predicateEvaluationService.matchesCardPredicate(spell, shield.spellFilter(),
+                        filterSourceCardId, gameData, sourceControllerId)
                 : chosenSourceMatches(gameData, shield.sourceId(), sourceId)
                         && (shield.sourceStay() < 0
                         || shield.sourceStay() == gameData.graveyardEntryVersion(shield.sourceId()));
@@ -2103,19 +2109,40 @@ public class DamagePreventionService {
         return shield.destinationId() != null ? shield.destinationId() : sourceControllerId;
     }
 
-    /** The live shields, then those the damage event in progress already used. */
-    private List<FloatingContinuousEffect> sourceKeyedRedirects(GameData gameData, boolean combat) {
-        List<FloatingContinuousEffect> shields = new ArrayList<>(gameData.shieldEffects(SourceKeyedRedirectShield.class));
-        List<FloatingContinuousEffect> used = usedInThisEvent(gameData, combat);
-        if (used != null) {
-            shields.addAll(used);
-        }
-        return shields;
+    /**
+     * A {@link SourceKeyedRedirectShield} in force: a floating one ({@code floating}, its instance the floating effect's
+     * id), or one a battlefield permanent's static ability holds ({@code holder}, its instance the permanent's id and
+     * the ability's place among that permanent's shields), bound to the permanent's controller.
+     */
+    private record KeyedRedirect(String instance, SourceKeyedRedirectShield shield,
+                                 FloatingContinuousEffect floating, Permanent holder) {
     }
 
-    private FloatingContinuousEffect sourceKeyedRedirect(GameData gameData, String instance, boolean combat) {
+    /** The live floating shields, then those the damage event in progress already used, then the static ones. */
+    private List<KeyedRedirect> sourceKeyedRedirects(GameData gameData, boolean combat) {
+        List<FloatingContinuousEffect> floating =
+                new ArrayList<>(gameData.shieldEffects(SourceKeyedRedirectShield.class));
+        List<FloatingContinuousEffect> used = usedInThisEvent(gameData, combat);
+        if (used != null) {
+            floating.addAll(used);
+        }
+        List<KeyedRedirect> redirects = new ArrayList<>();
+        for (FloatingContinuousEffect fe : floating) {
+            redirects.add(new KeyedRedirect(fe.id().toString(), (SourceKeyedRedirectShield) fe.effect(), fe, null));
+        }
+        Map<UUID, Integer> places = new HashMap<>();
+        for (GameQueryService.ActiveStaticEffect<SourceKeyedRedirectShield> active
+                : gameQueryService.activeStaticEffects(gameData, SourceKeyedRedirectShield.class)) {
+            int place = places.merge(active.source().getId(), 1, Integer::sum);
+            redirects.add(new KeyedRedirect(active.source().getId() + "#" + place,
+                    active.effect().forHolderControlledBy(active.controllerId()), null, active.source()));
+        }
+        return redirects;
+    }
+
+    private KeyedRedirect sourceKeyedRedirect(GameData gameData, String instance, boolean combat) {
         return sourceKeyedRedirects(gameData, combat).stream()
-                .filter(fe -> fe.id().toString().equals(instance))
+                .filter(redirect -> redirect.instance().equals(instance))
                 .findFirst().orElse(null);
     }
 
