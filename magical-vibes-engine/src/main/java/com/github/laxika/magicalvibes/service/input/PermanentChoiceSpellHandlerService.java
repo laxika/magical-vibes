@@ -1133,12 +1133,12 @@ public class PermanentChoiceSpellHandlerService {
                 gameData.playerCommandZones.computeIfAbsent(hct.controllerId(), ignored -> new ArrayList<>())
                         .add(hct.cardToCast());
             } else {
-                UUID ownerId = hct.cardToCast().getOwnerId() != null
-                        ? hct.cardToCast().getOwnerId() : hct.controllerId();
+                Card physicalCard = hct.physicalCard();
+                UUID ownerId = physicalCard.getOwnerId() != null ? physicalCard.getOwnerId() : hct.controllerId();
                 if (hct.exileInsteadOfGraveyard()) {
-                    gameData.addToExile(ownerId, hct.cardToCast());
+                    gameData.addToExile(ownerId, physicalCard);
                 } else {
-                    graveyardService.addCardToGraveyard(gameData, ownerId, hct.cardToCast());
+                    graveyardService.addCardToGraveyard(gameData, ownerId, physicalCard);
                 }
             }
             String destination = hct.sourceZone() == Zone.COMMAND
@@ -1189,11 +1189,16 @@ public class PermanentChoiceSpellHandlerService {
         }
     }
 
-    /** Completes announced counter division while preserving the alternative cast's spell identity. */
+    /**
+     * Keeps the card itself as the physical card of a spell cast as its Adventure or modal double-faced back face
+     * (CR 712.8c, 712.6a).
+     */
     private static void markAdventureCast(StackEntry entry, PermanentChoiceContext.HandCastSpellTarget context) {
         if (context.adventurePhysicalCard() != null) {
             entry.setPhysicalCard(context.adventurePhysicalCard());
             entry.setCastWithAdventure(true);
+        } else if (context.modalDoubleFacedCard() != null) {
+            entry.setPhysicalCard(context.modalDoubleFacedCard());
         }
     }
 

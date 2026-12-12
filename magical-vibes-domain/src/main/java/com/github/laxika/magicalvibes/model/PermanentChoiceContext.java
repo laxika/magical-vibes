@@ -1435,14 +1435,33 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      * A spell cast from hand that still needs its target chosen. {@code xValue} is the X announced
      * while casting (CR 601.2b) and must ride onto the stack entry built after the target choice —
      * a targeted alternative-cost X spell such as Bonfire of the Damned would otherwise resolve
-     * with X=0.
+     * with X=0. Cast as an Adventure, {@code cardToCast} is that face and {@code adventurePhysicalCard} the adventurer
+     * card; cast as its modal double-faced back face, {@code cardToCast} is a copy of the card with that face up and
+     * {@code modalDoubleFacedCard} the card itself, which moves to the stack and leaves it with its front face up
+     * (CR 712.8c, 712.6a). Each is {@code null} otherwise.
      */
     record HandCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
                                StackEntryType spellType, int xValue, boolean castForMadnessCost,
                                boolean exileInsteadOfGraveyard, Zone sourceZone,
                                CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId,
-                               Card adventurePhysicalCard)
+                               Card adventurePhysicalCard, Card modalDoubleFacedCard)
             implements PermanentChoiceContext {
+
+        public HandCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
+                                   StackEntryType spellType, int xValue, boolean castForMadnessCost,
+                                   boolean exileInsteadOfGraveyard, Zone sourceZone,
+                                   CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId,
+                                   Card adventurePhysicalCard) {
+            this(cardToCast, controllerId, spellEffects, spellType, xValue, castForMadnessCost,
+                    exileInsteadOfGraveyard, sourceZone, afterSuccessfulCastEffect, sourcePermanentId,
+                    adventurePhysicalCard, null);
+        }
+
+        /** The card that moves to the stack, and on to a graveyard or exile when the cast can't be finished. */
+        public Card physicalCard() {
+            return adventurePhysicalCard != null ? adventurePhysicalCard
+                    : modalDoubleFacedCard != null ? modalDoubleFacedCard : cardToCast;
+        }
 
         public HandCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
                                    StackEntryType spellType, int xValue, boolean castForMadnessCost,

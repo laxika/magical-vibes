@@ -1133,6 +1133,31 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
+        @DisplayName("A modal double-faced card offered as its back face is cast as that face, the card itself moving")
+        void modalBackFaceOfferMovesTheCardItself() {
+            Card back = createInstant("Revel in Silence");
+            back.addSpellEffect(new DrawCardEffect(1));
+            Card front = createCreature("Flamescroll Celebrant");
+            front.setBackFaceCard(back);
+            front.setModalDoubleFaced(true);
+            front.setOwnerId(PLAYER1_ID);
+            gd.playerHands.get(PLAYER1_ID).add(front);
+            Card backFaceCopy = front.createRuntimeCopyWithFace(back);
+            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, backFaceCopy)).thenReturn(true);
+
+            svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(backFaceCopy,
+                    PLAYER1_ID, List.of(new MayCastFromHandWithoutPayingManaCostEffect(false)),
+                    GameText.plain("Cast it?")));
+
+            assertThat(gd.playerHands.get(PLAYER1_ID)).isEmpty();
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);
+                assertThat(entry.getCard().getName()).isEqualTo("Revel in Silence");
+                assertThat(entry.getPhysicalCard()).isSameAs(front);
+            });
+        }
+
+        @Test
         @DisplayName("A non-split card pays its cost increases on a {0} cost before it is cast")
         void nonSplitCardPaysCostIncreasesOnAZeroCost() {
             Card creature = createCreature("Taxed Bear");

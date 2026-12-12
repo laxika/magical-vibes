@@ -110,21 +110,6 @@ information, the spell as it last existed on the stack. `targetSpellPower` reads
 their abilities and so their characteristic-defining power) as if the card were judged where it is now. Sure of the code path,
 not reproduced.
 
-## 23. A modal double-faced card's back face cast for free from a hand leaves the stack as that face
-
-**Status:** open · **Found:** 2026-12-12, fixing entry 12 (graveyard back-face casts): a temporary test had Invoke Calamity
-cast Flamescroll Celebrant from the hand as Revel in Silence, and the card then exiled was named "Revel in Silence"
-
-**Failing tests:**
-- None yet. Add to `InvokeCalamityTest`: Flamescroll Celebrant in the hand cast as Revel in Silence is exiled as Flamescroll
-  Celebrant after it resolves.
-
-**What the rules require.** CR 712.8b and 712.8c: the player chooses which face they cast and only that face is put onto the
-stack, but it is still the card: once it leaves the stack it is the whole card with its front face up. A hand back-face offer
-from `HandFreeCastOfferSupport` is a runtime copy with its back face up, and `MayCastHandlerService`'s hand-cast path
-(`castCardFromHandPayingAlternateCost`) puts that copy on the stack with no physical card, so the copy is what moves on. The
-graveyard cast sets the stack entry's physical card to the real card (entry 12's fix); the hand cast should do the same.
-
 ## 24. The casualty, gift, plot, warp and morph cast routes drop announced cost choices
 
 **Status:** open · **Found:** 2026-12-12, fixing entry 7 (the alternative-cost discard route): reading
@@ -138,3 +123,18 @@ graveyard cast sets the stack entry's physical card to the real card (entry 12's
 other casting choice. Entry 7's fix put the alternative-cost discard on the main `playCard` route, but the casualty, gift,
 plot/warp and morph branches of the dispatch still call `GameService` overloads without some of those parameters (casualty has
 no waterbend, pay-life or chosen-object choice), so those choices are dropped. Read from the code, not reproduced.
+
+## 25. Knowledge Pool never offers a modal double-faced card's back face or an Adventure
+
+**Status:** open · **Found:** 2026-12-12, fixing entry 23 (hand back-face casts): reading
+`ExileSupport.handleKnowledgePoolCastChoice`
+
+**Failing tests:**
+- None yet. Add to `KnowledgePoolTest`: with Flamescroll Celebrant exiled with Knowledge Pool, a player who casts a spell from
+  their hand may cast Revel in Silence; with an adventurer card exiled with it, they may cast its Adventure.
+
+**What the rules require.** CR 712.8b: a player casting a modal double-faced card chooses which face they cast; CR 716.3: a
+player casting an adventurer card chooses whether to cast it as an Adventure. Knowledge Pool's "cast another nonland card
+exiled with Knowledge Pool without paying its mana cost" allows either. `handleKnowledgePoolCastChoice` casts only the card's
+front face, and its untargeted path builds a plain `StackEntry` without the free-cast helpers the other flows use. Read from
+the code, not reproduced.

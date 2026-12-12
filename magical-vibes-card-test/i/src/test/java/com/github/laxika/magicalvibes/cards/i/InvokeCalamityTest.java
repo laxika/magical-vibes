@@ -354,6 +354,73 @@ class InvokeCalamityTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("A back face cast from your hand resolves as that face, and the whole card is exiled")
+        @CardUsed({FlamescrollCelebrant.class})
+        void backFaceCastFromHandResolvesAndIsExiled() {
+            FlamescrollCelebrant celebrant = new FlamescrollCelebrant();
+            harness.setHand(player1, List.of(new InvokeCalamity(), celebrant));
+            addInvokeCalamityMana();
+            harness.castInstant(player1, 0);
+            harness.passBothPriorities();
+            castOffered(celebrant);
+            declineRemainingOffers();
+
+            assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Revel in Silence");
+            harness.passBothPriorities();
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerGraveyards.get(player1.getId()))
+                    .noneMatch(card -> card.getId().equals(celebrant.getId()));
+            assertThat(gd.getPlayerExiledCards(player1.getId()))
+                    .filteredOn(card -> card.getId().equals(celebrant.getId()))
+                    .extracting(Card::getName)
+                    .containsExactly("Flamescroll Celebrant");
+        }
+
+        @Test
+        @DisplayName("A targeted back face cast from your hand takes its target, and the whole card is exiled")
+        @CardUsed({AugmenterPugilist.class, GrizzlyBears.class})
+        void targetedBackFaceCastFromHand() {
+            AugmenterPugilist pugilist = new AugmenterPugilist();
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            harness.setHand(player1, List.of(new InvokeCalamity(), pugilist));
+            addInvokeCalamityMana();
+            harness.castInstant(player1, 0);
+            harness.passBothPriorities();
+
+            castOffered(pugilist);
+            harness.handlePermanentChosen(player1, bears.getId());
+
+            StackEntry equation = gd.stack.getLast();
+            assertThat(equation.getCard().getName()).isEqualTo("Echoing Equation");
+            assertThat(equation.getTargetId()).isEqualTo(bears.getId());
+
+            declineRemainingOffers();
+            harness.passBothPriorities();
+
+            assertThat(gd.getPlayerExiledCards(player1.getId()))
+                    .filteredOn(card -> card.getId().equals(pugilist.getId()))
+                    .extracting(Card::getName)
+                    .containsExactly("Augmenter Pugilist");
+        }
+
+        @Test
+        @DisplayName("A back face from your hand with no legal target stays in the hand as the whole card")
+        @CardUsed({AugmenterPugilist.class})
+        void backFaceWithNoLegalTargetStaysInHandAsTheCard() {
+            AugmenterPugilist pugilist = new AugmenterPugilist();
+            harness.setHand(player1, List.of(new InvokeCalamity(), pugilist));
+            addInvokeCalamityMana();
+            harness.castInstant(player1, 0);
+            harness.passBothPriorities();
+
+            castOffered(pugilist);
+            declineRemainingOffers();
+
+            assertThat(gd.playerHands.get(player1.getId())).singleElement().isSameAs(pugilist);
+        }
+
+        @Test
         @DisplayName("A modal double-faced card in your graveyard may be cast as its instant back face")
         @CardUsed({FlamescrollCelebrant.class})
         void castsAnInstantBackFaceFromGraveyard() {

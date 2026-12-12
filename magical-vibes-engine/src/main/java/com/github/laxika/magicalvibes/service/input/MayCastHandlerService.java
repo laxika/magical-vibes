@@ -3020,6 +3020,11 @@ public class MayCastHandlerService {
                 }
             }
         }
+        // Offered as its modal double-faced back face, the card is cast as a copy of it with that face up; the card
+        // itself moves to the stack and leaves it with its front face up (CR 712.8c, 712.6a).
+        Card handCard = hand.get(cardIndex);
+        Card modalDoubleFacedCard = !castAsAdventure && handCard != cardToCast && handCard.isModalDoubleFaced()
+                ? handCard : null;
 
         if (cardToCast.hasType(CardType.LAND)) {
             queueDeclineEffect(gameData, ability);
@@ -3152,7 +3157,7 @@ public class MayCastHandlerService {
                 baseGenericCost > 0 ? "{" + baseGenericCost + "}" : null, null, 0,
                 exileInsteadOfGraveyard, Zone.HAND, declineEffect(ability),
                 ability.sourcePermanentId(), afterSuccessfulCastEffect,
-                castAsAdventure ? physicalCard : null);
+                castAsAdventure ? physicalCard : null, modalDoubleFacedCard);
     }
 
     /**
@@ -3325,12 +3330,14 @@ public class MayCastHandlerService {
                                                      CardEffect afterSuccessfulCastEffect) {
         castCardFromHandPayingAlternateCost(gameData, player, card, paidCostDescription, costLabel,
                 xValue, exileInsteadOfGraveyard, sourceZone, noCastEffect,
-                afterCastSourcePermanentId, afterSuccessfulCastEffect, null);
+                afterCastSourcePermanentId, afterSuccessfulCastEffect, null, null);
     }
 
     /**
      * As above; a non-null {@code adventurePhysicalCard} means {@code card} is that adventurer card's
-     * Adventure face, so the spell is exiled with permission to play the card as it resolves.
+     * Adventure face, so the spell is exiled with permission to play the card as it resolves. A non-null
+     * {@code modalDoubleFacedCard} means {@code card} is a copy of that card with its back face up, and the card itself
+     * is the one that moves to the stack and on (CR 712.8c, 712.6a).
      */
     private void castCardFromHandPayingAlternateCost(GameData gameData, Player player, Card card,
                                                      String paidCostDescription, String costLabel,
@@ -3338,7 +3345,7 @@ public class MayCastHandlerService {
                                                      Zone sourceZone, CardEffect noCastEffect,
                                                      UUID afterCastSourcePermanentId,
                                                      CardEffect afterSuccessfulCastEffect,
-                                                     Card adventurePhysicalCard) {
+                                                     Card adventurePhysicalCard, Card modalDoubleFacedCard) {
         UUID playerId = player.getId();
         String playerName = player.getUsername();
         String costPhrase;
@@ -3407,7 +3414,8 @@ public class MayCastHandlerService {
                 if (sourceZone == Zone.COMMAND) {
                     gameData.playerCommandZones.computeIfAbsent(playerId, ignored -> new ArrayList<>()).add(card);
                 } else {
-                    Card physical = adventurePhysicalCard != null ? adventurePhysicalCard : card;
+                    Card physical = adventurePhysicalCard != null ? adventurePhysicalCard
+                            : modalDoubleFacedCard != null ? modalDoubleFacedCard : card;
                     UUID ownerId = physical.getOwnerId() != null ? physical.getOwnerId() : playerId;
                     if (exileInsteadOfGraveyard) {
                         gameData.addToExile(ownerId, physical);
@@ -3426,7 +3434,8 @@ public class MayCastHandlerService {
             PermanentChoiceContext.HandCastSpellTarget spellCast =
                     new PermanentChoiceContext.HandCastSpellTarget(card, playerId, spellEffects, spellType, xValue,
                             castForMadnessCost, exileInsteadOfGraveyard, sourceZone,
-                            afterSuccessfulCastEffect, afterCastSourcePermanentId, adventurePhysicalCard);
+                            afterSuccessfulCastEffect, afterCastSourcePermanentId, adventurePhysicalCard,
+                            modalDoubleFacedCard);
             com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect distribution =
                     spellEffects.stream()
                             .filter(com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect.class::isInstance)
@@ -3485,6 +3494,8 @@ public class MayCastHandlerService {
         if (adventurePhysicalCard != null) {
             entry.setPhysicalCard(adventurePhysicalCard);
             entry.setCastWithAdventure(true);
+        } else if (modalDoubleFacedCard != null) {
+            entry.setPhysicalCard(modalDoubleFacedCard);
         }
         keepOwnerOfForeignHandCard(gameData, entry);
         if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
