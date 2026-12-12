@@ -61,6 +61,7 @@ import com.github.laxika.magicalvibes.model.effect.AssignCombatDamageWithToughne
 import com.github.laxika.magicalvibes.model.effect.AddOnePlusOneCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.DoublePlusOnePlusOneCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.DoublePlusOnePlusOneCountersOnAllCreaturesEffect;
+import com.github.laxika.magicalvibes.model.effect.MultiplyDamageFromSourcesEffect;
 import com.github.laxika.magicalvibes.model.effect.MultiplyTokenCreationEffect;
 import com.github.laxika.magicalvibes.model.effect.CountersCantBePlacedEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerCantGetPoisonCountersEffect;
@@ -73,7 +74,6 @@ import com.github.laxika.magicalvibes.model.effect.AdditionalControllerDamageToO
 import com.github.laxika.magicalvibes.model.effect.BoostControllerDamageThisTurnEffect;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.DoubleControllerDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.DoubleDamageFromTargetPermanentThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleControllerDamageToOpponentsAndTheirPermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedCreatureCantAttackOrBlockEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentConditionalEffect;
@@ -2918,7 +2918,8 @@ class GameQueryServiceTest {
             Permanent source = addPermanent(player1Id,
                     createCreatureWithSubtypes("Source", 2, 2, CardColor.RED, List.of(CardSubtype.BEAR)));
             gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Test", null, player1Id,
-                    new DoubleDamageFromTargetPermanentThisTurnEffect(), source.getId(), Duration.UNTIL_END_OF_TURN));
+                    MultiplyDamageFromSourcesEffect.doubling(Subjects.target()), source.getId(),
+                    Duration.UNTIL_END_OF_TURN));
             StackEntry entry = TestStackDoor.triggered(source.getCard(),
                     player1Id,
                     "Source ability",
@@ -3434,6 +3435,105 @@ class GameQueryServiceTest {
             assertThat(gqs.getCombatSourceDamageMultiplier(gd, source, null, player2Id)).isEqualTo(2);
             assertThat(gqs.getCombatSourceDamageMultiplier(gd, source, creatureTarget, null)).isEqualTo(1);
             assertThat(gqs.getSourceDamageMultiplier(gd, player1Id, source)).isEqualTo(1);
+        }
+    }
+
+    @Nested
+    @DisplayName("floating multipliers of the damage sources deal")
+    class FloatingSourceDamageMultipliers {
+
+        private void floatOnEveryPlayer(UUID controllerId, MultiplyDamageFromSourcesEffect effect) {
+            gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Test", null, controllerId, effect, null,
+                    effect.duration()));
+        }
+
+        private void floatOnPermanent(UUID controllerId, MultiplyDamageFromSourcesEffect effect, Permanent permanent) {
+            gd.addFloatingEffect(FloatingContinuousEffect.onPermanent("Test", null, controllerId, effect,
+                    permanent.getId(), effect.duration()));
+        }
+
+        @Test
+        @DisplayName("A rule over every creature doubles combat damage any creature deals to a creature only")
+        void ruleOverCreaturesDoublesCombatDamageToCreatures() {
+            floatOnEveryPlayer(player1Id, MultiplyDamageFromSourcesEffect.doubling(Subjects.allCreatures())
+                    .combatDamageOnly().onlyTo(null, Subjects.allCreatures()));
+            Permanent opponentsCreature = addPermanent(player2Id, createCreature("Bears", 2, 2, CardColor.GREEN));
+            Permanent yourCreature = addPermanent(player1Id, createCreature("Spider", 2, 4, CardColor.GREEN));
+            Permanent planeswalker = addPermanent(player1Id, createPlaneswalker("Walker"));
+
+            assertThat(gqs.getCombatSourceDamageMultiplier(gd, opponentsCreature, yourCreature, null)).isEqualTo(2);
+            assertThat(gqs.getCombatSourceDamageMultiplier(gd, yourCreature, opponentsCreature, null)).isEqualTo(2);
+            assertThat(gqs.getCombatSourceDamageMultiplier(gd, opponentsCreature, null, player1Id)).isEqualTo(1);
+            assertThat(gqs.getCombatSourceDamageMultiplier(gd, opponentsCreature, planeswalker, null)).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("A rule over every creature judges its sources as the damage is dealt, not as it began")
+        void ruleOverCreaturesSkipsANoncreatureSource() {
+            floatOnEveryPlayer(player1Id, MultiplyDamageFromSourcesEffect.doubling(Subjects.allCreatures())
+                    .combatDamageOnly().onlyTo(null, Subjects.allCreatures()));
+            Permanent artifact = addPermanent(player2Id, createArtifact("Relic"));
+            Permanent creature = addPermanent(player1Id, createCreature("Bears", 2, 2, CardColor.GREEN));
+
+            assertThat(gqs.getCombatSourceDamageMultiplier(gd, artifact, creature, null)).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("A combat-only multiplier does not multiply noncombat damage")
+        void combatOnlyMultiplierSkipsNoncombatDamage() {
+            Permanent source = addPermanent(player1Id, createCreature("Source", 2, 2, CardColor.RED));
+            floatOnPermanent(player1Id, MultiplyDamageFromSourcesEffect.multiplying(Subjects.target(), 3)
+                    .combatDamageOnly(), source);
+            StackEntry entry = TestStackDoor.triggered(source.getCard(), player1Id, "Source ability",
+                    new ArrayList<>(), null, source.getId());
+
+            assertThat(gqs.getCombatSourceDamageMultiplier(gd, source, null, player2Id)).isEqualTo(3);
+            assertThat(GameQueryService.product(gqs.getDealingSourceDamageMultipliers(gd, entry, null, player2Id)))
+                    .isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("\"One of your opponents\" is judged from the multiplier's controller, not the source's")
+        void opponentsAreTheMultiplierControllers() {
+            Permanent opponentsCreature = addPermanent(player2Id, createCreature("Bears", 2, 2, CardColor.GREEN));
+            floatOnPermanent(player1Id, MultiplyDamageFromSourcesEffect.multiplying(Subjects.target(), 3)
+                    .combatDamageOnly().onlyTo(Subjects.eachOpponent(), null).untilYourNextTurn(), opponentsCreature);
+
+            assertThat(gqs.getCombatSourceDamageMultiplier(gd, opponentsCreature, null, player1Id)).isEqualTo(1);
+            assertThat(gqs.getCombatSourceDamageMultiplier(gd, opponentsCreature, null, player2Id)).isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("A multiplier only to players leaves noncombat damage to a permanent alone")
+        void playerOnlyMultiplierSkipsNoncombatDamageToPermanents() {
+            Permanent source = addPermanent(player1Id, createCreature("Source", 2, 2, CardColor.RED));
+            Permanent creature = addPermanent(player2Id, createCreature("Bears", 2, 2, CardColor.GREEN));
+            floatOnPermanent(player1Id, MultiplyDamageFromSourcesEffect.doubling(Subjects.target())
+                    .onlyTo(Subjects.eachPlayer(), null), source);
+            StackEntry entry = TestStackDoor.triggered(source.getCard(), player1Id, "Source ability",
+                    new ArrayList<>(), null, source.getId());
+
+            assertThat(GameQueryService.product(gqs.getDealingSourceDamageMultipliers(gd, entry, null, player2Id)))
+                    .isEqualTo(2);
+            assertThat(GameQueryService.product(gqs.getDealingSourceDamageMultipliers(gd, entry, creature, player2Id)))
+                    .isEqualTo(1);
+            assertThat(GameQueryService.product(gqs.getExplicitSourceDamageMultipliers(gd, entry, source, creature,
+                    player2Id))).isEqualTo(1);
+            assertThat(GameQueryService.product(gqs.getExplicitSourceDamageMultipliers(gd, entry, source, null,
+                    player2Id))).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("Each floating multiplier is its own replacement effect")
+        void eachFloatIsItsOwnMultiplier() {
+            Permanent source = addPermanent(player1Id, createCreature("Source", 2, 2, CardColor.RED));
+            floatOnPermanent(player1Id, MultiplyDamageFromSourcesEffect.doubling(Subjects.target()), source);
+            floatOnPermanent(player2Id, MultiplyDamageFromSourcesEffect.doubling(Subjects.target()), source);
+
+            List<GameQueryService.DamageMultiplier> multipliers =
+                    gqs.getCombatSourceDamageMultipliers(gd, source, null, player2Id);
+
+            assertThat(multipliers).extracting(GameQueryService.DamageMultiplier::factor).containsExactly(2, 2);
         }
     }
 

@@ -45,26 +45,25 @@ agent-docs/ARCHITECTURE.md first.
 
 **What the rules require.** A resolved "damage ... this turn" doubler modifies the rules of the game, not an object's abilities
 (CR 611.2c), so it can't end when the permanent loses its abilities; a static redirection lasts as long as its source has it;
-a division of damage is announced as the spell or ability is put on the stack (CR 601.2d). What's missing:
+a division of damage is announced as the spell or ability is put on the stack (CR 601.2d). The floating doubler with a source set
+and a recipient scope landed on 2026-12-12 (`MultiplyDamageFromSourcesEffect`: Blind Fury, Overblaze and Jeska folded, refactors
+entry 51 run 1). What's missing:
 
-- a floating doubler with a source set and a recipient scope (Blind Fury: every creature's combat damage to creatures), a floating
-  (non-ability) doubler over a permanent subject (Overblaze), and a multiplier with "one of your opponents" judged from the
-  float's controller (the multiply-until-next-turn record);
 - a static redirection keyed by a spell quality (Harsh Judgment: `SourceKeyedRedirectShield.spellFilter` is floating only);
 - a damage trigger's source filter on non-delayed abilities, with a spell-source form (Tephraderm's two abilities);
 - a division read through `MayEffect` / `SequenceEffect` / `ConditionalEffect` by `StackedDividedDamageTriggerService`
   (Kuldotha Flamefiend), and a division prompt a damage step takes for damage dealt back (Master of the Wild Hunt; its Javadoc
   still says the damage back is divided evenly).
 
-**Why it's large.** The doublers and redirects are read in `GameQueryService` and the damage pools; the trigger and division parts
-touch `DamageTriggers` and the stacking services. Refactors-to-do.md entry 51 lists the 7 records that fold once they exist.
+**Why it's large.** The redirects are read in `GameQueryService` and the damage pools; the trigger and division parts touch
+`DamageTriggers` and the stacking services. Refactors-to-do.md entry 51 lists the 4 records that fold once they exist.
 
 **Prompt to start it:**
 
 ```
-Do missing-features-to-do.md entry 107, one part at a time, starting with a floating damage doubler that takes a source set and
-a recipient scope (Blind Fury, Overblaze, the multiply-to-opponents record). Read AGENTS.md, agent-docs/ARCHITECTURE.md and the
-damage topic file it names first. Verify CR 611.2c, 616.1 and 601.2d with get_rule; check each card's rulings with get_rulings.
+Do missing-features-to-do.md entry 107, one part at a time, starting with a static redirection keyed by a spell quality (Harsh
+Judgment: SourceKeyedRedirectShield.spellFilter is floating only). Read AGENTS.md, agent-docs/ARCHITECTURE.md and the damage
+topic file it names first. Verify CR 611.2c, 616.1 and 601.2d with get_rule; check each card's rulings with get_rulings.
 Then fold the records in refactors-to-do.md entry 51 that it unblocks. Run only the touched test classes by FQCN. Don't commit.
 ```
 

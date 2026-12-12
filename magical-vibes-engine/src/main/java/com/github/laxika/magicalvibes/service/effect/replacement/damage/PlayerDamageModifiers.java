@@ -73,7 +73,7 @@ class PlayerDamageModifiers extends PlayerDamageCandidateSource {
         return ctx.combat()
                 ? gameQueryService.getCombatSourceDamageMultipliers(ctx.gameData(), combatSource(ctx), null,
                         ctx.playerId())
-                : gameQueryService.getDealingSourceDamageMultipliers(ctx.gameData(), ctx.entry());
+                : gameQueryService.getDealingSourceDamageMultipliers(ctx.gameData(), ctx.entry(), null, ctx.playerId());
     }
 
     /** The creature dealing combat damage, as it last existed on the battlefield. */

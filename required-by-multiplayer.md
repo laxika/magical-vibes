@@ -233,12 +233,14 @@ Parallel Universe offers each player only their left neighbour's creatures.
 ## 17. Jeska, Thrice Reborn triples combat damage to a teammate
 
 **Found:** 2026-12-07, refactors-to-do.md entry 16 step C116 (re-check of
-`MultiplyCombatDamageFromTargetCreatureToOpponentsUntilNextTurnEffect`)
+`MultiplyCombatDamageFromTargetCreatureToOpponentsUntilNextTurnEffect`, folded since onto `MultiplyDamageFromSourcesEffect`
+with `onlyTo(eachOpponent(), null)`)
 
 **Problem.** Jeska's 0 ability: "Until your next turn, if that creature would deal combat damage to one of your
 opponents, it deals triple that damage to that player instead." `GameQueryService` multiplies the creature's combat
 damage to every player other than the float's controller. With two players (or free-for-all) every other player is an
-opponent, so this is right; in a team game a teammate of Jeska's controller would also take triple damage.
+opponent, so this is right; in a team game a teammate of Jeska's controller would also take triple damage. The recipient is
+read through `SubjectResolutionService.namesPlayer(..., eachOpponent())` with the float's controller as "you".
 
 **Needs.** The recipient read as an opponent of the float's controller once teams exist. Test: in a team game, an
 opponent's creature chosen with Jeska deals normal combat damage to Jeska's controller's teammate; a creature of Jeska's

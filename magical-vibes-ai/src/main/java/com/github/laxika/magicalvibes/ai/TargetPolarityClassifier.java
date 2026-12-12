@@ -53,6 +53,7 @@ import com.github.laxika.magicalvibes.model.effect.DoubleSelfPowerToughnessEffec
 import com.github.laxika.magicalvibes.model.effect.RedirectTargetCreatureDamageFromChosenSourceToTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveAllCountersFromTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.MoveCounterFromSourceToTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.MultiplyDamageFromSourcesEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveTargetFromCombatEffect;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyBoostTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
@@ -592,6 +593,10 @@ public class TargetPolarityClassifier {
         if (effect instanceof DoubleSelfPowerToughnessEffect doubling) {
             return doubling.subject().declaresTarget() ? TargetPolarity.BENEFICIAL : null;
         }
+        // The target's damage is multiplied (Overblaze, Jeska): its side comes out ahead.
+        if (effect instanceof MultiplyDamageFromSourcesEffect multiplying) {
+            return multiplying.sources().declaresTarget() ? TargetPolarity.BENEFICIAL : null;
+        }
         // Stripping every counter: from a creature it is a debuff (old target-creature record), from any permanent
         // or a target player it swings both ways; the non-target forms have no polarity.
         if (effect instanceof RemoveAllCountersFromTargetPermanentEffect removeEvery) {
@@ -856,7 +861,6 @@ public class TargetPolarityClassifier {
             entry("TurnSourceFaceUpEffect", TargetPolarity.NEUTRAL),
 
             // The target's side comes out ahead: pumps, shields, blinks, lure, animation.
-            entry("DoubleDamageFromTargetPermanentThisTurnEffect", TargetPolarity.BENEFICIAL),
             entry("AnimatePermanentsEffect", TargetPolarity.BENEFICIAL),
             entry("EarthbendTargetLandEffect", TargetPolarity.BENEFICIAL),
             entry("EarthbendTargetLandThenFightEffect", TargetPolarity.BENEFICIAL),

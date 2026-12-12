@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.service.battlefield;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.model.effect.RemoveKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.MultiplyCombatDamageFromTargetCreatureToOpponentsUntilNextTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.MultiplyDamageFromSourcesEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageToTargetCreatureFromTargetingSpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GainActivatedAbilitiesOfOwnCreaturesEffect;
@@ -164,10 +164,8 @@ import com.github.laxika.magicalvibes.model.effect.CountersCantBePlacedEffect;
 import com.github.laxika.magicalvibes.model.effect.CreatureEnteringDontCauseTriggersEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewAndSaddlePowerModifierEffect;
 import com.github.laxika.magicalvibes.model.effect.DamagePreventionBySelfEffect;
-import com.github.laxika.magicalvibes.model.effect.DoubleCombatDamageToCreaturesThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleControllerDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleControllerDamageToOpponentsAndTheirPermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.DoubleDamageFromTargetPermanentThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleEquippedCreatureCombatDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DynamicStaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.ETBDoubleTriggerEffect;
@@ -13246,16 +13244,22 @@ public class GameQueryService {
      * damage, so its doublings are not applied.
      */
     public int getExplicitSourceDamageMultiplier(GameData gameData, StackEntry entry, Permanent explicitSource) {
-        return product(getExplicitSourceDamageMultipliers(gameData, entry, explicitSource));
+        return product(getExplicitSourceDamageMultipliers(gameData, entry, explicitSource, null, null));
     }
 
-    /** {@link #getExplicitSourceDamageMultiplier}, one entry per effect. */
+    /**
+     * {@link #getExplicitSourceDamageMultiplier}, one entry per effect, for damage dealt to {@code recipientPermanent},
+     * or to the player {@code recipientPlayerId} when that is null.
+     */
     public List<DamageMultiplier> getExplicitSourceDamageMultipliers(GameData gameData, StackEntry entry,
-                                                                     Permanent explicitSource) {
+                                                                     Permanent explicitSource,
+                                                                     Permanent recipientPermanent,
+                                                                     UUID recipientPlayerId) {
         UUID controllerId = findDamageSourceController(gameData, entry, explicitSource);
         List<DamageMultiplier> multipliers = new ArrayList<>(
                 controllerDamageMultipliers(gameData, controllerId, entry, false, explicitSource));
-        multipliers.addAll(permanentDamageMultipliers(gameData, explicitSource.getId()));
+        multipliers.addAll(floatingSourceDamageMultipliers(gameData, explicitSource.getId(), explicitSource,
+                controllerId, false, recipientPermanent, recipientPlayerId));
         return multipliers;
     }
 
@@ -13268,11 +13272,23 @@ public class GameQueryService {
      * each a replacement effect of its own (CR 616.1).
      */
     public List<DamageMultiplier> getDealingSourceDamageMultipliers(GameData gameData, StackEntry entry) {
+        return getDealingSourceDamageMultipliers(gameData, entry, null, null);
+    }
+
+    /**
+     * {@link #getDealingSourceDamageMultipliers} for damage dealt to {@code recipientPermanent}, or to the player
+     * {@code recipientPlayerId} when that is null; with neither, the recipient is unknown (a prediction).
+     */
+    public List<DamageMultiplier> getDealingSourceDamageMultipliers(GameData gameData, StackEntry entry,
+                                                                    Permanent recipientPermanent,
+                                                                    UUID recipientPlayerId) {
         Permanent source = dealingSourcePermanent(gameData, entry);
         UUID controllerId = dealingSourceController(gameData, entry, source);
         List<DamageMultiplier> multipliers = new ArrayList<>(
                 controllerDamageMultipliers(gameData, controllerId, entry, false, source));
-        multipliers.addAll(permanentDamageMultipliers(gameData, entry != null ? entry.getSourcePermanentId() : null));
+        multipliers.addAll(floatingSourceDamageMultipliers(gameData,
+                entry != null ? entry.getSourcePermanentId() : null, source, controllerId, false,
+                recipientPermanent, recipientPlayerId));
         return multipliers;
     }
 
@@ -13479,21 +13495,70 @@ public class GameQueryService {
     }
 
     /**
-     * Returns the turn-scoped damage multiplier for a specific permanent. Multiple effects on the
-     * same permanent stack multiplicatively.
+     * The floating {@link MultiplyDamageFromSourcesEffect}s that multiply the damage a source deals, one per effect:
+     * those fixed on the permanent {@code sourcePermanentId} (on it as it last existed once it has left), and those on
+     * every player whose sources include {@code source} as the damage is dealt (CR 611.2c), judged with
+     * {@code sourceControllerId} its controller. "You" in an effect is the controller of the spell or ability that
+     * made it. The damage is dealt to {@code recipientPermanent}, else to the player {@code recipientPlayerId}; with
+     * neither, the recipient is unknown (a prediction) and every recipient scope counts.
      */
-    public int getPermanentDamageMultiplier(GameData gameData, UUID permanentId) {
-        return product(permanentDamageMultipliers(gameData, permanentId));
-    }
-
-    private List<DamageMultiplier> permanentDamageMultipliers(GameData gameData, UUID permanentId) {
-        if (permanentId == null) return List.of();
+    private List<DamageMultiplier> floatingSourceDamageMultipliers(GameData gameData, UUID sourcePermanentId,
+                                                                   Permanent source, UUID sourceControllerId,
+                                                                   boolean combat, Permanent recipientPermanent,
+                                                                   UUID recipientPlayerId) {
+        List<FloatingContinuousEffect> floated = concat(
+                sourcePermanentId == null ? List.of()
+                        : gameData.floatingEffectsOnPermanent(sourcePermanentId, MultiplyDamageFromSourcesEffect.class),
+                source == null ? List.of()
+                        : gameData.floatingEffectsOnPlayer(null, MultiplyDamageFromSourcesEffect.class));
+        if (floated.isEmpty()) {
+            return List.of();
+        }
+        UUID recipientControllerId = recipientPermanent == null ? recipientPlayerId
+                : Objects.requireNonNullElse(findPermanentController(gameData, recipientPermanent.getId()),
+                recipientPlayerId);
         List<DamageMultiplier> multipliers = new ArrayList<>();
-        for (FloatingContinuousEffect doubling : gameData.floatingEffectsOnPermanent(permanentId,
-                DoubleDamageFromTargetPermanentThisTurnEffect.class)) {
-            multipliers.add(floatingMultiplier(gameData, doubling, MaroGoneNutsSupport.doublingFactor(gameData) * 2));
+        for (FloatingContinuousEffect floating : floated) {
+            var multiplying = (MultiplyDamageFromSourcesEffect) floating.effect();
+            UUID you = floating.controllerId();
+            if (multiplying.combatOnly() && !combat
+                    || floating.affectedPermanentId() == null
+                    && !(multiplying.sources() instanceof PermanentSubject.ControlledBy sources
+                    && namesDamagePermanent(gameData, you, source, sourceControllerId, sources))
+                    || !multipliesDamageTo(gameData, you, multiplying, recipientPermanent, recipientControllerId)) {
+                continue;
+            }
+            multipliers.add(floatingMultiplier(gameData, floating,
+                    MaroGoneNutsSupport.apply(gameData, multiplying, multiplying.multiplier())));
         }
         return multipliers;
+    }
+
+    /** Whether {@code permanents}, with {@code you} its "you", names {@code permanent}, which {@code controllerId} controls. */
+    private boolean namesDamagePermanent(GameData gameData, UUID you, Permanent permanent, UUID controllerId,
+                                         PermanentSubject.ControlledBy permanents) {
+        return SubjectResolutionService.namesPlayer(gameData, null, you, controllerId, permanents.players())
+                && predicateEvaluationService.matchesPermanentPredicate(permanent, permanents.filter(),
+                FilterContext.of(gameData).withSourceControllerId(you));
+    }
+
+    /**
+     * Whether {@code multiplying}, with {@code you} its "you", multiplies damage dealt to {@code recipientPermanent},
+     * which {@code recipientPlayerId} controls, or to the player {@code recipientPlayerId} when no permanent is dealt it;
+     * with neither known, it may.
+     */
+    private boolean multipliesDamageTo(GameData gameData, UUID you, MultiplyDamageFromSourcesEffect multiplying,
+                                       Permanent recipientPermanent, UUID recipientPlayerId) {
+        if (recipientPermanent != null) {
+            return multiplying.toPermanents() instanceof PermanentSubject.ControlledBy permanents
+                    && namesDamagePermanent(gameData, you, recipientPermanent, recipientPlayerId, permanents);
+        }
+        if (recipientPlayerId != null) {
+            return multiplying.toPlayers() != null
+                    && SubjectResolutionService.namesPlayer(gameData, null, you, recipientPlayerId,
+                    multiplying.toPlayers());
+        }
+        return true;
     }
 
     /**
@@ -13579,47 +13644,20 @@ public class GameQueryService {
                 controllerDamageMultipliers(gameData, controllerId, null, true, null));
         multipliers.addAll(sourceDamageMultipliers(gameData, controllerId, source, true, recipientPermanent,
                 recipientPlayerId));
-        multipliers.addAll(delayedSourceDamageMultipliers(gameData, source, recipientPlayerId));
-        multipliers.addAll(permanentDamageMultipliers(gameData, source.getId()));
+        multipliers.addAll(floatingSourceDamageMultipliers(gameData, source.getId(), source, controllerId, true,
+                recipientPermanent, recipientPlayerId));
         multipliers.addAll(equippedCreatureCombatDamageMultipliers(gameData, source));
         return multipliers;
     }
 
-    /**
-     * The multipliers for combat damage dealt to the creature {@code target} itself: its
-     * Equipment's doublings and "combat damage dealt to creatures is doubled this turn".
-     */
+    /** The multipliers for combat damage dealt to the creature {@code target} itself: its Equipment's doublings. */
     public int getCombatDamageToCreatureMultiplier(GameData gameData, Permanent target) {
         return product(getCombatDamageToCreatureMultipliers(gameData, target));
     }
 
     /** {@link #getCombatDamageToCreatureMultiplier}, one entry per effect. */
     public List<DamageMultiplier> getCombatDamageToCreatureMultipliers(GameData gameData, Permanent target) {
-        List<DamageMultiplier> multipliers = new ArrayList<>(equippedCreatureCombatDamageMultipliers(gameData, target));
-        for (FloatingContinuousEffect doubling : gameData.floatingEffectsOnPlayer(null,
-                DoubleCombatDamageToCreaturesThisTurnEffect.class)) {
-            // A doubling effect, so Maro's Gone Nuts upgrades it like every other doubler.
-            multipliers.add(floatingMultiplier(gameData, doubling,
-                    MaroGoneNutsSupport.apply(gameData, doubling.effect(), 2)));
-        }
-        return multipliers;
-    }
-
-    private List<DamageMultiplier> delayedSourceDamageMultipliers(GameData gameData, Permanent source,
-                                                                  UUID recipientPlayerId) {
-        if (source == null || recipientPlayerId == null) {
-            return List.of();
-        }
-        List<DamageMultiplier> multipliers = new ArrayList<>();
-        for (FloatingContinuousEffect delayed : gameData.floatingEffectsOnPermanent(source.getId(),
-                MultiplyCombatDamageFromTargetCreatureToOpponentsUntilNextTurnEffect.class)) {
-            if (!recipientPlayerId.equals(delayed.controllerId())) {
-                multipliers.add(floatingMultiplier(gameData, delayed,
-                        ((MultiplyCombatDamageFromTargetCreatureToOpponentsUntilNextTurnEffect) delayed.effect())
-                                .multiplier()));
-            }
-        }
-        return multipliers;
+        return equippedCreatureCombatDamageMultipliers(gameData, target);
     }
 
     /**

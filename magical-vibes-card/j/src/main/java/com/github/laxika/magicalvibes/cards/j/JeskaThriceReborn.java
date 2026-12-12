@@ -8,7 +8,8 @@ import com.github.laxika.magicalvibes.model.amount.CommanderCastsFromCommandZone
 import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.EnterWithCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.MultiplyCombatDamageFromTargetCreatureToOpponentsUntilNextTurnEffect;
+import com.github.laxika.magicalvibes.model.effect.MultiplyDamageFromSourcesEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
@@ -22,7 +23,10 @@ public class JeskaThriceReborn extends Card {
 
         addActivatedAbility(new ActivatedAbility(
                 0,
-                List.of(new MultiplyCombatDamageFromTargetCreatureToOpponentsUntilNextTurnEffect(3)),
+                List.of(MultiplyDamageFromSourcesEffect.multiplying(Subjects.target(), 3)
+                        .combatDamageOnly()
+                        .onlyTo(Subjects.eachOpponent(), null)
+                        .untilYourNextTurn()),
                 "0: Choose target creature. Until your next turn, if that creature would deal combat damage to one of your opponents, it deals triple that damage to that player instead.",
                 TargetFilters.creature()));
 

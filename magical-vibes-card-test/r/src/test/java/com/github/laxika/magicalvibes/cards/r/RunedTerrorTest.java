@@ -87,9 +87,8 @@ import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ControllerCantSacrificeTargetThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.DoubleCombatDamageToCreaturesThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.DoubleDamageFromTargetPermanentThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.MultiplyDamageFromSourcesEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardMayPlayThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterNextDrawReplacementEffect;
@@ -611,13 +610,13 @@ class RunedTerrorTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 2);
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.castAndResolveInstant(player2, 0);
-        assertThat(gd.floatingEffectsOnPlayer(null, DoubleCombatDamageToCreaturesThisTurnEffect.class)).hasSize(1);
+        assertThat(gd.floatingEffectsOnPlayer(null, MultiplyDamageFromSourcesEffect.class)).hasSize(1);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
-        assertThat(gd.floatingEffectsOnPlayer(null, DoubleCombatDamageToCreaturesThisTurnEffect.class)).hasSize(1);
+        assertThat(gd.floatingEffectsOnPlayer(null, MultiplyDamageFromSourcesEffect.class)).hasSize(1);
 
         harness.passUntil(player2, TurnStep.CLEANUP);
-        assertThat(gd.floatingEffectsOnPlayer(null, DoubleCombatDamageToCreaturesThisTurnEffect.class)).isEmpty();
+        assertThat(gd.floatingEffectsOnPlayer(null, MultiplyDamageFromSourcesEffect.class)).isEmpty();
     }
 
     @Test
@@ -636,15 +635,15 @@ class RunedTerrorTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.castAndResolveInstant(player2, 0, bears.getId());
         assertThat(gd.floatingEffectsOnPermanent(bears.getId(),
-                DoubleDamageFromTargetPermanentThisTurnEffect.class)).hasSize(2);
+                MultiplyDamageFromSourcesEffect.class)).hasSize(2);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
         assertThat(gd.floatingEffectsOnPermanent(bears.getId(),
-                DoubleDamageFromTargetPermanentThisTurnEffect.class)).hasSize(1);
+                MultiplyDamageFromSourcesEffect.class)).hasSize(1);
 
         harness.passUntil(player2, TurnStep.CLEANUP);
         assertThat(gd.floatingEffectsOnPermanent(bears.getId(),
-                DoubleDamageFromTargetPermanentThisTurnEffect.class)).isEmpty();
+                MultiplyDamageFromSourcesEffect.class)).isEmpty();
     }
 
     @Test

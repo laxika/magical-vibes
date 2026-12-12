@@ -92,9 +92,11 @@ class PermanentDamageModifiers extends PermanentDamageCandidateSource {
         }
         Permanent explicitSource = ctx.event().explicitSource();
         if (explicitSource != null && !explicitSource.getId().equals(ctx.entry().getSourcePermanentId())) {
-            return gameQueryService.getExplicitSourceDamageMultipliers(ctx.gameData(), ctx.entry(), explicitSource);
+            return gameQueryService.getExplicitSourceDamageMultipliers(ctx.gameData(), ctx.entry(), explicitSource,
+                    ctx.target(), ctx.targetControllerId());
         }
-        return gameQueryService.getDealingSourceDamageMultipliers(ctx.gameData(), ctx.entry());
+        return gameQueryService.getDealingSourceDamageMultipliers(ctx.gameData(), ctx.entry(), ctx.target(),
+                ctx.targetControllerId());
     }
 
     private int replacedDamage(PermanentDamageContext ctx) {

@@ -488,11 +488,10 @@ Run the test classes of every card that used a deleted class (python3 -I scripts
 
 How to fold, and where the history is: entry 47's opening paragraph.
 
-**Problem.** 7 records (missing-features entry 107):
+**Problem.** 4 records (missing-features entry 107). The floating doublers folded on 2026-12-12 onto
+`MultiplyDamageFromSourcesEffect` (Blind Fury, Overblaze, Jeska; ledger step `entry 51 1`); the records below still wait for
+their parts of entry 107:
 
-- `DoubleCombatDamageToCreaturesThisTurnEffect` (Blind Fury), `DoubleDamageFromTargetPermanentThisTurnEffect` (Overblaze) and
-  `MultiplyCombatDamageFromTargetCreatureToOpponentsUntilNextTurnEffect`: floating doublers read only by their own
-  `GameQueryService` method. The last one's team-game case is required-by-multiplayer.md entry 17.
 - `RedirectChosenColorSpellDamageToControllerEffect` (Harsh Judgment): `SourceKeyedRedirectShield.spellFilter` with
   `CardAllOfPredicate(instantOrSorcery(), CardHasSourceChosenColorPredicate)`, once a static ability can hold it.
 - `DealDamageToDamageSourceCreatureOrSpellControllerEffect` (Tephraderm): two `dealtDamage()` triggers, once a non-delayed damage
@@ -501,10 +500,10 @@ How to fold, and where the history is: entry 47's opening paragraph.
   the division is announced through nested steps.
 - `PackHuntEffect` (Master of the Wild Hunt): the TAP step exists; left: the divided damage back.
 
-**Why it matters.** Each doubler and redirect is a `GameQueryService` case of its own.
+**Why it matters.** Each redirect is a `GameQueryService` case of its own.
 
-**Proposed direction.** Build missing-features entry 107, then fold these onto the shared doubler, redirect, trigger and damage
-steps.
+**Proposed direction.** Build the rest of missing-features entry 107, then fold these onto the shared redirect, trigger and
+damage steps.
 
 **Prompt to start it:**
 

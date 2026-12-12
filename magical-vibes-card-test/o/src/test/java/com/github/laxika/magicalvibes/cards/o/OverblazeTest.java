@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.f.FirstVolley;
 import com.github.laxika.magicalvibes.cards.f.ForkedBranchGarami;
 import com.github.laxika.magicalvibes.cards.g.GnarledMass;
 import com.github.laxika.magicalvibes.cards.h.HeartlessHidetsugu;
+import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -20,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({Overblaze.class, HeartlessHidetsugu.class, GnarledMass.class,
-        FirstVolley.class, FlamesOfTheBloodHand.class, ForkedBranchGarami.class})
+        FirstVolley.class, FlamesOfTheBloodHand.class, ForkedBranchGarami.class, Humility.class})
 class OverblazeTest extends BaseCardTest {
 
     @Test
@@ -117,6 +118,23 @@ class OverblazeTest extends BaseCardTest {
         declareAttackers(List.of(0));
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(14);
+    }
+
+    @Test
+    @DisplayName("The doubling changes the rules, so it still applies once the permanent loses all its abilities")
+    void keepsDoublingAfterTheTargetLosesItsAbilities() {
+        Permanent creature = addCreatureReady(player1, new GnarledMass());
+        harness.setHand(player1, List.of(new Overblaze()));
+        harness.addMana(player1, ManaColor.RED, 4);
+        harness.setLife(player2, 20);
+
+        harness.castInstant(player1, 0, creature.getId());
+        harness.passBothPriorities();
+        harness.addToBattlefield(player2, new Humility());
+
+        declareAttackers(List.of(0));
+
+        assertThat(gd.getLife(player2.getId())).isEqualTo(18);
     }
 
     @Test

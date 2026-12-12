@@ -70,6 +70,7 @@ class JeskaThriceRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's commander casts add no loyalty")
     void opponentCommanderCastsDoNotAddLoyalty() {
         gd.recordCommanderCastFromCommandZone(player1.getId());
         gd.recordCommanderCastFromCommandZone(player2.getId());
@@ -81,6 +82,7 @@ class JeskaThriceRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Enters with no loyalty and dies without any commander casts")
     void diesWithoutAnyCommanderCasts() {
         harness.enterBattlefieldAndReturn(player1, new JeskaThriceReborn());
         harness.runStateBasedActions();
@@ -90,6 +92,7 @@ class JeskaThriceRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Deals its full damage to each target even as it spends its last loyalty")
     void dealsFullDamageToPlayersAndCreatureAfterSpendingAllLoyalty() {
         gd.recordCommanderCastFromCommandZone(player1.getId());
         Permanent jeska = harness.enterBattlefieldAndReturn(player1, new JeskaThriceReborn());
@@ -107,6 +110,7 @@ class JeskaThriceRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Minus X can be activated with no targets and X of zero")
     void canChooseZeroTargetsAndZeroX() {
         gd.recordCommanderCastFromCommandZone(player1.getId());
         Permanent jeska = harness.enterBattlefieldAndReturn(player1, new JeskaThriceReborn());
@@ -122,6 +126,7 @@ class JeskaThriceRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot remove more loyalty than it has")
     void cannotSpendMoreLoyaltyThanAvailable() {
         gd.recordCommanderCastFromCommandZone(player1.getId());
         Permanent jeska = harness.enterBattlefieldAndReturn(player1, new JeskaThriceReborn());
@@ -135,6 +140,7 @@ class JeskaThriceRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An opponent's creature chosen with the zero ability doesn't triple its damage to Jeska's controller")
     void opponentCreatureDoesNotDealTripleDamageToAbilityController() {
         gd.recordCommanderCastFromCommandZone(player1.getId());
         Permanent jeska = harness.enterBattlefieldAndReturn(player1, new JeskaThriceReborn());
@@ -151,6 +157,7 @@ class JeskaThriceRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Only the targeted creature deals triple damage")
     void onlyTargetedCreatureDealsTripleDamage() {
         gd.recordCommanderCastFromCommandZone(player1.getId());
         Permanent jeska = harness.enterBattlefieldAndReturn(player1, new JeskaThriceReborn());
@@ -170,6 +177,7 @@ class JeskaThriceRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A trampler's damage to the opponent is tripled, its damage to the blocker is not")
     void triplesTrampleDamageToOpponentWithoutTriplingDamageToBlocker() {
         gd.recordCommanderCastFromCommandZone(player1.getId());
         Permanent jeska = harness.enterBattlefieldAndReturn(player1, new JeskaThriceReborn());
@@ -193,6 +201,7 @@ class JeskaThriceRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Combat damage to a planeswalker is not tripled")
     void doesNotTripleCombatDamageToPlaneswalker() {
         gd.recordCommanderCastFromCommandZone(player1.getId());
         for (int i = 0; i < 5; i++) {
@@ -216,6 +225,7 @@ class JeskaThriceRebornTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The tripling ends as its controller's next turn begins")
     void multiplierExpiresAtStartOfControllersNextTurn() {
         gd.recordCommanderCastFromCommandZone(player1.getId());
         Permanent jeska = harness.enterBattlefieldAndReturn(player1, new JeskaThriceReborn());
