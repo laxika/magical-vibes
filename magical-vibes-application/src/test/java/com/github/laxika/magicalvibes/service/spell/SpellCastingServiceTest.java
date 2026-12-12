@@ -1380,6 +1380,28 @@ class SpellCastingServiceTest {
         }
 
         @Test
+        @DisplayName("Looks up the alternative costs of the back face a modal double-faced card is cast as")
+        void looksUpAlternativeCostsOfTheBackFaceCast() {
+            Card front = createCreature("Front Face", "{1}{W}{B}{B}");
+            Card back = createSorcery("Back Face", "{6}{B}{R}");
+            front.setBackFaceCard(back);
+            front.setModalDoubleFaced(true);
+            front.addSpellEffect(new ChooseOneEffect(List.of(
+                    new ChooseOneEffect.ChooseOneOption("Front Face", List.of()),
+                    new ChooseOneEffect.ChooseOneOption("Back Face", List.of()))));
+            setHand(player1Id, List.of(front));
+            gd.announcedAlternativeCostId = "granted-blitz";
+
+            assertThatThrownBy(() -> svc.playCard(gd, player1, 0, 1, null, null, null, null, false, null))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("Card does not have that alternative cost");
+
+            verify(gameQueryService).handAlternativeCosts(eq(gd), eq(player1Id),
+                    argThat(card -> card.getName().equals("Back Face") && card.getId().equals(front.getId())),
+                    eq(1));
+        }
+
+        @Test
         @DisplayName("Unwraps chosen mode effect into stack entry")
         void unwrapsChosenMode() {
             Card modal = createSorcery("Test Modal", "{U}");

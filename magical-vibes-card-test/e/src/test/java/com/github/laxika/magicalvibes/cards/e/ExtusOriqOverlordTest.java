@@ -1,16 +1,27 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.cards.d.DailyBugleReporters;
+import com.github.laxika.magicalvibes.cards.d.DreamHalls;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HenzieToolboxTorre;
+import com.github.laxika.magicalvibes.cards.p.PeterParker;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.TeachByExample;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.networking.model.AlternativeCostView;
+import com.github.laxika.magicalvibes.networking.model.CardView;
+import com.github.laxika.magicalvibes.service.GameViewProjectionFactory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -226,5 +237,139 @@ class ExtusOriqOverlordTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, lifeBefore - 6);
+    }
+
+    @Nested
+    @DisplayName("Alternative costs a permanent grants are judged by the face being cast")
+    class GrantedAlternativeCostsByFace {
+
+        @Test
+        @CardUsed({PeterParker.class, DailyBugleReporters.class})
+        @DisplayName("Amazing Spider-Man's web-slinging casts the legendary front face")
+        void webSlingingCastsTheLegendaryFrontFace() {
+            Permanent tapped = setUpWebSlinging();
+
+            harness.castForAlternativeCost(player1, 0, HandAlternativeCost.Source.GRANTED_WEB_SLINGING.id(),
+                    List.of(tapped.getId()));
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Extus, Oriq Overlord");
+            harness.assertInHand(player1, "Daily Bugle Reporters");
+        }
+
+        @Test
+        @CardUsed({PeterParker.class, DailyBugleReporters.class})
+        @DisplayName("Amazing Spider-Man's web-slinging can't cast the nonlegendary back face")
+        void webSlingingCannotCastTheNonlegendaryBackFace() {
+            Permanent tapped = setUpWebSlinging();
+
+            assertThatThrownBy(() -> castBackFaceFor(HandAlternativeCost.Source.GRANTED_WEB_SLINGING.id(),
+                    List.of(tapped.getId())))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.stack).isEmpty();
+            harness.assertInHand(player1, "Extus, Oriq Overlord");
+            harness.assertOnBattlefield(player1, "Daily Bugle Reporters");
+        }
+
+        @Test
+        @CardUsed({HenzieToolboxTorre.class})
+        @DisplayName("Henzie's blitz for creature spells can't cast the sorcery back face")
+        void grantedBlitzCannotCastTheSorceryBackFace() {
+            harness.addToBattlefield(player1, new HenzieToolboxTorre());
+            harness.setHand(player1, List.of(new ExtusOriqOverlord()));
+            harness.addMana(player1, ManaColor.WHITE, 1);
+            harness.addMana(player1, ManaColor.BLACK, 2);
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            assertThatThrownBy(() -> castBackFaceFor(HandAlternativeCost.Source.GRANTED_BLITZ.id(), List.of()))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.stack).isEmpty();
+            harness.assertInHand(player1, "Extus, Oriq Overlord");
+        }
+
+        @Test
+        @CardUsed({DreamHalls.class})
+        @DisplayName("Dream Halls casts the black and red back face by discarding a red card")
+        void dreamHallsCastsTheBackFaceByDiscardingARedCard() {
+            harness.addToBattlefield(player1, new DreamHalls());
+            harness.setHand(player1, List.of(new ExtusOriqOverlord(), new Shock()));
+            harness.ensurePriority(player1);
+
+            harness.playCardWithAlternativeCostDiscard(player1, 0, 1, null, false, null, null, 1);
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Awaken the Blood Avatar");
+            harness.assertInGraveyard(player1, "Shock");
+            assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+        }
+
+        @Test
+        @CardUsed({DreamHalls.class})
+        @DisplayName("Dream Halls can't cast the white and black front face by discarding a red card")
+        void dreamHallsCannotCastTheFrontFaceByDiscardingARedCard() {
+            harness.addToBattlefield(player1, new DreamHalls());
+            harness.setHand(player1, List.of(new ExtusOriqOverlord(), new Shock()));
+            harness.ensurePriority(player1);
+
+            assertThatThrownBy(() -> harness.playCardWithAlternativeCostDiscard(
+                    player1, 0, 0, null, false, null, null, 1))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.stack).isEmpty();
+            harness.assertInHand(player1, "Shock");
+        }
+
+        @Test
+        @CardUsed({DreamHalls.class})
+        @DisplayName("A card only the back face's Dream Halls discard can pay for is offered as playable")
+        void backFaceOnlyDiscardIsOfferedAsPlayable() {
+            harness.addToBattlefield(player1, new DreamHalls());
+            harness.setHand(player1, List.of(new ExtusOriqOverlord(), new Shock()));
+
+            assertThat(harness.getGameActionAvailabilityService()
+                    .getPlayableCardIndices(gd, player1.getId())).contains(0);
+        }
+
+        @Test
+        @CardUsed({DreamHalls.class})
+        @DisplayName("The hand view offers the discard only the back face can pay for")
+        void handViewOffersTheBackFaceOnlyDiscard() {
+            harness.addToBattlefield(player1, new DreamHalls());
+            harness.setHand(player1, List.of(new ExtusOriqOverlord(), new Shock()));
+
+            assertThat(handView(0).alternativeCosts()).extracting(AlternativeCostView::id)
+                    .containsExactly(HandAlternativeCost.Source.GRANTED_DISCARD.id());
+        }
+
+        @Test
+        @CardUsed({PeterParker.class, DailyBugleReporters.class})
+        @DisplayName("The hand view offers the web-slinging only the front face has")
+        void handViewOffersTheFrontFaceOnlyWebSlinging() {
+            setUpWebSlinging();
+
+            assertThat(handView(0).alternativeCosts()).extracting(AlternativeCostView::id)
+                    .containsExactly(HandAlternativeCost.Source.GRANTED_WEB_SLINGING.id());
+        }
+
+        private Permanent setUpWebSlinging() {
+            harness.addToBattlefield(player1, new PeterParker().getBackFaceCard());
+            Permanent tapped = harness.addToBattlefieldAndReturn(player1, new DailyBugleReporters());
+            tapped.tap();
+            harness.setHand(player1, List.of(new ExtusOriqOverlord()));
+            harness.addMana(player1, ManaColor.GREEN, 1);
+            harness.addMana(player1, ManaColor.WHITE, 1);
+            harness.addMana(player1, ManaColor.BLUE, 1);
+            return tapped;
+        }
+
+        private void castBackFaceFor(String alternativeCostId, List<UUID> alternativeCostPermanentIds) {
+            harness.ensurePriority(player1);
+            gs.castForAlternativeCost(gd, alternativeCostId, () -> gs.playCard(gd, player1, 0, 1, null, null,
+                    List.of(), List.of(), false, null, null, alternativeCostPermanentIds));
+        }
+
+        private CardView handView(int index) {
+            return GameTestEngineContext.get().getBean(GameViewProjectionFactory.class)
+                    .getJoinGame(gd, player1.getId()).hand().get(index);
+        }
     }
 }

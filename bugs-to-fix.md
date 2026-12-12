@@ -7,24 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 8. A modal double-faced card cast as its back face is judged by its front face's granted alternative costs
-
-**Status:** open · **Found:** 2026-12-11, doing the former missing-features-to-do.md entry 104 (the granted web-slinging cast): reading
-`SpellCastingService.playCardInternalImpl`
-
-**Failing tests:**
-- None yet. Add a card test: with Amazing Spider-Man out, a modal double-faced card whose back face is a legendary coloured
-  spell and whose front face isn't (or the other way round) is offered the granted web-slinging only for the legendary coloured
-  face; likewise a blitz or prowl grant whose filter matches only one face.
-
-**What the rules require.** CR 712.8b: the player chooses which face of a modal double-faced card they cast before it goes on
-the stack, and only that face's characteristics count for whether it can be cast that way (the cards' rulings). The cast path
-asks `GameQueryService.handAlternativeCosts` about the hand card (`handEarly.get(cardIndex)`), its front face, even when the
-request casts the back face, so a permanent's grant (prowl, blitz, evoke, freerunning, discard, web-slinging) is judged by the
-front face's types, colours and supertypes, and the view and the playability preview do the same. The deleted inferred
-web-slinging route picked the back face for its grant; the named route doesn't yet. Pass the cast face to
-`chooseHandAlternativeCost` (and list each face's costs in the view).
-
 ## 20. Lodestone Bauble's player with no card targeted is chosen as the ability resolves
 
 **Status:** open · **Found:** 2026-12-12, doing missing-features-to-do.md entry 109 (part 3, Lodestone Bauble): its zero-target
@@ -134,3 +116,22 @@ enter replacement from one of them doesn't apply to the others. Entry 6's fix op
 creator's token copies, but the event lives only within one synchronous call: when a creation pauses (replacement ordering, an
 Esix or Mirrormind offer, an Aura host or attack target choice), the event closes and that creator's tokens enter on their own
 after the answer. `CreateTokenEffectHandler` behaves the same way. Fixing it needs the event kept open across prompts.
+
+## 28. A modal double-faced card's back face still misses some per-face cost readings
+
+**Status:** open · **Found:** 2026-12-12, fixing entry 8 (granted alternative costs judged by the face being cast): reading
+`GameActionAvailabilityService`, `SpellCastingService` and the client's cast flow
+
+**Failing tests:**
+- None yet. Add card tests with Extus, Oriq Overlord (or another modal double-faced card whose faces differ): a perpetually
+  granted alternative cost on the card is offered by the playability preview for its back face; a granted discard or collect
+  evidence cast of the back face applies the back face's cost modifiers; a battlefield alternative cost is judged by the back
+  face when it is cast.
+
+**What the rules require.** CR 712.8c: only the face being cast is evaluated to see whether it can be cast, and its costs are
+that face's. Entry 8's fix passes the cast face to the hand alternative-cost choice and the view, but: the playability
+preview checks the raw back-face object, which has its own id, so an alternative cost perpetually granted to the physical card
+isn't seen for the back face; the granted discard and collect-evidence routes' mana portion and cost modifiers still read the
+front face (`getCastCostModifier(card)`); battlefield alternative costs (`findAffordableAlternativeCostSelection`) look at the
+front face; and the client offers the alternative-cost choice before the face choice, so a cost listed for one face can be
+named with the other (the engine refuses that cast). Read from the code, not reproduced.

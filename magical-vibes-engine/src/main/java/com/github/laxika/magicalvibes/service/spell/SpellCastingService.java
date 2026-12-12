@@ -1072,6 +1072,16 @@ public class SpellCastingService {
                 effect.requiredCardTypes());
     }
 
+    /**
+     * The characteristics a hand cast of {@code card} has as the face {@code modeIndex} selects: a modal double-faced
+     * card's back face for mode 1, under the physical card's identity so what it perpetually has still applies; any
+     * other card is itself. Only the face being cast is evaluated for whether it can be cast a given way (CR 712.8c).
+     */
+    private static Card modalDoubleFacedCastFace(Card card, int modeIndex) {
+        return card.isModalDoubleFaced() && card.getBackFaceCard() != null && modeIndex == 1
+                ? card.createRuntimeCopyWithFace(card.getBackFaceCard()) : card;
+    }
+
     private static Card selectedModalDoubleFacedLandFace(Card card, int modeIndex) {
         if (!card.isModalDoubleFaced()) {
             return card;
@@ -3989,7 +3999,8 @@ public class SpellCastingService {
             forceAlternateCost = true;
         }
         HandAlternativeCost chosenAlternativeCost = fromGraveyard ? null
-                : chooseHandAlternativeCost(gameData, playerId, handEarly.get(cardIndex), effectiveXValue,
+                : chooseHandAlternativeCost(gameData, playerId,
+                        modalDoubleFacedCastFace(handEarly.get(cardIndex), effectiveXValue), effectiveXValue,
                         announcedAlternativeCostId, forceAlternateCost, discardHandCardIndex,
                         alternativeCostDiscardHandCardIndex,
                         !alternateCostSacrificePermanentIds.isEmpty() && !hasCostReduction);
@@ -4588,6 +4599,9 @@ public class SpellCastingService {
         }
         boolean castModalBackFace = castingTransformedAlternateCost
                 || (selectingModalBackFace && !playingModalBackLand && modeEncoding == 1);
+        // A permanent's discard is judged against the colors of the face being cast (CR 712.8c).
+        Card discardAlternativeCostFace = usingGrantedDiscardAlternativeCost && castModalBackFace
+                && card.getBackFaceCard() != null ? card.createRuntimeCopyWithFace(card.getBackFaceCard()) : card;
         // A mode that brought its own total cost (a split card's half, or its fuse mode) was never
         // the cost the playability pre-check cleared — that check only needs *some* mode to be
         // affordable — so the mode actually chosen has to be paid for here.
@@ -4829,8 +4843,8 @@ public class SpellCastingService {
             if (usingBestowCost) {
                 // Bestow's mana cost and required Aura target are validated below.
             } else if (usingGrantedDiscardAlternativeCost) {
-                castingCostService.validateDiscardAlternativeCost(
-                        gameData, playerId, card, alternativeCostDiscardHandCardIndex, handCostIndex);
+                castingCostService.validateDiscardAlternativeCost(gameData, playerId, discardAlternativeCostFace,
+                        alternativeCostDiscardHandCardIndex, handCostIndex);
             } else if (usingCollectEvidenceAlternativeCost) {
                 additionalSpellCostService.validateCollectEvidenceCost(
                         gameData, player, card, collectEvidenceAlternativeCost, exileGraveyardCardIndices);
@@ -6140,7 +6154,7 @@ public class SpellCastingService {
                             castingCostService.getCastCostModifier(gameData, playerId, card)
                                     + targetingTax + (hasXCost ? 0 : perTargetCost),
                             perTargetManaCost + escalateManaSuffix, true);
-                    payGrantedDiscardAlternativeCost(gameData, player, card,
+                    payGrantedDiscardAlternativeCost(gameData, player, discardAlternativeCostFace,
                     alternativeCostDiscardHandCardIndex, handCostIndex);
                 } else if (usingCollectEvidenceAlternativeCost) {
                     payFreeCastManaPortion(gameData, playerId, card, 0,
@@ -6553,7 +6567,7 @@ public class SpellCastingService {
                             castingCostService.getCastCostModifier(gameData, playerId, card)
                                     + targetingTax + (hasXCost ? 0 : perTargetCost),
                             perTargetManaCost + escalateManaSuffix, true);
-                    payGrantedDiscardAlternativeCost(gameData, player, card,
+                    payGrantedDiscardAlternativeCost(gameData, player, discardAlternativeCostFace,
                     alternativeCostDiscardHandCardIndex, handCostIndex);
                 } else if (usingCollectEvidenceAlternativeCost) {
                     payFreeCastManaPortion(gameData, playerId, card, 0,

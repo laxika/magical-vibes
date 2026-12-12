@@ -1479,18 +1479,32 @@ public class GameViewProjectionFactory {
                 .build();
     }
 
+    /**
+     * The faces {@code card} can be cast from hand as: a modal double-faced card's front face and its spell back face
+     * (under the card's identity), any other card itself.
+     */
+    private static List<Card> castableFaces(Card card) {
+        Card backFace = card.getBackFaceCard();
+        return card.isModalDoubleFaced() && backFace != null && !backFace.hasType(CardType.LAND)
+                ? List.of(card, card.createRuntimeCopyWithFace(backFace)) : List.of(card);
+    }
+
     private CardView createHandCardView(GameData gameData, UUID playerId, Card card, List<CardSubtype> grantedSubtypes) {
         CardView view = withAdditionalCostAlternatives(gameData, playerId, card,
                 withPerpetualCharacteristics(gameData, card, cardViewFactory.create(card, grantedSubtypes, List.of(),
                         gameQueryService.computeGrantedHandAbilitiesForOwnedCard(gameData, playerId, card))));
         // Every alternative cost the card has, for the player to name the one they pay (CR 601.2b, 118.9a); a
-        // permanent's discard only while the hand holds a card it accepts, so it doesn't ask about every spell.
-        List<HandAlternativeCost> alternativeCosts =
-                gameQueryService.handAlternativeCosts(gameData, playerId, card, null).stream()
-                        .filter(cost -> cost.source() != HandAlternativeCost.Source.GRANTED_DISCARD
-                                || castingCostService.canPayDiscardAlternativeCostFromBattlefield(
-                                        gameData, playerId, card))
-                        .toList();
+        // permanent's discard only while the hand holds a card it accepts, so it doesn't ask about every spell. A
+        // modal double-faced card has those of each face it can be cast as, each face judged alone (CR 712.8c).
+        List<HandAlternativeCost> alternativeCosts = new ArrayList<>();
+        for (Card face : castableFaces(card)) {
+            gameQueryService.handAlternativeCosts(gameData, playerId, face, null).stream()
+                    .filter(cost -> cost.source() != HandAlternativeCost.Source.GRANTED_DISCARD
+                            || castingCostService.canPayDiscardAlternativeCostFromBattlefield(
+                                    gameData, playerId, face))
+                    .filter(cost -> alternativeCosts.stream().noneMatch(listed -> listed.id().equals(cost.id())))
+                    .forEach(alternativeCosts::add);
+        }
         if (!alternativeCosts.isEmpty()) {
             view = view.toBuilder()
                     .alternativeCosts(alternativeCosts.stream()
