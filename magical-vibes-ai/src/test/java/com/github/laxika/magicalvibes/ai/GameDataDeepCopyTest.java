@@ -698,6 +698,21 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy and snapshots keep that a permanent's spell was cast from another player's hand")
+    void deepCopyKeepsCastFromAnotherPlayersHand() {
+        Permanent permanent = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        permanent.setCastFromZone(Zone.HAND);
+        permanent.setCastFromAnotherPlayersHand(true);
+
+        GameData copy = gd.simulationCopy();
+
+        assertThat(copy.playerBattlefields.get(player1.getId()).getFirst().wasCastFrom(Zone.HAND)).isFalse();
+        assertThat(new Permanent(permanent).wasCastFrom(Zone.HAND)).isFalse();
+        permanent.setCastFromAnotherPlayersHand(false);
+        assertThat(permanent.wasCastFrom(Zone.HAND)).isTrue();
+    }
+
+    @Test
     @DisplayName("Deep copy keeps that a permanent and a spell were cast for an alternative cost the card wasn't printed with")
     void deepCopyKeepsGrantedAlternativeCost() {
         Permanent blitzed = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());

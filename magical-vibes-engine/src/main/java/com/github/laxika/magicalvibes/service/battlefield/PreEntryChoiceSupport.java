@@ -661,7 +661,7 @@ public class PreEntryChoiceSupport {
                 var spell = request.sourceStackEntry();
                 asEntersInteractionService.handleCreatureEnteredBattlefield(gameData, request.controllerId(),
                         entering.getCard(), spell == null ? null : spell.getTargetId(),
-                        entering.getCastFromZone() == Zone.HAND, request.xValue(), request.xValue(), request.kicked(),
+                        entering.wasCastFrom(Zone.HAND), request.xValue(), request.xValue(), request.kicked(),
                         spell == null ? List.of() : spell.getTargetIds(), request.repeatedAdditionalCosts(),
                         spell == null ? List.of() : spell.getConvokeCreatureIds());
             }

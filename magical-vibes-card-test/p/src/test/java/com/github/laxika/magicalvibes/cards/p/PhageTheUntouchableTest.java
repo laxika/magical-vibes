@@ -4,11 +4,13 @@ import com.github.laxika.magicalvibes.cards.b.BeaconOfUnrest;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
 import com.github.laxika.magicalvibes.cards.m.MahamotiDjinn;
+import com.github.laxika.magicalvibes.cards.s.SenTriplets;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -19,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({PhageTheUntouchable.class, BeaconOfUnrest.class, MahamotiDjinn.class,
-        FutureSight.class, HolyDay.class, Unsummon.class})
+        FutureSight.class, HolyDay.class, Unsummon.class, SenTriplets.class})
 class PhageTheUntouchableTest extends BaseCardTest {
 
     @Test
@@ -30,6 +32,26 @@ class PhageTheUntouchableTest extends BaseCardTest {
 
         assertThat(gd.status).isEqualTo(GameStatus.RUNNING);
         harness.assertOnBattlefield(player1, "Phage the Untouchable");
+    }
+
+    @Test
+    @DisplayName("Casting Phage from an opponent's hand under Sen Triplets makes its caster lose the game")
+    void castFromOpponentsHandLosesGame() {
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(new PhageTheUntouchable()));
+        harness.addToBattlefield(player1, new SenTriplets());
+        advanceToUpkeep(player1);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.BLACK, 7);
+
+        gs.playFromHandOf(gd, player1, player2.getId(), () -> harness.castCreature(player1, 0));
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+        assertThat(gd.winnerPlayerId).isEqualTo(player2.getId());
     }
 
     @Test

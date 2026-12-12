@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.model.condition;
 
-/** The spell was cast from anywhere other than the controller's hand (e.g. flashback). */
+/** The spell was cast from anywhere other than its caster's hand (e.g. flashback, or another player's hand under Sen Triplets). */
 public record CastNotFromHand() implements Condition {
 
     @Override

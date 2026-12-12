@@ -36,40 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 111. "If you cast it from your hand" on a permanent counts a spell cast from another player's hand
-
-**Status:** open · **Found:** 2026-12-07, fixing entry 77 (spell-cast triggers from another player's hand)
-
-**Failing tests:**
-- None yet. Add one: under Sen Triplets, its controller casts Phage the Untouchable from an opponent's hand; as Phage
-  enters, its controller loses the game.
-
-**What the rules require.** A card in a hand is in its owner's (CR 400.3), so a spell cast from another player's hand
-(Sen Triplets) wasn't cast from its caster's hand. Phage the Untouchable ("if you didn't cast it from your hand, you
-lose the game") and every other "if you cast it from your hand" reader of a permanent must see it as cast from
-elsewhere. Spell-cast triggers, the turn's "from your hand" records and rebound already do (`SpellEvent.Cast.wasCastFrom`,
-`StackEntry.wasCastFrom`). But `StackResolutionService` copies the entry's `sourceZone` (`HAND`) onto the permanent
-(`Permanent.setCastFromZone`), and its readers compare that zone only: `CastFromZone` in `ConditionEvaluationService`,
-`PermanentCastFromZonePredicate`, and the `getCastFromZone() == Zone.HAND` checks in the tribute, riot, unleash,
-as-enters and `PreEntryChoiceSupport` paths.
-
-**Why it's large.** Not large, but wide: about 20 readers. Record on the permanent that it was cast from another
-player's hand (from `StackEntry.ownerIdOverride` with `sourceZone == HAND`, as `StackEntry.wasCastFrom` does), and give
-`Permanent` a `wasCastFrom(Zone)` for the readers to use. Check each reader's Oracle wording first: "from a hand" or
-"from its owner's hand" wordings, if any, must keep matching.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 111: make a permanent whose spell was cast from another player's hand (Sen
-Triplets) count as not cast from its controller's hand, so Phage the Untouchable's controller loses the game and
-"if you cast it from your hand" abilities don't apply. Record it on Permanent alongside castFromZone and route the
-getCastFromZone() == HAND readers through it. Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Verify every CR
-number with get_rule. Add tests with Sen Triplets. Run only touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 112. Commander and alternative-cost casts skip the client's "[A] or [B]" additional cost chooser
 
 **Status:** open · **Found:** 2026-12-09, doing entry 82 (the hand-cast chooser for an `AnyOfCost` additional cost)

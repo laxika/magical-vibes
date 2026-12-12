@@ -499,6 +499,9 @@ public class Permanent {
     /** Zone the spell that produced this permanent was cast from, when known (gates "if cast from a
      *  graveyard, it enters with … counters" as-enters replacements — e.g. Worldheart Phoenix). */
     @Setter private Zone castFromZone;
+    /** Whether the spell that produced this permanent was cast from another player's hand (Sen Triplets), so it wasn't
+     *  cast from its caster's hand ({@link #wasCastFrom}). */
+    @Setter private boolean castFromAnotherPlayersHand;
     /** Owner of the graveyard the spell that produced this permanent was cast from, when cast from a graveyard. */
     @Setter private UUID castFromGraveyardOwnerId;
     /** Zone this permanent entered the battlefield from, when known. */
@@ -782,6 +785,7 @@ public class Permanent {
         this.renowned = source.renowned;
         this.mannequinGrantActive = source.mannequinGrantActive;
         this.castFromZone = source.castFromZone;
+        this.castFromAnotherPlayersHand = source.castFromAnotherPlayersHand;
         this.castFromGraveyardOwnerId = source.castFromGraveyardOwnerId;
         this.enteredFromZone = source.enteredFromZone;
         this.putOntoBattlefieldWithAbilitySourcePermanentId = source.putOntoBattlefieldWithAbilitySourcePermanentId;
@@ -1658,5 +1662,13 @@ public class Permanent {
     /** Whether this permanent was cast for a blitz cost (CR 702.152a), not any other alternative cost. */
     public boolean isBlitzCostPaid() {
         return alternativeCost == AlternativeCostKind.BLITZ;
+    }
+
+    /**
+     * Whether the spell that produced this permanent was cast from {@code zone}, a hand being its caster's own ("if you
+     * cast it from your hand"): one cast from another player's hand (Sen Triplets) wasn't.
+     */
+    public boolean wasCastFrom(Zone zone) {
+        return castFromZone == zone && (zone != Zone.HAND || !castFromAnotherPlayersHand);
     }
 }

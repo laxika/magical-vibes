@@ -404,6 +404,7 @@ public class StackResolutionService {
             }
         }
         perm.setCastFromZone(entry.getSourceZone());
+        perm.setCastFromAnotherPlayersHand(entry.getSourceZone() == Zone.HAND && !entry.wasCastFrom(Zone.HAND));
         if (entry.getSourceZone() == Zone.GRAVEYARD) {
             perm.setCastFromGraveyardOwnerId(entry.getOwnerId());
         }

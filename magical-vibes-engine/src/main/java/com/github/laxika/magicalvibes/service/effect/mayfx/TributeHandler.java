@@ -75,7 +75,7 @@ public class TributeHandler implements MayEffectHandlerBean {
         log.info("Game {} - {} {} tribute for {}", gameData.id, player.getUsername(),
                 paid ? "pays" : "declines", ability.sourceCard().getName());
 
-        boolean wasCastFromHand = source != null && source.isCast() && source.getCastFromZone() == Zone.HAND;
+        boolean wasCastFromHand = source != null && source.isCast() && source.wasCastFrom(Zone.HAND);
         battlefieldEntryService.processCreatureETBEffects(
                 gameData, ability.controllerId(), ability.sourceCard(), null, wasCastFromHand);
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);

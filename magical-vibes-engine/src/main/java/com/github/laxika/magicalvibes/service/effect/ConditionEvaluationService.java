@@ -1291,6 +1291,7 @@ public class ConditionEvaluationService {
                             && gameData.playerRadCounters.getOrDefault(ctx.targetId(), 0) > 0;
             case CastFromZone c ->
                     !ctx.copiedSpell() && c.sourceZone() == ctx.sourceZone()
+                            && (c.sourceZone() != Zone.HAND || !isCastFromAnotherPlayersHand(gameData, ctx))
                             && (!c.fromControllersZone() || isCastFromControllersZone(gameData, ctx));
             case EnteredFromZone c -> {
                 Permanent source = sourcePermanent(gameData, ctx);
@@ -1301,7 +1302,8 @@ public class ConditionEvaluationService {
                         source.getEnteredFromGraveyardOwnerId())));
             }
             case CastNotFromHand ignored ->
-                    !ctx.copiedSpell() && ctx.sourceZone() != null && ctx.sourceZone() != Zone.HAND;
+                    !ctx.copiedSpell() && ctx.sourceZone() != null
+                            && (ctx.sourceZone() != Zone.HAND || isCastFromAnotherPlayersHand(gameData, ctx));
             case NoManaSpentToCast ignored -> {
                 Permanent castPermanent = ctx.triggeringPermanentId() == null
                         ? ctx.sourcePermanent()
@@ -2983,6 +2985,19 @@ public class ConditionEvaluationService {
         Permanent source = sourcePermanent(gameData, ctx);
         return source != null && ctx.controllerId() != null
                 && ctx.controllerId().equals(source.getCastFromGraveyardOwnerId());
+    }
+
+    /**
+     * Whether the spell or permanent {@code ctx} reads, cast from a hand, was cast from another player's hand (Sen
+     * Triplets) rather than its caster's: the spell being resolved, or else the source permanent its spell made.
+     */
+    private boolean isCastFromAnotherPlayersHand(GameData gameData, ConditionContext ctx) {
+        StackEntry entry = ctx.resolvingEntry();
+        if (entry != null && entry.getSourceZone() == Zone.HAND) {
+            return !entry.wasCastFrom(Zone.HAND);
+        }
+        Permanent source = sourcePermanent(gameData, ctx);
+        return source != null && source.isCastFromAnotherPlayersHand();
     }
 
     private boolean isOwnedBy(GameData gameData, Card card, UUID playerId) {

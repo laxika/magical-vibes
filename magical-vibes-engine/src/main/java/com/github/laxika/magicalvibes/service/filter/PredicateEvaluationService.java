@@ -2964,11 +2964,11 @@ public class PredicateEvaluationService {
                     gameData != null
                             && gameQueryService.isCreature(gameData, permanent)
                             && gameData.permanentsThatFoughtThisTurn.contains(permanent.getId());
-            case PermanentCastFromZonePredicate castFrom -> permanent.getCastFromZone() == castFrom.zone();
+            case PermanentCastFromZonePredicate castFrom -> permanent.wasCastFrom(castFrom.zone());
             case PermanentEnteredOrCastFromZonePredicate cameFrom -> (cameFrom.zone() == Zone.GRAVEYARD
                     ? permanent.getEnteredFromGraveyardOwnerId() != null
                     : permanent.getEnteredFromZone() == cameFrom.zone())
-                    || (permanent.isCast() && permanent.getCastFromZone() == cameFrom.zone());
+                    || (permanent.isCast() && permanent.wasCastFrom(cameFrom.zone()));
             case PermanentReturnedWhenSourceLeftPredicate returned ->
                     returned.sourcePermanentId().equals(permanent.getReturnedWhenSourceLeftId());
             case PermanentWasCastPredicate ignored -> permanent.isCast();

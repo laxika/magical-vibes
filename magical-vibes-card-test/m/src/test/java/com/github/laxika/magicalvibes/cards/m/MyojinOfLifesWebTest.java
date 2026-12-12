@@ -2,10 +2,12 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.h.HumbleBudoka;
+import com.github.laxika.magicalvibes.cards.s.SenTriplets;
 import com.github.laxika.magicalvibes.cards.s.SoulWarden;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -20,7 +22,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({MyojinOfLifesWeb.class, HumbleBudoka.class, Forest.class, SoulWarden.class})
+@CardUsed({MyojinOfLifesWeb.class, HumbleBudoka.class, Forest.class, SoulWarden.class, SenTriplets.class})
 class MyojinOfLifesWebTest extends BaseCardTest {
 
     @Test
@@ -35,6 +37,26 @@ class MyojinOfLifesWebTest extends BaseCardTest {
         Permanent myojin = findPermanent(player1, "Myojin of Life's Web");
         assertThat(myojin.getCounterCount(CounterType.DIVINITY)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, myojin, Keyword.INDESTRUCTIBLE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Cast from an opponent's hand under Sen Triplets enters without a divinity counter")
+    void castFromOpponentsHandDoesNotGetDivinityCounter() {
+        harness.setHand(player1, List.of());
+        harness.setHand(player2, List.of(new MyojinOfLifesWeb()));
+        harness.addToBattlefield(player1, new SenTriplets());
+        advanceToUpkeep(player1);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.GREEN, 9);
+
+        gs.playFromHandOf(gd, player1, player2.getId(), () -> harness.castCreature(player1, 0));
+        harness.passBothPriorities();
+
+        Permanent myojin = findPermanent(player1, "Myojin of Life's Web");
+        assertThat(myojin.getCounterCount(CounterType.DIVINITY)).isZero();
+        assertThat(gqs.hasKeyword(gd, myojin, Keyword.INDESTRUCTIBLE)).isFalse();
     }
 
     @Test

@@ -121,7 +121,7 @@ public class RevealAnyNumberOfCardsFromHandChoiceInteractionHandler
             }
             battlefieldPlacementService.place(gameData, request);
             asEntersInteractionService.handleCreatureEnteredBattlefield(gameData, request.controllerId(),
-                    permanent.getCard(), null, permanent.getCastFromZone() == com.github.laxika.magicalvibes.model.Zone.HAND,
+                    permanent.getCard(), null, permanent.wasCastFrom(com.github.laxika.magicalvibes.model.Zone.HAND),
                     request.xValue(), request.xValue(), request.kicked(), List.of(), request.repeatedAdditionalCosts());
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
             return;

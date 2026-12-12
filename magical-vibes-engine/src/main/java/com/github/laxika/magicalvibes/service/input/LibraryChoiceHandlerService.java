@@ -2863,7 +2863,7 @@ public class LibraryChoiceHandlerService
         int etbMode = request.xValue();
         asEntersInteractionService.handleCreatureEnteredBattlefield(gameData, request.controllerId(),
                 request.permanent().getCard(), sourceEntry == null ? null : sourceEntry.getTargetId(),
-                request.permanent().getCastFromZone() == Zone.HAND,
+                request.permanent().wasCastFrom(Zone.HAND),
                 etbMode, request.xValue(), request.kicked(),
                 sourceEntry == null ? List.of() : sourceEntry.getTargetIds(), request.repeatedAdditionalCosts(),
                 sourceEntry == null ? List.of() : sourceEntry.getConvokeCreatureIds());

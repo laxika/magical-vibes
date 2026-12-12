@@ -96,6 +96,8 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAttachedToCreatureCo
 import com.github.laxika.magicalvibes.model.filter.PermanentBlockedBySourcePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentBlockedBySourceThisTurnPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentBlockedThisTurnPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentCastFromZonePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentEnteredOrCastFromZonePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentCastForWarpCostPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentBlockingSourcePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentColorInPredicate;
@@ -213,6 +215,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashSet;
+import com.github.laxika.magicalvibes.model.Zone;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -1175,6 +1178,25 @@ class PredicateEvaluationServiceTest {
     @Nested
     @DisplayName("matchesPermanentPredicate")
     class MatchesPermanentPredicate {
+
+        @Test
+        @DisplayName("Cast-from-hand predicates match only a permanent whose spell was cast from its caster's own hand")
+        void castFromHandPredicatesExcludeAnotherPlayersHand() {
+            Permanent fromOwnHand = addPermanent(player1Id, createCreature("Own Hand", 2, 2, CardColor.GREEN));
+            Permanent fromOtherHand = addPermanent(player1Id, createCreature("Other Hand", 2, 2, CardColor.GREEN));
+            for (Permanent permanent : List.of(fromOwnHand, fromOtherHand)) {
+                permanent.setCast(true);
+                permanent.setCastFromZone(Zone.HAND);
+            }
+            fromOtherHand.setCastFromAnotherPlayersHand(true);
+            PermanentCastFromZonePredicate castFrom = new PermanentCastFromZonePredicate(Zone.HAND);
+            PermanentEnteredOrCastFromZonePredicate cameFrom = new PermanentEnteredOrCastFromZonePredicate(Zone.HAND);
+
+            assertThat(evaluator.matchesPermanentPredicate(gd, fromOwnHand, castFrom)).isTrue();
+            assertThat(evaluator.matchesPermanentPredicate(gd, fromOtherHand, castFrom)).isFalse();
+            assertThat(evaluator.matchesPermanentPredicate(gd, fromOwnHand, cameFrom)).isTrue();
+            assertThat(evaluator.matchesPermanentPredicate(gd, fromOtherHand, cameFrom)).isFalse();
+        }
 
         @Test
         @DisplayName("PermanentControlledByMonarchPredicate follows the permanent's current controller")

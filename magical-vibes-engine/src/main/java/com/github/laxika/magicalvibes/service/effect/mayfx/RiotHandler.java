@@ -75,7 +75,7 @@ public class RiotHandler implements MayEffectHandlerBean {
             var spell = request.sourceStackEntry();
             asEntersInteractionService.handleCreatureEnteredBattlefield(gameData, request.controllerId(),
                     request.permanent().getCard(), spell == null ? null : spell.getTargetId(),
-                    request.permanent().getCastFromZone() == com.github.laxika.magicalvibes.model.Zone.HAND,
+                    request.permanent().wasCastFrom(com.github.laxika.magicalvibes.model.Zone.HAND),
                     request.xValue(),
                     request.xValue(), request.kicked(), spell == null ? java.util.List.of() : spell.getTargetIds(),
                     request.repeatedAdditionalCosts(),

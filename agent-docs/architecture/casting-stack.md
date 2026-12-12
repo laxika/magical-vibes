@@ -10,7 +10,7 @@ Owner: `PlayCardRequestDispatchService`.
 Why: a second copy of the dispatch drops fields, and with them cost payments.
 
 ### One cast path, several source zones (CR 601.2a, 400.3, 110.2)
-Cast and land-play code reads its card through `GameData.castingSourceCards`, never `playerHands`. A spell from another player's hand or library carries `StackEntry.ownerIdOverride`; a permanent entering that way is tracked as non-owner-controlled.
+Cast and land-play code reads its card through `GameData.castingSourceCards`, never `playerHands`. A spell from another player's hand or library carries `StackEntry.ownerIdOverride`; a permanent entering that way is tracked as non-owner-controlled. Neither was cast from "your hand" (`StackEntry.wasCastFrom`, `Permanent.wasCastFrom`).
 Owner: `SpellCastingService` (`playFromHandOf`), `MayCastHandlerService.keepOwnerOfForeignHandCard` (a resolution cast from another hand), `StackResolutionService.keepWithNonOwnerController`.
 Why: the card goes to its owner's zones while the permanent stays with its controller.
 
