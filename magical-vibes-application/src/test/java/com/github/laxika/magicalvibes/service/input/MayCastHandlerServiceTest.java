@@ -1317,6 +1317,46 @@ class MayCastHandlerServiceTest {
             assertThat(resolving.getEffectsToResolve()).isEmpty();
         }
 
+        @Test
+        @DisplayName("A cast accepted from an offer made alone withdraws the other offers once its spell is cast")
+        void loneOfferCastWithdrawsTheOtherOffers() {
+            Card creature = createCreature("Lone Bear");
+            creature.setOwnerId(PLAYER1_ID);
+            gd.playerHands.get(PLAYER1_ID).add(creature);
+            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, creature)).thenReturn(true);
+            MayCastFromHandWithoutPayingManaCostEffect offer = new MayCastFromHandWithoutPayingManaCostEffect(false);
+            PendingMayAbility other = siblingOffer(offer);
+
+            svc.handleMayCastFromHandWithoutPaying(gd, player1, true,
+                    new PendingMayAbility(creature, PLAYER1_ID, List.of(offer), GameText.plain("Cast it?")));
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.pendingMayAbilities).doesNotContain(other);
+            assertThat(gd.proposedCastOfferRounds).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A cast from an offer made alone that fails after it is accepted keeps the other offers")
+        void failedLoneOfferCastKeepsTheOtherOffers() {
+            SplitCardCastSupport splitCardCastSupport = mock(SplitCardCastSupport.class);
+            org.springframework.test.util.ReflectionTestUtils.setField(
+                    svc, "splitCardCastSupport", splitCardCastSupport);
+            when(splitCardCastSupport.begin(eq(gd), any())).thenReturn(false);
+            Card split = splitCard();
+            split.setOwnerId(PLAYER1_ID);
+            gd.playerHands.get(PLAYER1_ID).add(split);
+            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, split)).thenReturn(true);
+            MayCastFromHandWithoutPayingManaCostEffect offer = new MayCastFromHandWithoutPayingManaCostEffect(false);
+            PendingMayAbility other = siblingOffer(offer);
+
+            svc.handleMayCastFromHandWithoutPaying(gd, player1, true,
+                    new PendingMayAbility(split, PLAYER1_ID, List.of(offer), GameText.plain("Cast it?")));
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.pendingMayAbilities).containsExactly(other);
+            assertThat(gd.proposedCastOfferRounds).isEmpty();
+        }
+
         /** An offer of an "up to N" round, followed once its spell is cast by {@code nextRound}. */
         private MayCastFromHandWithoutPayingManaCostEffect roundOffer(CardEffect nextRound) {
             return new MayCastFromHandWithoutPayingManaCostEffect(false, UUID.randomUUID(), null, false, null)

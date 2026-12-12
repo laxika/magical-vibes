@@ -1,12 +1,14 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * The round a free cast offer from a hand, a graveyard or exile belongs to: the offers made with it, of which only one
@@ -31,11 +33,21 @@ public final class CastOfferRounds {
      * {@code nextOffers} (either {@code null} for none), replacing any earlier one.
      */
     public static void propose(GameData gameData, UUID cardId, UUID choiceGroupId, CardEffect nextOffers) {
-        if (choiceGroupId == null && nextOffers == null) {
+        propose(gameData, cardId, choiceGroupId, nextOffers, null);
+    }
+
+    /**
+     * As {@link #propose(GameData, UUID, UUID, CardEffect)}, for an offer that also withdraws the pending offers
+     * {@code withdrawnOffers} matches once its spell is cast ({@code null} for none): a single spell offered from
+     * among several cards without a choice group (Mindclaw Shaman, Shell of the Last Kappa).
+     */
+    public static void propose(GameData gameData, UUID cardId, UUID choiceGroupId, CardEffect nextOffers,
+                               Predicate<PendingMayAbility> withdrawnOffers) {
+        if (choiceGroupId == null && nextOffers == null && withdrawnOffers == null) {
             gameData.proposedCastOfferRounds.remove(cardId);
         } else {
             gameData.proposedCastOfferRounds.put(cardId,
-                    new GameData.ProposedCastOfferRound(choiceGroupId, nextOffers));
+                    new GameData.ProposedCastOfferRound(choiceGroupId, nextOffers, withdrawnOffers));
         }
     }
 
@@ -62,6 +74,9 @@ public final class CastOfferRounds {
         }
         if (round.choiceGroupId() != null) {
             gameData.pendingMayAbilities.removeIf(pending -> pending.offersCastInChoiceGroup(round.choiceGroupId()));
+        }
+        if (round.withdrawnOffers() != null) {
+            gameData.pendingMayAbilities.removeIf(round.withdrawnOffers());
         }
         StackEntry resolving = gameData.pendingEffectResolutionEntry;
         if (round.nextOffers() != null && resolving != null) {

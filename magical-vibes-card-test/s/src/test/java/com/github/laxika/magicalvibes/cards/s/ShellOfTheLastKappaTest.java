@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.g.GlacialRay;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LavaSpike;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -244,5 +245,41 @@ class ShellOfTheLastKappaTest extends BaseCardTest {
         assertThat(gd.pendingMayAbilities).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertInGraveyard(player2, "Glacial Ray");
+    }
+
+    @Test
+    @DisplayName("A spell whose target is gone as it is chosen leaves the other exiled card's offer")
+    @CardUsed({GrizzlyBears.class})
+    void failedCastKeepsTheOtherOffer() {
+        GlacialRay first = new GlacialRay();
+        Permanent shell = spellPlayerOneAndExileIt(first);
+        shell.untap();
+        GlacialRay second = new GlacialRay();
+        harness.setHand(player2, List.of(second));
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+        harness.addMana(player2, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.ensurePriority(player2);
+        harness.castInstant(player2, 0, player1.getId());
+        harness.ensurePriority(player1);
+        harness.activateAbility(player1, 0, 0, null, second.getId());
+        harness.passBothPriorities();
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        shell.untap();
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.ensurePriority(player1);
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        gd.playerBattlefields.get(player2.getId()).remove(bears);
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        assertThat(gd.pendingMayAbilities).hasSize(1);
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 18);
     }
 }

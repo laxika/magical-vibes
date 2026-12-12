@@ -2089,9 +2089,12 @@ public class GameData {
 
     /**
      * The round of an accepted free cast offer: {@code choiceGroupId} the offers made with it, of which only one is
-     * cast, and {@code nextOffers} the next round of an "up to N" / "any number" cast; either may be {@code null}.
+     * cast, {@code nextOffers} the next round of an "up to N" / "any number" cast, and {@code withdrawnOffers} the
+     * other pending offers a single-spell offer made without a choice group withdraws once its spell is cast; any of
+     * them may be {@code null}.
      */
-    public record ProposedCastOfferRound(UUID choiceGroupId, CardEffect nextOffers) {
+    public record ProposedCastOfferRound(UUID choiceGroupId, CardEffect nextOffers,
+                                         Predicate<PendingMayAbility> withdrawnOffers) {
     }
 
     /**

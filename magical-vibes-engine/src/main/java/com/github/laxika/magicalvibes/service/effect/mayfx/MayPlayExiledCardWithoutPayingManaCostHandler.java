@@ -46,11 +46,6 @@ public class MayPlayExiledCardWithoutPayingManaCostHandler implements MayEffectH
                     gameData.spellsGrantedHasteOnEntry.add(ability.targetCardId());
                 }
             }
-            if (isExclusive(ability)) {
-                // "Cast a spell from among those cards" — one offer per exiled card was queued, so
-                // withdraw the siblings; only a single spell may be cast (Shell of the Last Kappa).
-                gameData.pendingMayAbilities.removeIf(pending -> pending != ability && isExclusive(pending));
-            }
             proposeRound(gameData, ability);
             boolean grantHaste = ability.effects().stream()
                     .filter(MayPlayExiledCardWithoutPayingManaCostEffect.class::isInstance)
@@ -97,8 +92,11 @@ public class MayPlayExiledCardWithoutPayingManaCostHandler implements MayEffectH
                 .map(MayPlayExiledCardWithoutPayingManaCostEffect.class::cast)
                 .filter(effect -> effect.choiceGroupId() != null)
                 .findFirst().orElse(null);
+        // "Cast a spell from among those cards" — one offer per exiled card was queued, so the siblings are withdrawn
+        // once this spell is cast; only a single spell may be cast (Shell of the Last Kappa).
         CastOfferRounds.propose(gameData, ability.targetCardId(),
-                offer == null ? null : offer.choiceGroupId(), offer == null ? null : offer.nextOffers());
+                offer == null ? null : offer.choiceGroupId(), offer == null ? null : offer.nextOffers(),
+                isExclusive(ability) ? pending -> pending != ability && isExclusive(pending) : null);
     }
 
     /** "If you do, return this permanent to its owner's hand" — the spell has left exile to be cast. */

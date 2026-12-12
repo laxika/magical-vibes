@@ -1001,6 +1001,7 @@ public class PermanentChoiceSpellHandlerService {
             targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
         } else {
             FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, gct.cardToCast().getId());
+            CastOfferRounds.forget(gameData, gct.physicalCard().getId());
             UUID ownerId = gct.ownerId() != null ? gct.ownerId() : gct.controllerId();
             graveyardService.addCardToGraveyard(gameData, ownerId, gct.physicalCard());
             gameLogService.append(gameData, GameLog.cardThen(gct.cardToCast(),
@@ -1134,23 +1135,24 @@ public class PermanentChoiceSpellHandlerService {
             exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, hct.cardToCast(), hct.controllerId(),
                     hct.sourcePermanentId(), hct.afterSuccessfulCastEffect());
         } else {
+            // The cast can't be completed (CR 601.2c), so the card is back where it was cast from (CR 734.1). A card
+            // cast for its madness cost then goes to its owner's graveyard, as it wasn't cast (CR 702.35a).
+            String destination;
             if (hct.sourceZone() == Zone.COMMAND) {
                 gameData.playerCommandZones.computeIfAbsent(hct.controllerId(), ignored -> new ArrayList<>())
                         .add(hct.cardToCast());
+                destination = "'s target is no longer valid. It remains in the command zone.";
             } else {
                 Card physicalCard = hct.physicalCard();
                 UUID ownerId = physicalCard.getOwnerId() != null ? physicalCard.getOwnerId() : hct.controllerId();
-                if (hct.exileInsteadOfGraveyard()) {
-                    gameData.addToExile(ownerId, physicalCard);
-                } else {
+                if (hct.castForMadnessCost()) {
                     graveyardService.addCardToGraveyard(gameData, ownerId, physicalCard);
+                    destination = "'s target is no longer valid. It is put into the graveyard.";
+                } else {
+                    MayCastHandlerService.returnFailedHandCastCard(gameData, ownerId, physicalCard);
+                    destination = "'s target is no longer valid. It remains in its owner's hand.";
                 }
             }
-            String destination = hct.sourceZone() == Zone.COMMAND
-                    ? "'s target is no longer valid. It remains in the command zone."
-                    : hct.exileInsteadOfGraveyard()
-                    ? "'s target is no longer valid. It is exiled."
-                    : "'s target is no longer valid. It is put into the graveyard.";
             gameLogService.append(gameData, GameLog.cardThen(hct.cardToCast(), destination));
             log.info("Game {} - {} cast-from-{} target no longer exists", gameData.id, hct.cardToCast().getName(),
                     hct.sourceZone() == Zone.COMMAND ? "command-zone" : "hand");

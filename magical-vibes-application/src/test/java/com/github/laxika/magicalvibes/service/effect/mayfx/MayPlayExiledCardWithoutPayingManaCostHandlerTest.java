@@ -111,6 +111,34 @@ class MayPlayExiledCardWithoutPayingManaCostHandlerTest {
         verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
     }
 
+    @Test
+    @DisplayName("Accepting an exclusive offer keeps the other exclusive offers while its spell isn't cast")
+    void uncastExclusiveSpellKeepsTheOtherOffers() {
+        Card card = sorcery("Divination");
+        MayPlayExiledCardWithoutPayingManaCostEffect offer = new MayPlayExiledCardWithoutPayingManaCostEffect(true);
+        PendingMayAbility sibling = siblingOffer(offer);
+
+        handler.handle(gd, player, true, offerFor(card, offer));
+
+        assertThat(gd.pendingMayAbilities).containsExactly(sibling);
+    }
+
+    @Test
+    @DisplayName("Once an exclusive offer's spell is cast, the other exclusive offers are withdrawn")
+    void castExclusiveSpellWithdrawsTheOtherOffers() {
+        Card card = sorcery("Divination");
+        MayPlayExiledCardWithoutPayingManaCostEffect offer = new MayPlayExiledCardWithoutPayingManaCostEffect(true);
+        PendingMayAbility sibling = siblingOffer(offer);
+        doAnswer(invocation -> {
+            CastOfferRounds.cast(gd, card.getId());
+            return null;
+        }).when(exileFreeCastSupport).castFromExileWithoutPaying(eq(gd), eq(player), eq(card.getId()), anyBoolean());
+
+        handler.handle(gd, player, true, offerFor(card, offer));
+
+        assertThat(gd.pendingMayAbilities).isEmpty();
+    }
+
     private static MayPlayExiledCardWithoutPayingManaCostEffect roundOffer(CardEffect nextRound) {
         return MayPlayExiledCardWithoutPayingManaCostEffect.inChoiceGroup(UUID.randomUUID(), null, nextRound);
     }

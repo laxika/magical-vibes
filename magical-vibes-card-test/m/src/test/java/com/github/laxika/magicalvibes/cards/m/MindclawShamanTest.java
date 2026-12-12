@@ -3,11 +3,13 @@ package com.github.laxika.magicalvibes.cards.m;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.c.CurseOfExhaustion;
 import com.github.laxika.magicalvibes.cards.e.ElvishVisionary;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.Naturalize;
 import com.github.laxika.magicalvibes.cards.s.SearingSpear;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -189,5 +191,25 @@ class MindclawShamanTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(stolen);
+    }
+
+    @Test
+    @DisplayName("A spell whose target is gone as it is chosen stays in the opponent's hand, and another may be cast")
+    @CardUsed({GrizzlyBears.class})
+    void failedCastStaysInHandAndKeepsTheOtherOffers() {
+        SearingSpear spear = new SearingSpear();
+        Divination divination = new Divination();
+        harness.setHand(player2, new ArrayList<>(List.of(spear, divination)));
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        castShaman();
+        assertThat(gd.pendingMayAbilities.getFirst().sourceCard()).isSameAs(spear);
+        harness.handleMayAbilityChosen(player1, true);
+        gd.playerBattlefields.get(player2.getId()).remove(bears);
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        assertThat(gd.playerHands.get(player2.getId())).contains(spear);
+        assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(spear);
+        assertThat(gd.pendingMayAbilities).anyMatch(offer -> offer.sourceCard().getId().equals(divination.getId()));
     }
 }

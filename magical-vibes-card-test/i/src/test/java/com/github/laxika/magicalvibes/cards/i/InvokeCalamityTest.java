@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.c.CatharticReunion;
 import com.github.laxika.magicalvibes.cards.d.DayOfJudgment;
+import com.github.laxika.magicalvibes.cards.d.Decimate;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.f.FlamescrollCelebrant;
@@ -15,6 +16,7 @@ import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.o.Opt;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.Tidings;
 import com.github.laxika.magicalvibes.cards.w.WearTear;
@@ -563,6 +565,7 @@ class InvokeCalamityTest extends BaseCardTest {
             gd.playerBattlefields.get(player2.getId()).remove(bears);
             harness.handlePermanentChosen(player1, bears.getId());
             assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock);
+            assertThat(gd.proposedCastOfferRounds).doesNotContainKey(shock.getId());
             assertThat(offeredCardIds()).containsExactly(opt.getId());
             castOffered(opt);
 
@@ -614,6 +617,46 @@ class InvokeCalamityTest extends BaseCardTest {
             castOffered(opt);
 
             assertThat(offeredCardIds()).contains(divination.getId());
+        }
+
+        @Test
+        @DisplayName("A spell whose target is gone as it is chosen stays in its owner's hand")
+        void targetNoLongerValidStaysInHand() {
+            Shock shock = new Shock();
+            InvokeCalamity calamity = new InvokeCalamity();
+            harness.setHand(player1, List.of(calamity, shock));
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            addInvokeCalamityMana();
+            harness.castInstant(player1, 0);
+            harness.passBothPriorities();
+
+            castOffered(shock);
+            gd.playerBattlefields.get(player2.getId()).remove(bears);
+            harness.handlePermanentChosen(player1, bears.getId());
+
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(shock);
+            assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(shock);
+            assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(calamity);
+            assertThat(gd.proposedCastOfferRounds).doesNotContainKey(shock.getId());
+        }
+
+        @Test
+        @DisplayName("A spell that can't be given every target it takes stays in its owner's hand")
+        @CardUsed({Decimate.class, Ornithopter.class})
+        void missingTargetGroupStaysInHand() {
+            Decimate decimate = new Decimate();
+            InvokeCalamity calamity = new InvokeCalamity();
+            harness.setHand(player1, List.of(calamity, decimate));
+            harness.addToBattlefield(player2, new Ornithopter());
+            addInvokeCalamityMana();
+            harness.castInstant(player1, 0);
+            harness.passBothPriorities();
+
+            castOffered(decimate);
+
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(decimate);
+            assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(calamity);
+            assertThat(gd.proposedCastOfferRounds).doesNotContainKey(decimate.getId());
         }
     }
 

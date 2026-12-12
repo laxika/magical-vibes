@@ -7,22 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 32. A free hand cast whose target is gone leaves the hand
-
-**Status:** open · **Found:** 2026-12-12, fixing entry 26 (free hand and exile casts that fail): reading
-`PermanentChoiceSpellHandlerService` and `MayCastHandlerService.castCardFromHandPayingAlternateCost`
-
-**Failing tests:**
-- None yet. Add to `InvokeCalamityTest`: Shock cast from the hand whose only target leaves before it is chosen stays in its
-  owner's hand.
-
-**What the rules require.** CR 601.2: a cast that can't be completed is illegal and the game returns to the moment before it
-was proposed, so the card stays where it was. A free hand cast whose target is no longer valid when chosen (the else-branch of
-the hand-cast target handler) and the no-valid-targets branch of `castCardFromHandPayingAlternateCost` put the card into its
-owner's graveyard or exile instead. Also left from entry 26: a proposed round left by a failed cast is never cleared, and hand
-offers made without a choice group and exclusive exile offers (Shell of the Last Kappa) still withdraw the other offers as
-soon as one is accepted. Read from the code, not reproduced.
-
 ## 33. A cast forced onto an alternative cost, or resumed after an opponent chooses a target, drops announced choices
 
 **Status:** open · **Found:** 2026-12-12, fixing entry 24 (the gift, casualty and warp routes): reading
@@ -88,3 +72,20 @@ test dropped). The normal payment (`paySpellManaCost`) uses the raw back face, m
 id, and the cast validation near the payment reads the front face's cost. The client asks for the alternative cost before the
 face, from one list merged across faces (`CardView.alternativeCosts`), so it can offer a cost the chosen face can't use; fixing
 that needs each cost tagged with its face in the view and the face choice moved first.
+
+## 37. A free cast that can't be completed loses its payment or leaves exile
+
+**Status:** open · **Found:** 2026-12-12, fixing entry 32 (a failed free hand cast leaves the hand): reading
+`PermanentChoiceSpellHandlerService`, `MayCastLegendarySpellFromAnyZoneHandler` and the miracle, suspend and life-cost casts
+
+**Failing tests:**
+- None yet. Add to `ShellOfTheLastKappaTest`: an exiled card cast for free whose target is gone as it is chosen stays exiled.
+  Add a miracle X spell test: a miracle cast whose target is gone refunds the mana paid.
+
+**What the rules require.** CR 601.2 and 734.1: a cast that can't be completed is reversed, the card returns to the zone it
+came from and payments already made are canceled. An exile free cast whose target is gone (the ExileCastSpellTarget branch when
+`staysExiledWhenNotCast` is false) puts the card into its owner's graveyard, wrong for Shell of the Last Kappa, whose text gives
+no other destination. Miracle with X, suspend and the life-cost artifact cast pay mana or life before the target check and
+don't refund it when the cast fails. Kaya's graveyard branch (`MayCastLegendarySpellFromAnyZoneHandler`) still withdraws the
+remaining offers as soon as a graveyard offer is accepted (`removeRemainingOffers`), not when the spell is cast. Read from the
+code, not reproduced.

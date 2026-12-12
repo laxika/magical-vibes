@@ -3114,19 +3114,17 @@ public class MayCastHandlerService {
 
         // The offers of this offer's choice group (its round's graveyard and exiled cards included) stay, and an
         // "up to N" / "any number" round's next round waits, until the spell is cast (CR 601.2, 608.2g). An offer
-        // made alone withdraws every other may-cast-from-hand offer (only one spell is cast).
+        // made alone withdraws every other may-cast-from-hand offer (only one spell is cast), also once it is cast.
         UUID choiceGroupId = handOfferChoiceGroupId(ability);
         CastOfferRounds.propose(gameData, physicalCard.getId(), choiceGroupId, ability.effects().stream()
-                .filter(MayCastFromHandWithoutPayingManaCostEffect.class::isInstance)
-                .map(MayCastFromHandWithoutPayingManaCostEffect.class::cast)
-                .map(MayCastFromHandWithoutPayingManaCostEffect::nextOffers)
-                .filter(Objects::nonNull)
-                .findFirst()
-                .orElse(null));
-        if (choiceGroupId == null && pendingEffectType != null) {
-            gameData.pendingMayAbilities.removeIf(pma ->
-                    pma.effects().stream().anyMatch(pendingEffectType::isInstance));
-        }
+                        .filter(MayCastFromHandWithoutPayingManaCostEffect.class::isInstance)
+                        .map(MayCastFromHandWithoutPayingManaCostEffect.class::cast)
+                        .map(MayCastFromHandWithoutPayingManaCostEffect::nextOffers)
+                        .filter(Objects::nonNull)
+                        .findFirst()
+                        .orElse(null),
+                choiceGroupId == null && pendingEffectType != null
+                        ? pma -> pma.effects().stream().anyMatch(pendingEffectType::isInstance) : null);
 
         if (splitCard) {
             List<Card> sourceHand = hand;
@@ -3230,6 +3228,16 @@ public class MayCastHandlerService {
                 pendingEntry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, List.of(effect));
             }
         }
+    }
+
+    /**
+     * Undoes a cast from a hand that turned out illegal (no legal target, a target gone as it is chosen): the game
+     * returns to before the cast was proposed, so {@code physicalCard} is back in {@code ownerId}'s hand as the same
+     * object (CR 601.2, 734.1), and the offer it was accepted from is no longer proposed.
+     */
+    static void returnFailedHandCastCard(GameData gameData, UUID ownerId, Card physicalCard) {
+        gameData.playerHands.computeIfAbsent(ownerId, ignored -> new ArrayList<>()).add(physicalCard);
+        CastOfferRounds.forget(gameData, physicalCard.getId());
     }
 
     /**
@@ -3410,20 +3418,25 @@ public class MayCastHandlerService {
                             xValue, castForMadnessCost));
 
             if (validTargets.isEmpty()) {
-                // No valid targets — card goes to its owner's graveyard
+                // The cast can't be completed (CR 601.2c), so the card is back where it was cast from (CR 734.1). A
+                // card cast for its madness cost then goes to its owner's graveyard, as it wasn't cast (CR 702.35a).
+                String destination;
                 if (sourceZone == Zone.COMMAND) {
                     gameData.playerCommandZones.computeIfAbsent(playerId, ignored -> new ArrayList<>()).add(card);
+                    destination = " It remains in the command zone.";
                 } else {
                     Card physical = adventurePhysicalCard != null ? adventurePhysicalCard
                             : modalDoubleFacedCard != null ? modalDoubleFacedCard : card;
                     UUID ownerId = physical.getOwnerId() != null ? physical.getOwnerId() : playerId;
-                    if (exileInsteadOfGraveyard) {
-                        gameData.addToExile(ownerId, physical);
+                    if (!"madness".equals(costLabel)) {
+                        returnFailedHandCastCard(gameData, ownerId, physical);
+                        destination = " It remains in its owner's hand.";
                     } else {
                         graveyardService.addCardToGraveyard(gameData, ownerId, physical, sourceZone);
+                        destination = " It is put into its owner's graveyard.";
                     }
                 }
-                gameLogService.append(gameData, GameLog.cardThen(card, " has no valid targets."));
+                gameLogService.append(gameData, GameLog.cardThen(card, " has no valid targets." + destination));
                 log.info("Game {} - {} cast-from-{} has no valid targets", gameData.id, card.getName(),
                         sourceZone == Zone.COMMAND ? "command-zone" : "hand");
                 queueEffectAfterMayChoice(gameData, noCastEffect);
