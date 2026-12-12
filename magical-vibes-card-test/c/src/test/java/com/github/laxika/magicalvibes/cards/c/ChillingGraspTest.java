@@ -78,7 +78,7 @@ class ChillingGraspTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, bears.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(bears.isTapped()).isTrue();
@@ -88,6 +88,28 @@ class ChillingGraspTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Madness cast asks for up to two targets and taps both chosen creatures")
+    void madnessCastTapsTwoCreatures() {
+        Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        discardViaRavensCrime();
+        harness.addMana(player1, ManaColor.BLUE, 4);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction())
+                .isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
+        harness.passBothPriorities();
+
+        assertThat(first.isTapped()).isTrue();
+        assertThat(second.isTapped()).isTrue();
+        assertThat(gd.nextUntapStepsSkipped(first.getId())).isEqualTo(1);
+        assertThat(gd.nextUntapStepsSkipped(second.getId())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Resolves with no targets and taps nothing")
     void mayResolveWithoutTargets() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
@@ -99,6 +121,7 @@ class ChillingGraspTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An already tapped target stays tapped only through its controller's next untap step")
     void alreadyTappedCreatureSkipsOnlyItsControllersNextUntap() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         bears.tap();
@@ -113,6 +136,7 @@ class ChillingGraspTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Each target skips its own controller's next untap step")
     void mayTargetCreaturesControlledByDifferentPlayers() {
         Permanent own = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opposing = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -130,6 +154,7 @@ class ChillingGraspTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining the madness cast moves the card from exile to the graveyard")
     void decliningMadnessMovesCardFromExileToGraveyard() {
         ChillingGrasp grasp = discardViaRavensCrime();
         harness.passBothPriorities();
@@ -142,6 +167,7 @@ class ChillingGraspTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can be cast for madness with no creatures on the battlefield")
     void madnessCanBeCastWithoutAnyCreaturesOnBattlefield() {
         discardViaRavensCrime();
         harness.addMana(player1, ManaColor.BLUE, 4);
@@ -154,7 +180,9 @@ class ChillingGraspTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.assertInGraveyard(player1, "Chilling Grasp");
     }
+
     @Test
+    @DisplayName("The remaining legal target is still tapped and locked")
     void remainingLegalTargetStillGetsTappedAndLocked() {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -173,6 +201,7 @@ class ChillingGraspTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cannot choose more than two creatures")
     void cannotChooseMoreThanTwoCreatures() {
         Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -184,6 +213,7 @@ class ChillingGraspTest extends BaseCardTest {
                 List.of(first.getId(), second.getId(), third.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
+
     private void castChillingGrasp(List<UUID> targets) {
         harness.setHand(player1, List.of(new ChillingGrasp()));
         harness.addMana(player1, ManaColor.BLUE, 3);
