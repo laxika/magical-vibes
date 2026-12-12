@@ -98,6 +98,12 @@ public class ExileFreeCastSupport {
      */
     private static final int TRANSFORMED_BACK_FACE = -1;
 
+    /**
+     * The {@code face} {@link #castSelectedFace} reads as the back-face option (mode 1, offered as {@code mode + 2}) of a
+     * modal double-faced card whose spell is its face choice: cast as that back face.
+     */
+    private static final int MODAL_BACK_FACE_MODE = 3;
+
     public void castFromExileWithoutPaying(GameData gameData, Player player, UUID exileCardId) {
         castFromExileWithoutPaying(gameData, player, exileCardId, false);
     }
@@ -262,6 +268,12 @@ public class ExileFreeCastSupport {
                     baseGenericCost);
             return;
         }
+        Card modalBackFace = physicalCard.isModalDoubleFaced() ? physicalCard.getBackFaceCard() : null;
+        if (modalBackFace != null && face == MODAL_BACK_FACE_MODE) {
+            // A modal double-faced card's face choice picks its back face (mode 1, as the hand cast's), which is cast as
+            // that face alone, the card staying the spell's physical card (CR 712.8b, 712.8c).
+            face = 1;
+        }
         Card card = face == 1 || face == TRANSFORMED_BACK_FACE
                 ? physicalCard.createRuntimeCopyWithFace(physicalCard.getBackFaceCard()) : physicalCard;
         ChooseOneEffect splitModes = card.getSpellEffects().stream()
@@ -275,6 +287,9 @@ public class ExileFreeCastSupport {
                 java.util.Map<String, Integer> modes = new java.util.LinkedHashMap<>();
                 for (int mode = 0; mode < splitModes.options().size(); mode++) {
                     if (splitModes.options().get(mode).handOnly()) continue;
+                    // A land face is played, not cast.
+                    if (modalBackFace != null && mode + 2 == MODAL_BACK_FACE_MODE
+                            && modalBackFace.hasType(CardType.LAND)) continue;
                     modes.put(splitModes.options().get(mode).label(), mode + 2);
                 }
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
@@ -345,7 +360,8 @@ public class ExileFreeCastSupport {
                 ? EffectResolution.needsTarget(spellEffects, List.of(), card.isAuraThatRequiresAttachment(),
                 card.isEnchantPlayer())
                 : EffectResolution.needsTarget(card) || (!card.getTargetGroups().isEmpty()
-                && !EffectResolution.targetsOnlyWithEtbAbilities(card));
+                && !EffectResolution.targetsOnlyWithEtbAbilities(card))
+                || EffectResolution.needsSpellTarget(spellEffects);
         // Each candidate is judged as a target of the spell (hexproof, protection, its filter; CR 702.11b).
         List<UUID> firstCandidates = !needsTarget ? List.of()
                 : exileCastTargetSupport.firstSlotCandidates(gameData, card, spellEffects, playerId);
@@ -442,7 +458,7 @@ public class ExileFreeCastSupport {
         );
         stackEntry.setExileInsteadOfGraveyard(exileInsteadOfGraveyard);
         stackEntry.setPhysicalCard(physicalCard);
-        stackEntry.setCastWithAdventure(face == 1);
+        stackEntry.setCastWithAdventure(face == 1 && physicalCard.getCastingOption(AdventureCast.class).isPresent());
         stackEntry.setCastTransformed(face == TRANSFORMED_BACK_FACE);
         stackEntry.setOwnerIdOverride(exiledEntry.ownerId());
         stackEntry.setSourceZone(Zone.EXILE);

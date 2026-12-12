@@ -20,8 +20,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.KnowledgePoolExileAndCastEffect;
-import com.github.laxika.magicalvibes.model.effect.MillEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessage;
 import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
@@ -35,8 +33,6 @@ import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
-import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -53,7 +49,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.lenient;
@@ -76,10 +71,8 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
     @Mock private ExileService exileService;
     @Mock private InputCompletionService inputCompletionService;
     @Mock private PredicateEvaluationService predicateEvaluationService;
-    @Mock private TargetLegalityService targetLegalityService;
-    @Mock private ValidTargetService validTargetService;
     @Mock private CastingPermissionService castingPermissionService;
-    @Mock private FreeCastTargetSupport freeCastTargetSupport;
+    @Mock private ExileFreeCastSupport exileFreeCastSupport;
     @InjectMocks
     private ExileSupport exileSupport;
     private GameData gd;
@@ -109,10 +102,8 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
         gd.playerGraveyards.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerDecks.put(player1Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerDecks.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
-        ReflectionTestUtils.setField(exileSupport, "exileCastTargetSupport", new ExileCastTargetSupport(
-                gameQueryService, predicateEvaluationService, targetLegalityService, validTargetService));
         ReflectionTestUtils.setField(exileSupport, "castingPermissionService", castingPermissionService);
-        ReflectionTestUtils.setField(exileSupport, "freeCastTargetSupport", freeCastTargetSupport);
+        ReflectionTestUtils.setField(exileSupport, "exileFreeCastSupport", exileFreeCastSupport);
         lenient().when(castingPermissionService.mayBeginCastDuringResolution(any(), any(), any())).thenReturn(true);
         lenient().when(castingPermissionService.canCastWithSpellTimingRestriction(any(), any(), any())).thenReturn(true);
         lenient().when(castingPermissionService.canCastWithCastCondition(any(), any(), any())).thenReturn(true);
@@ -132,15 +123,6 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
             return card;
         }
 
-        private Card createCreatureCard(String name) {
-            Card card = new Card();
-            card.setName(name);
-            card.setType(CardType.CREATURE);
-            card.setPower(2);
-            card.setToughness(2);
-            return card;
-        }
-
         private Card createSorceryCard(String name) {
             Card card = new Card();
             card.setName(name);
@@ -153,13 +135,6 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
             card.setName(name);
             card.setType(CardType.LAND);
             return card;
-        }
-
-        private Permanent addPermanent(UUID playerId, Card card) {
-            Permanent perm = new Permanent(card);
-            perm.setSummoningSick(false);
-            gd.playerBattlefields.get(playerId).add(perm);
-            return perm;
         }
 
         private StackEntry createSingleTargetEntry(Card sourceCard, UUID controllerId, UUID targetId) {
@@ -305,8 +280,8 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
             }
 
             @Test
-            @DisplayName("Non-targeted spell is put directly on the stack")
-            void nonTargetedSpellOnStack() {
+            @DisplayName("A chosen card that isn't a split card is cast as any other free cast from exile, still in the pool until then")
+            void nonSplitCardIsCastThroughTheExileFreeCast() {
                 Player player = new Player(player1Id, "Player1");
                 Card chosenCard = createSorceryCard("Wrath of God");
                 UUID kpId = UUID.randomUUID();
@@ -317,84 +292,11 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
 
                 exileSupport.handleKnowledgePoolCastChoice(gd, player, List.of(chosenCard.getId()));
 
-                // Card removed from pool and exile
-                assertThat(gd.getCardsExiledByPermanent(kpId)).doesNotContain(chosenCard);
-                assertThat(gd.getPlayerExiledCards(player1Id)).doesNotContain(chosenCard);
-                // Spell on stack
-                assertThat(gd.stack).anyMatch(se -> se.getCard() == chosenCard);
-                assertThat(gd.getSpellsCastThisTurnCount(player1Id)).isEqualTo(1);
-                verify(spellEvents).cast(gd, chosenCard, player1Id, false);
-                verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
-            }
-
-            @Test
-            @DisplayName("Chosen spell whose own timing restriction doesn't hold stays exiled with Knowledge Pool")
-            void ownTimingRestrictionKeepsCardExiled() {
-                Player player = new Player(player1Id, "Player1");
-                Card chosenCard = createSorceryCard("Wrath of God");
-                UUID kpId = UUID.randomUUID();
-                when(castingPermissionService.canCastWithSpellTimingRestriction(any(), any(), any())).thenReturn(false);
-
-                gd.queueInteraction(new PendingKnowledgePoolCast(kpId));
-                gd.addToExile(player1Id, chosenCard, kpId);
-                gd.interaction.beginInteraction(new PendingInteraction.KnowledgePoolCastChoice(player1Id, List.of(chosenCard.getId()), 1));
-
-                exileSupport.handleKnowledgePoolCastChoice(gd, player, List.of(chosenCard.getId()));
-
+                verify(exileFreeCastSupport).castFromExileWithoutPaying(gd, player, chosenCard.getId());
                 assertThat(gd.getCardsExiledByPermanent(kpId)).contains(chosenCard);
-                assertThat(gd.stack).noneMatch(se -> se.getCard() == chosenCard);
-                verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
-            }
-
-            @Test
-            @DisplayName("Chosen spell with no legal target stays exiled with Knowledge Pool")
-            void noLegalTargetKeepsCardExiled() {
-                Player player = new Player(player1Id, "Player1");
-                Card chosenCard = createSorceryCard("Vindicate");
-                chosenCard.addSpellEffect(new ExileTargetPermanentEffect());
-                UUID kpId = UUID.randomUUID();
-
-                gd.queueInteraction(new PendingKnowledgePoolCast(kpId));
-                gd.addToExile(player1Id, chosenCard, kpId);
-                gd.interaction.beginInteraction(new PendingInteraction.KnowledgePoolCastChoice(player1Id, List.of(chosenCard.getId()), 1));
-
-                // Both battlefields are empty, so the spell can never be legally cast.
-                exileSupport.handleKnowledgePoolCastChoice(gd, player, List.of(chosenCard.getId()));
-
-                // It was never cast, so it stays in the pool and can be chosen by a later trigger.
-                assertThat(gd.getCardsExiledByPermanent(kpId)).contains(chosenCard);
-                assertThat(gd.playerGraveyards.get(player1Id)).isEmpty();
                 assertThat(gd.stack).isEmpty();
-                verify(freeCastTargetSupport, never()).begin(any(), any(), any(), any(), any(), org.mockito.ArgumentMatchers.anyInt(),
-                        org.mockito.ArgumentMatchers.anyBoolean(), any(), anyString());
-                verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
-            }
-
-            @Test
-            @DisplayName("Player-only targeting spell only offers players as targets, not creatures")
-            void playerOnlySpellDoesNotOfferCreatureTargets() {
-                Player player = new Player(player1Id, "Player1");
-                Card chosenCard = createSorceryCard("Traumatize");
-                chosenCard.addSpellEffect(new MillEffect(2, Subjects.targetPlayer()));
-                UUID kpId = UUID.randomUUID();
-
-                gd.queueInteraction(new PendingKnowledgePoolCast(kpId));
-                gd.addToExile(player1Id, chosenCard, kpId);
-                gd.interaction.beginInteraction(new PendingInteraction.KnowledgePoolCastChoice(player1Id, List.of(chosenCard.getId()), 1));
-
-                // Put a creature on the battlefield — it must NOT appear as a valid target
-                Card creatureCard = createCreatureCard("Baneslayer Angel");
-                addPermanent(player2Id, creatureCard);
-
-                exileSupport.handleKnowledgePoolCastChoice(gd, player, List.of(chosenCard.getId()));
-
-                // The free cast's target choice is offered only the two player IDs
-                @SuppressWarnings("unchecked")
-                org.mockito.ArgumentCaptor<List<UUID>> targetsCaptor = org.mockito.ArgumentCaptor.forClass(List.class);
-                verify(freeCastTargetSupport).begin(eq(gd), eq(player1Id), any(), eq(chosenCard), any(), eq(0), eq(false),
-                        targetsCaptor.capture(), anyString());
-                List<UUID> validTargets = targetsCaptor.getValue();
-                assertThat(validTargets).containsExactlyInAnyOrder(player1Id, player2Id);
+                // The free cast ends through the shared epilogue itself, once its choices are made.
+                verify(inputCompletionService, never()).processMayAbilitiesThenAutoPass(gd);
             }
 
             @Test

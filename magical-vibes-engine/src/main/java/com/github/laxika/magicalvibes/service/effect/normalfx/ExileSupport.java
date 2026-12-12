@@ -2,23 +2,18 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.SplitCardCast;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ExileAccessScope;
 import com.github.laxika.magicalvibes.model.ExilePlayCostModifier;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PendingKnowledgePoolCast;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
-import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
@@ -26,12 +21,10 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -45,17 +38,11 @@ import java.util.UUID;
 @Component
 public class ExileSupport {
 
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport;
-
     private final GameQueryService gameQueryService;
-    private final ExileCastTargetSupport exileCastTargetSupport;
     private final PredicateEvaluationService predicateEvaluationService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
     private final PlayerInputService playerInputService;
-    private final SpellEvents spellEvents;
     private final InputCompletionService inputCompletionService;
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
@@ -69,20 +56,16 @@ public class ExileSupport {
 
     // @Lazy mirrors ExileFreeCastSupport: breaks the cycle back through the input services.
     public ExileSupport(GameQueryService gameQueryService,
-                        @Lazy ExileCastTargetSupport exileCastTargetSupport,
                         PredicateEvaluationService predicateEvaluationService,
                         GameLogService gameLogService,
                         PermanentRemovalService permanentRemovalService,
                         PlayerInputService playerInputService,
-                        SpellEvents spellEvents,
                         @Lazy InputCompletionService inputCompletionService) {
         this.gameQueryService = gameQueryService;
-        this.exileCastTargetSupport = exileCastTargetSupport;
         this.predicateEvaluationService = predicateEvaluationService;
         this.gameLogService = gameLogService;
         this.permanentRemovalService = permanentRemovalService;
         this.playerInputService = playerInputService;
-        this.spellEvents = spellEvents;
         this.inputCompletionService = inputCompletionService;
     }
 
@@ -224,19 +207,6 @@ public class ExileSupport {
         gameData.grantExilePlayPermission(cardId, ownerId, Duration.UNTIL_YOUR_NEXT_END_STEP);
     }
 
-    public StackEntryType mapCardTypeToSpellType(Card card) {
-        return switch (card.getType()) {
-            case CREATURE -> StackEntryType.CREATURE_SPELL;
-            case ARTIFACT -> StackEntryType.ARTIFACT_SPELL;
-            case ENCHANTMENT -> StackEntryType.ENCHANTMENT_SPELL;
-            case PLANESWALKER -> StackEntryType.PLANESWALKER_SPELL;
-            case BATTLE -> StackEntryType.BATTLE_SPELL;
-            case INSTANT -> StackEntryType.INSTANT_SPELL;
-            case SORCERY -> StackEntryType.SORCERY_SPELL;
-            default -> StackEntryType.SORCERY_SPELL;
-        };
-    }
-
     /**
      * Handles the player's Knowledge Pool cast choice.
      * Called from GameService.handleMultipleCardsChosen dispatch.
@@ -245,8 +215,8 @@ public class ExileSupport {
      * here must end through the shared {@link InputCompletionService} epilogue: it resumes the stack
      * entry parked in {@code GameData.pendingEffectResolutionEntry}. Ending any other way leaves that
      * entry dangling, which wedges {@code GameData.deferPlayerLossCheck} so no player can ever lose
-     * to a state-based action again. The one exception is the target-choice branch, which pauses for
-     * more input and is resumed by {@code PermanentChoiceSpellHandlerService}.
+     * to a state-based action again. The exceptions are the choices a cast pauses for (a face, a half, a
+     * target), whose answers end the cast through that epilogue in turn.
      */
     public void handleKnowledgePoolCastChoice(GameData gameData, Player player, List<UUID> cardIds) {
         UUID playerId = player.getId();
@@ -291,6 +261,13 @@ public class ExileSupport {
             return;
         }
 
+        if (!SplitCardCastSupport.isSplitCard(chosenCard)) {
+            // Cast as any other free cast from exile: the caster picks a modal double-faced card's face or an adventurer
+            // card's Adventure, and only the face cast is judged (CR 712.8b, 712.8c, 716.3, 716.3a). A card that can't
+            // be cast stays exiled with Knowledge Pool; the cast ends through the input epilogue.
+            exileFreeCastSupport.castFromExileWithoutPaying(gameData, player, chosenCard.getId());
+            return;
+        }
         if (chosenCard.isCastOnlyFromGraveyard()) {
             gameLogService.append(gameData, GameLog.cardThen(chosenCard,
                     " cannot be cast from exile and stays exiled."));
@@ -315,75 +292,11 @@ public class ExileSupport {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
-        if (SplitCardCastSupport.isSplitCard(chosenCard)) {
-            if (!splitCardCastSupport.beginFromExile(gameData, playerId, chosenCard, false,
-                    SplitCardCast.ExileCast.ofCard(), Integer.MAX_VALUE, null, null)) {
-                gameLogService.append(gameData, GameLog.cardThen(chosenCard,
-                        " has no half that can be cast (Knowledge Pool) and stays exiled."));
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            }
-            return;
+        if (!splitCardCastSupport.beginFromExile(gameData, playerId, chosenCard, false,
+                SplitCardCast.ExileCast.ofCard(), Integer.MAX_VALUE, null, null)) {
+            gameLogService.append(gameData, GameLog.cardThen(chosenCard,
+                    " has no half that can be cast (Knowledge Pool) and stays exiled."));
+            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
         }
-
-        boolean chooseOneSpell = chosenCard.getSpellEffects().stream()
-                .anyMatch(e -> e instanceof ChooseOneEffect modal && modal.chosenByCaster()
-                        && (modal.options().stream().anyMatch(option -> option.manaCost() != null)
-                        || (modal.choicesRequired() == 1 && !modal.modesMayRepeat())));
-        if (chooseOneSpell) {
-            // The mode and its targets are chosen while casting (CR 601.2b-c), before the spell is on the stack.
-            exileFreeCastSupport.castFromExileWithoutPaying(gameData, player, chosenCard.getId());
-            return;
-        }
-
-        // Determine spell type
-        StackEntryType spellType = mapCardTypeToSpellType(chosenCard);
-        List<CardEffect> spellEffects = new ArrayList<>(chosenCard.getCastingCostsAndSpellEffects());
-
-        String playerName = gameData.playerIdToName.get(playerId);
-
-        // If the spell needs a target, set up target selection
-        if (EffectResolution.needsTarget(chosenCard) || EffectResolution.needsSpellTarget(spellEffects)) {
-            List<UUID> validTargets = gameQueryService.choosablePermanentIds(gameData,
-                    exileCastTargetSupport.flatSingleTargetCandidates(gameData, chosenCard, playerId));
-
-            if (validTargets.isEmpty()) {
-                // It was never cast, and nothing in the oracle text moves it elsewhere: it stays
-                // exiled with Knowledge Pool, so it can be chosen again by a later trigger.
-                gameLogService.append(gameData, GameLog.cardThen(chosenCard,
-                        " has no valid targets (Knowledge Pool) and stays exiled."));
-                log.info("Game {} - {} Knowledge Pool cast has no valid targets", gameData.id, chosenCard.getName());
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-                return;
-            }
-
-            // Remove from exile now that it will be cast; the ExileCastSpellTarget flow puts it on
-            // the stack. The unified list covers both KP-source tracking and player ownership.
-            gameData.removeFromExile(chosenCard.getId());
-            freeCastTargetSupport.begin(gameData, playerId, new PermanentChoiceContext.ExileCastSpellTarget(chosenCard, playerId, spellEffects, spellType),
-                    chosenCard, spellEffects, 0, false, validTargets,
-                    "Choose a target for " + chosenCard.getName() + ".");
-
-            gameLogService.append(gameData, GameLog.textCardText(playerName + " casts ", chosenCard,
-                    " without paying its mana cost (Knowledge Pool) — choosing target."));
-            log.info("Game {} - {} casts {} from Knowledge Pool, choosing target", gameData.id, playerName, chosenCard.getName());
-            return;
-        }
-
-        // Non-targeted spell: put directly on stack
-        gameData.removeFromExile(chosenCard.getId());
-        gameData.stack.add(new StackEntry(
-                spellType, chosenCard, playerId, chosenCard.getName(),
-                spellEffects, 0, (UUID) null, null
-        ));
-
-        gameData.recordSpellCast(playerId, chosenCard);
-        gameData.priorityPassedBy.clear();
-
-        gameLogService.append(gameData, GameLog.textCardText(playerName + " casts ", chosenCard,
-                " without paying its mana cost (Knowledge Pool)."));
-        log.info("Game {} - {} casts {} from Knowledge Pool without paying mana", gameData.id, playerName, chosenCard.getName());
-
-        spellEvents.cast(gameData, chosenCard, playerId, false);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 }

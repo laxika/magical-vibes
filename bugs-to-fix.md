@@ -7,21 +7,6 @@ To add an entry, give it the next number and append it at the bottom. Remove an 
 
 ---
 
-## 25. Knowledge Pool never offers a modal double-faced card's back face or an Adventure
-
-**Status:** open · **Found:** 2026-12-12, fixing entry 23 (hand back-face casts): reading
-`ExileSupport.handleKnowledgePoolCastChoice`
-
-**Failing tests:**
-- None yet. Add to `KnowledgePoolTest`: with Flamescroll Celebrant exiled with Knowledge Pool, a player who casts a spell from
-  their hand may cast Revel in Silence; with an adventurer card exiled with it, they may cast its Adventure.
-
-**What the rules require.** CR 712.8b: a player casting a modal double-faced card chooses which face they cast; CR 716.3: a
-player casting an adventurer card chooses whether to cast it as an Adventure. Knowledge Pool's "cast another nonland card
-exiled with Knowledge Pool without paying its mana cost" allows either. `handleKnowledgePoolCastChoice` casts only the card's
-front face, and its untargeted path builds a plain `StackEntry` without the free-cast helpers the other flows use. Read from
-the code, not reproduced.
-
 ## 27. Tokens created together stop entering as one event once a creation pauses for a choice
 
 **Status:** open · **Found:** 2026-12-12, fixing entry 6 (each player's token copy entering one after another)
@@ -122,3 +107,18 @@ chosen-object, behold, convoke or Phyrexian parameters; a request that names `al
 casualty or gift; a cast that stops for an opponent-chosen target resumes through the short `playCard` and loses most announced
 choices; and a forced alternative-cost cast of an adventurer card still goes to the Adventure branch. Read from the code, not
 reproduced.
+
+## 34. Some modal double-faced cards can't be cast as their back face by an exile free cast
+
+**Status:** open · **Found:** 2026-12-12, fixing entry 25 (Knowledge Pool's back faces and Adventures): reading
+`ExileFreeCastSupport` and the exile free-cast queue
+
+**Failing tests:**
+- None yet. Add to `KnowledgePoolTest` (or a cascade test): a modal double-faced card whose spell has no face-choice modal
+  (Reidane, God of the Worthy // Valkmira, Protector's Shield; Valentin, Dean of the Vein // Lisette, Dean of the Root) can be cast
+  as its back face; a cascade's mana-value limit is judged by the back face when the back face is cast.
+
+**What the rules require.** CR 712.8b and 712.8c: a player casting a modal double-faced card chooses the face, and only that
+face is evaluated, its mana value included. Knowledge Pool, the exile free-cast queue and `ExileFreeCastSupport` offer the back
+face only through a face-choice modal, which these cards' spells don't have, and `castWithManaValueLimit` doesn't check the back
+face's mana value through the mode prompt. Read from the code, not reproduced.

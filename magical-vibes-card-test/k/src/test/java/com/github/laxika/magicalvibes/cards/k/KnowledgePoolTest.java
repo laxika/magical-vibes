@@ -27,6 +27,9 @@ import com.github.laxika.magicalvibes.cards.r.RuleOfLaw;
 import com.github.laxika.magicalvibes.cards.s.SpinalEmbrace;
 import com.github.laxika.magicalvibes.cards.f.FireIce;
 import com.github.laxika.magicalvibes.cards.g.GaddockTeeg;
+import com.github.laxika.magicalvibes.cards.f.FlamescrollCelebrant;
+import com.github.laxika.magicalvibes.cards.l.LovestruckBeast;
+import com.github.laxika.magicalvibes.cards.v.ValakutAwakening;
 
 import java.util.List;
 import java.util.UUID;
@@ -614,5 +617,98 @@ class KnowledgePoolTest extends BaseCardTest {
         assertThat(halves.options()).hasSize(2)
                 .anyMatch(label -> label.startsWith("Fire"))
                 .anyMatch(label -> label.startsWith("Ice"));
+    }
+
+    @Test
+    @CardUsed({FlamescrollCelebrant.class})
+    @DisplayName("A modal double-faced card from the pool may be cast as its back face, and the whole card is exiled")
+    void modalDoubleFacedCardFromPoolCastAsBackFace() {
+        Card celebrant = new FlamescrollCelebrant();
+        setupKnowledgePoolManually(List.of(celebrant));
+        UUID kpPermId = harness.getPermanentId(player1, "Knowledge Pool");
+
+        harness.setHand(player1, List.of(new CounselOfTheSoratami()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.castSorcery(player1, 0, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(celebrant.getId()));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Flamescroll Celebrant", "Revel in Silence");
+        harness.handleListChoice(player1, "Revel in Silence");
+
+        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Revel in Silence");
+        assertThat(gd.getCardsExiledByPermanent(kpPermId)).noneMatch(c -> c.getId().equals(celebrant.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.stack).noneMatch(se -> se.getCard().getId().equals(celebrant.getId()));
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .filteredOn(card -> card.getId().equals(celebrant.getId()))
+                .extracting(Card::getName)
+                .containsExactly("Flamescroll Celebrant");
+    }
+
+    @Test
+    @CardUsed({LovestruckBeast.class})
+    @DisplayName("An adventurer card from the pool may be cast as its Adventure")
+    void adventurerCardFromPoolCastAsAdventure() {
+        Card beast = new LovestruckBeast();
+        setupKnowledgePoolManually(List.of(beast));
+
+        harness.setHand(player1, List.of(new CounselOfTheSoratami()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.castSorcery(player1, 0, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(beast.getId()));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Cast Lovestruck Beast", "Cast Heart's Desire");
+        harness.handleListChoice(player1, "Cast Heart's Desire");
+
+        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Heart's Desire");
+        assertThat(gd.stack.getLast().isCastWithAdventure()).isTrue();
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Human");
+        harness.assertNotOnBattlefield(player1, "Lovestruck Beast");
+        assertThat(gd.getPlayerExiledCards(player1.getId()))
+                .filteredOn(card -> card.getId().equals(beast.getId()))
+                .extracting(Card::getName)
+                .containsExactly("Lovestruck Beast");
+    }
+
+    @Test
+    @CardUsed({LovestruckBeast.class})
+    @DisplayName("An adventurer card from the pool may still be cast as its creature")
+    void adventurerCardFromPoolCastAsCreature() {
+        Card beast = new LovestruckBeast();
+        setupKnowledgePoolManually(List.of(beast));
+
+        harness.setHand(player1, List.of(new CounselOfTheSoratami()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.castSorcery(player1, 0, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(beast.getId()));
+        harness.handleListChoice(player1, "Cast Lovestruck Beast");
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Lovestruck Beast");
+    }
+
+    @Test
+    @CardUsed({ValakutAwakening.class})
+    @DisplayName("A modal double-faced card from the pool whose back face is a land is offered only as its front face")
+    void modalDoubleFacedCardWithLandBackFaceOffersOnlyItsFront() {
+        Card awakening = new ValakutAwakening();
+        setupKnowledgePoolManually(List.of(awakening));
+
+        harness.setHand(player1, List.of(new CounselOfTheSoratami()));
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        harness.castSorcery(player1, 0, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(awakening.getId()));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .singleElement().asString().startsWith("Put any number of cards");
     }
 }
