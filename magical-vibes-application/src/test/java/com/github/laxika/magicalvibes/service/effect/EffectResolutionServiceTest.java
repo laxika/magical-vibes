@@ -164,6 +164,66 @@ class EffectResolutionServiceTest {
     }
 
     @Test
+    @DisplayName("A mana ability resolving through steps holds the triggers it causes until it has finished")
+    void manaAbilityStepsDeferTriggers() {
+        CardEffect first = new DrawCardEffect(1);
+        StackEntry entry = createEntry(createCard("Mana ability"), player1Id, List.of(first));
+        entry.setManaAbility(true);
+        EffectHandler handler = stubHandler(first);
+        doAnswer(invocation -> {
+            assertThat(gd.manaAbilityResolutionDepth).isOne();
+            return null;
+        }).when(handler).resolve(gd, entry, first);
+
+        effectResolutionService.resolveEffects(gd, entry);
+
+        verify(handler).resolve(gd, entry, first);
+        assertThat(gd.manaAbilityResolutionDepth).isZero();
+    }
+
+    @Test
+    @DisplayName("A mana ability resolves past a you-may that was already waiting when it began")
+    void manaAbilityDoesNotWaitForAnEarlierMayAbility() {
+        CardEffect first = new DrawCardEffect(1);
+        CardEffect second = new DrawCardEffect(2);
+        StackEntry entry = createEntry(createCard("Mana ability"), player1Id, List.of(first, second));
+        entry.setManaAbility(true);
+        gd.pendingMayAbilities.add(new com.github.laxika.magicalvibes.model.PendingMayAbility(
+                createCard("Payment"), player1Id, List.of(), com.github.laxika.magicalvibes.model.text.GameText.plain("Pay?")));
+        entry.setMayAbilitiesWaitingBefore(1);
+        EffectHandler firstHandler = stubHandler(first);
+        EffectHandler secondHandler = stubHandler(second);
+
+        effectResolutionService.resolveEffects(gd, entry);
+
+        verify(firstHandler).resolve(gd, entry, first);
+        verify(secondHandler).resolve(gd, entry, second);
+        assertThat(gd.pendingEffectResolutionEntry).isNull();
+    }
+
+    @Test
+    @DisplayName("A mana ability parks for a you-may it made itself")
+    void manaAbilityParksForItsOwnMayAbility() {
+        CardEffect first = new DrawCardEffect(1);
+        CardEffect second = new DrawCardEffect(2);
+        StackEntry entry = createEntry(createCard("Mana ability"), player1Id, List.of(first, second));
+        entry.setManaAbility(true);
+        EffectHandler firstHandler = stubHandler(first);
+        EffectHandler secondHandler = stubHandler(second);
+        doAnswer(invocation -> {
+            gd.pendingMayAbilities.add(new com.github.laxika.magicalvibes.model.PendingMayAbility(
+                    createCard("Own may"), player1Id, List.of(), com.github.laxika.magicalvibes.model.text.GameText.plain("May?")));
+            return null;
+        }).when(firstHandler).resolve(gd, entry, first);
+
+        effectResolutionService.resolveEffects(gd, entry);
+
+        verify(secondHandler, never()).resolve(any(), any(), any());
+        assertThat(gd.pendingEffectResolutionEntry).isSameAs(entry);
+        assertThat(gd.pendingEffectResolutionIndex).isOne();
+    }
+
+    @Test
     @DisplayName("An ETB color-spent condition already accepted at trigger time resolves its effect")
     void etbColorSpentConditionIsNotRecheckedAfterCastSnapshotClears() {
         Card card = createCard("Color-spent creature");

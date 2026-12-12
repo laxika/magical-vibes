@@ -213,6 +213,10 @@ class ActivatedAbilityExecutionServiceTest {
                 .thenReturn(1);
         // DamageSupport is a lazy field-injected collaborator, which @InjectMocks skips.
         org.springframework.test.util.ReflectionTestUtils.setField(service, "damageSupport", damageSupport);
+        // The mana an ability adds goes through the real support, over the mocked queries.
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "manaAbilityManaSupport",
+                new com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport(
+                        gameQueryService, predicateEvaluationService, manaSourceColorSupport, gameLogService));
 
         // Sacrifices are one departure event: the mock removes each departing permanent from its
         // battlefield and reports it to the caller's hooks, as DepartureService does.

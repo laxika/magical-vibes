@@ -5,12 +5,13 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
-import com.github.laxika.magicalvibes.model.effect.AwardManaOfSourceCardColorsEffect;
+import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantActivatedAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantEffectsToCounterBearersEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseAllCreatureTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseAllLandTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
+import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SetCardTypesEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -31,7 +32,7 @@ public class WrathOfSod extends Card {
                 new LosesAllAbilitiesEffect(Subjects.otherLands()),
                 new GrantActivatedAbilityEffect(
                         new ActivatedAbility(
-                                true, null, List.of(new AwardManaOfSourceCardColorsEffect()),
+                                true, null, List.of(new AwardAnyColorManaEffect(1, ManaSpendRestriction.SOURCE_PERMANENT_COLORS)),
                                 "{T}: Add one mana of this card's color."),
                         Subjects.otherLands()))));
     }

@@ -4912,7 +4912,6 @@ public class AbilityActivationService {
                                 playerId,
                                 validCards.stream().map(Card::getId).toList(),
                                 GameText.of(FaceDownVisibility.ref(gameData, permanent)),
-                                null,
                                 new PendingInteraction.ActivatedAbilityRevealContext(
                                         permanent.getId(), effectiveIndex, effectiveXValue, effectiveXValue, targetId,
                                         targetZone, targetIds, damageAssignments)));
@@ -4933,7 +4932,6 @@ public class AbilityActivationService {
                                     playerId,
                                     pairs.stream().flatMap(List::stream).map(Card::getId).distinct().toList(),
                                     GameText.of(FaceDownVisibility.ref(gameData, permanent)),
-                                    null,
                                     new PendingInteraction.ActivatedAbilityRevealContext(
                                             permanent.getId(), effectiveIndex, effectiveXValue, 2, targetId,
                                             targetZone, targetIds, damageAssignments)));

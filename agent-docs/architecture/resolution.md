@@ -69,6 +69,11 @@ A mana ability activated inside a payment prompt runs within `InteractionState.o
 Owner: `GameService.activateDuringManaPayment`, `InteractionHandlerRegistry.resumeSuspended`.
 Why: the game is still inside that decision.
 
+### A mana ability with a step resolves it at once, off the stack (CR 605.3b)
+From its first `ChooseColorAtResolutionEffect`, `ChooseCardEffect` or `RevealCardsFromHandEffect`, a mana ability resolves the rest through `resolveNestedInCurrentResolution` on an entry marked `StackEntry.manaAbility` (its `AwardManaEffect` multiplied and tagged as mana-ability mana, triggers held); an answer it waits for finishes it in `InputCompletionService` before a payment prompt it was activated under returns, and it doesn't wait on a "you may" queued before it began.
+Owner: `ActivatedAbilityExecutionService.resolveThroughSteps`, `InputCompletionService.finishParkedManaAbility`.
+Why: its later steps read its step records (`AmountThisWay(REVEAL)`), and its mana must be there before the payment is asked again (CR 605.3a).
+
 ### A payment question is bounded by every mana ability the payer could activate (CR 605.3a)
 Whether to ask for a mid-resolution or mid-cast mana payment, and its most X or count, is judged against `PotentialManaService.buildManaWindowPool` (or `…ForSpecialAction`), which adds sacrifice-for-mana abilities to the tap sources; the prompt is listed in `GameService.isMayCostManaPayment`.
 Why: the plain virtual pool counts only `{T}` mana abilities, so a payer whose mana is Blood Pet or Ashnod's Altar was never asked.

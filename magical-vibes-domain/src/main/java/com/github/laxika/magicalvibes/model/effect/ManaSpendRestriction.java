@@ -42,6 +42,9 @@ public enum ManaSpendRestriction {
     /** Choose from the current colors of the source permanent (Katilda, Dawnhart Prime). */
     SOURCE_PERMANENT_COLORS,
 
+    /** Choose from the colors of the cards in the activating player's graveyard (Corrupted Grafstone). */
+    GRAVEYARD_CARD_COLORS,
+
     /** Choose from the colors previously chosen for the source permanent. */
     CHOSEN_COLORS,
 
@@ -153,5 +156,15 @@ public enum ManaSpendRestriction {
      * Spendable only to cast Cleric, Rogue, Warrior, or Wizard spells or activate abilities of those
      * subtypes (Base Camp).
      */
-    PARTY_SPELL_OR_ABILITY
+    PARTY_SPELL_OR_ABILITY;
+
+    /**
+     * Whether the mana's colour is one of the colours of the objects this names ({@link #IMPRINTED_CARD_COLORS},
+     * {@link #EXILED_CARD_COLORS}, {@link #SOURCE_PERMANENT_COLORS}, {@link #GRAVEYARD_CARD_COLORS}). Nothing restricts
+     * what that mana is spent on; with no such colour it is of an undefined type, so none is made (CR 106.5).
+     */
+    public boolean readsObjectColors() {
+        return this == IMPRINTED_CARD_COLORS || this == EXILED_CARD_COLORS || this == SOURCE_PERMANENT_COLORS
+                || this == GRAVEYARD_CARD_COLORS;
+    }
 }

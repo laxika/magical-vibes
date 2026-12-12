@@ -267,7 +267,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `PutCounterOnOpponentCreatureCost`; the engine-internal `PlayersLoseLifeEffect`; and three records fixed in place under the
   owner's "it" decision (`ConjureCardIntoGraveyardThenDoubleAndShuffleEffect`, `PerpetuallyBoostTriggeringCardByPowerEffect`,
   `PerpetuallyGainKeywordsOfTriggeringCreatureEffect`). The records still waiting for a part are refactors-to-do.md entries 47
-  and 52 to 55.
+  and 53 to 55.
 
 ## Shared pieces (reuse before adding)
 
@@ -353,7 +353,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   cardsInYourHand(filter), Integer.MAX_VALUE, ...)` + `RevealCardsFromHandEffect.cards(you(), cardsThisWay(CHOOSE))`, its count
   `new AmountThisWay(StepKind.REVEAL)`; "target player reveals X cards from their hand. You choose one of them. That player discards that
   card" is `ChooseCardEffect.exactly(cardsInHands(p, null), X, ...).by(p)` + the reveal + `ChooseCardEffect.oneOf(revealedThisWay(), ...)`
-  + `DiscardCardsEffect(cardsThisWay(CHOOSE))`. Only a mana ability keeps `RevealAnyNumberOfCardsFromHandEffect` (no stack, no steps).
+  + `DiscardCardsEffect(cardsThisWay(CHOOSE))`. A mana ability takes the same steps (Metalworker, Sacellum Godspeaker): it resolves
+  them off the stack (see resolution.md).
 - Reveals of a choice among looked-at cards (entry 16 C117): "look at the top six cards ... you may reveal a creature card from among
   them" is `lookingAt(6, you())` + `ChooseCardEffect.upTo(cardsThisWay(LOOK, creature), 1, ...).revealing()`: the chosen cards are
   revealed to every player and recorded as `REVEAL` too, and stay where they are for the following steps (Break Out).

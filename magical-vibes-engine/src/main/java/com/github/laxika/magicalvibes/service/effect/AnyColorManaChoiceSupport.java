@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
@@ -187,9 +188,10 @@ public final class AnyColorManaChoiceSupport {
             choiceContext = manaColorChoice.withSourceTracking();
         }
         List<ManaColor> allowedColors = switch (effect.restriction()) {
-            case IMPRINTED_CARD_COLORS -> imprintedCardColors(gameQueryService, gameData, sourceCard);
-            case EXILED_CARD_COLORS -> exiledCardColors(gameQueryService, gameData, sourcePermanentId, sourceCard);
-            case SOURCE_PERMANENT_COLORS, CREATURE_COLORS_ABILITIES -> sourcePermanentColors(sourceColors);
+            case IMPRINTED_CARD_COLORS, EXILED_CARD_COLORS, SOURCE_PERMANENT_COLORS, GRAVEYARD_CARD_COLORS ->
+                    objectColors(gameQueryService, gameData, playerId, effect.restriction(), sourceCard,
+                            sourcePermanentId, sourceColors);
+            case CREATURE_COLORS_ABILITIES -> sourcePermanentColors(sourceColors);
             case CHOSEN_COLORS -> chosenPermanentColors(gameData, sourcePermanentId);
             case COMMANDER_COLOR_IDENTITY, COMMANDER_COLOR_IDENTITY_WITH_ENTRY_COUNTERS ->
                     ManaProductionSupport.commanderColorIdentity(gameData, playerId);
@@ -199,9 +201,7 @@ public final class AnyColorManaChoiceSupport {
             return false;
         }
         if (allowedColors.size() == 1
-                && (effect.restriction() == ManaSpendRestriction.IMPRINTED_CARD_COLORS
-                || effect.restriction() == ManaSpendRestriction.EXILED_CARD_COLORS
-                || effect.restriction() == ManaSpendRestriction.SOURCE_PERMANENT_COLORS
+                && (effect.restriction().readsObjectColors()
                 || effect.restriction() == ManaSpendRestriction.CHOSEN_COLORS
                 || effect.restriction() == ManaSpendRestriction.CREATURE_COLORS_ABILITIES
                 || effect.restriction() == ManaSpendRestriction.COMMANDER_COLOR_IDENTITY
@@ -385,22 +385,9 @@ public final class AnyColorManaChoiceSupport {
             case MULTICOLORED_SPELLS ->
                     new ChoiceContext.MulticoloredSpellManaColorChoice(playerId, fromCreature, amount, false);
             case ABILITIES -> ChoiceContext.ManaColorChoice.abilityOnly(playerId, amount);
-            case IMPRINTED_CARD_COLORS -> {
-                List<ManaColor> colors = imprintedCardColors(gameQueryService, gameData, sourceCard);
-                yield colors.isEmpty()
-                        ? null
-                        : ChoiceContext.ManaColorChoice.fixedColorCombination(
-                                playerId, fromCreature, amount, colors);
-            }
-            case EXILED_CARD_COLORS -> {
-                List<ManaColor> colors = exiledCardColors(gameQueryService, gameData, sourcePermanentId, sourceCard);
-                yield colors.isEmpty()
-                        ? null
-                        : ChoiceContext.ManaColorChoice.fixedColorCombination(
-                                playerId, fromCreature, amount, colors);
-            }
-            case SOURCE_PERMANENT_COLORS -> {
-                List<ManaColor> colors = sourcePermanentColors(sourceColors);
+            case IMPRINTED_CARD_COLORS, EXILED_CARD_COLORS, SOURCE_PERMANENT_COLORS, GRAVEYARD_CARD_COLORS -> {
+                List<ManaColor> colors = objectColors(gameQueryService, gameData, playerId, effect.restriction(),
+                        sourceCard, sourcePermanentId, sourceColors);
                 yield colors.isEmpty()
                         ? null
                         : ChoiceContext.ManaColorChoice.fixedColorCombination(
@@ -486,6 +473,45 @@ public final class AnyColorManaChoiceSupport {
         };
         return effect.grantsAdditionalPlusOneCounter() && choice instanceof ChoiceContext.ManaColorChoice manaChoice
                 ? manaChoice.withAdditionalPlusOneCounter() : choice;
+    }
+
+    /**
+     * The colours {@code effect}, an "add one mana of any of [these objects'] colors" ({@link
+     * ManaSpendRestriction#readsObjectColors()}), could add now from {@code source}, which {@code playerId} controls:
+     * none when the objects have no colour, so the ability adds no mana (CR 106.5); {@code null} for an effect whose
+     * colour isn't read off objects. Read by the potential-mana model and the land-mana replacement count, so they
+     * see the colours the ability resolves with.
+     */
+    public static List<ManaColor> objectColors(GameQueryService gameQueryService, GameData gameData, UUID playerId,
+                                               AwardAnyColorManaEffect effect, Permanent source) {
+        if (!effect.restriction().readsObjectColors()) {
+            return null;
+        }
+        return objectColors(gameQueryService, gameData, playerId, effect.restriction(), source.getCard(),
+                source.getId(), gameQueryService.getEffectiveColors(gameData, source));
+    }
+
+    private static List<ManaColor> objectColors(GameQueryService gameQueryService, GameData gameData, UUID playerId,
+                                                ManaSpendRestriction restriction, Card sourceCard,
+                                                UUID sourcePermanentId, Set<CardColor> sourceColors) {
+        return switch (restriction) {
+            case IMPRINTED_CARD_COLORS -> imprintedCardColors(gameQueryService, gameData, sourceCard);
+            case EXILED_CARD_COLORS -> exiledCardColors(gameQueryService, gameData, sourcePermanentId, sourceCard);
+            case SOURCE_PERMANENT_COLORS -> sourcePermanentColors(sourceColors);
+            case GRAVEYARD_CARD_COLORS -> graveyardCardColors(gameQueryService, gameData, playerId);
+            default -> List.of();
+        };
+    }
+
+    /** The colours among the cards in {@code playerId}'s graveyard, as effects make them there (CR 613.1e). */
+    private static List<ManaColor> graveyardCardColors(GameQueryService gameQueryService, GameData gameData,
+                                                       UUID playerId) {
+        List<Set<CardColor>> cardColors = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                .map(card -> gameQueryService.getEffectiveCardColors(gameData, card))
+                .toList();
+        return ManaColor.COLORS.stream()
+                .filter(color -> cardColors.stream().anyMatch(colors -> colors.contains(CardColor.valueOf(color.name()))))
+                .toList();
     }
 
     private static List<ManaColor> imprintedCardColors(GameQueryService gameQueryService, GameData gameData,
@@ -579,6 +605,7 @@ public final class AnyColorManaChoiceSupport {
             case CREATURE_SPELL_MANA_VALUE_AT_LEAST_FOUR_OR_X ->
                     "Choose a color of mana to add (qualifying creature spells only).";
             case SOURCE_PERMANENT_COLORS -> "Choose a color of mana to add from this creature's colors.";
+            case GRAVEYARD_CARD_COLORS -> "Choose a color of a card in your graveyard.";
             case CHOSEN_COLORS -> "Choose a color of mana to add from this land's chosen colors.";
             case PLANESWALKER_SPELLS -> "Choose a color of mana to add (planeswalker spells only).";
             case KICKED_SPELLS -> "Choose a color of mana to add (kicked spells only).";

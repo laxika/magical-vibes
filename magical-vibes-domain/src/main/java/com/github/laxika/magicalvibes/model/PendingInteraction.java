@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.model;
 
-import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.effect.BeholdEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
@@ -1369,14 +1368,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
     }
 
-    /**
-     * The controller chooses any number of matching cards from their hand to reveal. The selected
-     * count is written to the resolving stack entry for the next effect to use.
-     */
-    record ManaAbilityRevealContext(UUID sourcePermanentId, ManaColor manaColor, DynamicAmount amount,
-                                    int xValue, int manaMultiplier, boolean creatureSource) {
-    }
-
     record ActivatedAbilityRevealContext(UUID sourcePermanentId, int abilityIndex, int xValue, int cardCount,
                                          UUID targetId, Zone targetZone, java.util.List<UUID> targetIds,
                                          java.util.Map<UUID, Integer> damageAssignments) {
@@ -1396,7 +1387,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * may look at it (CR 708.5, 708.6).
      */
     record RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                GameText cardName, ManaAbilityRevealContext manaAbilityContext,
+                                                GameText cardName,
                                                 ActivatedAbilityRevealContext activatedAbilityContext,
                                                 BattlefieldEntryRequest amplifyEntry,
                                                 DuplicateManaValueRevealContext duplicateManaValueRevealContext)
@@ -1407,28 +1398,22 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
 
         public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                   GameText cardName, ManaAbilityRevealContext manaAbilityContext,
+                                                   GameText cardName,
                                                    ActivatedAbilityRevealContext activatedAbilityContext,
                                                    BattlefieldEntryRequest amplifyEntry) {
-            this(playerId, validCardIds, cardName, manaAbilityContext, activatedAbilityContext, amplifyEntry, null);
+            this(playerId, validCardIds, cardName, activatedAbilityContext, amplifyEntry, null);
         }
 
         public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
                                                    GameText cardName,
                                                    DuplicateManaValueRevealContext duplicateManaValueRevealContext) {
-            this(playerId, validCardIds, cardName, null, null, null, duplicateManaValueRevealContext);
-        }
-
-                public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                   GameText cardName, ManaAbilityRevealContext manaAbilityContext) {
-            this(playerId, validCardIds, cardName, manaAbilityContext, null, (BattlefieldEntryRequest) null);
+            this(playerId, validCardIds, cardName, null, null, duplicateManaValueRevealContext);
         }
 
         public RevealAnyNumberOfCardsFromHandChoice(UUID playerId, java.util.List<UUID> validCardIds,
-                                                   GameText cardName, ManaAbilityRevealContext manaAbilityContext,
+                                                   GameText cardName,
                                                    ActivatedAbilityRevealContext activatedAbilityContext) {
-            this(playerId, validCardIds, cardName, manaAbilityContext, activatedAbilityContext,
-                    (BattlefieldEntryRequest) null);
+            this(playerId, validCardIds, cardName, activatedAbilityContext, (BattlefieldEntryRequest) null);
         }
 
         @Override

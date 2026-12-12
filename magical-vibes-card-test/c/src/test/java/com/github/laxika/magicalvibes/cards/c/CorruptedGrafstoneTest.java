@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.a.AlteredEgo;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.q.QuilledWolf;
 import com.github.laxika.magicalvibes.cards.s.SeagrafSkaab;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CorruptedGrafstone.class, QuilledWolf.class, SeagrafSkaab.class, AlteredEgo.class})
+@CardUsed({CorruptedGrafstone.class, QuilledWolf.class, SeagrafSkaab.class, AlteredEgo.class, LlanowarElves.class})
 class CorruptedGrafstoneTest extends BaseCardTest {
 
     @Test
@@ -164,5 +165,27 @@ class CorruptedGrafstoneTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Counts as a source of a color in its controller's graveyard when judging what can be cast")
+    void graveyardColorMakesSpellCastable() {
+        Permanent grafstone = harness.addToBattlefieldAndReturn(player1, new CorruptedGrafstone());
+        grafstone.setSummoningSick(false);
+        harness.setGraveyard(player1, List.of(new QuilledWolf()));
+        harness.setHand(player1, List.of(new LlanowarElves()));
+
+        assertThat(harness.getGameActionAvailabilityService().getPotentialPlayableCardIndices(gd, player1.getId(), List.of())).containsExactly(0);
+    }
+
+    @Test
+    @DisplayName("Isn't counted as a source of a color no card in its controller's graveyard has")
+    void missingGraveyardColorLeavesSpellUncastable() {
+        Permanent grafstone = harness.addToBattlefieldAndReturn(player1, new CorruptedGrafstone());
+        grafstone.setSummoningSick(false);
+        harness.setGraveyard(player1, List.of(new SeagrafSkaab()));
+        harness.setHand(player1, List.of(new LlanowarElves()));
+
+        assertThat(harness.getGameActionAvailabilityService().getPotentialPlayableCardIndices(gd, player1.getId(), List.of())).isEmpty();
     }
 }

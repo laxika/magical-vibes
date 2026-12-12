@@ -36,33 +36,6 @@ agent-docs/ARCHITECTURE.md first.
 
 ---
 
-## 108. Mana abilities don't resolve through steps, and the potential-mana model can't see colour-reading mana
-
-**Status:** open · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
-
-**Failing tests:**
-- None yet; each record handles its own case today.
-
-**What the rules require.** A mana ability resolves at once, even mid-cast or mid-resolution (CR 605.3a); one that would make mana
-of an undefined type makes none (CR 106.5). Mana abilities resolve off the stack in `ActivatedAbilityExecutionService`, with no
-step records, so `AmountThisWay(REVEAL)` can't read Metalworker's or Sacellum Godspeaker's reveal; no `Condition` reads the
-colours of mana spent to activate (Paragon of Modernity; `TreasureManaSpentToActivate` is the only activation amount); the
-potential-mana model (`AwardAnyColorManaEffect.estimatedWildcardMana`, `AnyColorManaChoiceSupport`) can't see graveyard-card
-colours (Corrupted Grafstone) or a source permanent's current colours (Wrath of Sod's manabond grant). Missing-features entry 70
-(Snowfall's optional choice in a triggered mana ability) needs the same step path.
-
-**Why it's large.** Mana abilities are on the hot path of every payment and of the AI's mana estimates.
-Refactors-to-do.md entry 52 lists the 4 records that fold once it exists.
-
-**Prompt to start it:**
-
-```
-Do missing-features-to-do.md entry 108: let a mana ability resolve through steps (recording step results its own later steps
-read) without going on the stack, and model graveyard-card and source-permanent colours in the potential-mana estimate. Read
-AGENTS.md, agent-docs/ARCHITECTURE.md and the mana topic file it names first. Verify CR 605.3a and 106.5 with get_rule. Then fold
-the records in refactors-to-do.md entry 52. Run only the touched test classes by FQCN. Don't commit.
-```
-
 ## 109. Delayed abilities about put or created objects, and draw-replacement payload steps, are missing
 
 **Status:** open · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)

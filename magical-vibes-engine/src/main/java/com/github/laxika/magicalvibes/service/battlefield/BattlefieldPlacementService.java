@@ -807,7 +807,7 @@ public class BattlefieldPlacementService {
             return false;
         }
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.RevealAnyNumberOfCardsFromHandChoice(
-                request.controllerId(), validIds, GameText.of(FaceDownVisibility.ref(gameData, permanent)), null, null,
+                request.controllerId(), validIds, GameText.of(FaceDownVisibility.ref(gameData, permanent)), null,
                 request));
         return true;
     }

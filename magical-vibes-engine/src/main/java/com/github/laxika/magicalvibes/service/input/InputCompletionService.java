@@ -328,14 +328,46 @@ public class InputCompletionService {
     /**
      * Returns to the interaction a just-answered nested prompt was opened under (a mana ability
      * activated while paying a cost, CR 605.3a). Nothing else continues: the game is still in the
-     * middle of that outer decision, so no state-based actions, queued work or auto-pass run.
+     * middle of that outer decision, so no state-based actions, queued work or auto-pass run. A mana
+     * ability that asked the answered question as it resolved through steps finishes first, whether
+     * or not a prompt waits under it: it resolves at once (CR 605.3b), so its mana is there before the
+     * payment it was activated for is asked again; one that asks again stops the epilogue here.
      */
     private boolean resumeSuspendedInteraction(GameData gameData) {
-        if (!gameData.interaction.hasSuspendedInteraction() || gameData.status == GameStatus.FINISHED
-                || gameData.interaction.isAwaitingInput() || !interactionHandlerRegistry.resumeSuspended(gameData)) {
+        if (gameData.status == GameStatus.FINISHED || gameData.interaction.isAwaitingInput()) {
+            return false;
+        }
+        if (!finishParkedManaAbility(gameData)) {
+            publishStateAfterInput(gameData);
+            return true;
+        }
+        if (!gameData.interaction.hasSuspendedInteraction() || !interactionHandlerRegistry.resumeSuspended(gameData)) {
             return false;
         }
         publishStateAfterInput(gameData);
+        return true;
+    }
+
+    /**
+     * Resumes the mana ability parked for an answer ({@code StackEntry.isManaAbility()}) until it has finished, the
+     * resolution it was nested in becoming the parked one again. One still waiting for a "you may" it made itself
+     * stays parked, to be resumed after that is asked. Returns {@code false} when it stopped for another answer or the
+     * game ended.
+     */
+    private boolean finishParkedManaAbility(GameData gameData) {
+        while (gameData.pendingEffectResolutionEntry != null
+                && gameData.pendingEffectResolutionEntry.isManaAbility()
+                && gameData.pendingMayAbilities.size()
+                <= gameData.pendingEffectResolutionEntry.getMayAbilitiesWaitingBefore()) {
+            StackEntry resumed = gameData.pendingEffectResolutionEntry;
+            effectResolutionService.resolveEffectsFrom(gameData, resumed, gameData.pendingEffectResolutionIndex);
+            if (gameData.status == GameStatus.FINISHED || gameData.interaction.isAwaitingInput()) {
+                return false;
+            }
+            if (gameData.pendingEffectResolutionEntry == resumed) {
+                break;
+            }
+        }
         return true;
     }
 

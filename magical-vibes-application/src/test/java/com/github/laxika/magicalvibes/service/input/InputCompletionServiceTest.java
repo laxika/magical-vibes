@@ -459,6 +459,64 @@ class InputCompletionServiceTest {
     }
 
     @Test
+    @DisplayName("An answered mana ability parked mid-steps finishes before the payment prompt it was activated under returns")
+    void parkedManaAbilityFinishesBeforeTheOuterPromptReturns() {
+        InteractionHandlerRegistry registry = new InteractionHandlerRegistry(() -> coordinator);
+        ReflectionTestUtils.setField(service, "interactionHandlerRegistry", registry);
+        var outer = new PendingInteraction.MayAbilityChoice(playerId, GameText.plain("Pay {1}?"), null);
+        gameData.interaction.beginInteraction(outer);
+        gameData.interaction.openNestedPromptWindow();
+        gameData.interaction.beginInteraction(new PendingInteraction.MayAbilityChoice(
+                playerId, GameText.plain("Nested prompt"), null));
+        gameData.interaction.closeNestedPromptWindow();
+        gameData.interaction.clearAwaitingInput();
+        StackEntry manaAbility = parkResolution();
+        manaAbility.setManaAbility(true);
+        doAnswer(invocation -> {
+            assertThat(gameData.interaction.activeInteraction()).isNull();
+            gameData.pendingEffectResolutionEntry = null;
+            return null;
+        }).when(effectResolutionService).resolveEffectsFrom(gameData, manaAbility, 2);
+
+        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+
+        verify(effectResolutionService).resolveEffectsFrom(gameData, manaAbility, 2);
+        assertThat(gameData.interaction.activeInteraction()).isSameAs(outer);
+        verifyNoInteractions(playerInputService, turnProgressionService, stateBasedActionService);
+    }
+
+    @Test
+    @DisplayName("A parked mana ability that asks another question stops the epilogue with that question active")
+    void parkedManaAbilityAskingAgainStopsTheEpilogue() {
+        StackEntry manaAbility = parkResolution();
+        manaAbility.setManaAbility(true);
+        InteractionHandlerRegistry interactions = mayInteractionRegistry();
+        var next = new PendingInteraction.MayAbilityChoice(playerId, GameText.plain("Next step"), null);
+        doAnswer(invocation -> {
+            interactions.begin(gameData, next);
+            return null;
+        }).when(effectResolutionService).resolveEffectsFrom(gameData, manaAbility, 2);
+
+        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+
+        assertThat(gameData.interaction.activeInteraction()).isSameAs(next);
+        verifyNoInteractions(playerInputService, turnProgressionService, stateBasedActionService);
+    }
+
+    @Test
+    @DisplayName("A parked mana ability waiting on a you-may it made itself is not resumed before that is asked")
+    void parkedManaAbilityWaitsForItsOwnMayAbility() {
+        StackEntry manaAbility = parkResolution();
+        manaAbility.setManaAbility(true);
+        gameData.pendingMayAbilities.add(pendingMayAbility());
+
+        mutate(() -> service.processMayAbilitiesThenAutoPass(gameData));
+
+        verify(effectResolutionService, never()).resolveEffectsFrom(any(), any(), anyInt());
+        verify(playerInputService).processNextMayAbility(gameData);
+    }
+
+    @Test
     void validationExceptionDiscardsAnIncompleteAnswersObservation() {
         assertThatThrownBy(() -> mutate(() -> {
             service.publishStateAfterInput(gameData);

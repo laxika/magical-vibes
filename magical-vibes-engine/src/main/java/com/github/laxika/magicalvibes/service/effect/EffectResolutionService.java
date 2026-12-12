@@ -195,11 +195,19 @@ public class EffectResolutionService {
         // does not re-enable the loss check for the enclosing spell/ability mid-resolution.
         gameData.effectResolutionDepth++;
         gameData.deferPlayerLossCheck = true;
+        // A mana ability resolving through steps holds what triggers as it resolves, even resumed after an answer,
+        // until a player would next receive priority (CR 603.3).
+        if (entry.isManaAbility()) {
+            gameData.manaAbilityResolutionDepth++;
+        }
         visualCueService.beginResolution(gameData, entry);
         try {
             resolveEffectsLoop(gameData, entry, startIndex);
         } finally {
             visualCueService.endResolution(gameData);
+            if (entry.isManaAbility()) {
+                gameData.manaAbilityResolutionDepth--;
+            }
             gameData.effectResolutionDepth--;
             // Finalize only when unwinding the outermost frame AND the resolution is not paused for
             // player input (pendingEffectResolutionEntry set). On a pause the flag stays set so the
@@ -613,8 +621,11 @@ public class EffectResolutionService {
             effects = entry.getEffectsToResolve();
             // A step that ended on a pending departure is done: the next step waits for the departure.
             boolean awaitsStepDeparture = DepartureService.awaitsStepDeparture(gameData, entry);
+            // A mana ability resolves at once (CR 605.3b): a "you may" already waiting as it began, such as the payment
+            // it was activated for, is asked once it has finished; it waits only for those it made.
             if (awaitsStepDeparture || gameData.waitingForSubgame || gameData.interaction.isAwaitingInput()
-                    || !gameData.pendingMayAbilities.isEmpty()) {
+                    || gameData.pendingMayAbilities.size() > (entry.isManaAbility()
+                    ? entry.getMayAbilitiesWaitingBefore() : 0)) {
                 // Store state for resumption after async input completes.
                 // X_VALUE_CHOICE and resolution-time MayEffect re-run the same effect on re-entry.
                 boolean rerunCurrentEffect = !awaitsStepDeparture

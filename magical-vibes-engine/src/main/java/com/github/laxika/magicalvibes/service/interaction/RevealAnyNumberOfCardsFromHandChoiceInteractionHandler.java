@@ -3,8 +3,6 @@ package com.github.laxika.magicalvibes.service.interaction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -12,10 +10,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.effect.AmountContext;
-import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
-import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentControlSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import java.util.HashSet;
@@ -34,8 +28,6 @@ public class RevealAnyNumberOfCardsFromHandChoiceInteractionHandler
 
     private final CardRevealService cardRevealService;
     private final GameLogService gameLogService;
-    private final GameQueryService gameQueryService;
-    private final AmountEvaluationService amountEvaluationService;
     private final InputCompletionService inputCompletionService;
     private final com.github.laxika.magicalvibes.service.ability.AbilityActivationService abilityActivationService;
     private final PermanentControlSupport permanentControlSupport;
@@ -132,32 +124,6 @@ public class RevealAnyNumberOfCardsFromHandChoiceInteractionHandler
                     permanent.getCard(), null, permanent.getCastFromZone() == com.github.laxika.magicalvibes.model.Zone.HAND,
                     request.xValue(), request.xValue(), request.kicked(), List.of(), request.repeatedAdditionalCosts());
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        PendingInteraction.ManaAbilityRevealContext manaContext = interaction.manaAbilityContext();
-        if (manaContext != null) {
-            Permanent source = gameQueryService.findPermanentById(gameData, manaContext.sourcePermanentId());
-            int amount = amountEvaluationService.evaluate(gameData, manaContext.amount(),
-                    new AmountContext(interaction.playerId(), source, null,
-                            manaContext.xValue(), selectedCards.size())) * manaContext.manaMultiplier();
-            if (amount > 0) {
-                ManaPool pool = gameData.playerManaPools.get(interaction.playerId());
-                ManaColor effectiveColor = ManaProductionSupport.effectiveColor(gameData,
-                        interaction.playerId(), manaContext.manaColor());
-                pool.add(effectiveColor, amount);
-                if (manaContext.creatureSource()) {
-                    pool.addCreatureMana(effectiveColor, amount);
-                }
-                GameLog.Builder manaLog = GameLog.builder()
-                        .text(playerName + " adds " + amount + " " + manaContext.manaColor().getCode()
-                                + " from ");
-                if (source != null) {
-                    manaLog.card(source.getCard());
-                }
-                gameLogService.append(gameData, manaLog.text(".").build());
-            }
-            inputCompletionService.sbaThenAutoPassWithoutResumingParkedResolution(gameData);
             return;
         }
 

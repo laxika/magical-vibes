@@ -28,6 +28,7 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCountersForManaEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.AnyColorManaChoiceSupport;
 import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
 import com.github.laxika.magicalvibes.service.effect.replacement.mana.LandManaReplacementService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -176,6 +177,10 @@ public class LandManaTypeSupport {
                     source.getChosenColors().stream()
                             .map(color -> ManaColor.valueOf(color.name()))
                             .forEach(types::add);
+                } else if (mana.restriction().readsObjectColors()) {
+                    // "Add one mana of this card's color": only the colours the objects have now (CR 106.5, 106.7).
+                    types.addAll(AnyColorManaChoiceSupport.objectColors(gameQueryService, gameData,
+                            gameQueryService.findPermanentController(gameData, source.getId()), mana, source));
                 } else {
                     types.addAll(ManaColor.COLORS);
                 }

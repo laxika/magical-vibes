@@ -78,6 +78,9 @@ public class ManaSourceColorSupport {
                     source.getChosenColors().stream()
                             .map(color -> ManaColor.valueOf(color.name()))
                             .forEach(colors::add);
+                } else if (anyColor.restriction().readsObjectColors()) {
+                    colors.addAll(AnyColorManaChoiceSupport.objectColors(gameQueryService, gameData,
+                            gameQueryService.findPermanentController(gameData, source.getId()), anyColor, source));
                 } else {
                     colors.addAll(ManaColor.COLORS);
                 }

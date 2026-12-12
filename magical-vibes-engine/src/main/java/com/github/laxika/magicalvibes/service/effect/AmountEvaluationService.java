@@ -72,6 +72,7 @@ import com.github.laxika.magicalvibes.model.amount.ColorManaPairsSpentToCast;
 import com.github.laxika.magicalvibes.model.amount.ColorManaSymbolsAmongControlledPermanents;
 import com.github.laxika.magicalvibes.model.amount.DevotionToChosenColor;
 import com.github.laxika.magicalvibes.model.amount.DevotionToColor;
+import com.github.laxika.magicalvibes.model.amount.ColorsSpentToActivate;
 import com.github.laxika.magicalvibes.model.amount.ColorsSpentToCast;
 import com.github.laxika.magicalvibes.model.amount.ColorsAmongControlledPermanents;
 import com.github.laxika.magicalvibes.model.amount.ColorsAmongControlledPermanentsAndSpellsCastThisTurn;
@@ -519,6 +520,10 @@ public class AmountEvaluationService {
                     ctx.sourceCard() == null ? 0 : gameData.getSpellCastTreasureManaSpent(ctx.sourceCard().getId());
             case TreasureManaSpentToActivate ignored ->
                     ctx.stackEntry() == null ? 0 : ctx.stackEntry().getActivationTreasureManaSpent();
+            case ColorsSpentToActivate ignored -> ctx.stackEntry() == null ? 0
+                    : (int) ctx.stackEntry().getActivationManaSpent().entrySet().stream()
+                            .filter(spent -> spent.getKey() != ManaColor.COLORLESS && spent.getValue() > 0)
+                            .count();
             case ArtifactManaSpentToCast ignored ->
                     ctx.sourceCard() == null ? 0 : gameData.getSpellCastArtifactManaSpent(ctx.sourceCard().getId());
             case CaveManaSpentToCast ignored ->

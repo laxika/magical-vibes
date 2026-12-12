@@ -14,6 +14,8 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
+import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealCardsFromHandEffect;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -86,7 +88,6 @@ import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.effect.RevealAnyNumberOfCardsFromHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.RevealSourceChosenSubtypeCost;
@@ -97,7 +98,6 @@ import com.github.laxika.magicalvibes.model.effect.TargetCardGroupEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPermanentControllerGainsControlOfGrantingEquipmentEffect;
 import com.github.laxika.magicalvibes.model.effect.UnattachSourceEquipmentCost;
 import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -116,6 +116,7 @@ import com.github.laxika.magicalvibes.service.effect.MaroGoneNutsSupport;
 import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityEffectHandlerRegistry;
+import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LandManaTypeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
@@ -187,6 +188,7 @@ public class ActivatedAbilityExecutionService {
     private final PlayerInputService playerInputService;
     private final com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
     private final ManaAbilityEffectHandlerRegistry manaAbilityEffectHandlerRegistry;
+    private final ManaAbilityManaSupport manaAbilityManaSupport;
     private final LifeSupport lifeSupport;
     private final EquipSupport equipSupport;
     private final LandManaTypeSupport landManaTypeSupport;
@@ -995,7 +997,8 @@ public class ActivatedAbilityExecutionService {
                     && abilityEffects.stream().noneMatch(e -> e instanceof CostEffect)
                     && snapshotEffects.stream().allMatch(e -> e instanceof AwardManaEffect
                             || (e instanceof AwardAnyColorManaEffect anyColor
-                                    && anyColor.restriction() == ManaSpendRestriction.NONE)
+                                    && (anyColor.restriction() == ManaSpendRestriction.NONE
+                                    || anyColor.restriction().readsObjectColors()))
                             || manaAbilityEffectHandlerRegistry.isRevertable(e));
             ManaPool pool = gameData.playerManaPools.get(playerId);
             int totalManaBefore = pool.getTotalAllMana();
@@ -1395,6 +1398,38 @@ public class ActivatedAbilityExecutionService {
         return result;
     }
 
+    /**
+     * Whether a mana ability resolves {@code effect} and every effect after it through the ordinary effect loop: a
+     * choice or a reveal that asks a player ("choose a color", "reveal any number of artifact cards in your hand") and
+     * whose outcome a later effect of the ability reads as a step ("of that color", "for each card revealed this way").
+     */
+    private static boolean isResolutionStep(CardEffect effect) {
+        return effect instanceof com.github.laxika.magicalvibes.model.effect.ChooseColorAtResolutionEffect
+                || effect instanceof ChooseCardEffect
+                || effect instanceof RevealCardsFromHandEffect;
+    }
+
+    /**
+     * Resolves {@code effects}, the rest of a mana ability from its first step, through the ordinary effect loop on an
+     * entry of their own that is put on no stack (CR 605.3b): it parks and resumes around the steps' questions and
+     * records their outcomes for the effects after them (CR 608.2c), and it is marked a mana ability so the mana it
+     * adds is the ability's own ({@code StackEntry.isManaAbility()}). A mana ability activated while another
+     * resolution waits for a payment resolves inside it (CR 605.3a), and a question it asks there is answered before the
+     * payment prompt returns ({@code InputCompletionService}).
+     */
+    private void resolveThroughSteps(GameData gameData, UUID playerId, Permanent permanent, List<CardEffect> effects,
+                                     int xValue, int manaMultiplier) {
+        StackEntry resolving = new StackEntry(StackEntryType.ACTIVATED_ABILITY, permanent.getCard(),
+                playerId, FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability",
+                new ArrayList<>(effects), xValue, permanent.getId());
+        resolving.setActivePlayerId(gameData.activePlayerId);
+        resolving.setSourcePermanentSnapshot(new Permanent(permanent));
+        resolving.setManaAbility(true);
+        resolving.setManaMultiplier(manaMultiplier);
+        resolving.setMayAbilitiesWaitingBefore(gameData.pendingMayAbilities.size());
+        effectResolutionServiceProvider.getObject().resolveNestedInCurrentResolution(gameData, resolving);
+    }
+
     private void resolveManaAbility(GameData gameData, UUID playerId, Player player, Permanent permanent, List<CardEffect> snapshotEffects, int xValue, boolean tappedForMana) {
         // CR 603.2 / 603.3: triggers fired from effects resolving inside a mana ability
         // (e.g. Pristine Talisman's life-gain triggering Sanguine Bond) must queue and
@@ -1408,16 +1443,14 @@ public class ActivatedAbilityExecutionService {
     }
 
     private void doResolveManaAbility(GameData gameData, UUID playerId, Player player, Permanent permanent, List<CardEffect> snapshotEffects, int xValue, boolean tappedForMana) {
-        boolean isCreatureSource = gameQueryService.isCreature(gameData, permanent);
-        boolean snowSource = gameQueryService.hasEffectiveSupertype(gameData, permanent, CardSupertype.SNOW);
-        boolean caveSource = predicateEvaluationService.matchesPermanentPredicate(
-                gameData, permanent, new PermanentHasSubtypePredicate(CardSubtype.CAVE));
-        boolean desertSource = predicateEvaluationService.matchesPermanentPredicate(
-                gameData, permanent, new PermanentHasSubtypePredicate(CardSubtype.DESERT));
+        ManaAbilityManaSupport.Source manaSource = manaAbilityManaSupport.sourceOf(gameData, permanent);
+        boolean isCreatureSource = manaSource.creature();
+        boolean snowSource = manaSource.snow();
+        boolean caveSource = manaSource.cave();
+        boolean desertSource = manaSource.desert();
         boolean nonTreasureArtifactSource = gameQueryService.isArtifact(gameData, permanent)
                 && !GameQueryService.permanentHasSubtype(permanent, CardSubtype.TREASURE);
-        boolean basicLandSource = permanent.getCard().hasType(CardType.LAND)
-                && gameQueryService.hasEffectiveSupertype(gameData, permanent, CardSupertype.BASIC);
+        boolean basicLandSource = manaSource.basicLand();
         ManaPool manaPool = gameData.playerManaPools.get(playerId);
         Map<ManaColor, Integer> artifactManaBefore = nonTreasureArtifactSource
                 ? regularManaTotals(manaPool) : null;
@@ -1480,18 +1513,9 @@ public class ActivatedAbilityExecutionService {
             if (landManaReplaced && effect instanceof ManaProducingEffect) {
                 continue;
             }
-            if (effect instanceof com.github.laxika.magicalvibes.model.effect.ChooseColorAtResolutionEffect) {
-                // Rhystic Cave: "Choose a color. Add one mana of that color unless any player pays {1}."
-                // The choice and the payment decisions are resolution-time interactions, so the rest of
-                // the ability runs through the ordinary effect loop, which parks and resumes around them
-                // while the ability itself still never uses the stack (CR 605.3b).
-                StackEntry resolving = new StackEntry(StackEntryType.ACTIVATED_ABILITY, permanent.getCard(),
-                        playerId, FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability",
-                        new ArrayList<>(effectsToResolve.subList(effectIndex, effectsToResolve.size())),
-                        xValue, permanent.getId());
-                resolving.setActivePlayerId(gameData.activePlayerId);
-                resolving.setSourcePermanentSnapshot(new Permanent(permanent));
-                effectResolutionServiceProvider.getObject().resolveEffects(gameData, resolving);
+            if (isResolutionStep(effect)) {
+                resolveThroughSteps(gameData, playerId, permanent,
+                        effectsToResolve.subList(effectIndex, effectsToResolve.size()), xValue, manaMultiplier);
                 break;
             }
             ManaAbilityEffectHandler manaAbilityEffectHandler = manaAbilityEffectHandlerRegistry.getHandler(effect);
@@ -1501,43 +1525,9 @@ public class ActivatedAbilityExecutionService {
                 continue;
             }
             if (effect instanceof AwardManaEffect award) {
-                int amount = amountEvaluationService.evaluate(gameData, award.amount(),
-                        AmountContext.forManaAbility(permanent, playerId, xValue)) * manaMultiplier;
-                if (amount > 0) {
-                    ManaPool pool = gameData.playerManaPools.get(playerId);
-                    ManaColor effectiveColor = ManaProductionSupport.effectiveColor(gameData, playerId,
-                            permanent, award.color());
-                    if (snowSource) {
-                        pool.addSnowMana(effectiveColor, amount);
-                    } else {
-                        pool.add(effectiveColor, amount);
-                    }
-                    if (manaSourceColorSupport.canProduceMultipleColors(gameData, permanent)) {
-                        pool.addMulticoloredSourceManaTag(effectiveColor, amount);
-                    }
-                    if (caveSource) {
-                        pool.addCaveManaTag(effectiveColor, amount);
-                    }
-                    if (desertSource) {
-                        pool.addDesertManaTag(effectiveColor, amount);
-                    }
-                    if (basicLandSource) {
-                        pool.addBasicLandManaTag(effectiveColor, amount);
-                    }
-                    if (award.tracksProducingSourceForSpellCastTriggers()
-                            || gameQueryService.isArtifact(gameData, permanent)) {
-                        pool.addSpellCastTriggerMana(permanent.getId(), effectiveColor, amount);
-                    }
-                    if (isCreatureSource) {
-                        pool.addCreatureMana(effectiveColor, amount);
-                    }
-                    // Dynamic amounts (per-permanent counts, charge counters, source power) log the
-                    // realized quantity for clarity; a flat "Add {G}" is covered by the activation log.
-                    if (!(award.amount() instanceof com.github.laxika.magicalvibes.model.amount.Fixed)) {
-                        
-                        gameLogService.append(gameData, GameLog.builder().text(player.getUsername() + " adds " + amount + " " + award.color().getCode() + " from ").card(permanent.getCard()).text(".").build());
-                    }
-                }
+                manaAbilityManaSupport.addAwardedMana(gameData, playerId, permanent, manaSource, award,
+                        amountEvaluationService.evaluate(gameData, award.amount(),
+                                AmountContext.forManaAbility(permanent, playerId, xValue)) * manaMultiplier);
             } else if (effect instanceof RemoveCountersEffect remove) {
                 if (!(remove.subject() instanceof PermanentSubject.Source)) {
                     // A mana ability doesn't go on the stack (CR 605.3b), so it has no entry to name another permanent.
@@ -1550,26 +1540,6 @@ public class ActivatedAbilityExecutionService {
                         : remove.amount();
                 permanentCounterSupport.removeCounterFromPermanent(
                         gameData, permanent, remove.counterType(), remove.amountFor(permanent, amount));
-            } else if (effect instanceof RevealAnyNumberOfCardsFromHandEffect reveal) {
-                List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
-                List<UUID> validCardIds = hand.stream()
-                        .filter(card -> predicateEvaluationService.matchesCardPredicate(
-                                card, reveal.filter(), permanent.getCard().getId(), gameData, playerId))
-                        .map(Card::getId)
-                        .toList();
-                if (!validCardIds.isEmpty()
-                        && effectIndex + 1 < effectsToResolve.size()
-                        && effectsToResolve.get(effectIndex + 1) instanceof AwardManaEffect award) {
-                    interactionHandlerRegistry.begin(gameData,
-                            new PendingInteraction.RevealAnyNumberOfCardsFromHandChoice(
-                                    playerId, validCardIds, GameText.of(FaceDownVisibility.ref(gameData, permanent)),
-                                    new PendingInteraction.ManaAbilityRevealContext(
-                                            permanent.getId(), award.color(), award.amount(), xValue,
-                                            manaMultiplier, isCreatureSource)));
-                    log.info("Game {} - Awaiting {} to choose cards to reveal for {}",
-                            gameData.id, player.getUsername(), permanent.getCard().getName());
-                    break;
-                }
             } else if (effect instanceof RemoveCountersForManaEffect rc) {
                 // Storage land: "Remove any number of [type] counters: Add [color] for each removed."
                 // Prompt the controller for how many counters (0..present) to remove; the resume
@@ -1993,8 +1963,12 @@ public class ActivatedAbilityExecutionService {
             } else if (effect instanceof AwardManaToChosenPlayerEffect chosen) {
                 total += chosen.amount();
             } else if (effect instanceof AwardAnyColorManaEffect anyColor) {
-                total += amountEvaluationService.evaluate(gameData, anyColor.amount(),
-                        AmountContext.forManaAbility(permanent, playerId, xValue));
+                // Mana of a colour read off objects that have none is of an undefined type: none is made (CR 106.5).
+                List<ManaColor> objectColors = AnyColorManaChoiceSupport.objectColors(
+                        gameQueryService, gameData, playerId, anyColor, permanent);
+                total += objectColors != null && objectColors.isEmpty() ? 0
+                        : amountEvaluationService.evaluate(gameData, anyColor.amount(),
+                                AmountContext.forManaAbility(permanent, playerId, xValue));
             } else if (effect instanceof AwardRestrictedManaOfColorsEffect restrictedOfColors) {
                 total += amountEvaluationService.evaluate(gameData, restrictedOfColors.amount(),
                         AmountContext.forManaAbility(permanent, playerId, xValue));

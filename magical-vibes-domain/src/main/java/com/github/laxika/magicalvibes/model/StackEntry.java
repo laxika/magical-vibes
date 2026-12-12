@@ -292,6 +292,24 @@ public class StackEntry {
      * event, which none of them applies to again (CR 614.5).
      */
     @Setter private Set<UUID> drawReplacementsApplied = Set.of();
+    /**
+     * Whether this entry resolves a mana ability through steps (a choice or a reveal a later effect of the ability
+     * reads): it uses no stack and resolves at once (CR 605.3b), even while a spell is cast or a resolution waits for a
+     * payment (CR 605.3a), and the mana it adds is the ability's own, multiplied by {@link #manaMultiplier} and tagged
+     * with what its source is.
+     */
+    @Setter private boolean manaAbility;
+    /**
+     * Of a mana ability ({@link #manaAbility}): how many times over the mana it adds is produced, from the replacement
+     * effects of tapping its source for mana; 1 otherwise.
+     */
+    @Setter private int manaMultiplier = 1;
+    /**
+     * Of a mana ability ({@link #manaAbility}): how many "you may" abilities were already waiting to be asked as it
+     * began to resolve (the payment it was activated for); it resolves at once without waiting for them (CR 605.3b),
+     * only for those it makes itself.
+     */
+    @Setter private int mayAbilitiesWaitingBefore;
     /** Whether an effect already placed the physical spell card in its final zone. */
     @Setter private boolean spellDispositionHandled;
     @Setter private boolean returnToHandAfterResolving;
@@ -1613,6 +1631,9 @@ public class StackEntry {
         this.reflexiveTrigger = source.reflexiveTrigger;
         this.drawReplacement = source.drawReplacement;
         this.drawReplacementsApplied = source.drawReplacementsApplied;
+        this.manaAbility = source.manaAbility;
+        this.manaMultiplier = source.manaMultiplier;
+        this.mayAbilitiesWaitingBefore = source.mayAbilitiesWaitingBefore;
         this.spellDispositionHandled = source.spellDispositionHandled;
         this.returnToHandAfterResolving = source.returnToHandAfterResolving;
         this.putIntoLibraryPositionAfterResolving = source.putIntoLibraryPositionAfterResolving;

@@ -1,7 +1,9 @@
 package com.github.laxika.magicalvibes.cards.w;
 
 import com.github.laxika.magicalvibes.cards.b.BronzeplateBoar;
+import com.github.laxika.magicalvibes.cards.c.Contamination;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.s.SelesnyaGuildmage;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -16,9 +18,12 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({WrathOfSod.class, GrizzlyBears.class, Ornithopter.class, SelesnyaGuildmage.class, BronzeplateBoar.class})
+@CardUsed({WrathOfSod.class, GrizzlyBears.class, Ornithopter.class, SelesnyaGuildmage.class, BronzeplateBoar.class,
+        Contamination.class, LlanowarElves.class})
 class WrathOfSodTest extends BaseCardTest {
 
     @Test
@@ -60,6 +65,7 @@ class WrathOfSodTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A colorless manabonded creature loses its abilities and produces no mana")
     void colorlessManabondedCreatureLosesFlyingAndProducesNoMana() {
         Permanent thopter = addCreatureReady(player1, new Ornithopter());
         resolveWrath();
@@ -79,6 +85,7 @@ class WrathOfSodTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A multicolored manabonded creature produces one mana of a color it has")
     void multicoloredManabondedCreatureProducesOneChosenColor() {
         Permanent guildmage = addCreatureReady(player1, new SelesnyaGuildmage());
         resolveWrath();
@@ -94,6 +101,7 @@ class WrathOfSodTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Manabond removes artifact types and Equipment subtypes")
     void manabondRemovesArtifactTypesAndEquipmentSubtypes() {
         Permanent boar = addCreatureReady(player1, new BronzeplateBoar());
         resolveWrath();
@@ -107,6 +115,7 @@ class WrathOfSodTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Creatures entering after it resolves are unaffected")
     void creaturesEnteringLaterAreUnaffected() {
         resolveWrath();
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
@@ -117,6 +126,7 @@ class WrathOfSodTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The effect lasts until the last manabond counter is removed")
     void effectPersistsUntilTheLastManabondCounterIsRemoved() {
         Permanent bears = addCreatureReady(player1, new GrizzlyBears());
         resolveWrath();
@@ -130,5 +140,44 @@ class WrathOfSodTest extends BaseCardTest {
 
         assertThat(gqs.isCreature(gd, bears)).isTrue();
         assertThat(gqs.isLand(gd, bears)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A colorless manabonded land makes no mana for Contamination to replace")
+    void colorlessManabondedLandMakesNoManaUnderContamination() {
+        Permanent thopter = addCreatureReady(player1, new Ornithopter());
+        resolveWrath();
+        harness.addToBattlefield(player1, new Contamination());
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(thopter), null, null);
+
+        assertThat(thopter.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("A colored manabonded land's mana is replaced by Contamination's")
+    void coloredManabondedLandManaIsReplacedByContamination() {
+        Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+        resolveWrath();
+        harness.addToBattlefield(player1, new Contamination());
+
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(bears), null, null);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isOne();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
+    }
+
+    @Test
+    @DisplayName("A manabonded land counts as a source of its color when judging what can be cast")
+    void manabondedLandColorMakesSpellCastable() {
+        addCreatureReady(player1, new GrizzlyBears());
+        resolveWrath();
+        harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+        harness.setHand(player1, List.of(new LlanowarElves()));
+
+        assertThat(harness.getGameActionAvailabilityService().getPotentialPlayableCardIndices(gd, player1.getId(), List.of())).containsExactly(0);
     }
 }

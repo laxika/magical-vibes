@@ -92,6 +92,11 @@ A card cast for generic mana rather than its mana cost from a library, exile, a 
 Owner: `FreeCastCostIncreaseSupport`, `LibraryChoiceHandlerService`, `ExileFreeCastSupport`, `MayCastHandlerService`, `SplitCardCastSupport` (`SplitCardCast.baseGenericCost`).
 Why: a separate "pay {1}, then cast" path skipped cost increases (Jadzi under Thalia).
 
+### Mana of an object's colours is the same set everywhere (CR 106.5)
+An `AwardAnyColorManaEffect` whose restriction `readsObjectColors()` (imprinted, exiled-with, source-permanent or graveyard-card colours) offers, estimates and reports the colours `AnyColorManaChoiceSupport.objectColors` returns; an empty set makes no mana, under a land-mana replacement too.
+Owner: `AnyColorManaChoiceSupport`, read by `PotentialManaService.manaOptionsFor`, `ManaSourceColorSupport`, `LandManaTypeSupport`, `ActivatedAbilityExecutionService.calculateTotalManaProduction`.
+Why: per-card records kept their own estimates, and a colourless manabonded land still made Contamination's {B}.
+
 ### Sacrificed-to-activate excludes mana abilities
 `StackEntry.sacrificedCardIds` holds the chosen permanents, the source and the granting Equipment only.
 Owner: `ActivatedAbilityExecutionService`.

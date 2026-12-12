@@ -71,6 +71,7 @@ public sealed interface DynamicAmount permits
         OpponentsControllingPermanentMatching,
         ColorManaPairsSpentToCast,
         ColorsSpentToCast,
+        ColorsSpentToActivate,
         ColorsAmongControlledPermanents,
         ColorsAmongControlledPermanentsAndSpellsCastThisTurn,
         ColorManaSymbolsInGraveyard,

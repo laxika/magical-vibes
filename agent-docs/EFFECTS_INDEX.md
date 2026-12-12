@@ -456,7 +456,7 @@ Planar source note: `PutCountersEffect.onSelf` updates only the live face-up `Pl
 | `GrantColorEffect` | `(CardColor color, Subjects.target(), true)` or `(CardColor color, Subjects.source())` | resolving ability forms: permanently replaces a target's colors with `TARGET, true`, or additively grants the color to the source with `Subjects.source()`; the normal handler stores either as a floating layer-5 effect |
 | `GrantSubtypeEffect` | `(CardSubtype subtype, Subjects.target(), true)`, `(CardSubtype subtype, Subjects.source())` or `(CardSubtype subtype, Subjects.triggering())` | resolving ability forms: permanently replaces a target's creature subtypes with `TARGET, true`, additively grants the subtype to the source with `Subjects.source()`, or to the triggering permanent with `Subjects.triggering()` ("that creature becomes a [subtype] in addition to its other types", never targets, logged; Olivia, Mobilized for War). The normal handler stores each as a `PERMANENT` floating layer-4 effect on a permanent still on the battlefield |
 | `PutLeavingCreatureCountersOnSourceEffect` | `()` | leaves-the-battlefield trigger: puts every counter the leaving creature you control had (the stack entry's triggering permanent (as it last existed on the battlefield, CR 603.10a)) on the source permanent |
-| `AwardAnyColorManaEffect` restriction `SOURCE_PERMANENT_COLORS` | `(int, ManaSpendRestriction)` | chooses one mana color from the source permanent's current colors; a colorless source produces no mana. Used by Katilda, Dawnhart Prime. |
+| `AwardAnyColorManaEffect` restriction `SOURCE_PERMANENT_COLORS` | `(int, ManaSpendRestriction)` | chooses one mana color from the source permanent's current colors; a colorless source produces no mana. Used by Katilda, Dawnhart Prime and Wrath of Sod's manabond ability. |
 | `AwardAnyColorManaEffect` restriction `CHOSEN_COLORS` | `AwardAnyColorManaEffect.fromSourceChosenColors()` | chooses one mana color from the colors previously chosen for the source permanent; produces no mana when the source has no chosen colors. Used by Desert Cenote. |
 | `AwardAnyColorManaEffect.withColorChosenByRecipient()` | `()` | targeted any-color mana variant where the target player both receives the mana and chooses its color. Used by Bigger on the Inside. |
 - Mask of Griselbrand: `UnlessPaysEffect.youMayPayLife(new TriggeringPermanentPower(), new DrawCardEffect(new TriggeringPermanentPower()))` on `Triggers.creatureDies(EQUIPPED)`; the equipped-death entry records the creature's last-known power (clamped to zero by the amount).
@@ -1801,6 +1801,8 @@ sealed interface `model/amount/DynamicAmount` has one small record per derivatio
 - `TreasureManaSpentToCast()` — exact amount of Treasure-produced mana spent to cast the spell;
 - `TreasureManaSpentToActivate()` — exact amount of Treasure-produced mana spent to activate the resolving ability;
   read from the cast-time Treasure-mana snapshot in `GameData` (Spoils of the Hunt, AFR)
+- `ColorsSpentToActivate()` — the number of distinct colors of mana spent to activate the resolving ability (colorless isn't
+  a color); "if exactly three colors" is `AllOf(AmountAtLeast(it, 3), NotCondition(AmountAtLeast(it, 4)))` (Paragon of Modernity)
 - `DesertManaSpentToCast()` — exact amount of Desert-produced mana spent to cast the spell;
   read from the cast-time Desert-mana snapshot in `GameData` (Cataclysmic Prospecting, OTC)
   xValue at cast time (`SpellCastingService` keys the snapshot via
@@ -2686,9 +2688,8 @@ Integer.MAX_VALUE, label)` + `RevealCardsFromHandEffect.cards(you(), cardsThisWa
 `new AmountThisWay(StepKind.REVEAL)` (Brine Seer: `UnlessPaysEffect.counterUnlessPays(new AmountThisWay(StepKind.REVEAL))`; a
 reflexive ability fixes it with `QueueReflexiveAbilityEffect.withEventValue`, Invasion of Tarkir). "If you show two black cards" is
 `ChooseCardEffect.upTo(cardsInYourHand(black), 2, ...)` + the reveal + `ConditionalEffect(HappenedThisWay.atLeast(REVEAL, 2), ...)`
-(Xyru Specter). A mana ability's reveal (Metalworker, Sacellum Godspeaker) is `RevealAnyNumberOfCardsFromHandEffect(CardPredicate filter)`
-followed by an `AwardManaEffect` over `EventValue`: a mana ability resolves at once, so `ActivatedAbilityExecutionService` asks for
-the cards itself; the record has no handler.
+(Xyru Specter). A mana ability takes the same steps, its mana `AwardManaEffect(color, new AmountThisWay(StepKind.REVEAL))`
+(Metalworker, Sacellum Godspeaker); it resolves them off the stack at once.
 
 "Each player may reveal any number of creature cards from their hand. Then each player creates a token for each
 card they revealed this way" (Kamahl's Summons) is `ChooseCardEffect.upTo(cardsInHands(eachPlayer(), creature),
@@ -3188,7 +3189,6 @@ together (CR 101.4).
 
 ## Creature pump / boost
 
-- `BoostSelfOrPutCounterIfExactlyThreeColorsEffect()` — gives the source +1/+1 until end of turn, or puts a +1/+1 counter on it instead when exactly three colors of mana were spent to activate the ability (Paragon of Modernity)
 
 - `BoostEffect.targetPermanent(int, int, PermanentPredicate filter)` — "target creature or Vehicle gets +X/+Y until end of turn": a permanent target (its spec harmful only when an amount is negative, as for `target`), the filter naming the kinds (CR 301.7a); amounts read the source.
 
@@ -3764,8 +3764,7 @@ Which permanents count and who taps them is the trigger: `Triggers.youTapLandFor
 | `AwardManaOfColorsAmongControlledEffect` | `(PermanentPredicate predicate, boolean oneOfEach)`; factories `oneChosenColor(predicate)`, `oneOfEachColor(predicate)` | mana of the colors among permanents you control matching the predicate. `oneChosenColor`: "add one mana of any color among …": one color found is added without asking, several prompt a choice (Mox Amber, Plaza of Heroes, Meteor Crater). `oneOfEachColor`: "for each color among …, add one mana of that color", every color at once (Bloom Tender, Faeburrow Elder, Tarnation Vista). No color, no mana. Both respect the mana-production multiplier and mark creature mana when the source is a creature. Implements `ManaProducingEffect` |
 | `AwardManaOfColorsLandsCouldProduceEffect` | `(ManaColorLandScope scope, PermanentPredicate landPredicate)` | add one mana of any color that a land in `scope` (CONTROLLER or OPPONENTS) matching `landPredicate` could produce (scans those lands' mana abilities: `AwardManaEffect` colored + `AwardAnyColorManaEffect` = all 5; colorless excluded). If only one color is available, auto-adds it; if multiple, player chooses; if none, produces nothing. Implements `ManaProducingEffect`. `(OPPONENTS, PermanentIsLandPredicate)` = Fellwar Stone; `(CONTROLLER, AllOf(land, BASIC supertype))` = Star Compass |
 | `AwardManaOfTypeLandsCouldProduceEffect` | `(ManaColorLandScope scope, PermanentPredicate landPredicate[, DynamicAmount amount])` | add mana of one **type** (colorless included) a land in `scope` matching `landPredicate` could produce (CR 106.7; Reflecting Pool, Plaza of Harmony); the amount follows the type. `SACRIFICED_FOR_COST` / `UNTAPPED_FOR_COST` (predicate `null`) read the one land the ability's cost sacrificed (as it last existed, CR 608.2h) or untapped (Squandered Resources, Benthic Explorers). A sole type is added through `ManaProductionSupport.effectiveColor` (False Dawn) |
-| `AwardManaOfColorsInGraveyardEffect` | `()` | add one mana of a color among the colors of cards in the controller's graveyard. Colorless cards do not add a choice; auto-adds a sole available color, prompts among multiple colors, and produces nothing when no colored card is present. Implements `ManaProducingEffect`. Corrupted Grafstone |
-| `AwardManaOfSourceCardColorsEffect` | `()` | add one mana of a color among the activating permanent's current colors; auto-adds a sole color and prompts among multiple colors. Implements `ManaProducingEffect`. Wrath of Sod |
+| `AwardAnyColorManaEffect` with `GRAVEYARD_CARD_COLORS` | `(1, GRAVEYARD_CARD_COLORS)` | add one mana of a color among the cards in the activating player's graveyard, as `getEffectiveCardColors` colors them. Colorless cards add no choice; a sole color is added unasked, several are prompted, none makes no mana (CR 106.5). Corrupted Grafstone |
 | `AwardAnyColorManaEffect` with `EXILED_CARD_COLORS` | `(1, EXILED_CARD_COLORS)` | add one mana of a color among cards exiled with the source permanent, as `getEffectiveCardColors` colors them (Painter's Servant). Colorless cards do not add a choice; auto-adds a sole available color, prompts among multiple colors, and produces nothing when no colored card is present. Pit of Offerings |
 | `AwardAnyColorManaEffect.forCommanderColorIdentity()` | `()` | add one mana from the controller's command-zone color identity and tag it for the source-linked creature-cast trigger. Path of Ancestry |
 | `MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect` | `()` | Spell effect (`addSpellEffect`). Puts itself on the controller as an until-end-of-turn floating effect (`FloatingContinuousEffect.onPlayer`). While it lasts, the player may call `GameService.tapForeignLandForMana(gameData, player, permanentId)` to tap an untapped land they don't control; the produced mana is routed into `ManaPool`'s spell-only bucket (`addSpellOnlyMana` � a tag on a subset of the regular pool, so spell casting draws from it automatically). Ability activation withdraws spell-only mana for the duration of payment (`ManaPool.withdrawSpellOnlyMana`/`restoreSpellOnlyMana`), so it can be spent only to cast spells. Used by Piracy |

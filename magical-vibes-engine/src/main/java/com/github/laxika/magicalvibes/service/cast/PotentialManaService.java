@@ -41,6 +41,7 @@ import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 import org.springframework.beans.factory.annotation.Autowired;
 import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
+import com.github.laxika.magicalvibes.service.effect.AnyColorManaChoiceSupport;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -726,6 +727,19 @@ public class PotentialManaService {
                             option.put(color, amount);
                             conditionalOptions.add(option);
                         }
+                    }
+                }
+            } else if (effect instanceof AwardAnyColorManaEffect anyColor
+                    && anyColor.restriction().readsObjectColors()) {
+                // One of the colours its objects have now (the source's, a graveyard's cards'), none when they have
+                // none (CR 106.5).
+                int amount = estimateManaAmount(anyColor.amount(), permanent, gameData);
+                if (amount > 0 && permanent != null && gameData != null) {
+                    for (ManaColor color : AnyColorManaChoiceSupport.objectColors(
+                            gameQueryService, gameData, playerId, anyColor, permanent)) {
+                        EnumMap<ManaColor, Integer> option = new EnumMap<>(ManaColor.class);
+                        option.put(color, amount);
+                        conditionalOptions.add(option);
                     }
                 }
             } else if (effect instanceof AwardAnyColorManaEffect anyColor

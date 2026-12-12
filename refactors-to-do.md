@@ -424,7 +424,7 @@ then hold only Llanowar Elves. Run only the touched test classes by FQCN. Don't 
 
 **Status:** open, each record blocked on the piece its line names (none is a to-do entry yet) · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
 
-Entries 47 and 52 to 55 are what is left of entry 16 at step C124 (its last version: `git show 63bad900f3f:refactors-to-do.md`; what
+Entries 47 and 53 to 55 are what is left of entry 16 at step C124 (its last version: `git show 63bad900f3f:refactors-to-do.md`; what
 the effect cleanup built is in `agent-docs/architecture/effect-building-blocks.md`). Each line is a record whose latest verdict in
 `scripts/effect-audit-ledger.csv` is `blocked-*`; read its full note there before starting it. A fold rewrites the cards, deletes
 the record and its handler, adds a ledger row (step name `entry <N> <run>`), updates agent-docs and lowers
@@ -478,37 +478,6 @@ agent-docs/architecture/effect-building-blocks.md first; read each record and ha
 scripts/effect-audit-ledger.csv. Check Oracle text with get_card and rulings with get_rulings, verify CR numbers with get_rule.
 Rewrite the cards, delete the records and handlers, add a ledger row per class, update agent-docs, lower EffectCountRatchetTest.
 Run the test classes of every card that used a deleted class (python3 -I scripts/effect-inventory.py --tests-for). Don't commit.
-```
-
-## 52. Fold the mana-ability records once mana abilities run steps
-
-**Status:** open, blocked on missing-features-to-do.md entry 108 · **Found:** 2026-12-07, moved from entry 16 (effect cleanup leftovers)
-
-How to fold, and where the history is: entry 47's opening paragraph.
-
-**Problem.** 4 records (missing-features entry 108):
-
-- `RevealAnyNumberOfCardsFromHandEffect` (Metalworker, Sacellum Godspeaker; no handler): a reveal step and
-  `AmountThisWay(REVEAL)` inside the mana ability.
-- `BoostSelfOrPutCounterIfExactlyThreeColorsEffect` (Paragon of Modernity): `ConditionalReplacementEffect` with an
-  activation-colours amount and an amount comparison.
-- `AwardManaOfColorsInGraveyardEffect` (Corrupted Grafstone) and `AwardManaOfSourceCardColorsEffect` (Wrath of Sod's manabond):
-  `AwardAnyColorManaEffect` values the potential-mana model can see (the survivor's land-replacement amount must also honour
-  CR 106.5: no colour, no mana).
-
-**Why it matters.** Each keeps its own mana estimate beside the shared one.
-
-**Proposed direction.** Build missing-features entry 108, then fold these.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 52 now that missing-features-to-do.md entry 108 has landed: fold its records onto mana-ability steps
-and AwardAnyColorManaEffect. Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/effect-building-blocks.md
-first; read each record and handler to the end and its ledger note in scripts/effect-audit-ledger.csv. Check Oracle text with
-get_card and rulings with get_rulings, verify CR numbers with get_rule. Rewrite the cards, delete the records and handlers, add a
-ledger row per class, update agent-docs, lower EffectCountRatchetTest. Run the test classes of every card that used a deleted
-class (python3 -I scripts/effect-inventory.py --tests-for). Don't commit.
 ```
 
 ## 53. Fold the delayed-ability and draw-replacement records once their steps exist
