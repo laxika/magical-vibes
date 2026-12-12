@@ -38,7 +38,7 @@ agent-docs/ARCHITECTURE.md first.
 
 ## 105. As-enters choices and some static abilities have no shared record
 
-**Status:** open, the as-enters player choice landed 2026-12-12 (`ChoosePlayerOnEnterEffect`: `player()`, `players(n)`, `opponent()`, `secretOpponent()`, read through `AsEntersPlayerChoiceSupport`; ledger step `entry 49 1`) · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
+**Status:** open, the as-enters player choice landed 2026-12-12 (`ChoosePlayerOnEnterEffect`: `player()`, `players(n)`, `opponent()`, `secretOpponent()`, read through `AsEntersPlayerChoiceSupport`; ledger step `entry 49 1`), then "you may have it enter tapped; if you do, [effect]" (`MayHaveItEnterTappedEffect.ifYouDo`, asked by `PreEntryChoiceSupport` before entry; ledger step `entry 49 2`) · **Found:** 2026-12-07, moved from refactors-to-do.md entry 16 (effect cleanup leftovers, step C124)
 
 **Failing tests:**
 - None (each record works); this is a missing home for them.
@@ -47,8 +47,7 @@ agent-docs/ARCHITECTURE.md first.
 "[this] enters ..." effects (CR 614.1d): their choices are made before the permanent is on the battlefield. A static ability
 applies as long as its source has it, unlike a resolved effect's locked set (CR 611.2c). What's missing:
 
-- a shared as-enters replacement for "you may have it enter tapped; if you do, [effect]"
-  (Mariposa Military Base) and for "you may return a permanent; if you do, it enters with counters" (Rescuer Sphinx, which also
+- a shared as-enters replacement for "you may return a permanent; if you do, it enters with counters" (Rescuer Sphinx, which also
   waits for refactors-to-do.md entry 39's pre-entry choice), and the Aura copy pair (Metamorphic Alteration's choose-as-enters and
   "enchanted creature is a copy of the chosen creature", kept by `AuraCopyService`);
 - static homes for: a prevention granted to another permanent as a quoted ability (Caduceus; `PreventDamageToRecipientsEffect` is
@@ -65,8 +64,8 @@ the statics by the layer system and `GameQueryService`. Refactors-to-do.md entry
 **Prompt to start it:**
 
 ```
-Do missing-features-to-do.md entry 105's next home: the as-enters "you may have it enter tapped; if you do, [effect]" replacement
-(Mariposa Military Base), then the Aura copy pair, then the static homes one at a time. Read AGENTS.md, agent-docs/ARCHITECTURE.md
+Do missing-features-to-do.md entry 105's next home: the Aura copy pair (Metamorphic Alteration), then the static homes one at a
+time. Read AGENTS.md, agent-docs/ARCHITECTURE.md
 and the topic file it names for the area first. Verify CR numbers with get_rule. Fold the records in refactors-to-do.md entry 49
 each home unblocks. Run only the touched test classes by FQCN. Don't commit.
 ```

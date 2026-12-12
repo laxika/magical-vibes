@@ -11,6 +11,9 @@ import com.github.laxika.magicalvibes.model.effect.AsEntersGraveyardExileEffect;
 import com.github.laxika.magicalvibes.model.effect.AsEntersOpponentExileToGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileUpToXCreatureCardsFromGraveyardOnEnterWithCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileXCreatureCardsFromGraveyardOnEnterWithCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.MayHaveItEnterTappedEffect;
+import com.github.laxika.magicalvibes.model.PendingMayAbility;
+import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutTwoOpponentOwnedExiledCardsIntoGraveyardEffectHandler;
 import com.github.laxika.magicalvibes.model.DepartureResult;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -52,7 +55,8 @@ import java.util.function.Predicate;
  * (CR 702.82a), "as this enters, sacrifice any number of [permanents]" ({@link
  * SacrificePermanentsAsEntersForCountersEffect}) and "as this enters, remove all counters from any number of
  * [permanents]" or "from all permanents" ({@link RemoveAllCountersAsEntersForCountersEffect}, the latter with no
- * choice to ask).
+ * choice to ask), and "you may have this permanent enter tapped. If you do, [effect]" ({@link
+ * MayHaveItEnterTappedEffect}, CR 614.1d), whose answer instructs the permanent to enter tapped.
  *
  * <p>They are replacement effects that modify how the permanent enters (CR 614.1c), so {@link #begin} asks them
  * while it is still outside the battlefield and pauses its {@link BattlefieldEntryRequest}. Each answer instructs
@@ -82,6 +86,8 @@ public class PreEntryChoiceSupport {
     private AsEntersInteractionService asEntersInteractionService;
     @Autowired @Lazy
     private InputCompletionService inputCompletionService;
+    @Autowired @Lazy
+    private BattlefieldEntryService battlefieldEntryService;
 
     /**
      * Asks the next unanswered sacrifice or counter-removal choice of the entering {@code request} permanent.
@@ -101,7 +107,31 @@ public class PreEntryChoiceSupport {
                 || printedAbilitiesApply && beginSacrificeChoice(gameData, request, controllerId)
                 || printedAbilitiesApply && beginCounterRemovalChoice(gameData, request, controllerId)
                 || printedAbilitiesApply && beginOpponentExileChoice(gameData, request, controllerId)
-                || printedAbilitiesApply && beginGraveyardExileChoice(gameData, request, controllerId);
+                || printedAbilitiesApply && beginGraveyardExileChoice(gameData, request, controllerId)
+                || printedAbilitiesApply && beginEnterTappedChoice(gameData, request, controllerId);
+    }
+
+    /**
+     * "You may have this permanent enter tapped. If you do, [effect]" ({@link MayHaveItEnterTappedEffect}): asked
+     * before the permanent enters, answered by {@code MayHaveItEnterTappedHandler}, which instructs it to enter tapped
+     * and resumes its entry ({@link #resumeEntry}).
+     */
+    private boolean beginEnterTappedChoice(GameData gameData, BattlefieldEntryRequest request, UUID controllerId) {
+        Permanent entering = request.permanent();
+        if (entering.isEntryChoiceAnswered(MayHaveItEnterTappedEffect.class)) {
+            return false;
+        }
+        MayHaveItEnterTappedEffect effect = firstStaticEffect(entering.getCard(), MayHaveItEnterTappedEffect.class);
+        if (effect == null) {
+            return false;
+        }
+        gameData.pendingMayAbilities.add(new PendingMayAbility(entering.getCard(), controllerId,
+                List.of(effect.forEntry(request.withControllerId(controllerId))),
+                GameText.builder().ref(FaceDownVisibility.ref(gameData, entering))
+                        .text(" — Have it enter tapped?").build(),
+                null, null, entering.getId()));
+        playerInputService.processNextMayAbility(gameData);
+        return true;
     }
 
     /**
@@ -306,6 +336,21 @@ public class PreEntryChoiceSupport {
         return true;
     }
 
+    /**
+     * A land's paused entry goes on as its play or put would have: with its land entry abilities and, for a land
+     * played, the land-played event the play skipped while the entry waited.
+     */
+    private void continueLandEntry(GameData gameData, BattlefieldEntryRequest request) {
+        Permanent entering = request.permanent();
+        if (gameQueryService.findPermanentById(gameData, entering.getId()) == null) {
+            return;
+        }
+        battlefieldEntryService.processLandETBEffects(gameData, request.controllerId(), entering.getCard());
+        if (request.landPlayZone() != null && !gameData.interaction.isAwaitingInput()) {
+            ActionEvents.landPlayed(gameData, request.controllerId(), entering.getCard(), request.landPlayZone());
+        }
+    }
+
     private static <T> T firstStaticEffect(Card card, Class<T> type) {
         return card.getStaticEffects().stream().filter(type::isInstance).map(type::cast).findFirst().orElse(null);
     }
@@ -488,12 +533,17 @@ public class PreEntryChoiceSupport {
         if (!battlefieldEntryBatchSupport.completeNativeChoice(gameData, request)) {
             battlefieldPlacementService.place(gameData, request);
             Permanent entering = request.permanent();
-            var spell = request.sourceStackEntry();
-            asEntersInteractionService.handleCreatureEnteredBattlefield(gameData, request.controllerId(),
-                    entering.getCard(), spell == null ? null : spell.getTargetId(),
-                    entering.getCastFromZone() == Zone.HAND, request.xValue(), request.xValue(), request.kicked(),
-                    spell == null ? List.of() : spell.getTargetIds(), request.repeatedAdditionalCosts(),
-                    spell == null ? List.of() : spell.getConvokeCreatureIds());
+            if (request.landPlayZone() != null || entering.getCard().hasType(CardType.LAND)
+                    && !entering.getCard().hasType(CardType.CREATURE)) {
+                continueLandEntry(gameData, request);
+            } else {
+                var spell = request.sourceStackEntry();
+                asEntersInteractionService.handleCreatureEnteredBattlefield(gameData, request.controllerId(),
+                        entering.getCard(), spell == null ? null : spell.getTargetId(),
+                        entering.getCastFromZone() == Zone.HAND, request.xValue(), request.xValue(), request.kicked(),
+                        spell == null ? List.of() : spell.getTargetIds(), request.repeatedAdditionalCosts(),
+                        spell == null ? List.of() : spell.getConvokeCreatureIds());
+            }
         }
         if (!gameData.interaction.isAwaitingInput()) {
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);

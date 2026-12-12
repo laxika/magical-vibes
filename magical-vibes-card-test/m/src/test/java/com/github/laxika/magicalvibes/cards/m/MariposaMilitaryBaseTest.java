@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.a.AmuletOfVigor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GrazingGladehart;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -18,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({MariposaMilitaryBase.class, Forest.class})
+@CardUsed({MariposaMilitaryBase.class, Forest.class, AmuletOfVigor.class, GrazingGladehart.class})
 class MariposaMilitaryBaseTest extends BaseCardTest {
 
     @Test
@@ -36,6 +38,74 @@ class MariposaMilitaryBaseTest extends BaseCardTest {
         Permanent base = findPermanent(player1, "Mariposa Military Base");
         assertThat(base.isTapped()).isTrue();
         assertThat(gd.playerRadCounters.get(player1.getId())).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The choice is made before the land is on the battlefield")
+    void choiceIsMadeBeforeTheLandEnters() {
+        harness.setHand(player1, List.of(new MariposaMilitaryBase()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.playLand(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .noneMatch(permanent -> permanent.getCard().getName().equals("Mariposa Military Base"));
+    }
+
+    @Test
+    @DisplayName("Having it enter tapped triggers an ability of a permanent that enters tapped")
+    void enteringTappedTriggersAmuletOfVigor() {
+        harness.addToBattlefield(player1, new AmuletOfVigor());
+        harness.setHand(player1, List.of(new MariposaMilitaryBase()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.playLand(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+
+        Permanent base = findPermanent(player1, "Mariposa Military Base");
+        assertThat(base.isTapped()).isTrue();
+        assertThat(gd.stack).hasSize(1);
+
+        harness.passBothPriorities();
+
+        assertThat(base.isTapped()).isFalse();
+        assertThat(gd.playerRadCounters.get(player1.getId())).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Having it enter untapped doesn't trigger an ability of a permanent that enters tapped")
+    void enteringUntappedDoesNotTriggerAmuletOfVigor() {
+        harness.addToBattlefield(player1, new AmuletOfVigor());
+        harness.setHand(player1, List.of(new MariposaMilitaryBase()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.playLand(player1, 0);
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Its entering after the choice still triggers landfall")
+    void enteringAfterTheChoiceTriggersLandfall() {
+        harness.addToBattlefield(player1, new GrazingGladehart());
+        harness.setLife(player1, 20);
+        harness.setHand(player1, List.of(new MariposaMilitaryBase()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.playLand(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).hasSize(1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertLife(player1, 22);
     }
 
     @Test

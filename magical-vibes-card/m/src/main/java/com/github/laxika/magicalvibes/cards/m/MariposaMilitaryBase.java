@@ -7,8 +7,10 @@ import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.amount.ControllerRadCounters;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.MayHaveThisLandEnterTappedForRadCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.GiveRadCountersEffect;
+import com.github.laxika.magicalvibes.model.effect.MayHaveItEnterTappedEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceActivationCostEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
 
 import java.util.List;
 
@@ -19,7 +21,7 @@ import java.util.List;
 public class MariposaMilitaryBase extends Card {
 
     public MariposaMilitaryBase() {
-        addStaticEffect(new MayHaveThisLandEnterTappedForRadCountersEffect(2));
+        addStaticEffect(MayHaveItEnterTappedEffect.ifYouDo(new GiveRadCountersEffect(2, Subjects.you())));
 
         addActivatedAbility(ManaAbilities.tapFor(ManaColor.COLORLESS));
 

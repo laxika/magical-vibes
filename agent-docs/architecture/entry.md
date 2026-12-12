@@ -62,7 +62,7 @@ Owner: `LibraryChoiceHandlerService.resumeLibraryRevealRemainder`.
 Why: the copy choice is made as the card enters, before the rest moves.
 
 ### As-enters choices pause the request (CR 614.12a)
-Riot, unleash, amplify, as-enters discards, devour, as-enters sacrifices, counter removals and graveyard/exile moves (`PreEntryChoiceSupport`), then positioning, are answered before physical placement; the paused `BattlefieldEntryRequest` resumes with its spell metadata, and a counter answer instructs the permanent (`enterWithCounters`). Only permanents already on the battlefield can be chosen.
+Riot, unleash, amplify, as-enters discards, devour, as-enters sacrifices, counter removals, graveyard/exile moves and "you may have it enter tapped" (`PreEntryChoiceSupport`), then positioning, are answered before physical placement; a paused land goes on with its land entry abilities; the paused `BattlefieldEntryRequest` resumes with its spell metadata, and a counter answer instructs the permanent (`enterWithCounters`). Only permanents already on the battlefield can be chosen.
 Owner: `BattlefieldPlacementService.place`, `PreEntryChoiceSupport`, `CreaturePositioningSupport`.
 Why: the permanent enters with its counters, haste and slot already set, as one counter event.
 
